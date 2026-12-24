@@ -1237,70 +1237,74 @@
    "items": [
     {
      "error": false,
-     "ideal": 0.3375588338926683,
+     "ideal": 0.33843300579057356,
      "label": "the ethanol burned",
-     "real": 1.7421682397016731,
+     "real": 0.7302167514579345,
      "relative": false,
      "shares": [
-      0.8513247074905271,
-      0.3266127459513817,
-      0.13992285156659906,
-      0.08554044832721519,
-      0.0012086524732819017
+      0.16511902026023545,
+      0.10633545840457051,
+      0.092000796775174,
+      0.0279707857232769,
+      7.250736948982706e-05,
+      0.00028517713461428213
      ],
      "tolerance": 0.03,
-     "truth": 1.7421682397016731,
+     "truth": 0.7302167514579345,
      "unit": "g"
     },
     {
      "error": false,
-     "ideal": 8.390830531509959,
+     "ideal": 8.390097526019153,
      "label": "the heat the water took",
-     "real": 8.393828842672333,
+     "real": 8.457145757523607,
      "relative": true,
      "shares": [
-      -0.06901157041865424,
-      -0.012265781389531051,
-      0.0985924863581431,
-      -0.014120676832765815,
-      -0.00019614655481806997
+      -0.06407137948902267,
+      -0.017114793219968175,
+      0.17151484768138883,
+      -0.0231129510177032,
+      -1.3511421484224675e-05,
+      -0.00015398102875610793
      ],
-     "tolerance": 1.25907432640085,
-     "truth": 8.393828842672333,
+     "tolerance": 1.268571863628541,
+     "truth": 8.457145757523607,
      "unit": "kJ"
     },
     {
      "error": false,
-     "ideal": -1145.130099153351,
+     "ideal": -1142.0724521999798,
      "label": "the enthalpy of combustion you measured",
-     "real": -221.9572704358592,
+     "real": -533.5454027584594,
      "relative": true,
      "shares": [
-      620.7527421805501,
-      148.19210531007502,
-      113.28780305529146,
-      40.54466845305093,
-      0.3955097185245128
+      263.0569744059812,
+      161.3636838100086,
+      135.84899783619298,
+      47.77759258245479,
+      0.056854488554067,
+      0.42294631832867446
      ],
-     "tolerance": 55.4893176089648,
-     "truth": -221.9572704358592,
+     "tolerance": 133.38635068961486,
+     "truth": -533.5454027584594,
      "unit": "kJ/mol"
     },
     {
      "error": false,
-     "ideal": 83.76957565130583,
+     "ideal": 83.5458999414762,
      "label": "its share of the table's -1367 kJ/mol",
-     "real": 16.236815686602718,
+     "real": 39.03038791210383,
      "relative": true,
      "shares": [
-      -45.40985677985003,
-      -10.840680710320047,
-      -8.287330143035216,
-      -2.9659596527469527,
-      -0.028932678750874116
+      -19.24337779122028,
+      -11.804219737381757,
+      -9.937746732713457,
+      -3.49506895263019,
+      -0.004159070120999431,
+      -0.030939745305679146
      ],
-     "tolerance": 4.0592039216506794,
-     "truth": 16.236815686602718,
+     "tolerance": 9.757596978025958,
+     "truth": 39.03038791210383,
      "unit": "%"
     }
    ],
@@ -1330,10 +1334,15 @@
      ]
     },
     {
+     "id": "volume.expansion",
+     "knobs": [
+      "volume.expansion"
+     ]
+    },
+    {
      "id": "the rest",
      "knobs": [
       "exchange.diffusion",
-      "volume.expansion",
       "volume.compressibility"
      ]
     }
@@ -1373,9 +1382,12 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
-   "runs": 64,
+   "runs": 98,
    "subjects": [],
    "untouched": [
     "stir.heat",
@@ -1405,7 +1417,10 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "combustion_ideal": {
@@ -1413,77 +1428,77 @@
    "items": [
     {
      "error": false,
-     "ideal": 91.04394798218118,
+     "ideal": 90.84435001962055,
      "label": "the real flame: of the heat its burning gave, the share that went into the flask",
-     "real": 23.90135960566686,
+     "real": 53.39553275747145,
      "relative": true,
      "shares": [
-      -13.038672159261516,
-      -54.26527519510965,
-      0.1613589778568567
+      -14.226379450991658,
+      -23.292477339626323,
+      0.07003952846888473
      ],
-     "tolerance": 5.975339901416715,
-     "truth": 23.90135960566686,
+     "tolerance": 13.348883189367863,
+     "truth": 53.39553275747145,
      "unit": "%"
     },
     {
      "error": false,
      "ideal": 0.0,
      "label": "the real flame: the share its plume took to the air",
-     "real": 32.41999685353971,
+     "real": 1.997185352070965,
      "relative": true,
      "shares": [
-      -0.023167723645766355,
-      32.571265005137576,
-      -0.12810042795210919
+      0.4454617891392771,
+      1.3728667248540065,
+      0.17885683807768127
      ],
-     "tolerance": 8.104999213384927,
-     "truth": 32.41999685353971,
+     "tolerance": 0.49929633801774126,
+     "truth": 1.997185352070965,
      "unit": "%"
     },
     {
      "error": false,
      "ideal": 0.0,
      "label": "the real flame: the share its light took to the room",
-     "real": 22.155579865637076,
+     "real": 22.11940402928563,
      "relative": true,
      "shares": [
-      -0.0016189113006319644,
-      22.158361493765604,
-      -0.0011627168278955935
+      -0.004784029113684103,
+      22.13413822106679,
+      -0.00995016266747702
      ],
-     "tolerance": 5.538894966409269,
-     "truth": 22.155579865637076,
+     "tolerance": 5.529851007321407,
+     "truth": 22.11940402928563,
      "unit": "%"
     },
     {
      "error": false,
-     "ideal": 8.95605201781882,
+     "ideal": 9.15564998037945,
      "label": "the real flame: what is left, carried away by its hot gases and warming the burner itself",
-     "real": 21.52306367515635,
+     "real": 22.487877861171953,
      "relative": true,
      "shares": [
-      13.063458794207916,
-      -0.4643513037935278,
-      -0.03209583307685904
+      13.78570169096606,
+      -0.21452760629446976,
+      -0.2389462038790905
      ],
-     "tolerance": 5.380765918789088,
-     "truth": 21.52306367515635,
+     "tolerance": 5.621969465292988,
+     "truth": 22.487877861171953,
      "unit": "%"
     },
     {
      "error": false,
-     "ideal": 2.1135714032670894,
+     "ideal": 2.109898348302624,
      "label": "the heat the real water took",
-     "real": 2.1290538578842795,
+     "real": 2.201512091774991,
      "relative": true,
      "shares": [
-      -0.014082831188752273,
-      -0.06764737734830113,
-      0.09721266315424351
+      -0.018499526664488952,
+      -0.0594525381909492,
+      0.1695658083278051
      ],
-     "tolerance": 0.31935807868264193,
-     "truth": 2.1290538578842795,
+     "tolerance": 0.33022681376624863,
+     "truth": 2.201512091774991,
      "unit": "kJ"
     }
    ],
@@ -1967,6 +1982,15 @@
    "runs": 0,
    "items": []
   },
+  "drop_plumes": {
+   "unmeasured": "it has no tutorial to play",
+   "reasons": [],
+   "subjects": [],
+   "untouched": [],
+   "players": [],
+   "runs": 0,
+   "items": []
+  },
   "dumas": {
    "against": "textbook",
    "items": [
@@ -2248,15 +2272,6 @@
    "items": []
   },
   "free_lab": {
-   "unmeasured": "it has no tutorial to play",
-   "reasons": [],
-   "subjects": [],
-   "untouched": [],
-   "players": [],
-   "runs": 0,
-   "items": []
-  },
-  "drop_plumes": {
    "unmeasured": "it has no tutorial to play",
    "reasons": [],
    "subjects": [],

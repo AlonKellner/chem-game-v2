@@ -79,6 +79,9 @@ auto Ui::Impl::settings_json() const -> json {
 	if (pref_sleep_min != 5.0) {
 		out["sleep_min"] = pref_sleep_min; // (Stage 1079)
 	}
+	if (pref_minimised != "ask") {
+		out["minimised"] = pref_minimised; // (Stage 1124)
+	}
 	if (!player.empty()) {
 		out["player"] = player;
 	}
@@ -353,6 +356,10 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 		}
 		pref_sleep_min = up && pref_sleep_min >= STOPS[std::size(STOPS) - 1] ? pref_sleep_min : next;
 		settings_changed = true;
+	} else if (pressed("settings:minimised")) {
+		// (Stage 1124, §13.23) the game when its window is minimised: asked, paused, running on
+		pref_minimised = pref_minimised == "ask" ? "pause" : pref_minimised == "pause" ? "run" : "ask";
+		settings_changed = true;
 	} else if (pressed("settings:sleep")) {
 		set_menu(false); // (Stage 1079) asleep now, the panel shut
 		fall_asleep();
@@ -504,7 +511,7 @@ auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 // where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
 // (Stage 262) every name settings_rect knows (the element tree's: those it finds a rectangle for are on the screen)
 auto Ui::Impl::settings_names() const -> std::vector<std::string> {
-	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:sleep_down", "settings:sleep_up", "settings:sleep", "settings:edit_copy" };
+	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:sleep_down", "settings:sleep_up", "settings:sleep", "settings:minimised", "settings:edit_copy" };
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		out.push_back(std::string("settings:format:") + EXPORT_FORMATS[k]);
 	}
@@ -590,6 +597,9 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	if (name == "settings:sleep") {
 		return Rect{ x, row(5.8f), 200, h };
+	}
+	if (name == "settings:minimised") { // (Stage 1124) beside "sleep now"
+		return Rect{ x + 210, row(5.8f), 260, h };
 	}
 	if (name == "settings:gas_aid") {
 		return Rect{ x + w + 20, row(4), 170, h }; // (Stage 706; Stage 715's sound in its row 2)
@@ -711,6 +721,7 @@ auto Ui::Impl::paint_settings() -> void {
 		text(v.x + 44, v.y + 24, pref_sleep_min > 0.0 ? "after " + text_of("%.0f", pref_sleep_min) + " min" : std::string("never"), INK, 15);
 	}
 	button(settings_rect("settings:sleep"), "sleep now (Z)", false, 15);
+	button(settings_rect("settings:minimised"), pref_minimised == "pause" ? "when minimised: paused" : pref_minimised == "run" ? "when minimised: runs on" : "when minimised: asked", pref_minimised != "ask", 15); // (Stage 1124)
 	button(settings_rect("settings:gas_aid"), pref_gas_aid ? "gases tinted: on" : "gases tinted: off", pref_gas_aid, 15);
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
@@ -858,6 +869,7 @@ bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	m.pref_mute = s.value("mute", false);
 	m.pref_gas_aid = s.value("gas_aid", false); // (Stage 706)
 	m.pref_sleep_min = std::clamp(s.value("sleep_min", 5.0), 0.0, 600.0); // (Stage 1079)
+	m.pref_minimised = s.value("minimised", "ask"); // (Stage 1124)
 	m.replay_folders = s.value("replay_folders", std::vector<std::string>{}); // (Stage 243)
 	const std::vector<std::string> off = s.value("export_formats_off", std::vector<std::string>{});
 	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {

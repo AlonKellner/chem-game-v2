@@ -7,6 +7,7 @@
 #include "lab/optics_print.hpp"
 #include "lab/shock.hpp"
 #include "lab/coat.hpp"
+#include "lab/colour.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -1241,11 +1242,11 @@ auto Ui::Impl::rotoring_follow() -> void {
 			const auto let_go = landings.find(v.id);
 			const Rect seen = let_go != landings.end() ? let_go->second.from : rect(i);
 			if (seen.x > -9000.0f) {
-				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), id(v.held_by) };
+				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), let_go != landings.end() ? 0.0f : whole_off(seen), id(v.held_by) };
 			}
 			landings.erase(v.id);
 		} else if (!held && was != buckets.end()) { // out: from its bucket
-			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, was->second.holder };
+			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, whole_off(was->second.at), was->second.holder };
 			landings.erase(v.id);
 		}
 		if (held) {
@@ -1257,7 +1258,7 @@ auto Ui::Impl::rotoring_follow() -> void {
 	std::erase_if(rotoring, [this](const auto &r) { return clock - r.second.since >= HAND_S + INTO_S; });
 }
 
-auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
+auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand, float *off) const -> bool {
 	const auto r = index < supply_base ? rotoring.find(id(index)) : rotoring.end();
 	if (r == rotoring.end()) {
 		return false;
@@ -1282,6 +1283,13 @@ auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
 	} else {
 		in_hand = t >= INTO_S;
 		at = !in_hand ? between(o.bucket, over, t / INTO_S) : between(over, rect(index), (t - INTO_S) / HAND_S);
+	}
+	// (Stage 1139, Stage 547's rule) its axis off the whole pixel as the way goes across: from where it went to where it
+	// comes, as it goes (across only to the mouth going in, only from it coming out; up and down it stays). Snapped to the
+	// layout's whole pixel instead, it stepped sideways by one at once, 1 to 3 of the screen's at Stage 679's first view
+	if (off != nullptr) {
+		const double u = std::clamp(o.in ? t / HAND_S : (t - INTO_S) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+		*off = axis_between(o.from_off, whole_off(o.in ? bucket : rect(index)), e);
 	}
 	return true;
 }
@@ -1398,8 +1406,8 @@ auto Ui::Impl::axis_off(int index) const -> float {
 	}
 	const auto at = index == drag ? landings.end() : landings.find(id(index));
 	const double u = std::clamp((clock - (at == landings.end() ? taken_at : at->second.since)) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
-	const float middle = rect(index).cx();
-	return (std::round(middle) - middle) * static_cast<float>(at == landings.end() ? 1.0 - e : e);
+	const float rest = whole_off(rect(index)); // (taken up: from its place's; let go: none, from the hand, to its place's)
+	return at == landings.end() ? axis_between(rest, 0.0f, e) : axis_between(0.0f, rest, e);
 }
 
 double Ui::Impl::Nearness::share(double now) const {
@@ -1580,6 +1588,17 @@ auto Ui::Impl::compose() -> void {
 	if (drawn_frame != frames_made) { // (once a frame: a frame composes more than once, and keeps the screen's bodies between)
 		drawn_items.clear();
 		drawn_frame = frames_made;
+	}
+	// (Stage 1087) the drops in the air, placed anew; what the frame stands for of the lab's time, their smear
+	const bool records_falls = capture_only.empty(); // (not while a supply's picture is composed alone)
+	if (records_falls) {
+		falls.clear();
+		if (fall_frame != frames_made) {
+			const double now = seconds_of_ticks(view.ticks) + ahead_s();
+			fall_exposure = fall_clock >= 0.0 ? std::clamp(now - fall_clock, 0.0, 1.0 / 30.0) : 0.0;
+			fall_clock = now;
+			fall_frame = frames_made;
+		}
 	}
 	// (Stage 902) a crack seen at the screen's first look was made before it (a lab opened or loaded so): drawn whole
 	const bool cracks_known = cracks_looked;
@@ -2291,12 +2310,20 @@ auto Ui::Impl::compose() -> void {
 	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
 	// it (a thing of the lab bends nothing and joins no complex: on a layer, what is given later is in front)
 	std::vector<char> rotor_drawn(view.items.size(), 0);
-	std::vector<std::pair<int, Rect>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	std::vector<std::tuple<int, Rect, float>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	// (Stage 1139) a tube on a rotor's way is on its way as one a hand lets go is (Stage 547): its axis where the way has it
+	const auto on_the_way = [&](size_t first, float off) {
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = off;
+		}
+	};
 	lids_given.clear();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		Rect rotor_at;
 		bool rotor_hand = false;
-		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand) || rotor_hand) {
+		float rotor_off = 0.0f;
+		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand, &rotor_off) || rotor_hand) {
 			continue;
 		}
 		const std::string &holder = rotoring.at(id(i)).holder;
@@ -2326,6 +2353,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		const size_t first = bodies.size();
 		add(i, rotor_at, holder_hand);
+		on_the_way(first, rotor_off); // (with its centrifuge's, below, where that is on its way)
 		if (c >= 0 && c < supply_base) {
 			as_holder(first);
 		}
@@ -2358,15 +2386,18 @@ auto Ui::Impl::compose() -> void {
 	for (const int i : order) {
 		Rect rotor_at;
 		bool rotor_hand = false;
+		float rotor_off = 0.0f;
 		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
 			continue;
 		}
-		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand)) {
+		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand, &rotor_off)) {
 			if (rotor_hand && !rotoring.at(id(i)).in) { // (out of it: after everything on the bench, below)
-				rising_tubes.emplace_back(i, rotor_at);
+				rising_tubes.emplace_back(i, rotor_at, rotor_off);
 				continue;
 			}
+			const size_t first = bodies.size();
 			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth, in hand
+			on_the_way(first, rotor_off);
 			continue;
 		}
 		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
@@ -2410,8 +2441,10 @@ auto Ui::Impl::compose() -> void {
 	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
 	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
 	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
-	for (const auto &[i, at] : rising_tubes) {
+	for (const auto &[i, at, off] : rising_tubes) {
+		const size_t first = bodies.size();
 		add(i, at, false);
+		on_the_way(first, off);
 	}
 	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
 	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
@@ -2736,6 +2769,68 @@ auto Ui::Impl::compose() -> void {
 		ball.layer = layer;
 		ball.apart = true;
 		bodies.push_back(ball);
+	};
+	// (Stage 1087) a falling drop's mask: what its liquid (`made`'s, or its vessel's) lets through of white over its
+	// width, at drops::seen_absorbance() times its absorbance (declared: a drop's own is hardly seen), by colour; a clear
+	// one's a lens. A liquid metal's: a dark silver
+	const auto fall_of = [&](const ItemView &v, const LayerView *made, const std::string &id, float x, float y, float tail_x, float tail_y, float r, double across_cm) {
+		FallingDrop d;
+		d.id = id;
+		d.x = x;
+		d.y = y;
+		d.tail_x = tail_x;
+		d.tail_y = tail_y;
+		d.r = std::max(r, 1.5f);
+		const std::vector<SubstanceView> &contents = made != nullptr ? made->contents : v.contents;
+		const double litres = (made != nullptr ? made->liquid_ml : v.liquid_ml) / 1000.0;
+		const chem::SpeciesTable &table = table_of(v.table);
+		const chem::optics::Media &media = table.media();
+		std::vector<double> absorbs;
+		bool metal = false;
+		for (const SubstanceView &c : contents) {
+			const chem::SpeciesId of = table.find(c.species);
+			if (of.index < 0 || !(c.phase == 'l' || c.phase == 'a') || !(c.mol > 0.0) || !(litres > 0.0)) {
+				continue;
+			}
+			metal = metal || media.kind(of) == chem::optics::Kind::Reflect;
+			if (media.kind(of) != chem::optics::Kind::Absorb) {
+				continue;
+			}
+			const auto &e = media.spectrum(of);
+			absorbs.resize(e.size(), 0.0);
+			for (size_t k = 0; k < e.size(); ++k) {
+				absorbs[k] += e[k] * c.mol / litres * across_cm * drops::seen_absorbance();
+			}
+		}
+		double through[3] = { 1.0, 1.0, 1.0 };
+		if (!absorbs.empty()) {
+			chem::optics::Spectrum let{}, all{};
+			for (size_t k = 0; k < let.size(); ++k) {
+				let[k] = chem::portable::pow(10.0, -(k < absorbs.size() ? absorbs[k] : 0.0));
+				all[k] = 1.0;
+			}
+			double lit[3], white[3];
+			to_linear_srgb(chem::optics::colour(let), lit);
+			to_linear_srgb(chem::optics::colour(all), white);
+			for (int k = 0; k < 3; ++k) {
+				through[k] = srgb_encode(std::clamp(lit[k] / white[k], 0.0, 1.0));
+			}
+		}
+		const double least_through = std::min({ through[0], through[1], through[2] });
+		const double dark = 1.0 - least_through;
+		if (metal) {
+			d.rgba = rgba(95, 98, 106, 230);
+		} else if (dark < Ui::Impl::TINT_SEEN) {
+			d.lens = true;
+		} else {
+			// (on white, what it lets through: c = (through - (1 - a)) / a; at most FALL_MOST opaque, so that it stays a
+			// filter over what is behind it, its darkest channel then a little over what it lets through)
+			constexpr double FALL_MOST = 0.8;
+			const double a = std::min(dark, FALL_MOST);
+			const auto channel = [&](int k) { return static_cast<int>(std::lround(255.0 * std::max(through[k] - (1.0 - a), 0.0) / a)); };
+			d.rgba = rgba(channel(0), channel(1), channel(2), static_cast<int>(std::lround(255.0 * a)));
+		}
+		return d;
 	};
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) Each puddle a pancake on the plate at its true size: as long
 	// and as deep as its round, as thick as its liquid's puddle, of its own matter. A merge of the last half second is
@@ -3207,15 +3302,27 @@ auto Ui::Impl::compose() -> void {
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
 				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
+				// (Stage 1087, GAME_SPEC §11 A falling drop seen; the user: "a mask over the existing geometry") no body of the
+				// pass's: a mask from where it was a frame's lab time ago to where it is, by the lab's account of its fall, so
+				// that its front meets the surface drawn under it as the lab lands it
+				const double since = a.began_s + its_ahead, before = since - fall_exposure;
+				const auto row_of = [&](double z) { return exit_row + static_cast<float>((exit_z - z) * ppc); };
+				const auto column_of = [&](double x) { return static_cast<float>(BENCH.x + x * ppc); };
+				const LayerView *its = made_of(a);
 				if (!lip) {
-					// a tip's: the ball that hung, falling from where it hung
+					// a tip's: what hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
-					const double fallen = std::min(drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
-					blob(v, id, axis_x, exit_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer, made_of(a));
+					const auto at = [&](double seconds) {
+						const double fallen = std::min(drawn_along(e, e, under_cm, seconds, a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
+						return row_of(exit_z - std::max(whole, least) - fallen);
+					};
+					if (records_falls) {
+						falls.push_back(fall_of(v, its, id, column_of(axis_x), at(since), column_of(axis_x), at(before), static_cast<float>(whole * ppc), 2.0 * whole));
+					}
 					continue;
 				}
-				// a lip's: what stood out over the lip, let go: an ellipsoid of the lip's section as it leaves, a ball a
-				// moment on (its liquid's own time to draw itself round), along the path its stream has
+				// a lip's: what stood out over the lip, let go: as long as an ellipsoid of the lip's section as it leaves,
+				// round a moment on (its liquid's own time to draw itself round), along the path its stream has
 				const stream::Exit e = stream::lip(*made, side, a.turn, a.head_cm, 0.0);
 				const Way w = way_of(e, true, exit_row);
 				if (!w.path.good()) {
@@ -3223,12 +3330,16 @@ auto Ui::Impl::compose() -> void {
 				}
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
-				const double rounded = std::min((a.began_s + its_ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
+				const double rounded = std::min(since / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
 				const auto toward = [&](double from, double to) { return from * chem::portable::pow(to / from, u); };
-				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
-				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
-				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
-				blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half, deep, thick, layer, made_of(a));
+				const double half = toward(0.5 * out, whole), thick = toward(e.b0, whole);
+				const auto along_path = [&](double seconds) { return std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, seconds, a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm)); };
+				const double longer = std::max(half - thick, 0.0);
+				const chem::Point3 head = w.path.point(std::min((along_path(since) + longer) / 100.0, w.path.length()));
+				const chem::Point3 tail = w.path.point(std::min(std::max(along_path(before) - longer, 0.0) / 100.0, w.path.length()));
+				if (records_falls) {
+					falls.push_back(fall_of(v, its, id, column_of(100.0 * head.x), row_of(100.0 * head.z), column_of(100.0 * tail.x), row_of(100.0 * tail.z), static_cast<float>(thick * ppc), 2.0 * whole));
+				}
 				continue;
 			}
 			// a stream's stretch: this and those that left before it with no time between. Its path: leaving still, the
@@ -4104,7 +4215,11 @@ auto Ui::Impl::compose() -> void {
 		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
-			clip_rectangles();
+			// (Stage 1130, SM1) cut at the room only where the view is closer (Stage 290): at 1x a tall thing's top over the top
+			// bar is drawn there whether a panel is open or not (Stage 679 cut it while one was: a burette's top came and went)
+			if (zoomed()) {
+				clip_rectangles();
+			}
 		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
 			optics_compose(scene, room, at_view(bodies, pass_scale));
 			clip_rectangles();
