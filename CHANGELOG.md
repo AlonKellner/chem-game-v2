@@ -57,6 +57,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1217.0 (2026-12-24, Stage 1217; a train that rode stacked is guarded as any)
+
+- `docs/TDD_1217_STACKED_GUARDED.md`. Tooling only: no behaviour of the lab and no record moves. A stacked train made again after the
+  one below it landed is guarded from the other lane's lands, as any train made again.
+
 ## 0.1214.2 (2026-12-24, Stage 1182; sound at the lab's rate, GAME_SPEC §13.22)
 
 - `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`. The user: "Slowdown or speedup don't affect sound, but they should." A

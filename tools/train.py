@@ -3420,6 +3420,16 @@ def moved_fatal(tip):
     return [] if MOVED_FAILED == "0" else list(EARLY_FATAL.get(tip) or ())
 
 
+# (Stage 1217, docs/TDD_1217_STACKED_GUARDED.md; Watch, 2026-12-24 16:16) a train gated stacked is settled only after the one
+# below it has landed: from then on it is its lane's train, and made again it is kept and guarded as any. LAND_STACKED_KEPT=0: not
+STACKED_KEPT = os.environ.get("LAND_STACKED_KEPT", "1")
+
+
+def set_kept(ref):
+    """(Stage 1217) Whether a train of REF, passed by main, has its set kept for its lane and guarded (Stages 887, 892)."""
+    return STACKED_KEPT != "0" or not lane_of_ref(ref)[1]
+
+
 def moved_ends(tip, why, url, ref, names, main_tip, cancel=None, keep=None, prove=None):
     """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
     set kept as settle keeps it. (Stage 1150) Protected once per set, not at each remake."""
@@ -3428,8 +3438,8 @@ def moved_ends(tip, why, url, ref, names, main_tip, cancel=None, keep=None, prov
     log(f"the train {tip[:9]}: main moved past it before CI's verdict ({why}): "
         + (f"its run {run_of(url)} cancelled, " if run_of(url) else "not pushed, ")
         + "made again on it (Stage 1076)")
-    lane_name, stacked = lane_of_ref(ref)
-    if not stacked:
+    lane_name = lane_of_ref(ref)[0]
+    if set_kept(ref):
         try:
             key = (lane_name, tuple(sorted(names)))
             if MOVED_FAILED == "0" or key not in MOVED_PROTECTED:
@@ -3440,6 +3450,30 @@ def moved_ends(tip, why, url, ref, names, main_tip, cancel=None, keep=None, prov
             (prove or proven_kept)(lane_name, names)
         except OSError as e:
             log(f"the train {tip[:9]}: its set not kept ({e})")
+
+
+@beside
+def self_test_1217():
+    """(Stage 1217) A stacked train main moved past has its set kept and guarded, as one that was not; off: it has not."""
+    saved, real_log = globals()["STACKED_KEPT"], globals()["log"]
+    before, kept = set(MOVED_PROTECTED), []
+    keep = lambda lane, names, tip, main: kept.append(("guarded", lane, tuple(names)))
+    prove = lambda lane, names: kept.append(("kept", lane, tuple(names)))
+    both = [("guarded", "game", ("stage-7",)), ("kept", "game", ("stage-7",))]
+    try:
+        globals()["log"] = lambda *a, **k: None
+        for on, n, want in (("1", 1, both), ("1", 0, both), ("0", 1, []), ("0", 0, both)):
+            globals()["STACKED_KEPT"] = on
+            MOVED_PROTECTED.clear()
+            kept.clear()
+            moved_ends("T", "main moved", "", train_ref(n, "game"), ["stage-7"], "M", keep=keep, prove=prove)
+            assert kept == want, (on, n, kept)
+        import inspect
+        assert "if set_kept(ref):" in inspect.getsource(settle), "a passed train's too"
+    finally:
+        globals().update(STACKED_KEPT=saved, log=real_log)
+        MOVED_PROTECTED.clear()
+        MOVED_PROTECTED.update(before)
 
 
 @beside
@@ -5497,8 +5531,8 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     again_on, why = None, f"{why}; they failed here"
                 if again_on is None:
                     log(f"main moved while the train was gated ({why}): made again on it")
-                    lane_name, stacked = lane_of_ref(ref)
-                    if not stacked:  # (Stage 887) its set kept for the lane's next train
+                    lane_name = lane_of_ref(ref)[0]
+                    if set_kept(ref):  # (Stage 887; Stage 1217 a stacked one's too) its set kept for the lane's next train
                         try:
                             protect(lane_name, names, tip, main_tip,
                                     tips={e["branch"]: e.get("tip") for e, _ in carried})  # (Stage 892) and landed before another over it
