@@ -51,6 +51,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1212.1 (2026-12-24, Stage 1152; a flame's colour is named as a light's, a burner not yet burning says so)
+
+- `docs/TDD_1152_FLAME_NAMES.md`. What the screen says alone changed: no record of the lab's state moves.
+- A burner lit while the clock stands (a tutorial waiting for a gesture, or paused) says "lit, not yet burning: it burns
+  as the clock runs", not its zone's room temperature as its flame's.
+- A flame's colour is named by Kelly's names for lights (NBS 1943): sodium "orange", lithium, strontium and potassium
+  "red", calcium "reddish orange", barium "green", copper "yellowish green"; lithium was "yellowish pink". The flames tutorial's cards
+  say the same.
+
 ## 0.1212.0 (2026-12-24, Stage 1212; a passed train is not held for one whose land voids it)
 
 - `docs/TDD_1212_DEARER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Where a passed train and the set
