@@ -1171,7 +1171,7 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 						m ? m->sealed : -1, m ? m->rigid : -1, m ? m->layer : -1, m ? m->pressed : -1, m ? m->volume : 0.0, m ? m->room : 0.0, m ? m->over : 0.0, m ? m->cushion : 0.0);
 				for (size_t sp = cell.amount.first(); sp < cell.amount.size(); sp = cell.amount.after(sp)) {
 					if (cell.amount[sp] != 0) {
-						std::fprintf(stderr, "PROBE838   %s %lld\n", table.species(SpeciesId{ static_cast<int32_t>(sp) }).name.c_str(), static_cast<long long>(cell.amount[sp]));
+						std::fprintf(stderr, "PROBE838   %.*s %lld\n", static_cast<int>(table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.size()), table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.data(), static_cast<long long>(cell.amount[sp]));
 					}
 				}
 			}
