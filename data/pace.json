@@ -1667,20 +1667,21 @@
 			}
 		},
 		"torricelli": {
-			"all_steps": 568,
+			"all_steps": 629,
 			"most_steps": 279,
 			"samples": 3,
-			"worst": 39.4,
-			"work_all": 3520098902,
-			"work_most": 2275702236,
+			"worst": 34.0,
+			"work_all": 4924752707,
+			"work_most": 2266143512,
 			"x100": {
-				"all_steps": 517,
+				"all_steps": 579,
 				"most_steps": 279,
 				"samples": 3,
-				"worst": 39.5,
-				"work_all": 3068907153,
-				"work_most": 2166819930
-			}
+				"worst": 35.2,
+				"work_all": 4456433291,
+				"work_most": 2150238805
+			},
+			"work_why": "Stage 780: the air comes back through the stopcock, not a hole: +36 % work, +45 % at 100x, accepted at its real cost (the user, 2026-12-23; inbox q544, request 597)"
 		},
 		"triiodide": {
 			"all_steps": 5889,
