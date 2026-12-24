@@ -43,7 +43,7 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 // halves one (GAME_SPEC §18 SM1, its reach a pixel): what a tube's drawn axis moves in one part differs from what it moved
 // in the part before by less than a pixel of the screen. Snapped to the layout's whole pixel (Stage 644's way: no `on_its_way`), it stepped by one, 1 to 3
 // of the screen's at Stage 679's first view.
-TEST_CASE("rotor ease: a tube carried into a centrifuge's rotor and lifted out of it never steps by a pixel from one part of a frame to the next, at the experiment's first view (Stage 1139)") {
+TEST_CASE("rotor ease: a tube carried into a centrifuge's rotor and lifted out of it by a person's hand, at a person's pace, never steps by a pixel from one part of a frame to the next, at the experiment's first view (Stage 1139)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/spin_law.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
