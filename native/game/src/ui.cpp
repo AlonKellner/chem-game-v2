@@ -1675,8 +1675,12 @@ bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::f
 			return false;
 		}
 	}
+	for (Impl::Experiment &x : out) {
+		x.puzzle = true; // (Stage 1180)
+	}
 	m.puzzles = std::move(out);
 	m.sections = std::move(sections);
+	m.join_catalogue(); // (Stage 1180) the list's: in their own, after the experiments
 	return true;
 }
 
@@ -1704,6 +1708,7 @@ void Ui::Impl::join_catalogue() {
 	for (const auto &[name, levels] : packed) { // (Stage 245) then each pack's, in its name's order
 		catalogue.insert(catalogue.end(), levels.begin(), levels.end());
 	}
+	catalogue.insert(catalogue.end(), puzzles.begin(), puzzles.end()); // (Stage 1180) the puzzles' own list
 	set_menu(false);
 	shown_k = shown_now();
 }
@@ -2468,6 +2473,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
+		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && centre(Impl::puzzles_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;

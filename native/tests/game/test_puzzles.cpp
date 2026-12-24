@@ -130,3 +130,37 @@ TEST_CASE("puzzles: 2, one cup short: the oil waits on the acid and then on the 
 	must(*wrong, { { "do", "wait" }, { "seconds", 5 } });
 	CHECK_FALSE(wrong->view().goals[0].met);
 }
+
+TEST_CASE("puzzles: their own list on the screen: the button where the list's title was, the journey's order, the next marked; one solved a quiet mark, kept as progress (Stage 1180)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	float x = 0.0f, y = 0.0f;
+	ui->press("menu:experiments");
+	CHECK_FALSE(ui->locate("menu:puzzles", x, y)); // no puzzles, no button
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	ui->frame(1.0 / 60.0);
+	if (!ui->locate("menu:puzzles", x, y)) {
+		ui->press("menu:experiments");
+	}
+	REQUIRE(ui->locate("menu:puzzles", x, y));
+	CHECK_FALSE(ui->locate("experiment:pour_apart", x, y)); // not among the experiments
+	CHECK(ui->locate("experiment:demo", x, y));
+	REQUIRE(ui->press("menu:puzzles"));
+	CHECK(ui->locate("experiment:pour_apart", x, y));
+	CHECK(ui->locate("experiment:one_cup_short", x, y));
+	CHECK_FALSE(ui->locate("experiment:demo", x, y)); // the experiments not among the puzzles
+	REQUIRE(ui->press("experiment:pour_apart")); // opened as an experiment is
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE(ui->puzzle_list()[0].solved);
+	for (const nlohmann::json &c : { pour("acid", "cup_a"), nlohmann::json{ { "do", "wait" }, { "seconds", 60 } }, pour("layers", "cup_c", 28.0), pour("layers", "cup_b"),
+			 nlohmann::json{ { "do", "wait" }, { "seconds", 5 } } }) {
+		REQUIRE_MESSAGE(ui->lab().command(c.dump(), why), c.dump() << ": " << why);
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->puzzle_list()[0].solved);
+	CHECK(nlohmann::json::parse(ui->progress())["done"] == nlohmann::json::array({ "pour_apart" })); // kept as progress
+	ui->press("menu:experiments"); // the list opens on the puzzles', the one shown being a puzzle
+	CHECK(ui->locate("experiment:one_cup_short", x, y));
+}
