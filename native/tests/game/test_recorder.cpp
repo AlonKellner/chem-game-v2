@@ -520,15 +520,7 @@ TEST_CASE("RECDBG emulsion screw (Stage 1191)") {
 				reached = true;
 				break;
 			}
-			if (p.tutorial().step >= 6) {
-				float hx = 0, hy = 0;
-				MESSAGE("RECDBG before " << g.what << (g.drag ? " -> " + g.to : "") << ": selected " << p.ui->selected() << " held " << p.ui->right_details_held(hx, hy));
-			}
 			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
-			if (p.tutorial().step >= 6) {
-				float hx = 0, hy = 0;
-				MESSAGE("RECDBG after: selected " << p.ui->selected() << " held " << p.ui->right_details_held(hx, hy) << " recorded " << p.ui->tutorial_recorded().size());
-			}
 		}
 		if (!reached) {
 			REQUIRE_MESSAGE(p.lab::Pupil::watch([&] { return p.tutorial().step != step; }, lab::VerifyOptions{}.wait_s, 1.0 / 3.0, why), why);

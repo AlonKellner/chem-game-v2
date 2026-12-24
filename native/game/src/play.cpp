@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <cstdio>
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
@@ -150,7 +149,6 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 		ui.locate(what, x, y);
 	}
 	const int mods = what.rfind("item:", 0) == 0 ? Ui::ModRight : 0; // an item is chosen by the right button (Stage 27)
-	if (what.rfind("item:tube", 0) == 0) { std::fprintf(stderr, "RECDBG3 tap %s at %.1f,%.1f named %s\n", what.c_str(), x, y, ui.name_at(x, y, "").c_str()); }
 	ui.pointer(x, y, false, mods);
 	ui.pointer(x, y, true, mods);
 	ui.pointer(x, y, false, mods);
