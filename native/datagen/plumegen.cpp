@@ -115,8 +115,9 @@ std::vector<uint8_t> solved(const nlohmann::json &s, const Job &job, int threads
 	d.radius_m = a;
 	d.viscosity = nu;
 	d.diffusivity = s.at("diffusivity_m2_s").get<double>();
-	d.reduced_gravity = (job.reynolds * nu / a) * (job.reynolds * nu / a) / a;
-	const double speed = std::sqrt(d.reduced_gravity * a), unit = a / speed;
+	// (Stage 1146) under nought: g' under nought, the drop lighter; its speed and time by |g'|
+	d.reduced_gravity = std::copysign((job.reynolds * nu / a) * (job.reynolds * nu / a) / a, job.reynolds);
+	const double speed = std::sqrt(std::fabs(d.reduced_gravity) * a), unit = a / speed;
 	d.ring_m_s = job.ring * speed;
 	d.depth_m = job.floor * a;
 	dp::Options o;
