@@ -60,6 +60,20 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1161.5 (2026-12-24, Stage 1130; what covers the bench hides all of it alike)
+
+- `docs/TDD_1130_TOP_BAR_ALIKE.md` (GAME_SPEC §13 the screen, §18 SM1). While the view is closer, what is in hand is
+  hidden over the top bar as all else (`hidden_at`; over the panels it is shown, as before); at 1x a tall thing's top over
+  the top bar is drawn whether a panel is open or not (Stage 679 cut it while one was). The burettes' and pipettes' rows
+  of main's walk: carbonate_curve 3 and 5, titration and titration_curve 5 and 6, vinegar 4, 6, 8, 9 and 10, antacid 13,
+  partial_molar_volume 5 gone; carbonate_curve 4 by 99.4 to 11.7, vinegar 9 by 97.3 to 9.7 (the level filling, not the bar).
+
+## 0.1161.4 (2026-12-24, Stage 1158; each quantity a check row shows in its own unit)
+
+- `docs/TDD_1158_OWN_UNITS.md`. The screen's words alone: no behaviour of the lab and no record moves.
+- A check row shows a flame's load in umol ("now 2.00 umol", not "2.00 mL"), a liquid head in mm and a share suspended
+  in %: each quantity the lab reads itself is shown in the unit it is named in (Playtest, the inbox's q1073).
+
 ## 0.1161.3 (2026-12-24, Stage 1160; Windows configures again: no tutorial, no free play)
 
 - `docs/TDD_1160_NO_TUTORIAL_NO_FREE_PLAY.md`. Build files only: no behaviour of the lab, no test and no record moves.
