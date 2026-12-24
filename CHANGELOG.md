@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1130; what covers the bench hides all of it alike)
+
+- `docs/TDD_1130_TOP_BAR_ALIKE.md` (GAME_SPEC §13 the screen, §18 SM1). While the view is closer, what is in hand is
+  hidden over the top bar as all else (`hidden_at`; over the panels it is shown, as before); at 1x a tall thing's top over
+  the top bar is drawn whether a panel is open or not (Stage 679 cut it while one was). The burettes' and pipettes' rows
+  of main's walk: carbonate_curve 3 and 5, titration and titration_curve 5 and 6, vinegar 4, 6, 8, 9 and 10, antacid 13,
+  partial_molar_volume 5 gone; carbonate_curve 4 by 99.4 to 11.7, vinegar 9 by 97.3 to 9.7 (the level filling, not the bar).
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
