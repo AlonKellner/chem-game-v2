@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1258; ten entries of the sources registry cite their works)
+
+- `docs/TDD_1258_TEN_ENTRIES_CITED.md`. No number moves. The last ten entries of `data/sources.json` that named no works by id do,
+  before the `references` test turns strict on 2026-12-26; four works join the registry and the credits.
+
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
