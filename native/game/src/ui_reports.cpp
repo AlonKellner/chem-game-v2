@@ -397,8 +397,8 @@ void Ui::Impl::lights_slide(float x) {
 		return;
 	}
 	lights_moved = true;
-	const double to = lights_from * chem::portable::pow(10.0, static_cast<double>(x - lights_from_x) / LIGHTS_PX_PER_DECADE);
-	room_set = std::clamp(std::round(to * 100.0) / 100.0, LIGHTS_LEAST, 1.0);
+	const double wanted = lights_from * chem::portable::pow(10.0, static_cast<double>(x - lights_from_x) / LIGHTS_PX_PER_DECADE);
+	room_set = std::clamp(std::round(wanted * 100.0) / 100.0, LIGHTS_LEAST, 1.0);
 }
 
 void Ui::Impl::lights_let_go() {
@@ -426,9 +426,9 @@ void Ui::Impl::lights_ease(double seconds) {
 	if (room_level == room_set) {
 		return;
 	}
-	const double from = chem::portable::log(room_level), to = chem::portable::log(room_set);
-	const double at = to + (from - to) * chem::portable::exp(-std::max(seconds, 0.0) / LIGHTS_EASE_S);
-	room_level = std::fabs(at - to) < 1e-3 ? room_set : chem::portable::exp(at);
+	const double was_log = chem::portable::log(room_level), set_log = chem::portable::log(room_set);
+	const double now_log = set_log + (was_log - set_log) * chem::portable::exp(-std::max(seconds, 0.0) / LIGHTS_EASE_S);
+	room_level = std::fabs(now_log - set_log) < 1e-3 ? room_set : chem::portable::exp(now_log);
 }
 
 auto Ui::Impl::debug_press(float x, float y) -> bool {
