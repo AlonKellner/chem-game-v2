@@ -201,7 +201,9 @@ Seen:
   [@ferwerda1996adaptation], 100 cd/m² the room's white. That is 1, 0.78, 0.52, 0.28 and 0.14 at 100, 30, 10, 3 and 1 %
   (Stage 90's 1, 1, 0.8, 0.24, 0.08). The rods are not modelled. Down to 79 % of full (log L ≥ 1.9, eq. 4's Weber branch) the eye makes up
   all of it: the room's picture is the same. The test first asked for a dimmer picture at every step down from 99 %; that
-  contradicted eq. 4 itself, so it now asks for the same picture above 79 % and a dimmer one below. (The design's 1.5 took the wall's 116 cd/m² as the
+  contradicted eq. 4 itself, so it now asks for the same picture above 79 % and a dimmer one below.
+- The per-pixel source grows by Ferwerda's threshold, one function: `tools/shader_budget.json` 10,416 to 10,428 lines
+  of code, 455 to 456 functions (the exposure's pass alone calls it, once a frame). (The design's 1.5 took the wall's 116 cd/m² as the
   adaptation; built, the room's white, as the pass's unit.)
 - Tests (`test_exposure.cpp`): Ferwerda's figures by hand; a click eased frame by frame, each frame under a third of
   the way and never at once; a drag at 2 px a frame (a person's pace) giving 10 % at a button's width, held at 1 %,
