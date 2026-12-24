@@ -36,9 +36,12 @@ the law does not read (GAME_SPEC §20 `wet_bed_keeps`).
 in the crystals. The lab's goal asks them 99.9 % pure, so pouring alone cannot do it. The inbox, on the user's behalf (question 1103): A, the demo filters
 them, the goal as it was. A filter funnel (the last of the lab's supplies) stands on the waste beaker, takes the liquor and the crystals, drains, and gives
 the crystals back; the paper still drains its cake dry, so the demo's end changes again with the second stage. The search of every lesson's checks found no
-other that waits for an emptied vessel over a solid. The same gate found a pour with no bed leaving 7.7e-9 mL: the bed's limit now bounds only a pour that
+other that waits for an emptied vessel over a solid. Played through (strict, a person's pace, free): the crystals are 65 % of
+what the flask holds once the liquor is poured off, and all of it, 9.441 g, once filtered; `copper_cycle`, `separate`, `quota` and `yield` pass too. The same gate found a pour with no bed leaving 7.7e-9 mL: the bed's limit now bounds only a pour that
 has a bed.
 
 ## 4. Records
 
 Any experiment that pours off a bed may move; each is listed here with its readings before the ask.
+
+**demo**: 42 commands for 38, its last seven new, so its record is another play's and is not compared reading for reading; up to step 35 it is as it was.
