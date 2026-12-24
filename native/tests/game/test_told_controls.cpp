@@ -8,6 +8,9 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <functional>
 #include <string>
 #include <vector>
@@ -74,6 +77,55 @@ bool drawn(lab::Ui &ui, const std::string &part) {
 	}
 	return false;
 }
+
+// a person's hand on a screen: where it is, a frame at a time (60 a second), eased as a reach is (minimum jerk)
+struct Hand {
+	lab::Ui &ui;
+	float x = 960.0f, y = 140.0f;
+	void frame(bool down = false, int mods = 0) {
+		ui.pointer(x, y, down, mods);
+		ui.frame(1.0 / 60.0);
+		ui.draw();
+	}
+	void glide(float tx, float ty, double seconds, const std::function<void()> &each = {}) {
+		const float ax = x, ay = y;
+		const int n = std::max(1, static_cast<int>(std::lround(seconds * 60.0)));
+		for (int k = 1; k <= n; ++k) {
+			const double t = static_cast<double>(k) / n;
+			const float s = static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
+			x = ax + (tx - ax) * s;
+			y = ay + (ty - ay) * s;
+			frame();
+			if (each) {
+				each();
+			}
+		}
+	}
+	void pause(double seconds, const std::function<void()> &each = {}) {
+		for (int k = 0; k < static_cast<int>(std::lround(seconds * 60.0)); ++k) {
+			frame();
+			if (each) {
+				each();
+			}
+		}
+	}
+	void click(int mods = 0) {
+		ui.pointer(x, y, true, mods);
+		ui.frame(1.0 / 60.0);
+		frame(false, mods);
+	}
+	// by the way a hand goes to a name of the screen (straight, or by a panel's booknote into it), each part in `seconds`
+	bool go_to(const std::string &what, double seconds, const std::function<void()> &each = {}) {
+		std::vector<std::array<float, 2>> way;
+		if (!reach::way_to(ui, what, x, y, false, way)) {
+			return false;
+		}
+		for (const auto &p : way) {
+			glide(p[0], p[1], seconds, each);
+		}
+		return true;
+	}
+};
 
 } // namespace
 
@@ -171,4 +223,38 @@ TEST_CASE("told controls: a record button by its own word, not a row drawn over 
 		return true;
 	});
 	CHECK(ports);
+}
+
+TEST_CASE("told controls: galvanic_cell's step 5 at a person's pace, frame by frame: the meter picked up, no record button offered while it is carried, even with the details open; put down, its reading recorded (Stage 1120)") {
+	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json");
+	played(p, [&](int, const lab::TutorialGesture &g) { return g.drag || g.what != "item:meter"; }); // (to the step that records it)
+	REQUIRE(p.ui->tutorial()->view().state == lab::TutorialView::Running);
+	const int step = p.ui->tutorial()->view().step;
+	Hand hand{ *p.ui };
+	hand.pause(0.5);
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(p.ui->locate("item:meter", mx, my));
+	hand.glide(mx, my, 0.7);
+	hand.pause(0.3);
+	hand.click(); // picked up (§13.1)
+	int offered = 0, frames = 0;
+	const auto none = [&] {
+		float rx = 0.0f, ry = 0.0f;
+		++frames;
+		offered += p.ui->locate("record:meter:volts", rx, ry) ? 1 : 0;
+	};
+	hand.pause(0.3, none);
+	REQUIRE(hand.go_to("booknote:details", 0.6, none)); // (the details opened by their booknote, the meter in hand)
+	hand.pause(0.5, none);
+	CHECK(frames > 60);
+	CHECK_MESSAGE(offered == 0, offered << " of " << frames << " frames offered a record button with the meter in hand");
+	hand.glide(mx, my, 0.8);
+	hand.pause(0.3);
+	hand.click(); // put down where it was
+	hand.pause(0.5);
+	REQUIRE(hand.go_to("record:meter:volts", 0.6));
+	hand.pause(0.3);
+	hand.click();
+	hand.pause(0.5);
+	CHECK_MESSAGE(p.ui->tutorial()->view().step > step, "the reading recorded: the step passed, at step " << p.ui->tutorial()->view().step);
 }
