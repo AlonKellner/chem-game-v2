@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1160; Windows configures again: no tutorial, no free play)
+
+- `docs/TDD_1160_NO_TUTORIAL_NO_FREE_PLAY.md`. Build files only: no behaviour of the lab, no test and no record moves.
+- The free plays' list (Stage 1066) read `data/` itself for an experiment whose tutorial is null: nothing on Linux and
+  macOS, the end of the configure on Windows (main's `smoke / windows`, 208c20929).
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
