@@ -342,8 +342,11 @@ draw test (a 50 mL conical tube of 1 mol/kg salt spun a day at 4000 rpm, 5 mL dr
 foot at +2.4e-4 of the mean (it asks +5e-4). Against the radial Lamm equation solved by finite volumes (the tip at 15.1
 cm, 9.5 cm of liquid over a 3 cm cone, D 1.47e-9 m^2/s), three things parted them:
 - the draw took a profile whose mean is 1 by height as if by volume: the cone's whole read 2 to 3e-4 short of the layer's
-  amount. Each profile is now read over its own mean by volume, in the core (`shapes_of`, where the section varies), so
-  every reader by height (a draw, a density, a band) holds the layer's amount; the draw does so too, by its own rule;
+  amount. Each of the modes' profiles (and their rests') is now read over its own mean by volume, in the core
+  (`shapes_of`, where the section varies: Gauss and Legendre's eight points on sixteen panels), so every reader by height
+  (a draw, a density, a band) holds the layer's amount. The closed forms are left as they are: the sector's own make
+  holds its amount (its plateau thinned as (r_m/r)^2), and a steep one's pile at its foot is no few parts' rule's (a
+  draw dividing by its layer's mean read haemoglobin's plateau 0.90 to 1.41 against 0.74 to 0.62);
 - past D t/h^2 = 0.005 the series was the uniform field's (sigma at the middle): a rotor's rise with depth and its
   plateau's dilution were gone (the core read the foot +3.74 and the top -2.17 e-4 at an hour, +7.74 and -7.74 at six);
 - the dynamics took an even section, where what falls through a cone's mouth gathers in a volume falling as the cube of
@@ -360,3 +363,24 @@ past it, 32 at most). The core holds it to Lamm's equation by finite volumes in 
 section is given even; the 474 draw reads +1.43e-3 and -8.1e-4 (its checks pass as the old grid's did, now by the
 cone's own dynamics). A salt's ions, concentrated or not, are taken from a hundredth of the bound in a section or field
 that varies (the 474 salt departs by sigma h / 4 = 0.004, under the bound).
+
+**The velocity experiment's mass (the inbox: "if one stays further from the truth than main's, find why").** After the
+extension haemoglobin read 65.51 kg/mol (main 64.37, the truth 64.64). Read exactly (the knob `reading.resolution` off,
+179 scans), s 4.042 S against the kernel's own 4.024 (Squire and Himmel's D 6.02e-7 at 20 C times its thermodynamic
+factor 1.0006, the kernel's water at 0.9971 g/mL), D 6.005 against 6.024. The front's law put its meniscus at 59.39 mm,
+the scan's at 59.60: the rotor's early form took its field and exponent at the layer's middle by volume (`at.depth`),
+which in a sector stands 0.25 mm under its middle by height, so the front ran from a meniscus 0.25 mm out (the kernel's
+thickness and the glass's level agree to 1e-4 mm). The series now takes its middle by height (its exponent scaled with
+the field there). The sector's Lamm equation by finite volumes (Crank and Nicolson, 4000 parts), read by the scan's own
+rule at the kernel's s and D, reads M 64.90; the closed form 64.89: what is left from the truth is the tutorial's own
+formula (the ideal s/D with the 20 C water's 0.99821 where the kernel's is 0.9971) and the 0.01 mm reading, which alone
+moves M by 0.5 to 0.6. test_analytical's last case holds s to the kernel's own within 0.15 %.
+
+**A young front let go in a sector.** Stopping the rotor brings haemoglobin's sigma h under 60 in a section that varies,
+which took it onto modes: 8 to 32 modes cannot hold a front 0.5 mm wide in 12 mm, and out of the rotor its cell read a
+hump of 6.4 g/L at its foot where the plateau's 0.68 stood (test_analytical's "out of the rotor"). A front a steep field
+left (its held sigma h past 60), while it is young (D t / h^2 under EARLY when let go, its spread under a sixth of the
+layer since), stays its closed form's, as `let_go` keeps it: thin, it sees neither the section nor the field.
+`carry_profiles` takes such a species onto modes only after.
+- A save holds a profile's modes up to MOST_GALERKIN (32), not GALERKIN_MODES (8): a sector's air read more and every save
+  of a spun cell was refused ("a number that is not one").

@@ -944,17 +944,22 @@ const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 		// (a rotor's: its field's rise with depth and its section's widening; and a field that rose from one held while its
 		// profile was young, as a rotor comes up to speed, carried on: that epoch's drift counted in this one's time)
 		const bool rotor = top.field_gradient != 0.0;
-		const double a_mid = field_at(top, at.depth);
+		// (Stage 1041) the series' middle is its height's, not its volume's (at.depth): in a sector one cell's volume's
+		// middle stands a quarter of a millimetre under it, and the front left its meniscus 0.4 % fast; its exponent with it
+		// (a dilute species' is its field's)
+		const double a_mid = field_at(top, at.top_depth + 0.5 * h), a_volume = field_at(top, at.depth);
+		const double to_mid = a_volume > 0.0 && a_mid > 0.0 ? a_mid / a_volume : 1.0;
 		const bool rose = held_on && rotor && held[k] * sigma[k] > 0.0 && std::fabs(held[k]) <= std::fabs(sigma[k]) && d * top.held_age / (h * h) < sediment::EARLY;
 		if (rose) {
 			age += top.held_age * held[k] / sigma[k];
 		}
-		const sediment::Series now = rotor && a_mid > 0.0 ? sediment::series(sigma[k], d, h, age, top.field_gradient / a_mid, at.widening) : sediment::series(sigma[k], d, h, age);
+		const sediment::Series now = rotor && a_mid > 0.0 ? sediment::series(sigma[k] * to_mid, d, h, age, top.field_gradient / a_mid, at.widening) : sediment::series(sigma[k], d, h, age);
 		most_modes_ = std::max(most_modes_, now.modes);
 		std::optional<sediment::Relaxing> left;
 		if (held_on && d > 0.0 && !rose) {
-			const double held_mid = top.held_field + top.held_gradient * at.depth;
-			const sediment::Series was = top.held_gradient != 0.0 && held_mid > 0.0 ? sediment::series(held[k], d, h, top.held_age, top.held_gradient / held_mid, at.widening)
+			const double held_volume = top.held_field + top.held_gradient * at.depth, held_mid = top.held_field + top.held_gradient * (at.top_depth + 0.5 * h);
+			const double held_to_mid = held_volume > 0.0 && held_mid > 0.0 ? held_mid / held_volume : 1.0;
+			const sediment::Series was = top.held_gradient != 0.0 && held_mid > 0.0 ? sediment::series(held[k] * held_to_mid, d, h, top.held_age, top.held_gradient / held_mid, at.widening)
 																					   : sediment::series(held[k], d, h, top.held_age);
 			const double t = ticks_seconds(world_.ticks() - top.held_ticks);
 			if (std::fabs(sigma[k] * h) < 0.1 && std::fabs(held[k] * h) > sediment::STEEP && was.early) {
@@ -980,18 +985,28 @@ const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 		varies = std::fabs(area_at(top, at.top_height - at.h * q / 8.0) / a_mid - 1.0) > sediment::BOUND;
 	}
 	if (varies) {
-		constexpr int PARTS = 32;
-		std::array<double, PARTS> area{};
+		// (the modes' and their rest's alone: the closed forms hold their amount by their own make, a steep one in a pile
+		// at its foot no rule of a few parts reads; Gauss and Legendre's eight points on sixteen panels, a rest's steepest,
+		// sigma h 60, within a part in 1e6)
+		constexpr int PANELS = 16;
+		std::array<double, PANELS * sediment::PARTS> area{}, height{};
 		double whole = 0.0;
-		for (int q = 0; q < PARTS; ++q) {
-			area[static_cast<size_t>(q)] = area_at(top, at.top_height - at.h + at.h * (q + 0.5) / PARTS);
-			whole += area[static_cast<size_t>(q)];
+		for (int p = 0; p < PANELS; ++p) {
+			for (int q = 0; q < sediment::PARTS; ++q) {
+				const auto i = static_cast<size_t>(p * sediment::PARTS + q);
+				height[i] = (p + 0.5 + 0.5 * sediment::GAUSS_X[static_cast<size_t>(q)]) * at.h / PANELS;
+				area[i] = sediment::GAUSS_W[static_cast<size_t>(q)] * area_at(top, at.top_height - at.h + height[i]);
+				whole += area[i];
+			}
 		}
 		for (auto &entry : out.of) {
+			if (profiles_.find({ layer.index, entry.first }) == profiles_.end()) {
+				continue;
+			}
 			std::function<double(double)> &f = entry.second;
 			double by_volume = 0.0;
-			for (int q = 0; q < PARTS; ++q) {
-				by_volume += area[static_cast<size_t>(q)] * f(at.h * (q + 0.5) / PARTS);
+			for (size_t i = 0; i < area.size(); ++i) {
+				by_volume += area[i] * f(height[i]);
 			}
 			if (by_volume > 0.0 && whole > 0.0) {
 				const double by = whole / by_volume;
@@ -1164,8 +1179,22 @@ void Simulation::carry_profiles(const Column &col) {
 			}
 			varies = varies || std::fabs(top.field_gradient) * at.h > sediment::BOUND * std::fabs(f_mid);
 		}
+		// (a front a steep field left, while it is young, stays its closed form's: thin, it sees neither the section nor the
+		// field, and no few modes hold it; let go, until its spread is a sixth of the layer, as `let_go` keeps it)
+		std::vector<double> held_sigma;
+		if (varies && top.held_field > 0.0 && top.held_ticks >= top.mixed_ticks) {
+			held_sigma = rest_exponents(table, c, kelvin, volume, top.held_field + top.held_gradient * at.depth, world_.meta(layer).head);
+		}
+		const double since_held = ticks_seconds(world_.ticks() - top.held_ticks);
+		const auto young_steep = [&](size_t k) {
+			if (k >= held_sigma.size() || std::fabs(held_sigma[k] * at.h) < 60.0) {
+				return false;
+			}
+			const double d = drifts(table, c, SpeciesId{ static_cast<int32_t>(k) }, kelvin) * factor[k];
+			return d * top.held_age / (at.h * at.h) < sediment::EARLY && 2.0 * d * (top.held_age + since_held) < at.h * at.h / 36.0;
+		};
 		const auto by_modes = [&](size_t k) {
-			return concentrated(c, static_cast<int32_t>(k)) || (varies && k < sigma.size() && std::fabs(sigma[k] * at.h) < 60.0);
+			return concentrated(c, static_cast<int32_t>(k)) || (varies && k < sigma.size() && std::fabs(sigma[k] * at.h) < 60.0 && !young_steep(k));
 		};
 		// what it keeps that it no longer holds, or no longer orders
 		for (auto it = profiles_.lower_bound({ layer.index, 0 }); it != profiles_.end() && it->first.first == layer.index;) {

@@ -271,3 +271,34 @@ TEST_CASE("analytical ultracentrifuge: out of the rotor, its cell shows the boun
 	const lab::LayerView &top = v.layers.front().liquid_ml > 0.0 ? v.layers.front() : v.layers[1];
 	CHECK(held(top.contents) * 64641.0 / top.liquid_ml * 1e3 < 0.02);
 }
+
+TEST_CASE("analytical ultracentrifuge: read exactly, a boundary's speed is the kernel's own s and its spread's growth its own D: the series' middle is its height's, not its volume's, in a sector's one cell (Stage 1041)") {
+	// (the kernel's own: D 6.02e-7 cm2/s at 20 C, times haemoglobin's thermodynamic factor 1.0006 (its volume's share);
+	// s = D M (1 - v rho) / RT with the kernel's water at 0.9971 g/mL: 4.024 S. Read with a middle by volume, a quarter
+	// of a millimetre under the height's, the front left its meniscus 0.4 % fast: 4.042)
+	auto l = bench(0.41924, 0.8);
+	ok(*l, json{ { "do", "knob" }, { "id", "reading.resolution" }, { "on", false } });
+	start(*l, 60000);
+	const double w2 = 3.94784e7;
+	std::vector<double> t, ln, over, share;
+	for (double now = 30.0; now < 20000.0; now += 30.0) {
+		wait(*l, 30.0);
+		const lab::ItemView v = item(*l, "auc");
+		if (!v.scan.front_mm || *v.scan.front_mm < 61.5) {
+			continue;
+		}
+		if (*v.scan.front_mm > 67.0) {
+			break;
+		}
+		const double r = *v.scan.front_mm, wide = *v.scan.spread_mm;
+		t.push_back(now);
+		ln.push_back(std::log(r));
+		over.push_back(-1.0 / (r * r));
+		share.push_back(wide * wide / (r * r));
+	}
+	REQUIRE(t.size() > 100);
+	const double slope = line(t, ln).first, s = slope / w2 * 1e13, d = line(over, share).first * slope * 1e-6 * 1e11;
+	MESSAGE(t.size() << " scans: s " << s << " S, D " << d << " 1e-7 cm2/s");
+	CHECK(s == doctest::Approx(4.0243).epsilon(0.0015));
+	CHECK(d == doctest::Approx(6.0236).epsilon(0.005));
+}

@@ -1316,7 +1316,7 @@ Record<SavedLab> make_saved_record() {
 				}
 				for (const json &f : j) {
 					if (!f.is_array() || f.size() != 7 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(6).is_array() ||
-							f.at(6).size() > static_cast<size_t>(chem::sediment::GALERKIN_MODES)) {
+							f.at(6).size() > static_cast<size_t>(chem::sediment::MOST_GALERKIN)) { // (Stage 1041: N by its bound, to 32)
 						return false;
 					}
 					L::Profile profile{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), 0.0, 0.0, 0.0, 0.0, {} };

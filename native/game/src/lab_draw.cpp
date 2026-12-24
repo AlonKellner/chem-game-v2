@@ -192,15 +192,12 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 				if (def.phase == Phase::Liquid || def.phase == Phase::Aqueous) {
 					double mean = 1.0;
 					if (!layer_whole && share > 0.0 && thick > 0.0) {
-						// (Stage 1041) over the layer's own mean by volume, by the same rule: a profile's mean is 1 by height,
-						// and a round or conical foot holds less low down, so its parts by volume hold the layer's amount
-						double sum = 0.0, whole_sum = 0.0;
+						double sum = 0.0;
 						for (int k = 0; k < PROFILE_PARTS; ++k) {
-							const SpeciesId id{ static_cast<int32_t>(s) };
-							sum += sim->profile(cells[i], id, std::clamp(over_of(o0 + (o1 - o0) * (k + 0.5) / PROFILE_PARTS), 0.0, thick));
-							whole_sum += sim->profile(cells[i], id, std::clamp(over_of(from[i] + liquid[i] * (k + 0.5) / PROFILE_PARTS), 0.0, thick));
+							const double over = over_of(o0 + (o1 - o0) * (k + 0.5) / PROFILE_PARTS);
+							sum += sim->profile(cells[i], SpeciesId{ static_cast<int32_t>(s) }, std::clamp(over, 0.0, thick));
 						}
-						mean = whole_sum > 0.0 ? sum / whole_sum : 1.0;
+						mean = sum / PROFILE_PARTS;
 					}
 					want = static_cast<double>(c.amount[s]) * share * mean;
 				} else if (s < set_of_species.size() && set_of_species[s] >= 0) {
