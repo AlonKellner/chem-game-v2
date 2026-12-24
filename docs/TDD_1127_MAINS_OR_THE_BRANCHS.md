@@ -16,3 +16,6 @@ known, by main's hold after each land; that hold had waited 69 minutes for the s
 No limit moves: the record, its margin and the 5 % over main's own figure are as they were; what a branch adds is still refused.
 
 Left out: a hold that fails by the branch's own doing still takes it off its train, and the train is made again.
+
+Beside Stage 1118 (landed while this one was signed; merged by hand): a branch's gate holds its pace on GitHub's ARM runner with main's
+own counted beside it, and a land holds here what has no ratio there, or all of it where that job did not pass; this is for what is held here.
