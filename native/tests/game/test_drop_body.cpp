@@ -19,6 +19,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -402,7 +404,8 @@ Body darkest(const std::vector<Body> &bodies) {
 }
 
 // (`shut_early`: its tap shut in the frame it lets go, as a person who wants one drop does; else once it has landed)
-Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_early = false) {
+// (`aloft`: called at each frame a drop is in the air, after its body is read)
+Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_early = false, const std::function<void(Drip &)> &on_aloft = {}) {
 	Handovers out;
 	Strip strip;
 	d.p.click("cap:" + d.burette + "@0.05");
@@ -454,6 +457,9 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_
 					const Rgb at = b >= 0 ? seen(s, {}, static_cast<int>(rect[0] + 0.5f * rect[2]), static_cast<int>(rect[1] + 0.5f * rect[3])) : Rgb{};
 					std::fprintf(stderr, "drop body:   %s placed y %.1f..%.1f r %.1f; body %d rect %.1f %.1f %.1f %.1f; seen at its middle %.3f %.3f %.3f; found %d rows %.0f..%.0f\n", fd.id.c_str(), fd.y, fd.tail_y, fd.r, b, rect[0], rect[1], rect[2], rect[3], at[0], at[1], at[2], aloft.any ? 1 : 0, aloft.top, aloft.bottom);
 				}
+			}
+			if (on_aloft) {
+				on_aloft(d);
 			}
 			out.fell_last = was_aloft.any && aloft.any ? aloft.middle - was_aloft.middle : 0.0f;
 			was_aloft = aloft;
@@ -511,6 +517,101 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_
 	trace("faded");
 	strip.write(shots);
 	return out;
+}
+
+// (Stage 1190; the coordinator: stray dark, purple, brown and cyan pixels along a falling drop's edge and inside it) each
+// pixel inside a falling drop's footprint (the ellipse it is drawn as, between its head and tail, as wide as it is; its
+// 3 x 3 about it all inside: the ellipse shrunk by 1.5 px) against the median of its eight neighbours, channel by
+// channel: the most any channel of it is off (sRGB, 0 to 1). The limit, set before any was read: 0.2
+constexpr double SPECK_LIMIT = 0.2;
+struct Specks {
+	int frames = 0, pixels = 0, over = 0;
+	double most = 0.0;
+};
+void specks_of(Drip &d, Specks &out) {
+	const lab::OpticsScene &s = d.p.ui->optics();
+	const bool diagnose = std::getenv("DROP_SPECKS") != nullptr;
+	++out.frames;
+	for (const lab::FallingDrop &fd : d.p.ui->falling_drops()) {
+		const double cx = 0.5 * (fd.x + fd.tail_x), cy = 0.5 * (fd.y + fd.tail_y);
+		const double dx = fd.tail_x - fd.x, dy = fd.tail_y - fd.y, len = std::sqrt(dx * dx + dy * dy);
+		const double ux = len > 0.0 ? dx / len : 0.0, uy = len > 0.0 ? dy / len : 1.0;
+		const double along = 0.5 * len + fd.r - 1.5, across = fd.r - 1.5;
+		if (!(along > 0.0) || !(across > 0.0)) {
+			continue;
+		}
+		const auto inside = [&](int x, int y) {
+			const double px = x + 0.5 - cx, py = y + 0.5 - cy, a = (px * ux + py * uy) / along, c = (px * -uy + py * ux) / across;
+			return a * a + c * c <= 1.0;
+		};
+		std::map<std::pair<int, int>, Rgb> at;
+		const auto colour = [&](int x, int y) -> const Rgb & {
+			auto k = at.find({ x, y });
+			if (k == at.end()) {
+				k = at.emplace(std::make_pair(x, y), seen(s, d.laid, x, y)).first;
+			}
+			return k->second;
+		};
+		const int x0 = static_cast<int>(std::floor(std::min(fd.x, fd.tail_x) - fd.r)), x1 = static_cast<int>(std::ceil(std::max(fd.x, fd.tail_x) + fd.r));
+		const int y0 = static_cast<int>(std::floor(std::min(fd.y, fd.tail_y) - fd.r)), y1 = static_cast<int>(std::ceil(std::max(fd.y, fd.tail_y) + fd.r));
+		int pass_over = 0, pass_pixels = 0;
+		for (int y = y0; y <= y1; ++y) {
+			for (int x = x0; x <= x1; ++x) {
+				if (!inside(x, y)) {
+					continue;
+				}
+				const Rgb &c = colour(x, y);
+				double off = 0.0;
+				Rgb med{};
+				for (size_t k = 0; k < 3; ++k) {
+					std::array<double, 8> n{};
+					int i = 0;
+					for (int j = -1; j <= 1; ++j) {
+						for (int q = -1; q <= 1; ++q) {
+							if (j != 0 || q != 0) {
+								n[static_cast<size_t>(i++)] = colour(x + q, y + j)[k];
+							}
+						}
+					}
+					std::sort(n.begin(), n.end());
+					med[k] = 0.5 * (n[3] + n[4]);
+					off = std::max(off, std::fabs(c[k] - med[k]));
+				}
+				++out.pixels;
+				out.most = std::max(out.most, off);
+				out.over += off > SPECK_LIMIT ? 1 : 0;
+				if (diagnose) { // (the cause: the screen's own pass at the pixel, the truth's area of 3 x 3 rays, three wavelengths' one ray)
+					double rgba[4];
+					lab::optics_pixel(s, x, y, rgba);
+					std::array<double, 9> pn{};
+					int i = 0;
+					for (int j = -1; j <= 1; ++j) {
+						for (int q = -1; q <= 1; ++q) {
+							double o[4];
+							lab::optics_pixel(s, x + q, y + j, o);
+							pn[static_cast<size_t>(i++)] = o[0];
+						}
+					}
+					std::array<double, 8> pr{};
+					std::copy(pn.begin(), pn.begin() + 4, pr.begin());
+					std::copy(pn.begin() + 5, pn.end(), pr.begin() + 4);
+					std::sort(pr.begin(), pr.end());
+					const double pass_off = std::fabs(rgba[0] - 0.5 * (pr[3] + pr[4]));
+					++pass_pixels;
+					pass_over += pass_off > SPECK_LIMIT ? 1 : 0;
+					if (off > SPECK_LIMIT) {
+						double g3[3];
+						lab::optics_area_truth(s, x, y, 3, g3);
+						std::fprintf(stderr, "speck: %s (%d, %d) off %.3f: truth %.3f %.3f %.3f, its neighbours' median %.3f %.3f %.3f; the pass %.3f %.3f %.3f (red off %.3f); the truth of 3 x 3 rays (linear) %.3f %.3f %.3f; one ray at 450, 550, 650 nm %.3f %.3f %.3f; at 550 nm a quarter pixel either side %.3f %.3f\n", fd.id.c_str(), x, y, off, c[0], c[1], c[2], med[0], med[1], med[2], rgba[0], rgba[1], rgba[2], pass_off, g3[0], g3[1], g3[2],
+								lab::optics_point_truth(s, x + 0.5, y + 0.5, 450.0), lab::optics_point_truth(s, x + 0.5, y + 0.5, 550.0), lab::optics_point_truth(s, x + 0.5, y + 0.5, 650.0), lab::optics_point_truth(s, x + 0.25, y + 0.5, 550.0), lab::optics_point_truth(s, x + 0.75, y + 0.5, 550.0));
+					}
+				}
+			}
+		}
+		if (diagnose) {
+			std::fprintf(stderr, "specks: %s frame %d, r %.1f px, %.0f px long: the truth's %d of its pixels, the pass's %d of %d (red)\n", fd.id.c_str(), out.frames, fd.r, len, out.over, pass_over, pass_pixels);
+		}
+	}
 }
 
 void report(const Handovers &h, const char *what) {
@@ -587,4 +688,20 @@ TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the
 	MESSAGE("  the plume's summed absorbance down the column: most " << most << ", " << at << " frames on " << late);
 	REQUIRE(late >= 0.0);
 	CHECK(late < (std::pow(0.05, fade_s / h.blend_s) + 0.1) * most);
+}
+
+// (Stage 1190; the coordinator, at the evidence: stray dark, purple, brown and cyan pixels along a falling drop's edge and
+// inside it, 5 to 10 a frame) no pixel inside a falling drop's footprint is off its neighbours' median by more than
+// SPECK_LIMIT, at every frame of its fall, still and stirred
+TEST_CASE("drop as one body, person-paced: a falling copper sulfate drop has no stray pixels inside it, still or stirred, at any frame of its fall (Stage 1190)") {
+	for (const bool stirred : { false, true }) {
+		CAPTURE(stirred);
+		Drip d(stirred ? "burette_cu_strong" : "burette_cu_weak", stirred ? "stirred" : "still", stirred);
+		Specks sp;
+		follow(d, stirred ? "specks_stirred" : "specks_still", 1, false, [&](Drip &at) { specks_of(at, sp); });
+		MESSAGE((stirred ? "stirred" : "still") << ": " << sp.frames << " frames aloft, " << sp.pixels << " pixels inside, " << sp.over << " off their neighbours by more than " << SPECK_LIMIT << " (the most " << sp.most << ")");
+		CHECK(sp.frames > 2);
+		CHECK(sp.pixels > 50);
+		CHECK(sp.over == 0);
+	}
 }
