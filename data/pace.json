@@ -134,20 +134,21 @@
 			}
 		},
 		"antacid": {
-			"all_steps": 4112,
-			"most_steps": 114,
-			"samples": 65,
-			"worst": 133.6,
-			"work_all": 32118380235,
+			"all_steps": 4019,
+			"most_steps": 129,
+			"samples": 63,
+			"worst": 135.6,
+			"work_all": 33986944809,
 			"work_most": 834677811,
 			"x100": {
-				"all_steps": 910,
-				"most_steps": 94,
-				"samples": 65,
-				"worst": 152.5,
-				"work_all": 6370131533,
-				"work_most": 520570120
-			}
+				"all_steps": 938,
+				"most_steps": 118,
+				"samples": 63,
+				"worst": 166.4,
+				"work_all": 6958555791,
+				"work_most": 816122272
+			},
+			"work_why": "Stage 924: the floors take the flame (the user, inbox request 693)"
 		},
 		"batch_settling": {
 			"all_steps": 1307,
@@ -905,29 +906,20 @@
 			}
 		},
 		"magnesium_oxide": {
-			"all_steps": 6339,
-			"most_steps": 555,
-			"samples": 63,
-			"worst": 70.6,
+			"all_steps": 9650,
+			"most_steps": 530,
+			"samples": 121,
+			"worst": 60.5,
+			"work_all": 29903752210,
+			"work_most": 1817676042,
 			"x100": {
-				"all_steps": 3813,
-				"most_steps": 555,
-				"samples": 63,
-				"worst": 84.7,
+				"all_steps": 4001,
+				"most_steps": 530,
+				"samples": 121,
+				"worst": 64.6,
 				"work_all": 11054654553,
 				"work_most": 1733838699
 			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16765367185,
-				"work_most": 1229833648,
-				"x100": {
-					"work_all": 8808300891,
-					"work_most": 1146747890
-				}
-			},
-			"work_all": 29903752210,
-			"work_most": 1817676042,
 			"work_why": "Stage 924: the floors take the flame, the crucible's carbon dioxide and hydroxide held step by step (the user, inbox request 695; owed to Mishap's cost stage)"
 		},
 		"manometer": {
@@ -1144,17 +1136,17 @@
 			"all_steps": 2223,
 			"most_steps": 212,
 			"samples": 28,
-			"worst": 74.8,
+			"worst": 68.4,
+			"work_all": 13896702315,
+			"work_most": 1845581319,
 			"x100": {
 				"all_steps": 1139,
 				"most_steps": 199,
 				"samples": 28,
-				"worst": 72.0,
+				"worst": 76.5,
 				"work_all": 8916371677,
 				"work_most": 1741323610
 			},
-			"work_all": 13896702315,
-			"work_most": 1845581319,
 			"work_why": "Stage 946: the glow-heated floor forms copper sulfate trihydrate, which re-hydrates slowly on the paper (+22 %, worst minute +29 %); real chemistry, owed to Speed's optimization debt (the inbox on the user's behalf, question 973, 2026-12-24)"
 		},
 		"rate": {
@@ -1744,17 +1736,18 @@
 			"all_steps": 1138,
 			"most_steps": 85,
 			"samples": 16,
-			"worst": 148.4,
+			"worst": 148.6,
 			"work_all": 7711049857,
-			"work_most": 601935329,
+			"work_most": 800789729,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 59,
 				"samples": 16,
-				"worst": 240.1,
+				"worst": 192.6,
 				"work_all": 3544103658,
 				"work_most": 406888897
-			}
+			},
+			"work_why": "Stage 924/946: +8 % against 946's own earlier record (0.74 G), the floor ring's one more wall cell on its dish and paper, as specific_heat's (q973); 1.33 of main's record since Speed lowered it to 0.60 G; owed to Speed's optimization debt, Speed profiles step 14 (the inbox on the user's behalf, question 1048, 2026-12-24)"
 		}
 	}
 }
