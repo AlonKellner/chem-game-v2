@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1175; the pace hold plays again)
+
+- `docs/TDD_1175_PLAYS_TIMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Every pace hold ended in a NameError since Stage 1159 (`time` not imported); its self-test now plays.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

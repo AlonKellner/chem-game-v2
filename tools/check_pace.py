@@ -65,6 +65,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 PACE = 'data/pace.json'
 TEN_X = 27.8  # lab seconds a CPU second: ten of the lab's in a host's 0.36 s of steps
@@ -884,6 +885,19 @@ def self_test_1159():
 		times_kept({'a': 1.24}, p)
 		times_kept({'b': 2.0}, p)
 		assert times_read(p) == {'a': 1.2, 'b': 2.0}
+		# (Stage 1175) and the plays themselves, by a tool that answers at once: Stage 1159 timed them by a module it had
+		# not imported, and every hold ended in a NameError
+		tool = os.path.join(d, 'tool')
+		with open(tool, 'w') as f:
+			f.write('#!/bin/sh\necho "{\\"name\\": \\"$2\\"}"\n')
+		os.chmod(tool, 0o755)
+		global TIMES
+		kept, TIMES = TIMES, p
+		try:
+			assert played(tool, ['c', 'd'], 2) == {'c': {'name': 'c'}, 'd': {'name': 'd'}}
+			assert sorted(times_read(p)) == ['a', 'b', 'c', 'd']
+		finally:
+			TIMES = kept
 	global SLOTS_FIT
 	saved, SLOTS_FIT = SLOTS_FIT, '0'
 	try:
