@@ -117,9 +117,9 @@ def work_kept(entry, base, branch, main):
         return entry
     want = work_of(branch if measured_again(main, base) else main)
     debt = (branch if main.get("owed") == base.get("owed") else main).get("owed")
-    # (Stage 1263) steps accepted with a why, main's steps and why the base's still: the branch's. Any others: main's, made again
+    # (Stage 1263) steps accepted with a why, main's steps and why the base's still: the branch's. Any others: ENTRY's own
     said = branch.get("steps_why") != base.get("steps_why") and work_of(main, STEPS) == work_of(base, STEPS)
-    steps = work_of(branch if said else main, STEPS)
+    steps = work_of(branch if said else entry, STEPS)
     if work_of(entry) == want and entry.get("owed") == debt and work_of(entry, STEPS) == steps:
         return entry
     out = json.loads(json.dumps(entry))
@@ -259,6 +259,9 @@ def self_test():
         got = work_kept(mains_, ch, branch_, mains_)
         if got != want_:
             bad.append(f"steps {name}: {got}")
+    whole = dict(ch, **more)  # (the branch's entry taken whole, tools/land.py one_side: its own steps stay)
+    if work_kept(whole, ch, whole, dict(ch, **slow)) != whole:
+        bad.append("steps of an entry taken whole from the branch: not its own")
     if work_kept(mains, None, accepted, mains) is not mains:
         bad.append("no base: not main's as it is")
     with tempfile.TemporaryDirectory() as d:

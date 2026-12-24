@@ -16,7 +16,7 @@ fails as before.
 
 Steps accepted with a reason (`steps_why`) were lost the same way: Stage 830's `charles`, 82 steps for 78 (question 694), was put back by
 hand in Stage 890 when it merged main. They now stay where the branch gives a new `steps_why` and main's steps and their why are still
-the base's. Steps moved without a reason, or moved on main too, are main's as before, and are made again.
+the base's. Steps moved without a reason, or moved on main too, go with the entry taken, as before, and are made again.
 
 Stage 1205 pays 1167's debt and takes `owed` out: with 1167 on main unchanged since, the removal stands.
 
