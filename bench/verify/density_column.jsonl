@@ -1,12 +1,12 @@
-{"digest":"869b0cf11303f091456562b23060acf163d58c4b432c28786595fcf05636ad1b","do":"step 1: The densest first","i":0,"step":533}
-{"digest":"90ac7f798a5b4a6fff8fc9ac94df404b1d50720754b4e8ab7a9fcebc510712bf","do":"step 3: 20 % on it","i":1,"step":1086}
-{"digest":"cca228bb8fc9988a752e2b308cecf71dd9c4c71b741b9baaef568e3196d5a1ac","do":"step 5: 10 % on that","i":2,"step":1666}
-{"digest":"b33a48fe0a69e341c18ef13f3911d03f3a647b85ced8316575d20f12a147b96e","do":"step 7: Water on top","i":3,"step":2268}
-{"digest":"1c7be7db99460a9eca5c28071a1a57503a7f4a5b7a54e6f5215c7b88bb4978ad","do":"step 9: Polypropylene","i":4,"step":2268}
-{"digest":"6362930d75d229b8916aba04b9a5ae151e99c29e1fa05842fee11948356a70d9","do":"step 10: Polyethylene","i":5,"step":2268}
-{"digest":"a527d05ceb61ffa08c54f62d384667e8b6533bee4e2d327ec00432f33bd08cbd","do":"step 11: Polystyrene","i":6,"step":2268}
-{"digest":"e94fc1796fd097ddc34cacabf4df91aace9c399687bde3d444345b720ed38e0e","do":"step 12: Nylon","i":7,"step":2269}
-{"digest":"274ef4a4d73e5d960c0699e0f04833f38e7386b2ed4ab6562132ac7908f5d634","do":"step 13: PMMA","i":8,"step":2270}
-{"digest":"0a2350dcf44ae2813c31546355750f6d9fd23b97abffb47300eaa9e7ef36784e","do":"step 14: PET","i":9,"step":2271}
-{"digest":"0a2350dcf44ae2813c31546355750f6d9fd23b97abffb47300eaa9e7ef36784e","do":"step 15: Where each rests","i":10,"step":2271}
-{"digest":"0a2350dcf44ae2813c31546355750f6d9fd23b97abffb47300eaa9e7ef36784e","do":"the report","i":11,"step":2271}
+{"digest":"ea4415e3f07793827de39498d3feca4a86a25c669c53710ba5b287371383af18","do":"step 1: The densest first","i":0,"step":533}
+{"digest":"6f3d5e8105369fed4ea1a5778df13c362b92c9352a1ff151e4300806f8800f79","do":"step 3: 20 % on it","i":1,"step":1086}
+{"digest":"92195665fdbfa02608cd2f7344e62f7e334159a05f00aca2d8a097553e147624","do":"step 5: 10 % on that","i":2,"step":1666}
+{"digest":"05e52ec27975d0f9ec02ef2360d2773755a3725e3e3b5581fecadcf4378a3bf4","do":"step 7: Water on top","i":3,"step":2268}
+{"digest":"dd754fbacd0f1f2e0ea83b865c2be48cedc0f5127896f61f00cc85b8bca29908","do":"step 9: Polypropylene","i":4,"step":2268}
+{"digest":"a9446635f4492ef6764b0eb005dcaba6ed904dfa7caccd6bb0cdd2eafc709e4a","do":"step 10: Polyethylene","i":5,"step":2268}
+{"digest":"f2814a7f710864caa756d3286d8fb2005f45e1da2b41e6ab1bbac9b3c5fab16f","do":"step 11: Polystyrene","i":6,"step":2268}
+{"digest":"0c872f136ad890861c9e83d2c0b223faeb2aa7bd37d0153a4201c91efe101f63","do":"step 12: Nylon","i":7,"step":2269}
+{"digest":"708ba883b911099c22f3512696214918535111d4f4fbe71b69e05dc31dcdbce7","do":"step 13: PMMA","i":8,"step":2270}
+{"digest":"5afe3b115accec1b10fdb935d6e90ca569a958a158154de1d4e88f3429c4ac3a","do":"step 14: PET","i":9,"step":2271}
+{"digest":"5afe3b115accec1b10fdb935d6e90ca569a958a158154de1d4e88f3429c4ac3a","do":"step 15: Where each rests","i":10,"step":2271}
+{"digest":"5afe3b115accec1b10fdb935d6e90ca569a958a158154de1d4e88f3429c4ac3a","do":"the report","i":11,"step":2271}
