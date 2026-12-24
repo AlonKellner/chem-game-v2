@@ -23,7 +23,8 @@ click to place still work.
   pressed, carried by `lab::hand::reach` held down, and let go:
   - onto cup A: `panel:pour` is on the screen; pressed at a person's pace, the acid pours into cup A (more than a mL
     each way);
-  - onto square 40,24: the beaker stands on the bench there.
+  - onto a free square well away from it (found where nothing would lie under a beaker's footprint): the beaker
+    stands on the bench there.
   It fails on main (onto the cup, nothing asked; onto the square, nothing moved).
 
 ## Records
