@@ -21,3 +21,11 @@ temperature comes from still stops there; one that does not passes. Debug builds
 
 ## 4. Tests
 
+| What | Outcome |
+|---|---|
+| Debug build, `test_electrolysis`, `test_sides`, `test_head` | 27 cases pass |
+| The same with Stage 1016's mend taken out of `circuit.cpp` (its flaw put back) | `test_electrolysis` stops at the assertion, as it must; the other two, which hold no circuit, pass |
+| The entries main's sanitizers stopped at, to their ends, under the sanitizers on GitHub's runners | §5 |
+
+## 5. Under the sanitizers
+
