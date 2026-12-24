@@ -85,6 +85,12 @@ const Object &amount() {
 	return o;
 }
 
+// (Stage 780) a vessel's own gas in place of the room's air
+const Object &fill_shares() {
+	static const Object o{ .name = "a fill", .free = NUMBER, .doc = "a gas's species by their mole fractions (any scale)" };
+	return o;
+}
+
 const Object &contents() {
 	static const Object o{ .name = "contents", .free = OBJECT, .free_of = &amount(), .doc = "what a vessel holds: a species' id, and how much of it" };
 	return o;
@@ -173,6 +179,9 @@ const Object &item() {
 			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
 			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
 			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+			K("pinhole", STRING).d("(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)"),
+			K("weight_g", NUMBER).u("g").d("(Stage 780) a weight on a gas syringe's plunger, pressing it in"),
+			K("fill", OBJECT).of_(fill_shares()).d("(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)"),
 			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
