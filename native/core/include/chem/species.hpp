@@ -447,6 +447,9 @@ struct Kinetics {
 	bool walls = false;
 	// Autocatalytic (Stage 914): dx/dt = k (nuclei_share + x)(1 - x), x the share of `in` already become `driver`, the solid it makes
 	double nuclei_share = 0.0;
+	// FirstOrder (Stage 911): a solid catalyst, its `driver`: k goes with the driver's share of the moles of the solids that
+	// react, to `driver_order`, up to `catalyst_full`, past which more does no more; with none of it nothing goes
+	double catalyst_full = 0.0;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {

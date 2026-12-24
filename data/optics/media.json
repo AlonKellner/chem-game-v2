@@ -187,6 +187,8 @@
 			"base": 0.035,
 			"bands": []
 		},
+		"manganese_dioxide": {"kind": "reflect", "base": 0.04, "bands": []},
+		"potassium_chlorate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"iodine": {"kind": "reflect", "base": 0.05, "bands": [{"centre_nm": 420, "width_nm": 50, "peak": 0.04}, {"centre_nm": 720, "width_nm": 60, "peak": 0.02}]},
 		"iodine_vapour": {"kind": "absorb", "bands": [{"centre_cm1": 18889, "fwhm_cm1": 2738, "peak": 584.9}, {"centre_cm1": 20003, "fwhm_cm1": 3436, "peak": 219.4}, {"centre_cm1": 14778, "fwhm_cm1": 2902, "peak": 40.5}]},
 		"copper_sulfate_pentahydrate": {

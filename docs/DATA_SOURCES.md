@@ -5925,6 +5925,25 @@ constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.
 - Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
 - Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
   powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
+
+## Potassium chlorate and manganese dioxide (Stage 911)
+
+2 KClO3(s) -> 2 KCl(s) + 3 O2(g), manganese dioxide beside it and not used up. N. Z. Goldblatt, thesis, Brunel University, 1998: thermogravimetry
+in nitrogen of 7 to 9 mg, the two ground together in a mortar, 80 : 20 by weight; read on the page 2026-12-23. He fits no rate law. Test:
+`measured: potassium chlorate with manganese dioxide loses its oxygen at Goldblatt's rates, 260 to 339 C (Stage 911)`
+(`native/tests/test_potassium_chlorate.cpp`).
+
+- **The rate**: his Table 4C (p. 4-19), nine stretches at one temperature in five runs, each read here as first order between its two shares.
+  A line through eight of them (four runs): 63.7 kJ/mol, 268.3 /s, the worst (329 °C) 2.06 times off it, (339 °C) 0.51. The fifth run
+  (316 °C, 77 min from 28 %) was left out: it reached 88 %, the line 96 %. Its number had been seen first, so it is no blind check.
+- **Held** to 25 % (Stage 914's limit for copper oxide's rate): six of the nine. **Known wrong, not held**: 329 °C 0.48 of the measured rate, 339 °C
+  1.96, 316 °C 1.56.
+- **Not met**: the same mixtures heated at 10 °C a minute (his Table 4A, p. 4-17) had half gone at 317 to 336 °C; the line gives 385 °C.
+  They went some three times faster, and he calls them explosive from 5.7 % by weight up. Known wrong, not held.
+- **How it goes with the amount** (an estimate): from Table 4A's temperatures at half gone, 450, 419, 388 and 352 °C at 0.14, 0.42, 1.55 and 4.05 mol %
+  against 333 to 338 °C from 8 % up, by the line's own activation energy: the power 0.56 of the dioxide's share of the moles, level from 9.6 %.
+- **The chlorate alone** does not come apart in the game: Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
+- **The solids**: the NBS tables (Wagman et al. 1982), pp. 2-331 and 2-191; densities from the crystals' cells (COD 3000226, 2105790).
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
