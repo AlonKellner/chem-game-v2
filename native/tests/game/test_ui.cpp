@@ -617,6 +617,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	// (Stage 1086, T-MISHAP-9; the user, 2026-12-23, inbox request 693) a boiling chip before it boils again: its pores'
 	// air starts its bubbles (Stage 802), where a flask boiled before and nothing in it would bump
 	p.drag("item:chips", "square:30,27");
+	CHECK(p.item("chips").place == "bench");
 	p.drag("item:chips", "item:flask");
 	p.click("panel:tip:quartz");
 	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.2).epsilon(1e-9));
@@ -641,7 +642,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("panel:slider@1");
 	p.click("panel:pour");
 	CHECK(p.item("flask").liquid_ml == 0.0);
-	p.drag("item:flask", "item:chips"); // (Stage 1086) the spent chips picked out from among the crystals
+	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.2).epsilon(1e-9)); // (Stage 1086) the chips among the crystals
+	CHECK(p.item("chips").place == "bench");
+	p.drag("item:flask", "item:chips"); // the spent chips picked out from among the crystals
 	p.click("panel:tip:quartz");
 	CHECK(p.grams("flask", "quartz") == 0.0);
 	p.drag("item:beaker", "outbox");
