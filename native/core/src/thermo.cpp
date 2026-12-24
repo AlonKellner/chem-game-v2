@@ -780,32 +780,6 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 	if ((!aqueous || !liquid) && !gas) {
 		return ExcessHeat{};
 	}
-	if (!aqueous || !liquid) {
-		// (Stage 1042) no solution: its gas's residual alone, the mixture rule's sums over its gases (each species once, as
-		// mix_from counts them), without a whole cell's counts
-		double all = 0.0, h0 = 0.0, cp = 0.0;
-		for (size_t k = 0; k < amounts.size(); ++k) {
-			const SpeciesDef &def = table.species(amounts[k].species);
-			if (def.wall || def.phase != Phase::Gas || amounts[k].amount.quanta <= 0) {
-				continue;
-			}
-			bool seen = false;
-			double q = 0.0;
-			for (size_t j = 0; j < amounts.size(); ++j) {
-				if (amounts[j].species == amounts[k].species) {
-					seen = seen || j < k;
-					q += static_cast<double>(amounts[j].amount.quanta);
-				}
-			}
-			if (seen) {
-				continue;
-			}
-			all += q;
-			h0 += q * q * def.real_h0;
-			cp += q * q * def.real_cp;
-		}
-		return all > 0.0 && (h0 != 0.0 || cp != 0.0) ? ExcessHeat{ h0 / all * MOL_PER_QUANTUM, cp / all * MOL_PER_QUANTUM } : ExcessHeat{};
-	}
 	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
 		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
