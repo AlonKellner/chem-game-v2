@@ -110,6 +110,15 @@ none cracked, none warned.
 
 ## Records
 
+(2026-12-24, on main f52a465f5, then main 90f5422d7 merged: Stage 1045's digests only) every record made again on
+GitHub's runners (`make verify-record`, run 51540512634). Beyond their resolution, listed for the user (`make
+approvals`): vacuum and vapour (the flask's water 0.056 g less after its boil, 5.6 of its resolution: its glow-heated
+walls), quota (a warning's time 1.1 s earlier, 1.09), titration (step 11's flask pH 7.04 to 8.68 at its end point, the
+burette's water 0.038 g less: a drop's difference on the equivalence's edge, 164 of its resolution), extraction (a
+funnel's conductivity 0.0255 to 0.0202 uS/cm, 41) and triiodide (a beaker's water 0.037 g more, 3.7). The sessions
+made again on this Mac after Stage 944. The pace records the merges of main had dropped put back (antacid,
+magnesium_oxide, quota, yield; Stage 1144 mends the merge).
+
 `make records` (2026-12-23, digests on GitHub's runners, on Stage 924's tip; times and sessions here). Every experiment
 completes; no report's answer moved beyond its resolution. Golden records made again with readings beyond their
 resolution, listed for the user (`make approvals`): alum, boiling, boiling_point, carbonate, copper_cycle, demo, dumas,
