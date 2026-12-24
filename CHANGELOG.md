@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1033; the cards' verbs match the lab's gestures, and wording slips the playtests found)
-
-- `docs/TDD_1033_CARD_VERBS.md`. No behaviour of the kernel or the lab moves.
-- 67 cards of 19 tutorials say pick up and click where they said drag, held by a test; magnesium oxide's burner, the
-  copper cycle's magnesium and its acid rows, and the buffer's water are said right; the free lab has water in Supplies.
-- Henry's law, step 2, shows the syringe's temperature it waits for and says to click 60x.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -57,6 +50,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1145.2 (2026-12-23, Stage 1033; the cards' verbs match the lab's gestures, and wording slips the playtests found)
+
+- `docs/TDD_1033_CARD_VERBS.md`. No behaviour of the kernel or the lab moves.
+- 67 cards of 19 tutorials say pick up and click where they said drag, held by a test; magnesium oxide's burner, the
+  copper cycle's magnesium and its acid rows, and the buffer's water are said right; the free lab has water in Supplies.
+- Henry's law, step 2, shows the syringe's temperature it waits for and says to click 60x.
 
 ## 0.1145.1 (2026-12-24, Stage 1144; an accepted cost survives a merge where main only measured it again)
 
