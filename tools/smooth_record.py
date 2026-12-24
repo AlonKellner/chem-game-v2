@@ -20,7 +20,9 @@ once its row is taken; the record made again keeps it on the row while the row s
 
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
-  smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples
+  smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples;
+                                        # (Stage 1136) K `long`: LONG_WALKS' alone, which no numbered share holds
+  smooth_record.py limit ID             # (Stage 1136) the seconds ID's walk may take
   smooth_record.py not-walked           # (Stage 695) the experiments the walk leaves out, and why
   smooth_record.py walk [--ids A,B] [--write [--approved]] [--again WHY]
       the experiments (every one where none is named) walked on GitHub's runners on this worktree's code, and held to
@@ -218,6 +220,26 @@ def shared(costs, n):
     return [s[1] for s in shares]
 
 
+# (Stage 1136, docs/TDD_1136_LONG_WALKS_WHOLE.md; the inbox, 2026-12-24) the walks that meet WALK_LIMIT_S, so that nobody saw
+# what they found late: each its own limit, in smooth.yml's shard `long`, two threads each. One made cheap enough goes out
+# of this table, and is walked with the rest again (Speed makes them cheaper)
+WALK_LIMIT_S = 4500
+LONG_WALKS = {"ksp": 7200, "triiodide": 7200}
+
+
+def limit_of(name):
+    return LONG_WALKS.get(name, WALK_LIMIT_S)
+
+
+def shard_of(k, n, ids=None, costs=None):
+    """The K-th of N shares of IDS but LONG_WALKS; K 'long': those."""
+    ids = experiments() if ids is None else ids
+    if k == "long":
+        return sorted(i for i in ids if i in LONG_WALKS)
+    rest = [i for i in ids if i not in LONG_WALKS]
+    return shared(costs or costs_of(rest, KEPT), n)[int(k)]
+
+
 SECONDS_SEED = os.path.join(ROOT, "tools", "ci", "walk_seconds.json")
 
 
@@ -377,7 +399,7 @@ def full_walk_here(ids, again=None):
 
 def walk(ids, write, approved, again=None):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
-    command = ("timeout 4500 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
+    command = ("timeout $(python3 -I tools/smooth_record.py limit {item}) $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
                "|| echo \"{item}: exit $?\"")
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
@@ -474,6 +496,11 @@ def self_test():
         shares = shared({"a": 90, "b": 40, "c": 30, "d": 20, "e": 1}, 2)
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
         assert costs_of(["x", "y"], kept, seconds={}) == {"x": 7, "y": 30}
+        # (Stage 1136) a long walk in the share `long` alone, with a limit of its own: every experiment once all the same
+        assert set(LONG_WALKS) <= set(experiments()), "a long walk is of the catalogue"
+        cut = [shard_of(k, 8) for k in (*range(8), "long")]
+        assert sorted(sum(cut, [])) == sorted(experiments()) and cut[-1] == sorted(LONG_WALKS), cut[-1]
+        assert limit_of("nothing") == WALK_LIMIT_S and all(limit_of(i) > WALK_LIMIT_S for i in LONG_WALKS)
         # (Stage 748) by a walk's seconds where known, kept over the seed's, half each
         assert costs_of(["x", "y"], kept, seconds={"x": 132}) == {"x": 10.0, "y": 30}
         seed, mine = os.path.join(d, "seed.json"), os.path.join(d, "mine.json")
@@ -572,7 +599,10 @@ def main(argv):
         print(said_not_walked() or "smooth_record: every experiment walked")
         return 0
     if len(argv) == 3 and argv[0] == "shard":
-        print(" ".join(shared(costs_of(experiments(), KEPT), int(argv[2]))[int(argv[1])]))
+        print(" ".join(shard_of(argv[1], int(argv[2]))))
+        return 0
+    if len(argv) == 2 and argv[0] == "limit":
+        print(limit_of(argv[1]))
         return 0
     approved = "--approved" in argv
     if argv and argv[0] == "walk":
