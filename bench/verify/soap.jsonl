@@ -1,13 +1,13 @@
-{"digest":"b94728bd13b15a97c07fc8731520405f23c2e447f84e8244432a3e3698d16152","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"005fb9595baa8ad201f95b732fe1837f7d22dc8a5ff9ba42459c46d17c5848e4","do":"step 2: Salt tube B","i":1,"step":28}
-{"digest":"860d2f3b21ff6da1f18c8bf07443f3d1c1a56c3a51009384f25b29df04e654bb","do":"step 3: Cap the four tubes","i":2,"step":28}
-{"digest":"860d2f3b21ff6da1f18c8bf07443f3d1c1a56c3a51009384f25b29df04e654bb","do":"step 4: Follow the four boundaries, and the rotor","i":3,"step":28}
-{"digest":"c799ca60d3064d8b1c2abef87979075296cfffd6ebd2179ce6be0584760e0d9d","do":"step 5: Shake tube A","i":4,"step":113}
-{"digest":"25e32cb734eeac05e8040ae37e7313ffc83299a484c0e52a6634084f277a8064","do":"step 6: Shake tube B","i":5,"step":114}
-{"digest":"1db5d4c2d33df2a9363ca1c9d6c55678a7b38752e9a5ee0d98d0aaa61365fd6d","do":"step 7: Shake tube C","i":6,"step":227}
-{"digest":"494d84e34d97a4c24dff49991eb2f8d1b735d3bc59ff9fc6fcbe64c65cd46261","do":"step 8: Shake tube D","i":7,"step":450}
-{"digest":"920ace2bb689700eed06fe92ba4e974823d5395a86e1d9d9db89ecb67bf58ef2","do":"step 9: Tube C and the balance in the centrifuge","i":8,"step":450}
-{"digest":"e9191932f73dc6a2269dd72f0e5d31739b22ad3cc8b50afb5a646c4ed25cf4ac","do":"step 10: Three minutes at 3000 rpm","i":9,"step":450}
-{"digest":"218e09c21c438ee06de09b8f95580dce6d506d46dc7dece6f9164c95699f579c","do":"step 11: Watch them","i":10,"step":12638}
-{"digest":"776c7fbc6ca1cb846cf4649f38c8c9f3c71ea22a4645d76fef5afcf4f83bbf5f","do":"step 12: Out of the centrifuge","i":11,"step":12638}
-{"digest":"776c7fbc6ca1cb846cf4649f38c8c9f3c71ea22a4645d76fef5afcf4f83bbf5f","do":"the report","i":12,"step":12638}
+{"digest":"b01b86a535ae60f43fcab12f2db1ade3384cf806850377a18929c202ee66a5dd","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"b6b6e17d1a596d73130a225bd9aae7bf2b354cf4fa9e3cfaa7b32f65848f6ca0","do":"step 2: Salt tube B","i":1,"step":28}
+{"digest":"23c559f10b3c24831b173bf8670942de15469d89c1ee3bf701e22699f5910d60","do":"step 3: Cap the four tubes","i":2,"step":28}
+{"digest":"23c559f10b3c24831b173bf8670942de15469d89c1ee3bf701e22699f5910d60","do":"step 4: Follow the four boundaries, and the rotor","i":3,"step":28}
+{"digest":"7b04a69940e8bb5597a15a6b745d3e3aa175d2ec1f95c85dda5f1a6071d9de52","do":"step 5: Shake tube A","i":4,"step":113}
+{"digest":"56a289370c48c4569bae39fe0724220f1ab9b2fdda35b977c3bf043b75c28168","do":"step 6: Shake tube B","i":5,"step":114}
+{"digest":"88ebf775fb42e0e611bcc79e4d267fde1f62a7b4eba03192a05a723bbef28b64","do":"step 7: Shake tube C","i":6,"step":227}
+{"digest":"086c5d048e76882bbcca4d1d84428f4737cd85921e8a7bd2a337746244d877be","do":"step 8: Shake tube D","i":7,"step":450}
+{"digest":"ee2b724a22f11ac9718f803b7004c86a7fb0bf6d2400af5e216085f679fc8669","do":"step 9: Tube C and the balance in the centrifuge","i":8,"step":450}
+{"digest":"1f458843324bcf59c2f63d9b52e3ab021f155c15b556587199e85107414e1c41","do":"step 10: Three minutes at 3000 rpm","i":9,"step":450}
+{"digest":"138bde58f1b0f68fcbfdebb54c836cc02f6e67065a501cece32fe1362936ad66","do":"step 11: Watch them","i":10,"step":12638}
+{"digest":"7b93768d87b4d1206ac57d57177ee0fbedd123f3ba214fc277740f9008b91d77","do":"step 12: Out of the centrifuge","i":11,"step":12638}
+{"digest":"7b93768d87b4d1206ac57d57177ee0fbedd123f3ba214fc277740f9008b91d77","do":"the report","i":12,"step":12638}

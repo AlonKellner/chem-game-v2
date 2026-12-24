@@ -1,8 +1,8 @@
-{"digest":"a9dfa14172daaf8007fcdb8dab7143c7d2c15fb6cadfc0aa01f36c4f6e88ddc8","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
-{"digest":"03e0e617f9839d6e2c38d4961299f4781002005f219e6522b7167df8e40c8619","do":"step 2: Base to spare","i":1,"step":102}
-{"digest":"46f5964ba8c9550f3acb1f95c0bdc19787757d263dce5ae10a962b18de03a7fd","do":"step 3: A burner under it","i":2,"step":102}
-{"digest":"612ec141c86bc64bba1a3a02813a5f0340f45f6d6e04a10cf66135aa99141a77","do":"step 4: Full flame","i":3,"step":102}
-{"digest":"0c1baa0b6d0c186e132b0863aa3ed50299f43b0f61bdba66e6ee407709e35518","do":"step 5: It turns black","i":4,"step":1339}
-{"digest":"b4a93cbe629d746926d37d37774a84b6b2f9b4572fda92da8f126065a6dca8dc","do":"step 6: Flame off","i":5,"step":3436}
-{"digest":"858b3b0419fbe1ebcb4a46557072a385778a5292234e67be77a743692d19a613","do":"step 7: Acid on the oxide","i":6,"step":3608}
-{"digest":"858b3b0419fbe1ebcb4a46557072a385778a5292234e67be77a743692d19a613","do":"the report","i":7,"step":3608}
+{"digest":"812fcd19fdd9d55b365d6f85513d4e54895984bed5296d14f645fa20def75f16","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
+{"digest":"4dd767c90776d756537e5c827ef3dedde8d16e340ad96ef6b87d33d02326cb03","do":"step 2: Base to spare","i":1,"step":102}
+{"digest":"4432923de23e35961f6f666ceb5ce5d22f1f9b2aff8cf3e6861a0882a9fc9bc8","do":"step 3: A burner under it","i":2,"step":102}
+{"digest":"f0790aed53fb154e3cb11b3e5699716ae531576be650b3f87e66f8b05491b213","do":"step 4: Full flame","i":3,"step":102}
+{"digest":"236dfc96381c8aaf5804f50ffc397417cfb6b3206b1a77084cf99d964c692452","do":"step 5: It turns black","i":4,"step":1339}
+{"digest":"3340cb476f53c46c61c5950424c5e9662a356a38e2192dc9fbd62b515bb1bb39","do":"step 6: Flame off","i":5,"step":3436}
+{"digest":"c8ec874b3ae8d3973fdd9d37f8c5966d58fa5077b6932da8745c3db26d8d1004","do":"step 7: Acid on the oxide","i":6,"step":3608}
+{"digest":"c8ec874b3ae8d3973fdd9d37f8c5966d58fa5077b6932da8745c3db26d8d1004","do":"the report","i":7,"step":3608}
