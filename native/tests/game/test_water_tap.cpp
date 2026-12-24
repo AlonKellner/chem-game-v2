@@ -142,3 +142,17 @@ TEST_CASE("water tap: each rinse from it leaves of the salt the share its last d
 	}
 	CHECK(salt() < 0.0035); // of 0.086 mol, near a tenth twice
 }
+
+TEST_CASE("water tap: a burette's own tap is read beside it, as before there was one (Stage 1164)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tap", "kind": "water_tap", "at": [5, 18]},
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 80, "at": [20, 2], "contents": {"water": {"g": 20}}}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const auto open = [&](const char *of) { return lab::measure(l->view(), lab::Quantity{ of, "tap", "g" }).value_or(-1.0); };
+	CHECK(open("burette") == doctest::Approx(0.0));
+	CHECK(open("tap") == doctest::Approx(0.0));
+	must(*l, R"({"do": "cap", "item": "burette", "to": 0.25})");
+	CHECK(open("burette") == doctest::Approx(25.0));
+	CHECK(open("tap") == doctest::Approx(0.0)); // each its own
+}

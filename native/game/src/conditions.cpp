@@ -250,7 +250,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return !has(k->reads) ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	for (const KindDef &other : kind_defs()) { // (Stage 184) what another kind reads, or is set to: none of this one
-		if (has(other.reads) || has(other.settings)) {
+		if ((has(other.reads) || has(other.settings)) && !(v->kind == "vessel" && q.what == "tap")) { // (Stage 1164: a vessel's own too)
 			return std::nullopt;
 		}
 	}
@@ -382,10 +382,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return ends;
 	}
-	if (q.what == "tap") { // (Stage 52) a burette's or a pipette's stopcock, how far open, %; (Stage 1164) a water tap
-		if (v->kind == "water_tap") {
-			return 100.0 * v->cap;
-		}
+	if (q.what == "tap") { // (Stage 52) a burette's or a pipette's stopcock, how far open, %
 		const glass::Vessel *g = v->kind == "vessel" && !v->glassware.empty() ? glass::find(v->glassware, v->nominal_ml) : nullptr;
 		return g != nullptr && g->outlet ? std::optional<double>(100.0 * v->cap) : std::nullopt;
 	}
