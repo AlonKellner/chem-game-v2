@@ -24,6 +24,13 @@
           "items": {
             "$ref": "#/$defs/experiment"
           }
+        },
+        "models": {
+          "description": "(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

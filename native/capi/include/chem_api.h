@@ -538,7 +538,10 @@ CG_API cg_status cg_ui_capture_picture(cg_ui *ui, const char *supply);
  * entry's bench and tutorial (null for none) inlined or a path, read by `read`: the file's text, borrowed
  * until the next call of it, or NULL for one it cannot read (`read` may be NULL when all are inlined). Each
  * is opened at once; CG_ERR_INVALID_ARGUMENT, with the reason in cg_last_error, for one that cannot be, and
- * nothing is taken. The top bar's "experiments" lists them. */
+ * nothing is taken. The top bar's "experiments" lists them. (Stage 1207, GAME_SPEC §13.7 "A model") Its "models"
+ * (chem-model/1 manifests beside it, data/models/<id>/model.json) are listed by the list's "models" after the
+ * official: `read` and `user` are kept to read a model's files when one is chosen, so `user` lives as long as the
+ * screen. */
 typedef const char *(*cg_read_file)(void *user, const char *path);
 CG_API cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 /* (Stage 199, GAME_SPEC §13.7, Verified by playing) The catalogue's experiments verified by playing them: the

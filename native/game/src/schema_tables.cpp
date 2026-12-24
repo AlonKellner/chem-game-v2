@@ -1225,6 +1225,7 @@ const Object &experiments() {
 			K("format", STRING).req().words({ "chem-experiments/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
 			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
+			K("models", ARRAY).el(STRING).d("(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path"),
 		},
 		.doc = "chem-experiments/1 (GAME_SPEC §13.7)" };
 	return o;

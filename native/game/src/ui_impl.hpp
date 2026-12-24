@@ -30,6 +30,7 @@
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
+#include "chemdata/model.hpp"
 
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
@@ -368,6 +369,9 @@ inline bool is_part_kind(const std::string &kind) {
 } // namespace
 
 struct Ui::Impl {
+	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
+	// lab's species table is its set's, and this is made before the lab and gone after it
+	std::vector<std::shared_ptr<const chemdata::TableSet>> tables_kept;
 	// (Stage 164, GAME_SPEC §13.1: the lab's steps on a thread of their own) The lab, reached from the screen's own
 	// thread only once the thread that steps it is done with it: every use of it collects the frame's steps first
 	// (Impl::collect). The stepping thread itself uses `held`, and so does what reads only the lab's tables, which
@@ -1832,6 +1836,34 @@ struct Ui::Impl {
 		float size = 16.0f;
 	};
 	std::vector<InspectWidget> packs_layout() const; // (Stage 245, ui_packs.cpp)
+	// ---- (Stage 1207, GAME_SPEC §13.7 "A model"; ui_models.cpp) the list's "models" panel: the models installed, the
+	// official first (the build's tables, read from nothing), then each the catalogue names ("models": its manifest's
+	// path beside it); the one the bench runs on marked. One chosen opens the bench again, fresh, on it, and says so;
+	// while it is not the official, the top bar names it.
+	struct InstalledModel {
+		chemdata::Model model;
+		std::string path; // its manifest's, beside the catalogue ("": the official)
+		std::string refused; // why it cannot be chosen ("": it can)
+		std::shared_ptr<const chemdata::TableSet> set; // read when first chosen; kept (tables_kept)
+	};
+	std::vector<InstalledModel> models{ InstalledModel{ chemdata::official_model(), {}, {}, nullptr } };
+	int model_k = 0; // the one the bench runs on
+	bool menu_models = false;
+	// what a choice said ("The bench opened again, fresh, on ..."), on the top bar for MODEL_SAID_S of the screen's clock
+	// from its choice (a11y_clock): a word, not the message line a refusal keeps until the next gesture
+	static constexpr double MODEL_SAID_S = 12.0;
+	std::string model_said;
+	double model_said_at = -1.0e9;
+	// the catalogue's reader, kept to read a model's files when it is chosen (Ui::experiments)
+	std::function<std::optional<std::string>(const std::string &path)> models_read;
+	static Rect models_button() { return Rect{ menu_rect().x + 466, menu_rect().y + 14, 60, 34 }; }
+	void read_models(const nlohmann::json &doc, const std::function<std::optional<std::string>(const std::string &path)> &read);
+	std::vector<InspectWidget> models_layout() const;
+	bool models_rect(std::string_view what, Rect &r) const;
+	bool models_press(float x, float y);
+	bool choose_model(int k, std::string &why);
+	void paint_models();
+	void paint_model_named(); // (on the top bar, under the experiments' button)
 	// ---- (Stage 262, GAME_SPEC §13.18; ui_a11y.cpp) the element tree and the keyboard
 	int a11y_layer() const;
 	std::vector<std::string> screen_names() const; // names_now, and the list's, its panels' and the library's
@@ -2353,6 +2385,7 @@ struct Ui::Impl {
 	bool type_menu(Ui::Key key, uint32_t codepoint);
 	// opens the k-th experiment: its bench, its tutorial (or none); the screen's mode stays
 	bool open_experiment(int k, std::string &why);
+	bool open_again(const Tables &tables, const char *why_placed, std::string &why); // (Stage 1207: the reset's, ui_press.cpp)
 	// the entry that is the bench and the tutorial open now, -1 for none
 	int shown_now() const;
 	// a press on the experiments: the button, the list (which takes every press while it is open)

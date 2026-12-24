@@ -1117,7 +1117,8 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 		std::string why;
 		std::function<std::optional<std::string>(const std::string &)> reader;
 		if (read != nullptr) {
-			reader = [&](const std::string &path) -> std::optional<std::string> {
+			// (Stage 1207) by value: the screen keeps it, to read a model's files when one is chosen
+			reader = [read, user](const std::string &path) -> std::optional<std::string> {
 				const char *text = read(user, path.c_str());
 				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
 			};
@@ -1658,7 +1659,7 @@ static lab::ScreenReplay::Prepare replay_prepare(const std::shared_ptr<ReplayPre
 		}
 		std::string why;
 		const bool live = prepared->opening;
-		const bool ok = ui.experiments(prepared->catalogue, why, [&](const std::string &path) -> std::optional<std::string> {
+		const bool ok = ui.experiments(prepared->catalogue, why, [prepared, live, read, user](const std::string &path) -> std::optional<std::string> { // (Stage 1207: kept by the screen)
 			const auto kept = prepared->files.find(path);
 			if (kept != prepared->files.end()) {
 				return kept->second;
