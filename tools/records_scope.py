@@ -109,10 +109,27 @@ def times_ids(files, catalogue, own):
     return sorted(set(own) | {tutorials[f] for f in files if f in tutorials})
 
 
+# (Stage 1107) the record's own word (`chem_tool verify`, kept by `make verify-record`) that a kept point is not one this
+# build stands at
+CHOSEN = re.compile(r"^points\s+(\S+): the record's kept do not hold", re.M)
+SAID = os.path.join("native", "build-core", "verify_record.txt")
+
+
+def chosen_again(cwd=None):
+    """(Stage 1107) The experiments whose kept points the record just made found not to hold on this build."""
+    try:
+        return set(CHOSEN.findall(open(os.path.join(cwd or ROOT, SAID), errors="replace").read()))
+    except OSError:
+        return set()
+
+
 def keep_points(cwd=None):
-    """Each points file the working tree changed whose experiment's digests it did not: put back as HEAD has it. Its ids."""
+    """Each points file the working tree changed whose experiment's digests it did not: put back as HEAD has it. Its ids.
+    (Stage 1107) Not those the record found not to hold: put back, an experiment's parts never reach their points, play on
+    to the run's end and are refused as two or three times dearer (946's solubility, 2026-12-24)."""
     changed = (git("diff", "--name-only", "HEAD", "--", "bench/verify", cwd=cwd) or "").split()
     moved = {m.group(1) for f in changed for m in [DIGEST.match(f)] if m}
+    moved |= chosen_again(cwd)
     back = [m.group(1) for f in changed for m in [POINTS.match(f)] if m and m.group(1) not in moved]
     if back:
         git("checkout", "HEAD", "--", *[f"bench/verify/{i}.points.jsonl" for i in back], cwd=cwd)
@@ -154,6 +171,13 @@ def self_test():
         assert keep_points(d) == ["alum"], "alum's digests did not move: its points put back"
         assert open(os.path.join(d, "bench", "verify", "alum.points.jsonl")).read() == "1\n"
         assert open(os.path.join(d, "bench", "verify", "ksp.points.jsonl")).read() == "2\n"
+        # (Stage 1107) the record said the kept ones do not hold: the new ones stay; another's word is not alum's
+        os.makedirs(os.path.join(d, os.path.dirname(SAID)))
+        for who, back in (("solubility", ["alum"]), ("alum", [])):
+            open(os.path.join(d, "bench", "verify", "alum.points.jsonl"), "w").write("2\n")
+            open(os.path.join(d, SAID), "w").write(
+                f"ok         ksp\npoints     {who}: the record's kept do not hold (point 1 not stood at): chosen again, taken by a second run\n")
+            assert keep_points(d) == back, f"{who}'s kept points do not hold: {back} put back"
     print("records_scope: self-test ok")
     return 0
 
