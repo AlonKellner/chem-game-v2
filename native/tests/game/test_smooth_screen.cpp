@@ -1772,17 +1772,29 @@ TEST_CASE("smooth: a burette's top over the top bar stays drawn as a panel opens
 		}
 		return area;
 	};
-	for (int k = 0; k < 10; ++k) {
-		ui->frame(1.0 / 60.0);
-	}
-	const double shut = over_the_bar();
-	REQUIRE(shut > 0.0); // (the burette reaches over it)
-	float x = 0, y = 0;
-	REQUIRE(ui->locate("booknote:supplies", x, y));
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	frames(10);
+	float x = 0, y = 0, fx = 0, fy = 0;
+	REQUIRE(ui->locate("item:burette", x, y)); // (titration 5: the burette over the flask, its top over the bar)
+	REQUIRE(ui->locate("item:flask", fx, fy));
 	ui->pointer(x, y, true, 0);
-	ui->pointer(x, y, false, 0); // (Supplies pinned open)
-	for (int k = 0; k < 10; ++k) {
-		ui->frame(1.0 / 60.0);
+	for (int k = 1; k <= 30; ++k) {
+		ui->pointer(x + (fx - x) * static_cast<float>(k) / 30.0f, y + (fy - y) * static_cast<float>(k) / 30.0f, true, 0);
+		frames(1);
 	}
+	ui->pointer(fx, fy, false, 0);
+	frames(120);
+	ui->pointer(960.0f, 600.0f, false, 0); // (the pointer over the bench)
+	frames(10);
+	const double shut = over_the_bar();
+	MESSAGE("the pass's area over the top bar, no panel open: " << shut << " px^2");
+	REQUIRE(shut > 0.0); // (the burette reaches over it)
+	REQUIRE(ui->locate("booknote:supplies", x, y));
+	ui->pointer(x, y, false, 0); // (Supplies shown while the pointer is over its booknote)
+	frames(10);
 	CHECK(over_the_bar() == doctest::Approx(shut));
 }
