@@ -509,9 +509,9 @@ TEST_CASE("guided: the last of a crystal dissolving is measured by its cell: it 
 	const auto dish = [](const char *water, const char *crystals) {
 		return std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 20, "at": [8, 8],
-			"contents": {"water": {"g": )") + water + R"(}, "copper_oxide": {"g": 0.95, "particles": 700000}, "copper_sulfate_pentahydrate": )" + crystals + "}}]}";
+			"contents": {"water": {"g": )") + water + R"(}, "copper_oxide": {"g": 0.95, "particles": 700000})" + crystals + "}}]}";
 	};
-	const std::string speck = dish("0.15", R"({"g": 0.00008, "particles": 2000})"), pinch = dish("40", R"({"g": 0.05, "particles": 2000})");
+	const std::string speck = dish("0.15", R"(, "copper_sulfate_pentahydrate": {"g": 0.00008, "particles": 2000})"), pinch = dish("40", R"(, "copper_sulfate_pentahydrate": {"g": 0.05, "particles": 2000})"), none = dish("0.15", "");
 	const auto left = [](const std::string &bench_json, double s, bool fine) {
 		return fine ? played(bench_json, {}, s, -1, "dish", "copper_sulfate_pentahydrate", -1.0, 0.1, 0.5) : played(bench_json, {}, s, -1, "dish", "copper_sulfate_pentahydrate");
 	};
@@ -525,11 +525,11 @@ TEST_CASE("guided: the last of a crystal dissolving is measured by its cell: it 
 		return 1e9;
 	};
 	const double now = gone(false), truth = gone(true);
-	const Played ten = left(speck, 10.0, false), ten_fine = left(speck, 10.0, true);
-	MESSAGE("the speck is gone at " << now << " s (" << truth << " at short steps); its ten seconds " << ten.steps << " steps (" << ten_fine.steps << ")");
+	const Played ten = left(speck, 10.0, false), ten_fine = left(speck, 10.0, true), bare = left(none, 10.0, false);
+	MESSAGE("the speck is gone at " << now << " s (" << truth << " at short steps); its ten seconds " << ten.steps << " steps (" << ten_fine.steps << "), " << bare.steps << " without it");
 	REQUIRE(truth < 10.0);
 	CHECK(std::fabs(now - truth) < 5.0 / 3.0); // one step of the 100x speed's (docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md, 3)
-	CHECK(ten.steps < 40);
+	CHECK(ten.steps - bare.steps < 45); // half of the 89 a speck alone held (the powder's water, taking up the room's gas, has its own)
 	double most = 0.0;
 	for (const double s : { 1.0, 3.0, 10.0, 30.0, 60.0, 120.0 }) {
 		const Played a = left(pinch, s, false), b = left(pinch, s, true);
