@@ -162,7 +162,8 @@ struct Drip {
 		{
 			const lab::OpticsScene &s = p.ui->optics();
 			const Box b = box(s, beaker);
-			p.ui->zoom(b.x + 0.5f * b.w, b.y, 4.0f);
+			const char *zoom = std::getenv("DROP_ZOOM"); // (a look at another zoom: DROP_ZOOM=1)
+			p.ui->zoom(b.x + 0.5f * b.w, b.y, zoom != nullptr ? static_cast<float>(std::atof(zoom)) : 4.0f);
 		}
 		trace("opened");
 		run(settle ? 60 * 9 : 30); // (a stirred vortex has come to its size: TDD 716 §5.3's some 7 s)
@@ -457,6 +458,10 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				landed = true;
 				out.last_aloft = was_aloft;
 				CHECK(d.landed() > held); // (the lab has it)
+				if (std::getenv("DROP_TRACE") != nullptr) { // (what the screen notes a plume by)
+					const lab::ItemView v = d.p.item(d.beaker);
+					std::fprintf(stderr, "drop body:   landed %g mL from '%s': drops %d apart %d g' %g nu %g deep %g cm, at %g m/s; blend %g s, the landing's %g s\n", v.landed_ml, v.landed_from.c_str(), v.landed_drops ? 1 : 0, v.landed_apart ? 1 : 0, v.landed_g, v.landed_nu, v.liquid_cm, v.landed_m_s, v.blend_s, v.landing_blend_s);
+				}
 			}
 			if (since_landed < 30) {
 				// its plume: in the liquid under the surface where the drop met it; and is any of it drawn over that surface?

@@ -1762,6 +1762,7 @@ auto Ui::Impl::compose() -> void {
 			fall_exposure = fall_clock >= 0.0 ? std::clamp(now - fall_clock, 0.0, 1.0 / 30.0) : 0.0;
 			fall_clock = now;
 			fall_frame = frames_made;
+			std::erase_if(fall_first, [&](const auto &f) { return frames_made - f.second.second > 60; }); // (landed a second since)
 		}
 	}
 	// (Stage 902) a crack seen at the screen's first look was made before it (a lab opened or loaded so): drawn whole
@@ -3475,7 +3476,23 @@ auto Ui::Impl::compose() -> void {
 				// it is seen), from where it was then to where it is, by the lab's account of its fall, so that its front
 				// meets the surface drawn under it as the lab lands it. Leaving, it is the ball that hung; it lengthens as it
 				// speeds up, never at once
-				const double since = a.began_s + its_ahead, before = since - fall_exposure;
+				// (Stage 1190, SM1) from where it hung: the lab lets a drop go within its step, so the frame that first draws it
+				// falling can find it most of a step on, fallen and smeared at once. Drawn from rest at that frame, its age runs
+				// faster by what it was then, so that it lands when the lab lands it (`falls_s`), never at once
+				const double age = a.began_s + its_ahead;
+				double first = age;
+				{
+					const std::string key = v.id + "@" + std::to_string(std::llround((seconds_of_ticks(view.ticks) - a.began_s) * 1.0e6));
+					const auto known = fall_first.find(key);
+					if (known != fall_first.end()) {
+						first = std::min(known->second.first, age);
+						known->second.second = frames_made;
+					} else if (records_falls) {
+						fall_first[key] = { age, frames_made };
+					}
+				}
+				const auto caught_up = [&](double seconds) { return a.falls_s > first ? std::max(seconds - first, 0.0) * a.falls_s / (a.falls_s - first) : seconds; };
+				const double since = caught_up(age), before = caught_up(age - fall_exposure);
 				const auto row_of = [&](double z) { return exit_row + static_cast<float>((exit_z - z) * ppc); };
 				const auto column_of = [&](double x) { return static_cast<float>(BENCH.x + x * ppc); };
 				const LayerView *its = made_of(a);

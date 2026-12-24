@@ -863,6 +863,9 @@ struct Ui::Impl {
 	std::vector<FallingDrop> falls;
 	double fall_clock = -1.0, fall_exposure = 0.0;
 	uint64_t fall_frame = ~0ull;
+	// (Stage 1190, SM1) each drop in the air, by its vessel and the lab's second it left at: its age when the screen first
+	// drew it falling, and the frame that last drew it
+	std::map<std::string, std::pair<double, uint64_t>> fall_first;
 	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
 	// host carries left as it was
 	bool compose_now = false;
