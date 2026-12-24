@@ -7,20 +7,11 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
-#include <fstream>
-#include <sstream>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace {
-
-std::string read_bench(const std::string &relative) {
-	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
-	std::stringstream s;
-	s << in.rdbuf();
-	return s.str();
-}
 
 std::string bench(const std::string &contents) {
 	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 20, "at": [12, 7], "contents": )" +
