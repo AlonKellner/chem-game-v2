@@ -35,6 +35,7 @@ bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reacti
 	if (!world_.set_species(table)) {
 		return false;
 	}
+	rests_.clear(); // (Stage 1053: what was kept was of the other table)
 	take_reactions(std::move(reactions));
 	return true;
 }
@@ -455,7 +456,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	driver = 0.0;
 	nuclei = 0.0;
 	forward = true;
-	const AffinityProbe probe(table, state, reaction.terms(), th, &world_.meta(cell), mixtures_at != nullptr ? *mixtures_at : mixtures(cell));
+	const AffinityProbe probe(table, state, reaction.terms(), th, &world_.meta(cell), mixtures_at != nullptr ? *mixtures_at : mixtures(cell), rest_of(cell));
 	double a = 0.0;
 	if (!probe.at(0.0, a) || a != a) {
 		return false;
@@ -898,7 +899,7 @@ void Simulation::react(bool again) {
 				nucleation_remainder = 0.0;
 				continue;
 			}
-			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
+			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell), rest_of(cell));
 			double a = 0.0;
 			const bool read = probe.at(0.0, a);
 			if (!read || a == 0.0 || a != a) {
@@ -1386,6 +1387,11 @@ void Simulation::close_rates() {
 // large terms; a larger one, or one whose solution would pass its extremes or make less entropy than nothing, edge by
 // edge, each pair relaxed exactly toward its own mean in turn (as conduction was before). Each edge moves G times its difference's integral over the step, so a cell's change is the sum of
 // its edges', each a whole number of quanta (what is under one carried).
+// (Stage 692) the heat solve takes the walls' faces about their mean temperatures again while they move more than this
+// share of what drives their vapour (its dew point's distance), or this many kelvins, at most so many times
+static constexpr double WALL_HEAT_HOLDS = 0.01, WALL_HEAT_LEAST = 1e-6;
+static constexpr int WALL_HEAT_PASSES = 6;
+
 void Simulation::conduct_heat() {
 	// (Stage 178) with the shares foretold; and where a share misled (below), without it
 	if (!conduct_heat_once()) {
@@ -1399,6 +1405,11 @@ bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
 	sourced_.clear(); // (Stage 615)
 	sources_.clear();
+	heat_mean_.clear(); // (Stage 692)
+	wall_gas_.clear();
+	vapour_heat_.clear();
+	dews_.clear();
+	heat_began_.clear();
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
@@ -1437,6 +1448,7 @@ bool Simulation::conduct_heat_once() {
 		size_t edge;
 		int32_t a, b; // nodes, or -1 for a reservoir's end (its temperature `ta`, `tb`)
 		double g, ta, tb;
+		double d = 0.0; // (Stage 692) K: its heat a to b is g (T_a - T_b + d), a wall's vapour carried between two walls of one gas
 	};
 	std::vector<Link> links;
 	for (size_t i = 0; i < edges.size(); ++i) {
@@ -1455,13 +1467,65 @@ bool Simulation::conduct_heat_once() {
 		}
 		links.push_back(Link{ i, a, b, edge.conductance, fa ? fixed_t[static_cast<size_t>(edge.a.index)] : 0.0, fb ? fixed_t[static_cast<size_t>(edge.b.index)] : 0.0 });
 	}
+	// (Stage 692) the walls' faces' vapour, as links of their own (plan_wall_heat), about the cells' temperatures as the
+	// step began, then again about their means over it until those hold: past the edges' own in `heat`, no edge's. Each
+	// face's wall and gas a node, whether the face conducts or not
+	FaceList faces;
+	const bool walled = !world_.links(LinkKind::Wall).empty() && !(faces = list_faces()).by_gas.empty();
+	if (walled) {
+		for (const auto &[gas_index, list] : faces.by_gas) {
+			see(CellId{ gas_index });
+			for (const int32_t at : list) {
+				see(edges[static_cast<size_t>(at)].a);
+			}
+		}
+	}
 	const size_t n = c.size();
-	if (n > 0 && !links.empty()) {
+	if (n > 0 && (!links.empty() || walled)) {
+		const size_t real_links = links.size();
+		std::vector<double> guess, extra(n, 0.0); // extra: J over the step, a face's heat of its own
+		std::vector<WallHeat> planned;
+		if (walled) {
+			guess.assign(cells, 0.0);
+			for (size_t u = 0; u < n; ++u) {
+				guess[static_cast<size_t>(cell_of[u])] = t0[u];
+			}
+			heat_began_ = guess;
+		}
+		const auto plan = [&](int pass) {
+			links.resize(real_links);
+			std::fill(extra.begin(), extra.end(), 0.0);
+			if (!walled) {
+				return;
+			}
+			plan_wall_heat(faces, guess, heat_began_, pass == 0, planned);
+			for (const WallHeat &p : planned) {
+				const int32_t to = node[static_cast<size_t>(p.to)], from = p.from >= 0 ? node[static_cast<size_t>(p.from)] : -1;
+				if (to < 0 || (p.from >= 0 && from < 0)) {
+					continue;
+				}
+				const size_t edge = edges.size() + (links.size() - real_links);
+				// (a dew point past a hundred kelvin of it, a slope of nothing: a heat of its own, taken again about the next mean)
+				const bool linked = p.g > 0.0 && std::fabs(p.p) < 100.0 * p.g;
+				if (from < 0) {
+					if (linked) {
+						links.push_back(Link{ edge, to, -1, p.g, 0.0, guess[static_cast<size_t>(p.to)] + p.p / p.g });
+					} else {
+						extra[static_cast<size_t>(to)] += p.p * h;
+					}
+				} else if (linked) {
+					links.push_back(Link{ edge, from, to, p.g, 0.0, 0.0, p.p / p.g - (guess[static_cast<size_t>(p.from)] - guess[static_cast<size_t>(p.to)]) });
+				} else {
+					extra[static_cast<size_t>(to)] += p.p * h;
+					extra[static_cast<size_t>(from)] -= p.p * h;
+				}
+			}
+		};
 		// the networks: nodes joined by links between them (a reservoir joins nothing)
 		std::vector<int32_t> root(n);
-		for (size_t k = 0; k < n; ++k) {
-			root[k] = static_cast<int32_t>(k);
-		}
+		std::vector<size_t> size(n, 0);
+		std::vector<double> ts, source, f0, diag, moved, ended;
+		std::vector<std::vector<size_t>> by, nodes_of;
 		const auto find = [&](int32_t k) {
 			while (root[static_cast<size_t>(k)] != k) {
 				root[static_cast<size_t>(k)] = root[static_cast<size_t>(root[static_cast<size_t>(k)])];
@@ -1469,353 +1533,392 @@ bool Simulation::conduct_heat_once() {
 			}
 			return k;
 		};
-		for (const Link &l : links) {
-			if (l.a >= 0 && l.b >= 0) {
-				const int32_t x = find(l.a), y = find(l.b);
-				if (x != y) {
-					root[static_cast<size_t>(std::max(x, y))] = std::min(x, y);
+		for (int pass = 0;; ++pass) {
+			plan(pass);
+			sources_.clear();
+			sourced_.clear();
+			for (size_t k = 0; k < n; ++k) {
+				root[k] = static_cast<int32_t>(k);
+			}
+			for (const Link &l : links) {
+				if (l.a >= 0 && l.b >= 0) {
+					const int32_t x = find(l.a), y = find(l.b);
+					if (x != y) {
+						root[static_cast<size_t>(std::max(x, y))] = std::min(x, y);
+					}
 				}
 			}
-		}
-		std::vector<size_t> size(n, 0);
-		for (size_t k = 0; k < n; ++k) {
-			++size[static_cast<size_t>(find(static_cast<int32_t>(k)))];
-		}
-		// (Stage 483) The heat a cell's rated reactions released this step (react() ran before the heat) is released
-		// over the step, as their extents are integrated over it, not all as it began: the solve starts each such cell
-		// at its temperature without that heat (`ts`) and takes the heat as a source over the step. A flame's zone,
-		// 0.028 J/K burning 83 W, stood 7.6 K cooler for each 1/240 s of its step with the heat all at the start, and
-		// what it gave the flask with it (docs/TDD_483_COMBUSTION_FLAME.md). `t0` stays each cell's own temperature.
-		std::vector<double> ts = t0, source(n, 0.0); // source: J over the step
-		if (flows_.reactions > 0 && !reactions_.empty()) {
-			const SpeciesTable &table = world_.species();
-			for (size_t u = 0; u < n; ++u) {
-				const auto at = static_cast<size_t>(cell_of[u]);
-				// (Stage 514) a burner's feed has burned in it: that heat, all of it, over the step (its extents' is the same)
-				if (at < fed_.size() && fed_[at] != 0.0) {
-					const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
-					if (capacity > 0.0 && t0[u] - fed_[at] / capacity > 0.0) {
-						source[u] = fed_[at];
-						ts[u] = t0[u] - fed_[at] / capacity;
-						sources_.emplace_back(cell_of[u], fed_[at]);
-					}
-					continue;
-				}
-				// (a passing cell's alone: a cell the guide measures holds its step to what its reactions change of it, its
-				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
-				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
-				// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
-				// (Stage 615) And in a cell the guide measures, the heat of its rated reactions far from their balance
-				// (FAR_FROM_BALANCE): a source whatever the step's heat does to their balance, which the solve takes as it
-				// takes a flame's. A phase change, a balance a rated reaction follows, is left as it was: its extent follows
-				// the heat, and the guide weighs what it hid. A crucible's burning magnesium, its contents within kelvins of
-				// their walls, held the guide to 1/240 s for its last minute before the flare by heat the solve never saw
-				// (docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md)
-				const bool passing = world_.meta(CellId{ cell_of[u] }).passing;
-				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
-					continue;
-				}
-				double released = 0.0; // J
-				const SparseCounts &went = flows_.extent[at];
-				for (size_t r = went.first(); r < reactions_.size() && r < went.size(); r = went.after(r)) {
-					const int64_t extent = went[r];
-					double enthalpy = 0.0; // J/mol of extent, at the cell's temperature
-					for (const Term &term : reactions_[r].terms()) {
-						const SpeciesDef &def = table.species(term.species);
-						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t0[u] - T0));
-					}
-					if (!passing) {
-						bool defined = true;
-						const double a = affinity(table, world_.snapshot_cell(CellId{ cell_of[u] }), reactions_[r].terms(), t0[u], defined, &world_.meta(CellId{ cell_of[u] }));
-						if (!defined || !std::isfinite(a) || std::fabs(a) < FAR_FROM_BALANCE * GAS_CONSTANT * t0[u]) {
-							continue;
+			std::fill(size.begin(), size.end(), 0);
+			for (size_t k = 0; k < n; ++k) {
+				++size[static_cast<size_t>(find(static_cast<int32_t>(k)))];
+			}
+			// (Stage 483) The heat a cell's rated reactions released this step (react() ran before the heat) is released
+			// over the step, as their extents are integrated over it, not all as it began: the solve starts each such cell
+			// at its temperature without that heat (`ts`) and takes the heat as a source over the step. A flame's zone,
+			// 0.028 J/K burning 83 W, stood 7.6 K cooler for each 1/240 s of its step with the heat all at the start, and
+			// what it gave the flask with it (docs/TDD_483_COMBUSTION_FLAME.md). `t0` stays each cell's own temperature.
+			ts = t0;
+			source.assign(n, 0.0); // source: J over the step
+			if (flows_.reactions > 0 && !reactions_.empty()) {
+				const SpeciesTable &table = world_.species();
+				for (size_t u = 0; u < n; ++u) {
+					const auto at = static_cast<size_t>(cell_of[u]);
+					// (Stage 514) a burner's feed has burned in it: that heat, all of it, over the step (its extents' is the same)
+					if (at < fed_.size() && fed_[at] != 0.0) {
+						const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
+						if (capacity > 0.0 && t0[u] - fed_[at] / capacity > 0.0) {
+							source[u] = fed_[at];
+							ts[u] = t0[u] - fed_[at] / capacity;
+							sources_.emplace_back(cell_of[u], fed_[at]);
 						}
+						continue;
 					}
-					released -= enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
-				}
-				const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
-				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
-					source[u] = released;
-					ts[u] = t0[u] - released / capacity;
-					sources_.emplace_back(cell_of[u], released);
-					if (!passing) {
-						if (sourced_.empty()) {
-							sourced_.assign(cells, 0.0);
+					// (a passing cell's alone: a cell the guide measures holds its step to what its reactions change of it, its
+					// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
+					// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
+					// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
+					// (Stage 615) And in a cell the guide measures, the heat of its rated reactions far from their balance
+					// (FAR_FROM_BALANCE): a source whatever the step's heat does to their balance, which the solve takes as it
+					// takes a flame's. A phase change, a balance a rated reaction follows, is left as it was: its extent follows
+					// the heat, and the guide weighs what it hid. A crucible's burning magnesium, its contents within kelvins of
+					// their walls, held the guide to 1/240 s for its last minute before the flare by heat the solve never saw
+					// (docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md)
+					const bool passing = world_.meta(CellId{ cell_of[u] }).passing;
+					if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
+						continue;
+					}
+					double released = 0.0; // J
+					const SparseCounts &went = flows_.extent[at];
+					for (size_t r = went.first(); r < reactions_.size() && r < went.size(); r = went.after(r)) {
+						const int64_t extent = went[r];
+						double enthalpy = 0.0; // J/mol of extent, at the cell's temperature
+						for (const Term &term : reactions_[r].terms()) {
+							const SpeciesDef &def = table.species(term.species);
+							enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t0[u] - T0));
 						}
-						sourced_[at] = released;
-					}
-				}
-			}
-		}
-		// f0 = -K T0 + r: each node's flow as the step begins (W); the diagonal of K, each node's conductances
-		std::vector<double> f0(n, 0.0), diag(n, 0.0);
-		for (size_t u = 0; u < n; ++u) {
-			f0[u] = source[u] / h;
-		}
-		for (const Link &l : links) {
-			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
-			const double q = l.g * (ta - tb);
-			if (l.a >= 0) {
-				f0[static_cast<size_t>(l.a)] -= q;
-				diag[static_cast<size_t>(l.a)] += l.g;
-			}
-			if (l.b >= 0) {
-				f0[static_cast<size_t>(l.b)] += q;
-				diag[static_cast<size_t>(l.b)] += l.g;
-			}
-		}
-		// The step's change of each node, d(t) = T(t) - T0: C d' = f0 - K d. What each link moves is
-		// g (h dT0 + its ends' integrals of d over the step). `moved` holds each node's integral of d.
-		std::vector<double> moved(n, 0.0), ended(n, 0.0); // and d at the step's end
-		const auto phi = [h](double l) { // the integral of e^(-l t) over the step
-			const double x = l * h;
-			return x < 1e-8 ? h * (1.0 - 0.5 * x) : (1.0 - exp(-x)) / l;
-		};
-		// a network of one or two nodes, exactly: with S = C^-1/2 K C^-1/2 = V L V', the integral of d is
-		// C^-1/2 V psi(L) V' C^-1/2 f0, psi(l) = (h - (1 - e^(-l h)) / l) / l (h^2 / 2 at l = 0)
-		const auto psi = [h](double l) {
-			const double x = l * h;
-			if (x < 1e-4) {
-				return h * h * (0.5 - x / 6.0 + x * x / 24.0);
-			}
-			return (h - (1.0 - exp(-x)) / l) / l;
-		};
-		std::vector<int32_t> partner(n, -1); // a node's other in a network of two
-		std::vector<double> between(n, 0.0); // and the conductance between them
-		for (const Link &l : links) {
-			if (l.a >= 0 && l.b >= 0 && size[static_cast<size_t>(find(l.a))] == 2) {
-				partner[static_cast<size_t>(l.a)] = l.b;
-				partner[static_cast<size_t>(l.b)] = l.a;
-				between[static_cast<size_t>(l.a)] += l.g;
-				between[static_cast<size_t>(l.b)] += l.g;
-			}
-		}
-		bool network = false;
-		for (size_t u = 0; u < n; ++u) {
-			const size_t m = size[static_cast<size_t>(find(static_cast<int32_t>(u)))];
-			if (m == 1) {
-				moved[u] = psi(diag[u] / c[u]) * f0[u] / c[u];
-				ended[u] = phi(diag[u] / c[u]) * f0[u] / c[u];
-			} else if (m == 2) {
-				const auto v = static_cast<size_t>(partner[u]);
-				if (v < u) {
-					continue; // (the pair once, from its first)
-				}
-				const double ru = 1.0 / std::sqrt(c[u]), rv = 1.0 / std::sqrt(c[v]);
-				const double s11 = diag[u] * ru * ru, s22 = diag[v] * rv * rv, s12 = -between[u] * ru * rv;
-				// the symmetric 2 x 2's eigenvalues and vectors
-				const double mean = 0.5 * (s11 + s22), half = 0.5 * (s11 - s22), radius = std::sqrt(half * half + s12 * s12);
-				// the small one as the determinant over the large, the determinant without a difference of large terms:
-				// K's is g (gu + gv) + gu gv, each node's conductance to its reservoirs g_ = diag - g
-				const double gu_out = std::max(0.0, diag[u] - between[u]), gv_out = std::max(0.0, diag[v] - between[v]);
-				const double l1 = mean + radius, l2 = l1 > 0.0 ? (between[u] * (gu_out + gv_out) + gu_out * gv_out) * ru * ru * rv * rv / l1 : 0.0;
-				double e1x = 1.0, e1y = 0.0;
-				if (radius > 0.0) {
-					const double angle = 0.5 * atan2(2.0 * s12, s11 - s22);
-					e1x = cos(angle);
-					e1y = sin(angle);
-				}
-				const double gu = ru * f0[u], gv = rv * f0[v]; // C^-1/2 f0
-				const double w1 = e1x * gu + e1y * gv, w2 = -e1y * gu + e1x * gv;
-				const double p1 = w1 * psi(l1), p2 = w2 * psi(l2), q1 = w1 * phi(l1), q2 = w2 * phi(l2);
-				moved[u] = ru * (e1x * p1 - e1y * p2);
-				moved[v] = rv * (e1y * p1 + e1x * p2);
-				ended[u] = ru * (e1x * q1 - e1y * q2);
-				ended[v] = rv * (e1y * q1 + e1x * q2);
-			} else {
-				network = true;
-			}
-		}
-		// (Stage 168) each network's nodes and its links, once, in their order
-		std::vector<std::vector<size_t>> by(n), nodes_of(n);
-		for (size_t k = 0; k < links.size(); ++k) {
-			by[static_cast<size_t>(find(links[k].a >= 0 ? links[k].a : links[k].b))].push_back(k);
-		}
-		for (size_t u = 0; u < n; ++u) {
-			nodes_of[static_cast<size_t>(find(static_cast<int32_t>(u)))].push_back(u);
-		}
-		if (network) {
-			// a network of up to 64 nodes by backward Euler, over the step and over its halves, extrapolated (second order:
-			// Richardson's), each solve direct; a larger one edge by edge (below)
-			std::vector<int32_t> place(n, -1);
-			for (const std::vector<size_t> &m : nodes_of) {
-				for (size_t k = 0; k < m.size(); ++k) {
-					place[m[k]] = static_cast<int32_t>(k);
-				}
-			}
-			// (Stage 168) the elimination's scratch, one for every network: the matrix's rows are sparse (a vessel's rings
-			// in a chain, its layers, its contents), so each row keeps which of its entries are not nought as bits (64
-			// nodes at most), and every sum and update runs over those alone, in the order it always ran: an entry that
-			// is nought adds nought, so the solution is the same to the bit
-			struct Factors {
-				std::vector<double> o, e, pivot;
-				std::vector<uint64_t> has; // each row's entries that may be other than nought
-			};
-			Factors whole, half;
-			std::vector<double> excess, between_nodes, rhs, full, first, second;
-			std::vector<uint64_t> joins;
-			const auto above = [](size_t p) { return p >= 63 ? uint64_t{ 0 } : ~uint64_t{ 0 } << (p + 1); };
-			for (size_t root_k = 0; root_k < n; ++root_k) {
-				const std::vector<size_t> &m = nodes_of[root_k];
-				const std::vector<size_t> &ls = by[root_k];
-				const size_t z = m.size();
-				if (z <= 2) {
-					continue;
-				}
-				if (z > 64) {
-					continue; // (taken edge by edge, below: what no solve of so many could hold)
-				}
-				// (C + k K) x = rhs over the network directly, by elimination kept in the network's own terms (Grassmann,
-				// Taksar and Heyman's): the matrix as each node's excess c + k (its conductance to reservoirs) and the
-				// conductances between nodes, a pivot the excess and the conductances it still has, every update a sum of
-				// positive terms, so nothing is lost to a difference however stiff (an edge of 1e9 W/K at a speck)
-				excess.assign(z, 0.0);
-				between_nodes.assign(z * z, 0.0);
-				joins.assign(z, 0);
-				for (const size_t k : ls) {
-					const Link &l = links[k];
-					if (l.a >= 0 && l.b >= 0) {
-						const auto i = static_cast<size_t>(place[static_cast<size_t>(l.a)]), j = static_cast<size_t>(place[static_cast<size_t>(l.b)]);
-						between_nodes[i * z + j] += l.g;
-						between_nodes[j * z + i] += l.g;
-						joins[i] |= uint64_t{ 1 } << j;
-						joins[j] |= uint64_t{ 1 } << i;
-					} else {
-						excess[static_cast<size_t>(place[static_cast<size_t>(l.a >= 0 ? l.a : l.b)])] += l.g;
-					}
-				}
-				const auto factor = [&](Factors &f, double k) {
-					f.o.assign(z * z, 0.0);
-					f.e.resize(z);
-					f.pivot.resize(z);
-					f.has = joins;
-					for (size_t i = 0; i < z; ++i) {
-						f.e[i] = c[m[i]] + k * excess[i];
-						for (uint64_t bits = joins[i]; bits != 0; bits &= bits - 1) {
-							const auto j = static_cast<size_t>(std::countr_zero(bits));
-							f.o[i * z + j] = k * between_nodes[i * z + j];
-						}
-					}
-					for (size_t p = 0; p < z; ++p) {
-						const uint64_t row = f.has[p] & above(p);
-						double sum = f.e[p];
-						for (uint64_t bits = row; bits != 0; bits &= bits - 1) {
-							sum += f.o[p * z + static_cast<size_t>(std::countr_zero(bits))];
-						}
-						f.pivot[p] = sum;
-						for (uint64_t rows = row; rows != 0; rows &= rows - 1) {
-							const auto i = static_cast<size_t>(std::countr_zero(rows));
-							const double oip = f.o[i * z + p];
-							if (oip == 0.0) {
+						if (!passing) {
+							bool defined = true;
+							const double a = affinity(table, world_.snapshot_cell(CellId{ cell_of[u] }), reactions_[r].terms(), t0[u], defined, &world_.meta(CellId{ cell_of[u] }));
+							if (!defined || !std::isfinite(a) || std::fabs(a) < FAR_FROM_BALANCE * GAS_CONSTANT * t0[u]) {
 								continue;
 							}
-							f.e[i] += f.e[p] * oip / sum;
-							for (uint64_t bits = row & ~(uint64_t{ 1 } << i); bits != 0; bits &= bits - 1) {
-								const auto j = static_cast<size_t>(std::countr_zero(bits));
-								f.o[i * z + j] += oip * f.o[p * z + j] / sum;
+						}
+						released -= enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+					}
+					const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
+					if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
+						source[u] = released;
+						ts[u] = t0[u] - released / capacity;
+						sources_.emplace_back(cell_of[u], released);
+						if (!passing) {
+							if (sourced_.empty()) {
+								sourced_.assign(cells, 0.0);
 							}
-							f.has[i] |= row & ~(uint64_t{ 1 } << i);
+							sourced_[at] = released;
 						}
 					}
+				}
+			}
+			// f0 = -K T0 + r: each node's flow as the step begins (W); the diagonal of K, each node's conductances
+			f0.assign(n, 0.0);
+			diag.assign(n, 0.0);
+			for (size_t u = 0; u < n; ++u) {
+				f0[u] = (source[u] + extra[u]) / h; // (Stage 692: and a face's heat of its own)
+			}
+			for (const Link &l : links) {
+				const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
+				const double q = l.g * (ta - tb + l.d);
+				if (l.a >= 0) {
+					f0[static_cast<size_t>(l.a)] -= q;
+					diag[static_cast<size_t>(l.a)] += l.g;
+				}
+				if (l.b >= 0) {
+					f0[static_cast<size_t>(l.b)] += q;
+					diag[static_cast<size_t>(l.b)] += l.g;
+				}
+			}
+			// The step's change of each node, d(t) = T(t) - T0: C d' = f0 - K d. What each link moves is
+			// g (h dT0 + its ends' integrals of d over the step). `moved` holds each node's integral of d.
+			moved.assign(n, 0.0); // and d at the step's end
+			ended.assign(n, 0.0);
+			const auto phi = [h](double l) { // the integral of e^(-l t) over the step
+				const double x = l * h;
+				return x < 1e-8 ? h * (1.0 - 0.5 * x) : (1.0 - exp(-x)) / l;
+			};
+			// a network of one or two nodes, exactly: with S = C^-1/2 K C^-1/2 = V L V', the integral of d is
+			// C^-1/2 V psi(L) V' C^-1/2 f0, psi(l) = (h - (1 - e^(-l h)) / l) / l (h^2 / 2 at l = 0)
+			const auto psi = [h](double l) {
+				const double x = l * h;
+				if (x < 1e-4) {
+					return h * h * (0.5 - x / 6.0 + x * x / 24.0);
+				}
+				return (h - (1.0 - exp(-x)) / l) / l;
+			};
+			std::vector<int32_t> partner(n, -1); // a node's other in a network of two
+			std::vector<double> between(n, 0.0); // and the conductance between them
+			for (const Link &l : links) {
+				if (l.a >= 0 && l.b >= 0 && size[static_cast<size_t>(find(l.a))] == 2) {
+					partner[static_cast<size_t>(l.a)] = l.b;
+					partner[static_cast<size_t>(l.b)] = l.a;
+					between[static_cast<size_t>(l.a)] += l.g;
+					between[static_cast<size_t>(l.b)] += l.g;
+				}
+			}
+			bool network = false;
+			for (size_t u = 0; u < n; ++u) {
+				const size_t m = size[static_cast<size_t>(find(static_cast<int32_t>(u)))];
+				if (m == 1) {
+					moved[u] = psi(diag[u] / c[u]) * f0[u] / c[u];
+					ended[u] = phi(diag[u] / c[u]) * f0[u] / c[u];
+				} else if (m == 2) {
+					const auto v = static_cast<size_t>(partner[u]);
+					if (v < u) {
+						continue; // (the pair once, from its first)
+					}
+					const double ru = 1.0 / std::sqrt(c[u]), rv = 1.0 / std::sqrt(c[v]);
+					const double s11 = diag[u] * ru * ru, s22 = diag[v] * rv * rv, s12 = -between[u] * ru * rv;
+					// the symmetric 2 x 2's eigenvalues and vectors
+					const double mean = 0.5 * (s11 + s22), half = 0.5 * (s11 - s22), radius = std::sqrt(half * half + s12 * s12);
+					// the small one as the determinant over the large, the determinant without a difference of large terms:
+					// K's is g (gu + gv) + gu gv, each node's conductance to its reservoirs g_ = diag - g
+					const double gu_out = std::max(0.0, diag[u] - between[u]), gv_out = std::max(0.0, diag[v] - between[v]);
+					const double l1 = mean + radius, l2 = l1 > 0.0 ? (between[u] * (gu_out + gv_out) + gu_out * gv_out) * ru * ru * rv * rv / l1 : 0.0;
+					double e1x = 1.0, e1y = 0.0;
+					if (radius > 0.0) {
+						const double angle = 0.5 * atan2(2.0 * s12, s11 - s22);
+						e1x = cos(angle);
+						e1y = sin(angle);
+					}
+					const double gu = ru * f0[u], gv = rv * f0[v]; // C^-1/2 f0
+					const double w1 = e1x * gu + e1y * gv, w2 = -e1y * gu + e1x * gv;
+					const double p1 = w1 * psi(l1), p2 = w2 * psi(l2), q1 = w1 * phi(l1), q2 = w2 * phi(l2);
+					moved[u] = ru * (e1x * p1 - e1y * p2);
+					moved[v] = rv * (e1y * p1 + e1x * p2);
+					ended[u] = ru * (e1x * q1 - e1y * q2);
+					ended[v] = rv * (e1y * q1 + e1x * q2);
+				} else {
+					network = true;
+				}
+			}
+			// (Stage 168) each network's nodes and its links, once, in their order
+			by.assign(n, {});
+			nodes_of.assign(n, {});
+			for (size_t k = 0; k < links.size(); ++k) {
+				by[static_cast<size_t>(find(links[k].a >= 0 ? links[k].a : links[k].b))].push_back(k);
+			}
+			for (size_t u = 0; u < n; ++u) {
+				nodes_of[static_cast<size_t>(find(static_cast<int32_t>(u)))].push_back(u);
+			}
+			if (network) {
+				// a network of up to 64 nodes by backward Euler, over the step and over its halves, extrapolated (second order:
+				// Richardson's), each solve direct; a larger one edge by edge (below)
+				std::vector<int32_t> place(n, -1);
+				for (const std::vector<size_t> &m : nodes_of) {
+					for (size_t k = 0; k < m.size(); ++k) {
+						place[m[k]] = static_cast<int32_t>(k);
+					}
+				}
+				// (Stage 168) the elimination's scratch, one for every network: the matrix's rows are sparse (a vessel's rings
+				// in a chain, its layers, its contents), so each row keeps which of its entries are not nought as bits (64
+				// nodes at most), and every sum and update runs over those alone, in the order it always ran: an entry that
+				// is nought adds nought, so the solution is the same to the bit
+				struct Factors {
+					std::vector<double> o, e, pivot;
+					std::vector<uint64_t> has; // each row's entries that may be other than nought
 				};
-				const auto solve_with = [&](const Factors &f, std::vector<double> &y) { // y: the right-hand side, by node; then the solution
-					for (size_t p = 0; p < z; ++p) {
-						for (uint64_t rows = f.has[p] & above(p); rows != 0; rows &= rows - 1) {
-							const auto i = static_cast<size_t>(std::countr_zero(rows));
-							y[i] += f.o[i * z + p] * y[p] / f.pivot[p];
+				Factors whole, half;
+				std::vector<double> excess, between_nodes, rhs, full, first, second;
+				std::vector<uint64_t> joins;
+				const auto above = [](size_t p) { return p >= 63 ? uint64_t{ 0 } : ~uint64_t{ 0 } << (p + 1); };
+				for (size_t root_k = 0; root_k < n; ++root_k) {
+					const std::vector<size_t> &m = nodes_of[root_k];
+					const std::vector<size_t> &ls = by[root_k];
+					const size_t z = m.size();
+					if (z <= 2) {
+						continue;
+					}
+					if (z > 64) {
+						continue; // (taken edge by edge, below: what no solve of so many could hold)
+					}
+					// (C + k K) x = rhs over the network directly, by elimination kept in the network's own terms (Grassmann,
+					// Taksar and Heyman's): the matrix as each node's excess c + k (its conductance to reservoirs) and the
+					// conductances between nodes, a pivot the excess and the conductances it still has, every update a sum of
+					// positive terms, so nothing is lost to a difference however stiff (an edge of 1e9 W/K at a speck)
+					excess.assign(z, 0.0);
+					between_nodes.assign(z * z, 0.0);
+					joins.assign(z, 0);
+					for (const size_t k : ls) {
+						const Link &l = links[k];
+						if (l.a >= 0 && l.b >= 0) {
+							const auto i = static_cast<size_t>(place[static_cast<size_t>(l.a)]), j = static_cast<size_t>(place[static_cast<size_t>(l.b)]);
+							between_nodes[i * z + j] += l.g;
+							between_nodes[j * z + i] += l.g;
+							joins[i] |= uint64_t{ 1 } << j;
+							joins[j] |= uint64_t{ 1 } << i;
+						} else {
+							excess[static_cast<size_t>(place[static_cast<size_t>(l.a >= 0 ? l.a : l.b)])] += l.g;
 						}
 					}
-					for (size_t p = z; p-- > 0;) {
-						double t = y[p];
-						for (uint64_t bits = f.has[p] & above(p); bits != 0; bits &= bits - 1) {
-							const auto j = static_cast<size_t>(std::countr_zero(bits));
-							t += f.o[p * z + j] * y[j];
+					const auto factor = [&](Factors &f, double k) {
+						f.o.assign(z * z, 0.0);
+						f.e.resize(z);
+						f.pivot.resize(z);
+						f.has = joins;
+						for (size_t i = 0; i < z; ++i) {
+							f.e[i] = c[m[i]] + k * excess[i];
+							for (uint64_t bits = joins[i]; bits != 0; bits &= bits - 1) {
+								const auto j = static_cast<size_t>(std::countr_zero(bits));
+								f.o[i * z + j] = k * between_nodes[i * z + j];
+							}
 						}
-						y[p] = t / f.pivot[p];
-					}
-				};
-				// backward Euler over the step, and over its two halves (one factoring for both), extrapolated (Richardson's):
-				// second order; what each gives of d at the end, and of its integral (the end's value over each step)
-				full.resize(z);
-				for (size_t i = 0; i < z; ++i) {
-					full[i] = h * f0[m[i]];
-				}
-				factor(whole, h);
-				solve_with(whole, full);
-				factor(half, h / 2.0);
-				first.resize(z);
-				for (size_t i = 0; i < z; ++i) {
-					first[i] = h / 2.0 * f0[m[i]];
-				}
-				solve_with(half, first);
-				second.resize(z);
-				for (size_t i = 0; i < z; ++i) { // f at the half: f0 - K d1
-					double kd = (excess[i]) * first[i];
-					for (uint64_t bits = joins[i]; bits != 0; bits &= bits - 1) {
-						const auto j = static_cast<size_t>(std::countr_zero(bits));
-						kd += between_nodes[i * z + j] * (first[i] - first[j]);
-					}
-					second[i] = h / 2.0 * (f0[m[i]] - kd);
-				}
-				solve_with(half, second);
-				// a stiff part of it may be taken past where it settles by the extrapolation: then the halves alone, which
-				// never take a cell past the network's extremes as the step began
-				double lo = 1e300, hi = -1e300;
-				for (const size_t k : ls) {
-					const Link &l = links[k];
-					const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
-					lo = std::min({ lo, ta, tb });
-					hi = std::max({ hi, ta, tb });
-					if (l.a >= 0) {
-						lo = std::min(lo, t0[static_cast<size_t>(l.a)]);
-						hi = std::max(hi, t0[static_cast<size_t>(l.a)]);
-					}
-					if (l.b >= 0) {
-						lo = std::min(lo, t0[static_cast<size_t>(l.b)]);
-						hi = std::max(hi, t0[static_cast<size_t>(l.b)]);
-					}
-				}
-				bool within = true;
-				for (size_t i = 0; i < z && within; ++i) {
-					const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
-					within = end >= lo && end <= hi;
-				}
-				// and nor may it make less entropy than nothing: the cells' C ln(T1 / T0), the reservoirs' heat over their
-				// temperatures
-				if (within) {
-					double made = 0.0;
+						for (size_t p = 0; p < z; ++p) {
+							const uint64_t row = f.has[p] & above(p);
+							double sum = f.e[p];
+							for (uint64_t bits = row; bits != 0; bits &= bits - 1) {
+								sum += f.o[p * z + static_cast<size_t>(std::countr_zero(bits))];
+							}
+							f.pivot[p] = sum;
+							for (uint64_t rows = row; rows != 0; rows &= rows - 1) {
+								const auto i = static_cast<size_t>(std::countr_zero(rows));
+								const double oip = f.o[i * z + p];
+								if (oip == 0.0) {
+									continue;
+								}
+								f.e[i] += f.e[p] * oip / sum;
+								for (uint64_t bits = row & ~(uint64_t{ 1 } << i); bits != 0; bits &= bits - 1) {
+									const auto j = static_cast<size_t>(std::countr_zero(bits));
+									f.o[i * z + j] += oip * f.o[p * z + j] / sum;
+								}
+								f.has[i] |= row & ~(uint64_t{ 1 } << i);
+							}
+						}
+					};
+					const auto solve_with = [&](const Factors &f, std::vector<double> &y) { // y: the right-hand side, by node; then the solution
+						for (size_t p = 0; p < z; ++p) {
+							for (uint64_t rows = f.has[p] & above(p); rows != 0; rows &= rows - 1) {
+								const auto i = static_cast<size_t>(std::countr_zero(rows));
+								y[i] += f.o[i * z + p] * y[p] / f.pivot[p];
+							}
+						}
+						for (size_t p = z; p-- > 0;) {
+							double t = y[p];
+							for (uint64_t bits = f.has[p] & above(p); bits != 0; bits &= bits - 1) {
+								const auto j = static_cast<size_t>(std::countr_zero(bits));
+								t += f.o[p * z + j] * y[j];
+							}
+							y[p] = t / f.pivot[p];
+						}
+					};
+					// backward Euler over the step, and over its two halves (one factoring for both), extrapolated (Richardson's):
+					// second order; what each gives of d at the end, and of its integral (the end's value over each step)
+					full.resize(z);
 					for (size_t i = 0; i < z; ++i) {
-						const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
-						made += c[m[i]] * log(end / ts[m[i]]) - source[m[i]] / (0.5 * (ts[m[i]] + end)); // (a source's own entropy, Stage 483: not the links')
+						full[i] = h * f0[m[i]];
 					}
-					for (const size_t k2 : ls) {
-						const Link &l = links[k2];
-						if ((l.a >= 0) != (l.b >= 0)) {
-							const int32_t k = l.a >= 0 ? l.a : l.b;
-							const auto i = static_cast<size_t>(place[static_cast<size_t>(k)]);
-							const double res = l.a >= 0 ? l.tb : l.ta;
-							const double integral = 2.0 * (h / 2.0 * first[i] + h / 2.0 * (first[i] + second[i])) - h * full[i];
-							made += l.g * ((ts[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
+					factor(whole, h);
+					solve_with(whole, full);
+					factor(half, h / 2.0);
+					first.resize(z);
+					for (size_t i = 0; i < z; ++i) {
+						first[i] = h / 2.0 * f0[m[i]];
+					}
+					solve_with(half, first);
+					second.resize(z);
+					for (size_t i = 0; i < z; ++i) { // f at the half: f0 - K d1
+						double kd = (excess[i]) * first[i];
+						for (uint64_t bits = joins[i]; bits != 0; bits &= bits - 1) {
+							const auto j = static_cast<size_t>(std::countr_zero(bits));
+							kd += between_nodes[i * z + j] * (first[i] - first[j]);
+						}
+						second[i] = h / 2.0 * (f0[m[i]] - kd);
+					}
+					solve_with(half, second);
+					// a stiff part of it may be taken past where it settles by the extrapolation: then the halves alone, which
+					// never take a cell past the network's extremes as the step began
+					double lo = 1e300, hi = -1e300;
+					for (const size_t k : ls) {
+						const Link &l = links[k];
+						const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
+						lo = std::min({ lo, ta, tb, ta + l.d, tb - l.d }); // (Stage 692: a link's ends as its offset moves them)
+						hi = std::max({ hi, ta, tb, ta + l.d, tb - l.d });
+						if (l.a >= 0) {
+							lo = std::min(lo, t0[static_cast<size_t>(l.a)]);
+							hi = std::max(hi, t0[static_cast<size_t>(l.a)]);
+						}
+						if (l.b >= 0) {
+							lo = std::min(lo, t0[static_cast<size_t>(l.b)]);
+							hi = std::max(hi, t0[static_cast<size_t>(l.b)]);
 						}
 					}
-					within = made >= 0.0;
+					bool within = true;
+					for (size_t i = 0; i < z && within; ++i) {
+						const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+						within = end >= lo && end <= hi;
+					}
+					// and nor may it make less entropy than nothing: the cells' C ln(T1 / T0), the reservoirs' heat over their
+					// temperatures
+					if (within) {
+						double made = 0.0;
+						for (size_t i = 0; i < z; ++i) {
+							const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+							made += c[m[i]] * log(end / ts[m[i]]) - (source[m[i]] + extra[m[i]]) / (0.5 * (ts[m[i]] + end)); // (a source's own entropy, Stage 483: not the links')
+						}
+						for (const size_t k2 : ls) {
+							const Link &l = links[k2];
+							if ((l.a >= 0) != (l.b >= 0)) {
+								const int32_t k = l.a >= 0 ? l.a : l.b;
+								const auto i = static_cast<size_t>(place[static_cast<size_t>(k)]);
+								const double res = l.a >= 0 ? l.tb : l.ta;
+								const double integral = 2.0 * (h / 2.0 * first[i] + h / 2.0 * (first[i] + second[i])) - h * full[i];
+								made += l.g * ((ts[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
+							}
+						}
+						within = made >= 0.0;
+					}
+					for (size_t i = 0; i < z; ++i) {
+						const double halves = first[i] + second[i];
+						ended[m[i]] = within ? 2.0 * halves - full[i] : halves;
+						moved[m[i]] = within ? 2.0 * (h / 2.0 * first[i] + h / 2.0 * halves) - h * full[i] : h / 2.0 * first[i] + h / 2.0 * halves;
+					}
 				}
-				for (size_t i = 0; i < z; ++i) {
-					const double halves = first[i] + second[i];
-					ended[m[i]] = within ? 2.0 * halves - full[i] : halves;
-					moved[m[i]] = within ? 2.0 * (h / 2.0 * first[i] + h / 2.0 * halves) - h * full[i] : h / 2.0 * first[i] + h / 2.0 * halves;
+			}
+			// (Stage 692) the faces' heat about each cell's mean over the step, until the means hold (to a hundredth of what drives them)
+			double off = 0.0;
+			for (const WallHeat &p : planned) {
+				for (const int32_t cell : { p.from, p.to }) {
+					const int32_t u = cell >= 0 ? node[static_cast<size_t>(cell)] : -1;
+					if (u >= 0) {
+						const double mean = ts[static_cast<size_t>(u)] + moved[static_cast<size_t>(u)] / h;
+						off = std::max(off, std::fabs(mean - guess[static_cast<size_t>(cell)]));
+						guess[static_cast<size_t>(cell)] = mean;
+					}
 				}
+			}
+			double drive = 0.0; // K: the most a planned link's vapour stands off its cell's guess (its dew point's)
+			for (const WallHeat &p : planned) {
+				drive = std::max(drive, p.g > 0.0 ? std::fabs(p.p) / p.g : 0.0);
+			}
+			if (!walled || planned.empty() || off <= std::max(WALL_HEAT_HOLDS * drive, WALL_HEAT_LEAST) || pass + 1 >= WALL_HEAT_PASSES) {
+				break;
+			}
+		}
+		heat.resize(edges.size() + (links.size() - real_links));
+		std::fill(heat.begin() + static_cast<std::ptrdiff_t>(edges.size()), heat.end(), 0.0);
+		if (walled) {
+			heat_mean_.assign(cells, 0.0);
+			for (size_t u = 0; u < n; ++u) {
+				heat_mean_[static_cast<size_t>(cell_of[u])] = ts[u] + moved[u] / h;
 			}
 		}
 		for (const Link &l : links) {
 			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 			const double ma = l.a >= 0 ? moved[static_cast<size_t>(l.a)] : 0.0, mb = l.b >= 0 ? moved[static_cast<size_t>(l.b)] : 0.0;
-			heat[l.edge] = l.g * ((ta - tb) * h + (ma - mb));
+			heat[l.edge] = l.g * ((ta - tb + l.d) * h + (ma - mb));
 		}
 		// (Stage 483) each node's change by its links alone: what its links carried, its source apart
 		for (size_t u = 0; u < n; ++u) {
-			if (source[u] != 0.0) {
-				ended[u] -= source[u] / c[u];
+			if (source[u] + extra[u] != 0.0) {
+				ended[u] -= (source[u] + extra[u]) / c[u]; // (Stage 692: and a face's heat of its own)
 			}
 		}
 		// A network whose step would carry an account past the energy integers' range, or move more than 1e18 quanta
@@ -1823,6 +1926,14 @@ bool Simulation::conduct_heat_once() {
 		// change of its cells by one share (a speck between a flame and the room through enormous conductances carries
 		// a flow no account holds)
 		constexpr double ROOM = 9.0e18, MOST = 1.0e18;
+		// a link's end's cell: its edge's (a reservoir's too), or (Stage 692) a face's vapour's, its node's (-1: a fixed end)
+		const auto end_cell = [&](const Link &l, bool b_end) -> int32_t {
+			if (l.edge < edges.size()) {
+				return b_end ? edges[l.edge].b.index : edges[l.edge].a.index;
+			}
+			const int32_t u = b_end ? l.b : l.a;
+			return u >= 0 ? cell_of[static_cast<size_t>(u)] : -1;
+		};
 		std::vector<double> net(cells, 0.0);
 		std::vector<double> gains(n, 0.0);
 		std::vector<size_t> touches(n, 0);
@@ -1836,11 +1947,19 @@ bool Simulation::conduct_heat_once() {
 				const Link &l = links[k];
 				const double q = heat[l.edge] / JOULE_PER_QUANTUM;
 				share = std::min(share, std::fabs(q) > MOST ? MOST / std::fabs(q) : 1.0);
-				net[static_cast<size_t>(edges[l.edge].a.index)] -= q;
-				net[static_cast<size_t>(edges[l.edge].b.index)] += q;
+				if (const int32_t from = end_cell(l, false); from >= 0) {
+					net[static_cast<size_t>(from)] -= q;
+				}
+				if (const int32_t to = end_cell(l, true); to >= 0) {
+					net[static_cast<size_t>(to)] += q;
+				}
 			}
 			for (const size_t k : ls) {
-				for (const CellId end : { edges[links[k].edge].a, edges[links[k].edge].b }) {
+				for (const int32_t at : { end_cell(links[k], false), end_cell(links[k], true) }) {
+					if (at < 0) {
+						continue;
+					}
+					const CellId end{ at };
 					double &d = net[static_cast<size_t>(end.index)];
 					if (d != 0.0) {
 						const double e = static_cast<double>(world_.energy(end).quanta), left = d > 0.0 ? ROOM - e : ROOM + e;
@@ -1862,13 +1981,21 @@ bool Simulation::conduct_heat_once() {
 					lo = std::min({ lo, ta, tb });
 					hi = std::max({ hi, ta, tb });
 					const double sa = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, sb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb; // (Stage 483)
-					lo = std::min({ lo, sa, sb });
-					hi = std::max({ hi, sa, sb });
+					lo = std::min({ lo, sa, sb, ta + l.d, tb - l.d }); // (Stage 692: and as its offset moves its ends)
+					hi = std::max({ hi, sa, sb, ta + l.d, tb - l.d });
+				}
+				// (Stage 692) and each cell with a face's heat of its own, as it would stand with that heat alone
+				for (const size_t u : nodes_of[root_k]) {
+					if (extra[u] != 0.0) {
+						const double alone = t0[u] + extra[u] / c[u];
+						lo = std::min(lo, alone);
+						hi = std::max(hi, alone);
+					}
 				}
 				// (Stage 168) each node's heat in over the step, J, and the links that touch it: one pass of the network's
 				// links, each node's sum in the links' order as it always was
 				for (const size_t u : nodes_of[root_k]) {
-					gains[u] = 0.0;
+					gains[u] = extra[u]; // (Stage 692: a face's heat of its own, which the step ends with)
 					touches[u] = 0;
 				}
 				for (const size_t k : ls) {
@@ -2058,7 +2185,7 @@ bool Simulation::conduct_heat_once() {
 				bool misled = false;
 				for (const Link &l : links) {
 					const int32_t in_network = l.a >= 0 ? l.a : l.b;
-					if (in_network < 0 || wagered[static_cast<size_t>(find(in_network))] == 0 || heat[l.edge] == 0.0) {
+					if (l.edge >= edges.size() || in_network < 0 || wagered[static_cast<size_t>(find(in_network))] == 0 || heat[l.edge] == 0.0) {
 						continue;
 					}
 					const double ta = l.a >= 0 ? ends[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ends[static_cast<size_t>(l.b)] : l.tb;
@@ -2096,7 +2223,36 @@ bool Simulation::conduct_heat_once() {
 		}
 		// each link's heat whole, with its remainder; at rest (under a quantum along it, between ends what is under a
 		// quantum would equalise) nothing, and no remainder, as the pairs were (a world at rest stays as it is)
+		// (Stage 692) a face's vapour's heat is no edge's: the Exchange moves it (deposit_on_walls), at the means it was taken
+		// at. T1 reads each cell's end with it, and the vapours' dew points among its network's extremes (StepTrace::vapour_heat,
+		// dew): a fixed end's, an offset's at each of its ends, a heat of its own's
+		std::vector<double> vapour = extra;
 		for (const Link &l : links) {
+			if (l.edge < edges.size()) {
+				continue;
+			}
+			// (its heat a to b is g (T_a - T_b + d): an end sees the other's start, less d from a, more d from b)
+			if (l.a >= 0) {
+				vapour[static_cast<size_t>(l.a)] -= heat[l.edge];
+				dews_.emplace_back(cell_of[static_cast<size_t>(l.a)], l.b >= 0 ? t0[static_cast<size_t>(l.b)] - l.d : l.tb - l.d);
+			}
+			if (l.b >= 0) {
+				vapour[static_cast<size_t>(l.b)] += heat[l.edge];
+				dews_.emplace_back(cell_of[static_cast<size_t>(l.b)], l.a >= 0 ? t0[static_cast<size_t>(l.a)] + l.d : l.ta + l.d);
+			}
+		}
+		for (size_t u = 0; u < n; ++u) {
+			if (vapour[u] != 0.0) {
+				vapour_heat_.emplace_back(cell_of[u], vapour[u]);
+			}
+			if (extra[u] != 0.0) { // (a face's heat of its own: the cell as it would stand with it alone, as the solve's bound took it)
+				dews_.emplace_back(cell_of[u], t0[u] + extra[u] / c[u]);
+			}
+		}
+		for (const Link &l : links) {
+			if (l.edge >= edges.size()) {
+				continue;
+			}
 			const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
 			const double ca = l.a >= 0 ? c[static_cast<size_t>(l.a)] : 0.0, cb = l.b >= 0 ? c[static_cast<size_t>(l.b)] : 0.0;
 			const double ceff = l.a < 0 ? cb : l.b < 0 ? ca : ca * cb / (ca + cb);
@@ -2917,17 +3073,67 @@ bool Simulation::wall_face(CellId cell) const {
 	return false;
 }
 
-void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
-	const std::span<const int32_t> faces = world_.links(LinkKind::Wall);
-	if (faces.empty()) {
-		return;
+// (Stage 441) the condensed species of a wall's pair (its one term with nu < 0)
+static SpeciesId wall_condensed(const Reaction &r) {
+	SpeciesId c;
+	for (const Term &t : r.terms()) {
+		c = t.nu < 0 ? t.species : c;
 	}
-	const SpeciesTable &table = world_.species();
+	return c;
+}
+
+// (Stage 692) J/mol a pair's vapour takes over its condensed species at a temperature
+static double wall_latent(const SpeciesTable &table, SpeciesId vapour, SpeciesId condensed, double kelvin) {
+	const SpeciesDef &as = table.species(vapour), &of = table.species(condensed);
+	return as.hf - of.hf + (as.cp - of.cp) * (kelvin - T0);
+}
+
+// (Stage 441) A vapour over its own liquid in its gas's cell, the two a fast equilibrium (water's steam over the water): the
+// liquid holds the gas at its balance all through the step, so its faces take at that fraction, not at one that falls as
+// they take. Read at its fraction as the Exchange began (`start`, before its mouth took its share: the liquid makes up what
+// the mouth takes all through the step), by the gas's amount now; and as the liquid's temperature moves over the step,
+// as its saturation moves from where it stood as the step began (`stood`). `liquid`: quanta of it
+struct WallHold {
+	bool by_liquid = false;
+	double liquid = 0.0, n_held = 0.0;
+};
+static WallHold wall_hold(const SpeciesTable &table, const std::vector<const Reaction *> &group, const CellState &began, const CellState *start, size_t x, double n_gas, double n0) {
+	WallHold out;
+	for (const Reaction *pair : group) {
+		out.liquid += pair->kinetics().law == Kinetics::Law::Equilibrium ? static_cast<double>(began.amount[static_cast<size_t>(wall_condensed(*pair).index)]) : 0.0;
+	}
+	out.by_liquid = out.liquid > 0.0;
+	out.n_held = n0;
+	if (out.by_liquid && start != nullptr) {
+		double was = 0.0;
+		for (size_t s = start->amount.first(); s < start->amount.size(); s = start->amount.after(s)) {
+			was += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(start->amount[s]) * MOL_PER_QUANTUM : 0.0;
+		}
+		out.n_held = was > 0.0 && x < start->amount.size() ? static_cast<double>(start->amount[x]) * MOL_PER_QUANTUM / was * n_gas : n0;
+	}
+	return out;
+}
+// what the liquid holds at a temperature for what it held as the step began: its saturation's, then and there
+static double wall_hold_ratio(const SpeciesTable &table, const std::vector<const Reaction *> &group, const CellState &began, double stood, double kelvin, double pressure, const CellMeta *meta) {
+	double ratio = 1.0;
+	if (stood > 0.0 && kelvin > 0.0) {
+		for (const Reaction *pair : group) {
+			if (pair->kinetics().law == Kinetics::Law::Equilibrium && began.amount[static_cast<size_t>(wall_condensed(*pair).index)] > 0) {
+				const double was = saturation_fraction(table, pair->terms(), stood, pressure, meta);
+				ratio = was > 0.0 ? saturation_fraction(table, pair->terms(), kelvin, pressure, meta) / was : 1.0;
+			}
+		}
+	}
+	return ratio;
+}
+
+Simulation::FaceList Simulation::list_faces() const {
+	FaceList out;
+	const std::span<const int32_t> faces = world_.links(LinkKind::Wall);
 	const std::span<const Edge> edges = world_.edges();
-	std::map<int32_t, std::vector<int32_t>> by_gas; // (each gas cell's faces, in the edges' order)
+	const SpeciesTable &table = world_.species();
 	// (Stage 591, GAME_SPEC §6 "The wall") a face read along its height is one entry a knot: each its share of the face,
 	// at its glass's temperature there, giving back only what lies at it
-	std::map<int32_t, std::vector<int32_t>> knot_of;
 	for (const int32_t at : faces) {
 		const Edge &e = edges[static_cast<size_t>(at)];
 		if (e.open && e.deposit > 0.0 && !world_.held_off(Process::Exchange, e) && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir && !world_.meta(e.a).frozen &&
@@ -2935,25 +3141,26 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 			const FaceKnots *read = world_.face_knots(EdgeId{ at });
 			const size_t n = read != nullptr ? read->knots.size() : 1;
 			for (size_t j = 0; j < n; ++j) {
-				by_gas[e.b.index].push_back(at);
-				knot_of[e.b.index].push_back(read != nullptr ? static_cast<int32_t>(j) : -1);
+				out.by_gas[e.b.index].push_back(at);
+				out.knot_of[e.b.index].push_back(read != nullptr ? static_cast<int32_t>(j) : -1);
 			}
 		}
 	}
 	// (Stage 441) each gas's vapours (wall_groups_: a condensed species to its vapour, a liquid's or a solid's, whatever its
 	// law) that its cell or one of its faces' walls holds, as a vapour or condensed, in the species' order: any other has
 	// nothing to take and nothing to give
-	std::map<int32_t, std::vector<int32_t>> vapours;
-	for (const auto &[gas_index, list] : by_gas) {
-		std::vector<int32_t> &of = vapours[gas_index];
+	for (const auto &[gas_index, list] : out.by_gas) {
+		std::vector<int32_t> &of = out.vapours[gas_index];
 		const auto held_in = [&](CellId cell) {
 			world_.snapshot_cell(cell).amount.each([&](size_t s, int64_t) {
 				of.insert(of.end(), wall_groups_of_[s].begin(), wall_groups_of_[s].end());
 			});
 		};
 		held_in(CellId{ gas_index });
-		for (const int32_t at : list) {
-			held_in(edges[static_cast<size_t>(at)].a);
+		for (size_t i = 0; i < list.size(); ++i) {
+			if (i == 0 || list[i] != list[i - 1]) { // (a face's knots one after another: its wall once)
+				held_in(edges[static_cast<size_t>(list[i])].a);
+			}
 		}
 		std::sort(of.begin(), of.end());
 		of.erase(std::unique(of.begin(), of.end()), of.end());
@@ -2962,32 +3169,280 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 	// vapour (its fraction; the first such in the edges' order), the side it gives back to. One cell holds a ring's
 	// glass and what lies on both its sides: what one side's gas left there is never given to the other's. (Stage 670) A
 	// face read at its knots says its side itself, and gives back by that
-	std::map<std::pair<int32_t, int32_t>, std::pair<double, int32_t>> wet; // (ring, vapour) -> (its fraction, the face)
-	for (const auto &[gas_index, list] : by_gas) {
+	for (const auto &[gas_index, list] : out.by_gas) {
 		const CellState &g = world_.snapshot_cell(CellId{ gas_index });
 		double n = 0.0;
 		for (size_t s = g.amount.first(); s < g.amount.size(); s = g.amount.after(s)) {
 			n += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(g.amount[s]) : 0.0;
 		}
-		for (const int32_t v : vapours[gas_index]) {
+		for (const int32_t v : out.vapours[gas_index]) {
 			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
 			const double share = n > 0.0 ? static_cast<double>(g.amount[static_cast<size_t>(vapour_index)]) / n : 0.0;
-			for (const int32_t at : list) {
+			for (size_t i = 0; i < list.size(); ++i) {
+				const int32_t at = list[i];
+				if (i > 0 && at == list[i - 1]) {
+					continue; // (a face's knots one after another: the face once)
+				}
 				const auto key = std::make_pair(edges[static_cast<size_t>(at)].a.index, vapour_index);
-				const auto found = wet.find(key);
-				if (found == wet.end() || share > found->second.first || (share == found->second.first && at < found->second.second)) {
-					wet[key] = { share, at };
+				const auto found = out.wet.find(key);
+				if (found == out.wet.end() || share > found->second.first || (share == found->second.first && at < found->second.second)) {
+					out.wet[key] = { share, at };
 				}
 			}
 		}
 	}
-	for (const auto &[gas_index, list] : by_gas) {
+	return out;
+}
+
+void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t vapour_index, const std::vector<const Reaction *> &group, const std::vector<double> &kelvin,
+		const std::vector<double> &share, double n_held, double n_gas, double pressure, double gas_kelvin, VapourWeights &out) const {
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	const std::vector<int32_t> &list = faces.by_gas.at(gas_index), &knots = faces.knot_of.at(gas_index);
+	const CellId gas{ gas_index };
+	const SpeciesId vapour{ vapour_index };
+	out.k.assign(list.size(), 0.0);
+	out.held.assign(list.size(), 0.0);
+	out.stable.assign(list.size(), 0);
+	out.gives_back.assign(list.size(), 0);
+	out.sum_k = out.sum_kn = 0.0;
+	// what the stable pair holds the gas at, at a temperature: the least of the pairs'
+	const auto least_held = [&](double t, size_t &stable) {
+		double held = 0.0;
+		for (size_t p = 0; p < group.size(); ++p) {
+			const double h = saturation_fraction(table, group[p]->terms(), t, pressure, &world_.meta(gas)) * n_gas;
+			if (p == 0 || h < held) {
+				held = h;
+				stable = p;
+			}
+		}
+		return held;
+	};
+	// which entries may give back (their wall holds a pair's condensed at their knot), the cheap reads first
+	std::vector<char> gives(list.size(), 0);
+	double coldest_dry = 0.0; // K: the coldest entry that gives nothing back
+	for (size_t i = 0; i < list.size(); ++i) {
+		const Edge &e = edges[static_cast<size_t>(list[i])];
+		if (!(kelvin[i] > 0.0)) {
+			continue;
+		}
+		bool holds = false;
+		for (size_t p = 0; p < group.size() && !holds; ++p) {
+			const SpeciesId condensed = wall_condensed(*group[p]);
+			holds = world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 &&
+					(knots[i] < 0 || world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i])) > 0.0);
+		}
+		// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
+		// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
+		const auto wet_face = [&] {
+			const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
+			return w != faces.wet.end() && w->second.second == list[i];
+		};
+		gives[i] = holds && (knots[i] >= 0 || wet_face()) ? 1 : 0;
+		if (gives[i] == 0 && (coldest_dry == 0.0 || kelvin[i] < coldest_dry)) {
+			coldest_dry = kelvin[i];
+		}
+	}
+	// (Stage 692) a pair holds more the warmer it is (its heat of change of phase over nought): where the gas holds no
+	// more than its coldest dry entry would hold it at, no dry entry takes, and none of them is weighed
+	size_t unused = 0;
+	const bool dry_take = coldest_dry > 0.0 && n_held > 0.0 && n_held > least_held(coldest_dry, unused);
+	for (size_t i = 0; i < list.size(); ++i) {
+		const Edge &e = edges[static_cast<size_t>(list[i])];
+		if (!(kelvin[i] > 0.0) || (gives[i] == 0 && !dry_take)) {
+			continue; // (bare glass over the gas's dew point: nothing to take, nothing to give)
+		}
+		out.held[i] = least_held(kelvin[i], out.stable[i]);
+		if (!(n_held > out.held[i]) && gives[i] == 0) {
+			continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
+		}
+		const bool gives_here = gives[i] != 0;
+		out.gives_back[i] = gives_here ? 1 : 0;
+		const double c = pressure / (GAS_CONSTANT * 0.5 * (gas_kelvin + kelvin[i]));
+		out.k[i] = e.deposit * share[i] * deposit_share(table, vapour, 0.5 * (gas_kelvin + kelvin[i])) * c / n_gas; // (its own, at its film's)
+		out.sum_k += out.k[i];
+		out.sum_kn += out.k[i] * out.held[i];
+	}
+}
+
+// (Stage 692, GAME_SPEC §11 "Deposits") What a wall's faces take or give with their vapour is heat in the wall (the change
+// of phase's): taken in the step, it answers the wall's own temperature in the step, as its conduction does. About each
+// cell's temperature (`guess`), the amount a wall holds its gas at is a straight line in its temperature, its slope
+// held L / (R T^2) (Clausius and Clapeyron), so what each face takes is a heat down a conductance, and the heat solve takes
+// it with the rest: to the gas's vapour, a fixed end at its dew point, as much as the gas is not made over by its walls
+// together (w = (1 - e^-Kh) / Kh of it, K the faces' sum); between two walls of one gas, the rest, the gas carrying the one's
+// vapour to the other; to the liquid that holds the gas at its balance (Stage 441), whose heat its evaporation takes.
+// A face that would give more than lies at its knot gives that, a heat of its own. The solve takes it again about its
+// own mean temperatures until they hold, so what the Exchange then moves at them (deposit_on_walls) is what it took
+void Simulation::plan_wall_heat(const FaceList &faces, const std::vector<double> &guess, const std::vector<double> &began, bool first, std::vector<WallHeat> &out) {
+	out.clear();
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	const double h = step_seconds_;
+	const auto guessed = [&](int32_t cell) { return cell >= 0 && static_cast<size_t>(cell) < guess.size() ? guess[static_cast<size_t>(cell)] : 0.0; };
+	for (const auto &[gas_index, list] : faces.by_gas) {
 		const CellId gas{ gas_index };
 		const Thermal tg = thermal(gas);
 		if (!tg.defined || !(tg.temperature > 0.0)) {
 			continue;
 		}
+		const double gas_kelvin = guessed(gas_index) > 0.0 ? guessed(gas_index) : tg.temperature;
 		const double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
+		const CellState &now = world_.snapshot_cell(gas);
+		double n_gas = 0.0;
+		for (size_t s = now.amount.first(); s < now.amount.size(); s = now.amount.after(s)) {
+			n_gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(now.amount[s]) * MOL_PER_QUANTUM : 0.0;
+		}
+		if (!(n_gas > 0.0)) {
+			continue;
+		}
+		wall_gas_[gas_index] = { pressure, n_gas }; // (the Exchange's too)
+		const std::vector<int32_t> &knots = faces.knot_of.at(gas_index);
+		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0);
+		std::vector<int32_t> wall(list.size(), -1);
+		for (size_t i = 0; i < list.size(); ++i) {
+			const int32_t a = edges[static_cast<size_t>(list[i])].a.index;
+			const double t = guessed(a);
+			if (!(t > 0.0) || static_cast<size_t>(a) >= began.size() || !(began[static_cast<size_t>(a)] > 0.0)) {
+				continue; // (a wall the solve does not hold: the Exchange's alone)
+			}
+			wall[i] = a;
+			kelvin[i] = t;
+			if (knots[i] >= 0) { // (Stage 591: its knot's, as the cell's moves from where it began)
+				const FaceKnot &kn = world_.face_knots(EdgeId{ list[i] })->knots[static_cast<size_t>(knots[i])];
+				kelvin[i] = kn.kelvin + (t - began[static_cast<size_t>(a)]);
+				share[i] = kn.share;
+			}
+		}
+		for (const int32_t v : faces.vapours.at(gas_index)) {
+			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
+			std::vector<const Reaction *> group;
+			for (const int32_t w : wall_groups_[static_cast<size_t>(v)].second) {
+				group.push_back(&walls_[static_cast<size_t>(w)]);
+			}
+			const SpeciesId vapour{ vapour_index };
+			const auto x = static_cast<size_t>(vapour_index);
+			const double n0 = static_cast<double>(now.amount[x]) * MOL_PER_QUANTUM;
+			WallHold hold = wall_hold(table, group, now, &now, x, n_gas, n0);
+			const double stood = static_cast<size_t>(gas_index) < stood_.size() ? stood_[static_cast<size_t>(gas_index)] : 0.0;
+			double n_held = hold.by_liquid ? hold.n_held * wall_hold_ratio(table, group, now, stood, gas_kelvin, pressure, &world_.meta(gas)) : n0;
+			VapourWeights wt;
+			weigh_vapour(faces, gas_index, vapour_index, group, kelvin, share, n_held, n_gas, pressure, tg.temperature, wt);
+			// (too little of it to hold the gas for the step: its faces take from the gas as it is. Read about the means of a
+			// solve, not as the step began: a long step's faces take, at those, what the solve brings them to)
+			if (hold.by_liquid && !first && hold.liquid * MOL_PER_QUANTUM < std::fabs(wt.sum_k * n_held - wt.sum_kn) * h) {
+				hold.by_liquid = false;
+				n_held = n0;
+				weigh_vapour(faces, gas_index, vapour_index, group, kelvin, share, n_held, n_gas, pressure, tg.temperature, wt);
+			}
+			if (!(wt.sum_k > 0.0)) {
+				continue;
+			}
+			const double kh = wt.sum_k * h, w = hold.by_liquid ? 1.0 : (kh < 1e-8 ? 1.0 - 0.5 * kh : (1.0 - chem::exp(-kh)) / kh);
+			const double mean = hold.by_liquid ? n_held : w * n0 + (1.0 - w) * wt.sum_kn / wt.sum_k; // mol: the gas's over the step
+			// the liquid's own slope (mol/K), at its temperature
+			double slope_liquid = 0.0;
+			if (hold.by_liquid) {
+				for (const Reaction *pair : group) {
+					if (pair->kinetics().law == Kinetics::Law::Equilibrium && now.amount[static_cast<size_t>(wall_condensed(*pair).index)] > 0) {
+						slope_liquid = n_held * wall_latent(table, vapour, wall_condensed(*pair), gas_kelvin) / (GAS_CONSTANT * gas_kelvin * gas_kelvin);
+					}
+				}
+			}
+			// by wall cell: its entries' sums (k, k held, k slope, k L) and what each takes or gives with the liquid or the
+			// gas's vapour as a fixed end
+			struct Sums {
+				int32_t cell;
+				double k = 0.0, kn = 0.0, ks = 0.0, kl = 0.0, fixed_g = 0.0, fixed_p = 0.0, liquid_g = 0.0, liquid_p = 0.0, alone = 0.0;
+			};
+			std::vector<Sums> by_wall;
+			double sum_kl = 0.0, sum_k = 0.0;
+			for (size_t i = 0; i < list.size(); ++i) {
+				if (!(wt.k[i] > 0.0) || wall[i] < 0) {
+					continue;
+				}
+				const SpeciesId condensed = wall_condensed(*group[wt.stable[i]]);
+				const double latent = wall_latent(table, vapour, condensed, kelvin[i]);
+				const double slope = wt.held[i] * latent / (GAS_CONSTANT * kelvin[i] * kelvin[i]); // mol/K
+				const double rate = wt.k[i] * (mean - wt.held[i]); // mol/s taken (given, under nought)
+				auto found = std::find_if(by_wall.begin(), by_wall.end(), [&](const Sums &s) { return s.cell == wall[i]; });
+				if (found == by_wall.end()) {
+					by_wall.push_back(Sums{ wall[i] });
+					found = by_wall.end() - 1;
+				}
+				Sums &s = *found;
+				if (rate < 0.0) {
+					if (wt.gives_back[i] == 0) {
+						continue; // (nothing of its to give)
+					}
+					// no more than lies at its knot: past it, that and no more, a heat of its own
+					const CellState &on = world_.snapshot_cell(CellId{ wall[i] });
+					double lying = 0.0;
+					for (const Reaction *pair : group) {
+						const SpeciesId c = wall_condensed(*pair);
+						const double at = knots[i] < 0 ? 1.0 : world_.face_knots(EdgeId{ list[i] })->lies_at(c.index, static_cast<size_t>(knots[i]));
+						lying += at * static_cast<double>(on.amount[static_cast<size_t>(c.index)]) * MOL_PER_QUANTUM;
+					}
+					// (about a solve's means: as the step began, a long step's face would give all it could, which the solve
+					// brings to its balance long before)
+					if (!first && -rate * h >= lying) {
+						s.alone -= latent * lying / h;
+						continue;
+					}
+				}
+				if (hold.by_liquid) {
+					s.liquid_g += latent * wt.k[i] * 0.5 * (slope + slope_liquid);
+					s.liquid_p += latent * rate;
+					continue;
+				}
+				s.fixed_g += latent * wt.k[i] * w * slope;
+				s.fixed_p += latent * wt.k[i] * w * (n0 - wt.held[i]);
+				s.k += wt.k[i];
+				s.kn += wt.k[i] * wt.held[i];
+				s.ks += wt.k[i] * slope;
+				s.kl += wt.k[i] * latent;
+				sum_k += wt.k[i];
+				sum_kl += wt.k[i] * latent;
+			}
+			const double latent_mean = sum_k > 0.0 ? sum_kl / sum_k : 0.0, between = (1.0 - w) / wt.sum_k;
+			for (size_t a = 0; a < by_wall.size(); ++a) {
+				const Sums &s = by_wall[a];
+				if (s.alone != 0.0) {
+					out.push_back(WallHeat{ -1, s.cell, 0.0, s.alone });
+				}
+				if (s.liquid_g > 0.0 || s.liquid_p != 0.0) {
+					out.push_back(WallHeat{ gas_index, s.cell, s.liquid_g, s.liquid_p });
+				}
+				if (s.fixed_g > 0.0 || s.fixed_p != 0.0) {
+					out.push_back(WallHeat{ -1, s.cell, s.fixed_g, s.fixed_p });
+				}
+				// two walls of one gas: the gas carries the vapour the one's temperature holds it over to the other's
+				for (size_t b = a + 1; b < by_wall.size() && between > 0.0; ++b) {
+					const Sums &o = by_wall[b];
+					const double g = latent_mean * between * 0.5 * (s.ks * o.k + s.k * o.ks), p = latent_mean * between * (s.k * o.kn - o.k * s.kn); // into s from o
+					if (g > 0.0 || p != 0.0) {
+						out.push_back(WallHeat{ o.cell, s.cell, g, p });
+					}
+				}
+			}
+		}
+	}
+}
+
+void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
+	if (world_.links(LinkKind::Wall).empty()) {
+		return;
+	}
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	const FaceList faces = list_faces();
+	for (const auto &[gas_index, list] : faces.by_gas) {
+		const CellId gas{ gas_index };
+		const Thermal tg = thermal(gas);
+		if (!tg.defined || !(tg.temperature > 0.0)) {
+			continue;
+		}
+		double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
 		const CellState began = world_.snapshot_cell(gas);
 		double n_gas = 0.0;
 		for (size_t s = began.amount.first(); s < began.amount.size(); s = began.amount.after(s)) {
@@ -2996,20 +3451,34 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		if (!(n_gas > 0.0)) {
 			continue;
 		}
+		// (Stage 692) at the pressure and amount the heat solve planned its faces at
+		if (const auto planned = wall_gas_.find(gas_index); planned != wall_gas_.end()) {
+			pressure = planned->second.first;
+			n_gas = planned->second.second;
+		}
+		// (Stage 692) each cell at its mean temperature over the step, as the heat solve took its faces (heat_mean_), where
+		// it held it: what they take or give is the heat it gave them
+		const auto mean_of = [&](int32_t cell, double now) {
+			const auto c = static_cast<size_t>(cell);
+			return c < heat_mean_.size() && heat_mean_[c] > 0.0 && c < heat_began_.size() && heat_began_[c] > 0.0 ? std::make_pair(heat_mean_[c], heat_began_[c]) : std::make_pair(now, now);
+		};
 		// (Stage 591) each entry's wall at its knot's temperature (where it takes and gives), and its cell's own (what it
 		// gives carries: the cell is of one temperature, its knot's only says where)
 		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0), cell_kelvin(list.size(), 0.0);
-		const std::vector<int32_t> &knots = knot_of[gas_index];
+		const std::vector<int32_t> &knots = faces.knot_of.at(gas_index);
 		for (size_t i = 0; i < list.size(); ++i) {
-			const Thermal &tw = thermal(edges[static_cast<size_t>(list[i])].a);
-			kelvin[i] = tw.defined ? tw.temperature : 0.0;
-			cell_kelvin[i] = kelvin[i];
+			const CellId wall = edges[static_cast<size_t>(list[i])].a;
+			const Thermal &tw = thermal(wall);
+			cell_kelvin[i] = tw.defined ? tw.temperature : 0.0;
+			const auto [mean, from] = mean_of(wall.index, cell_kelvin[i]);
+			kelvin[i] = tw.defined ? mean : 0.0;
 			if (knots[i] >= 0) { // (Stage 591: its knot's)
 				const FaceKnot &kn = world_.face_knots(EdgeId{ list[i] })->knots[static_cast<size_t>(knots[i])];
-				kelvin[i] = tw.defined ? kn.kelvin : 0.0;
+				kelvin[i] = tw.defined ? kn.kelvin + (mean - from) : 0.0;
 				share[i] = kn.share;
 			}
 		}
+		const double gas_mean = mean_of(gas_index, tg.temperature).first;
 		// (Stage 591) what lies at an entry's knot of a species: the share of its wall's amount (the whole, a face as one)
 		const auto lies = [&](size_t i, SpeciesId species) {
 			return knots[i] < 0 ? 1.0 : world_.face_knots(EdgeId{ list[i] })->lies_at(species.index, static_cast<size_t>(knots[i]));
@@ -3017,140 +3486,52 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		// (Stage 441) each vapour relaxed once over its faces toward its saturation over the pair stable at each wall's
 		// temperature (the least: ice's under 0 C, water's over it); one pair alone (iodine's) is Stage 425's to the bit.
 		// A face gives back only where its wall's condensate is (its wet face); it takes on any
-		for (const int32_t v : vapours[gas_index]) {
+		for (const int32_t v : faces.vapours.at(gas_index)) {
 			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
 			std::vector<const Reaction *> group;
 			for (const int32_t w : wall_groups_[static_cast<size_t>(v)].second) {
 				group.push_back(&walls_[static_cast<size_t>(w)]);
 			}
 			const SpeciesId vapour{ vapour_index };
-			const auto condensed_of = [](const Reaction &r) {
-				SpeciesId c;
-				for (const Term &t : r.terms()) {
-					c = t.nu < 0 ? t.species : c;
-				}
-				return c;
-			};
 			const auto x = static_cast<size_t>(vapour.index);
 			const double n0 = static_cast<double>(began.amount[x]) * MOL_PER_QUANTUM;
-			std::vector<double> k(list.size(), 0.0), held(list.size(), 0.0);
-			std::vector<char> gives_back(list.size(), 0);
-			std::vector<size_t> stable(list.size(), 0);
-			// (Stage 441) a vapour over its own liquid in its gas's cell, the two a fast equilibrium (water's steam over the
-			// water): the liquid holds the gas at its balance all through the step, so its faces take at that fraction, not
-			// at one that falls as they take (a long step's walls would take only what the gas held over theirs, once: a
-			// hot dish's walls, which its water's steam feeds, then took less the longer the step)
-			double liquid = 0.0; // quanta of it
-			for (const Reaction *pair : group) {
-				liquid += pair->kinetics().law == Kinetics::Law::Equilibrium ? static_cast<double>(began.amount[static_cast<size_t>(condensed_of(*pair).index)]) : 0.0;
-			}
-			bool held_by_liquid = liquid > 0.0;
-			// (Stage 441) and at its fraction as the Exchange began, before its mouth took its share: the liquid makes up what
-			// the mouth takes all through the step (read after it, a long step's walls took less: the mouth had taken more)
-			double n_held = n0;
-			if (const auto start = started.find(gas_index); held_by_liquid && start != started.end()) {
-				double was = 0.0;
-				for (size_t s = start->second.amount.first(); s < start->second.amount.size(); s = start->second.amount.after(s)) {
-					was += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(start->second.amount[s]) * MOL_PER_QUANTUM : 0.0;
-				}
-				n_held = was > 0.0 && x < start->second.amount.size() ? static_cast<double>(start->second.amount[x]) * MOL_PER_QUANTUM / was * n_gas : n0;
-			}
-			double sum_k = 0.0, sum_kn = 0.0;
-			const auto weigh_faces = [&] {
-				sum_k = sum_kn = 0.0;
-				std::fill(k.begin(), k.end(), 0.0);
-				for (size_t i = 0; i < list.size(); ++i) {
-					const Edge &e = edges[static_cast<size_t>(list[i])];
-					if (!(kelvin[i] > 0.0)) {
-						continue;
-					}
-					bool holds = false;
-					for (size_t p = 0; p < group.size(); ++p) {
-						const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
-						if (p == 0 || h < held[i]) {
-							held[i] = h;
-							stable[i] = p;
-						}
-						holds = holds || (world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0 && lies(i, condensed_of(*group[p])) > 0.0);
-					}
-					const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
-					// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever
-					// side's gas holds the more; a face read as one, whose side its cell does not say, by its wet face
-					const bool gives = holds && (knots[i] >= 0 || (w != wet.end() && w->second.second == list[i]));
-					if (!(n_held > held[i]) && !gives) {
-						continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
-					}
-					gives_back[i] = gives ? 1 : 0;
-					const double c = pressure / (GAS_CONSTANT * 0.5 * (tg.temperature + kelvin[i]));
-					k[i] = e.deposit * share[i] * deposit_share(table, vapour, 0.5 * (tg.temperature + kelvin[i])) * c / n_gas; // (its own, at its film's)
-					sum_k += k[i];
-					sum_kn += k[i] * held[i];
-				}
-			};
-			weigh_faces();
-			double cooled = 1.0; // what the liquid holds now for what it held as the step began: its saturation's, then and now
-			if (const double then = static_cast<size_t>(gas_index) < stood_.size() ? stood_[static_cast<size_t>(gas_index)] : 0.0; held_by_liquid && then > 0.0) {
-				for (const Reaction *pair : group) {
-					if (pair->kinetics().law == Kinetics::Law::Equilibrium && began.amount[static_cast<size_t>(condensed_of(*pair).index)] > 0) {
-						const double was = saturation_fraction(table, pair->terms(), then, pressure, &world_.meta(gas));
-						cooled = was > 0.0 ? saturation_fraction(table, pair->terms(), tg.temperature, pressure, &world_.meta(gas)) / was : 1.0;
-					}
-				}
-			}
+			const auto start = started.find(gas_index);
+			WallHold hold = wall_hold(table, group, began, start != started.end() ? &start->second : nullptr, x, n_gas, n0);
+			// (Stage 692) the liquid's fraction at its own mean temperature over the step: the heat solve took the heat its
+			// evaporation gives the faces (Stage 441's balance between the two, now the solve's)
+			const double stood = static_cast<size_t>(gas_index) < stood_.size() ? stood_[static_cast<size_t>(gas_index)] : 0.0;
+			double n_held = hold.by_liquid ? hold.n_held * wall_hold_ratio(table, group, began, stood, gas_mean, pressure, &world_.meta(gas)) : n0;
+			VapourWeights wt;
+			weigh_vapour(faces, gas_index, vapour_index, group, kelvin, share, n_held, n_gas, pressure, tg.temperature, wt);
 			const double dt = step_seconds_;
-			// (Stage 441) what a face takes or gives, no further than where the liquid and the wall are at their balance: what
-			// is taken warms the wall and cools the liquid that makes it up. ln f falls by L^2 (1/C_liquid + 1/C_wall) /
-			// (R T^2) a mole (Clausius and Clapeyron), the liquid's capacity shared among its faces as they take. The
-			// liquid's fraction is its own at its temperature now: `n_held` is what it held as the step began, before its
-			// heat. Without it a spinning cell's 19-hour step took all its gas's steam for the hundredth of a kelvin its
-			// liquid had cooled by, and the world's entropy fell (T2)
-			const auto to_balance = [&](size_t i, double mol) {
-				const double ring = thermal(edges[static_cast<size_t>(list[i])].a).heat_capacity, mean = 0.5 * (tg.temperature + kelvin[i]);
-				const SpeciesDef &as = table.species(vapour), &of = table.species(condensed_of(*group[stable[i]]));
-				const double latent = as.hf - of.hf + (as.cp - of.cp) * (mean - T0); // J/mol
-				if (!(ring > 0.0) || !(tg.heat_capacity > 0.0) || !(held[i] > 0.0) || !(n_held > 0.0) || latent == 0.0) {
-					return mol;
-				}
-				const double slope = latent * latent * (k[i] / sum_k / tg.heat_capacity + 1.0 / ring) / (GAS_CONSTANT * mean * mean);
-				const double balance = chem::log(n_held * cooled / held[i]) / slope;
-				return mol > 0.0 ? std::min(mol, std::max(balance, 0.0)) : std::max(mol, std::min(balance, 0.0));
-			};
 			// (Stage 441) as much of it as the faces take or give in the step: a hot crucible gone dry keeps some quanta of
 			// water, which hold nothing (its walls' dew, boiling off, then held the guide by a heat no liquid took)
-			const auto asked = [&] { // mol, as far as each goes
-				double sum = 0.0;
-				for (size_t i = 0; i < list.size(); ++i) {
-					sum += k[i] > 0.0 ? to_balance(i, k[i] * (n_held - held[i]) * dt) : 0.0;
-				}
-				return std::fabs(sum);
-			};
-			if (held_by_liquid && liquid * MOL_PER_QUANTUM < std::fabs(sum_k * n_held - sum_kn) * dt && liquid * MOL_PER_QUANTUM < asked()) {
-				held_by_liquid = false;
+			if (hold.by_liquid && hold.liquid * MOL_PER_QUANTUM < std::fabs(wt.sum_k * n_held - wt.sum_kn) * dt) {
+				hold.by_liquid = false;
 				n_held = n0;
-				weigh_faces();
+				weigh_vapour(faces, gas_index, vapour_index, group, kelvin, share, n_held, n_gas, pressure, tg.temperature, wt);
 			}
-			if (!(sum_k > 0.0)) {
+			const bool held_by_liquid = hold.by_liquid;
+			const std::vector<double> &k = wt.k, &held = wt.held;
+			if (!(wt.sum_k > 0.0)) {
 				continue;
 			}
-			const double n_inf = held_by_liquid ? n_held : sum_kn / sum_k;
-			const double decayed = held_by_liquid ? 0.0 : (n0 - n_inf) * (1.0 - chem::exp(-sum_k * dt)) / sum_k;
-			const double n_end = held_by_liquid ? n_held : n_inf + (n0 - n_inf) * chem::exp(-sum_k * dt);
+			const double n_inf = held_by_liquid ? n_held : wt.sum_kn / wt.sum_k;
+			const double decayed = held_by_liquid ? 0.0 : (n0 - n_inf) * (1.0 - chem::exp(-wt.sum_k * dt)) / wt.sum_k;
+			const double n_end = held_by_liquid ? n_held : n_inf + (n0 - n_inf) * chem::exp(-wt.sum_k * dt);
 			for (size_t i = 0; i < list.size(); ++i) {
 				if (!(k[i] > 0.0)) {
 					continue;
 				}
 				const auto at = static_cast<size_t>(list[i]);
 				const Edge &e = edges[at];
-				double mol = k[i] * ((n_inf - held[i]) * dt + decayed); // over nought: deposited
-				if (held_by_liquid) {
-					mol = to_balance(i, mol);
-				}
+				const double mol = k[i] * ((n_inf - held[i]) * dt + decayed); // over nought: deposited
 				// (Stage 591) a knot's own remainder: its index over the species' in the key's species field
 				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x) | ((knots[i] + 1) << 16)), mol / MOL_PER_QUANTUM);
 				// (the change of phase in the wall's cell, at the wall's temperature: only the gas crosses the face)
 				if (signed_q > 0) {
-					const Reaction &reaction = *group[stable[i]]; // (as the phase stable there)
-					const SpeciesId solid = condensed_of(reaction);
+					const Reaction &reaction = *group[wt.stable[i]]; // (as the phase stable there)
+					const SpeciesId solid = wall_condensed(reaction);
 					const int64_t q = std::min(signed_q, world_.snapshot_cell(gas).amount[x]);
 					if (q <= 0) {
 						continue;
@@ -3161,13 +3542,13 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 					refused = transform(e.a, reaction, -q);
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q, held_by_liquid, 0, knots[i] });
-				} else if (signed_q < 0 && gives_back[i] != 0) {
+				} else if (signed_q < 0 && wt.gives_back[i] != 0) {
 					// given back from what the wall holds: the stable phase's first, then the others' in their order
 					int64_t left = -signed_q;
 					for (size_t turn = 0; turn < group.size() && left > 0; ++turn) {
-						const size_t p = turn == 0 ? stable[i] : (turn <= stable[i] ? turn - 1 : turn);
+						const size_t p = turn == 0 ? wt.stable[i] : (turn <= wt.stable[i] ? turn - 1 : turn);
 						const Reaction &reaction = *group[p];
-						const SpeciesId solid = condensed_of(reaction);
+						const SpeciesId solid = wall_condensed(reaction);
 						// (Stage 584, invariant X2) the last of a liquid that dissolves stays while something is dissolved in it and
 						// no other such liquid holds it, as a cell's own settling leaves it one: a ring's dew boiled off whole left the
 						// iodine dissolved in it dry (the cold finger, the user's look at Stage 584)
@@ -4824,6 +5205,14 @@ const Simulation::KeptPresent &Simulation::present(CellId cell) const {
 	return kept;
 }
 
+ExcessRest *Simulation::rest_of(CellId cell) {
+	const auto c = static_cast<size_t>(cell.index);
+	if (rests_.size() <= c) {
+		rests_.resize(c + 1);
+	}
+	return &rests_[c];
+}
+
 const CellMixtures &Simulation::mixtures(CellId cell) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (mixtures_.size() <= c) {
@@ -6016,6 +6405,8 @@ void Simulation::step(StepTrace &trace) {
 		trace.burned = burned_; // (Stage 514)
 		trace.burnt_off = burnt_off_; // (Stage 538)
 		trace.sourced = sources_; // (Stage 615)
+		trace.vapour_heat = vapour_heat_; // (Stage 692)
+		trace.dew = dews_;
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
