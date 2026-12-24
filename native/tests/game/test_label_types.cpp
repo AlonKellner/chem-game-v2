@@ -115,9 +115,8 @@ TEST_CASE("label types: a bench's labels load, save and load again; an unknown t
 }
 
 TEST_CASE("label types: a goal of a vessel puts its label on it, not met until it is; the player's own is a label of its own (Stage 1245)") {
-	const json goals = { { { "id", "g" }, { "name", "warm it" }, { "slot", 1 }, { "item", "cup" },
-		{ "terms", { { { "quantity", { { "item", "cup" }, { "what", "water" }, { "measure", "g" } } }, { "compare", "at_least" }, { "value", 1 } } } } },
-		{ "for_s", 2 } } };
+	const json goals = json::parse(R"([{"id": "g", "name": "warm it", "slot": 1, "item": "cup", "for_s": 2,
+		"terms": [{"quantity": {"item": "cup", "what": "water", "measure": "g"}, "compare": "at_least", "value": 1}]}])");
 	auto ui = screen(bench({ cup("cup", 20) }, goals));
 	frames(*ui, 3);
 	auto seen = worn(*ui);
