@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1165; each vessel's running reactions, their equations and heat, in the lab's view)
+
+- `docs/TDD_1165_REACTION_SIGNS.md`, GAME_SPEC §13.24. The lab's side alone (phase 1): the screen draws nothing new.
+- Each vessel's view lists the processes that turned in it over the last lab second (reactions, salts dissolving and
+  crystallizing, changes of phase), from the kernel's own extents: each with its equation as a student writes it (as
+  it runs), its net rate, its heat per mole (Σ ν hf at 25 °C; not known where a species has no formation enthalpy),
+  the watts it gives now, and whether it runs (0.1 % of its scarcer reactant a lab minute); and the vessel's total
+  watts. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

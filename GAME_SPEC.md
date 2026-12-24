@@ -10116,6 +10116,36 @@ sleep mode ... to be AFK but not put pressure on the host resources").
 - **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
   a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
 
+### 13.24 Reaction signs
+
+Every process that gives or takes heat shows on its vessel as a sign (the user, inbox question 1085, 2026-12-24): a
+reaction, a salt dissolving or crystallizing, a change of phase, each a reaction of the tables (§4.1). The sign opens to
+its equation, its heat and, later, its atoms coloured by where they came from. Stage 1165 builds the lab's side
+(`docs/TDD_1165_REACTION_SIGNS.md`); the screen's sign and panel, the atoms' colours and a bench's flag hiding what
+forms come after it.
+
+- **What turned** comes from the kernel's own extents (`StepFlows::extent`, §13.6: each cell's rated reactions and
+  equilibria, in quanta, forward positive), nothing solved again: each step's are added to a quarter of a lab-second's
+  sum, the lab keeps the last four quarters and the one filling, and a view reads them summed over the item's cells
+  (its own and its layers') and over those seconds. Not saved: a loaded lab's signs start with its first step.
+- **Running**: while it turns at least 0.1 % of its scarcer reactant a lab minute, its reactants those on the side it
+  runs from (a net reverse: its products), as the item holds them; a reactant under a millimole (a trace) counted as a
+  millimole, so an equilibrium held by a trace (the hydroxide in water, the silver over its settled chloride, the
+  room's carbon dioxide going into water) that follows its balance by micromoles a minute is not running. The lab says
+  running or not and gives its rate; the screen fades a sign over 2 s.
+- **Its equation** as a student writes it, in formula units (`data/reactions.json` "written") where the tables give
+  one, else in its ions; written as it runs (a net reverse: its sides swapped, a salt dissolving as its crystals going
+  into the water). Its rate, in moles of the equation shown a second, keeps the table's sign: positive forward.
+- **Its heat** per mole of the equation shown, at 25 °C: ΔH = Σ ν hf (§4.1); a solid whose formation enthalpy the
+  build derives from its own measured heat of dissolving (`dissolves` "kj") gives that heat. With it the watts it gives
+  now (its rate times −ΔH; positive while it warms), and the item's total of them all (`ItemView::reactions_w`). Where
+  a species in it has no formation enthalpy, "not known" (none): never guessed.
+- **Equilibria** solved together each have their own extent: a process that is their sum (chalk dissolving in an
+  acid) shows as its parts, whose heats sum to its.
+- **In the view** (`ItemView::reactions`, `ReactionSign`): each process that turned over the last lab second, in the
+  simulation's order, with its id, equation, whether written and reversed, rate, heat, watts and whether running.
+  Made only for the screen's view (shaped), never for a reading's.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
