@@ -3633,12 +3633,21 @@ bool Simulation::project(CellId cell) {
 					}
 					out.emplace_back(place, extent);
 				}
-				Settling settling = dry_solver_.settle(table, degassed ? *degassed : state, &m);
-				if (!settling.solved || !settling.moved) {
-					return false;
+				if (degassed) {
+					// (driving the gas out is no gain of its own: it is taken only with what crystallizes after it, and where the two
+					// together gain entropy, by T1's own bound: Stage 1187's measure. If not, the film crystallizes with its gas in it)
+					Settling both = dry_solver_.settle(table, *degassed, &m);
+					if (both.solved && both.moved) {
+						const Thermal began = thermal_state(table, state, &m), ends = thermal_state(table, both.after, &m);
+						const double s0 = began.defined ? entropy(table, state, began.temperature, &m) : 0.0, s1 = ends.defined ? entropy(table, both.after, ends.temperature, &m) : 0.0;
+						if (began.defined && ends.defined && s1 >= s0 - (1e-9 + 8e-16 * (std::fabs(s0) + std::fabs(s1)))) {
+							both.extents.insert(both.extents.end(), out.begin(), out.end());
+							return take(both, as_dry);
+						}
+					}
 				}
-				settling.extents.insert(settling.extents.end(), out.begin(), out.end());
-				return take(settling, as_dry);
+				const Settling settling = dry_solver_.settle(table, state, &m);
+				return settling.solved && settling.moved && take(settling, as_dry);
 			};
 			moved = dry();
 			bool answered = true;
