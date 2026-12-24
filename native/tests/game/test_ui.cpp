@@ -3151,7 +3151,7 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 	float cx = 10.0f, cy = 10.0f;
 	const auto carry_and_click = [&](const std::string &name) {
 		float tx = 0, ty = 0;
-		REQUIRE_MESSAGE(p.ui->locate(name, tx, ty), name);
+		REQUIRE_MESSAGE(reach::locate(*p.ui, name, tx, ty), name); // (Stage 679) as a hand finds it: a readout's booknote opened
 		for (int k = 1; k <= 30; ++k) {
 			p.ui->pointer(cx + (tx - cx) * static_cast<float>(k) / 30.0f, cy + (ty - cy) * static_cast<float>(k) / 30.0f, false, 0);
 			p.ui->frame(1.0 / 60.0);
