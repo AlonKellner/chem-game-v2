@@ -870,6 +870,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		impl->sim->restore_tally(impl->restored_tally);
 		impl->restored_tally = {};
 	}
+	for (Goal &g : impl->goals) {
+		impl->goal_progress(g); // (Stage 1227) derived, not saved: from the terms' readings and where they began
+	}
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
 }
 

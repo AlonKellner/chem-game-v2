@@ -4,6 +4,8 @@
 #include "lab/reasons.hpp"
 #include "schema_check.hpp"
 
+#include <set>
+
 namespace lab {
 
 namespace {
@@ -11,6 +13,7 @@ namespace {
 enum : unsigned {
 	TRASH_OK = 1u, // it may name what is in the trash (Stage 34: what takes it out, a wait, a rig taken off it)
 	WAITS = 2u, // a wait: the lab's time runs (Lab::command's guide)
+	LIFTS = 4u, // (Stage 1199) it lifts or moves what it names: refused for a clamped vessel
 };
 
 // (Stage 180, GAME_SPEC §13) the commands a bench takes, each once: its name, its handler, its marks. In the order
@@ -24,10 +27,10 @@ const Command COMMANDS[] = {
 	{ "wait", &Lab::Impl::cmd_wait, TRASH_OK | WAITS },
 	{ "wait_until", &Lab::Impl::cmd_wait_until, TRASH_OK | WAITS },
 	{ "take", &Lab::Impl::cmd_take, 0 },
-	{ "place", &Lab::Impl::cmd_place, TRASH_OK },
-	{ "move", &Lab::Impl::cmd_move, 0 },
-	{ "stow", &Lab::Impl::cmd_stow, TRASH_OK },
-	{ "trash", &Lab::Impl::cmd_trash, TRASH_OK },
+	{ "place", &Lab::Impl::cmd_place, TRASH_OK | LIFTS },
+	{ "move", &Lab::Impl::cmd_move, LIFTS },
+	{ "stow", &Lab::Impl::cmd_stow, TRASH_OK | LIFTS },
+	{ "trash", &Lab::Impl::cmd_trash, TRASH_OK | LIFTS },
 	{ "empty_trash", &Lab::Impl::cmd_empty_trash, TRASH_OK },
 	{ "restore", &Lab::Impl::cmd_restore, TRASH_OK },
 	{ "part", &Lab::Impl::cmd_part, 0 },
@@ -113,6 +116,9 @@ const Command COMMANDS[] = {
 	{ "submit", &Lab::Impl::cmd_submit, 0 },
 };
 
+// (Stage 1199) the other commands that lift what they name: onto a balance, into a holder or a rotor, turned over, shaken
+const std::set<std::string, std::less<>> LIFTED{ "weigh", "insert", "load", "invert", "shake", "remove", "stand" };
+
 const Command *command_of(std::string_view name) {
 	for (const Command &command : COMMANDS) {
 		if (name == command.name) {
@@ -151,6 +157,11 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 	}
 	if (command == nullptr) {
 		why = refuse("no_command", "there is no command \"{what}\"", { { "what", what } });
+		return false;
+	}
+	// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is never lifted or moved: poured, heated and stirred where it stands
+	if (std::string id; ((command->marks & LIFTS) != 0 || LIFTED.count(what) != 0) && names_clamped(c, id)) {
+		why = refuse("clamped_not_lifted", "\"{id}\" is clamped to the bench: it is poured, heated and stirred where it stands", { { "id", id } });
 		return false;
 	}
 	return (this->*command->handler)(c, why);
@@ -2644,8 +2655,11 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 				return false;
 			}
 			EdgeId joint;
-			world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &joint);
-			world().set_conduit(joint, nozzle_alone(*syringe_of(x)), 1); // (Stage 79, 89: its nozzle, at its foot, in the vessel's neck)
+			// (Stage 79, 89: its nozzle, at its foot, in the vessel's neck; Stage 780: its pinhole, made with it)
+			if (world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), nozzle_alone(*syringe_of(x), x), 1, &joint) != Refusal::None) {
+				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
+				return false;
+			}
 			if (world().disconnect(v.mouth) != Refusal::None) {
 				world().disconnect(joint);
 				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });

@@ -322,6 +322,7 @@ struct ItemView {
 	double viscous_cm = 0.0;
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
+	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
 	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
@@ -359,6 +360,9 @@ struct ItemView {
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
 	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
+	// (Stage 1152) a burner whose zone burned nothing over the lab's last step, as one lit on a stopped clock has not yet:
+	// its `celsius` is then no flame's
+	bool unburnt = false;
 	// (Stage 565) its make ("": a Bunsen on a main; "cartridge"), and a cartridge's can: its temperature, its pressure, kPa,
 	// and the liquid fuel left in it, g
 	std::string make;
@@ -478,6 +482,9 @@ struct ItemView {
 	// weight in the liquid it lands in (g (rho_drop - rho) / rho, m/s^2: under nought it rises), that liquid's kinematic
 	// viscosity (m^2/s) and its depth under where it lands (cm)
 	bool landed_drops = false;
+	// (Stage 1146) whether the two liquids do not mix (the kernel's: taken together they stand as two): no plume, a bead's
+	// stage's to draw
+	bool landed_apart = false;
 	double landed_drop_ml = 0.0, landed_m_s = 0.0, landed_g = 0.0, landed_nu = 0.0, liquid_cm = 0.0;
 	// and the plumes as the screen draws them (the lab's view leaves it empty): each band's column along a line of sight
 	// (cm) on a grid across the vessel and down its liquid ([z][x][band], `nx` across from `left_cm` of its axis, `nz`
@@ -650,6 +657,10 @@ constexpr int TRASH_MOST = 64;
 struct GoalTerm {
 	Quantity quantity; // no item: whatever is handed in to the slot
 	Comparison comparison; // never "reaches": a goal is a state, not an event
+	// (Stage 1227, GAME_SPEC §13.5 "A goal's progress") its quantity where it was first read, what its progress is
+	// measured from (history: saved)
+	bool started = false;
+	double from = 0.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
@@ -665,6 +676,10 @@ struct Goal {
 	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
 	double for_s = 0.0;
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
+	// (Stage 1227, GAME_SPEC §13.5 "A goal's progress"; R-UI-4, the inbox's q1084 4(a): the lab computes it, the screen
+	// draws it) how near it is, 0 to 1: 1 only when met; each term's way from where it was first read to its value, the
+	// least of them; a held goal's half its terms', half its time held (derived each step from the terms' readings)
+	double progress = 0.0;
 	bool operator==(const Goal &) const = default;
 };
 

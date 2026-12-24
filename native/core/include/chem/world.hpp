@@ -890,6 +890,10 @@ struct StepTrace {
 	// (Stage 615) and each cell whose heat the heat solve took as a source over the step (a flame's zone, a burner's feed,
 	// a reaction far from its balance), with that heat (J): for T1, which takes its network's extremes with and without it
 	std::vector<std::pair<int32_t, double>> sourced;
+	// (Stage 692) and the heat the solve took for each wall's faces' vapour, which the Exchange moves after it (J into each
+	// cell), and where each such vapour stood (its dew point, by the cell it met, K): T1 takes each such cell's end with its
+	// heat, against its network's extremes with those
+	std::vector<std::pair<int32_t, double>> vapour_heat, dew;
 };
 
 // Why a call changed nothing.
@@ -1162,6 +1166,10 @@ public:
 	// that an edge may be added at any time: a step's trace holds the edges as
 	// they are at its end, and one added during it is among them.
 	Refusal connect(CellId a, CellId b, PhaseMask phases, EdgeId *made = nullptr, double conductance = 0.0);
+	// (Stage 780) an edge made with its conduit and its feet at once (as `set_conduit` sets them), so it is never a
+	// gas path, not for a step: a sealed vessel given a nozzle or a pinhole to the room stays sealed, at its own
+	// pressure. Refused as `connect` and as `set_conduit` (BadValue, WouldSeal); refused, it is made shut
+	Refusal connect(CellId a, CellId b, PhaseMask phases, const Conduit &conduit, uint8_t foot, EdgeId *made = nullptr, double conductance = 0.0);
 	Refusal connect_drain(CellId from, CellId to, EdgeId *made = nullptr);
 	// A column grows (GAME_SPEC §6, Stage 47): a layer cell added under `lower` (the column's bottom: its top, or its
 	// last layer), empty, joined to it by a column's edge; between steps only, never inside a step's processes (a

@@ -1021,27 +1021,25 @@ auto Lab::Impl::set_mouths() -> void {
 
 auto Lab::Impl::open_mouth(Item &x) -> void {
 	if (const glass::Vessel *jar = chamber_of(x); jar != nullptr) { // (Stage 101) its stopcock, open
-		EdgeId cock;
-		if (world().connect(x.cell, air, PHASES_GAS, &cock) == Refusal::None) {
-			if (world().set_conduit(cock, stopcock_of(*jar), 0) == Refusal::None) {
-				x.mouth = cock;
-				return;
-			}
-			world().disconnect(cock);
+		EdgeId cock; // (Stage 780: made with its conduit, never a gas path)
+		if (world().connect(x.cell, air, PHASES_GAS, stopcock_of(*jar), 0, &cock) == Refusal::None) {
+			x.mouth = cock;
 		}
 		return;
 	}
 	const glass::Vessel *g = syringe_of(x);
 	if (g != nullptr && x.stands_in >= 0 && x.place == Place::In) {
 		const Item &o = items[static_cast<size_t>(x.stands_in)];
-		EdgeId dip;
-		if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &dip) == Refusal::None) {
-			if (world().set_conduit(dip, nozzle_alone(*g), 3) == Refusal::None) { // (its foot, on the other's floor)
-				x.mouth = dip;
-				return;
-			}
-			world().disconnect(dip);
+		EdgeId dip; // (its foot, on the other's floor; Stage 780: made with its conduit, never a gas path)
+		if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), nozzle_alone(*g, x), 3, &dip) == Refusal::None) {
+			x.mouth = dip;
+			return;
 		}
+	}
+	if (g != nullptr && !x.pinhole.empty()) { // (Stage 780) through its pinhole, made with it: a weighted syringe stays at its own pressure
+		EdgeId hole;
+		x.mouth = world().connect(x.cell, gas_around(x), PHASES_GAS, nozzle_alone(*g, x), 1, &hole) == Refusal::None ? hole : EdgeId{};
+		return;
 	}
 	world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
 }

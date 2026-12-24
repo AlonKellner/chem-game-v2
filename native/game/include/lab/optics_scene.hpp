@@ -944,8 +944,10 @@ using OpticsRayOf = OpticsRay (*)(const OpticsScene &scene, double x, double y, 
 // O9 (GAME_SPEC §18, Stage 29): the pass's rays are the truth's. At the middle and the corner of every `step`th
 // pixel of [x0, x1) x [y0, y1), at three wavelengths, the pass's tracer and the truth's land their ray at the
 // same place and meet the same bodies with the same passing and the same chords; rays the two send different
-// ways (a ray that grazes a surface) are few. "" when it holds.
-std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray = nullptr);
+// ways (a ray that grazes a surface) are few. "" when it holds. (Stage 530; Stage 1100, the user's q1062) A ray
+// magnified past any tracer is excused only as far as the truth's own ray moves, started a millionth of a pixel of the
+// screen to one side: its landing, and (1100) its passing and its chords; `excused`, if given, counts such rays.
+std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray = nullptr, int64_t *excused = nullptr);
 
 // (Stage 167, T-REN-3's Phase 0: docs/TDD_167_RECOLOUR.md) What a pixel that bends light would lose if it kept its
 // correction rays' geometry (each ray's RayMet) as a few rays of a bin's mean geometry, coloured anew for a spectrum,
