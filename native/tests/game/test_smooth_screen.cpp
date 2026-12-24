@@ -1755,3 +1755,34 @@ TEST_CASE("smooth: a syringe standing in a bath, right-clicked and recorded, kee
 	CHECK(frames > 100);
 	CHECK(moved == 0);
 }
+
+// (Stage 1130, SM1: carbonate_curve 4, vinegar 9, titration 5 and 6) a tall thing's top over the top bar at 1x is drawn there
+// whether a panel is open or not: Stage 679 cut every body at the room's top while a panel was open, so a burette's or a
+// pipette's top came and went with the Supplies, Storage, Details or Circuit drawer
+TEST_CASE("smooth: a burette's top over the top bar stays drawn as a panel opens and shuts (Stage 1130)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/titration.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto over_the_bar = [&] { // (the pass's rectangles' area above the room's top, y 64)
+		const lab::OpticsScene &scene = ui->optics();
+		double area = 0.0;
+		for (size_t k = 0; k + 3 < scene.rectangles.size(); k += 4) {
+			const double top = scene.rectangles[k + 1], bottom = std::min(scene.rectangles[k + 3], 64.0f);
+			area += bottom > top ? (bottom - top) * (scene.rectangles[k + 2] - scene.rectangles[k]) : 0.0;
+		}
+		return area;
+	};
+	for (int k = 0; k < 10; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double shut = over_the_bar();
+	REQUIRE(shut > 0.0); // (the burette reaches over it)
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("booknote:supplies", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // (Supplies pinned open)
+	for (int k = 0; k < 10; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(over_the_bar() == doctest::Approx(shut));
+}
