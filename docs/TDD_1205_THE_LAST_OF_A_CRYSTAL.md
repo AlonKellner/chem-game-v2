@@ -1,0 +1,25 @@
+# Stage 1205: the last of a crystal
+
+Owed by Stage 1167 (the inbox, question 1126, 2026-12-24): in `separate`, once the mixture is poured off, the powder keeps 0.15 mL of its liquid, and the last 0.08 mg of blue crystals dissolves in it over 89 short
+steps. The game can hold 35x there at the 100x step where it held 119x (instructions: 0.90 G against the record's 0.40 G).
+
+## 1. Why
+
+The guide lets an amount change by 2 % of itself a step (GAME_SPEC §3). A liquid that is a trace of its cell is measured by the cell (Stage 256), a gas too (Stage 342). A solid that grows by a surface law is measured
+by itself however little there is, because its first grains are what its salt grows on. That reason holds for a crystal that grows. One that shrinks is on its way to none.
+
+## 2. The rule
+
+A solid with a surface law that **has shrunk in the step**, and is under a part of its cell's matter, is measured by that part; growing, by itself as before. One rule for every such solid.
+The part is **1e-4**, what a gas's trace is (`GUIDE_GAS_TRACE`), not a liquid's 1e-2: a hundredth of a 40 mL beaker's matter would take in 5 g of copper sulfate, which a balance reads. At 1e-4 a crystal under about
+0.05 g there may change by 1 mg a step, a tenth of a balance's 0.01 g; in the 0.15 mL left here, by 0.01 mg.
+
+## 3. Limits, set before the rule is tried
+
+1. `separate`, the sample after "Pour it through", at the 100x step: 100x or more, and its work within the old record's margin (0.50 G instructions). Its two records then stand as they were before 1167.
+2. Every converge scenario within its instrument's resolution of its run at short steps, by the tests as they stand; none loosened.
+3. A crystal dissolved to its last under the rule, against short steps: the solution's concentration within a balance's 0.01 g at every reading, and the time it is gone within one step of the 100x cap (1.67 s).
+4. Growth unchanged: a seed in a supersaturated solution takes the same steps, to the digest.
+5. Readings that move past their resolution are listed for the user, each with its cause.
+
+If 1 is not met with 1e-4, the part is not widened to meet it: the inbox is told.
