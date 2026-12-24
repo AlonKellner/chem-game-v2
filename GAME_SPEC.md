@@ -2200,10 +2200,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   air's heat capacity (calibrated: its zone alone, radiating nothing, stands at ethanol's adiabatic flame temperature,
   2196 K; the table's constant heat capacities would burn a stoichiometric mixture at 2840 K). A share of the heat its
   burning released over the step before leaves as radiation, to the room (0.22, methanol's measured radiant fraction).
-  What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
-  0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
-  radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
-  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
+  (Stage 1096) What stands over it is heated by the law of **a gas burner's flame** (below): the fuel's vapour from the
+  wick, its burnt gas's heat over its adiabatic rise (the fuel's), its speed buoyancy's over the gap the bench draws
+  (51.05 mm over the wick) and its mixture's at the wick's breadth, its breadth by what it is; the vessel's floor and
+  walls take `1 − exp(−UA / C)` of the heat it carries over their temperature (the floor's), U Sibulkin's
+  stagnation-point law (`h = 0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`) times 1.5, falling along the wall as
+  `(1 + s / D)^−1.5`. Its plume carries that much less. One law for both burners; nothing of it is the spirit's own.
+  What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a flask.
+  While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
   zone and its wick's top are what its fuel passes through (`passing`, as the air between a pour's lip and what it
   fills): the wick's top is fed its step's fuel at once and boils it at once, its vapour 739 K at steps of 1/240 s and
   594 K at 1/60 s, a state of the step's length, not its own; the guide measures what they heat and burn, not them.

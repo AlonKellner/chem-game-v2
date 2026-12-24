@@ -241,7 +241,7 @@ TEST_CASE("spirit burner: a step's light is its radiant fraction of the burning 
 	CHECK(most < 1.1);
 }
 
-TEST_CASE("measured: Sibulkin's laminar stagnation point, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, times a gas burner's factor over it, is a spirit flame's heat to what stands over it (Stage 1096)") {
+TEST_CASE("measured: Sibulkin's laminar stagnation point, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, is a spirit burner's heat to what stands over it (Stage 1096)") {
 	// (Remie, TU Eindhoven thesis 2007, section 1.3.1: Sibulkin 1952's form; air's properties at the film's temperature,
 	// the game's own; U and d the burnt gas's speed and breadth, the factor the Bunsen's)
 	const lab::flame::Spirit &s = lab::flame::spirit();
