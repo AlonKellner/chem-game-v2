@@ -6,7 +6,7 @@ For puzzle 42 ("Clean up the spill"), whose solution is boiled to a dry white sa
 
 Kato, Hotta and Koga 2024 (Phys. Chem. Chem. Phys. 26, 18476; doi 10.1039/D4CP01870B; CC BY-NC, numbers taken alone): 3.0 mg of the dihydrate, grains 300 to 500 µm, in wet
 nitrogen at 0.8, 1.8, 4.2 and 7.5 kPa of steam, isothermal and heated at 0.5 to 10 K/min. Two steps, 2 → 1 → 0 waters. Table 1 (p. 18485): energy, prefactor and model a step
-at each pressure; at 0.8 kPa 116.4 kJ/mol and 8.3e14 /s for the first, 332.6 kJ/mol and 3.02e42 /s for the second. In dry nitrogen 72 and 82 kJ/mol (their earlier work, its
+at each pressure; at 0.8 kPa 116.4 ± 8.3 kJ/mol and 1.00e14 /s for the first, 332.6 ± 8.3 kJ/mol and 3.02e42 /s for the second. In dry nitrogen 72 and 82 kJ/mol (their earlier work, its
 prefactors not in this one). The energies grow with the steam since the steam holds the reaction back: that is the game's own factor (1 - p / p_eq), so the energies in dry
 gas are the ones to take, and the wet ones a check.
 
