@@ -337,23 +337,26 @@ to cut it, and isopycnic's and ethanol_rises' dip at 40 mm missed the tube ("Not
 once; test_isopycnic's last case (it failed first: 8.216 at the bench's opening, 23.667 out of the rotor, the dip refused)
 holds it.
 
-**Known wrong (for the inbox).** A profile's dynamics (the series, the Galerkin) take the layer as a column of even
-section; only the rotor's early half-lines read its widening. A conical or round foot's narrowing is read (the draw, the
-slabs, a band's mark go through the glass's shape) but moves nothing. Stage 474's draw test ("a salt solution spun for a
-day is graded") draws 5 mL from a 50 mL conical tube's foot, 3 cm of its 9.5: by the shape it reads 1.0002 of the mean
-(it asks 1.0005; read as an even section, as before, 1.0010), the foot's excess spread over the cone's height. Read as an
-even section instead, sugar's mass off three drops in the ultracentrifuge tube's round foot is 365 g/mol against 333
-(the test's 6 %); by the shape 342.7. The section in the Galerkin's weak form (and the series' plateau past t D/h² = 0.005)
-is the fix: the next stage's, or this one's if the inbox wants it held. Measured on the runners (the foot's 5 mL, the top's, of
-the mean): +2.4e-4 and -1.11e-3. Against the radial Lamm equation solved by finite volumes (a day at 4000 rpm, the tip
-at 15.1 cm, 9.5 cm of liquid over a 3 cm cone, D 1.47e-9 m^2/s), three things part them:
-- the draw took a profile whose mean is 1 by height as if by volume, so the cone's whole read 2 to 3e-4 short of the
-  layer's amount (an even column read so: +3.4e-4 and -1.29e-3, the measured shape). Fixed: a draw's profile is over the
-  layer's own mean by volume, by the same rule (the slabs were already so);
-- past D t/h^2 = 0.005 the series is the uniform field's (sigma at the middle): the rotor's rise with depth and its
-  plateau's dilution (s omega^2 t, 2 to 4e-4 in a day) are gone there (the core reads the foot +3.74 and the top -2.17
-  e-4 at an hour, +7.74 and -7.74 at six);
-- the dynamics take an even section: what falls through a cone's mouth gathers in a volume falling as the cube of the
-  height. The cone solved: +1.3e-3 and -7.6e-4; an even column with the rise, read by the cone: +4.8e-4 and -5.4e-4.
-Stage 474's test asks +5e-4, -5e-4 and 1.5e-3 between: the cone's own dynamics meets all three, an even column read by the cone none
-(main read it as an even tube: +1.0e-3 and -1.0e-3). The test is physical; it waits for the section (and the rise past the early form) in the dynamics.
+**The section and the field in the dynamics (the inbox, 2026-12-24: in this stage, one general model).** Stage 474's
+draw test (a 50 mL conical tube of 1 mol/kg salt spun a day at 4000 rpm, 5 mL drawn at its foot and at its top) read the
+foot at +2.4e-4 of the mean (it asks +5e-4). Against the radial Lamm equation solved by finite volumes (the tip at 15.1
+cm, 9.5 cm of liquid over a 3 cm cone, D 1.47e-9 m^2/s), three things parted them:
+- the draw took a profile whose mean is 1 by height as if by volume: the cone's whole read 2 to 3e-4 short of the layer's
+  amount. Each profile is now read over its own mean by volume, in the core (`shapes_of`, where the section varies), so
+  every reader by height (a draw, a density, a band) holds the layer's amount; the draw does so too, by its own rule;
+- past D t/h^2 = 0.005 the series was the uniform field's (sigma at the middle): a rotor's rise with depth and its
+  plateau's dilution were gone (the core read the foot +3.74 and the top -2.17 e-4 at an hour, +7.74 and -7.74 at six);
+- the dynamics took an even section, where what falls through a cone's mouth gathers in a volume falling as the cube of
+  the height (the cone solved: +1.3e-3 and -7.6e-4; an even column with the rise, read by the cone: +4.8e-4 and -5.4e-4).
+As built: the closed forms (the series, the meniscus' and floor's half-lines, the rotor's early form, let_go) are kept
+where they are exact, an even section in a uniform field, or a front too thin to see either (sigma h past 60: the
+velocity experiment's protein). Where the section or the field varies past the bound over the layer, any species
+departing past a hundredth of the bound keeps Galerkin modes of Lamm's weak form over the section, int A chi dp/dt =
+-int A chi' D (p' - sigma(y, p) p), its tests 1 (what it holds, kept exactly) and w psi_m (where A is even, the diagonal
+system the ETD2RK already steps), by Alexander's L-stable two-stage SDIRK on each part's frozen sigma (parts of half the
+slowest e-fold); N by the bound both ways (`galerkin_fit`: the tail under it dropped, two modes more while the last is
+past it, 32 at most). The core holds it to Lamm's equation by finite volumes in the test (the 474 tube, a day: within
+0.8 % of its structure at every height, its N 32; an even column 42 % off at the foot) and to the even system where a
+section is given even; the 474 draw reads +1.43e-3 and -8.1e-4 (its checks pass as the old grid's did, now by the
+cone's own dynamics). A salt's ions, concentrated or not, are taken from a hundredth of the bound in a section or field
+that varies (the 474 salt departs by sigma h / 4 = 0.004, under the bound).

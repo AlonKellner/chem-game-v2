@@ -1524,7 +1524,13 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     each step by its own tail's bound (256 at most); before t D/h² = 0.005 the meniscus' and the floor's half-lines in
     closed form (erfc); in a rotor (its field rising with depth) these are the field's own: the boundary carried as the
     field carries it (e^(g t), g = u w2 / a), stretched ((e^(2 g t) − 1) / 2 g its spread's time), its plateau thinned by
-    the flow's divergence (a sector's (r_m / r_b)²), the pile at the other end holding what the rest lost. A **concentrated** one: at rest its equilibrium by height, d ln p/dy = σ(y, p) (the field and its
+    the flow's divergence (a sector's (r_m / r_b)²), the pile at the other end holding what the rest lost. These closed forms hold only where they are exact: an even
+    section in a uniform field, or a front too thin to see either (σ h past 60). **Where the section or the field varies**
+    past the bound over the layer, any species departing past a hundredth of the bound keeps Galerkin modes of Lamm's
+    equation in its weak form over the section, ∫ A χ ∂p/∂t = −∫ A χ′ D (p′ − σ(y, p) p), its tests 1 (what the layer
+    holds, kept exactly) and the even system's own (where A is even, the diagonal system below), by Alexander's L-stable
+    two-stage SDIRK, N by the bound both ways (32 at most); each profile read over its own mean by volume (Stage 1041:
+    a conical tube's foot gathers what falls through its mouth). A **concentrated** one: at rest its equilibrium by height, d ln p/dy = σ(y, p) (the field and its
     own exponent by height, from a table of σ over the field and the concentration its layer's state makes), and on the
     way eight Galerkin modes of the same equation (exponential time differencing; saved, `Simulation::profiles`, not
     digested). A field changed (spun and stopped), the profile held relaxes by its own diffusion into the new field's
