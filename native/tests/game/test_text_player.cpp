@@ -262,5 +262,6 @@ TEST_CASE("text player: what an open panel lies over is not told as there to pre
 	CHECK(t->actions() == before); // (nothing was pressed)
 	took(*t, "click notices:close");
 	CHECK(has(t->look(), "\nitem:meter "));
-	CHECK(has(took(*t, "right item:meter"), "item:meter"));
+	took(*t, "right item:meter"); // (the press meets the meter now: it is chosen, and its buttons are in the details)
+	CHECK(has(took(*t, "hover booknote:details"), "record:meter:volts"));
 }
