@@ -2084,10 +2084,13 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
 		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
+		const bool all = c.value("all", false);
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			const double left = wanted - ran, there = liquid_m3(y);
+			// (Stage 693) "all" is all there is at each step, not what was there at the start: a liquor that gains (a salt
+			// dissolving, a vapour taken up) while it runs out goes with the rest
+			const double there = liquid_m3(y), left = all ? there : wanted - ran;
 			if (!(left > wanted * 1e-9) || there <= 0.0) {
 				break;
 			}

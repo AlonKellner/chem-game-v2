@@ -77,3 +77,13 @@ going a pixel a picture, its vortex with it, is Pack's next stage (with dew's fr
 | 693.2 | Walked: freezing_ideal, freezing_point | Done |
 | 693.3 | The commit gate (engine-free) on cf4f1f4df: 1,680 entries, none failed; it left float.10, float.11, freezing_lab.* and strata_lab.2, 6, 8, 11 to main's verification, each run by hand (the 54 cases of §3) | Done |
 | 693.4 | The sign-off: the inbox, on the user's behalf (request 156), on a condition: every experiment the change reaches walked on the runners before the land (the 15 where a solid lighter than its liquid lies on a floor: freezing_point, heating_curve, charles, thermometer, cold_finger, cold_flask, dew, alum, ammine, freezing_ideal, size_by_settling, batch_settling, spin_law, density_column, isopycnic), landing after 675 | Done |
+
+## A pour of "all" takes all there is (found at the land, 2026-12-24)
+
+A scripted pour of `"all": true` fixed its amount once, from the liquid there at its start, and counted it off a step at
+a time. In the demo, once main's Stage 998 lengthened the boil-down's steps, the flask's liquor at the pour was a trace
+under saturation, and the pentahydrate dissolved 0.35 mg into it in the pour's first step (1.26e-4 mL more liquid). The
+count ran out with 7.0e-5 mL still in the flask, which took up vapour as it cooled and ended the demo with 2.5e-4 g of
+water against its "done when" of none (GAME_SPEC §17). Now "all" is what is there at each step
+(`lab_commands.cpp`, the pour's loop): a liquor that gains while it runs out goes with the rest. A pour whose liquid only
+lost (evaporating) ended the same way before, so only a pour whose liquid grew on the way moves.
