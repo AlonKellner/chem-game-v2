@@ -29,3 +29,17 @@ If 1 is not met with 1e-4, the part is not widened to meet it: the inbox is told
 The guide has two places where grains are measured by themselves: an amount's change (`trace_floor`), and a rate's driver's change, weighed by how much of a species its step moved (Stage 479). With the rule in the first
 alone, the sample 60 s into step 3 of `separate` went from 32 steps to 11 at the 100x step, and the one owed stayed at 141. Printed step by step there: the crystal only shrinks, 328 610 quanta to 34, and
 every hold is the driver's: a grain's dissolving goes ever faster per area as it shrinks (0.07 to 0.91), and each step is cut to follow it. The rule is section 2's in both places; the part is still 1e-4.
+
+## 5. Limit 1: the work met, the speed not shown (2026-12-24)
+
+`separate`, the sample after "Pour it through", at the 100x step:
+
+| | before 1167 | 1167 | the rule in both places |
+|---|---|---|---|
+| steps | 56 | 141 | 67 |
+| its work, G instructions (limit 0.50) | 0.40 | 0.90 | 0.44 |
+| the lesson's work | 2.09 | 2.89 | 1.96 |
+| the speed held, three runs in turn with main's build, the Mac busy (load 27) | 101, 118, 100x | not run beside | 88, 95, 75x |
+
+So it is not said to hold 100x. Main's own build was at the edge of it, on the same busy machine. What is left over main's 56 steps: 15 held by the crystal, whose 0.08 mg does dissolve there, and 6 by the copper oxide; 45 are the
+funnel's water, as they were. The part stays 1e-4 (section 3).
