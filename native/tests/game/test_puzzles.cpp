@@ -293,6 +293,7 @@ TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and 
 	if (!poured) {
 		CHECK_MESSAGE(said.find("pour") != std::string::npos, said); // (how to pour, in a word)
 	}
+}
 
 // (Stage 1242) puzzle 22, one burner and a little water: the walkthrough's two ways, as R11 ran them (q1.py d). Its cups
 // are clamped (Stage 1199): the water goes to the salt and the fire to the saltpetre, not the other way round
