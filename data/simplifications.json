@@ -535,13 +535,13 @@
 			"error": "The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid)"
 		},
 		{
-			"id": "bands_sharp",
+			"id": "front_index_stepped",
 			"about": "picture",
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "(Stage 909) The bands of a layered vessel are drawn sharp at a front between two layers, until the next stage draws the front's profile",
-			"error": "A boundary is shown as a step where the matter lies as an error function about it, 2 sqrt(D t) wide: under a millimetre in the first ten minutes of a fresh front, some millimetres in hours"
+			"text": "(Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer",
+			"error": "Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies"
 		},
 		{
 			"id": "gentle_pour_copper_on_top",
@@ -1768,6 +1768,69 @@
 			],
 			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
 			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
+		},
+		{
+			"id": "salts_come_out_at_once",
+			"about": "model",
+			"touches": [
+				"reaction:silver_iodide_precipitation",
+				"reaction:silver_chromate_precipitation",
+				"reaction:barium_chromate_precipitation",
+				"reaction:strontium_sulfate_precipitation",
+				"reaction:silver_sulfate_precipitation",
+				"reaction:silver_carbonate_precipitation",
+				"reaction:zinc_carbonate_precipitation",
+				"reaction:nickel_carbonate_precipitation",
+				"reaction:cobalt_carbonate_precipitation",
+				"reaction:manganese_carbonate_precipitation",
+				"reaction:calcium_hydrogen_phosphate_precipitation",
+				"reaction:magnesium_hydrogen_phosphate_precipitation",
+				"reaction:zinc_phosphate_precipitation",
+				"reaction:nickel_phosphate_precipitation",
+				"reaction:nickel_hydroxide_precipitation",
+				"reaction:manganese_hydroxide_precipitation",
+				"reaction:strontium_carbonate_precipitation",
+				"reaction:iron_ii_carbonate_precipitation",
+				"reaction:barium_hydrogen_phosphate_precipitation",
+				"reaction:cobalt_phosphate_precipitation",
+				"reaction:iron_ii_phosphate_precipitation",
+				"reaction:silver_phosphate_precipitation",
+				"reaction:magnesium_carbonate_precipitation",
+				"reaction:lead_ii_chloride_precipitation",
+				"reaction:silver_iodate_precipitation"
+			],
+			"text": "(Stage 951) A salt entered by its solubility product alone (Stage 539) comes out of its solution the moment it is past saturation, and dissolves at once: no first crystal to wait for, no rate of growth",
+			"error": "A solution a little past saturation gives a powder at once, where a real one stays clear for minutes to days; well past it, as when two solutions are mixed, a real precipitate comes in seconds too. Cream of tartar has its own rate since Stage 951"
+		},
+		{
+			"id": "cream_of_tartar_nucleation",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_hydrogen_tartrate_crystallization"
+			],
+			"text": "(Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found",
+			"error": "The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude"
+		},
+		{
+			"id": "sulfur_dioxide_species",
+			"about": "model",
+			"touches": ["species:sulfur_dioxide_aq", "species:bisulfite_ion", "species:sulfite_ion"],
+			"text": "(Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read)",
+			"error": "Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves"
+		},
+		{
+			"id": "sulfur_unchanged",
+			"about": "model",
+			"touches": ["species:sulfur"],
+			"text": "(Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it",
+			"error": "Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder"
+		},
+		{
+			"id": "aluminium_sulfate_heat_of_solution",
+			"about": "model",
+			"touches": ["species:aluminium_sulfate", "reaction:aluminium_sulfate_crystallization"],
+			"text": "(Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row",
+			"error": "Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K)"
 		}
 	]
 }
