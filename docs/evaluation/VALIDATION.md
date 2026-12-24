@@ -6,7 +6,7 @@ validation`. Reported in full to the sessions that mend the engine; the inbox se
 192). Year1 fixes nothing in the engine. How the cases were written and what was found of the method:
 `docs/TDD_707_VALIDATION_CASES.md`.
 
-**1 of 24 reproduced, 4 % (95 %: 1 to 20 %).** Not covered by the 60: optical rotation, refraction, surface tension,
+**1 of 22 reproduced, 5 %** (2026-12-24, Stages 1112 and 1134; the inbox, request 1017: the two cases the game's data already holds, below, are shown apart, not counted; with them, as the set was split, 3 of 24). Not covered by the 60: optical rotation, refraction, surface tension,
 density, radioactivity, and nearly all adsorption. Leaving them out flatters the engine.
 
 ## Run, and not reproduced
@@ -17,6 +17,9 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | magnesium-cylinder-in-tenth-molar-acetic-acid | surface | -7.13 | 5.30 against 62.3 mL of moist hydrogen in 10 min (U95 8): 12 times slow; the case's cylinder is one round grain, "stirred" stands for 300 r.p.m. | Pack |
 | iodine-water-absorbance-466nm | colour | -1.40 | 705 against 740 L/mol/cm (U95 23): 5 % low | Pack (spectra) |
 | silver-chloride-in-ammonia-25c | colour | -1.05 (Stage 858; -1.10 before its setup was mended, -11.59 before its harness was) | 0.1333 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, in a stoppered flask as the paper's, so not the ammonia leaving. Its harness mended in Stage 831 (Chem's finding), its setup in Stage 858 (below); every working and score in `frozen.json` | Pack (near the line) |
+| lead-chloride-solubility-25c | solubility | +0.85, reproduced (2026-12-24, Stage 1112) | 0.03950 against 0.03899 mol/kg (U95 0.0006): 1.3 % high. Held by a test already (§3, below) | |
+| silver-iodate-both-sides-25c | solubility | +0.42, reproduced (2026-12-24, Stage 1112) | in water 0.1797 and 0.1798 against 0.1768 and 0.1789 mmol/L (U95 0.005). Its nitric acid solubilities, not scored, are 18 to 48 % low (below). Held by its data already (§3, below) | Chem (the acid) |
+| saturated-hydrogen-tartrate-ph-25c | acids | -1.34 (2026-12-24, Stage 1112) | pH 3.528 against 3.555 (U95 0.02) | Chem |
 
 ## Gaps: what the engine lacks to run them
 
@@ -31,14 +34,11 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | ferrocyanide-ferricyanide-platinum-half-cell | cells | species | hexacyanoferrate(II) and (III) ions and their potassium salts (none in data/species.json), also the saturated calomel electrode (an instrument: data/electrodes.json has zinc, copper, graphite, hydrogen, oxygen and iodine couples only, no reference electrode) |
 | hydrogen-calomel-cell-0.1n-acid-and-pressure | cells | instrument | a calomel electrode (Hg2Cl2, Hg), also calomel itself as a species, and a steel bomb to raise the hydrogen to 400 atm (a vessel bursts at 200 kPa by data/glassware.json; the room holds a gas to about 1 atm): data/electrodes.json has a hydrogen electrode but no calomel or mercury one |
 | hydrogen-over-copper-oxide-water-weighed | burning | reaction | the reduction of copper oxide by hydrogen, CuO + H2 -> Cu + H2O: data/reactions.json holds copper oxide's dissolution in acid and its formation, not its reduction by a gas |
-| lead-chloride-solubility-25c | solubility | species | lead chloride and the lead(II) ion: data/species.json holds only lead metal (Pb, s), no PbCl2 or Pb+2(aq), and no solubility reaction for it |
 | methyl-acetate-naoh-walker | rates | species | methyl acetate (CH3COOCH3) is not in data/species.json, and the saponification CH3COOCH3 + OH- -> CH3COO- + CH3OH is not in data/reactions.json (nor is methanol in solution: only methanol and its vapour as liquid and gas); acetate_ion, hydroxide_ion and sodium_acetate_aq are there |
 | naphthalene-in-benzene-freezing-lowering-beckmann | phase | species | benzene and naphthalene (and the freezing of benzene, 5.5 C) are not in data/species.json or data/reactions.json; only water_freezing is there |
 | nitric-oxide-through-tenth-normal-nitric-acid | surface | species | nitric oxide (NO) and nitrous acid (HNO2) are not in data/species.json (nitric_acid_aq and nitrate_ion are); the reaction HNO3 + 2 NO + H2O = 3 HNO2 and its equilibrium are not in data/reactions.json |
 | o-methylbenzenediazonium-water-25c | rates | species | o-methylbenzenediazonium ion and its tetrafluoroborate, and o-cresol, are not in data/species.json; the dediazoniation (ArN2+ + H2O -> ArOH + N2 + H+) is not in data/reactions.json; nitrogen and water are there |
 | potassium-chloride-into-water-0.111-molal | heats | instrument | an electrically calibrated, closed, insulated calorimeter of some 300 mL: no heater in the lab heats a liquid (a resistor's heat goes to the room; GAME_SPEC §12's resistive element cell is not built), no lidded insulated vessel of that size (the foam cup holds 237 mL). Run before as a stand-in, E +5.31 (Stage 844, below); asked of Pack |
-| saturated-hydrogen-tartrate-ph-25c | acids | species | potassium hydrogen tartrate (and the hydrogen tartrate and tartrate ions, tartaric acid with its two dissociations): data/species.json holds none of them; the pH meter is there |
-| silver-iodate-both-sides-25c | solubility | species | silver iodate and the iodate ion: data/species.json holds neither (silver iodide, silver chloride and others only), so no solubility equilibrium of AgIO3, in water or in nitric acid |
 | tris-in-sodium-hydroxide-heat | heats | species | tris(hydroxymethyl)aminomethane (TRIS, SRM 724a) and its protonated cation are not in data/species.json, nor its protonation (the neutralisation by NaOH, TRISH+ + OH- -> TRIS + H2O) in data/reactions.json; sodium_hydroxide_aq is there |
 | urea-hydrochloride-methyl-acetate-rate-25c | acids | species | urea, urea hydrochloride and methyl acetate (and its acid-catalysed hydrolysis, a reaction; baryta for the titration): none is in data/species.json or data/reactions.json |
 | wine-beverage-200ml-to-100ml-distillate | extraction | instrument | a 1 L round-bottomed flask and a rectifying column: data/glassware.json holds the round flask at 250 mL alone, and no column; the 200 mL of beverage with its rinsings and 10 mL of suspension do not fit a 250 mL flask |
@@ -71,3 +71,18 @@ experiment's own number, however little they moved it (about 2 %). Now the paper
 1.991 mol/L first (0.1991 mol of NH3 in 100.000 g of liquid at 1.00 g/mL), a round 10.0 g excess, the flask stoppered.
 E −1.10 → −1.05 (engine 0.1333 against 0.147): not reproduced, as before; the headline is unchanged. The ammonia's leaving
 was not the cause of the shortfall.
+
+**Three gaps closed by Stage 827, run once** (2026-12-24, Stage 1112; inbox question 985). Lead chloride, silver iodate
+and cream of tartar, their setups written from the papers' procedures (`docs/TDD_1112_VALIDATION_827_CASES.md`) and frozen
+before the run (`evaluate.py freeze --setup`; a closed gap has no score before it). E: +0.85, +0.42, -1.34. Seven cases
+now run and 17 are gaps; the median |E| of those run is 1.05.
+
+- **Two are not independent of the engine's data** (§3): `test_salts_on_demand` (Stage 827) already holds PbCl2 in water
+  at 25 C to Lichty, the case's own paper, and silver iodate to the IUPAC series whose recommended Ksp is the game's
+  constant. §3 would leave both out of the validation set. They are not counted in the headline (the inbox, request 1017: 1 of 22 the honest
+  headline, the two shown apart). **Without them: 1 of 22, 5 %** (tartrate, the third, is not held: its constant was set
+  on a solubility, no pH).
+- **Silver iodate in nitric acid is wrong**: 0.0702, 0.0784, 0.0898 and 0.107 g/L at 0.125, 0.25, 0.5 and 1.00 mol/L
+  against about 0.086, 0.108, 0.141 and 0.207 (the same from both sides). cases.json states a U95 for the water value
+  alone, so these were in the bench and not scored. Stage 827 leaves out iodic acid's undissociated form
+  (`lead_and_tartrate_species`); that it is the cause is not shown.

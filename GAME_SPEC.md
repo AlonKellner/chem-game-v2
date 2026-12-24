@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1129.15 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1141.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2045,6 +2045,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
+- **Reactions on an overlap** (Stage 1045; `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md`; the user, 2026-12-23: "the reactions are on that overlap, so a
+  non-diffused layer reacts slower than extremely diffused layers which are almost fully mixed"). Two layers that met at a sharp step hold their
+  dissolved reactants apart but for their front (§6). A rated reaction in solution, first order in each of two dissolved species, goes in each layer at
+  its own law's rate there times a share: the mean of the two concentrations' product over the product of their means. The profiles are the front's error
+  functions, each species at its own D, less what the reaction has used in place: what a closed batch of the two would have used by the same law after one
+  dose, the dose in each layer the one that sums to what the front has reacted there. The link keeps that alone, two numbers a reaction
+  (`Edge::front`), as old as its age and gone with it; the profiles are read at eight intervals that hold nothing. A layer with no front, or as wide as its
+  front is, has a share of 1. Two rated reactions that share a species in one front, and equilibria, go as in mixed layers.
 - **Surface law** (`"law": "surface"`): the reaction happens at the surface of one of its solids,
   `in`, a reactant (it dissolves) or a product (it grows). Two steps in series, each a rate per
   square metre of the solid's surface, in moles of the reaction (Stage 23):
@@ -8189,7 +8197,9 @@ so the sessions' records are unchanged.
     (Skogestad 2003): the closed loop's time `tau_c` is the process's own time `T` (gentle), a
     quarter of it (normal) or a twentieth (fast), never under `theta` (SIMC's tight choice, which a
     process with no delay would make endless); `T` is `tau`, or the trial's length for an
-    integrator; `Kc = tau / (K (tau_c + theta))`, `Ti = min(tau, 4 (tau_c + theta))`, or for an
+    integrator (Stage 1075: and `tau` no longer than the trial: a lag past its trial is tuned as the integrator it
+    tends to, SIMC's integrator being its first-order process with `tau` endless, so the tuning is the same whichever
+    the fit finds); `Kc = tau / (K (tau_c + theta))`, `Ti = min(tau, 4 (tau_c + theta))`, or for an
     integrator `Kc = 1 / (k' (tau_c + theta))`, `Ti = 4 (tau_c + theta)`; the delay is at least two
     steps (a step to read, a step to act). Its direction is the sign of `K`.
   - **The law.** Each step, the error is the target less the reading; the level is
@@ -10054,9 +10064,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   heard by two ears instead (below).
 - **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
   bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
-  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
-  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
-  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  0.175 m apart, a head between them (Stage 1102, `docs/TDD_1102_A_HEAD_BETWEEN.md`: a sphere of Brown and Duda's radius,
+  8.75 cm). Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear along its own path (pressure as 0.5 m over it), late by the path over the speed of sound: straight to an ear
+  that sees it, else along the head's tangent and round it (Woodworth's path); the far ear shadowed by the head
+  (Brown and Duda, its angle at the head's middle); the room's reverberation 0.6 s behind it all. Moving the cursor moves
   the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1). (Stage 978,
   `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) The 2 m is at the experiment's opening view; zoomed from it, the listener
   stands as a camera of a fixed angle stands to show what is shown, 2 m times the opening zoom over the zoom, between
@@ -10068,6 +10080,26 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
+
+### 13.23 Asleep
+
+The player away, the game spends next to nothing (Stage 1079, `docs/TDD_1079_SLEEP.md`; the user, 2026-12-23: "a
+sleep mode ... to be AFK but not put pressure on the host resources").
+
+- **When**: in a host's window a person plays (`Ui::watch_idle`; never while a play runs, nor for a test's or a tool's
+  screen), after the settings' minutes with no input (chem-settings/1 `sleep_min`, default 5; 0 never; the settings'
+  − and + step 0, 1, 2, 5, 10, 15, 30, 60); at once by **Z** (not Ctrl+Z, undo's) or the settings' "sleep now"; and
+  while the window is minimised.
+- **Dozing**: over half a second a veil comes over the screen (black, to 60 %) with one line, "asleep: any key or click
+  wakes it", and the sound glides to silence (its scene empty, as paused). Then **asleep**: a frame does nothing, so the
+  lab's clock stands and nothing happens unseen; the host draws nothing new and rests (Godot's low-processor mode, its
+  loop taking input within 20 ms) once what rang has rung out to exact silence.
+- **Waking**: any input (a pointer's move, a press, a key, a wheel, a pinch; the window shown again) wakes it at once
+  and does nothing else: a press so, and the button until it is let go, are not the bench's; a key so is not typed.
+  Nothing on the bench has moved (SM1); the clock runs as it was left (a paused clock stays paused); the veil lifts over
+  a fifth of a second and the sound glides back.
+- **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
+  a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
 
 ## 14. C API and hosts
 
@@ -10598,6 +10630,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
 | (Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p) | The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid) |
 | (Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer | Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies |
+| (Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer | What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off) |
+| (Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers | Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first |
 | (Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step | The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held) |
 | (Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail | The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held) |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
@@ -10734,6 +10768,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
 | (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
 | (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |
+| (Stage 1112, known wrong, validation case saturated-hydrogen-tartrate-ph-25c, the inbox's question 985) Saturated potassium hydrogen tartrate in water at 25 C reads too acid | pH 3.528 against the paper's 3.555 ± 0.02 (E -1.34), run once on Stage 827's species and scored; reported to Chem, who owns the tartrates; not fitted |
 | (Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room | Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series) |
 | (Stage 951) A salt entered by its solubility product alone (Stage 539) comes out of its solution the moment it is past saturation, and dissolves at once: no first crystal to wait for, no rate of growth | A solution a little past saturation gives a powder at once, where a real one stays clear for minutes to days; well past it, as when two solutions are mixed, a real precipitate comes in seconds too. Cream of tartar has its own rate since Stage 951 |
 | (Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found | The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude |
