@@ -670,8 +670,8 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel",
-			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
+			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs of its own side (18 for a denser drop, 18 for a lighter one), scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a drop of a liquid that does not mix with what it lands in, a stirred flow solved or a split vessel; a clear drop in a clear liquid shows nothing (no refraction)",
+			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands, or rising under the surface; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
 		},
 		{
 			"id": "one_temperature_per",
@@ -1005,6 +1005,19 @@
 			],
 			"text": "Air is 79% N₂ and 21% O₂",
 			"error": "Argon (0.9%) and the rest are left out"
+		},
+		{
+			"id": "gas_viscosity_air",
+			"about": "model",
+			"touches": [
+				"species:ethanol_vapour",
+				"species:acetone_vapour",
+				"species:isopropanol_vapour",
+				"species:mercury_vapour",
+				"species:iodine_vapour"
+			],
+			"text": "A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's",
+			"error": "Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929)"
 		},
 		{
 			"id": "steam_ideal_gas",
@@ -1773,6 +1786,13 @@
 			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
 		},
 		{
+			"id": "clay_by_salt",
+			"about": "model",
+			"touches": ["species:kaolinite"],
+			"text": "(Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out",
+			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
@@ -1796,8 +1816,18 @@
 				"species:potassium_chlorate",
 				"species:manganese_dioxide"
 			],
-			"text": "(Stage 911) Potassium chlorate gives off its oxygen only where manganese dioxide lies in the same vessel, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); the chlorate alone stands at any heat, neither solid melts, neither dissolves in water, and the dioxide does nothing else",
-			"error": "Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate alone melts at about 356 C and comes apart from some 400 to 500 C, partly to perchlorate; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together"
+			"text": "(Stage 911) Where manganese dioxide lies in the same vessel potassium chlorate gives off all its oxygen, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); neither solid melts, neither dissolves in water, and the dioxide does nothing else",
+			"error": "Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate melts at about 356 C; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together"
+		},
+		{
+			"id": "potassium_chlorate_alone_rate",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_chlorate_disproportionation",
+				"species:potassium_perchlorate"
+			],
+			"text": "(Stage 1037) Potassium chlorate alone goes to chloride, perchlorate and a third of its oxygen, second order in its share, at one rate read off a plot at 480 C and carried by 51 kcal/mol; the perchlorate it makes stands at any heat, neither melts nor dissolves in water",
+			"error": "Against the same authors' runs, the oxygen lost in ten minutes gives a rate 1.10 and 1.03 times the measured at 535 and 560 C, and misses the 25 % at 550 C (2.7 times) and 555 C (1.5 times): their 550 C run loses less than their 535 C run, so no law that rises with temperature meets all four. Real perchlorate comes apart too above some 500 C: past three quarters of the first stage the oxygen comes some six times faster than here (their nine rates, 535 to 637 C), and two thirds of it never comes here. The order measured is about 2.3, the chloride's own effect is left out, and the crystal's density is some 1 % over the handbooks'"
 		},
 		{
 			"id": "membrane_rigid",

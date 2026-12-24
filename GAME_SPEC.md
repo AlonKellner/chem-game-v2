@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1161.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1211.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1060,6 +1060,13 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
   Lichtarowicz, Duggins and Markland's correlation of the measurements, l/d 2 to 10, from creeping flow to
   turbulent. Water through a syringe's nozzle at a thumb's 74 kPa: 30 mL/s (`Cd` 0.78), where Poiseuille's law gave
   2900; through two nozzles and the tube, 22.5.
+  (Stage 780, `docs/TDD_780_EFFUSION.md`) A gas crossing a conduit flows at its own viscosity (each gas's own, the
+  NIST WebBook's; a mixture's by Wilke's rule), where it was air's. **Effusion** (Bunsen's method of a gas's density)
+  held to Buckingham and Edwards' (NBS Sci. Paper 359, 1920): through their orifice No. 28 (0.069 mm through a plate
+  0.10 mm thick), out of a bell over mercury into the room's air, the time a cubic centimetre takes over their falling
+  heads, hydrogen's (their commercial gas, 1.6 % oxygen) and carbon dioxide's over air's within 3 % at 248, 127, 58 and
+  12 mmHg (hydrogen 0.31 to 0.34, carbon dioxide 1.21 to 1.15, where Graham's root of the densities is 0.29 and 1.24).
+  Not gated: Graham's plate E, into a vacuum (choked: carbon dioxide's and methane's times 4 to 6 % off).
 - **The closure.** A **node** is a sealed vessel: a sealed rigid cell with the layers under it, at one pressure
   (Stage 88); an **end** is any cell that is not sealed, at the room's pressure. Nodes joined by conduits are a
   group; a sealed vessel with a plunger and no conduit is a group of one. The unknown is each node's pressure as the
@@ -2039,6 +2046,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - **A solid catalyst** (Stage 911: `catalyst`, `catalyst_order`, `catalyst_full`): `k` is multiplied by `min(1, (s / catalyst_full)^catalyst_order)`,
     `s` the catalyst's share of the moles of itself and the reaction's own solids in the cell (what is left and what is made, so that `s`
     holds as it runs). With none of it there the reaction does not go; it is in no term of the equation, so it cannot be used up.
+  - **Its own share** (Stage 1037: `share_order` q): `k` is multiplied by `x^q`, `x` the share of `in` in the moles of the reaction's solids, which
+    must hold as it runs (as many made as go, checked where the reaction is made). The extent is the exact solution of `dx/dt = −k f x^(1 + q)`:
+    `(n_in / |ν_in|)(1 − (1 + q k f x^q h)^(−1/q))`. With q = 1 it is second order.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
@@ -3396,6 +3406,13 @@ any angle about the eye's axis:
   slower, to a heap's packing at most; the lab reads its solids, not their bulk. Calibrated to Guerra et al.'s
   measured flocs (iron(III) hydroxide's at 1.42 mm/s, settling together at 100 mg/L of iron). One floc size a vessel,
   its solids' mean grain; its instruments' turbidity is its grains' (§12.3, §13).
+- **Grains held apart by their charge** (Stage 1166; `data/flocs.json` `charged`). A clay's grains carry a surface charge
+  and part again when they meet, unless what is dissolved with them screens it: each kind of positive ion counts its
+  concentration over the solid's critical concentration (measured, for one charge), times `z^valence` (measured: a
+  more charged ion takes less), and where these sum to `s`, `min(1, s^slope)` of its fine grains' meetings hold (the
+  inverse of the stability ratio). So kaolinite's 1.5 µm grains stay up in clean water, falling as grains, a few
+  millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
+  stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -5427,7 +5444,8 @@ of every ray through its area, and its colour is their average (a box filter).
     column along the line of sight, on a grid of 64 across its half width and as fine down, at its landing and 47 ages
     log-spaced. Lengths scale by the drop's radius a, times by sqrt(a / g'), g' = g (rho_drop - rho) / rho; what does
     not scale is run: its buoyant Reynolds number sqrt(g' a) a / nu (8, 25, 60), its ring's start over sqrt(g' a) (3,
-    15), its floor in its radii (8, 16, 32): 18 runs, each drop the nearest in their logs. Each drop that lands (as
+    15), its floor in its radii (8, 16, 32): 18 runs, and (Stage 1146) the same 18 with g' under nought (g' = |g'| in
+    these numbers, its sign the run's own), each drop the nearest of its own side in their logs. Each drop that lands (as
     the lab's count of what landed grows while its tip drips; several in one step one plume of all of them) is drawn
     by its age between its run's frames, its floor the vessel's, on the vessel's axis, stretched up to a twentieth and
     leaning a little (its own); a vessel's drops summed on a grid over its liquid. It comes in over `ARRIVE_S` of the
@@ -5437,8 +5455,10 @@ of every ray through its area, and its colour is their average (a box filter).
     balance by the solve that settles a cell (Stage 161), changing nothing (`Lab::mixed`); each band read by its
     column's share of a ray's chord through the liquid (an absorbance is linear in what absorbs). So a base's drop
     sinks pink as a ring into an acid with phenolphthalein and is gone as the flask blends it, though the flask as a
-    whole stays acid. None for a stream (the next stage's), a drop lighter than the liquid (it lies on top), a split
-    vessel.
+    whole stays acid. (Stage 1146; `docs/TDD_1146_LIGHT_DROP_PLUME.md`) A drop lighter than the liquid goes in by its
+    ring's momentum, turns, and lies under the surface. None for a stream (the next stage's), a drop of a liquid that
+    does not mix with what it lands in (the kernel's `liquids_apart`; the bead's stage's), a split vessel. A clear drop
+    in a clear liquid shows nothing: the plume is drawn by what it absorbs.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -6729,6 +6749,15 @@ cap are buttons in the readout; a syringe dropped on a vessel offers "on its mou
 a tube hangs between two nozzles. Its gas faces its glass to its plunger's face, no higher (§6, the wall in rings). A
 bench may set itself out by commands before anyone acts (`setup`). A vessel standing in another is hit before it, and
 moves from one into another.
+(Stage 780, `docs/TDD_780_EFFUSION.md`) **Effusion through a pinhole.** A syringe's nozzle may carry a pinhole plate
+(`pinhole`: `pinhole_28`, 0.069 mm through 0.10 mm, or `pinhole_31`, 0.087 mm; `data/glassware.json`, `pinholes`,
+Buckingham and Edwards' orifices): a piece after its nozzle in the conduit its gas leaves by, to the room, a vessel's
+neck or a liquid it stands in, so the syringe is sealed from the room but through it. A weight on its plunger
+(`weight_g`) presses it in with a steady force while no hand or lock holds it (1000 g: some 88 mmHg over the room's),
+driving its gas out at a steady head; any gas in it effuses through any pinhole by the conduit's law. A vessel may be
+brought filled with a gas of its own where the room's air would be (`fill`: species by mole fraction). Timed by its
+scale and the lab's clock: hydrogen out of the palette's `gas_syringe_pinhole` 3.1 times as fast as air, carbon
+dioxide 1.2 times as slow.
 
 **Glass tubing** *(Stage 97; `docs/TDD_97_TUBING.md`; the user, 2026-11-28: "Tubing
 should be a vessel, with layers and all the related simulated expectations from any other vessel", of any path, moved
@@ -7635,6 +7664,11 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
   while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
   open panel is past the view: `beyond_view`), and no name of the bench is found there (`Ui::locate`).
+- **What covers the bench hides all of it alike** (Stage 1130, `SM1`; `docs/TDD_1130_TOP_BAR_ALIKE.md`): no flag of a
+  body (in hand, pouring, landing) decides at once whether it is drawn. While the view is closer, a body in hand is hidden
+  over the top bar as every other (it is shown only over the panels, which it is carried over); at 1x a tall thing's top
+  over the top bar is drawn there whether a panel is open or not. A burette or a pipette let go, a bottle that ends its
+  pour, no longer loses its top over the bar at once.
 - **Reached as a hand reaches it** (§13.18): the booknotes are tabs of the tree's group "booknotes"; a shut panel's
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
@@ -8129,7 +8163,8 @@ gestures, and a run with a tutorial is the same lab as one without.
   An item marked `predict` (Stage 55) is also asked for before the run, as a prediction.
 - **On the screen** the card stands above the readout: the part, the step's number and a progress
   bar, the title, what to do and why, and each check with a box, ticked when it holds, with the
-  value it waits on ("now 1.509 g"). A pulsing outline points at the last of the step's gestures
+  value it waits on ("now 1.509 g"), in the unit its quantity is named in (a flame's load "now 2.00 umol", a head
+  "now 12.00 mm"; Stage 1158). A pulsing outline points at the last of the step's gestures
   that is on the screen now (for a drag, both ends and an arrow), while a check that is not waited
   on is still open; with the item in hand, only where it goes.
 
@@ -8484,6 +8519,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   of it, measured live: what is handed in still changes (it cools, it reacts).
 - **The game's goals** come with the bench (`"goals"`, the same form, each with its `id`). They
   are locked: the player cannot change or remove them. A tutorial's goal can name them.
+- **A goal on a bench vessel, held for a time** (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`; puzzle system 2, the
+  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench: it is judged on that vessel
+  where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
+  a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
+  without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
+  starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9549,6 +9590,8 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
   - its *actions*: "press" (what a click at its centre does) and, where a right-click does something, "menu";
   - its *rectangle* on the screen, and its *group* (the top bar, the cabinet, the bench, Storage, the readout, the
     notebook, an open panel, the list).
+  What stands on the bench under an open panel (the notices, the notebook, the debug view, a scan, an editor) is not in it (Stage 1151,
+  `docs/TDD_1151_WHAT_LIES_OVER_IT.md`): a press there is the panel's. `Ui::covered(name)` says which panel.
   Nothing is declared twice: names come from the screen's names (`names_now`, now with the list's, the panels' and the
   library's), rectangles from `locate`, labels and states from what is painted.
 - **The keyboard** (with no text field typed into):
@@ -10134,6 +10177,12 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   a fifth of a second and the sound glides back.
 - **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
   a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
+- **Minimised** (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`; the user, 2026-12-24: "a player always knows
+  whether it's paused"): the window minimised, the game sleeps or runs on as the setting `minimised` says: "ask" (the
+  default) sleeps, and once the window is shown again a card asks "Should the game pause when minimised?" with Yes,
+  No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
+  setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
+  recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
 
 ## 14. C API and hosts
 
@@ -10677,7 +10726,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage) | A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51) |
-| A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
+| A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs of its own side (18 for a denser drop, 18 for a lighter one), scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a drop of a liquid that does not mix with what it lands in, a stirred flow solved or a split vessel; a clear drop in a clear liquid shows nothing (no refraction) | A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands, or rising under the surface; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17 |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |
 | Constant heat capacities | A few percent over the demo's temperature range |
 | Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %) |
@@ -10712,6 +10761,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged | Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from |
 | Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's |
 | Air is 79% N₂ and 21% O₂ | Argon (0.9%) and the rest are left out |
+| A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's | Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929) |
 | Steam is an ideal gas with a constant heat capacity | Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C |
 | Fast phase change has no barrier | No superheating, no supercooling, no fog: vapour condenses the moment it is saturated |
 | A drain is instantaneous and takes all the liquid | A condenser never holds a film of liquid for more than a step |
@@ -10798,9 +10848,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
+| (Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out | The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it | Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one |
-| (Stage 911) Potassium chlorate gives off its oxygen only where manganese dioxide lies in the same vessel, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); the chlorate alone stands at any heat, neither solid melts, neither dissolves in water, and the dioxide does nothing else | Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate alone melts at about 356 C and comes apart from some 400 to 500 C, partly to perchlorate; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together |
+| (Stage 911) Where manganese dioxide lies in the same vessel potassium chlorate gives off all its oxygen, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); neither solid melts, neither dissolves in water, and the dioxide does nothing else | Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate melts at about 356 C; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together |
+| (Stage 1037) Potassium chlorate alone goes to chloride, perchlorate and a third of its oxygen, second order in its share, at one rate read off a plot at 480 C and carried by 51 kcal/mol; the perchlorate it makes stands at any heat, neither melts nor dissolves in water | Against the same authors' runs, the oxygen lost in ten minutes gives a rate 1.10 and 1.03 times the measured at 535 and 560 C, and misses the 25 % at 550 C (2.7 times) and 555 C (1.5 times): their 550 C run loses less than their 535 C run, so no law that rises with temperature meets all four. Real perchlorate comes apart too above some 500 C: past three quarters of the first stage the oxygen comes some six times faster than here (their nine rates, 535 to 637 C), and two thirds of it never comes here. The order measured is about 2.3, the chloride's own effect is left out, and the crystal's density is some 1 % over the handbooks' |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
 | (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
 | (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |
