@@ -328,7 +328,7 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 	must(*ui, R"({"do": "cap", "item": "burette", "to": 0.2})");
 	float widest = 0.0f, was = 0.0f;
 	int hung = 0, fell = 0, grew = 0;
-	double ball_cm_per_px = 0.0;
+	double ball_cm_per_px = 0.0, first_seen = -1.0; // (the age its drop in the air was first drawn at)
 	for (int f = 0; f < 240; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::OpticsScene &scene = ui->optics();
@@ -362,8 +362,11 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			// under the tip by what it has fallen, g t^2 / 2, and not past the surface it lands on
 			const double cm_per_px = ball_cm_per_px; // (the bench's, as the hanging ball's body has it)
 			REQUIRE(cm_per_px > 0.0);
-			// (Stage 219: by the frame's clock, at which it is drawn)
-			const double since = std::max(drops_of(burette)[0].began_s + ahead_s(*ui), 0.0);
+			// (Stage 219: by the frame's clock, at which it is drawn; Stage 1190: from rest at the frame that first drew it,
+			// its age then caught up by its landing, `falls_s`)
+			const double age = std::max(drops_of(burette)[0].began_s + ahead_s(*ui), 0.0), lands = drops_of(burette)[0].falls_s;
+			first_seen = first_seen < 0.0 ? age : first_seen;
+			const double since = lands > first_seen ? std::max(age - first_seen, 0.0) * lands / (lands - first_seen) : age;
 			const float fallen = static_cast<float>(0.5 * 980.665 * since * since / cm_per_px);
 			const float surface = surface_row(scene, "flask");
 			CHECK(falls.y + falls.r <= surface + 2.0f);
@@ -373,6 +376,7 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			CHECK(std::fabs(falls.x - tap.cx()) < 0.6f);
 		} else {
 			CHECK(falls.r == 0.0f);
+			first_seen = -1.0;
 		}
 	}
 	CHECK(hung > 150);
