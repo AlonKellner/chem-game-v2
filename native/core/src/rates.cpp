@@ -28,7 +28,7 @@ double order_of(const Kinetics &kinetics, SpeciesId species) {
 }
 
 namespace {
-constexpr std::array<const Law *, 5> LIST{ &FIRST_ORDER, &SURFACE, &SOLUTION, &GAS, &AUTOCATALYTIC };
+constexpr std::array<const Law *, 6> LIST{ &FIRST_ORDER, &SURFACE, &SOLUTION, &GAS, &AUTOCATALYTIC, &SCALE };
 } // namespace
 
 std::span<const Law *const> laws() {

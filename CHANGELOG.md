@@ -10,6 +10,17 @@
   self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What floats is drawn as before
   (Stage 650): its drawing goes with the salt rule to Stage 1208.
 
+## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
+
+- `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
+  to the bench, salt and saltpetre, 10 mL of water more and one burner; the water is for the salt, the fire for the
+  saltpetre. No record moves.
+
+## Unreleased (2026-12-24, Stage 1177; pink rock salt)
+
+- `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
+  colour; in plain water it goes, and leaves a few rust-red specks.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -60,6 +71,280 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## Unreleased (2026-12-21, Stage 675; water's and air's properties from open sources)
+
+- `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
+  IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
+  terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1278.1 (2026-12-24, Stage 1240; the font and the spans)
+
+- `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25, §18 TX1 (the compendium's row a, `docs/roadmap/COMPENDIUM.md`).
+  No record moves: no screen draws runs yet, and the screen's own text draws in the same face at the same widths.
+- The screen's font is bundled: Open Sans 3.003 (SIL OFL 1.1, `data/fonts/`), SemiBold (the face Godot falls back to)
+  and Bold; cited, credited, its licence packed beside the game. Its advances are read at build
+  (`tools/font_metrics.py`, `data/font_metrics.json`) and a string's width is the sum of them (`lab::typeset::width`,
+  `cg_text_width`). The Godot host draws with the same files, kerning off: the screen's own text as Godot's fallback
+  placed it (its widths the fallback's to the pixel), a run with its glyphs on quarter pixels, its widths held to the
+  native ones within a pixel in each face and size (GUT `test_text_widths.gd`).
+- Text in runs (`lab/text_spans.hpp`): face, colour, subscript and superscript levels (0.70 of the size, lowered 0.20 em;
+  raised 0.35), hover names, wrapping by measured width that never parts a name from its formula, and the
+  `{name:species}` markup (the name bold in the accent, its formula after it in grey, counts as subscripts).
+  `Ui::show_text` shows a block, its hover runs found by `locate` and `name_at`.
+
+## 0.1278.0 (2026-12-24, Stage 1278; the 120 Hz census's next three and the screen pass, open)
+
+- `docs/TDD_1278_SCREEN_PASS_OPEN.md`. Docs only: no behaviour of the lab and no record moves. hydrogen_volume, dumas
+  and molar_volume measured pass by pass: dumas's heated bath keeps a quarter of the screen's tiles from rest by the
+  air's shimmer (11.5 ms of 31.6); the screen pass costs 2 to 3.5 ms while a person acts; open, with the next looks.
+
+## 0.1273.1 (2026-12-25, Stage 1272; a branch's pace is held by its gate on GitHub's ARM runners, not at its land on the Mac)
+
+- `docs/TDD_1272_PACE_SWITCHED_TO_ARM.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `land.py`: `LAND_PACE_BRANCH` is 0 by default. A branch whose gate's `pace` job passed is not counted again here; any other is, as before.
+
+## 0.1273.0 (2026-12-24, Stage 1273; a branch is left out of the queue only at the tip it boarded with)
+
+- `docs/TDD_1273_LEFT_OUT_AT_ITS_TIP.md`. Tooling only: no behaviour of the lab and no record moves. A branch mended and queued again while the
+  train that left it out was being made stays queued; a branch made on one left out is not carried without it.
+
+## 0.1270.0 (2026-12-24, Stage 1270; a train's search checks what failed, and ends where a branch was taken out)
+
+- `docs/TDD_1270_THE_SEARCH_CHECKS_WHAT_FAILED.md`. Tooling only: no behaviour of the lab and no record moves. The conductor's search for the
+  branch that breaks a train makes again only the failing experiments' records, and stops when a branch of it leaves the queue.
+
+## 0.1269.1 (2026-12-24, Stage 1268; the SM1 alarm reads the newest walk only)
+
+- `docs/TDD_1268_THE_NEWEST_WALK.md`. Tooling only: no behaviour of the lab and no record moves. The inbox is told the rows of main's newest
+  finished smoothness walk alone; `make errors` tells a search of them that never ends, and a failure of the daily samples.
+
+## 0.1269.0 (2026-12-24, Stage 1269; the search for who made a smoothness row searches only what is new)
+
+- `docs/TDD_1269_BLAME_WHAT_IS_NEW.md`. Tooling only: no behaviour of the lab and no record moves.
+- `smooth-blame.yml` searches the rows that the walk before did not have, and none where they are of more than twelve experiments.
+
+## 0.1264.4 (2026-12-24, Stage 1250; puzzles 3 and 5, what water takes and what it leaves)
+
+- `docs/TDD_1250_WHAT_WATER_TAKES.md`. Two puzzles in the game's catalogue, a new section: "Two in one cup" (salt and
+  saltpetre into one cup of water, which cools) and "What nothing takes" (salt to water, chalk to acid, sand handed in).
+  Puzzle 4 waits for a kernel fix (a pour that runs over fails X3). No record moves.
+
+## 0.1264.3 (2026-12-24, Stage 1258; ten entries of the sources registry cite their works)
+
+- `docs/TDD_1258_TEN_ENTRIES_CITED.md`. No number moves. The last ten entries of `data/sources.json` that named no works by id do,
+  before the `references` test turns strict on 2026-12-26; four works join the registry and the credits.
+
+## 0.1264.2 (2026-12-24, Stage 1191; the right button's release)
+
+- `docs/TDD_1191_RIGHT_RELEASE.md`. The release of the right button's press on an item is the item's, not the details'
+  that press opened over it. A recorded tutorial lost that click in six tutorials (main's `recorder.1`, since Stage 1028).
+  No record moves.
+
+## 0.1264.1 (2026-12-24, Stage 1263; an accepted pace debt is kept where both sides changed the row)
+
+- `docs/TDD_1263_A_DEBT_IS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves. The records' merge driver keeps an
+  experiment's `owed`, a slowdown accepted as a debt, by a three-way rule of its own, and steps accepted with a `steps_why`; until now main's row dropped them.
+
+## 0.1264.0 (2026-12-24, Stage 1264; no alarm for a branch renamed to one that is queued)
+
+- `docs/TDD_1264_RENAMED_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch taken out of the queue as
+  "renamed stage-N" raises no alarm while stage-N is queued or once it has landed.
+
+## 0.1261.0 (2026-12-24, Stage 1261; no alarm for a branch whose stage has landed since)
+
+- `docs/TDD_1261_LANDED_ON_ANOTHER_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
+  queue raises no alarm once its stage is on main by another branch.
+
+## 0.1260.0 (2026-12-24, Stage 1260; the records a train makes again, said three ways)
+
+- `docs/TDD_1260_RECORDS_SAID_THREE_WAYS.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` reads each
+  way the conductor says that a train makes a branch's records again.
+
+## 0.1251.2 (2026-12-24, Stage 1227; a goal's progress)
+
+- `docs/TDD_1227_GOAL_PROGRESS.md`. Each goal carries its progress, 0 to 1, for the screen's bars (R-UI-4, the lab's
+  half): each term from where it was first read to its value, the least of them; a held goal's half its time; 1 only
+  when met. The save keeps where each term began (its JSON Schema holds goals as an object: no golden moves). No record
+  moves (goals are not digested).
+
+## 0.1251.1 (2026-12-24, Stage 1235; frames over 120 Hz: band corrections traced on motion, open)
+
+- `docs/TDD_1235_CORRECTIONS_ON_MOTION.md`. Docs only: no behaviour of the lab and no record moves. Syringes' and
+  siphon's frames over 8.3 ms measured pass by pass: the band corrections traced apart while their liquid moves (up to
+  6 ms a frame, in step with their jobs); open, with the likely fixes.
+
+## 0.1251.0 (2026-12-24, Stage 1251; main's known failures raise no row for a branch or a train)
+
+- `docs/TDD_1251_KNOWN_TO_THE_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed
+  gate or train where all that failed is main's known failure or what the train makes again.
+
+## 0.1244.0 (2026-12-24, Stage 1244; a time the train makes again does not stop its records)
+
+- `docs/TDD_1244_TIMES_ARE_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves. A train's records go on where
+  its early run fails by the experiments' times or the sessions, which the train itself makes again.
+
+## 0.1243.0 (2026-12-24, Stage 1243; the ledger says when nobody looks at the requests)
+
+- `docs/TDD_1243_ASKS_OPEN.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` has a row where requests
+  have stood open at the Inbox for twenty minutes.
+
+## 0.1239.3 (2026-12-24, Stage 1168; copper burns black)
+
+- `docs/TDD_1168_COPPER_BURNS_BLACK.md`. Copper heated in air turns to black copper oxide, through its own coat, the slower the thicker: fine powder
+  through and through in minutes over a burner, a thick piece only skinned. At a room's temperature nothing moves.
+- A rate law any metal can use, held to two works' measured constants from 500 to 900 C.
+
+## 0.1239.2 (2026-12-24, Stage 1236; a sign-off is asked from a branch with a stage number)
+
+- `docs/TDD_1236_A_BRANCH_WITH_A_NUMBER.md`. Tooling only: no behaviour of the lab and no record moves. A sign-off asked, or a land
+  begun, from a branch without a number in its name is refused, with the way on.
+
+## 0.1239.1 (2026-12-24, Stage 1237; the ledger: a train is not failed by the records it makes again)
+
+- `docs/TDD_1237_RECORDS_OWED.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed train
+  for an early run that failed only by golden records the train itself makes again.
+
+## 0.1239.0 (2026-12-24, Stage 1239; a branch queued again without WITH= is tied to nothing)
+
+- `docs/TDD_1239_TIED_NO_MORE.md`. Tooling only: no behaviour of the lab and no record moves. `make land` on a queued branch without
+  `WITH=` (or `CARRIES=`) takes away the one it was queued with.
+
+## 0.1238.0 (2026-12-24, Stage 1238; a land's hold goes before other builds)
+
+- `docs/TDD_1238_LANDS_BEFORE_BUILDS.md`. Tooling only: no behaviour of the lab and no record moves. The pace hold of a signed
+  branch's `make land` takes this Mac's slots after the train and before other sessions' waiting builds.
+
+## 0.1226.3 (2026-12-24, Stage 1193; hidden is minimised, GAME_SPEC §13.23)
+
+- `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`. The user: "I minimise but nothing pops up." On macOS a window minimised by its
+  button was asked of as Stage 1124 meant; one hidden (Cmd+H) was not seen at all: its mode stays as it was. The Godot
+  host now takes a window it cannot draw as minimised: hidden, the game pauses and asks once shown again; behind
+  another app, still drawn, it runs on. `make minimise-probe` holds the three on macOS, in windows.
+
+## 0.1226.2 (2026-12-24, Stage 1189; held past 60x, GAME_SPEC §13.22)
+
+- `docs/TDD_1189_HELD_PAST_60X.md`. The user chose q1104's B with A's slow motion ("they're all good"): past 60x a
+  vessel's events are heard as at 60x, neither denser nor louder; in slow motion each at its own pitch, only rarer
+  (as Stage 1182 built them). Person-paced tests hold both; the spec says it chosen. No behaviour or record moves.
+
+## 0.1226.1 (2026-12-24, Stage 1199; a clamped vessel is never lifted or moved)
+
+- `docs/TDD_1199_CLAMPED.md`. A bench vessel may be `"clamped": true` (puzzle system 6, walkthrough 22's fixed cups):
+  every command that lifts or moves it is refused with the reason; it is poured from and into, heated and stirred
+  where it stands, and the screen chooses it at a click without taking it in hand. The bench's schema gains the
+  optional key (a golden: the inbox's 1112, for the user after landing). No record moves (no bench clamps a vessel).
+
+## 0.1226.0 (2026-12-24, Stage 1226; of two remade sets, the older goes first)
+
+- `docs/TDD_1226_OLDER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Two trains made again, each over the
+  other's files, no longer hold each other: the older goes first and the younger waits for it.
+
+## 0.1224.2 (2026-12-22, Stage 703; the walls' vapour step cheaper)
+
+- A dry wall knot above its air's dew point is passed without reading its saturation, and a wall's face is visited
+  once rather than once a knot. No digest, record or session moves (`docs/TDD_703_WALL_VAPOUR_PACE.md`).
+- specific_heat's dearest frame at 100x: 1.62 of its cost before Stage 591 (692: 1.78). A step there costs what it did
+  under 680. 692 takes more steps, following dew in the empty measuring cylinder more accurately than 680 did. Its
+  pace ceiling is raised to 1.62 (the user, 2026-12-22). gravimetric 0.99, activity_series 1.05.
+- The 29 other experiments owed since Stage 591 have their pace ceilings made again; none is owed now.
+
+## 0.1224.1 (2026-12-24, Stage 1221; a remade set holds what a branch itself changes)
+
+- `docs/TDD_1221_ITS_OWN_CHANGE.md`. Tooling only: no behaviour of the lab and no record moves. While a train is made again, a branch
+  of another lane is held for its own change alone, not for what main has landed since the train was first made.
+
+## 0.1224.0 (2026-12-24, Stage 1224; make land-out withdraws a branch the train put out)
+
+- `docs/TDD_1224_WITHDRAWN.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
+  queue (a conflict, a failure) is withdrawn by `make land-out`: its state "withdrawn", its hourly alarm ended.
+  stage-1053 so (q1162): Stage 1202 carried its change to main.
+
+## 0.1217.0 (2026-12-24, Stage 1217; a train that rode stacked is guarded as any)
+
+- `docs/TDD_1217_STACKED_GUARDED.md`. Tooling only: no behaviour of the lab and no record moves. A stacked train made again after the
+  one below it landed is guarded from the other lane's lands, as any train made again.
+
+## 0.1214.2 (2026-12-24, Stage 1182; sound at the lab's rate, GAME_SPEC §13.22)
+
+- `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`. The user: "Slowdown or speedup don't affect sound, but they should." A
+  vessel's bubbles, drops and grains are heard as often as the clock makes them (at 10x ten times as many, at 1/10x a
+  tenth), its steady sounds as they are; past 60x as at 60x until the user chooses among q1104's four. No record moves.
+
+## 0.1214.1 (2026-12-22, Stage 692; a wall's vapour in the heat step)
+
+- `docs/TDD_692_WALL_VAPOUR_HEAT.md` (GAME_SPEC §11 "Inside the step", §18 T1; T-CORE-17, the entropy fault).
+  - **A wall's vapour is a link of the heat solve**, about each cell's mean over the step, not a change after it: a
+    wet wall in open air waited on an hour at a time dries as it does in short steps, and the world's entropy no longer
+    falls (T2). Stage 441's balance with a liquid is one of the links, not a second path.
+  - T1 reads a cell's end with its vapour's heat, and the dew points among its network's extremes.
+  - A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches held every law by hand.
+  - The centrifuge's windage read in waits of 10 s, where its hour no longer depends on the step: 0.582 W (0.52).
+    The guide's own steps still warm its tubes 13 % more: T-CORE-19.
+
+## 0.1214.0 (2026-12-24, Stage 1214; a stopped train ends its records at once)
+
+- `docs/TDD_1214_STOPPED_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. A train given up no longer runs
+  its records on to their end, nor begins the next step of them.
+
+## 0.1212.7 (2026-12-24, Stage 1202; a cell's rated reactions read its solution worked out once)
+
+- `docs/TDD_1202_SOLUTION_READ_ONCE.md`: Stage 1053 (signed, the inbox's request 946) on main alone; its bases, Stages 830
+  and 890, are not on main yet. No behaviour of the lab changes and no digest moves.
+- `ExcessRest`: what a rated reaction's affinity probe works out of its cell's solution at no extent (its excess at 25 C
+  and at the cell's temperature) is kept, and read again by the next probe that reads the same solution to the bit.
+  On main: divider 3.0 % cheaper over its run, metal_unknown 0.6 % (2.2 % its worst sample); with 890's iron(II)
+  oxidations it takes back their debt (q879).
+
+## 0.1212.6 (2026-12-24, Stage 1201; the player by name can hold a button down)
+
+- `docs/TDD_1201_HELD_BY_NAME.md`. The text player alone: no behaviour of the lab and no record moves.
+- `hold NAME SECONDS`: a pour by hand could not be made by name, only by the player by hand (press, wait, release).
+
+## 0.1212.5 (2026-12-24, Stage 1187; a cell dried by its solve is never left at less entropy than it stood)
+
+- `docs/TDD_1187_DRIED_BELOW_THE_CELL.md`. No reading of any experiment moves.
+- The solve's dried shortcut (Stage 562) takes the cell without its liquid only where that answer has no less entropy
+  than the cell: a film that holds dissolved ions keeps its last water. Alum's acid liquor dried at 447 C no longer
+  crystallizes KHSO4 against 19 kJ/mol (invariant T1, main's sanitizer failure `residue_dries.3`).
+
+## 0.1212.4 (2026-12-24, Stage 1180; the puzzles' own list on the screen)
+
+- `docs/TDD_1180_PUZZLES_LISTED.md`. The list's "puzzles (N)" button shows the puzzles in the journey's order: each
+  one's kind and section, the next marked, one solved a quiet mark kept as progress; `cg_ui_puzzles`; the host reads
+  `puzzles.json`.
+
+## 0.1212.3 (2026-12-24, Stage 1174; the puzzles' catalogue: sections, each puzzle's kind, section, hints and walk-through)
+
+- `docs/TDD_1174_PUZZLES_CATALOGUE.md`. `data/puzzles.json`, the puzzles' own catalogue, in sections, with puzzles 1 and
+  2 on their benches (`data/puzzles/`), each solved by its walkthrough's steps; `Ui::puzzles`, `sections`, `puzzle_list`.
+
+## 0.1212.2 (2026-12-24, Stage 1100; O9 at a liquid surface's edge)
+
+- `docs/TDD_1100_O9_MENISCUS.md`. The pass's tracer only (the truth's rays unchanged): no record moves.
+- A ray leaving a liquid surface's edge starts from its own side of the edge's bracket, so the pass's rays at grazing
+  turns go the truth's way. O9 excuses a ray whose passing and chords are magnified past any tracer only as far as the
+  truth's own ray moves a millionth of a pixel aside (Stage 530's rule for its landing; the user's q1062), and counts
+  such rays.
+
+## 0.1212.1 (2026-12-24, Stage 1152; a flame's colour is named as a light's, a burner not yet burning says so)
+
+- `docs/TDD_1152_FLAME_NAMES.md`. What the screen says alone changed: no record of the lab's state moves.
+- A burner lit while the clock stands (a tutorial waiting for a gesture, or paused) says "lit, not yet burning: it burns
+  as the clock runs", not its zone's room temperature as its flame's.
+- A flame's colour is named by Kelly's names for lights (NBS 1943): sodium "orange", lithium, strontium and potassium
+  "red", calcium "reddish orange", barium "green", copper "yellowish green"; lithium was "yellowish pink". The flames tutorial's cards
+  say the same.
+
+## 0.1212.0 (2026-12-24, Stage 1212; a passed train is not held for one whose land voids it)
+
+- `docs/TDD_1212_DEARER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Where a passed train and the set
+  it would wait for change the same records, the one with more of them to make again lands first.
+
+## 0.1211.1 (2026-12-24, Stage 1210; what failed under the sanitizers runs again until it passes)
+
+- `docs/TDD_1210_A_FAILURE_IS_ASKED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's sanitizer runs between the whole ones leave out what others cover, but no longer an entry that failed when last run.
 
 ## 0.1211.0 (2026-12-24, Stage 1211; a shown window opens behind and out of focus)
 

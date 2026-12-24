@@ -1992,9 +1992,31 @@ double landing_moves(const OpticsScene &scene, double x, double y, double nm, co
 	return most;
 }
 
+// (Stage 1100, the user's q1062) Stage 530's rule for what passes and a chord: how far the truth's ray, started `by` of a
+// pixel to one side or another and going its own way, passes otherwise and meets each body along another chord (the
+// furthest of the four), each body's own
+struct Moves {
+	double pass[3] = { 0.0, 0.0, 0.0 }, chord[3] = { 0.0, 0.0, 0.0 };
+};
+Moves ray_moves(const OpticsScene &scene, double x, double y, double nm, const OpticsRay &exact, double by) {
+	Moves most;
+	for (const double side : { -by, by }) {
+		for (const bool across : { true, false }) {
+			const OpticsRay near = optics_exact_ray(scene, across ? x + side : x, across ? y : y + side, nm);
+			if (near.bent == exact.bent && near.route[0] == exact.route[0] && near.route[1] == exact.route[1]) {
+				for (int k = 0; k < exact.bent && k < 3; ++k) {
+					most.pass[k] = std::max(most.pass[k], std::fabs(near.pass[k] - exact.pass[k]));
+					most.chord[k] = std::max(most.chord[k], std::fabs(near.chord[k] - exact.chord[k]));
+				}
+			}
+		}
+	}
+	return most;
+}
+
 } // namespace
 
-std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray) {
+std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray, int64_t *excused) {
 	if (!shader::ready(scene)) {
 		return "O9: the scene is not ready";
 	}
@@ -2012,10 +2034,21 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 	// digit of where it met one moves it: such rays, one in fifty at most, may be a thousand times further out
 	// (a thousandth of a pixel of the screen, and a twenty-thousandth of how far the ray is sent).
 	constexpr double LOOSE = 1000.0;
-	int64_t rays = 0, astray = 0, loose = 0;
-	char buffer[320];
-	for (int y = y0; y < y1; y += step > 0 ? step : 1) {
-		for (int x = x0; x < x1; x += step > 0 ? step : 1) {
+	// (Stage 1100) a row of rays a piece, on the reference's threads (in_pieces), joined in the rows' order: the first ray
+	// that fails is the one a single thread meets first, and the counts are the same sums
+	struct Row {
+		int64_t rays = 0, astray = 0, loose = 0, excused = 0;
+		std::string failed;
+	};
+	const int by = step > 0 ? step : 1, rows_of = y1 > y0 ? (y1 - y0 + by - 1) / by : 0;
+	std::vector<Row> rows(static_cast<size_t>(rows_of));
+	in_pieces(rows_of, [&](int row_k) {
+		const shader::Use mine_scene(scene);
+		Row &out = rows[static_cast<size_t>(row_k)];
+		int64_t &rays = out.rays, &astray = out.astray, &loose = out.loose;
+		char buffer[320];
+		const int y = y0 + row_k * by;
+		for (int x = x0; x < x1 && out.failed.empty(); x += by) {
 			for (const double at : { 0.5, 0.0 }) {
 				for (const double nm : { 400.0, 550.0, 700.0 }) {
 					const double px = x + at, py = y + at;
@@ -2052,16 +2085,41 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 					// (Stage 530) past that too, it is the truth's ray still where the truth's own, started a millionth of a pixel of the
 					// screen to one side, lands as far off
 					const bool magnified = place > LOOSE && std::max(std::fabs(mine.x - exact.x), std::fabs(mine.y - exact.y)) <= landing_moves(scene, px, py, nm, exact, PLACE);
-					if ((place > LOOSE && !magnified) || thrown > THROWN) {
+					// (Stage 1100, the user's q1062) and its passing and chords the same: thrown further than a thousandth, it is the
+					// truth's ray still where each is no further off than the truth's own moves, started a millionth of a pixel aside
+					bool thrown_magnified = false;
+					if (thrown > THROWN) {
+						const Moves moves = ray_moves(scene, px, py, nm, exact, PLACE);
+						thrown_magnified = true;
+						for (int k = 0; k < mine.bent && k < 3; ++k) {
+							thrown_magnified = thrown_magnified && std::fabs(mine.pass[k] - exact.pass[k]) <= moves.pass[k] && std::fabs(mine.chord[k] - exact.chord[k]) <= moves.chord[k];
+						}
+					}
+					out.excused += (magnified || thrown_magnified) ? 1 : 0;
+					if ((place > LOOSE && !magnified) || (thrown > THROWN && !thrown_magnified)) {
 						std::snprintf(buffer, sizeof buffer, "O9: the ray at (%.1f, %.1f), %.0f nm lands at (%.6f, %.6f), the truth's at (%.6f, %.6f); it passes %.8f, the truth's %.8f; its chord %.7f cm, the truth's %.7f", px,
 								py, nm, mine.x, mine.y, exact.x, exact.y, mine.bent > 0 ? mine.pass[0] : 1.0, exact.bent > 0 ? exact.pass[0] : 1.0, mine.bent > 0 ? mine.chord[0] : 0.0,
 								exact.bent > 0 ? exact.chord[0] : 0.0);
-						return buffer;
+						out.failed = buffer;
+						return;
 					}
 				}
 			}
 		}
+	});
+	int64_t rays = 0, astray = 0, loose = 0;
+	for (const Row &r : rows) {
+		if (!r.failed.empty()) {
+			return r.failed;
+		}
+		rays += r.rays;
+		astray += r.astray;
+		loose += r.loose;
+		if (excused != nullptr) {
+			*excused += r.excused;
+		}
 	}
+	char buffer[320];
 	if (astray * 100 > rays || loose * 50 > rays) {
 		std::snprintf(buffer, sizeof buffer, "O9: of %lld rays, %lld go another way than the truth's and %lld are not where the truth's are", static_cast<long long>(rays), static_cast<long long>(astray),
 				static_cast<long long>(loose));

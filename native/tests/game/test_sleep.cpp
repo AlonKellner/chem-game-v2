@@ -337,3 +337,80 @@ TEST_CASE("minimised: \"Yes\" without the box pauses this time and asks again ne
 	CHECK_FALSE(p.ui->asking_minimised());
 	CHECK(p.ui->settings().find("\"minimised\"") == std::string::npos);
 }
+
+// (Stage 1193) the host's window as it gives it each frame (its mode minimised, whether it can be drawn), for N frames
+namespace {
+
+void window_for(lab::Ui &ui, bool minimised_mode, bool drawn, int n) {
+	for (int k = 0; k < n; ++k) {
+		ui.window(minimised_mode, drawn);
+		ui.frame(1.0 / 60.0);
+	}
+}
+
+} // namespace
+
+TEST_CASE("minimised: at a person's pace, hidden (macOS's Cmd+H: its mode as it was, not drawn) is minimised: it pauses, its clock standing, and asks once in sight; behind another app, drawn, it runs on; answered, hidden again, it follows the answer, asked no more (the user: \"I minimise but nothing pops up\"; Stage 1193)") {
+	auto ui = bench();
+	window_for(*ui, false, true, 30);
+	REQUIRE(ui->lab().view().ticks > 0);
+	// another app in front, the window still drawn: it runs on, nothing asked
+	int64_t ticks = ui->lab().view().ticks;
+	window_for(*ui, false, true, 60);
+	CHECK_FALSE(ui->sleeping());
+	CHECK(ui->lab().view().ticks > ticks);
+	// hidden: asleep, its clock standing
+	window_for(*ui, false, false, 40);
+	CHECK(ui->asleep());
+	ticks = ui->lab().view().ticks;
+	window_for(*ui, false, false, 60);
+	CHECK(ui->lab().view().ticks == ticks);
+	CHECK_FALSE(ui->asking_minimised());
+	// in sight again: the card, drawn, its question
+	window_for(*ui, false, true, 5);
+	CHECK_FALSE(ui->sleeping());
+	CHECK(ui->asking_minimised());
+	CHECK(drawn(*ui, "The game paused while it was minimised."));
+	CHECK(drawn(*ui, "Should the game pause when minimised?"));
+	// the box ticked, then "No": kept as the setting
+	click(*ui, "minimised:never");
+	click(*ui, "minimised:no");
+	CHECK_FALSE(ui->asking_minimised());
+	CHECK(ui->settings().find("\"minimised\":\"run\"") != std::string::npos);
+	// hidden again: its clock runs; in sight: no card
+	window_for(*ui, false, false, 40);
+	CHECK_FALSE(ui->sleeping());
+	ticks = ui->lab().view().ticks;
+	window_for(*ui, false, false, 60);
+	CHECK(ui->lab().view().ticks > ticks);
+	window_for(*ui, false, true, 5);
+	CHECK_FALSE(ui->asking_minimised());
+	// minimised by its button (its mode), hidden as well: the same, once (the window out of sight, said once)
+	window_for(*ui, true, false, 40);
+	CHECK_FALSE(ui->sleeping());
+	window_for(*ui, false, true, 5);
+	CHECK_FALSE(ui->asking_minimised());
+}
+
+TEST_CASE("minimised: at a person's pace, \"Yes\" with the box ticked: hidden or minimised, it pauses and asks no more; in sight, behind another app, it runs (Stage 1193)") {
+	auto ui = bench();
+	window_for(*ui, false, true, 30);
+	window_for(*ui, true, true, 40); // (minimised by its button)
+	CHECK(ui->asleep());
+	window_for(*ui, false, true, 5);
+	REQUIRE(ui->asking_minimised());
+	click(*ui, "minimised:never");
+	click(*ui, "minimised:yes");
+	CHECK(ui->settings().find("\"minimised\":\"pause\"") != std::string::npos);
+	window_for(*ui, false, false, 40); // (hidden)
+	CHECK(ui->asleep());
+	const int64_t ticks = ui->lab().view().ticks;
+	window_for(*ui, false, false, 30);
+	CHECK(ui->lab().view().ticks == ticks);
+	window_for(*ui, false, true, 5);
+	CHECK_FALSE(ui->asking_minimised());
+	CHECK_FALSE(ui->sleeping());
+	const int64_t now = ui->lab().view().ticks;
+	window_for(*ui, false, true, 30); // (in sight, another app in front: drawn, it runs)
+	CHECK(ui->lab().view().ticks > now);
+}
