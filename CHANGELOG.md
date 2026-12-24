@@ -57,6 +57,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1224.1 (2026-12-24, Stage 1221; a remade set holds what a branch itself changes)
+
+- `docs/TDD_1221_ITS_OWN_CHANGE.md`. Tooling only: no behaviour of the lab and no record moves. While a train is made again, a branch
+  of another lane is held for its own change alone, not for what main has landed since the train was first made.
+
 ## 0.1224.0 (2026-12-24, Stage 1224; make land-out withdraws a branch the train put out)
 
 - `docs/TDD_1224_WITHDRAWN.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
