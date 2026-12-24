@@ -33,7 +33,7 @@
 		{
 			"part": "Weighing in",
 			"title": "The lid on the crucible",
-			"text": "Drag the lid onto the crucible.",
+			"text": "Pick up the lid and click the crucible.",
 			"checks": [
 				{
 					"text": "the lid on the crucible",
@@ -54,7 +54,7 @@
 		},
 		{
 			"title": "Weighed empty",
-			"text": "Drag the crucible, lid and all, onto the balance. Right-click the balance and click \"+ mass\": the first weighing.",
+			"text": "Pick up the crucible, lid and all, and click the balance. Right-click the balance and click \"+ mass\": the first weighing.",
 			"why": "Every mass in this experiment is a difference of two weighings of the same crucible and lid, so their own mass, and the balance's zero, drop out.",
 			"checks": [
 				{
@@ -90,7 +90,7 @@
 		},
 		{
 			"title": "The lid off",
-			"text": "Take the lid off: drag it to the bench.",
+			"text": "Take the lid off: pick it up and click a free square of the bench.",
 			"checks": [
 				{
 					"text": "the lid on the bench",
@@ -111,7 +111,7 @@
 		},
 		{
 			"title": "The catalyst",
-			"text": "Drag the black manganese dioxide onto the crucible, type 0.5 and click \"tip 0.5 g of the solid\".",
+			"text": "Pick up the black manganese dioxide and click the crucible, type 0.5 and click \"tip 0.5 g of the solid\".",
 			"why": "Manganese dioxide is a catalyst: with it the chlorate gives up its oxygen at a far lower heat, and it is all still there at the end, so its mass drops out of the differences too.",
 			"checks": [
 				{
@@ -175,7 +175,7 @@
 		},
 		{
 			"title": "The lid off again",
-			"text": "Drag the lid to the bench.",
+			"text": "Pick up the lid and click a free square of the bench.",
 			"checks": [
 				{
 					"text": "the lid on the bench",
@@ -196,7 +196,7 @@
 		},
 		{
 			"title": "About 1.5 g of potassium chlorate",
-			"text": "Drag the potassium chlorate onto the crucible, type 1.5 and click \"tip 1.5 g of the solid\".",
+			"text": "Pick up the potassium chlorate and click the crucible, type 1.5 and click \"tip 1.5 g of the solid\".",
 			"why": "A hand never takes exactly what it aims at: the balance says what you took. Potassium chlorate is a strong oxidiser: never heat it with anything that burns, and wear goggles.",
 			"checks": [
 				{
@@ -261,7 +261,7 @@
 		{
 			"part": "Heating",
 			"title": "Gently, 8 minutes",
-			"text": "Drag the crucible back to the bench, the burner under it, and open its valve to about a quarter. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
+			"text": "Pick up the crucible and click a free square of the bench; pick up the burner and click the crucible to set it under it; open its valve to about a quarter. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
 			"why": "Heated gently first, the oxygen leaves slowly and nothing is thrown out of the crucible. The lid stays on, a little ajar (its hole), to keep the powder in and let the gas out.",
 			"checks": [
 				{
@@ -358,7 +358,7 @@
 		},
 		{
 			"title": "Off the heat, cold",
-			"text": "Shut the valve, drag the burner away, and wait until the crucible reads the room's temperature.",
+			"text": "Shut the valve, pick up the burner and click a free square away from the crucible, and wait until the crucible reads the room's temperature.",
 			"why": "A warm crucible reads light: the warm air in it and rising round it lifts it. Weigh only what is at the room's temperature.",
 			"checks": [
 				{
@@ -403,7 +403,7 @@
 		{
 			"part": "To constant mass",
 			"title": "Weighed after the first heating",
-			"text": "Drag the crucible, lid and all, onto the balance and record it: the fourth weighing.",
+			"text": "Pick up the crucible, lid and all, click the balance and record it: the fourth weighing.",
 			"checks": [
 				{
 					"text": "the crucible on the balance",
@@ -491,7 +491,7 @@
 		},
 		{
 			"title": "Cold again",
-			"text": "Shut the valve, drag the burner away, and wait until the crucible is at the room's temperature.",
+			"text": "Shut the valve, pick up the burner and click a free square away from the crucible, and wait until the crucible is at the room's temperature.",
 			"checks": [
 				{
 					"text": "the burner closed and away",
@@ -534,7 +534,7 @@
 		},
 		{
 			"title": "Weighed after the second heating",
-			"text": "Drag the crucible onto the balance and record it: the fifth weighing. It should be within 5 mg of the fourth.",
+			"text": "Pick up the crucible, click the balance and record it: the fifth weighing. It should be within 5 mg of the fourth.",
 			"checks": [
 				{
 					"text": "the crucible on the balance",
