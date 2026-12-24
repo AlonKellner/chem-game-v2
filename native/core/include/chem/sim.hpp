@@ -168,6 +168,8 @@ double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics
 // (Stage 911) What a first order's solid catalyst makes of its constant: one where it has none to wait for, or its full
 // share or more, nought with none of it there
 double catalysis(const SpeciesTable &table, const CellState &state, const Reaction &reaction);
+// (Stage 1037, GAME_SPEC §7) the share of a first-order law's own solid in the moles of its reaction's solids
+double own_share(const SpeciesTable &table, const CellState &state, const Reaction &reaction);
 double gas_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double temperature, double pressure, double factor, bool forward, double seconds);
 // Primary nucleation per kg of solvent per second over `nucleation` (GAME_SPEC §9): (S - 1)^order, or (Stage 71) where
 // (Stage 95) the column's measure of alike (src/strata.cpp), for a tube's slugs: two liquids near enough in
