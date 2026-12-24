@@ -302,6 +302,7 @@ auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
 	}
 	text(x + w + 8, y + 12, top > 1.0 ? text_of("A %.1f", top) : std::string("A 1"), DIM, 11);
 	text(x + w + 8, y + h, "380-780 nm", DIM, 11);
+	details_foot = std::max(details_foot, y + h);
 }
 
 // (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) absorbance up against radius along, the axis of rotation to
@@ -563,7 +564,9 @@ auto Ui::Impl::paint_readout() -> void {
 		return;
 	}
 	float y = tutorial ? TUTOR.y + TUTOR.h + 30 : READOUT.y + 30;
+	details_foot = 0.0f;
 	const auto row = [&](const std::string &s, uint32_t color = INK, float size = 17) {
+		y = std::max(y, details_foot + ROW_GAP + 0.8f * size); // (Stage 1274) y is its baseline: its letters stand under what is drawn over it
 		text(READOUT.x + 16, y, s, color, size);
 		y += size + 8;
 	};
