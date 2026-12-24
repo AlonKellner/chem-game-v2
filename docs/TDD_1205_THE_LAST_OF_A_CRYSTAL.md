@@ -52,3 +52,12 @@ funnel's water, as they were. The part stays 1e-4 (section 3).
 - **A pinch in a beaker** (0.05 g in 40 mL), at 1, 3, 10, 30, 60 and 120 s: at most 0.005 mg from short steps. The limit of section 3, 0.01 g, could not have failed on the speck; the test holds the pinch to 0.002 g.
 - **The steps' limit was made after a first run.** A guess of 40 for the whole ten seconds failed at 90; it became what the speck adds, under 45, half of what it held in the lesson. That failed too, at 72, in a dish of
   pure water: there the first copper in solution is followed as it grows from nothing, a dissolved species' own share, which this rule does not touch. In the lesson's own solution it is 7.
+
+## 7. Limits 2, 4 and 5: the records (2026-12-24)
+
+- Every converge and guided test as it stood passes (152 cases in two binaries, none changed).
+- Every experiment's record made again: these changed their digests, the rest are the same to the digit: alum ammine carbonate copper_cycle demo entropy heating_curve hydrate magnesium_oxide prepare quota separate solution_heat standard standardise yield 
+- `seed`, whose crystal only grows, is among the rest: growth is unchanged.
+- **2 of 113,699 readings past their resolution**, one value read twice: `magnesium_oxide`, the crucible at its flare (steps 10 and 11), 1200.04 to 1201.75 °C, 17 times a thermometer's 0.1. Which of the two is nearer
+  short steps was not measured; that the last of the burning magnesium is the shrinking solid is a guess, not traced.
+- Steps of the lessons played: `solution_heat` 315 to 247, `prepare` 309 to 281, `standard` 632 to 587, `separate` 686 to 643; all of them together 0.08 % fewer.
