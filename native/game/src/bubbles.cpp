@@ -92,7 +92,7 @@ double root(F f, double lo, double hi) {
 } // namespace
 
 Water water_at(double celsius, const chem::SpeciesTable *table) {
-	// the core's own (data/solutions.json's solvent: Lienhard's Table A.3; Stage 47)
+	// the core's own (data/solutions.json's solvent: by the IAPWS releases; Stage 47)
 	const chem::SolventPoint p = chem::solvent_at(table_of(table), celsius + KELVIN);
 	return Water{ p.rho, p.cp, p.k, p.alpha, p.nu, p.pr, p.beta };
 }

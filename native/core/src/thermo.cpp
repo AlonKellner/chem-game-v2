@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstring>
+#include <memory>
 
 #include "chem/conduit.hpp"
 #include "chem/math.hpp"
@@ -1430,6 +1432,70 @@ double gas_viscosity(const SpeciesTable &table, double temperature) {
 	return viscosity_at(table.solution().gas_viscosity, temperature);
 }
 
+// (Stage 780, GAME_SPEC §6) a gas's own viscosity, else air's
+double species_gas_viscosity(const SpeciesTable &table, SpeciesId species, double temperature) {
+	if (!table.has(species) || table.species(species).phase != Phase::Gas) {
+		return 0.0;
+	}
+	const std::array<ViscosityPoint, MAX_GAS_VISCOSITY> &rows = table.species(species).viscosity;
+	size_t n = 0;
+	while (n < rows.size() && rows[n].kelvin > 0.0) {
+		++n;
+	}
+	if (n == 0) {
+		return gas_viscosity(table, temperature);
+	}
+	if (n == 1 || !(temperature > 0.0)) {
+		return rows[0].pascal_seconds;
+	}
+	size_t i = 1; // the rows [i - 1, i] that T lies between, or the end pair nearest it
+	while (i + 1 < n && temperature > rows[i].kelvin) {
+		++i;
+	}
+	const ViscosityPoint &a = rows[i - 1], &b = rows[i];
+	if (temperature == b.kelvin) {
+		return b.pascal_seconds;
+	}
+	const double power = log(b.pascal_seconds / a.pascal_seconds) / log(b.kelvin / a.kelvin);
+	return a.pascal_seconds * exp(power * log(temperature / a.kelvin));
+}
+
+double wilke_viscosity(std::span<const double> amounts, std::span<const double> viscosities, std::span<const double> molar_masses) {
+	const size_t n = std::min({ amounts.size(), viscosities.size(), molar_masses.size() });
+	const auto in = [&](size_t i) { return amounts[i] > 0.0 && viscosities[i] > 0.0 && molar_masses[i] > 0.0; };
+	double out = 0.0;
+	for (size_t i = 0; i < n; ++i) {
+		if (!in(i)) {
+			continue;
+		}
+		double under = 0.0;
+		for (size_t j = 0; j < n; ++j) {
+			if (!in(j)) {
+				continue;
+			}
+			const double grow = 1.0 + std::sqrt(viscosities[i] / viscosities[j]) * std::sqrt(std::sqrt(molar_masses[j] / molar_masses[i]));
+			under += amounts[j] * grow * grow / std::sqrt(8.0 * (1.0 + molar_masses[i] / molar_masses[j]));
+		}
+		out += amounts[i] * viscosities[i] / under;
+	}
+	return out;
+}
+
+double gas_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature) {
+	std::vector<double> mol, mu, mass;
+	for (const SpeciesAmount &a : amounts) {
+		if (a.amount.quanta > 0 && table.has(a.species) && table.species(a.species).phase == Phase::Gas) {
+			mol.push_back(static_cast<double>(a.amount.quanta));
+			mu.push_back(species_gas_viscosity(table, a.species, temperature));
+			mass.push_back(static_cast<double>(table.molar_mass_ug(a.species)));
+		}
+	}
+	if (mol.size() == 1) { // (one gas: its own, Wilke's rule's exactly)
+		return mu[0];
+	}
+	return wilke_viscosity(mol, mu, mass);
+}
+
 namespace {
 
 SolventPoint rows_at(const std::vector<SolventPoint> &rows, double temperature);
@@ -2776,7 +2842,9 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta) :
 		AffinityProbe(table, cell, terms, thermal, meta, cell_mixtures(table, cell)) {}
 
-AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mix) {
+AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mix,
+		ExcessRest *rest) :
+		rest_(rest) {
 	// (Stage 575) as many as its table has (where it has more than are held in place)
 	const size_t particles = particle_count(table), groups = liquid_groups(table);
 	particles_.grow(particles);
@@ -2936,6 +3004,29 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	defined_ = true;
 }
 
+// (Stage 1053) a kept solution: what it was worked out of, each value's bits, and what came of it
+struct ExcessRest::Entry {
+	const SpeciesTable *table = nullptr;
+	std::vector<uint64_t> key;
+	Mix mix{ 0 };
+};
+
+ExcessRest::ExcessRest() = default;
+ExcessRest::ExcessRest(ExcessRest &&) noexcept = default;
+ExcessRest &ExcessRest::operator=(ExcessRest &&) noexcept = default;
+ExcessRest::~ExcessRest() = default;
+
+void ExcessRest::clear() {
+	entries_.clear();
+	next_ = 0;
+}
+
+namespace {
+
+constexpr size_t RESTS_KEPT = 4; // (a cell's few solutions a step: as it began, as it ended, a trial between)
+
+} // namespace
+
 bool AffinityProbe::at(double extent, double &a) const {
 	if (!defined_) {
 		return false;
@@ -2983,9 +3074,13 @@ bool AffinityProbe::at(double extent, double &a) const {
 		mix = full;
 	}
 	const Subset *listed = all_pairs_ ? nullptr : &subset;
-	excess::first(*table_, mix, listed);
-	// what the excess's heat has moved by from the cell's own (thermal_state's), J and J/K
-	const ExcessHeat own = heat_of(mix);
+	// (Stage 1053) at no extent, kept: worked out below with the temperature, once for every probe of the same solution
+	const bool kept = extent == 0.0 && rest_ != nullptr;
+	if (!kept) {
+		excess::first(*table_, mix, listed);
+	}
+	// what the excess's heat has moved by from the cell's own (thermal_state's), J and J/K (none at no extent)
+	const ExcessHeat own = kept ? ExcessHeat{} : heat_of(mix);
 	const double excess_step = extent == 0.0 ? 0.0 : own.enthalpy - excess_;
 	const double excess_capacity_step = extent == 0.0 ? 0.0 : own.capacity - excess_capacity_;
 	// at fixed enthalpy, what the reaction takes as formation enthalpy it takes
@@ -3036,9 +3131,66 @@ bool AffinityProbe::at(double extent, double &a) const {
 			return false;
 		}
 	}
-	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+	if (kept) {
+		// what it reads, each value's bits: its particles listed and their amounts, its mixtures, its liquids, its pairs,
+		// its temperature
+		std::vector<uint64_t> key;
+		key.reserve(16 + 2 * ion_count_ + pair_count_ + 3 * LIQUID_KINDS);
+		const auto bits = [&](double v) { key.push_back(std::bit_cast<uint64_t>(v)); };
+		key.push_back(all_pairs_ ? 1 : 0);
+		key.push_back(ion_count_);
+		for (size_t k = 0; k < ion_count_; ++k) {
+			key.push_back(ions_[k]);
+			bits(mix.particles[ions_[k]]);
+		}
+		key.push_back(pair_count_);
+		for (size_t k = 0; k < pair_count_ && !all_pairs_; ++k) {
+			key.push_back(pairs_[k]);
+		}
+		bits(mix.gas);
+		bits(mix.gas_h0); // (Stage 1042: its gases' residual sums)
+		bits(mix.gas_cp);
+		bits(mix.gas_s0);
+		bits(mix.liquid);
+		bits(mix.solvent);
+		bits(mix.dissolved);
+		key.push_back(static_cast<uint64_t>(mix.liquid_kinds));
+		for (int k = 0; k < mix.liquid_kinds; ++k) {
+			key.push_back(static_cast<uint64_t>(static_cast<uint32_t>(mix.liquid_species[static_cast<size_t>(k)])));
+			bits(mix.liquid_amount[static_cast<size_t>(k)]);
+		}
+		bits(temperature);
+		const ExcessRest::Entry *found = nullptr;
+		for (const auto &e : rest_->entries_) {
+			if (e->table == table_ && e->key == key) {
+				found = e.get();
+				break;
+			}
+		}
+		if (found != nullptr) {
+			mix = found->mix;
+			++rest_->hits;
+		} else {
+			excess::first(*table_, mix, listed);
+			mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+			excess::at_kelvin(*table_, mix, listed);
+			++rest_->misses;
+			if (rest_->entries_.size() < RESTS_KEPT) {
+				rest_->entries_.push_back(std::make_unique<ExcessRest::Entry>());
+			}
+			ExcessRest::Entry &e = rest_->entries_.size() < RESTS_KEPT || rest_->next_ >= rest_->entries_.size() ? *rest_->entries_.back() : *rest_->entries_[rest_->next_];
+			if (rest_->entries_.size() == RESTS_KEPT) {
+				rest_->next_ = (rest_->next_ + 1) % RESTS_KEPT;
+			}
+			e.table = table_;
+			e.key = std::move(key);
+			e.mix = mix;
+		}
+	} else {
+		mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+		excess::at_kelvin(*table_, mix, listed);
+	}
 	mix.set_gas_kelvin(temperature); // (Stage 1042)
-	excess::at_kelvin(*table_, mix, listed);
 	mix.pressure_ratio = ratio;
 	const double ln_t = log(temperature / T0);
 	double standard = 0.0;

@@ -276,6 +276,26 @@ std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction>
 
 constexpr size_t MOST_PLANS = 4096; // (kept: past it they are found again)
 
+// (Stage 1187, GAME_SPEC §8, invariant T1) whether an answer `quanta` (real) stands at less entropy than `cell`, an open
+// cell at `room` Pa, as its whole amounts and the cell's energy hold it, past what the two states' difference can tell
+// (as settle's and T1's: a part in 1e16 of each, and a nJ/K)
+bool below_cell(const SpeciesTable &table, const CellState &cell, const std::vector<double> &quanta, double room) {
+	CellMeta meta;
+	meta.room = room;
+	CellState answer = cell;
+	for (size_t s = 0; s < quanta.size() && s < answer.amount.size(); ++s) {
+		if (quanta[s] > 0.0 || answer.amount[s] != 0) {
+			answer.amount[s] = quanta[s] > 0.0 ? std::llround(quanta[s]) : 0;
+		}
+	}
+	const Thermal was = thermal_state(table, cell, &meta), is = thermal_state(table, answer, &meta);
+	if (!was.defined || !is.defined) {
+		return false; // (no measure to hold it to: as before)
+	}
+	const double s0 = entropy(table, cell, was.temperature, &meta), s1 = entropy(table, answer, is.temperature, &meta);
+	return s1 < s0 - (1e-9 + 8e-16 * (std::fabs(s0) + std::fabs(s1)));
+}
+
 } // namespace
 
 // What a solve needs of a holding (which species are over nought): the same for every cell of it.
@@ -936,8 +956,12 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			paired = false;
 			continue; // (the round again without it)
 		}
-		// (Stage 562) the liquid is going: the answer is the cell without it, if that comes to rest and no liquid would
-		// form. If not, these rounds go on as they were
+		// (Stage 562) the liquid is going: the answer is the cell without it, if that comes to rest, no liquid would
+		// form, and (Stage 1187) it has no less entropy than the cell as it stands. If not, these rounds go on as they were.
+		// "No liquid would form" asks of a pure liquid at activity 1; a film that holds what is dissolved stands lower, and
+		// its last solvent never leaves (its activity goes to nought with it): alum's liquor at 32 C, burnt alum beside it,
+		// was taken dry, its hydrogen sulfate and potassium crystallized as KHSO4 against 19 kJ/mol, 9.5e-5 J/K less than
+		// the cell (invariant T1). The cell itself is a state the rounds can reach, so an answer below it is none
 		if (may_dry) {
 			bool going = true;
 			for (size_t r = 0; r < reacting && going; ++r) {
@@ -946,7 +970,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			if (going) {
 				may_dry = false;
 				Equilibrium without = open_from(table, cell, room_pressure, fixed, over, true);
-				if (without.converged) {
+				if (without.converged && !below_cell(table, cell, without.quanta, room_pressure - over)) {
 					without.rounds += out.rounds;
 					return without;
 				}

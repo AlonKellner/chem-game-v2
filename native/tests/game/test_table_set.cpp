@@ -124,6 +124,10 @@ void say(Said &o, const chem::SpeciesTable &table) {
 			o.d(s.real_cp);
 			o.d(s.real_s0);
 		}
+		for (const chem::ViscosityPoint &v : s.viscosity) { // (Stage 780)
+			o.d(v.kelvin);
+			o.d(v.pascal_seconds);
+		}
 		o.i(s.liquid);
 		o.i(s.dissolves);
 		o.d(s.solvent_weight);

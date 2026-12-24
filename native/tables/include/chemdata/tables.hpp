@@ -58,6 +58,7 @@ struct SpeciesRow {
 	double conductivity = 0.0; // a wall's thermal conductivity, W/m K (Stage 53)
 	std::array<double, chem::MAX_VIRIAL> virial_a{}, virial_b{};
 	double real_h0 = 0.0, real_cp = 0.0, real_s0 = 0.0; // (Stage 1042) from them, about at_k // (Stage 1042) a gas's second virial coefficient: sum a_k (T / 100 K)^b_k, m^3/mol
+	std::vector<chem::ViscosityPoint> viscosity; // (Stage 780) a gas's own viscosity by rising temperature, Pa s
 	std::vector<std::pair<int, int>> ions; // (ion, count): GAME_SPEC §4.6
 	bool retired = false; // (Stage 63) a formula unit whose ions are species now: an amount of it is taken as its ions
 	std::vector<std::pair<std::string, int>> basis_names; // (Stage 64) masters by formula, as species.json names them
