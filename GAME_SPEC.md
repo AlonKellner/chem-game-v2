@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1129.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1129.12 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3794,6 +3794,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   is gone at a twentieth of its size: a third of a millimetre up in cold water, a centimetre or two a kelvin
   under the boil. At the boil they reach the surface, still shrinking a little low down, where the floor's
   boiling point is the higher.
+- **A layered vessel** (Stage 1077, `docs/TDD_1077_LAYERS_BOIL.md`; the user's "Two layers", 2026-12-23) boils by its
+  layers: its floor's liquid is its lowest layer's, at that layer's own temperature and activity, under the whole
+  column's depth (its head); a bubble rises through each layer above at that layer's own temperature. A hot lower
+  layer under a cool one boils, its bubbles reaching the boundary and dying in the cool layer over it.
 - **Seen.** The bubbles are a haze in the liquid, from the floor up to where they end. They are a **scatter
   medium** of the optics (`data/optics/media.json`'s scatterers, `bubbles`): a single-scattering albedo at each
   wavelength (1: they absorb nothing), an extinction efficiency (2) and an asymmetry (0.85). Their haze's
