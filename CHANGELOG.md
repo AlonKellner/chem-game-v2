@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1209; a spoilt bench and its fresh start)
+
+- `docs/TDD_1209_SPOILT_BENCH.md`. A bench may declare `"spoils"`, mistakes with a goal's terms and a hint: once one is
+  met the bench is spoilt for good, said once and saved, and the screen's card offers the hint, "start again" (the bench
+  fresh, as the clock's reset gives it) or "go on" (puzzle system 7). Puzzle 2 declares the acid poured onto the water.
+  The bench's, the catalogue's and the save's JSON Schemas gain the key (a golden: the inbox's 1112, for the user after
+  landing). No record moves (no experiment's bench declares a spoil).
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

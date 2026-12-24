@@ -59,6 +59,13 @@
             "$ref": "#/$defs/goal"
           }
         },
+        "spoils": {
+          "description": "(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spoil"
+          }
+        },
         "setup": {
           "description": "(Stage 79) commands run once it is set out",
           "type": "array",
@@ -1629,6 +1636,46 @@
       },
       "required": [
         "what"
+      ],
+      "additionalProperties": false
+    },
+    "spoil": {
+      "type": "object",
+      "description": "a spoil",
+      "properties": {
+        "id": {
+          "description": "its name, unique among goals, spoils and items",
+          "type": "string"
+        },
+        "name": {
+          "description": "what the mistake is called, said when it spoils the bench",
+          "type": "string"
+        },
+        "hint": {
+          "description": "the hint offered when it spoils the bench",
+          "type": "string"
+        },
+        "terms": {
+          "description": "one to eight terms, all to be met: then the bench is spoilt",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/goal_s_term"
+          }
+        },
+        "item": {
+          "description": "a vessel of the bench judged where it stands",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "spoilt once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hint",
+        "terms"
       ],
       "additionalProperties": false
     },
