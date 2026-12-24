@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 959; a stopper pops)
+
+- `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
+  sound): no record moves.
+- A pressurised flask's stopper giving way is heard: the gas let out (adiabatic), over the time the stopper takes to
+  clear its 1.5 cm grip, a monopole pulse into the flask's column; a 250 mL flask at 138 kPa lets out 62 mL over
+  2.8 ms, 9.3 Pa at 0.5 m, five times the burner's roar under it. A peak limiter at -1 dBFS (the inbox's q634 B).
+
+## Unreleased (2026-12-23, Stage 965; a grain landing on glass ticks)
+
+- `docs/TDD_965_GRAIN_TICKS.md`. The sound alone changed: no record moves.
+- A grain landing on glass is heard by its own tick: the glass's near field (Heckl's infinite plate, under its
+  coincidence), its pressure as the blow's force, rho0 J / (2 pi r m''). 2 g of salt-sized grains tipped into a dry
+  beaker -54 dBFS (it was -95), a fine powder -76: the inbox's request 633 (a dry tip known wrong in 956).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -21,6 +36,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.1 (2026-12-23, Stage 978; the ears follow the zoom)
+
+- `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
+- Zoomed from the experiment's opening view (where the ears stand at the user's 2 m), the sound is heard nearer or
+  farther as a camera of a fixed angle would stand: 1 m at twice the opening zoom, 0.5 m at four times and closer, up
+  to 4 m zoomed out (the inbox's q670 A, provisional, and request 672), gliding, never a step.
 
 ## 0.1107.0 (2026-12-24, Stage 1107; points the recorder chose again are kept where the old ones do not hold)
 
