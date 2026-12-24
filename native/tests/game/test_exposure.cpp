@@ -10,7 +10,7 @@ namespace {
 
 const lab::exposure::Limits &gas(const std::string &id) {
 	const lab::exposure::Limits *g = lab::exposure::of(id);
-	REQUIRE_MESSAGE(g != nullptr, id + " has no limits of its own");
+	REQUIRE_MESSAGE(g != nullptr, (id + " has no limits of its own"));
 	return *g;
 }
 

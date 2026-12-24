@@ -767,6 +767,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	breathe(chem::ticks_seconds(sim->step_ticks())); // (Stage 1220) what the room's air does to the person at the bench
 	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
 	bump_liquids(); // (Stage 802: a liquid with no nucleus held from boiling in its bulk, or let go)
 	if (!trials.empty()) {

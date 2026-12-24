@@ -1457,6 +1457,9 @@ LabView Lab::view() const {
 	}
 	out.reaction_laws = m.laws_view;
 	out.air_kg_m3 = m.air_density();
+	out.lungs = m.lungs; // (Stage 1220) the person at the bench
+	out.room_air = m.air_bar;
+	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);
 		for (size_t s = air.amount.first(); s < air.amount.size(); s = air.amount.after(s)) {

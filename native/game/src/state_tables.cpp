@@ -1690,6 +1690,11 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
+	// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the level each bar has spoken at
+	// (the room's own is the air's, worked out again each step). A bench where nothing was breathed saves as before
+	f.push_back(num<M>("lungs", LAB(lungs)).when([](const M &m) { return m.lungs != 1.0; }).since(1220));
+	f.push_back(whole<M>("lungs_said", LAB(lungs_said)).when([](const M &m) { return m.lungs_said != 0; }).since(1220));
+	f.push_back(whole<M>("room_said", LAB(room_said)).when([](const M &m) { return m.room_said != 0; }).since(1220));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
 	// saves as before

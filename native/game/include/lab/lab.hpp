@@ -748,6 +748,10 @@ struct LabView {
 	bool conserved = true; // every total is what it was at the start
 	double mass_g = 0.0;
 	double energy_j = 0.0;
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
+	// worth, each 1 whole and 0 gone; `unsafe` either of them gone, and the bench takes no more time until it is reset
+	double lungs = 1.0, room_air = 1.0;
+	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)
 	// readings (GAME_SPEC §13, Readings; Stage 50): by instruments (the readout shows them, not what a vessel holds);
 	// the seed they are drawn from; the room's air's density, kg/m^3 (what a balance's load displaces)

@@ -1,6 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/exposure.hpp"
 
 namespace lab {
 
@@ -728,6 +729,26 @@ auto Ui::Impl::paint_speed() -> void {
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
 
+// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
+// empties; the bench stops where one is empty (the lab refuses the clock, LabView::unsafe) and says so here
+auto Ui::Impl::paint_safety() -> void {
+	const auto bar = [&](bool room, double of, const std::string &label) {
+		const Rect r = safety_bar(room);
+		text(safety_rect().x, r.y + r.h - 4, label, DIM, 14);
+		rect_fill(r, GRID);
+		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
+		if (wide > 0.0f) {
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::exposure::law().danger_share ? BAD : of < lab::exposure::law().warn_share ? WARN : GOOD);
+		}
+		outline(r, DIM, 1);
+	};
+	bar(false, view.lungs, "you");
+	bar(true, view.room_air, "room air");
+	if (view.unsafe) { // where a bar is empty: said over the bench, the reset button beside it
+		text(safety_rect().x, safety_rect().y + safety_rect().h + 16, "stopped: safety. Reset the bench", BAD, 14);
+	}
+}
+
 auto Ui::Impl::paint_screen_own() -> void {
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -736,6 +757,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
+		paint_safety(); // (Stage 1220) the person's two bars
 	}
 	if (rec.on) {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
