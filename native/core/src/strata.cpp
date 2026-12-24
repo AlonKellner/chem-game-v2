@@ -217,47 +217,6 @@ struct TwoLiquids {
 	double light_m3 = 0.0, dense_m3 = 0.0, kg = 0.0;
 	emulsion::Pair pair;
 };
-// (Stage 605, GAME_SPEC §6 "Drops", Soap) what the water of two liquids holds that a soap's film reads: the soap (an
-// ion the solution model calls a surfactant: the first, where there were more), its counter-ions, the water's strength
-emulsion::Film film_of(const SpeciesTable &table, const CellState &water, double m3, double kelvin) {
-	emulsion::Film film;
-	film.kelvin = kelvin;
-	film.dielectric = solvent_dielectric(table, kelvin);
-	if (!(m3 > 0.0)) {
-		return film;
-	}
-	const std::vector<IonDef> &ions = table.solution().ions;
-	std::vector<double> mol(ions.size(), 0.0);
-	for (size_t s = water.amount.first(); s < water.amount.size(); s = water.amount.after(s)) {
-		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (water.amount[s] <= 0 || def.phase != Phase::Aqueous) {
-			continue;
-		}
-		for (const IonCount &ion : def.ions) {
-			if (ion.count <= 0 || ion.ion < 0) {
-				break;
-			}
-			mol[static_cast<size_t>(ion.ion)] += static_cast<double>(ion.count) * static_cast<double>(water.amount[s]) * 1e-12;
-		}
-	}
-	int soap = -1;
-	for (size_t j = 0; j < ions.size(); ++j) {
-		film.strength_mol_m3 += 0.5 * mol[j] * static_cast<double>(ions[j].charge * ions[j].charge) / m3;
-		soap = soap < 0 && ions[j].soap.cmc > 0.0 && mol[j] > 0.0 ? static_cast<int>(j) : soap;
-	}
-	if (soap >= 0) {
-		const IonDef &it = ions[static_cast<size_t>(soap)];
-		film.soap = it.soap;
-		film.soap_mol_m3 = mol[static_cast<size_t>(soap)] / m3;
-		for (size_t j = 0; j < ions.size(); ++j) {
-			if (ions[j].charge * it.charge < 0) {
-				film.counter_mol_m3 += mol[j] * static_cast<double>(std::abs(ions[j].charge)) / m3;
-			}
-		}
-	}
-	return film;
-}
-
 bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, double field, TwoLiquids &out, bool soap = true) {
 	if (liquid_kinds(table, whole) < 2) {
 		return false;
@@ -307,7 +266,7 @@ bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, do
 	out.pair.dense_pa_s = cell_liquid_viscosity(table, part[dense], kelvin);
 	out.pair.tension = tension_between(table, part[light], part[dense], kelvin);
 	if (water < 2 && soap) { // (Stage 605) a soap in the water lowers it, to a tenth of a millinewton a metre at least (none: the knob M11)
-		out.pair.film = film_of(table, part[water], m3[water], kelvin);
+		out.pair.film = emulsion::film_of(table, part[water], m3[water], kelvin);
 		if (out.pair.film.any()) {
 			out.pair.tension = std::max(out.pair.tension - emulsion::lowered(out.pair.film), emulsion::LEAST_TENSION);
 		}

@@ -448,6 +448,9 @@ struct ItemView {
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
 	// is, its level as high as its liquid and this together would stand
 	double swell_ml = 0.0;
+	// (Stage 881, GAME_SPEC §11 Foam) the foam its soap holds up on its boiling liquid, mL: the top of what swell_ml raises
+	// its liquid to, drawn white
+	double foam_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
 	double solutes_mixing_ml = 0.0, liquids_mixing_ml = 0.0; // (Stages 460, 558) as a layer's (LayerView), the whole of it

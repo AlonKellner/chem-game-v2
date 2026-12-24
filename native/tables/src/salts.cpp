@@ -52,6 +52,20 @@ std::vector<chem::Term> dissolved_as(const TableSet &set, const SpeciesRow &row,
 	return out;
 }
 
+// (Stage 827) a complex of a cation and an anion (its basis holds both, beside any hydrogen ions): PbCl+, FeSCN 2+. No
+// salt is made of one: lead chloride goes into the solution as Pb 2+ and 2 Cl-, though PbCl+ and Cl- are fewer
+bool pairs_ions(const SpeciesRow &row) {
+	bool cation = false, anion = false;
+	for (const auto &[name, count] : row.basis_names) {
+		const size_t sign = name.find_last_of("+-");
+		if (count > 0 && sign != std::string::npos && name != "H+1") {
+			cation = cation || name[sign] == '+';
+			anion = anion || name[sign] == '-';
+		}
+	}
+	return cation && anion;
+}
+
 } // namespace
 
 // a formula's text before its waters, and how many they are: "CuSO4.5H2O"; nought waters where a '.' joins anything else
@@ -89,7 +103,8 @@ std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRo
 	}
 	std::vector<int> candidates;
 	for (size_t i = 0; i < set.ions.size(); ++i) {
-		if (set.ions[i].charge != 0 && dissolved[i] >= 0 && dry.find(bare(set.ions[i].name)) != std::string::npos) {
+		if (set.ions[i].charge != 0 && dissolved[i] >= 0 && dry.find(bare(set.ions[i].name)) != std::string::npos &&
+				!pairs_ions(set.species[static_cast<size_t>(dissolved[i])])) {
 			candidates.push_back(static_cast<int>(i));
 		}
 	}
