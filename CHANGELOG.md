@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1191; the right button's release)
+
+- `docs/TDD_1191_RIGHT_RELEASE.md`. The release of the right button's press on an item is the item's, not the details'
+  that press opened over it. A recorded tutorial lost that click in six tutorials (main's `recorder.1`, since Stage 1028).
+  No record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
