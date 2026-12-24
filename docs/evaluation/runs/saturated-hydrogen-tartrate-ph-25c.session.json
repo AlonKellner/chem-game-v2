@@ -1,0 +1,26 @@
+{
+	"format": "chem-session/1",
+	"note": "saturated-hydrogen-tartrate-ph-25c: stoppered, then stirred (for the paper's shaking) for two hours, the paper's time, read at the end",
+	"bench": "saturated-hydrogen-tartrate-ph-25c.bench.json",
+	"script": [
+		{
+			"do": "attach",
+			"item": "stopper",
+			"to": "cell"
+		},
+		{
+			"do": "stir",
+			"vessel": "cell",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 3600
+		},
+		{
+			"do": "wait",
+			"seconds": 3600,
+			"note": "saturated"
+		}
+	]
+}

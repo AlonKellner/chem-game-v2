@@ -537,6 +537,12 @@ Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every ste
 - **The soap's CMC** is Stage 605's (Sodium dodecyl sulfate, below): Flockhart's 15 to 40 °C, its parabola carried to
   100 °C (20 mM; a 2026 fit to measurements to 80 °C, Lee and Kim, arXiv 2610.00532, a preprint, gives 15 mM there).
 
+## Every landing drawn (Stage 1087)
+
+`data/drops.json` `fall_absorbance_times` (design, not measured): a falling drop's mask is drawn at 3 times its liquid's
+own absorbance over its width. A 4.6 mm drop is on screen for a few frames; at its own absorbance a dilute solution's is
+not seen. The inbox's answer to question 980 on the user's behalf; the user judges it at the look.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -3654,6 +3660,27 @@ formula, 45.57 % of the 12-hydrate's mass (474.39 g/mol; burnt alum 258.21).
 - Held by `measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as
   Sun et al. measured` and `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.
 
+## Aluminium sulfate and burnt alum out of a drying liquor (Stage 944)
+
+GAME_SPEC §9, A solution dried out. Read 2026-12-23. Alum's liquor heated past 300 C kept its water: past the activity
+model's range water leaves only as the solution's ions crystallize, and the tables had no solid of aluminium and sulfate
+without potassium, nor a way for burnt alum to come out of a solution (inbox q608, q613).
+- **Anhydrous aluminium sulfate**: NBS 1982 (Wagman et al.), Table 29:Al, p. 2-129, read on the scanned page:
+  Al₂(SO₄)₃(cr) ΔfH° −3440.84 kJ/mol, ΔfG° −3099.94, S° 239.3, Cp 259.41 J/(mol K); its ai row −3791., −3205., −583.2.
+  Its density 2.857 g/cm³ from its rhombohedral cell, **COD 1545122** (Kato and Daimon 1979, Yogyo-Kyokai-Shi 87, 590,
+  from X-ray powder diffraction): R-3, Z 6, a 8.032, c 21.360 Å, 1193.38 Å³ (handbooks' 2.672 is not used: no
+  measurement is named for it).
+- **Their crystallizations** from 2 Al³⁺ + 3 SO₄²⁻ and from K⁺ + Al³⁺ + 2 SO₄²⁻: rated, so a solution at the range's
+  edge brings them out (GAME_SPEC §9, A solution dried out). Their rates are **estimated**, potassium hydrogen sulfate's
+  as a stand-in ("Estimated values (Stage 510)"); each dissolves again at transport's pace (no rate read; a real
+  burnt alum is taken up by water slowly).
+- Held by `measured: anhydrous aluminium sulfate has NBS's Gibbs energy of formation at 25 C and its crystal cell's
+  density (Stage 944)`.
+- Its solution by the tables' own ions (NBS's Al³⁺ and SO₄²⁻): an entropy of solution NBS's ai row's to 0.1 J/(mol K)
+  (`measured: anhydrous aluminium sulfate dissolves with NBS's entropy of solution at 25 C (Stage 944)`); its heat of
+  solution, −348.97 kJ/mol against the ai row's −350.16, failed the 1e-3 set before the first run and is declared
+  (`data/simplifications.json`, aluminium_sulfate_heat_of_solution).
+
 ## A liquid's surface as a shape (Stage 165)
 
 GAME_SPEC §11, A liquid's surface as a shape. Read 2026-12-03.
@@ -5908,10 +5935,16 @@ taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is g
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
-**The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
-Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the
+**The listener's two ears** (Stage 948; Stage 1102, a head between them): two ears `head_m` 0.175 m apart, the
+diameter of Brown and Duda's sphere (radius 8.75 cm; Stage 948 had 0.15 m, the ears' openings across a head), at the cursor's place across the bench and its height, `ears_m` in front of the
 bench's placed layer. Each source is heard by each ear at its own distance (pressure as `listener_m` over it: the
-levels were made at 0.5 m), delayed by its distance over the speed of sound, the far ear shadowed by a sphere's head:
+levels were made at 0.5 m), delayed by its distance over the speed of sound; (Stage 1102) its path round the sphere where the head hides the
+source from the ear, along the tangent from the source and the arc beyond it, sqrt(D^2 - a^2) + a (phi - arccos(a / D))
+for a source D from the head's middle at angle phi from the ear's axis (R. S. Woodworth, *Experimental Psychology*, Holt,
+1938, as Brown and Duda give it: far off a / c (theta + sin theta)); with the shelves below, a low roar's lag
+between the ears comes near Kuhn's low-frequency limit for a sphere, 3 a / c sin theta (G. F. Kuhn, J. Acoust. Soc. Am.
+62 (1), 157–167, 1977): 37 samples at 48 kHz for a roar 2 m to one side, against Woodworth's 31.5 and Kuhn's 36.7.
+The far ear is shadowed by the sphere, its angle theta at the head's middle:
 C. P. Brown and R. O. Duda, *A structural model for binaural sound synthesis*, IEEE Transactions on Speech and Audio
 Processing 6 (5), 476–488, 1998: a one-pole, one-zero shelf (1 + alpha tau s) / (1 + tau s), tau = a / 2c, alpha(theta) =
 (1 + alpha_min / 2) + (1 - alpha_min / 2) cos(pi theta / theta_min), alpha_min 0.1 and theta_min 150 degrees (theirs).

@@ -12,18 +12,18 @@
 		{
 			"part": "Before",
 			"title": "Weigh the cathode",
-			"text": "Drag the right copper rod (the cathode) onto the balance, then select the balance and record what it reads.",
+			"text": "Pick up the right copper rod (the cathode) and click the balance, then select the balance and record what it reads.",
 			"why": "The copper plated is the cathode's mass after less its mass before: weigh it dry, before it goes in.",
 			"checks": [
 				{"text": "the cathode on the balance", "when": {"item": "scale", "under": "cathode"}},
-				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "cathode"}}
 			],
 			"play": [{"drag": ["item:cathode", "item:scale"]}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
 		},
 		{
 			"part": "The cell",
 			"title": "Both rods into the bath",
-			"text": "Drag the cathode into the beaker, then the anode: each stands on its own side.",
+			"text": "Pick up the cathode and click the beaker, then pick up the anode and click the beaker: each stands on its own side.",
 			"why": "Acid copper sulfate: copper ions to plate, and the acid to carry the current well and keep the copper from coming out as a rough powder.",
 			"checks": [
 				{"text": "the cathode in the bath", "when": {"item": "cathode", "stands_in": "beaker"}},
@@ -72,11 +72,11 @@
 		{
 			"part": "After",
 			"title": "Weigh it again",
-			"text": "Drag the cathode onto the balance, then select the balance and record what it reads.",
+			"text": "Pick up the cathode and click the balance, then select the balance and record what it reads.",
 			"why": "A pink-brown layer of fresh copper on it: what it gained is the copper the charge brought out of the solution.",
 			"checks": [
 				{"text": "the cathode on the balance", "when": {"item": "scale", "under": "cathode"}},
-				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_count": 2}}
+				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "cathode", "recorded_count": 2}}
 			],
 			"play": [{"drag": ["item:cathode", "item:scale"]}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
 		}

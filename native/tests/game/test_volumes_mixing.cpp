@@ -38,7 +38,11 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 
 int warnings(const lab::Lab &l) {
 	const lab::LabView v = l.view();
-	return static_cast<int>(std::count_if(v.notices.begin(), v.notices.end(), [](const lab::Notice &n) { return n.level == lab::Notice::Warning; }));
+	int told = 0; // (Stage 1105) how often: a warning told again folds into the one before (Stage 1029)
+	for (const lab::Notice &n : v.notices) {
+		told += n.level == lab::Notice::Warning ? lab::notice_times(n.says) : 0;
+	}
+	return told;
 }
 
 // the room at 25 C; a beaker of 39.25 g of ethanol and 49.85 g of water (about 50 mL of each); a 100 mL volumetric

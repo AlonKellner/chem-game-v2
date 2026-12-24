@@ -7,6 +7,7 @@
 #include "lab/optics_print.hpp"
 #include "lab/shock.hpp"
 #include "lab/coat.hpp"
+#include "lab/colour.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -1581,6 +1582,17 @@ auto Ui::Impl::compose() -> void {
 		drawn_items.clear();
 		drawn_frame = frames_made;
 	}
+	// (Stage 1087) the drops in the air, placed anew; what the frame stands for of the lab's time, their smear
+	const bool records_falls = capture_only.empty(); // (not while a supply's picture is composed alone)
+	if (records_falls) {
+		falls.clear();
+		if (fall_frame != frames_made) {
+			const double now = seconds_of_ticks(view.ticks) + ahead_s();
+			fall_exposure = fall_clock >= 0.0 ? std::clamp(now - fall_clock, 0.0, 1.0 / 30.0) : 0.0;
+			fall_clock = now;
+			fall_frame = frames_made;
+		}
+	}
 	// (Stage 902) a crack seen at the screen's first look was made before it (a lab opened or loaded so): drawn whole
 	const bool cracks_known = cracks_looked;
 	cracks_looked = true;
@@ -2737,6 +2749,68 @@ auto Ui::Impl::compose() -> void {
 		ball.apart = true;
 		bodies.push_back(ball);
 	};
+	// (Stage 1087) a falling drop's mask: what its liquid (`made`'s, or its vessel's) lets through of white over its
+	// width, at drops::seen_absorbance() times its absorbance (declared: a drop's own is hardly seen), by colour; a clear
+	// one's a lens. A liquid metal's: a dark silver
+	const auto fall_of = [&](const ItemView &v, const LayerView *made, const std::string &id, float x, float y, float tail_x, float tail_y, float r, double across_cm) {
+		FallingDrop d;
+		d.id = id;
+		d.x = x;
+		d.y = y;
+		d.tail_x = tail_x;
+		d.tail_y = tail_y;
+		d.r = std::max(r, 1.5f);
+		const std::vector<SubstanceView> &contents = made != nullptr ? made->contents : v.contents;
+		const double litres = (made != nullptr ? made->liquid_ml : v.liquid_ml) / 1000.0;
+		const chem::SpeciesTable &table = table_of(v.table);
+		const chem::optics::Media &media = table.media();
+		std::vector<double> absorbs;
+		bool metal = false;
+		for (const SubstanceView &c : contents) {
+			const chem::SpeciesId of = table.find(c.species);
+			if (of.index < 0 || !(c.phase == 'l' || c.phase == 'a') || !(c.mol > 0.0) || !(litres > 0.0)) {
+				continue;
+			}
+			metal = metal || media.kind(of) == chem::optics::Kind::Reflect;
+			if (media.kind(of) != chem::optics::Kind::Absorb) {
+				continue;
+			}
+			const auto &e = media.spectrum(of);
+			absorbs.resize(e.size(), 0.0);
+			for (size_t k = 0; k < e.size(); ++k) {
+				absorbs[k] += e[k] * c.mol / litres * across_cm * drops::seen_absorbance();
+			}
+		}
+		double through[3] = { 1.0, 1.0, 1.0 };
+		if (!absorbs.empty()) {
+			chem::optics::Spectrum let{}, all{};
+			for (size_t k = 0; k < let.size(); ++k) {
+				let[k] = chem::portable::pow(10.0, -(k < absorbs.size() ? absorbs[k] : 0.0));
+				all[k] = 1.0;
+			}
+			double lit[3], white[3];
+			to_linear_srgb(chem::optics::colour(let), lit);
+			to_linear_srgb(chem::optics::colour(all), white);
+			for (int k = 0; k < 3; ++k) {
+				through[k] = srgb_encode(std::clamp(lit[k] / white[k], 0.0, 1.0));
+			}
+		}
+		const double least_through = std::min({ through[0], through[1], through[2] });
+		const double dark = 1.0 - least_through;
+		if (metal) {
+			d.rgba = rgba(95, 98, 106, 230);
+		} else if (dark < Ui::Impl::TINT_SEEN) {
+			d.lens = true;
+		} else {
+			// (on white, what it lets through: c = (through - (1 - a)) / a; at most FALL_MOST opaque, so that it stays a
+			// filter over what is behind it, its darkest channel then a little over what it lets through)
+			constexpr double FALL_MOST = 0.8;
+			const double a = std::min(dark, FALL_MOST);
+			const auto channel = [&](int k) { return static_cast<int>(std::lround(255.0 * std::max(through[k] - (1.0 - a), 0.0) / a)); };
+			d.rgba = rgba(channel(0), channel(1), channel(2), static_cast<int>(std::lround(255.0 * a)));
+		}
+		return d;
+	};
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) Each puddle a pancake on the plate at its true size: as long
 	// and as deep as its round, as thick as its liquid's puddle, of its own matter. A merge of the last half second is
 	// drawn in place of the puddle it made: the two it was made of, each going over from its own place, size and matter
@@ -3207,15 +3281,27 @@ auto Ui::Impl::compose() -> void {
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
 				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
+				// (Stage 1087, GAME_SPEC §11 A falling drop seen; the user: "a mask over the existing geometry") no body of the
+				// pass's: a mask from where it was a frame's lab time ago to where it is, by the lab's account of its fall, so
+				// that its front meets the surface drawn under it as the lab lands it
+				const double since = a.began_s + its_ahead, before = since - fall_exposure;
+				const auto row_of = [&](double z) { return exit_row + static_cast<float>((exit_z - z) * ppc); };
+				const auto column_of = [&](double x) { return static_cast<float>(BENCH.x + x * ppc); };
+				const LayerView *its = made_of(a);
 				if (!lip) {
-					// a tip's: the ball that hung, falling from where it hung
+					// a tip's: what hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
-					const double fallen = std::min(drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
-					blob(v, id, axis_x, exit_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer, made_of(a));
+					const auto at = [&](double seconds) {
+						const double fallen = std::min(drawn_along(e, e, under_cm, seconds, a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
+						return row_of(exit_z - std::max(whole, least) - fallen);
+					};
+					if (records_falls) {
+						falls.push_back(fall_of(v, its, id, column_of(axis_x), at(since), column_of(axis_x), at(before), static_cast<float>(whole * ppc), 2.0 * whole));
+					}
 					continue;
 				}
-				// a lip's: what stood out over the lip, let go: an ellipsoid of the lip's section as it leaves, a ball a
-				// moment on (its liquid's own time to draw itself round), along the path its stream has
+				// a lip's: what stood out over the lip, let go: as long as an ellipsoid of the lip's section as it leaves,
+				// round a moment on (its liquid's own time to draw itself round), along the path its stream has
 				const stream::Exit e = stream::lip(*made, side, a.turn, a.head_cm, 0.0);
 				const Way w = way_of(e, true, exit_row);
 				if (!w.path.good()) {
@@ -3223,12 +3309,16 @@ auto Ui::Impl::compose() -> void {
 				}
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
-				const double rounded = std::min((a.began_s + its_ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
+				const double rounded = std::min(since / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
 				const auto toward = [&](double from, double to) { return from * chem::portable::pow(to / from, u); };
-				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
-				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
-				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
-				blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half, deep, thick, layer, made_of(a));
+				const double half = toward(0.5 * out, whole), thick = toward(e.b0, whole);
+				const auto along_path = [&](double seconds) { return std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, seconds, a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm)); };
+				const double longer = std::max(half - thick, 0.0);
+				const chem::Point3 head = w.path.point(std::min((along_path(since) + longer) / 100.0, w.path.length()));
+				const chem::Point3 tail = w.path.point(std::min(std::max(along_path(before) - longer, 0.0) / 100.0, w.path.length()));
+				if (records_falls) {
+					falls.push_back(fall_of(v, its, id, column_of(100.0 * head.x), row_of(100.0 * head.z), column_of(100.0 * tail.x), row_of(100.0 * tail.z), static_cast<float>(thick * ppc), 2.0 * whole));
+				}
 				continue;
 			}
 			// a stream's stretch: this and those that left before it with no time between. Its path: leaving still, the

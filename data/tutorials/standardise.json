@@ -37,7 +37,7 @@
 			"title": "What the balance says",
 			"text": "Right-click the balance and click \"+ mass\": the KHP you took, to 0.1 mg.",
 			"checks": [
-				{"text": "its reading recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+				{"text": "its reading recorded", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "flask"}}
 			],
 			"play": [{"click": "item:scale"}, {"click": "record:scale:reads_g"}]
 		},

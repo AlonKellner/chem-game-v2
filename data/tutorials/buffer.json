@@ -24,7 +24,7 @@
 			"unit": "",
 			"truth": "b.ph",
 			"tolerance": 0.03,
-			"why": "In water nothing takes the acid's hydrogen ions: 0.2 mmol in 27 mL is 0.0074 M, pH 2.1, from 7."
+			"why": "In water nothing takes the acid's hydrogen ions: 0.2 mmol in 27 mL is 0.0074 M, pH 2.1, from a little acidic, near pH 6, where water open to the air starts (its carbon dioxide)."
 		}
 	],
 	"steps": [
@@ -52,7 +52,7 @@
 			"why": "Sodium acetate, CH3COONa, is 82.03 g/mol: 0.82 g is 10 mmol.",
 			"checks": [
 				{"text": "about 0.82 g in the flask", "when": {"item": "buffer", "species": "sodium_acetate", "above_g": 0.6}},
-				{"text": "its reading recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+				{"text": "its reading recorded", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "buffer"}}
 			],
 			"play": [{"drag": ["item:salt", "item:buffer"]}, {"type": "0.82"}, {"click": "panel:tip:solid"}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
 		},
@@ -131,7 +131,7 @@
 		},
 		{
 			"title": "Their pH again",
-			"text": "Click 1x. Right-click beaker A and click \"+ pH\"; then beaker B. The buffer barely moved; the water fell from 7 to about 2.",
+			"text": "Click 1x. Right-click beaker A and click \"+ pH\"; then beaker B. The buffer barely moved; the water, a little acidic even at first (pH near 6, from the air's carbon dioxide), fell to about 2.",
 			"checks": [
 				{"text": "beaker A's pH recorded again", "when": {"item": "a", "recorded": "ph", "recorded_count": 2}},
 				{"text": "beaker B's pH recorded again", "when": {"item": "b", "recorded": "ph", "recorded_count": 2}}

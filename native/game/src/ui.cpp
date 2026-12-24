@@ -614,6 +614,9 @@ int64_t Ui::pointer_presses() const {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	if (impl_->woken(down)) {
+		return; // (Stage 1079) it woke the screen, no more
+	}
 	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing] { // (Stage 527)
 			const bool was = std::exchange(impl_->kb_pressing, keys);
 			pointer(x, y, down, mods);
@@ -1095,6 +1098,9 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	if (m.sleep_frame(seconds)) {
+		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
+	}
 	++m.frames_made; // (Stage 244)
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
@@ -1307,7 +1313,9 @@ const DrawList &Ui::draw() {
 		return m.sides_list;
 	}
 	m.draw_lab();
-	return m.onto_screen(m.list); // (Stage 679: the panels where they are open)
+	m.onto_screen(m.list); // (Stage 679: the panels where they are open)
+	m.paint_sleep(m.shown_list); // (Stage 1079) and the veil of sleep over it all
+	return m.shown_list;
 }
 
 void Ui::Impl::draw_lab() {
@@ -1334,8 +1342,26 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
+	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
+		m.room_paint = 2;
+		m.paint_falls();
+		m.room_paint = 0;
+	}
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
+}
+
+std::vector<FallingDrop> Ui::falling_drops() const {
+	const Impl &m = *impl_;
+	std::vector<FallingDrop> out = m.falls;
+	for (FallingDrop &d : out) {
+		if (m.in_view(d.x, d.y)) {
+			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
+			d.x = m.sx(d.x), d.y = m.sy(d.y), d.tail_x = m.sx(d.tail_x), d.tail_y = m.sy(d.tail_y);
+			d.r *= k;
+		}
+	}
+	return out;
 }
 
 const OpticsScene &Ui::optics() {
@@ -1892,6 +1918,9 @@ std::vector<std::string> Ui::selection() const {
 }
 
 void Ui::key(Key key, uint32_t codepoint) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, key, codepoint] { this->key(key, codepoint); })) { // (Stage 527)
 		return;
 	}
@@ -1949,6 +1978,9 @@ std::vector<TutorialGesture> Ui::tutorial_recorded() const {
 }
 
 void Ui::zoom(float x, float y, float factor) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, x, y, factor] { zoom(x, y, factor); })) { // (Stage 527)
 		return;
 	}
@@ -1985,6 +2017,9 @@ void Ui::zoom(float x, float y, float factor) {
 }
 
 void Ui::pan(float dx, float dy) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, dx, dy] { pan(dx, dy); })) { // (Stage 527)
 		return;
 	}
