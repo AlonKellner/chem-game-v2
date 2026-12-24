@@ -363,20 +363,20 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 7841,
+			"all_steps": 4856,
 			"most_steps": 655,
-			"samples": 20,
-			"worst": 62.5,
+			"samples": 15,
+			"worst": 63.7,
+			"work_all": 11355842004,
+			"work_most": 1348463403,
 			"x100": {
-				"all_steps": 7436,
+				"all_steps": 4451,
 				"most_steps": 655,
-				"samples": 20,
-				"worst": 72.8,
+				"samples": 15,
+				"worst": 67.6,
 				"work_all": 9790257964,
 				"work_most": 1287778976
-			},
-			"work_all": 11355842004,
-			"work_most": 1348463403
+			}
 		},
 		"combustion_ideal": {
 			"all_steps": 2716,
