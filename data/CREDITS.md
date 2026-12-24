@@ -372,6 +372,12 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: (Stage 727) alpha-quartz's enthalpy of formation, -910.86 kJ/mol: the NIST-JANAF Thermochemical Tables (Chase 1998, J. Phys. Chem. Ref. Data Monograph 9), as the NIST Chemistry WebBook gives it (SiO2, quartz, condensed phase)
 - `species.json`: (Stage 727) alpha-quartz's Cp and S at 298.15 K, 44.58 and 41.46 J/(mol K): the NIST Chemistry WebBook's Shomate fit of Chase 1998 (298 to 847 K: A -6.076591, B 251.6755, C -324.7964, D 168.5604, E 0.002548, G -27.96962) at 298.15 K
 - `species.json`: (Stage 727) quartz's measured density, D(meas.) 2.65 g/cm3: the Handbook of Mineralogy (Anthony, Bideaux, Bladh and Nichols, Mineralogical Society of America, handbookofmineralogy.org), quartz (Mineral Data Publishing, version 1.2, 2001; D(calc.) 2.66)
+- `species.json`: (Stage 1166) kaolinite at 298.15 K and 1 bar: enthalpy of formation -4119.0 +- 1.5 kJ/mol, S 200.4 +- 0.5 and Cp 243.37 J/(mol K): Robie and Hemingway (1995), USGS Bulletin 2131, its table of kaolinite (some p. 382; the University of North Texas library's copy)
+- `species.json`: (Stage 1166) kaolinite's D(calc.) 2.63 g/cm3, within its D(meas.) 2.61 to 2.68: the Handbook of Mineralogy, kaolinite (Mineral Data Publishing, version 1.2, 2001)
+- `species.json`: (Stage 1166) a kaolin's middle size by mass, 1.5 um: 62.4 % finer than 2 um and 93.7 % finer than 6.3 um (SediGraph; Sigma-Aldrich's kaolin), on a log-normal through the two: Rommelfanger, Vowinckel, Wang, Dohrmann, Meiburg and Luzzatto-Fegiz (2022), arXiv 2203.15545
+- `grains.json`: (Stage 1166) the Handbook of Mineralogy, kaolinite: n_alpha 1.553 to 1.565, n_beta 1.559 to 1.569, n_gamma 1.560 to 1.570; the mean of their middles, 1.563
+- `flocs.json`: (Stage 1166) kaolin's critical coagulation concentration in sodium chloride, 0.6 mM, near pH 5.8 (light through a settling suspension after 10 min, 4 to 40 g/kg): Rommelfanger and others (2022), arXiv 2203.15545
+- `flocs.json`: (Stage 1166) from the same work's calcium chloride, 0.034 mM (4 g/kg) to 0.052 mM (40 g/kg): 0.6 mM over 2^3.8 is 0.043 mM. For an ion of three charges it is that power carried on (no measurement was found): design
 - `grains.json`: (Stage 727) the Handbook of Mineralogy (Anthony, Bideaux, Bladh and Nichols, Mineralogical Society of America, handbookofmineralogy.org), its optical properties: quartz: uniaxial (+), n_omega 1.544, n_epsilon 1.553; (2 n_omega + n_epsilon) / 3, 1.547
 - `species.json`: (Stage 800) OBIGT (CHNOSZ inst/extdata/OBIGT/inorganic_aq.csv, fetched 2026-12-22): V at 25 C and 1 bar, SO2 38.5 (Shock, Helgeson and Sverjensky 1989), HSO3- 33.3 (Shock and Helgeson 1988), SO3 2- -3.1 cm3/mol (Shock, Sassani, Willis and Sverjensky 1997); conventional, H+ nought (Stage 427)
 - `species.json`: (Stage 800) sulfur's measured density, D(meas.) 2.07 g/cm3: the Handbook of Mineralogy (Anthony, Bideaux, Bladh and Nichols, Mineralogical Society of America, handbookofmineralogy.org), sulfur (alpha, orthorhombic; D(calc.) 2.076)
@@ -621,6 +627,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [alluard1865solubility] Alluard (1865). [Solubility of potassium hydrogen tartrate with temperature].
 - [andrew1955diffusion] Andrew (1955). [Measurement of sulfur dioxide's diffusivity in air].
 - [ansiasa2010classroom] ANSI/ASA (2010). [ANSI/ASA S12.60-2010 Part 1: acoustical criteria for schools] (S12.60-2010 Part 1).
+- [anthony2001kaolinite] Anthony; et al. (2001). Kaolinite. Handbook of Mineralogy. Mineral Data Publishing. https://www.handbookofmineralogy.org/pdfs/kaolinite.pdf
 - [anthony2026handbook] Anthony; et al. (2026). Handbook of Mineralogy. Mineralogical Society of America. https://handbookofmineralogy.org (accessed 2026-12-22)
 - [antonpaar2026dma35] Anton Paar GmbH (2026). DMA 35 Instruction Manual (E28IB002EN-N). (accessed 2026-12-14)
 - [aoki2021malachite] Aoki; Yamamoto; Koga (2021). Thermal decomposition of spherically granulated malachite: physico-geometrical constraints and overall kinetics. Physical Chemistry Chemical Physics 23, 15107-15118. https://doi.org/10.1039/d1cp02519h
@@ -769,6 +776,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [marcus1991ionic] Marcus (1991). Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K. J. Chem. Soc., Faraday Trans. 87, 2995-2999. https://doi.org/10.1039/ft9918702995
 - [marcus2012hydronium] Marcus (2012). Ions in water and biophysical implications. Springer. https://doi.org/10.1007/978-94-007-4647-3
 - [marelac2026] CRAN (2026). marelac (R package).
+- [marques2014coagulation] Marques; et al. (2014). Coagulation of Emulsion Polymers. Instituto Superior Técnico, Universidade de Lisboa. https://fenix.tecnico.ulisboa.pt/downloadFile/1970719973965967/Article.pdf
 - [masse1980iodate] Masse; Guitel (1980). Préparation chimique et structure cristalline de l'iodate d'argent AgIO3. Journal of Solid State Chemistry 32, 177-180. https://doi.org/10.1016/0022-4596(80)90564-2
 - [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
@@ -810,8 +818,10 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [rehfeld1967adsorption] Rehfeld (1967). Adsorption of sodium dodecyl sulfate at various hydrocarbon-water interfaces. The Journal of Physical Chemistry 71(3), 738-745. https://doi.org/10.1021/j100862a039
 - [reinders1947vle] Reinders; de Minjer (1947). Vapour‐liquid equilibria in ternary systems. VI. The system water‐acetone‐chloroform. Recueil des Travaux Chimiques des Pays-Bas 66, 573-604. https://doi.org/10.1002/recl.19470660906
 - [roald1950magnesium] Roald (1950). [Dissolution of magnesium in hydrochloric acid]. Lehigh University.
+- [robie1995thermodynamic] Robie; Hemingway (1995). Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures. U.S. Geological Survey, Bulletin 2131. https://digital.library.unt.edu/ark:/67531/metadc1114954/
 - [robinson1959electrolyte] Robinson; Stokes (1959). Electrolyte Solutions.
 - [roelofsen1894solubility] Roelofsen (1894). [Solubility of potassium hydrogen tartrate with temperature].
+- [rommelfanger2022criterion] Rommelfanger; et al. (2022). A simple criterion and experiments for onset of flocculation in kaolin clay suspensions. https://doi.org/10.48550/arXiv.2203.15545
 - [roobottom1999radii] Roobottom (1999). Thermochemical Radii of Complex Ions. Journal of Chemical Education 76(11), 1570. https://doi.org/10.1021/ed076p1570
 - [sakai1987cuprophan] Sakai (1987). Structural analysis of hollow fiber dialysis membranes for clinical use. JOURNAL OF CHEMICAL ENGINEERING OF JAPAN 20, 351-356. https://doi.org/10.1252/jcej.20.351
 - [sano1974mass] Sano; Yamaguchi; Adachi (1974). Mass transfer coefficients for suspended particles in agitated vessels and bubble columns. Journal of Chemical Engineering of Japan 7, 255-261. https://doi.org/10.1252/jcej.7.255

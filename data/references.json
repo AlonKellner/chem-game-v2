@@ -146,6 +146,40 @@
 			}
 		},
 		{
+			"id": "anthony2001kaolinite",
+			"type": "chapter",
+			"title": "Kaolinite",
+			"author": [
+				{
+					"family": "Anthony"
+				},
+				{
+					"family": "Bideaux"
+				},
+				{
+					"family": "Bladh"
+				},
+				{
+					"family": "Nichols"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2001
+					]
+				]
+			},
+			"container-title": "Handbook of Mineralogy",
+			"publisher": "Mineral Data Publishing",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.handbookofmineralogy.org/pdfs/kaolinite.pdf"
+		},
+		{
 			"id": "anthony2026handbook",
 			"type": "dataset",
 			"title": "Handbook of Mineralogy",
@@ -3923,6 +3957,39 @@
 			}
 		},
 		{
+			"id": "marques2014coagulation",
+			"type": "report",
+			"title": "Coagulation of Emulsion Polymers",
+			"author": [
+				{
+					"family": "Marques"
+				},
+				{
+					"family": "Ribeiro"
+				},
+				{
+					"family": "Othman"
+				},
+				{
+					"family": "McKenna"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2014
+					]
+				]
+			},
+			"publisher": "Instituto Superior Técnico, Universidade de Lisboa",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://fenix.tecnico.ulisboa.pt/downloadFile/1970719973965967/Article.pdf"
+		},
+		{
 			"id": "masse1980iodate",
 			"type": "article-journal",
 			"title": "Préparation chimique et structure cristalline de l'iodate d'argent AgIO3",
@@ -4996,6 +5063,33 @@
 			}
 		},
 		{
+			"id": "robie1995thermodynamic",
+			"type": "report",
+			"title": "Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures",
+			"author": [
+				{
+					"family": "Robie"
+				},
+				{
+					"family": "Hemingway"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1995
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey, Bulletin 2131",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://digital.library.unt.edu/ark:/67531/metadc1114954/"
+		},
+		{
 			"id": "robinson1959electrolyte",
 			"type": "book",
 			"title": "Electrolyte Solutions",
@@ -5039,6 +5133,45 @@
 				"access": "second-hand: via Seidell 1919",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "rommelfanger2022criterion",
+			"type": "manuscript",
+			"title": "A simple criterion and experiments for onset of flocculation in kaolin clay suspensions",
+			"author": [
+				{
+					"family": "Rommelfanger"
+				},
+				{
+					"family": "Vowinckel"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Dohrmann"
+				},
+				{
+					"family": "Meiburg"
+				},
+				{
+					"family": "Luzzatto-Fegiz"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.48550/arXiv.2203.15545",
+			"URL": "https://arxiv.org/abs/2203.15545"
 		},
 		{
 			"id": "roobottom1999radii",
