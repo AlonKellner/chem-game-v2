@@ -272,7 +272,12 @@ TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and 
 	float ax = 0.0f, ay = 0.0f, cx = 0.0f, cy = 0.0f;
 	REQUIRE(ui->locate("item:acid", ax, ay));
 	REQUIRE(ui->locate("item:cup_a", cx, cy));
-	const double acid_ml = ui->lab().view().items.at(0).liquid_ml, cup_ml = ui->lab().view().items.at(2).liquid_ml;
+	const auto ml = [&](const char *id) {
+		const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+		REQUIRE(v != nullptr);
+		return v->liquid_ml;
+	};
+	const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
 	go(ax, ay, false);
 	frames(8);
 	ui->pointer(at.x, at.y, true); // pressed on the beaker
@@ -281,20 +286,8 @@ TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and 
 	frames(8);
 	ui->pointer(at.x, at.y, false); // let go there
 	frames(30);
-	const bool poured = ui->lab().view().items.at(0).liquid_ml != acid_ml || ui->lab().view().items.at(2).liquid_ml != cup_ml;
+	const bool poured = acid_ml - ml("acid") > 1.0 && ml("cup_a") - cup_ml > 1.0; // (a pour, not a liquid's evaporation)
 	const std::string said = ui->message();
-	std::string panels;
-	for (const lab::a11y::Element &e : ui->elements()) {
-		panels += e.name.rfind("panel:", 0) == 0 ? e.name + " " : "";
-	}
-	MESSAGE("PROBE1228 poured: " << poured << "; said: \"" << said << "\"; " << panels);
-	{
-		std::string w;
-		std::unique_ptr<lab::Ui> u2 = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), w);
-		lab::TextPlayer t(std::move(u2), {}, "test");
-		MESSAGE("PROBE1228 text: " << t.act("drag item:acid to item:cup_a"));
-		MESSAGE("PROBE1228 look: " << t.look().substr(0, 600));
-	}
 	INFO("poured: " << poured << "; said: \"" << said << "\"");
 	CHECK((poured || !said.empty()));
 	if (!poured) {
