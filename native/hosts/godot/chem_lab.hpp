@@ -325,6 +325,10 @@ private:
 	int probe_ = -1;
 	uint64_t probe_usec_ = 0, probe_frames_ = 0;
 	void sleep_probe(uint64_t now);
+	// (Stage 1193) `-- --minimise-probe`: the window minimised and shown again by the host itself, what it saw said
+	int mini_probe_ = -1;
+	uint64_t mini_usec_ = 0, mini_said_ = 0;
+	void minimise_probe(uint64_t now);
 	int smoke_frames_ = 0; // (Stage 239) `-- --smoke`: an exported game's check, a line said and a quit after these frames
 	void poll_optics();
 	void quit_game();

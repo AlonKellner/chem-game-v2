@@ -654,6 +654,7 @@ struct Item : Air {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
+	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -1401,6 +1402,7 @@ struct Lab::Impl {
 	int trash_at(const std::string &id) const;
 	// the first of a command's names that is in the trash
 	bool names_trashed(const json &c, std::string &id) const;
+	bool names_clamped(const json &c, std::string &id) const; // (Stage 1199) what the command would lift, clamped
 	// A part into the trash, with all it holds: out of the lab's parts, its settings kept. Its wires and rigs come
 	// off the lab and are kept beside it, those to anything outside it too (Stage 38: until then those were taken
 	// off for good, as `scrap` takes them). It signals nothing there: its signal off, an alarm quiet, a monitor's

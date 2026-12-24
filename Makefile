@@ -175,6 +175,12 @@ compile-cost: native
 .PHONY: sleep-cost
 sleep-cost: native
 	@python3 -I tools/sleep_cost.py --godot $(GODOT)
+# (Stage 1193, GAME_SPEC §13.23) the game minimised, hidden (Cmd+H) and put behind another app in a window on macOS, what
+# its host made of each held (tools/minimise_probe.py: two time-limited silent runs, a minute; System Events moves it).
+# A ONE-OFF, never a gate's or the train's: its windows come to the front (the user, 2026-12-24); test_sleep.cpp holds it
+.PHONY: minimise-probe
+minimise-probe: native
+	@python3 -I tools/slots.py run --slots 2 --kind gpu --name minimise-probe -- python3 -I tools/minimise_probe.py $(GODOT)
 census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,) $(if $(filter 1,$(CLOSE)),--close,) $(if $(filter 1,$(PACED)),--paced,)
 pass-times: native
