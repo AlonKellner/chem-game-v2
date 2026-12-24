@@ -22,7 +22,7 @@ struct SubstanceName {
 	const std::string &first() const { return everyday.empty() ? scientific : everyday; }
 };
 const std::vector<SubstanceName> &substance_names();
-// SPECIES' names; null where data/names.json has none (a table loaded in play may hold others)
+// SPECIES' names, a frozen or melted form's ("solid_ethanol", "molten_lead") its substance's; null where data/names.json has none (a table loaded in play may hold others)
 const SubstanceName *name_of(std::string_view species);
 // both, as a card or a lesson's first telling says them: "table salt (sodium chloride)", "zinc chloride"
 std::string name_words(const SubstanceName &name);

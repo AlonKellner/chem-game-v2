@@ -55,6 +55,10 @@ TEST_CASE("names: table salt is sodium chloride, dry and dissolved; a substance 
 	REQUIRE(name_of("zinc_chloride_aq") != nullptr);
 	CHECK(lab::name_words(*name_of("zinc_chloride_aq")) == "zinc chloride");
 	CHECK(name_of("no_such_species") == nullptr);
+	CHECK(name_of("solid_no_such_species") == nullptr);
+	REQUIRE(name_of("solid_ethanol") != nullptr);
+	CHECK(name_of("solid_ethanol") == name_of("ethanol"));
+	CHECK(name_of("molten_lead") == name_of("lead"));
 }
 
 TEST_CASE("names: a jar is found by any name of what it holds: everyday, scientific, formula (Stage 1163)") {

@@ -46,7 +46,15 @@ const std::vector<SubstanceName> &substance_names() {
 
 const SubstanceName *name_of(std::string_view species) {
 	const auto it = table().of.find(std::string(species));
-	return it == table().of.end() ? nullptr : &table().names[it->second];
+	if (it != table().of.end()) {
+		return &table().names[it->second];
+	}
+	for (const std::string_view made : { std::string_view("solid_"), std::string_view("molten_") }) {
+		if (species.starts_with(made)) { // a frozen liquid's, a melted solid's, which the table's build makes: its substance's
+			return name_of(species.substr(made.size()));
+		}
+	}
+	return nullptr;
 }
 
 std::string name_words(const SubstanceName &name) {
