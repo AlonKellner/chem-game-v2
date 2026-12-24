@@ -52,3 +52,19 @@ Marked R: read in the source; 2: quoted in a source that was read; S: a search s
 - **Densities** (R: Handbook of Mineralogy): the hexahydrate 2.075, the monohydrate 3.357 (of a natural crystal with a fifth iron). NiSO4 4.01, by its cell
   (COD 2310561). None found of the tetrahydrate.
 - **No heat of formation read of the monohydrate** (one old value, S).
+
+## 6. No whole rate exists in what could be read (2026-12-24)
+
+Two searches: no source gives, for one sample, an energy with its prefactor, or with its peak and heating rate. Asked of the inbox. The candidate mixes
+two works, both read second-hand in Russ. Chem. Rev. 85, 585 (2016): Tomaszewicz's energies (58.5, 117.0, 179.0 kJ/mol, matched to the steps in
+order) and Nandi's DTG peaks of powder (134, 178, 345 °C at 5 K/min). Each prefactor is the first-order peak condition's, (β E / R Tp²) e^(E / R Tp):
+1.1e5, 2.1e11, 6.3e12 /s. Held against a third work not used in them, Hayat's thesis (10 mg, 10 K/min), water lost, % of the mass:
+
+| up to | candidate | thesis |
+|---|---|---|
+| 140 °C | 6.3 | 14.5 |
+| 300 °C | 34.4 | 35.7 |
+| 381 °C | 40.9 | 43.0 (all the water is 41.1) |
+
+The energies 15 % either way move these by 0.2 at most. The first step is late by some tens of degrees against the thesis; Straszko's peaks (their
+heating rate not known) would put it early (19.4 % at 140 °C). At 20 °C the steam of a room holds the hexahydrate: 7.7 Torr over the pair (Köhler and Zäske).
