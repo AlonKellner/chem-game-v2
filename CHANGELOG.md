@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1141; a branch whose train passed at its tip boards though its own gate failed there)
+
+- `docs/TDD_1141_TRAIN_ANSWERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a passed train carried at its tip is no longer taken out at its next boarding for its own gate's red there.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

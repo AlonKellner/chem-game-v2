@@ -947,6 +947,76 @@ def own_gate_said(b, got):
 HELD_SAID = {}  # (Stage 447) a branch held for its own gate: said once a tip
 
 
+# (Stage 1141; Watch, 2026-12-24 07:05) a branch's own gate that failed at a tip a train has since passed whole is
+# answered by that train: its full tier ran every entry the commit gate runs, on the branch merged. 1028's train
+# e18f3763b passed CI at 06:33 and was held for the game train (892); made again at 06:55 when that landed, 1028 was
+# taken out at boarding for its own gate's changelog_form on the same tip 022f2a8c4 (a heading a merge kept wrong, the
+# train's merge right), and lost a passed train and 40 minutes. Kept on disk (a conductor's handover), TRAIN_PASSED_S
+# at most. LAND_TRAIN_ANSWERS=0: as before
+TRAIN_ANSWERS = os.environ.get("LAND_TRAIN_ANSWERS", "1")
+TRAIN_PASSED_S = 12 * 3600
+TRAIN_PASSED_SAID = {}
+
+
+def train_passed_path():
+    return os.path.join(L.cache_dir(), "train.passed_tips.json")
+
+
+def train_passed_kept(tips, path=None, now=None):
+    """(Stage 1141) TIPS (a train's branches', its CI passed) kept, the newest 400."""
+    path, now = path or train_passed_path(), now or time.time()
+    try:
+        got = json.load(open(path))
+    except (OSError, ValueError):
+        got = {}
+    for t in tips:
+        if t:
+            got[t] = now
+    got = dict(sorted(got.items(), key=lambda kv: kv[1])[-400:])
+    with open(path + ".tmp", "w") as f:
+        json.dump(got, f)
+    os.replace(path + ".tmp", path)
+
+
+def train_passed(tip, path=None, now=None):
+    """(Stage 1141) Whether a train that carried TIP passed CI in the last TRAIN_PASSED_S."""
+    if TRAIN_ANSWERS != "1" or not tip:
+        return False
+    try:
+        at = json.load(open(path or train_passed_path())).get(tip)
+    except (OSError, ValueError):
+        return False
+    return at is not None and (now or time.time()) - at <= TRAIN_PASSED_S
+
+
+@beside
+def self_test_1141():
+    """(Stage 1141) A tip a train passed is answered; another, an old one, or the switch off, not; boarding boards it."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.json")
+        train_passed_kept(["a" * 40, None], path, now=1000.0)
+        assert train_passed("a" * 40, path, 1000.0 + 60) and not train_passed("b" * 40, path, 1060.0)
+        assert not train_passed("a" * 40, path, 1000.0 + TRAIN_PASSED_S + 1), "too old"
+        global TRAIN_ANSWERS
+        saved, TRAIN_ANSWERS = TRAIN_ANSWERS, "0"
+        try:
+            assert not train_passed("a" * 40, path, 1060.0)
+        finally:
+            TRAIN_ANSWERS = saved
+        real = globals()["train_passed"]
+        globals()["train_passed"] = lambda tip: tip == "a" * 40
+        real_log = globals()["log"]
+        globals()["log"] = lambda m: None
+        try:
+            red = lambda tip: ("failed", tip, "u", "changelog_form")
+            es = [{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "b" * 40}]
+            board, held, out = boarding(es, gate=red, asker=lambda b, t: None)
+            assert [e["branch"] for e in board] == ["stage-1"] and [e["branch"] for e, _ in out] == ["stage-2"], (board, out)
+        finally:
+            globals()["train_passed"], globals()["log"] = real, real_log
+
+
 def boarding(entries, gate=None, now=None, asker=None, idle=False):
     """(Stage 447) ENTRIES (one lane's) split by their own gates: (those that board, those held while their gate runs,
     those out: [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate
@@ -959,6 +1029,11 @@ def boarding(entries, gate=None, now=None, asker=None, idle=False):
     out, rest = [], []
     for e in entries:
         got = (None, None, None, "red") if e.get("red") else gate(e["tip"])
+        if got[0] == "failed" and train_passed(e["tip"]):  # (Stage 1141) a train that carried this tip passed
+            if TRAIN_PASSED_SAID.get(e["branch"]) != e["tip"]:
+                TRAIN_PASSED_SAID[e["branch"]] = e["tip"]
+                log(f"{own_gate_said(e['branch'], got)}; a train carrying {e['tip'][:9]} passed CI since: boards (Stage 1141)")
+            got = ("passed",) + tuple(got[1:])
         if got[0] == "failed":
             out.append((e, own_gate_said(e["branch"], got)))
         else:
@@ -4883,6 +4958,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     except OSError as e:
         log(f"{tip[:9]}: its flakes not noted ({e})")
     if state == "ok":
+        try:
+            train_passed_kept([e.get("tip") for e, _ in carried])  # (Stage 1141)
+        except OSError as e:
+            log(f"the train {tip[:9]}: its passed tips not kept ({e})")
         try:
             paid(names)  # (Stage 841) every entry it was owed ran: named in its Gate-Must, or its full tier
         except OSError:
