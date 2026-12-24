@@ -25,3 +25,13 @@ Only copper sulfate's and alum's have a dehydration. The rest keep their water h
    walkthroughs (`origin/stage-677`, read 2026-12-24 by its "boil dry" and "evaporate" lines), and no bench, lesson or play names a hydrate but
    copper sulfate's and alum's.
 3. What a free bench makes most readily by boiling a shelf solution down: magnesium, zinc, iron(II) and cobalt salts; then the rest.
+
+## 4. The test from the user's play (Wall)
+
+The save: `native/tests/data/two_layers_boil_hard_line.json` on `stage-1192` (Two layers on a full burner, boiled dry). As it stands the beaker ends at
+a 540 °C floor with 17.9 g of anhydrous copper sulfate and 16.8 g of nickel sulfate hexahydrate, untouched. There is no lower hydrate and no anhydrous
+nickel sulfate in `data/species.json` for it to become.
+
+Played on in frames of 1/60 s (`lab::Ui::open`, `ui->frame`; the loop in `test_layers_boil_line.cpp` on the same branch) for 8 minutes of frames: once
+the beaker shows no liquid water and has been over 320 °C for a lab minute, under 1 % of its nickel is still the hexahydrate. The rates are the sources',
+each held at its own conditions; this scene checks them and none is set by it.
