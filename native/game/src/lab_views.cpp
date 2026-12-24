@@ -601,6 +601,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;
+	v.clamped = item.clamped; // (Stage 1199)
 	v.burst = item.burst;
 	v.strain = item.strain;
 	v.cracked = item.cracked;
@@ -1044,6 +1045,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.plume_kj = item.gas.plume_j * 1e-3;
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
+		v.unburnt = knob_on(item, knobs::Knob::BurnerGas) && !(v.released_w > 0.0); // (Stage 1152)
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
 		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
@@ -1081,6 +1083,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.valve = (v.wick_mm - s.wick_least_mm) / (s.wick_most_mm - s.wick_least_mm);
 		}
 		v.released_kj = item.spirit.released_j * 1e-3; // (Stage 302)
+		v.unburnt = !(m.released_w(item.cell) > 0.0); // (Stage 1152)
 		v.vessel_kj = item.spirit.vessel_j * 1e-3;
 		v.plume_kj = item.spirit.plume_j * 1e-3;
 		v.light_kj = item.spirit.light_j * 1e-3;

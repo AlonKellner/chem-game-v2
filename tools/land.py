@@ -51,6 +51,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -817,10 +818,40 @@ def parts_hold(scratch, i, n, tool):
     return failed
 
 
+# (Stage 1214, docs/TDD_1214_STOPPED_AT_ONCE.md; Watch, 2026-12-24 15:42) a train's records step ends as its records are
+# stopped (STOPS), with all it started, and none begins after: until now a stop kept only the fanned runs not yet begun from
+# starting, and f214623e4, void at 15:18, began its pace survey at 15:34. LAND_STOP_ENDS=0: a run goes on to its end, as before
+STOP_ENDS = os.environ.get("LAND_STOP_ENDS", "1")
+STOPPED = "stopped: the train's records are not wanted any more"
+
+
+def ended_when_stopped(p, scratch, look_s=0.25, grace_s=5.0):
+    """(Stage 1214) P's process group ended (asked, then after GRACE_S killed) once SCRATCH's records are stopped."""
+    while p.poll() is None:
+        if stopped(scratch):
+            for s, wait_s in ((signal.SIGTERM, grace_s), (signal.SIGKILL, 0)):
+                try:
+                    os.killpg(p.pid, s)  # (its own group, records_run's Popen: what it started goes with it)
+                except (ProcessLookupError, PermissionError):
+                    return
+                t0 = time.time()
+                while time.time() - t0 < wait_s and p.poll() is None:
+                    time.sleep(0.05)
+            return
+        time.sleep(look_s)
+
+
 def records_run(argv, cwd):
-    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
+    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must. (Stage 1214)
+    (1, STOPPED) where CWD's records are stopped: not begun, or ended with all it started."""
+    ends = STOP_ENDS != "0" and cwd in STOPS
+    if ends and stopped(cwd):
+        return 1, STOPPED
     # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
-    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env())
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env(),
+                         start_new_session=ends)
+    if ends:
+        threading.Thread(target=ended_when_stopped, args=(p, cwd), daemon=True).start()
     err = []
 
     def read():
@@ -833,7 +864,45 @@ def records_run(argv, cwd):
     out = p.stdout.read()
     p.wait()
     t.join()
+    if ends and stopped(cwd) and p.returncode != 0:
+        return 1, STOPPED
     return p.returncode, (out + "".join(err)).strip()
+
+
+def self_test_1214():
+    """(Stage 1214) A stop ends the run going, and what it started, within seconds; none is begun after; a train not
+    stopped, a folder with no train, and a run that ended first give what they said."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        kept = os.path.join(d, "child")
+        script = ("import subprocess, sys, time; c = subprocess.Popen(['sleep', '60']); "
+                  f"open({kept!r}, 'w').write(str(c.pid)); print('begun', flush=True); time.sleep(60)")
+        assert records_run([sys.executable, "-c", "print(5)"], d) == (0, "5"), "no train here"
+        e = STOPS[d] = threading.Event()
+        try:
+            assert records_run([sys.executable, "-c", "print(6)"], d) == (0, "6"), "not stopped"
+
+            def stop():
+                while not (os.path.exists(kept) and open(kept).read()):
+                    time.sleep(0.02)
+                e.set()
+            threading.Thread(target=stop, daemon=True).start()
+            t0 = time.time()
+            assert records_run([sys.executable, "-c", script], d) == (1, STOPPED)
+            assert time.time() - t0 < 30, "ended, not waited out"
+            child = int(open(kept).read())
+            for _ in range(200):  # (its parent gone, it is reaped by the system)
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.02)
+            else:
+                raise AssertionError("what the run started went on without it")
+            assert records_run([sys.executable, "-c", f"open({kept!r} + '2', 'w')"], d) == (1, STOPPED)
+            assert not os.path.exists(kept + "2"), "begun after the stop"
+        finally:
+            STOPS.pop(d, None)
 
 
 # (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
@@ -1752,6 +1821,12 @@ def git_json(rev):
 def self_test_1153():
     """(Stage 1153) Owned files hold their owners alone; every owner of a shared bench; an experiments.json entry its id;
     anything else, or experiments.json changed outside its entries, None; an unowned bench nothing, named."""
+    assert land_env().get("SLOTS_LAND") == "1"  # (Stage 1238)
+    os.environ["LAND_SLOTS_FIRST"] = "0"
+    try:
+        assert land_env().get("SLOTS_LAND") == os.environ.get("SLOTS_LAND")
+    finally:
+        del os.environ["LAND_SLOTS_FIRST"]
     exps = {"format": 1, "experiments": [{"id": "demo", "bench": "benches/lab.json", "tutorial": "tutorials/demo.json"},
                                          {"id": "free_lab", "bench": "benches/lab.json", "tutorial": "tutorials/free.json"},
                                          {"id": "alum", "bench": "benches/alum.json", "tutorial": "tutorials/alum.json"}]}
@@ -1775,6 +1850,12 @@ def self_test_1153():
         assert pace_owned(["data/tutorials/alum.json"], tip, base) is None
     finally:
         PACE_OWNED = saved
+
+
+def land_env():
+    """(Stage 1238) The environment of a land's own hold: its slots asked after the train's and ahead of other sessions'
+    builds. LAND_SLOTS_FIRST=0: by when it asked, as before."""
+    return dict(os.environ, **({"SLOTS_LAND": "1"} if os.environ.get("LAND_SLOTS_FIRST", "1") != "0" else {}))
 
 
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
@@ -1816,7 +1897,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
               + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
             return True
-    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
+    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT, env=land_env()).returncode)  # (Stage 1238)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "pace-held")
 
@@ -2759,6 +2840,7 @@ def self_test(args):
     self_test_1059()
     self_test_1082()
     self_test_1203()
+    self_test_1214()
     self_test_1153()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
