@@ -100,8 +100,10 @@ TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fil
 	for (const lab::LabView::PuddleView &p : l->view().puddles) {
 		floor_ml += p.made.liquid_ml;
 	}
-	CHECK(floor_ml > 100.0);
-	CHECK(item(*l, "dish").liquid_ml < 330.0);
+	const lab::ItemView full = item(*l, "dish");
+	CHECK(full.liquid_ml > 0.98 * full.volume_ml); // full to its brim (its own volume, over the 250 mL of its name),
+	CHECK(full.liquid_ml < 1.02 * full.volume_ml); // and no more than its brim holds up
+	CHECK(full.liquid_ml + floor_ml == doctest::Approx(500.0).epsilon(0.03)); // the rest is on the floor
 }
 
 TEST_CASE("water tap: each rinse from it leaves of the salt the share its last drops are of the water (walkthrough 9; Stage 1164)") {
