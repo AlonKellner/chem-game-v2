@@ -1,0 +1,14 @@
+# (Stage 1040) how to cite the game; the works it cites are data/references.json (rendered in data/CREDITS.md)
+cff-version: 1.2.0
+message: "If you use Chem Game in your work, please cite it as below. The works it draws on are listed in data/CREDITS.md (References), from data/references.json."
+title: "Chem Game"
+type: software
+authors:
+  - name: "the Chem Game contributors"
+license: MIT
+repository-code: "https://github.com/AlonKellner/chem-game-v2"
+abstract: "A chemistry lab where simulated materials follow mechanical, physical and chemical laws, with conservation laws enforced as invariants."
+keywords:
+  - chemistry
+  - simulation
+  - education
