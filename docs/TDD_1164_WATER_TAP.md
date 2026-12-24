@@ -11,13 +11,15 @@ bottle.
   water is counted in the totals like any other, and M1, E1 and the entropy's checks hold with it as they stand.
 - **Pure water.** The lab's water is pure everywhere; a tap's salts would be a second water with a name of its own. Said on
   its card, and in `data/simplifications.json`.
-- **A tap runs as a burette runs.** It stands on the bench over a square; a vessel under it is filled by the stream its outlet
-  gives, at a tap's rate, while it is open; an amount may be asked for, and it shuts at that. A vessel left under an open tap
-  overflows as under any other stream, into the tray, and with nothing under it it runs into the tray too. No new pour: the
-  outlet, the stream's picture and its sound are those there are.
-- **Not a vessel to a player**: it cannot be picked up, poured into, heated, or put away with something in it. By instruments
-  or not, its readout says "water main", open or shut, and how much it has given since it was reset.
-- **On a bench**: `{"id": "tap", "kind": "vessel", "glassware": "water_tap"}`; also in the supplies, among the glass.
+- **Nothing is joined.** The tap stands on the bench, its spout three squares (10 cm) out past its foot. What it lets out
+  leaves through the air as an outlet's water does (Stage 174: in drops while little passes) into what stands under the
+  spout: the highest open vessel its squares are over, no taller than the nozzle. A vessel is slid under it and away, as
+  at a sink; nothing open there, its water is on the floor, a puddle. (First designed as a burette, set on a vessel's
+  mouth: a tap that is carried to the dish is not a tap.)
+- **Its handle** is the stopcock's control (`cap`, 0 to 1, a slider in Details): open all the way 100 mL a second, in
+  proportion between. How much to take is judged by eye or by the vessel's marks; no amount is asked for.
+- **On a bench**: `{"id": "tap", "kind": "water_tap", "at": [col, row]}`; also in the author's palette.
+- **Its readout**: how much it gives a second, what it is over, and that its water is the main's.
 - **Reached as a hand reaches it** (GAME_SPEC §13.18): pointer, keys and reader's text, tested at a person's pace.
 
 ## Checks
@@ -34,6 +36,6 @@ bottle.
 
 | Phase | What | State |
 |---|---|---|
-| 1 | The main's cell and the outlet, engine side | next |
-| 2 | The commands, the bench, the supplies | |
-| 3 | Its picture, its controls, its reader's text | |
+| 1 | The main's cell, its water through the air into what is under it; `cap`; its spec, its number's source | written |
+| 2 | Its picture, its stream's, its handle in Details, its reader's text | written |
+| 3 | Its look, a play at a person's pace, the gate | next |
