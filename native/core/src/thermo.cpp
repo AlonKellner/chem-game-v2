@@ -1364,6 +1364,70 @@ double gas_viscosity(const SpeciesTable &table, double temperature) {
 	return viscosity_at(table.solution().gas_viscosity, temperature);
 }
 
+// (Stage 780, GAME_SPEC §6) a gas's own viscosity, else air's
+double species_gas_viscosity(const SpeciesTable &table, SpeciesId species, double temperature) {
+	if (!table.has(species) || table.species(species).phase != Phase::Gas) {
+		return 0.0;
+	}
+	const std::array<ViscosityPoint, MAX_GAS_VISCOSITY> &rows = table.species(species).viscosity;
+	size_t n = 0;
+	while (n < rows.size() && rows[n].kelvin > 0.0) {
+		++n;
+	}
+	if (n == 0) {
+		return gas_viscosity(table, temperature);
+	}
+	if (n == 1 || !(temperature > 0.0)) {
+		return rows[0].pascal_seconds;
+	}
+	size_t i = 1; // the rows [i - 1, i] that T lies between, or the end pair nearest it
+	while (i + 1 < n && temperature > rows[i].kelvin) {
+		++i;
+	}
+	const ViscosityPoint &a = rows[i - 1], &b = rows[i];
+	if (temperature == b.kelvin) {
+		return b.pascal_seconds;
+	}
+	const double power = log(b.pascal_seconds / a.pascal_seconds) / log(b.kelvin / a.kelvin);
+	return a.pascal_seconds * exp(power * log(temperature / a.kelvin));
+}
+
+double wilke_viscosity(std::span<const double> amounts, std::span<const double> viscosities, std::span<const double> molar_masses) {
+	const size_t n = std::min({ amounts.size(), viscosities.size(), molar_masses.size() });
+	const auto in = [&](size_t i) { return amounts[i] > 0.0 && viscosities[i] > 0.0 && molar_masses[i] > 0.0; };
+	double out = 0.0;
+	for (size_t i = 0; i < n; ++i) {
+		if (!in(i)) {
+			continue;
+		}
+		double under = 0.0;
+		for (size_t j = 0; j < n; ++j) {
+			if (!in(j)) {
+				continue;
+			}
+			const double grow = 1.0 + std::sqrt(viscosities[i] / viscosities[j]) * std::sqrt(std::sqrt(molar_masses[j] / molar_masses[i]));
+			under += amounts[j] * grow * grow / std::sqrt(8.0 * (1.0 + molar_masses[i] / molar_masses[j]));
+		}
+		out += amounts[i] * viscosities[i] / under;
+	}
+	return out;
+}
+
+double gas_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature) {
+	std::vector<double> mol, mu, mass;
+	for (const SpeciesAmount &a : amounts) {
+		if (a.amount.quanta > 0 && table.has(a.species) && table.species(a.species).phase == Phase::Gas) {
+			mol.push_back(static_cast<double>(a.amount.quanta));
+			mu.push_back(species_gas_viscosity(table, a.species, temperature));
+			mass.push_back(static_cast<double>(table.molar_mass_ug(a.species)));
+		}
+	}
+	if (mol.size() == 1) { // (one gas: its own, Wilke's rule's exactly)
+		return mu[0];
+	}
+	return wilke_viscosity(mol, mu, mass);
+}
+
 namespace {
 
 SolventPoint rows_at(const std::vector<SolventPoint> &rows, double temperature);
