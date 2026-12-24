@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1216; the Windows build compiles again)
+
+- `docs/TDD_1216_WINDOWS_COMPILES.md`. One comparison in the palette, ambiguous on Windows since Stage 1166. No behaviour of the lab
+  and no record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
