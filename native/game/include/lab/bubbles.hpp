@@ -78,8 +78,9 @@ struct Floor {
 	double depth_m = 0.0; // the liquid over the floor
 	double bulk_c = 0.0; // the bulk's temperature (a layered column's: its lowest layer's, the one on the floor)
 	// (Stage 1077) a layered column's layers, lowest first: each one's top over the floor, m, and its own temperature,
-	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c
-	std::vector<std::array<double, 2>> layers;
+	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c. (Stage 1192) And its own water's activity
+	// (0: water_activity's): each layer boils at its own boiling point, its solution's, at the pressure at its height
+	std::vector<std::array<double, 3>> layers;
 	double pressure_pa = 101325.0; // over the liquid's surface
 	double water_activity = 1.0;
 	std::string surface = "glass";

@@ -405,12 +405,34 @@ Bubbles boil(const Floor &f) {
 	// height, gives it the latent heat of what condenses (Chen and Mayinger), shrinking
 	// (Stage 1077) in a layered column each layer's own temperature: what is under its boiling point there
 	const auto bulk_at = [&](double z_m) {
-		for (const std::array<double, 2> &layer : f.layers) {
+		for (const std::array<double, 3> &layer : f.layers) {
 			if (z_m <= layer[0]) {
 				return layer[1];
 			}
 		}
 		return f.layers.empty() ? f.bulk_c : f.layers.back()[1];
+	};
+	// (Stage 1192) each layer's own boiling point, its solution's at the pressure at its height (linear in the head
+	// between its foot and its top): the column's floor's and surface's saturation drawn straight through a salt's
+	// layer put the fresher one over it half a kelvin under its boiling point, its bubbles condensing a centimetre
+	// under the surface it boiled at (the user's hard line, 2026-12-24)
+	std::vector<std::array<double, 3>> own; // each layer's top, its saturation at its foot and at its top, C
+	for (size_t k = 0; k < f.layers.size(); ++k) {
+		const double foot = k == 0 ? 0.0 : f.layers[k - 1][0], top = f.layers[k][0];
+		const double a = f.layers[k][2] > 0.0 ? f.layers[k][2] : f.water_activity;
+		const auto at = [&](double z_m) { return f.level ? f.pressure_pa : f.pressure_pa + bulk.rho * G * std::max(f.depth_m - z_m, 0.0); };
+		own.push_back({ top, boiling_point(at(foot), a, table) - KELVIN, boiling_point(at(top), a, table) - KELVIN });
+	}
+	const auto saturation_at = [&](double z_m) {
+		double foot = 0.0;
+		for (const std::array<double, 3> &layer : own) {
+			if (z_m <= layer[0] || &layer == &own.back()) {
+				const double span = layer[0] - foot;
+				return span > 0.0 ? layer[1] + (layer[2] - layer[1]) * std::clamp((z_m - foot) / span, 0.0, 1.0) : layer[2];
+			}
+			foot = layer[0];
+		}
+		return sat_c;
 	};
 	const double h = f.depth_m, sub_floor = sat_c - f.bulk_c, sub_top = b.saturation_top_c - f.bulk_c;
 	double z = 0.0, d = d0, area = 0.0; // area: the extinction's integral up the column
@@ -423,7 +445,7 @@ Bubbles boil(const Floor &f) {
 	double previous = b.extinction_floor;
 	for (int i = 0; i < 4000 && z < h; ++i) {
 		const double u = rise(d, bulk, sigma);
-		const double sub = f.layers.empty() ? sub_floor + (sub_top - sub_floor) * (z / h) : sat_c + (b.saturation_top_c - sat_c) * (z / h) - bulk_at(z);
+		const double sub = f.layers.empty() ? sub_floor + (sub_top - sub_floor) * (z / h) : saturation_at(z) - bulk_at(z);
 		double dz = h / 400.0;
 		if (sub > 0.0) {
 			const double shrink = 2.0 * condensing(d, u, bulk) * sub / (rho_v * h_fg); // m/s of diameter

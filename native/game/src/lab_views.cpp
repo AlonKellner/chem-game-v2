@@ -1174,7 +1174,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
 			if (own.defined && own.condensed > 0.0) {
 				under_m3 += own.condensed;
-				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15, activity(table(), world().snapshot_cell(c), builtin::water, &world().meta(c)) });
 			}
 		}
 	}

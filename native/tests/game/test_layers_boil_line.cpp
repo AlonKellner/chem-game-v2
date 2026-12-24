@@ -35,15 +35,17 @@ const lab::ItemView *beaker_of(const lab::LabView &v) {
 
 } // namespace
 
-TEST_CASE("layers boil line: the user's two-layer beaker boiling on, its bubbles end over its layers' boundary by what condenses them, and reach its surface as the upper layer warms (Stage 1192)") {
-	// the limits, set before the play was read
-	const double LINE_CM = 0.05; // bubbles that end within half a millimetre of the boundary end at it: the user's hard line
+TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer at its own boiling point, its bubbles reach its surface (Stage 1192)") {
+	// the limits, set before the play was read (the first run, 2026-12-24: both layers at their own boiling points, the
+	// upper at 100.4 C, its bubbles ending 1 to 1.5 cm under the surface for 45 s, at the boundary never)
+	const double LINE_CM = 0.05; // bubbles that end within half a millimetre of the boundary end at it
 	const double LINE_S = 30.0; // and do so for no more than half a minute of boiling
-	const double SURFACE_S = 300.0; // they reach the surface within five minutes of boiling
+	const double UNDER_CM = 0.1; // bubbles ending a millimetre or more under the surface stop short of it: the user's line
+	const double SURFACE_S = 5.0; // the save is in a full boil: within seconds they reach it
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/two_layers_boil_hard_line.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	int boiling = 0, at_line = 0, first_surface = -1;
+	int boiling = 0, at_line = 0, first_surface = -1, short_of = 0;
 	const int MOST = 60 * 60 * 8; // eight minutes of frames
 	for (int f = 0; f < MOST; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -60,6 +62,7 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, its bubbles
 			++boiling;
 			const bool line = boundary > 0.0 && !b->bubbles_surface && std::abs(b->bubbles_end_cm - boundary) < LINE_CM;
 			at_line += line ? 1 : 0;
+			short_of += b->bubbles_end_cm < b->depth_cm - UNDER_CM ? 1 : 0;
 			if (b->bubbles_surface && first_surface < 0) {
 				first_surface = boiling;
 			}
@@ -74,9 +77,10 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, its bubbles
 							 << "/s; layers (top first)" << layers.str());
 		}
 	}
-	MESSAGE(boiling << " frames boiling; at the boundary in " << at_line << "; at the surface from boiling's frame " << first_surface);
+	MESSAGE(boiling << " frames boiling; at the boundary in " << at_line << "; short of the surface in " << short_of << "; at the surface from boiling's frame " << first_surface);
 	CHECK(boiling > 0);
 	CHECK(at_line <= LINE_S * 60.0);
 	CHECK(first_surface >= 0);
 	CHECK(first_surface <= SURFACE_S * 60.0);
+	CHECK(short_of <= SURFACE_S * 60.0);
 }
