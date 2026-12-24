@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1113; a remote check of nearly every test samples as the gates do)
+
+- `docs/TDD_1113_WHOLE_CHECKS_SAMPLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check` of over 1000 entries takes a third of their samples and says so; SPARSE=1 or THOROUGH=1: every one.
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
