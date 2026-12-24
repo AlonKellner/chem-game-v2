@@ -944,20 +944,21 @@
 			}
 		},
 		"metal_unknown": {
-			"all_steps": 1091,
-			"most_steps": 67,
-			"samples": 17,
-			"worst": 161.2,
-			"work_all": 7290419711,
-			"work_most": 494983454,
+			"all_steps": 793,
+			"most_steps": 96,
+			"samples": 12,
+			"worst": 189.4,
+			"work_all": 5005307405,
+			"work_most": 656948136,
 			"x100": {
-				"all_steps": 224,
-				"most_steps": 17,
-				"samples": 17,
-				"worst": 853.3,
-				"work_all": 1306463186,
-				"work_most": 105891050
-			}
+				"all_steps": 203,
+				"most_steps": 70,
+				"samples": 12,
+				"worst": 310.0,
+				"work_all": 1121476011,
+				"work_most": 389627427
+			},
+			"work_why": "Stage 1026: the stir now taken (the inbox, 2026-12-23, request 924)"
 		},
 		"mixtures": {
 			"all_steps": 1130,
