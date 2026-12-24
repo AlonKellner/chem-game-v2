@@ -1206,7 +1206,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const auto enter_stop = [&](int k) {
 		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 		std::string target = e.name;
-		if (a11y_grid(e.group)) {
+		if (a11y_grid(e.group) && !starts(e.name, "label:")) { // (Stage 1246: a label is its own stop)
 			const auto kept = kb_in_group.find(e.group);
 			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
 			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group && !square_covered(kept->second)) { // (still there: not taken up, nor moved)

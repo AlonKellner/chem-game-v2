@@ -530,7 +530,7 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 				out += (out.empty() ? "" : "; ") + term_name(t) + " " + op_name(t.comparison.op) + " " + shown(t.quantity, t.comparison.a);
 			}
 			if (g.for_s > 0.0) {
-				out += text_of(", held for %g s", g.for_s);
+				out += text_of("; held for %g s", g.for_s);
 			}
 			return out;
 		}
@@ -549,8 +549,13 @@ auto Ui::Impl::ring_lines(const HudLabel &l, const std::string &read) const -> s
 	if (characters(l.text) > SHOWN_MOST) {
 		add(l.text);
 	}
-	if (read == "counts") {
-		add(ring_value(l, "counts"));
+	if (read == "counts") { // (a line each: its terms, its hold)
+		const std::string counts = ring_value(l, "counts");
+		for (size_t from = 0; from < counts.size();) {
+			const size_t to = std::min(counts.find("; ", from), counts.size());
+			add(counts.substr(from, to - from));
+			from = to + 2;
+		}
 	} else if (read == "progress") {
 		add("progress: " + ring_value(l, "progress"));
 	}
