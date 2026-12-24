@@ -1,0 +1,151 @@
+# Stage 1222: a salt flame's shape, its salt load and a room light dimmer
+
+The user's look at Stage 1195: "The flames look almost unchanged", and potassium "is still almost invisible. Is that
+expected? Why?" A potassium flame is faint but visible, lilac, in a real Bunsen flame. The user asks for three things
+together:
+
+- **(a) the real shape and the real brightness**: a flame drawn translucent, the metal's light where the flame is hot,
+  at its measured radiance against the room's light, not a flat column at the display's brightest;
+- **(b) the salt in the flame from a cited flame-test source**: one amount for every salt;
+- **(c) a room light dimmer**, so that a faint flame shows in a dim room, as it does in a real lab.
+
+This document's first section is the design, written and shown in pictures before anything is built. The tests (for
+the dimmer, person-paced ones) come after the design is answered.
+
+## 1. The design
+
+### 1.1 What the game draws now, read from its own truth
+
+The flames bench's burner, wide open, a drop of each salt's 0.1 M solution, as Stage 1195's test shoots it
+(`~/Library/Caches/chem-game-v2/evidence/stage-1222/`, the truth before the display, in shares of the room's white):
+
+| | Its own light at the flame's middle (the most of any pixel) |
+|---|---|
+| the wall | 0.73 |
+| the plain flame (its inner cone) | 0.285; its mantle 0.014 to 0.10 |
+| Na | 24.4 |
+| Ba, Sr, Cu, Ca, Li | 59.5, 15.7, 11.1, 6.5, 2.1 |
+| K | 0.0051 (4 % of the plain mantle's light where they overlap, 2.5 % of the whole flame's) |
+
+So every salt but potassium is many times past the display's white. Each pixel is scaled down by its brightest
+channel (Stage 82), and the whole column is drawn at one colour, at full value: the "flat, extreme" look. The metal's
+light is already where the mantle is (`flame_field::MANTLE`), but at that brightness its shape cannot show. Stage
+1195's chromaticity moves (up to 0.06 in u'v') happened inside that clipped column, which is why the flames look "almost
+unchanged". Potassium is the reverse case: at a fiftieth of the plain flame's own light, nothing shows it.
+
+### 1.2 The sources
+
+| What | Number | Source (access) |
+|---|---|---|
+| A lab's light | 500 lx maintained (300 lx least, 500 lx at a workstation) | EN 12464-1 via DIALux's table; BG RCI's laboratory guideline (snippets only: the standard itself is paid) |
+| A wall's reflectance | 0.5 to 0.8 | EN 12464-1 via Trilux (snippet only) |
+| The room's white | 159 cd/m² (500 lx on a perfect white, E / π); the game's wall at 0.73 of it, 116 cd/m² | arithmetic on the above |
+| A solution's feed into a flame | 2 to 6 mL/min of solution into 6 L/min of air | Jenway PFP7 flame photometer manual, specifications (full text) |
+| What reaches the flame | as much as 95 % never does (5 %) | Harvey, *Analytical Chemistry 2.1*, §10.4 (open textbook; a statement, not a measurement) |
+| A loop's drop, the check | 10 µL, a 4 mm platinum loop; a 1 µL loop delivering 50 % to 150 % of it | Leica's calibrated loops (catalogue snippet only); Albers and Fletcher 1983, J. Clin. Microbiol. 18, 40 (abstract) |
+| A line's radiance | Planck's law at the flame's temperature times the line's equivalent width (a line can be no brighter than a black body at that temperature, LTE) | physics: the lines' A, g and E already in `data/flame.json` (NBS's), each line's f from its A |
+| The eye opening in a dim room | the cones' threshold t(L) at an adaptation luminance L, eq. 4; the display's scale t(L_display) / t(L_world), eq. 3 | Ferwerda, Pattanaik, Shirley and Greenberg 1996, SIGGRAPH 96, 249 (full text) |
+
+Not found, and asked as gaps (none is guessed into the game):
+- **The plain Bunsen flame's own luminance** (cd/m², its inner cone and mantle). Its light is Stage 82's calibration
+  (0.285 of the room's white, 45 cd/m², at its cone). Whether potassium's lilac shows over the blue depends on it. Absolute
+  CH* and CO2* chemiluminescence of a premixed methane flame at 1 atm is the source to read next (Kathrotia et al., Appl.
+  Phys. B 2012, not yet read).
+- **How long a loop feeds a flame**: `fade_s` stays the calibrated 3 s.
+- **The lines' collisional broadening in a flame at 1 atm** (Voigt's damping). With a Doppler line alone (`kept`, Stage
+  1195) a thick line's equivalent width grows as the square root of ln τ. Its wings would make sodium's D lines some 3
+  times brighter at a drop's column.
+
+### 1.3 The salt in the flame (b): one amount for every salt
+
+A flame test's flame holds its salt as a flame photometer's does: its solution's feed, of which a share reaches the
+flame, in the burner's gas.
+- The salt's share of the flame's cold gas: uptake × η / air = 4 mL/min × 0.05 / 6 L/min = **3.3e-5 L of solution per L of
+  gas**, the same for every salt. Atoms in the hot gas: n = 3.3e-5 × M × N_A × 293 / T: at 0.1 M and 2200 K,
+  **2.7e14 /cm³** (every atom free and neutral: ionisation and an element's own share of free atoms are not modelled,
+  §20).
+- The check, from a loop: 10 µL fed over the drop's 3 s into the Bunsen's own 16 L/min (its methane and primary air) is
+  1.3e-5 L per L, 2.6 times less. The two agree to within what either source is.
+- The flame test keeps its gesture (a drop carried into the flame, fading over `fade_s`), but what it sets is this
+  concentration, not a number of moles: `per_mol` and `drop_ml`, both calibrated by eye, go.
+
+### 1.4 The radiance (a): Planck's law times each line's equivalent width
+
+- Each atomic line's radiance is B_λ(T) × W, its equivalent width W = Δλ_D √π τ₀ `kept`(τ₀) (Stage 1195's Doppler
+  curve of growth). Its depth τ₀ comes from first principles: its f (from A, g_k and g_i), its Doppler width at T and the
+  atoms' column N = n × path. The depth no longer needs potassium's colour to set its scale (Stage 1195's
+  `taken_back`). Meyerriecks and Kosanke's colours stay as the tests (Table 3, at their 0.1 M flame).
+- A molecule's bands keep their measured share of sodium's light (Stage 1195), so they are as bright as sodium's
+  radiance times that share. No absolute band radiance is in the sources.
+- What this gives at the flame's middle (N = 3.2e14 /cm², 1.2 cm of flame):
+
+| | Planck × equivalent width | The game now |
+|---|---|---|
+| Na | 2.3 room whites, 360 cd/m² | 24.4 |
+| Li | 0.27 | 2.1 |
+| K | 0.0037, 0.6 cd/m² | 0.0051 |
+
+  Sodium is ten times dimmer than now and still brighter than the wall. Potassium is about as it is: a physical
+  potassium flame is far dimmer than a lit wall (0.6 cd/m² against 116). In a lit room it does not show, in the game or
+  in a real lab.
+- **Where the metal glows**: the mantle's column (`flame_field::MANTLE`, where the stream burns), as now. Each pixel's
+  column of the salt is N at the flame's middle times the mantle's share there. A line's radiance is not proportional
+  to its column (a thick line grows as √ln N), so each burner's glow is made at four columns, a factor 4 apart, and a
+  pixel interpolates between them in ln N. Its shape follows: bright where the flame is thick, translucent at its edges
+  and up its plume.
+- Later, only if the pictures ask for it: a fifth channel, the burnt stream's column weighted by Boltzmann's factor at
+  2 eV (where it is hot, not where it burns). The hot-gas channel (`HOT`) cannot serve: its column is nearly the same all
+  the way up the box (a plume, 0.0125 to 0.0143 from the mouth to the top), which would draw the salt's light as a column
+  to the top of the box.
+
+### 1.5 The room light dimmer (c)
+
+- **The control**: the top bar's lights become a dimmer. It is dragged over 1 % to 100 % in its logarithm and still
+  steps 100, 30, 10, 3, 1 % on a click (Stage 90's). It eases (SM1: a change of the lights is drawn over 0.25 s).
+- **What it scales**: the room's light, as now. That is the walls, the bench and the ambient light (the pass's `level`).
+  What emits light of its own (a flame, a lamp, a glow) is untouched.
+- **The eye**: the display's exposure stays Stage 90's meter and time constants, a declared eye adaptation. Its most open
+  is no longer a fixed 8 times: it is the cones' opening at the room's level, t(L_full) / t(L_full × level) from Ferwerda
+  et al.'s eq. 4 (L the wall's luminance, 116 cd/m² at full). That gives 1, 2.7, 5.5, 10.2 and 15.7 at 100, 30, 10, 3 and
+  1 % (8 now). The rods (mesopic vision below 5 cd/m²) are not modelled (§20).
+- **The display transform is unchanged** (scaled by the brightest channel, OKLCh into sRGB), and so is the Bezold-Brücke
+  stage planned after 1195.
+
+### 1.6 The pictures
+
+`~/Library/Caches/chem-game-v2/evidence/stage-1222/`, made by `scripts/proto2.py` from the game's own truth (each metal's
+light remade as §1.4 draws it, the room scaled by the level, the eye's gain metered over 120 px blocks):
+- `flames-blind-lit.png`, `flames-blind-dim.png`: 1152's layout (none, Na, Li, K, Ca, Sr, Ba, Cu, no labels), the room
+  lit and at 1 %;
+- `flames-before-after.png`: per salt, the game now (lit, its own picture; at 1 %, its eye) beside the design (lit; at 1 %).
+
+Seen:
+- **Lit**: the flames are translucent and paler. The inner cone shows through lithium's, calcium's and copper's. Sodium
+  is still a full orange column, as a real one is against a lit wall. Barium and strontium are bright. Potassium does not
+  show.
+- **At 1 %**: the room is dark grey. The plain flame is a clear blue, its cone and mantle tall. Potassium's flame is
+  lavender beside the plain flame's blue: red up by 20 of 255 at its top, 9 lower down. It shows side by side; on its own
+  it would read as a violet-blue flame. The other salts are bright and saturated again (the eye opens on them), and their
+  shape shows: the cone through them and the taper.
+- The game now at 1 % already shows most of potassium's tint (red up 14). What potassium needs is a dim room and an eye
+  that opens. More violet weight is not what it needs.
+
+### 1.7 The cost
+
+- **The generator**: none (the mantle's channel as it is; the 170 rungs are not solved again).
+- **The shader**: a burner's glow becomes four spectra (4 × 401 floats instead of 401). A flame sample reads two of them
+  and blends them by its column's logarithm, two reads instead of one, on the flame's bodies alone.
+- **The CPU**: four glows a frame for each burner whose flame holds a salt: some 100 lines × 4 curves of growth (`kept`, a
+  table read). The lab's counted instructions change only in a flame test.
+- **The dimmer**: a control and a table of the eye's opening (in the shader's `exposure_target`, `level`'s clamp).
+
+### 1.8 What to build first
+
+1. The radiance and the salt's concentration (§1.3, §1.4). This is what makes the flames translucent and shaped. Its
+   tests:
+   - sodium's and potassium's radiance against Planck × W by hand;
+   - Meyerriecks and Kosanke's colours still within Stage 1195's limits;
+   - the flat column gone: the flame's light falls from its middle to its edge across the picture.
+2. The dimmer and Ferwerda's eye (§1.5), with person-paced tests of the control (drag, click, ease).
+3. Then, if the pictures ask: the Boltzmann channel; Voigt's wings (a damping source); the plain flame's absolute
+   luminance (a source).
