@@ -97,6 +97,7 @@ const Command COMMANDS[] = {
 	{ "untube", &Lab::Impl::cmd_untube, 0 },
 	{ "tubing", &Lab::Impl::cmd_tubing, 0 },
 	{ "note", &Lab::Impl::cmd_note, 0 },
+	{ "relabel", &Lab::Impl::cmd_relabel, 0 }, // (Stage 1170)
 	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "knob", &Lab::Impl::cmd_knob, TRASH_OK },
 	{ "preset", &Lab::Impl::cmd_preset, TRASH_OK },
@@ -3246,6 +3247,20 @@ bool Lab::Impl::cmd_note(const json &c, std::string &why) {
 	return true;
 }
 
+// `relabel` (Stage 1170, GAME_SPEC §13, R-LESSON-2): the player's own label on a vessel; empty clears it
+bool Lab::Impl::cmd_relabel(const json &c, std::string &why) {
+	int i = -1;
+	if (!c.contains("text") || !c.at("text").is_string() || c.at("text").get<std::string>().size() > 24) {
+		why = refuse("relabel_item_text_most_24", "a relabel is {{\"item\" (a vessel), \"text\" (at most 24 characters)}}");
+		return false;
+	}
+	if (!item(c, "item", Kind::Vessel, i, why)) {
+		return false;
+	}
+	items[static_cast<size_t>(i)].second_label = c.at("text").get<std::string>();
+	return true;
+}
+
 // `rules` (Stage 238, GAME_SPEC §13.13): the rules the player sets in the free lab or a level of their own, from the
 // settings: the lab's limits but its supplies (what the cabinet holds is not a rule the panel sets), and its readings.
 // What is locked in a published level is the screen's: the command is the lab's, and journalled like any
@@ -3259,6 +3274,7 @@ bool Lab::Impl::cmd_rules(const json &c, std::string &why) {
 		return false;
 	}
 	next.supplies = limits.supplies;
+	next.secret = next.secret || limits.secret; // (Stage 1170) a bench's secret is no rule the panel lifts
 	limits = next;
 	instruments = next.instruments;
 	return true;

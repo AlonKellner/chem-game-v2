@@ -414,6 +414,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 						label = t.text;
 						continue;
 					}
+					if (starts(t.text, "your label: ")) {
+						label += (label.empty() ? "" : "; ") + t.text; // (Stage 1170) with its labels, before its readings
+						continue;
+					}
 					e.value = label.empty() ? t.text : label + "; " + t.text;
 					break;
 				}
@@ -438,12 +442,17 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
-				if (!v.spectrum.empty()) {
+				if (!v.spectrum.empty() && !lab_view.secret) { // (Stage 1170)
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
+			e.role = a11y::Role::TextField;
+			e.label = "your label";
+			e.value = relabel_text;
 		}
 		if (starts(name, "clip:") || starts(name, "jack:")) {
 			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
@@ -1020,6 +1029,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
 	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (!relabel_of.empty() && (key == Ui::KeyEnter || key == Ui::KeyText || key == Ui::KeyEscape)) {
+		return false; // (Stage 1170) typed into the label's field
+	}
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
 		float ux = 0.0f, uy = 0.0f;

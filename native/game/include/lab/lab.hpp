@@ -540,6 +540,7 @@ struct ItemView {
 	// a liquid), its marks' (on glassware with marks, which are `marks_ml` apart), each the truth with its instrument's
 	// offset, to its resolution
 	std::string label;
+	std::string second_label; // (Stage 1170) the player's own, on any vessel
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
@@ -745,6 +746,10 @@ struct LabView {
 	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
 	std::map<std::string, double> air_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
+	// (Stage 1170, R-LESSON-2) its vessels are secret now: the limit holds and its goals have not been met
+	bool secret = false;
+	// (Stage 214; Stage 1170: none while secret) whether the screen offers the debug panel
+	bool debug_allowed() const { return limits.debug && !secret; }
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas: a rectangle of its squares each, its knobs over the bench's for
 	// what stands in it; the later listed over one it overlaps

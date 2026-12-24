@@ -2604,7 +2604,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return centre(Impl::notices_button());
 	}
 	if (what == "debug") {
-		return m.lab_view.limits.debug && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
+		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
 	}
 	if (what == "lights") { // (Stage 90)
 		return centre(Impl::lights_button());
@@ -2853,6 +2853,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
+	}
+	if (after("relabel:", rest)) { // (Stage 1170) the chosen vessel's "label" button, its field while typed
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.relabel_rect(i, r) && centre(r);
 	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);

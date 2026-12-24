@@ -587,6 +587,8 @@ Record<Item> make_item_record() {
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
+	// (Stage 1170) the player's own label
+	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
 	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return outlet_of(x) != nullptr && x.pours_into < 0 && x.cap != 0.0; }).since(52));
 	f.push_back(num<Item>("thermometer", ITEM(read_kelvin)).when([](const Item &x) { return !std::isnan(x.read_kelvin); }).since(52));
 
@@ -1785,6 +1787,8 @@ Record<Lab::Impl> make_bench_record() {
 			m.limits.sensing = j == "instruments";
 			return j.is_string();
 		}).since(214));
+	// (Stage 1170, R-LESSON-2) a secret bench solved: written once it is
+	f.push_back(truth<M>("solved", LAB(secret_solved)).when([](const M &m) { return m.secret_solved; }).since(1170).not_digested());
 	f.push_back(object<M>("notebook", { list<M>("pages", LAB(notebook), page_record), list<M>("loggers", LAB(loggers), logger_record) })
 			.when([](const M &m) { return !m.notebook.empty() || !m.loggers.empty(); })
 			.since(54)

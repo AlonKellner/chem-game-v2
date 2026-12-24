@@ -501,6 +501,22 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return true;
 }
 
+// (Stage 1170, GAME_SPEC §13, R-LESSON-2) a secret bench is opened once it has game goals and every one is met: a
+// latch, never shut again
+auto Lab::Impl::open_if_solved() -> void {
+	if (!secret_now()) {
+		return;
+	}
+	bool any = false;
+	for (const Goal &g : goals) {
+		if (g.game && !goal_met(g)) {
+			return;
+		}
+		any = any || g.game;
+	}
+	secret_solved = any;
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
 		const bool now = goal_met(g);

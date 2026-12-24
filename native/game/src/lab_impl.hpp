@@ -683,6 +683,7 @@ struct Item : Air {
 	ThermalSettings thermal; // a thermal camera (Stage 48): its frame and settings
 	// a balance (Stage 50): its model (data/instruments.json) and its tare, a conventional mass, g; a vessel's label
 	std::string model, label;
+	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
@@ -1116,6 +1117,10 @@ struct Lab::Impl {
 	// (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view: the screen's limits, and
 	// `sensing` (monitors, controllers and goals by instruments: Impl::reading)
 	Limits limits;
+	// (Stage 1170, R-LESSON-2) a secret bench's goals were met: its vessels tell what they hold from then on
+	bool secret_solved = false;
+	void open_if_solved();
+	bool secret_now() const { return limits.secret && !secret_solved; }
 	// the notebook (Stage 54): what was recorded, and the loggers
 	std::vector<NoteEntry> notebook;
 	std::vector<NoteLogger> loggers;
@@ -2520,6 +2525,7 @@ struct Lab::Impl {
 	bool cmd_untube(const json &c, std::string &why);
 	bool cmd_tubing(const json &c, std::string &why);
 	bool cmd_note(const json &c, std::string &why);
+	bool cmd_relabel(const json &c, std::string &why); // (Stage 1170)
 	bool cmd_rules(const json &c, std::string &why); // (Stage 238)
 	bool cmd_knob(const json &c, std::string &why); // (Stage 269)
 	bool cmd_preset(const json &c, std::string &why); // (Stage 271)

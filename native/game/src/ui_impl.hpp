@@ -2441,6 +2441,11 @@ struct Ui::Impl {
 	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
+	// (Stage 1170, R-LESSON-2) the player's own label on the chosen vessel: its button by the readout's title, or while
+	// it is typed its field over that row; the vessel typed for ("": none) and what is typed
+	std::string relabel_of, relabel_text;
+	bool relabel_rect(int index, Rect &r) const;
+	bool type_relabel(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
 	// the square of an item's footprint its body's centre is on, as it would stand on the bench
 	void body_square(int index, int &c, int &r) const;
@@ -3035,6 +3040,9 @@ struct Ui::Impl {
 	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
 	// reads of the item
 	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		if (lab_view.secret && kind == QuantityKind::Material) {
+			return {}; // (Stage 1170) a secret vessel's substances are not offered
+		}
 		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
 		if (!lab_view.limits.sensing) {
 			return all;

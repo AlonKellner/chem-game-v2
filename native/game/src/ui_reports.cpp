@@ -362,7 +362,7 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		if (v.ph) {
 			whats.emplace_back("ph");
 		}
-		if (v.us_cm) {
+		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
 			whats.emplace_back("us_cm"); // (Stage 65)
 		}
 		if (v.thermometer) {
@@ -379,7 +379,9 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		// for one of them)
 		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
 		const bool boundary = v.boundary_ml >= 0.0 && (!view.instruments || v.read_boundary_ml); // (Stage 560)
-		whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
+		if (cloud || boundary || !lab_view.secret) { // (Stage 1170: no pressure of a secret vessel)
+			whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
+		}
 	}
 	whats.resize(std::min<size_t>(whats.size(), 5)); // (Stage 546: as many as the panel holds)
 	for (size_t k = 0; k < whats.size(); ++k) {
@@ -397,7 +399,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		room_level = LIGHT_LEVELS[(k + 1) % std::size(LIGHT_LEVELS)];
 		return true;
 	}
-	if (lab_view.limits.debug && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
+	if (lab_view.debug_allowed() && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
 		debug_open = !debug_open;
 		notices_open = notices_open && !debug_open;
 		debug_from = 0;
@@ -521,7 +523,7 @@ auto Ui::Impl::debug_shown() const -> bool {
 }
 
 auto Ui::Impl::paint_debug() -> void {
-	if (lab_view.limits.debug) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
+	if (lab_view.debug_allowed()) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
 		button(debug_button(), "debug", debug_open, 15);
 	}
 	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)

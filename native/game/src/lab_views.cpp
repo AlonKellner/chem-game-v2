@@ -963,6 +963,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// (Stage 405, §13.19 "The readings' knobs": its offsets nought where I1a is off, its glass's where I1d is, every
 			// digit where I1b is, no lag where I1c is)
 			v.label = item.label;
+			v.second_label = item.second_label; // (Stage 1170)
 			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
 			const bool lags = m.knob_on(item, Knob::ReadingLag);
