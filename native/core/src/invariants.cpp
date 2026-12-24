@@ -1175,7 +1175,7 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 					}
 				}
 				for (const LedgerEntry &entry : trace.ledger) {
-					if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && (trace.edges[static_cast<size_t>(entry.edge.index)].a.index == c || trace.edges[static_cast<size_t>(entry.edge.index)].b.index == c)) {
+					if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && (static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].a.index) == c || static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].b.index) == c)) {
 						std::fprintf(stderr, "PROBE838   ledger edge %d from %d energy %lld first %lld\n", entry.edge.index, entry.from.index, static_cast<long long>(entry.energy.quanta), entry.delta.empty() ? 0LL : static_cast<long long>(entry.delta[0].amount.quanta));
 					}
 				}
