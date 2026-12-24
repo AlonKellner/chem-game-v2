@@ -1,6 +1,7 @@
 {
 	"format": "chem-names/1",
-	"note": "Puzzle system 4 (Stage 1163, docs/TDD_1163_SUBSTANCE_NAMES.md): each substance's names for a reader; a row a substance, its species in every phase. everyday: the puzzle walkthroughs' (Names, P9), and a mineral's or a material's own; none where none is in use.",
+	"note": "Puzzle system 4 (Stage 1163, docs/TDD_1163_SUBSTANCE_NAMES.md): each substance's names for a reader; a row a substance, its species in every phase. everyday: the puzzle walkthroughs' (Names, P9), and a mineral's or a material's own; none where none is in use. ahead: species of stages on their way, named before they land, so that neither fails beside the other; none is asked of the table.",
+	"ahead": ["helium", "hematite", "pink_rock_salt", "oxygen_aq", "nickel_sulfate", "nickel_sulfate_tetrahydrate", "nickel_sulfate_monohydrate"],
 	"names": [
 		{"everyday": "malachite", "scientific": "copper(II) carbonate hydroxide", "species": ["malachite"]},
 		{"everyday": "black copper powder", "scientific": "copper(II) oxide", "species": ["copper_oxide"]},
@@ -9,7 +10,7 @@
 		{"scientific": "water", "species": ["water"]},
 		{"everyday": "water vapour", "scientific": "water", "species": ["steam"]},
 		{"scientific": "nitrogen", "species": ["nitrogen"]},
-		{"scientific": "oxygen", "species": ["oxygen"]},
+		{"scientific": "oxygen", "species": ["oxygen", "oxygen_aq"]},
 		{"scientific": "sulfuric acid", "species": ["sulfuric_acid_aq"]},
 		{"scientific": "copper(II) sulfate", "species": ["copper_sulfate_aq", "copper_sulfate"]},
 		{"everyday": "blue crystals", "scientific": "copper(II) sulfate pentahydrate", "species": ["copper_sulfate_pentahydrate"]},
@@ -20,7 +21,7 @@
 		{"everyday": "caustic soda", "scientific": "sodium hydroxide", "species": ["sodium_hydroxide_aq"]},
 		{"scientific": "sodium sulfate", "species": ["sodium_sulfate_aq", "sodium_sulfate"]},
 		{"everyday": "blue flakes", "scientific": "copper(II) hydroxide", "species": ["copper_hydroxide"]},
-		{"scientific": "nickel(II) sulfate", "species": ["nickel_sulfate_aq"]},
+		{"scientific": "nickel(II) sulfate", "species": ["nickel_sulfate_aq", "nickel_sulfate"]},
 		{"scientific": "polystyrene", "species": ["polystyrene_foam", "polystyrene"]},
 		{"scientific": "hydrogen ion", "species": ["hydrogen_ion"]},
 		{"scientific": "hydroxide ion", "species": ["hydroxide_ion"]},
@@ -316,6 +317,12 @@
 		{"scientific": "hydrogen sulfite ion", "species": ["bisulfite_ion"]},
 		{"scientific": "sulfite ion", "species": ["sulfite_ion"]},
 		{"scientific": "potassium chlorate", "species": ["potassium_chlorate"]},
-		{"scientific": "manganese(IV) oxide", "species": ["manganese_dioxide"]}
+		{"scientific": "manganese(IV) oxide", "species": ["manganese_dioxide"]},
+		{"everyday": "clay", "scientific": "kaolinite", "species": ["kaolinite"]},
+		{"scientific": "helium", "species": ["helium"]},
+		{"scientific": "iron(III) oxide", "species": ["hematite"]},
+		{"everyday": "pink rock salt", "scientific": "sodium chloride with a trace of iron(III) oxide", "species": ["pink_rock_salt"]},
+		{"scientific": "nickel(II) sulfate tetrahydrate", "species": ["nickel_sulfate_tetrahydrate"]},
+		{"scientific": "nickel(II) sulfate monohydrate", "species": ["nickel_sulfate_monohydrate"]}
 	]
 }

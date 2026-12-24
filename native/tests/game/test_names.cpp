@@ -8,6 +8,9 @@
 
 #include "chem/species.hpp"
 
+#include <nlohmann/json.hpp>
+
+#include <fstream>
 #include <map>
 #include <set>
 #include <string>
@@ -22,12 +25,19 @@ TEST_CASE("names: every species of the lab's table has a scientific name, and ev
 		const SubstanceName *n = name_of(d.id);
 		CHECK_MESSAGE((n != nullptr && !n->scientific.empty()), "no name for " << std::string(d.id) << ": add its row to data/names.json");
 	}
+	// (a species of a stage on its way may be named ahead of it, in the data's own list: any other name is a slip)
+	std::ifstream file(std::string(CHEM_REPO_ROOT) + "/data/names.json");
+	const nlohmann::json names = nlohmann::json::parse(file);
+	const auto listed = names.at("ahead").get<std::vector<std::string>>();
+	std::set<std::string> ahead(listed.begin(), listed.end());
 	for (const SubstanceName &n : lab::substance_names()) {
 		CHECK_MESSAGE(!n.species.empty(), n.scientific);
 		for (const std::string &id : n.species) {
-			CHECK_MESSAGE(table.has(table.find(id)), id);
+			CHECK_MESSAGE((table.has(table.find(id)) || ahead.count(id) == 1), id);
+			ahead.erase(id);
 		}
 	}
+	CHECK_MESSAGE(ahead.empty(), "named ahead, and in no row: " << (ahead.empty() ? std::string() : *ahead.begin()));
 }
 
 TEST_CASE("names: no species is in two rows, and no everyday name stands for two substances or is another's scientific one (Stage 1163)") {

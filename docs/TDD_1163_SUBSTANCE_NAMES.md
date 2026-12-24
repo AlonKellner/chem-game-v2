@@ -37,8 +37,13 @@ not. A lesson may still say either in its own words.
 
 ## Not here
 
-Hidden or partial labels (puzzle system 3), hidden pH: the first is Puzzle's, the second not settled. Clay (kaolinite) is no
-species of the lab yet (system 14, Chem's).
+Hidden or partial labels (puzzle system 3), hidden pH: the first is Puzzle's, the second not settled.
+
+## Species on their way
+
+A stage that adds a species adds its row to `data/names.json`; the check says so where it does not. The species of stages asked
+or queued when this one landed (780's helium, 1177's hematite and pink rock salt, 830's dissolved oxygen, 1196's nickel
+sulfates) are named already and listed as `ahead`, so that no train fails on two stages each right alone. Clay (1166) is named.
 
 ## Checks
 
