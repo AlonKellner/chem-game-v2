@@ -57,6 +57,54 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1161.2 (2026-12-24, Stage 1096; a spirit flame heats by the Bunsen's law)
+
+- `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`. A spirit flame heats what stands over it by a gas burner's rising-gas law, at
+  the bench's gap, over its floor and up its walls. 100 g of water takes 43 % of the fuel's heat (the Open University: 56 %;
+  17 % before), and is 20 K warmer in some three minutes, not seven and a half.
+- `combustion` and `combustion_ideal` moved beyond resolution, listed for the user.
+
+## 0.1161.1 (2026-12-24, Stage 1159; a pace hold takes the slots its longest experiment leaves busy, not five: the same wall, fewer slots)
+
+- `docs/TDD_1159_HOLD_SLOTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold` takes as many of this Mac's slots as its experiments keep busy, by their last seconds (four of five
+  today, triiodide's 263 s the whole hold's), the same wall; the full width where an experiment is new.
+
+## 0.1161.0 (2026-12-24, Stage 1161; the gate's pace job on GitHub counts only the experiments a branch changed)
+
+- `docs/TDD_1161_ARM_PACE_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where a branch changes experiments' own files alone, `tools/pace_arm.py` holds those experiments, as a land on the Mac does since Stage 1153.
+
+## 0.1157.0 (2026-12-24, Stage 1157; main's whole sanitizer run has machines enough to end)
+
+- `docs/TDD_1157_SANITIZERS_TO_THEIR_END.md`. Tooling only: no behaviour of the lab and no record moves.
+- `verify-main.yml` splits the sanitizers' entries over sixteen shards at most, not ten.
+
+## 0.1154.0 (2026-12-24, Stage 1154; a new test no longer takes the time limit of the one that had its number)
+
+- `docs/TDD_1154_A_COST_IS_ITS_CASES.md`. Tooling only: no behaviour of the lab and no record moves.
+- The gates' limits and plans read a test case's seconds by the case alone, not by ctest's name, which moves when a case is put in.
+
+## 0.1153.4 (2026-12-24, Stage 1139; a tube on a rotor's way eases onto the whole pixel)
+
+- `docs/TDD_1139_ROTOR_EASE.md`. The screen alone changed: no digest moves.
+- A tube carried into a centrifuge's rotor, or lifted out of it, is on its way as a vessel a hand lets go is (Stage
+  547): its axis goes from each end's whole pixel to the other's by the way's own ease, and no longer steps by a whole
+  pixel of the layout (1 to 3 of the screen's at Stage 679's first view): the 12 SM1 rows of spin_law, emulsion, soap,
+  settle_or_spin, isopycnic and ethanol_rises (`docs/SM1_SEP_CAUSES.md`, cause 1).
+
+## 0.1153.3 (2026-12-23, Stage 911; potassium chlorate gives off its oxygen beside manganese dioxide)
+
+- `docs/TDD_911_POTASSIUM_CHLORATE.md`. Potassium chlorate and manganese dioxide are on the shelf; heated together, the chlorate gives
+  up its oxygen, potassium chloride stays and the dioxide is not used up. The rate is one thesis's, 260 to 339 °C, and within a factor
+  of two; the chlorate alone does not come apart (no two sources agree on it).
+- A first-order law may name a solid catalyst, whose share of the moles sets its pace up to a full share.
+
+## 0.1153.2 (2026-12-24, Stage 1136; ksp and triiodide are walked to their end)
+
+- `docs/TDD_1136_LONG_WALKS_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The smooth walk has a ninth shard for the two walks its 75 minutes cut short, each with a limit of its own.
+
 ## 0.1153.1 (2026-12-24, Stage 1143; the plume bench's test at its cost)
 
 - Tests only: Stage 1080's plume bench test no longer traces an unchecked picture (871 s of main's 900 s limit); what it holds is unchanged (`docs/TDD_1143_PLUME_BENCH_TEST_AT_ITS_COST.md`).
