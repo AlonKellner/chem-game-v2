@@ -335,6 +335,10 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			settings_changed = true;
 			return;
 		}
+		if (key == Ui::KeyText && (codepoint == 'z' || codepoint == 'Z')) {
+			fall_asleep(); // (Stage 1079, §13.23) asleep now (not Ctrl+Z, undo's: the host takes that first)
+			return;
+		}
 		if (key == Ui::KeyEscape && brushing) { // (Stage 360) the brush let go: no area
 			brushing = brush_down = brush_in_hand = false;
 			message.clear();
