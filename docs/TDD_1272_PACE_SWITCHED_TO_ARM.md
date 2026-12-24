@@ -17,3 +17,10 @@ To undo it: `CI_PACE_ARM` 0. A gate without the job then leaves each branch to t
 The margin (25 %) and `data/pace.json` stay as they are: the Mac's counts, each ARM count brought to the Mac's by its experiment's ratio
 (Stage 997), and what is dearer held beside main's own count on the same runner. Main is still counted on the Mac after each land.
 
+**The trial** on GitHub's ARM runner (run 51678980541, a branch never merged), the job's own steps:
+
+| | `check_pace` said | the job |
+|---|---|---|
+| the processor's counter closed | "0 of 3 experiments' instructions held to data/pace.json: ok" | failed, the three named |
+| `chem_tool` ending at once | "0 of 84 ... 84 not complete under pace" | failed |
+| as it is | "84 of 84 ...: ok" | passed |
