@@ -592,17 +592,77 @@ def record(survey_paths, update=False, beside=None, again=None):
 	return 0
 
 
+# (Stage 1159, docs/TDD_1159_HOLD_SLOTS.md; the inbox, 2026-12-24) a hold takes the slots its longest experiment leaves
+# busy: the lands' holds took 44.9 of their 48 slot-hours counting (the build 2.6), each on five slots, and on main's
+# build of 05:51 one experiment (triiodide, 263 s) was the whole hold's 263 s while the other 84 took 801 s between four:
+# on four slots, by the dearest first, the same 266 s. Each experiment's seconds are kept as played (this Mac's); a hold
+# takes the fewest slots whose dearest-first wall is within SLOTS_SAME of the full width's, every experiment known; the
+# full width where one is not. What is held, and to what, is as before. PACE_SLOTS_FIT=0: the full width, as before
+SLOTS_FIT = os.environ.get('PACE_SLOTS_FIT', '1')
+SLOTS_SAME = 1.05
+TIMES = os.environ.get('PACE_TIMES') or os.path.expanduser('~/Library/Caches/chem-game-v2/pace/hold_times.json')
+
+
+def times_read(path=None):
+	try:
+		with open(path or TIMES) as f:
+			got = json.load(f)
+		return got if isinstance(got, dict) else {}
+	except (OSError, ValueError):
+		return {}
+
+
+def times_kept(seconds, path=None):
+	"""(Stage 1159) SECONDS ({id: seconds}) kept over those known."""
+	path = path or TIMES
+	try:
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		got = {**times_read(path), **{i: round(s, 1) for i, s in seconds.items()}}
+		with open(path + '.tmp', 'w') as f:
+			json.dump(got, f, indent=1, sort_keys=True)
+		os.replace(path + '.tmp', path)
+	except OSError:
+		pass
+
+
+def dearest_first(seconds, k):
+	"""(Stage 1159) The wall of SECONDS played on K slots, the dearest first (as `played` hands them out)."""
+	import heapq
+	at = [0.0] * max(1, k)
+	for s in sorted(seconds, reverse=True):
+		heapq.heappush(at, heapq.heappop(at) + s)
+	return max(at)
+
+
+def slots_for(ids, most, times=None):
+	"""(Stage 1159) The slots a hold of IDS needs: the fewest whose dearest-first wall is within SLOTS_SAME of MOST's,
+	every one's seconds known; MOST where one is not (or off)."""
+	times = times_read() if times is None else times
+	if SLOTS_FIT == '0' or most <= 1 or not ids or any(i not in times for i in ids):
+		return most
+	seconds = [float(times[i]) for i in ids]
+	full = dearest_first(seconds, most)
+	return next(k for k in range(1, most + 1) if dearest_first(seconds, k) <= full * SLOTS_SAME + 1.0)
+
+
 def played(tool, ids, jobs):
-	"""(Stage 676) IDS played by `TOOL pace` side by side: {id: its JSON, or None}. (Stage 678) `alum:2`: its part 2."""
+	"""(Stage 676) IDS played by `TOOL pace` side by side: {id: its JSON, or None}. (Stage 678) `alum:2`: its part 2.
+	(Stage 1159) Each one's seconds kept for the next hold's slots."""
 	import concurrent.futures
+	seconds = {}
 
 	def one(i):
 		name, _, k = i.partition(':')
+		t0 = time.time()
 		done = subprocess.run([tool, 'pace', name] + (['--part', k] if k else []), capture_output=True, text=True)
+		seconds[i] = time.time() - t0
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
 		return json.loads(lines[-1]) if lines else None
 	with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-		return dict(zip(ids, pool.map(one, ids)))
+		got = dict(zip(ids, pool.map(one, ids)))
+	if jobs > 1:  # (a hold's or a record's, side by side as a hold plays them)
+		times_kept(seconds)
+	return got
 
 
 def shorts(experiments):
@@ -688,9 +748,12 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	bad, seen, unseen = 0, 0, 0
 	unrated, dearer = [], []
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
+	ended = []  # (Stage 1159; Watch) those that did not complete under `pace` (TDD 923): named in the last line, not passed quietly
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
+			if run is None or run.get('ended') != 'complete':
+				ended.append(i)
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
 		counts = figures_row(run)  # (as counted, for `--ratios`)
 		if ratios is not None:
@@ -732,6 +795,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	if dearer:
 		print(f"check_pace: dearer: {' '.join(dearer)}")  # (Stage 1118) one line: tools/pace_arm.py reads it
 	said = [f'{bad} dearer'] * bool(bad) + [f'{len(unrated)} with no ratio'] * bool(unrated) + [f'{unseen} not compared'] * bool(unseen)
+	said += [f"{len(ended)} not complete under pace, their instructions not held ({', '.join(ended)})"] * bool(ended)
 	if unrated:
 		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
@@ -805,7 +869,31 @@ def points_apart(experiments, parts, read):
 	return out
 
 
+def self_test_1159():
+	"""(Stage 1159) The fewest slots for the same wall; the full width where an experiment's seconds are not known."""
+	times = {'t': 263.0, 'e': 141.0, **{f'x{n}': 10.0 for n in range(66)}}
+	ids = list(times)
+	assert dearest_first(list(times.values()), 5) == 263.0
+	assert slots_for(ids, 5, times) == 4, slots_for(ids, 5, times)
+	assert slots_for(ids + ['new'], 5, times) == 5, 'one not known'
+	assert slots_for(['t'], 5, times) == 1
+	assert slots_for([], 5, times) == 5 and slots_for(ids, 1, times) == 1
+	import tempfile
+	with tempfile.TemporaryDirectory() as d:
+		p = os.path.join(d, 'a', 't.json')
+		times_kept({'a': 1.24}, p)
+		times_kept({'b': 2.0}, p)
+		assert times_read(p) == {'a': 1.2, 'b': 2.0}
+	global SLOTS_FIT
+	saved, SLOTS_FIT = SLOTS_FIT, '0'
+	try:
+		assert slots_for(ids, 5, times) == 5
+	finally:
+		SLOTS_FIT = saved
+
+
 def self_test():
+	self_test_1159()
 	# (Stage 921) a golden record with neither a pace record nor a reason is said; a reason, or a record, covers it
 	assert uncovered(['a', 'b', 'c'], {'experiments': {'a': {}}, 'unpaced': {'b': 'two labs side by side', 'c': ' '}}) == ['c']
 	assert uncovered(['a'], {'experiments': {}}) == ['a'] and uncovered([], {}) == []
@@ -1168,6 +1256,16 @@ if __name__ == '__main__':
 	a = sys.argv[1:]
 	if a == ['--self-test']:
 		sys.exit(self_test())
+	if len(a) >= 2 and a[0] == '--slots-for':  # (Stage 1159) MOST [ID...]: the slots a hold of them needs
+		most = int(a[1]) if a[1].isdigit() else 1
+		root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+		try:
+			with open(os.path.join(root, 'data', 'pace.json'), encoding='utf-8') as f:
+				ids = a[2:] if a[2:] and a[2:] != ['long'] else (None if a[2:] == ['long'] else shorts(json.load(f)['experiments']))
+		except (OSError, ValueError, KeyError):
+			ids = None
+		print(slots_for(ids, most) if ids else most)
+		sys.exit(0)
 	if a == ['--covered']:
 		root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 		with open(os.path.join(root, 'data', 'pace.json'), encoding='utf-8') as f:

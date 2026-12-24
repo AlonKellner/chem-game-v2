@@ -68,7 +68,7 @@
 						"work_all": 27730172727,
 						"work_most": 3620509272
 					},
-					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
+					"points": "f67582615b4ce7a246901c9dcbf5361b1c77"
 				},
 				{
 					"all_steps": 4080,
@@ -83,7 +83,7 @@
 						"work_all": 13720184453,
 						"work_most": 294619533
 					},
-					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
+					"points": "f67582615b4ce7a246901c9dcbf5361b1c77"
 				},
 				{
 					"all_steps": 3840,
@@ -98,7 +98,7 @@
 						"work_all": 11612324434,
 						"work_most": 191199595
 					},
-					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
+					"points": "f67582615b4ce7a246901c9dcbf5361b1c77"
 				},
 				{
 					"all_steps": 5781,
@@ -113,7 +113,7 @@
 						"work_all": 35014767385,
 						"work_most": 4440928730
 					},
-					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
+					"points": "f67582615b4ce7a246901c9dcbf5361b1c77"
 				}
 			]
 		},
@@ -359,34 +359,34 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 7841,
+			"all_steps": 4856,
 			"most_steps": 655,
-			"samples": 20,
-			"worst": 62.5,
-			"work_all": 17339135668,
+			"samples": 15,
+			"worst": 58.6,
+			"work_all": 11343766812,
 			"work_most": 1348463403,
 			"x100": {
-				"all_steps": 7436,
+				"all_steps": 4451,
 				"most_steps": 655,
-				"samples": 20,
-				"worst": 72.8,
-				"work_all": 15454751650,
+				"samples": 15,
+				"worst": 66.8,
+				"work_all": 9768819349,
 				"work_most": 1287778976
 			}
 		},
 		"combustion_ideal": {
-			"all_steps": 3264,
+			"all_steps": 2716,
 			"most_steps": 655,
-			"samples": 7,
-			"worst": 41.5,
-			"work_all": 12511072301,
+			"samples": 6,
+			"worst": 37.1,
+			"work_all": 11004507017,
 			"work_most": 2468312434,
 			"x100": {
-				"all_steps": 3164,
+				"all_steps": 2618,
 				"most_steps": 655,
-				"samples": 7,
-				"worst": 39.6,
-				"work_all": 11609023935,
+				"samples": 6,
+				"worst": 37.2,
+				"work_all": 10191570011,
 				"work_most": 2372895600
 			}
 		},
@@ -1411,22 +1411,22 @@
 						"work_all": 5562233272,
 						"work_most": 675851478
 					},
-					"points": "292c5b34c160580302e780ce"
+					"points": "88318c4ec822d6e6d2e3ec2b"
 				},
 				{
 					"all_steps": 2235,
 					"most_steps": 63,
 					"samples": 36,
-					"work_all": 21292579798,
-					"work_most": 626501536,
+					"work_all": 21283852621,
+					"work_most": 626115146,
 					"x100": {
 						"all_steps": 442,
 						"most_steps": 20,
 						"samples": 36,
-						"work_all": 3592837113,
+						"work_all": 3591595291,
 						"work_most": 156149182
 					},
-					"points": "292c5b34c160580302e780ce"
+					"points": "88318c4ec822d6e6d2e3ec2b"
 				},
 				{
 					"all_steps": 2484,
@@ -1441,7 +1441,7 @@
 						"work_all": 4547619586,
 						"work_most": 261467904
 					},
-					"points": "292c5b34c160580302e780ce"
+					"points": "88318c4ec822d6e6d2e3ec2b"
 				}
 			]
 		},
