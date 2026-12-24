@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1253; puzzles 6, 8 and 10, wait or stop it on the paper)
-
-- `docs/TDD_1253_WAIT_OR_THE_PAPER.md`. Three puzzles in a new section: "Wait before you pour" (chalk waited for, then
-  poured off gently), "The swap" (salt and chalk each filtered out of the wrong liquid and swapped) and "The wrong one
-  kept" (oil takes the iodine and leaves the salt). Puzzle 7 needs a bench that starts cloudy: next stage. No record
-  moves.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -92,6 +85,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1278.6 (2026-12-24, Stage 1253; puzzles 6, 8 and 10, wait or stop it on the paper)
+
+- `docs/TDD_1253_WAIT_OR_THE_PAPER.md`. Three puzzles in a new section: "Wait before you pour" (chalk waited for, then
+  poured off gently), "The swap" (salt and chalk each filtered out of the wrong liquid and swapped) and "The wrong one
+  kept" (oil takes the iodine and leaves the salt). Puzzle 7 needs a bench that starts cloudy: next stage. No record
+  moves.
 
 ## 0.1278.5 (2026-12-24, Stage 1241; a pixel's history halved at its tile's turn to a slight move)
 
