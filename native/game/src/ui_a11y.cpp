@@ -340,6 +340,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown;
 	// (Stage 686) past the item's own controls, which stand between ("stir", "tap"; `readings_y`), and with its label, where it has one
 	// ("\"sodium hydroxide, 0.100 M\"; thermometer 20.1 C, ...")
+	// (Stage 1163) a line of the label, or of the name made of what the thing holds, over as many lines as it takes: put to LABEL
+	const auto labelled = [](const ItemView &v, const std::string &line, std::string &label) {
+		if (label.empty() ? line.front() != '"' || (v.label.empty() && made_label(v).empty()) : label.size() >= 2 && label.back() == '"') {
+			return false;
+		}
+		label += (label.empty() ? "" : " ") + line;
+		return true;
+	};
 	const auto headline = [&](const ItemView &v) {
 		const std::string title = v.id + " (";
 		bool after = false;
@@ -357,8 +365,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
 			if (after && !t.empty() && c.y >= readings_y) {
-				if (label.empty() ? t.front() == '"' && (!v.label.empty() || !made_label(v).empty()) : label.size() < 2 || label.back() != '"') {
-					label += (label.empty() ? "" : " ") + t; // (Stage 1163: or the name made of what it holds, over as many lines as it takes)
+				if (labelled(v, t, label)) {
 					continue;
 				}
 				return label.empty() ? t : label + "; " + t;
@@ -427,8 +434,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					if (t.spectrum || t.text.empty()) {
 						continue;
 					}
-					if (!v.label.empty() && label.empty() && t.text.front() == '"') {
-						label = t.text;
+					if (labelled(v, t.text, label)) {
 						continue;
 					}
 					e.value = label.empty() ? t.text : label + "; " + t.text;
