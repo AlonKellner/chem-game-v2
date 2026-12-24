@@ -602,3 +602,11 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - `optics/triiodide.csv`, `optics/iodine_aq.csv`: Pursell and Pursell 2016 (J. Phys. Chem. A 120, 2144), Supporting Information Figure 1 read off its vector drawing: triiodide 380 to 480 nm (Chia 1958's 5990 at 400.6 nm and Pai, Li and Stephens 2024's 2376 at 430 within 3 %), iodine 380 to 650 nm (its Table S1's 725 at 459 and 491 at 500); design: triiodide's tail past 480 nm an exponential to the SI's 225 at 500 nm, nought past 650; iodine's past 650 nm falling as from 600 to 650
 - `liquids.json`: Lienhard, A Heat Transfer Textbook 6.00 (2024), Table A.3: saturated liquid water, 0.01 to 147 C (Stage 45; the core's solvent from Stage 47)
 - `walls.json`: Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), Table A.6, air at 1 atm, p. 755: the rows from 250 to 1000 K as printed
+
+## References
+
+(Written from `references.json`: each work a data/sources.json entry cites by id.)
+
+- [iso1998borosilicate] International Organization for Standardization (1998). Borosilicate glass 3.3 — Properties (ISO 3585:1998).
+- [thakore2021foam] Thakore; et al. (2021). High temperature stability of aqueous foams for potential application in enhanced geothermal system (EGS) (SGP-TR-218). Proceedings, 46th Workshop on Geothermal Reservoir Engineering. Stanford University. https://pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf
+- [wagman1982nbs] Wagman, D. D.; et al. (1982). The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units. Journal of Physical and Chemical Reference Data 11(Suppl. 2). https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf
