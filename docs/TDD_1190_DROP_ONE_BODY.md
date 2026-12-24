@@ -24,6 +24,13 @@ opaque, its leading half laid twice (a step in colour down its length), a clear 
 its shape changed at once. And the plume did not take over from the drop: it came in from nothing over `ARRIVE_S`
 (0.3 s, a smoothstep), so in the frame the drop landed it vanished, and for some frames nothing was there.
 
+**Why Stage 174's drop was "not seen".** Stage 1087 laid its mask because a falling drop drawn as a body was not
+seen. This stage found why (§3: the scene had the body where the screen placed it, and the truth drew it down to a
+fixed row and no further): the pass meets one thing of a layer on a pixel's line, the first the line meets (GAME_SPEC
+§12.3, "Nothing meets another thing of its own layer"). The burette's drop was of its vessel's layer, the bench's, as
+the beaker it falls into is; over the beaker's rectangle the beaker's wall is met first, and the drop not at all. It
+vanished at the top of the beaker's rectangle, some 30 px over the surface at the bench's zoom.
+
 **The plume's top at the level.** The falling drop already ended on the stirred surface (`lands_at` took the vortex on
 the vessel's axis). But the plume's grid was laid from the liquid's level down (`head[4] = drawn(l.liquid_level)`): over
 a stirred liquid its first frames stood a vortex's height over where the drop went in, in the liquid round the cone.
@@ -41,6 +48,10 @@ the landing's own); §3 measures that it does.
   it lets go it has not yet moved, so it is the ball that hung; it lengthens as it speeds up. Nothing is laid over the
   pass: `paint_falls` is gone, and with it the rim and the 3 times. `Ui::falling_drops` still notes where each drop is
   (and its colour at its own absorbance), for the tests.
+- **Seen to the surface.** The falling drop is a layer nearer the eye than its vessel, as a held vessel's stream is
+  (`fall_layer`): so the pass meets it before the vessel it falls into, and sees that vessel through it. Under the rim
+  it is drawn in front of the vessel's front wall, not bent by it (§20 `falling_drop`; seen straight on, a shift under
+  a pixel).
 - **Why no darkening.** The 3 times was for a drop on screen for a few frames. At its own absorbance a 1 M copper
   sulfate drop of 4.6 mm lets through some ... of red; a 0.2 M one ... (§3). Both are seen. A dilute or a clear drop is
   seen by what it bends, as a real one is.
@@ -50,8 +61,11 @@ the landing's own); §3 measures that it does.
   surface.
 - **The stirred surface.** `lands_at` takes the screen's column the drop falls down and gives the surface where that
   upright crosses the vortex's cone (`vortex_dip`: the cone's height less its slope out to the column; on the axis, the
-  cone's tip). The plume's grid begins there (`ItemView::Plume::top_cm`, the scene's head row `drawn(level - top_cm)`),
-  and a tip's drops are placed on the tip's own column (`Flowing::Plume::x_cm`), the vessel's axis for a lip's.
+  cone's tip). The plume's grid begins there (`ItemView::Plume::top_cm`, the scene's head row `drawn(level - top_cm)`;
+  the stirred surface's own level, which a vortex raises at the glass, less the cone), its run's floor still the
+  vessel's floor (what spreads on the floor is drawn on it; a first try that kept the drop's own size under the cone put
+  the run's floor under the vessel's, and the plume lab's flask, stirred, showed nothing). A tip's plume is placed on
+  the tip's own column as the screen draws the tip now, the vessel's axis for a lip's.
 
 ## 3. Measured
 
