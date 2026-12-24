@@ -4156,6 +4156,67 @@ def merged_apart(f):
     return soft_file(f) or f in ("data/CREDITS.md",)
 
 
+# (Stage 1212, docs/TDD_1212_DEARER_FIRST.md; Watch, 2026-12-24 15:14) the hold cannot save a passed train whose records the
+# other set changes too: that set's land voids it. So the one dearer to make again lands first: a passed train of more
+# records is not held for a set of fewer. LAND_DEARER_FIRST=0: held as before
+DEARER_FIRST = os.environ.get("LAND_DEARER_FIRST", "1")
+
+
+def records_in(files):
+    """(Stage 1212) The records among FILES, each made again on its own: bench/verify's experiments, the sessions."""
+    return {m.group(1) + m.group(2) for m in (re.match(r"bench/(verify/|sessions/)([A-Za-z0-9_]+)\.", f) for f in files) if m}
+
+
+def dearer(own, lane_name, changed_of=None, path=None):
+    """(Stage 1212) (OWN's records, the set of LANE_NAME's) where both change a record and OWN (a passed train's files)
+    has more of them to make again than that set; else None: held, as Stages 892 and 1122 say."""
+    if DEARER_FIRST != "1":
+        return None
+    try:
+        p = proven_read(path or protected_path())[lane_name]
+        theirs = records_in((changed_of or changed)(p["main"], p["tip"]))
+    except Exception:
+        return None
+    mine = records_in(own)
+    return (len(mine), len(theirs)) if mine & theirs and len(mine) > len(theirs) else None
+
+
+@beside
+def self_test_1212():
+    """(Stage 1212) 692's hundred records are not held for 780's eight; the eight are held for the hundred; none for as many,
+    for a set that changes none of its records, or where it is off."""
+    import contextlib
+    import io
+    import tempfile
+    many = [f"bench/verify/{x}.{k}" for x in ("alum", "beer", "boyle") for k in ("jsonl", "readings.jsonl")]
+    few = ["bench/verify/alum.jsonl", "native/core/src/a.cpp"]
+    assert records_in(many + ["bench/sessions/demo.jsonl", "bench/verify/README", "data/pace.json"]) == {
+        "verify/alum", "verify/beer", "verify/boyle", "sessions/demo"}
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
+        path = os.path.join(d, "train.protected.json")
+        files = {"FEW": few, "MANY": many, "CODE": ["native/core/src/a.cpp"], "PASSED": many}
+        ch = lambda a, b: files[b]
+        saved = protected_path
+        globals()["protected_path"] = lambda: path
+
+        def held(own, theirs):
+            files["PASSED"] = own
+            protect("game-2", ["stage-7"], theirs, "M", path)
+            left, slept = iter([{"stage-7"}, set()]), []
+            protected_wait("game", "PASSED", "M", sleep=slept.append, queued_of=lambda: next(left), changed_of=ch)
+            return bool(slept)
+        try:
+            assert not held(many, "FEW") and "not held" in said.getvalue()
+            assert held(few, "MANY"), "the cheaper one waits"
+            assert held(many, "MANY"), "as many: the set made again goes first"
+            assert held(many + ["native/core/src/a.cpp"], "CODE"), "no record of both: as before"
+            globals()["DEARER_FIRST"] = "0"
+            assert held(many, "FEW")
+        finally:
+            globals()["DEARER_FIRST"] = "1"
+            globals()["protected_path"] = saved
+
+
 def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=()):
     """(Stage 892) A passed train of lane WHICH (TIP on MAIN_TIP) held before its land while another lane's remade train
     changes its files too, until that one lands or leaves the queue (PROTECT_MOST_S at most). Seconds held."""
@@ -4172,6 +4233,11 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
         if not hit or time.time() - t0 > most_s:
             if said:
                 log(f"the train {tip[:9]}: held {time.time() - t0:.0f} s for the {said} lane's train: lands now")
+            return time.time() - t0
+        more = dearer(own, hit[0], changed_of)
+        if more:  # (Stage 1212)
+            log(f"the train {tip[:9]}: passed; not held for the {hit[0]} lane's train: both change records, and it has "
+                f"{more[0]} to make again against {more[1]}: lands now (Stage 1212)")
             return time.time() - t0
         if not said:
             said = hit[0]
