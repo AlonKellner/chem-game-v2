@@ -13,7 +13,9 @@ const glass::Vessel *glass_of(const ItemView &v) { return v.kind == "vessel" && 
 bool has_outlet(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->outlet; }
 bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 // (a drained paper holds a drop or two)
-bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); }
+// (Stage 773) a drained paper holds its pores' water and its residue's: the screen's rule (Ui::Impl::residue_only)
+// and play's (pours_into), so a wet residue is scraped, not stood on the vessel
+bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); }
 // (Stage 185) what stands on it: a balance's pan (anything), a spectrophotometer's well (a vessel alone)
 // (its entries': a kind a vessel stands on, `under`; what is not a vessel stands on it too, its stand's `any`)
 bool is_stand(const ItemView &t) { return stand_kind(t.kind) != nullptr; }

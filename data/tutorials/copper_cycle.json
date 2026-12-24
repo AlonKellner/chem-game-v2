@@ -554,7 +554,6 @@
 					"wait": true,
 					"when": {
 						"item": "dish",
-						"recorded_of": "dish",
 						"species": "water",
 						"below_g": 0.0005,
 						"walls": true
@@ -615,7 +614,8 @@
 					"text": "its mass recorded",
 					"when": {
 						"item": "scale",
-						"recorded": "reads_g"
+						"recorded": "reads_g",
+						"recorded_of": "dish"
 					}
 				}
 			],
