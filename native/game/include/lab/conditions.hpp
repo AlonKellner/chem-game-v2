@@ -42,6 +42,9 @@ std::string unit(const Quantity &q);
 // (Stage 288, GAME_SPEC §13.18) a liquid's colour as a quantity: "lightness" (L* of daylight through it) and
 // "absorbance_at" (at the whole nanometre its measure names, "510"); its wavelength (-1: none, or past 380 to 780)
 bool coloured(const Quantity &q);
+// (Stage 1223) "colour", with a name for its measure ("blue"): 1 where daylight through its liquid is named so, 0 where not;
+// the name itself, "" without a liquid
+std::string colour_named(const ItemView &v);
 int wavelength_of(const Quantity &q);
 // a value as the quantity shows it: "9.874 g", "101.2 C", "447,472"
 std::string shown(const Quantity &q, double value);

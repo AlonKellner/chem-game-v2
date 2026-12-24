@@ -3,6 +3,7 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -367,4 +368,106 @@ TEST_CASE("goals: a bench's goal naming no vessel of it, or a time that is not o
 							  why.find("for_s") != std::string::npos),
 				bad << ": " << why);
 	}
+}
+
+// (Stage 1223, GAME_SPEC §13.5; puzzle system 2) a goal term by a colour's name: the complexes' beakers, each named as the
+// readout names daylight through it (ISCC-NBS, Stage 273)
+TEST_CASE("goals: a term by colour name is met where the vessel's liquid is named so, and not where it is named otherwise; an unknown name is refused (Stage 1223)") {
+	nlohmann::json b = nlohmann::json::parse(read("data/benches/complexes.json"));
+	std::string why;
+	auto probe = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(probe != nullptr, why);
+	const auto named = [&](const std::string &id) {
+		for (const lab::ItemView &v : probe->view().items) {
+			if (v.id == id) {
+				return lab::colour_named(v);
+			}
+		}
+		return std::string();
+	};
+	const std::string tetrammine = named("tetrammine"), copper = named("copper"), pink = named("cobalt_pink");
+	MESSAGE("tetrammine " << tetrammine << ", copper " << copper << ", cobalt_pink " << pink);
+	REQUIRE_FALSE(tetrammine.empty());
+	REQUIRE(tetrammine != pink);
+	const auto term = [](const std::string &name, bool is) {
+		return nlohmann::json{ { "quantity", { { "what", "colour" }, { "measure", name } } }, { "compare", is ? "at_least" : "below" }, { "value", 1 } };
+	};
+	b["goals"] = nlohmann::json::array({
+		{ { "id", "deep" }, { "name", "the ammine's colour" }, { "slot", 1 }, { "item", "tetrammine" }, { "terms", { term(tetrammine, true) } } },
+		{ { "id", "wrong" }, { "name", "the ammine as the pink" }, { "slot", 2 }, { "item", "tetrammine" }, { "terms", { term(pink, true) } } },
+		{ { "id", "not_pink" }, { "name", "the ammine not pink" }, { "slot", 3 }, { "item", "tetrammine" }, { "terms", { term(pink, false) } } },
+	});
+	auto l = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE(l->command(R"({"do": "wait", "seconds": 1})", why));
+	const auto met = [&](const std::string &id) {
+		for (const lab::Goal &g : l->view().goals) {
+			if (g.id == id) {
+				return g.met;
+			}
+		}
+		return false;
+	};
+	CHECK(met("deep"));
+	CHECK_FALSE(met("wrong"));
+	CHECK(met("not_pink"));
+	// read as a quantity, in words
+	const lab::Quantity q{ "tetrammine", "colour", tetrammine };
+	CHECK(lab::shown(q, 1.0) == tetrammine);
+	CHECK(lab::shown(q, 0.0) == "not " + tetrammine);
+	// the goal's slot says it in plain words
+	auto ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 3; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::string text = ui->draw().text;
+	const std::string nul(1, '\0');
+	CHECK(text.find(nul + "is " + tetrammine + nul) != std::string::npos);
+	CHECK(text.find(nul + "is not " + pink + nul) != std::string::npos);
+	CHECK(text.find("at least " + tetrammine) == std::string::npos);
+	// a name not of the 29, refused with the reason
+	b["goals"][0]["terms"][0]["quantity"]["measure"] = "sky";
+	CHECK(lab::Lab::open(b.dump(), why) == nullptr);
+	CHECK(why.find("ISCC-NBS") != std::string::npos);
+}
+
+// (the inbox's rule since 779: played at a person's pace, frame by frame through Ui::locate) a slot's goal by a colour's
+// name: the ammine's beaker carried to it by hand, the slot then saying the colour it is now, and the goal met
+TEST_CASE("goals: a colour goal at a person's pace: the beaker carried by hand to its slot, the slot says the colour it is now, met (Stage 1223)") {
+	nlohmann::json b = nlohmann::json::parse(read("data/benches/complexes.json"));
+	std::string why;
+	auto probe = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(probe != nullptr, why);
+	std::string named;
+	for (const lab::ItemView &v : probe->view().items) {
+		named = v.id == "tetrammine" ? lab::colour_named(v) : named;
+	}
+	REQUIRE_FALSE(named.empty());
+	b["goals"] = nlohmann::json::parse(R"([{"id": "deep", "name": "a deep blue", "slot": 1, "terms": [
+		{"quantity": {"what": "colour", "measure": ")" + named + R"("}, "compare": "at_least", "value": 1}]}])");
+	lab::Pupil p;
+	p.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	CHECK(p.drawn("is " + named));
+	CHECK_FALSE(p.drawn("now " + named));
+	lab::TutorialGesture g;
+	g.drag = true;
+	g.what = "item:tetrammine";
+	g.to = "slot:1";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(120);
+	const auto slot = [&] {
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.id == "tetrammine") {
+				return v.slot;
+			}
+		}
+		return -1;
+	};
+	REQUIRE(slot() == 1);
+	p.frames(60);
+	CHECK(p.drawn("now " + named));
+	CHECK(p.ui->lab().view().goals.at(0).met);
 }

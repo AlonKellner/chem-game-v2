@@ -8,6 +8,12 @@
 - Any vessel takes the player's own second label (`relabel`, at most 24 characters), typed on its readout.
 - On a secret bench a goal of the player's own names no substance. No record moves.
 
+## Unreleased (2026-12-24, Stage 1223; a goal by a colour's name)
+
+- `docs/TDD_1223_COLOUR_BY_NAME.md`. A quantity `"colour"` measured by an ISCC-NBS name ("blue"): 1 where daylight
+  through a vessel's liquid is named so (as the readout names it), 0 where not. Goals ask it ("is purplish blue", "is not
+  yellowish pink" on the slot), and so may monitors and conditions (puzzle system 2). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -58,6 +64,70 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1214.0 (2026-12-24, Stage 1214; a stopped train ends its records at once)
+
+- `docs/TDD_1214_STOPPED_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. A train given up no longer runs
+  its records on to their end, nor begins the next step of them.
+
+## 0.1212.7 (2026-12-24, Stage 1202; a cell's rated reactions read its solution worked out once)
+
+- `docs/TDD_1202_SOLUTION_READ_ONCE.md`: Stage 1053 (signed, the inbox's request 946) on main alone; its bases, Stages 830
+  and 890, are not on main yet. No behaviour of the lab changes and no digest moves.
+- `ExcessRest`: what a rated reaction's affinity probe works out of its cell's solution at no extent (its excess at 25 C
+  and at the cell's temperature) is kept, and read again by the next probe that reads the same solution to the bit.
+  On main: divider 3.0 % cheaper over its run, metal_unknown 0.6 % (2.2 % its worst sample); with 890's iron(II)
+  oxidations it takes back their debt (q879).
+
+## 0.1212.6 (2026-12-24, Stage 1201; the player by name can hold a button down)
+
+- `docs/TDD_1201_HELD_BY_NAME.md`. The text player alone: no behaviour of the lab and no record moves.
+- `hold NAME SECONDS`: a pour by hand could not be made by name, only by the player by hand (press, wait, release).
+
+## 0.1212.5 (2026-12-24, Stage 1187; a cell dried by its solve is never left at less entropy than it stood)
+
+- `docs/TDD_1187_DRIED_BELOW_THE_CELL.md`. No reading of any experiment moves.
+- The solve's dried shortcut (Stage 562) takes the cell without its liquid only where that answer has no less entropy
+  than the cell: a film that holds dissolved ions keeps its last water. Alum's acid liquor dried at 447 C no longer
+  crystallizes KHSO4 against 19 kJ/mol (invariant T1, main's sanitizer failure `residue_dries.3`).
+
+## 0.1212.4 (2026-12-24, Stage 1180; the puzzles' own list on the screen)
+
+- `docs/TDD_1180_PUZZLES_LISTED.md`. The list's "puzzles (N)" button shows the puzzles in the journey's order: each
+  one's kind and section, the next marked, one solved a quiet mark kept as progress; `cg_ui_puzzles`; the host reads
+  `puzzles.json`.
+
+## 0.1212.3 (2026-12-24, Stage 1174; the puzzles' catalogue: sections, each puzzle's kind, section, hints and walk-through)
+
+- `docs/TDD_1174_PUZZLES_CATALOGUE.md`. `data/puzzles.json`, the puzzles' own catalogue, in sections, with puzzles 1 and
+  2 on their benches (`data/puzzles/`), each solved by its walkthrough's steps; `Ui::puzzles`, `sections`, `puzzle_list`.
+
+## 0.1212.2 (2026-12-24, Stage 1100; O9 at a liquid surface's edge)
+
+- `docs/TDD_1100_O9_MENISCUS.md`. The pass's tracer only (the truth's rays unchanged): no record moves.
+- A ray leaving a liquid surface's edge starts from its own side of the edge's bracket, so the pass's rays at grazing
+  turns go the truth's way. O9 excuses a ray whose passing and chords are magnified past any tracer only as far as the
+  truth's own ray moves a millionth of a pixel aside (Stage 530's rule for its landing; the user's q1062), and counts
+  such rays.
+
+## 0.1212.1 (2026-12-24, Stage 1152; a flame's colour is named as a light's, a burner not yet burning says so)
+
+- `docs/TDD_1152_FLAME_NAMES.md`. What the screen says alone changed: no record of the lab's state moves.
+- A burner lit while the clock stands (a tutorial waiting for a gesture, or paused) says "lit, not yet burning: it burns
+  as the clock runs", not its zone's room temperature as its flame's.
+- A flame's colour is named by Kelly's names for lights (NBS 1943): sodium "orange", lithium, strontium and potassium
+  "red", calcium "reddish orange", barium "green", copper "yellowish green"; lithium was "yellowish pink". The flames tutorial's cards
+  say the same.
+
+## 0.1212.0 (2026-12-24, Stage 1212; a passed train is not held for one whose land voids it)
+
+- `docs/TDD_1212_DEARER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Where a passed train and the set
+  it would wait for change the same records, the one with more of them to make again lands first.
+
+## 0.1211.1 (2026-12-24, Stage 1210; what failed under the sanitizers runs again until it passes)
+
+- `docs/TDD_1210_A_FAILURE_IS_ASKED_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- Main's sanitizer runs between the whole ones leave out what others cover, but no longer an entry that failed when last run.
 
 ## 0.1211.0 (2026-12-24, Stage 1211; a shown window opens behind and out of focus)
 
