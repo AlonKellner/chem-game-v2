@@ -2111,6 +2111,8 @@ def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
     n = stage_of(b)
+    if n is None:  # (Stage 1236) no train can version it, and its merge would name no stage
+        raise SystemExit(f"land: {b} has no stage number in its name: git branch -m stage-N, push it, ask its sign-off and land")
     trees, primary = worktrees()
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         raise SystemExit("land: the branch's tree has changes not committed")
