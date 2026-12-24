@@ -1,18 +1,18 @@
-measured after 1400 s of simulated time (1340 steps)
+measured after 1393 s of simulated time (1352 steps)
   warnings and dangers:
-     988.3 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
-     990.6 s  warning stopper popped out of flask at 140 kPa
-    1030.8 s  warning the flask has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)
-    1264.7 s  warning bottle is at 343 kPa: its glass bursts past 401 kPa
-    1289.4 s  danger  bottle burst at 405 kPa (130 C): its contents went into the room and onto the floor
-    1289.4 s  warning 197.01 g spilled onto the floor: a vessel overflowed, or broke
-  across the world's boundary: 16051.028744435 g supplied, 0.000000000 g retired
+     980.3 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
+     982.5 s  warning stopper popped out of flask at 140 kPa
+    1023.1 s  warning the flask has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)
+    1255.9 s  warning bottle is at 342 kPa: its glass bursts past 401 kPa
+    1280.5 s  danger  bottle burst at 403 kPa (130 C): its contents went into the room and onto the floor
+    1280.5 s  warning 197.01 g spilled onto the floor: a vessel overflowed, or broke
+  across the world's boundary: 16051.028739407 g supplied, 0.000000000 g retired
   conservation, start (with what crossed its boundary) -> end (integers):
-    C         1001002859600258 ->       1001002859600258 quanta of atoms
-    H         4055011622216772 ->       4055011622216772 quanta of atoms
-    N         1562986205541222 ->       1562986205541222 quanta of atoms
-    O          464981430428536 ->        464981430428536 quanta of atoms
+    C         1001002664820665 ->       1001002664820665 quanta of atoms
+    H         4055939144088888 ->       4055939144088888 quanta of atoms
+    N         1562253771014008 ->       1562253771014008 quanta of atoms
+    O          465250104019694 ->        465250104019694 quanta of atoms
     Si          10818367924372 ->         10818367924372 quanta of atoms
-    energy  -92491917160917019 ->     -92491917160917019 quanta (1e-9 J)
-    mass   45746.316611451 g -> 45746.316611451 g
+    energy  -92604051368931421 ->     -92604051368931421 quanta (1e-9 J)
+    mass   45741.288512363 g -> 45741.288512363 g
     every element, the mass, the charge and the energy: unchanged
