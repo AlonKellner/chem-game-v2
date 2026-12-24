@@ -286,6 +286,20 @@ is shown, no longer its identity:
   lab names some by the build's index (the room's air, a thermometer's mercury, glass). A lab refuses a set that
   does not, with the first species out of place (`lab::begins_as_builtin`). Roles in place of names lift it (T-FND-4).
 
+**A model** (Stage 1207; `docs/TDD_1207_MODEL_SWITCH.md`; `docs/roadmap/MODELS.md`). The data a lab runs on, named and
+versioned (a date and a counter, "2026.12.24.1"):
+- **The official model is the build's tables** (the data's files as `chem_datagen` embeds them), opened with no reading.
+- **Another is the official's files with the changes it declares:** its manifest (`chem-model/1`,
+  `data/models/<id>/model.json`: id, version, title, what it changes in words, its base, its patches) lists each change
+  as a path (a file, then its keys, as `data/sources.json`'s patterns name a value), what the base holds there, what the
+  model holds and why. The patches are applied as the files are read (`chemdata::load_model`), so a lab opens on the
+  model in play with no rebuild (a table set, above). A patch whose base holds another value than it says is applied and
+  warned of; one naming nothing is refused.
+- **A model's numbers are its own folder's:** each has its entry in the folder's `sources.json`, not in
+  `data/sources.json`, which is the official model's.
+- **The dev model** (`data/models/dev/`) is the official and one patch: solid aluminium's heat capacity +20 %, 24.2 to
+  29.04 J/mol K, shown by the specific heat experiment (§13.7).
+
 **Where a value comes from** (Stage 510; `docs/TDD_510_PROVENANCE.md`). Every number in `data/` has one entry in
 `data/sources.json`, found by the value's path, and the entry says:
 - **its class:** *measured* (read at a source, and held to it by a test), *calibrated* (fitted, with why), *estimated*
@@ -8597,6 +8611,16 @@ stand on.
   host reads it and hands the screen its text with a reader of the paths (`Ui::experiments`,
   `cg_ui_experiments`); every experiment is opened then, and a catalogue with one that cannot be
   is refused whole.
+- **Models** (Stage 1207, §4.1 "A model"). The catalogue's `"models"` names each model installed beside the official
+  (its manifest's path). The list's "models" shows them, the official first, the one the bench runs on marked
+  "[current]", each with what it changes and its patches. One chosen opens the bench again, fresh, on its tables (the
+  reset's opening: the tutorial from its first step, the report anew) and says so ("The bench opened again, fresh, on
+  the dev model (...)"); every lab the screen opens after it is on that model, until another is chosen. While the bench
+  runs on a model not the official, the top bar names it under the experiments' button. A model whose manifest is
+  refused is listed with why and cannot be chosen.
+- **A report's truth reads the model** (Stage 1207): an expression names a species' constants from its lab's own tables,
+  `cp(id)` (its heat capacity, J/mol K) and `molar_mass(id)` (g/mol), so a truth holds on any model; the specific heat
+  experiment's truth is written with them.
 - **On the screen.** The top bar's "experiments", over the cabinet, opens the list over the bench:
   each experiment's title and summary, the one shown marked. One clicked opens its bench and its
   tutorial in place of what is open; reset then starts that one again. The list is the player's

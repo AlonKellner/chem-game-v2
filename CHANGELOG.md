@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
+
+- `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
+  `specific_heat`'s truth is written with the tables' constants and holds its value to the bit.
+- A model is the official model's files with its declared patches applied as they are read (`chem-model/1`,
+  `chemdata::load_model`): the dev model (`data/models/dev/`) is the official and one patch, solid aluminium's heat
+  capacity +20 % (24.2 to 29.04 J/mol K), its number a design entry in its own folder's `sources.json`.
+- The experiments' list has "models": the installed models, the current one marked; one chosen opens the bench again,
+  fresh, on it and says so, and the top bar names a model that is not the official. A report's truth may read
+  `cp(id)` and `molar_mass(id)` from the lab's own tables.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
