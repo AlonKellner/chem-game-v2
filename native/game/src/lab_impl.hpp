@@ -643,7 +643,7 @@ struct Item : Air {
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
 	// a denser liquid (0: none, and its sediment is all its solids but what is held up; else its strata)
 	double off_m3 = 0.0;
-	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
 	mutable bool many = false;
@@ -2099,7 +2099,7 @@ struct Lab::Impl {
 	struct Set {
 		bool rising = false;
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
-		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0, attaches = 1.0;
 		double beyond_m3 = 0.0; // (its band: the bulk past it, under a sinking set's, over a rising set's; derived)
 		// (Stage 500) a sinking set's vessel, whose strata and tip say what of each solid is held up and its grains; and whether
 		// its solids are of several kinds of grain (Item::many)

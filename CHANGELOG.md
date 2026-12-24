@@ -6,6 +6,13 @@
   through and through in minutes over a burner, a thick piece only skinned. At a room's temperature nothing moves.
 - A rate law any metal can use, held to two works' measured constants from 500 to 900 C.
 
+## Unreleased (2026-12-24, Stage 1166; clay stays up in clean water)
+
+- `docs/TDD_1166_CLAY_STAYS_UP.md`. A new substance, kaolinite (white clay), inert, in the cabinet as its own fine grains.
+- Its grains stay up in clean water, falling a few millimetres an hour; a pinch of salt clumps them and they settle in
+  minutes: from 0.6 mM of sodium chloride or some 0.04 mM of calcium chloride, as measured for a kaolin. Every other
+  solid clumps as it did.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
