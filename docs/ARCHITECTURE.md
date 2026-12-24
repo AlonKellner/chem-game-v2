@@ -932,6 +932,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 567, `docs/TDD_567_NEARING_A_BALANCE.md`) `src/sim.cpp`'s `react`: `still_behind` (how far behind its balance a reaction is after a step, in closed form), `lagging`, `NEARS_ITS_BALANCE`, `PAST_ITS_BALANCE` (only one its rate's own step takes past it); the second pass last first. `sim.hpp`: `left_before_`. `optics_scene.cpp` `sediment_lie`: a band no higher than the one under it, to a 1024th, none.
 - (Stage 562, `docs/TDD_562_LIQUIDS_THAT_GO.md`) `src/equilibrium.cpp`: `open_from`, `open`'s rounds, or (`dried`) the cell tried without its liquid where a round takes it all (`GOING`). `native/game/src/lab_vessels.cpp`: `film_covers`, how much of a floor a film covers, for a vessel's own wall and for what stands in it.
 - (Stage 571, `docs/TDD_571_KEPT_FLASHES.md`) `src/conduit.cpp`: `churchill_sum`, `curved_with`, `turn_heads_with`, a stretch's turns sharing its straight friction. `src/excess_nrtl.cpp`: `flash_kept`, the liquids' flash kept for the last eight mixtures.
+- (Stage 1137, `docs/TDD_1137_FLASH_ONCE_A_ROUND.md`) `src/excess_nrtl.cpp`: `flash` makes a round's `inv` and `inv2` (each liquid's 1 / gamma, and a pair's) once as its gammas are; `flash_kept` keeps the last 32 mixtures.
 - (Stage 620, `docs/TDD_620_SPIRIT_BURNS_STEADY.md`) `sim.hpp`: `GUIDE_SPENT`, `guide_spent` (a rate that took 1 - e^-2 of what its cell held of its own species as the step began has spent it); `src/sim.cpp`'s `guide_after`: a spent rate's driver is not measured (`spent`).
 - (Stage 526, `docs/TDD_526_SMOOTH.md`, GAME_SPEC §12.8, §18 SM1) `smooth.hpp` (`src/smooth.cpp`): `SmoothMeasure` (tiles, cells, the eye metric's limit, the samples of a tile, the reach a shift is held within, the share a half that only moves stays under); `smooth_first` (a pixel's first frame); `SmoothPicture` (the mean scene and its samples read once, `carry`); `smooth_move` (two pictures held: only the tiles under what differs, `differs`, each body by what it is drawn from, `Sets`, `shape_differs`; a sample outside what the other picture shows about it, both ways); `SmoothTimeline` (marks, `back`, `frame`, the shortest frame); `SmoothWalk` (`frame`, `refine`: halves, the larger first; `held_to_truth` at a tick); `SmoothReport`, `SmoothFound`; `smooth_causes`, `smooth_known_causes` (what `data/smooth.json` may name); `check_SM1`.
   `smooth_screen.hpp` (`src/smooth_screen.cpp`): `SmoothScreen`, a playing `Ui` as a timeline: it records, a `Base` where no hand was at work (the lab copied, the screen's work, its frames' debt) with every `Step` since (its inputs from the journal, its length); `place` a screen made new at a base and given its steps, `piece` a share of a frame with the pointer along its way.
@@ -983,6 +984,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`, GAME_SPEC §13.23) `ui.hpp`: `Ui::watch_idle`, `sleep`, `asleep`, `sleeping`, `SLEEP_DOZE_S`,
   `SLEEP_LIFT_S`; `ui_impl.hpp`: `pref_sleep_min`, `idle_watched`, `idle_s`, `Sleep`, `sleep_state`, `sleep_veil`, `woke_down`,
   `sleep_frame`, `woken`, `fall_asleep`, `paint_sleep` (`ui_sleep.cpp`). Test: `test_sleep.cpp`.
+- (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`, GAME_SPEC §13.23) `ui.hpp`: `Ui::minimised`, `asking_minimised`;
+  `ui_impl.hpp`: `pref_minimised`, `mini_asking`, `mini_never`, `mini_release`, `mini_slept`, `mini_card`, `mini_button`,
+  `mini_box`, `mini_press`, `paint_minimised` (`ui_sleep.cpp`); the names `minimised:yes`, `minimised:no`,
+  `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
@@ -1029,6 +1034,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 621) `cg_ui_tear`: a frame is held to `Ui::optics_now`; an unmarked frame ends no mark; the tear's room is `Ui::view_room`.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
+- (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`) `cg_ui_minimised`, `cg_ui_asking_minimised`: a window minimised, as the player's setting says.
 
 ## `native/hosts/headless/`
 
@@ -1183,7 +1189,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
-  sleeps), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
+  sleeps; Stage 1124: as the player's setting says, `cg_ui_minimised`), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
