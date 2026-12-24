@@ -3542,6 +3542,63 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
     return None
 
 
+# (Stage 1122, docs/TDD_1122_REMADE_FIRST.md; Watch's rule, the inbox's yes on q1025, 2026-12-24) a remade set goes
+# first: while it is made again and gated (its Stage 892 record), no other lane boards a branch over it, as a second game
+# lane's `apart` tells (a file both change, or an entry both reach, or a reach not known), the direct lands included.
+# Before, Stage 892 held the other lane's passed train only at its land: it had boarded, gated and passed already, and
+# its land waited or (past the hold) voided the remade set again. Trains made again: 33 on 12-22, 45 on 12-23; 1066's
+# train three times on 12-24 before it landed at 05:00. LAND_REMADE_FIRST=0: as before
+REMADE_FIRST = os.environ.get("LAND_REMADE_FIRST", "1")
+REMADE_SAID = {}
+
+
+def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, apart_of=None):
+    """(Stage 1122) ENTRIES lane WHICH may board while another lane's remade set (its Stage 892 record, valid while all
+    of it is queued, PROTECT_MOST_S at most) is made again: those apart from that set, and its own branches."""
+    path = path or protected_path()
+    if REMADE_FIRST != "1" or PROTECT != "1" or not entries or not os.path.exists(path):
+        return entries
+    now, apart_of = now or time.time(), apart_of or apart
+    changed_of = changed_of or (lambda a, b: changed(a, b, three_dot=True))  # (a branch's own change, not main's since)
+    sets = []
+    for lane_name, p in proven_read(path).items():
+        if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
+            continue
+        if not p.get("names") or not all(n in queued for n in p["names"]):
+            continue
+        try:
+            sets.append((lane_name, set(p["names"]), set(changed_of(p["main"], p["tip"])) - set(VERSION_FILES)))
+        except Exception:
+            continue
+    if not sets:
+        return entries
+    kept = []
+    for e in entries:
+        over = None
+        for lane_name, names, files in sets:
+            if e["branch"] in names:
+                continue
+            try:
+                ok = apart_of(set(changed_of(p_main(path, lane_name), e["tip"])) - set(VERSION_FILES), files)
+            except Exception:
+                ok = False  # (not to be read: not apart)
+            if not ok:
+                over = lane_name
+                break
+        if over is None:
+            kept.append(e)
+        elif REMADE_SAID.get(e["branch"]) != (e.get("tip"), over):
+            REMADE_SAID[e["branch"]] = (e.get("tip"), over)
+            log(f"{e['branch']}: not boarded by the {which} lane while the {over} lane's set, made again, gates: it is "
+                "over that set's change (Stage 1122)")
+    return kept
+
+
+def p_main(path, lane_name):
+    """(Stage 1122) The main a lane's remade set was made on (its record's)."""
+    return proven_read(path)[lane_name]["main"]
+
+
 def merged_apart(f):
     """(Stage 993; Flow's measure of 2026-12-23: of 478 train-minutes passed trains were held for another lane's, 230
     cited docs/ARCHITECTURE.md alone, the longest 74 min) A file two lands both change that merges apart, by the added
@@ -5416,6 +5473,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             on_game = {e["branch"] for w in alive if kind_of(w) == "game" for e in workers[w].entries} | {
                 b for w, bs in elsewhere.items() if kind_of(w) == "game" for b in bs}  # (Stage 840)
             theirs = [e for e in items if e["branch"] in on_game]
+            fit = {e["branch"] for e in remade_apart("direct", [e for e, _ in tried], {e["branch"] for e in items})}
+            tried = [(e, k) for e, k in tried if e["branch"] in fit]  # (Stage 1122)
             if tried:
                 t = threading.Thread(target=direct_round, args=(tried, errors, theirs, main), daemon=True)
                 t.entries = []  # (its branch claimed while it is tried: the lanes leave it)
@@ -5431,6 +5490,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             if "-" in which and kind_of(which) not in alive and kind_of(which) not in elsewhere:
                 continue  # (Stage 743) a second lane only beside its first's train: a free first lane takes them all
             entries = boarded(entries, idle=True)  # (Stage 736: the lane is free)
+            entries = remade_apart(which, entries, {e["branch"] for e in items})  # (Stage 1122)
             if "-" in which:  # (Stage 743) one branch, the oldest boarding, none its first lane's stacked train carries
                 entries = [e for e in entries if e["branch"] not in claimed_elsewhere(which)]
                 if kind_of(which) == "game" and SECOND_APART == "1" and main:
@@ -6217,6 +6277,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1067()
+    self_test_1122()
     self_test_1116()
     self_test_1108()
     self_test_1089()
@@ -7856,6 +7917,36 @@ def self_test_1084():
             assert gated_reached("T" * 40, [], [], scratches=[], apart=lambda tip: None) is None
     finally:
         globals()["listed_reached"], globals()["apart_gone"] = saved
+
+
+def self_test_1122():
+    """(Stage 1122) Another lane boards only what is apart from a remade set; its own branches, and all once it is gone."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.json")
+        protect("game", ["stage-1", "stage-2"], "T", "M", path, now=1000.0)
+        files = {("M", "T"): ["native/a.cpp"], ("M", "x"): ["native/a.cpp"], ("M", "y"): ["tools/z.py"], ("M", "w"): ["docs/q.md"]}
+        ch = lambda a, b: files[(a, b)]
+        ap = lambda own, theirs: not (set(own) & set(theirs))
+        es = [{"branch": "stage-3", "tip": "x"}, {"branch": "stage-4", "tip": "y"}, {"branch": "stage-1", "tip": "x"},
+              {"branch": "stage-5", "tip": "unread"}]
+        q = {"stage-1", "stage-2", "stage-3", "stage-4", "stage-5"}
+        real_log = globals()["log"]
+        globals()["log"] = lambda m: None
+        try:
+            got = [e["branch"] for e in remade_apart("tools", es, q, path, 1010.0, ch, ap)]
+            assert got == ["stage-4", "stage-1"], got
+            assert remade_apart("game", es, q, path, 1010.0, ch, ap) == es, "its own lane: not held by itself"
+            assert remade_apart("tools", es, q - {"stage-2"}, path, 1010.0, ch, ap) == es, "a branch of it gone: no set"
+            assert remade_apart("tools", es, q, path, 1000.0 + PROTECT_MOST_S + 1, ch, ap) == es, "past its hours"
+            global REMADE_FIRST
+            saved, REMADE_FIRST = REMADE_FIRST, "0"
+            try:
+                assert remade_apart("tools", es, q, path, 1010.0, ch, ap) == es
+            finally:
+                REMADE_FIRST = saved
+        finally:
+            globals()["log"] = real_log
 
 
 def self_test_1116():
