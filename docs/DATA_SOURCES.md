@@ -537,6 +537,12 @@ Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every ste
 - **The soap's CMC** is Stage 605's (Sodium dodecyl sulfate, below): Flockhart's 15 to 40 °C, its parabola carried to
   100 °C (20 mM; a 2026 fit to measurements to 80 °C, Lee and Kim, arXiv 2610.00532, a preprint, gives 15 mM there).
 
+## Every landing drawn (Stage 1087)
+
+`data/drops.json` `fall_absorbance_times` (design, not measured): a falling drop's mask is drawn at 3 times its liquid's
+own absorbance over its width. A 4.6 mm drop is on screen for a few frames; at its own absorbance a dilute solution's is
+not seen. The inbox's answer to question 980 on the user's behalf; the user judges it at the look.
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -2535,10 +2541,13 @@ Held by the same test, to 2 %.
 U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
 (1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
 Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
-`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
-(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
-heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
-plume's spread past the stagnation disc is left out (TDD 124, Open).
+`walls::air_at`). (Stage 1096) U and d are the burnt gas's speed and breadth, the gap the bench's (`field` `spirit`
+`bench_gap_mm`), the law a gas burner's whole ("The Bunsen burner": its factor, its fall along the wall, its share
+1 - exp(-UA / C) of the heat the gas carries), its adiabatic temperature the fuel's (`field` `fuels`) and the air it burns
+in that fuel's (`oxygen_per_fuel`, air 21 % oxygen). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. The factor 1.5 and the fall were measured and fitted of methane's flames, premixed; no
+spirit flame's was read, and none is made for it (the user's one general law). The gate is the lamp's measured share
+("A spirit lamp's heating, measured").
 
 **Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
 equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
@@ -3653,6 +3662,27 @@ formula, 45.57 % of the 12-hydrate's mass (474.39 g/mol; burnt alum 258.21).
   taken up again by water (no rate read).
 - Held by `measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as
   Sun et al. measured` and `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.
+
+## Aluminium sulfate and burnt alum out of a drying liquor (Stage 944)
+
+GAME_SPEC §9, A solution dried out. Read 2026-12-23. Alum's liquor heated past 300 C kept its water: past the activity
+model's range water leaves only as the solution's ions crystallize, and the tables had no solid of aluminium and sulfate
+without potassium, nor a way for burnt alum to come out of a solution (inbox q608, q613).
+- **Anhydrous aluminium sulfate**: NBS 1982 (Wagman et al.), Table 29:Al, p. 2-129, read on the scanned page:
+  Al₂(SO₄)₃(cr) ΔfH° −3440.84 kJ/mol, ΔfG° −3099.94, S° 239.3, Cp 259.41 J/(mol K); its ai row −3791., −3205., −583.2.
+  Its density 2.857 g/cm³ from its rhombohedral cell, **COD 1545122** (Kato and Daimon 1979, Yogyo-Kyokai-Shi 87, 590,
+  from X-ray powder diffraction): R-3, Z 6, a 8.032, c 21.360 Å, 1193.38 Å³ (handbooks' 2.672 is not used: no
+  measurement is named for it).
+- **Their crystallizations** from 2 Al³⁺ + 3 SO₄²⁻ and from K⁺ + Al³⁺ + 2 SO₄²⁻: rated, so a solution at the range's
+  edge brings them out (GAME_SPEC §9, A solution dried out). Their rates are **estimated**, potassium hydrogen sulfate's
+  as a stand-in ("Estimated values (Stage 510)"); each dissolves again at transport's pace (no rate read; a real
+  burnt alum is taken up by water slowly).
+- Held by `measured: anhydrous aluminium sulfate has NBS's Gibbs energy of formation at 25 C and its crystal cell's
+  density (Stage 944)`.
+- Its solution by the tables' own ions (NBS's Al³⁺ and SO₄²⁻): an entropy of solution NBS's ai row's to 0.1 J/(mol K)
+  (`measured: anhydrous aluminium sulfate dissolves with NBS's entropy of solution at 25 C (Stage 944)`); its heat of
+  solution, −348.97 kJ/mol against the ai row's −350.16, failed the 1e-3 set before the first run and is declared
+  (`data/simplifications.json`, aluminium_sulfate_heat_of_solution).
 
 ## A liquid's surface as a shape (Stage 165)
 
@@ -5898,6 +5928,25 @@ constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.
 - Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
 - Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
   powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
+
+## Potassium chlorate and manganese dioxide (Stage 911)
+
+2 KClO3(s) -> 2 KCl(s) + 3 O2(g), manganese dioxide beside it and not used up. N. Z. Goldblatt, thesis, Brunel University, 1998: thermogravimetry
+in nitrogen of 7 to 9 mg, the two ground together in a mortar, 80 : 20 by weight; read on the page 2026-12-23. He fits no rate law. Test:
+`measured: potassium chlorate with manganese dioxide loses its oxygen at Goldblatt's rates, 260 to 339 C (Stage 911)`
+(`native/tests/test_potassium_chlorate.cpp`).
+
+- **The rate**: his Table 4C (p. 4-19), nine stretches at one temperature in five runs, each read here as first order between its two shares.
+  A line through eight of them (four runs): 63.7 kJ/mol, 268.3 /s, the worst (329 °C) 2.06 times off it, (339 °C) 0.51. The fifth run
+  (316 °C, 77 min from 28 %) was left out: it reached 88 %, the line 96 %. Its number had been seen first, so it is no blind check.
+- **Held** to 25 % (Stage 914's limit for copper oxide's rate): six of the nine. **Known wrong, not held**: 329 °C 0.48 of the measured rate, 339 °C
+  1.96, 316 °C 1.56.
+- **Not met**: the same mixtures heated at 10 °C a minute (his Table 4A, p. 4-17) had half gone at 317 to 336 °C; the line gives 385 °C.
+  They went some three times faster, and he calls them explosive from 5.7 % by weight up. Known wrong, not held.
+- **How it goes with the amount** (an estimate): from Table 4A's temperatures at half gone, 450, 419, 388 and 352 °C at 0.14, 0.42, 1.55 and 4.05 mol %
+  against 333 to 338 °C from 8 % up, by the line's own activation energy: the power 0.56 of the dioxide's share of the moles, level from 9.6 %.
+- **The chlorate alone** does not come apart in the game: Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
+- **The solids**: the NBS tables (Wagman et al. 1982), pp. 2-331 and 2-191; densities from the crystals' cells (COD 3000226, 2105790).
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
@@ -5908,10 +5957,16 @@ taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is g
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
-**The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
-Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the
+**The listener's two ears** (Stage 948; Stage 1102, a head between them): two ears `head_m` 0.175 m apart, the
+diameter of Brown and Duda's sphere (radius 8.75 cm; Stage 948 had 0.15 m, the ears' openings across a head), at the cursor's place across the bench and its height, `ears_m` in front of the
 bench's placed layer. Each source is heard by each ear at its own distance (pressure as `listener_m` over it: the
-levels were made at 0.5 m), delayed by its distance over the speed of sound, the far ear shadowed by a sphere's head:
+levels were made at 0.5 m), delayed by its distance over the speed of sound; (Stage 1102) its path round the sphere where the head hides the
+source from the ear, along the tangent from the source and the arc beyond it, sqrt(D^2 - a^2) + a (phi - arccos(a / D))
+for a source D from the head's middle at angle phi from the ear's axis (R. S. Woodworth, *Experimental Psychology*, Holt,
+1938, as Brown and Duda give it: far off a / c (theta + sin theta)); with the shelves below, a low roar's lag
+between the ears comes near Kuhn's low-frequency limit for a sphere, 3 a / c sin theta (G. F. Kuhn, J. Acoust. Soc. Am.
+62 (1), 157–167, 1977): 37 samples at 48 kHz for a roar 2 m to one side, against Woodworth's 31.5 and Kuhn's 36.7.
+The far ear is shadowed by the sphere, its angle theta at the head's middle:
 C. P. Brown and R. O. Duda, *A structural model for binaural sound synthesis*, IEEE Transactions on Speech and Audio
 Processing 6 (5), 476–488, 1998: a one-pole, one-zero shelf (1 + alpha tau s) / (1 + tau s), tau = a / 2c, alpha(theta) =
 (1 + alpha_min / 2) + (1 - alpha_min / 2) cos(pi theta / theta_min), alpha_min 0.1 and theta_min 150 degrees (theirs).
@@ -5922,6 +5977,14 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+
+## A spirit lamp's heating, measured (Stage 1096)
+
+No number of `data/` takes these; a gate holds the lab to them. A spirit burner under a conical flask of 100 mL of water
+burns 0.56 g of ethanol for +20 K (The Open University, OpenSTEM Africa, *Calorimetry: combustion of alcohols*, 2019,
+Appendix 2, means of five trials, CC BY-SA 4.0): 56 % of the lower heat into the water. Held, at the lesson's own water,
+rise and vessel, to 0.6 to 1.6 times it, limits set before the change, by `measured: a spirit lamp under 100 g of water in
+a conical flask`. Every source and the comparison: `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`.
 **A vessel's knock as it is set down** (Stage 980): M. A. Koss and R. J. Alfredson, "Transient sound radiated by
 spheres undergoing an elastic collision", J. Sound Vib. 27 (1), 59-75 (1973), and A. Akay, "A review of impact
 noise", J. Acoust. Soc. Am. 64 (4), 977-987 (1978): a rigid sphere of radius a stopped radiates its acceleration noise,
@@ -5932,7 +5995,6 @@ direction's rms (1/sqrt 3); the contact no shorter than 2a/c, past which (ka ove
 grows as the law's. An empty 250 mL beaker (a 3.9 cm sphere) 1.06 Pa at 0.5 m. Its ring after it: four CC0 recordings
 of glass set down on a table (Freesound 218333, 71236, 133893, 382647; analysis only, never shipped), their clean
 (unclipped) events' ring 10 to 40 ms after the onset -7 to -23 dB under the onset's peak, -13 the median.
-
 **A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
 Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
 rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one

@@ -87,8 +87,9 @@ TEST_CASE("float: each plastic floats or sinks in the RSC's liquids as the RSC f
 		MESSAGE(liquids[k].name << ": reads " << rho << " g/cm3 (the RSC's " << liquids[k].rsc << ")");
 		CHECK(std::fabs(rho - liquids[k].rsc) < 0.01);
 		for (size_t p = 0; p < PLASTICS.size(); ++p) {
-			const bool floats = density_of(PLASTICS[p]) < rho;
-			CHECK_MESSAGE(floats == expected[k][p], PLASTICS[p] << " (" << density_of(PLASTICS[p]) << ") in " << std::string(liquids[k].name));
+			// (worked out before the message: density_of checks too, and a check inside a message being printed waits for ever)
+			const double plastic = density_of(PLASTICS[p]);
+			CHECK_MESSAGE((plastic < rho) == expected[k][p], PLASTICS[p] << " (" << plastic << ") in " << std::string(liquids[k].name));
 		}
 	}
 }

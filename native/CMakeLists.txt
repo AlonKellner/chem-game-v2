@@ -835,7 +835,10 @@ if(CHEM_BUILD_TESTS)
         string(JSON chem_free_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
         string(JSON chem_free_tutorial ERROR_VARIABLE chem_free_none GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
         string(JSON chem_free_bench ERROR_VARIABLE chem_free_no_bench GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} bench)
-        if(chem_free_none OR chem_free_no_bench OR NOT EXISTS "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}")
+        # (Stage 1160) a tutorial of null is read as an empty name, with no error: data/ itself, which exists, and which
+        # Linux and macOS read as nothing where Windows ends the configure
+        if(chem_free_none OR chem_free_no_bench OR "${chem_free_tutorial}" STREQUAL "" OR "${chem_free_bench}" STREQUAL ""
+           OR NOT EXISTS "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}")
             continue()
         endif()
         list(APPEND chem_free_reads "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}") # (no bench: chemsim's templates list some, and ninja refuses a file listed twice)
@@ -1110,6 +1113,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
+    # (Stage 1079) asleep against awake: the probe's lines and ps's CPU times read
+    add_test(NAME sleep_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/sleep_cost.py --self-test)
+    set_property(TEST sleep_cost_self_test APPEND PROPERTY LABELS "reads:tools/sleep_cost.py")
     # (Stage 465) the ray limits' page: two pictures' pixels apart, a table's gain, the pairs written
     add_test(NAME limits_page_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/limits_page.py --self-test)
     set_property(TEST limits_page_self_test APPEND PROPERTY LABELS "reads:tools/limits_page.py")

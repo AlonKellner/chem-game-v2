@@ -561,6 +561,19 @@ struct Ui::Impl {
 	double pref_volume = 0.5;
 	bool pref_mute = false;
 	sound::Mixer mixer;
+	// (Stage 1079, §13.23) asleep: the minutes to it with no input (0: never), watched or not, the screen's time since
+	// the last input, awake, dozing or asleep, the veil drawn over the screen (0 to 1), and a press that woke it held
+	// until its button is let go
+	double pref_sleep_min = 5.0;
+	bool idle_watched = false;
+	double idle_s = 0.0;
+	enum class Sleep { Awake, Dozing, Asleep } sleep_state = Sleep::Awake;
+	double sleep_veil = 0.0;
+	bool woke_down = false;
+	bool sleep_frame(double seconds);
+	bool woken(bool pressed = false);
+	void fall_asleep();
+	void paint_sleep(DrawList &out) const;
 	// (Stage 745) what the sound last saw of blows on glass: each vessel's landing under way (its start), each vessel shut
 	// or open, how many of the lab's events it has heard
 	mutable std::map<std::string, double> sound_landings;
@@ -836,6 +849,12 @@ struct Ui::Impl {
 	// 2 over the room (labels and highlights: placed by the view, drawn at their own size)
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
+	// (Stage 1087) the drops in the air as compose() last placed them, in the room's pixels; the lab's seconds a frame
+	// stands for (their smear), by the screen's frame, so that a frame composed twice keeps it
+	std::vector<FallingDrop> falls;
+	double fall_clock = -1.0, fall_exposure = 0.0;
+	uint64_t fall_frame = ~0ull;
+	void paint_falls();
 	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
 	// host carries left as it was
 	bool compose_now = false;
@@ -1488,6 +1507,10 @@ struct Ui::Impl {
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
 	float axis_off(int index) const;
+	// (Stage 1139) the one rule of what goes from one place to another (a hand's landing, Stage 547; a rotor's way, Stage
+	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
+	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
+	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
@@ -1537,6 +1560,7 @@ struct Ui::Impl {
 		bool in = true;
 		double since = -1.0e9;
 		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		float from_off = 0.0f; // (Stage 1139) its axis off the layout's whole pixel as it went: none from a hand
 		std::string holder; // the centrifuge
 	};
 	std::map<std::string, Rotoring> rotoring; // by the item
@@ -1553,7 +1577,9 @@ struct Ui::Impl {
 	void rotoring_follow();
 	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
 	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
-	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	// a tube on its way in or out: where it is seen and on which layer; (Stage 1139) `off`: its axis off the layout's whole
+	// pixel, eased from where it went to where it comes by its way's own clock
+	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow
@@ -2072,6 +2098,7 @@ struct Ui::Impl {
 		OpticsScene scene;
 		float phase_was = -1.0f;
 		View composed_at = view_whole(VIEW_ROOM);
+		std::vector<FallingDrop> falls;
 		uint64_t flat_composed = ~0ull;
 		std::vector<OpticsBody> flat_bodies;
 		std::map<std::string, ViewerState> viewers;
@@ -2220,6 +2247,7 @@ struct Ui::Impl {
 	bool report_press(float x, float y);
 	bool type_report(Ui::Key key, uint32_t codepoint);
 	void paint_report();
+	std::string report_says(size_t k) const; // (Stage 1120) what a field's check says, as drawn under it ("" unchecked)
 
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
@@ -3188,7 +3216,8 @@ struct Ui::Impl {
 	}
 	void line(float x1, float y1, float x2, float y2, uint32_t color, float width = 2);
 	void circle(float x, float y, float r, uint32_t color);
-	void polygon(std::initializer_list<float> xy, uint32_t color);
+	void polygon(std::initializer_list<float> xy, uint32_t color) { polygon(xy.begin(), xy.size(), color); }
+	void polygon(const float *xy, size_t count, uint32_t color); // (`count` numbers: x, y pairs)
 	void text(float x, float y, const std::string &s, uint32_t color = INK, float size = 18);
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
 		rect_fill(r, on ? BUTTON_ON : BUTTON);

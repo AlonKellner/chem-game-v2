@@ -33,6 +33,7 @@ auto Ui::Impl::swap_face() -> void {
 	swap(scene, f.scene);
 	swap(phase_was, f.phase_was);
 	swap(composed_at, f.composed_at);
+	swap(falls, f.falls);
 	swap(flat_composed, f.flat_composed);
 	swap(flat_bodies, f.flat_bodies);
 	swap(viewers, f.viewers);

@@ -1141,12 +1141,18 @@ constexpr double PLUME_RADIUS_M = 0.008;
 // in the last step (its contacts' flows, a burner's under a vessel with no rings), its depth, its pressure; false for
 // one with no water in it on the bench, upright
 auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) const -> bool {
-	const CellState &cell = world().snapshot_cell(item.cell);
+	// (Stage 1077, the user's "Two layers") a layered vessel boils by its layers: its floor's liquid is its lowest
+	// layer's, at that layer's own temperature, under the whole column's depth; its bubbles rise through each layer
+	// above at that layer's own (bubbles::Floor::layers)
+	const bool layers = layered(item);
+	const CellId on_floor = layers ? lowest_cell(item) : item.cell;
+	kelvin = layers ? this->kelvin(on_floor) : kelvin;
+	const CellState &cell = world().snapshot_cell(on_floor);
 	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
 		return false;
 	}
 	const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
-	const Fill fill = fill_of(table(), cell, kelvin, &world().meta(item.cell));
+	const Fill fill = layers ? this->fill(item) : fill_of(table(), cell, kelvin, &world().meta(item.cell));
 	if (g == nullptr || !fill.defined) {
 		return false;
 	}
@@ -1158,7 +1164,21 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.depth_m = std::max(g->level(fill.condensed * 1e6) - g->floor, 0.0) * 1e-2;
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
-	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
+	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
+		std::vector<CellId> up = layers_of(item);
+		std::reverse(up.begin(), up.end());
+		up.push_back(item.cell);
+		double under_m3 = 0.0;
+		for (const CellId c : up) {
+			const double at = this->kelvin(c);
+			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
+			if (own.defined && own.condensed > 0.0) {
+				under_m3 += own.condensed;
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+			}
+		}
+	}
 	f.nucleating = item.floor_nucleating;
 	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
 	f.heat_w = floor_heat_w(item);
