@@ -221,6 +221,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.cost_clock = nullptr;
 	m.cost_lab = m.cost_check = 0.0;
 	m.check = checks_allowed();
+	m.unchecked = false; // (Stage 1155: a copy checks)
 	m.trial = false; // (a trial's copies are made so by their trial: Trial's copy)
 	m.broken = false;
 	m.failure = nullptr; // (Stage 822)
