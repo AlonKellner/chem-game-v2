@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1134.1 (2026-12-24, Stage 1102; a head between the ears)
+
+- `docs/TDD_1102_A_HEAD_BETWEEN.md` (the user, through the Inbox). The sound alone changed: no record moves.
+- The listener's ears are 17.5 cm apart about a head, Brown and Duda's sphere: a source the head hides from an ear reaches
+  it round the head (Woodworth's path), later and quieter, and the shadow's angle is taken at the head's middle.
+
 ## 0.1134.0 (2026-12-24, Stage 1134; the validation headline is 1 of 22, the two cases held by the game's data shown apart)
 
 - `docs/TDD_1134_VALIDATION_HEADLINE.md`. Documents only: no behaviour of the lab and no record moves.

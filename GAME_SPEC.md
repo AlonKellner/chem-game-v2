@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1134.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1134.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10050,9 +10050,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   heard by two ears instead (below).
 - **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
   bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
-  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
-  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
-  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  0.175 m apart, a head between them (Stage 1102, `docs/TDD_1102_A_HEAD_BETWEEN.md`: a sphere of Brown and Duda's radius,
+  8.75 cm). Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear along its own path (pressure as 0.5 m over it), late by the path over the speed of sound: straight to an ear
+  that sees it, else along the head's tangent and round it (Woodworth's path); the far ear shadowed by the head
+  (Brown and Duda, its angle at the head's middle); the room's reverberation 0.6 s behind it all. Moving the cursor moves
   the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1). (Stage 978,
   `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) The 2 m is at the experiment's opening view; zoomed from it, the listener
   stands as a camera of a fixed angle stands to show what is shown, 2 m times the opening zoom over the zoom, between
