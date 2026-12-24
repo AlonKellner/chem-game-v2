@@ -102,6 +102,8 @@ in_map = dict.fromkeys(mixed[:4])
 check("the cover: a branch's gate chooses among the test cases alone, records and scripts all run (Stage 889)",
       gate_cache.cover_pool(mixed, in_map, "native/build-core") == ["lab_tests.a.1", "chem_tests.b.2"])
 check("the cover: the sanitizers choose among all the map holds", gate_cache.cover_pool(mixed, in_map, "/x/native/build-asan") == mixed[:4])
+check("the cover: what failed under the sanitizers when last run is not chosen among: it runs",
+      gate_cache.cover_pool(mixed, in_map, "/x/native/build-asan", {mixed[1]}) == [mixed[0], *mixed[2:4]])
 check("the cover: nothing to run, nothing chosen", impact.cover_select([], items, cost) == [])
 check("the cover: every line done, nothing chosen", impact.cover_select(pool, items, cost, done=set(range(10))) == [])
 check("the cover's items as stored", impact.decode_items(impact.encode_items({5, 2**32 - 1, 0, 77})) == {0, 5, 77, 2**32 - 1})
@@ -554,6 +556,10 @@ with tempfile.TemporaryDirectory() as home:
         check("timeouts: the cut entry's floor, by its case; the failure inside its limit none",
               gate_cache.timeouts_of("build-asan") == {"case:a": 606.1})
         check("timeouts: in the shard's results", json.load(open(out))["timeouts"] == {"case:a": 606.1})
+        check("failing: both kept, by case, and in the shard's results", gate_cache.failing_of("build-asan") == {"case:a", "b.1"}
+              and json.load(open(out))["failing"] == ["b.1", "case:a"])
+        gate_cache.record_failing("build-core", ["z.1"], [])
+        check("failing: the release tree's are not kept", gate_cache.failing_of("build-core") == set())
         cost = gate_cache.floored({"a.1": 60.6, "b.1": 30.0}, {"a.1": "case:a", "b.1": "b.1"}, "build-asan")
         check("timeouts: the cost floored, and the next limit from it (ten times, at most the tree's most)",
               cost == {"a.1": 606.1, "b.1": 30.0} and gate_cache.limit_of(cost["a.1"]) == 6061.0)
@@ -561,19 +567,22 @@ with tempfile.TemporaryDirectory() as home:
         gate_cache.execute(build, ["a.1", "b.1"], {"a.1": "k-a", "b.1": "k-b"}, {"a.1": "case:a"}, 1, None,
                            cost=cost)
         check("timeouts: a pass clears its floor", gate_cache.timeouts_of("build-asan") == {})
+        check("failing: a pass takes each out", gate_cache.failing_of("build-asan") == set())
         res = os.path.join(home, "shard.json")
         json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": [], "keys": {"c.1": "k-c"},
                    "times": {}, "costs": {}, "timeouts": {"case:c": 900.0}}, open(res, "w"))
         gate_cache.merge_state([res])
         json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": [], "keys": {"c.1": "k-c"},
-                   "times": {}, "costs": {}, "timeouts": {"case:c": 800.0}}, open(res, "w"))
+                   "times": {}, "costs": {}, "timeouts": {"case:c": 800.0}, "failing": ["case:c"]}, open(res, "w"))
         gate_cache.merge_state([res])
+        check("failing: merged from a shard", gate_cache.failing_of("build-asan") == {"case:c"})
         check("timeouts: merged from a shard, the most kept", gate_cache.timeouts_of("build-asan") == {"case:c": 900.0})
         json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": ["c.1"], "keys": {"c.1": "k-c"},
                    "times": {"case:c": 2000.0}, "costs": {}}, open(res, "w"))
         gate_cache.merge_state([res])
         check("timeouts: a shard's pass clears it (an older shard's results, no timeouts key)",
               gate_cache.timeouts_of("build-asan") == {})
+        check("failing: a shard's pass takes it out", gate_cache.failing_of("build-asan") == set())
     finally:
         (gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.LIMITS_ON,
          gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S) = saved

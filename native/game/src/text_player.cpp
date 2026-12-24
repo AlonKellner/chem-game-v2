@@ -95,6 +95,7 @@ std::string TextPlayer::help() {
 		   "click NAME              press and let go of the left button on it (an item: picks it up; again elsewhere: puts it down)\n"
 		   "right NAME              the right button (an item: chooses it, or its menu while you hold another)\n"
 		   "drag NAME to NAME       press on the first, let go on the second\n"
+		   "hold NAME SECONDS       press the left button on it and keep it down so long, then let go\n"
 		   "hover NAME              move the pointer over it; its readout follows; a booknote's panel opens\n"
 		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
 		   "type TEXT               into the field you clicked\n"
@@ -144,6 +145,10 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 									// tutorial's own play says it
 									return e.role == a11y::Role::Slider && (setting_of(e.name) == setting || e.name + "@" == setting);
 								}));
+	if (const std::string over = ui_->covered(name); !over.empty()) { // (Stage 1151)
+		why = "\"" + std::string(name) + "\" is under the open " + over + ": a press there would meet the " + over + ". Shut or move away what lies over it first.";
+		return false;
+	}
 	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
 		why = "There is no \"" + std::string(name) + "\" on the screen now. `look` lists what is there.";
 		return false;
@@ -166,7 +171,7 @@ bool TextPlayer::reach(std::string_view name, bool down) {
 	return !way.empty();
 }
 
-bool TextPlayer::click(std::string_view name, bool right, std::string &why) {
+bool TextPlayer::click(std::string_view name, bool right, std::string &why, double held_s) {
 	float x = 0.0f, y = 0.0f;
 	if (!point(name, x, y, why) && !(reach(name, false) && point(name, x, y, why))) {
 		return false;
@@ -178,7 +183,7 @@ bool TextPlayer::click(std::string_view name, bool right, std::string &why) {
 	move(x, y, false);
 	const int mods = right ? Ui::ModRight : 0;
 	ui_->pointer(x, y, true, mods);
-	frames(4);
+	frames(std::max(4, static_cast<int>(std::lround(held_s / FRAME_S))));
 	ui_->pointer(x, y, false, mods);
 	x_ = x;
 	y_ = y;
@@ -389,6 +394,15 @@ std::string TextPlayer::act(std::string_view line) {
 		if (const a11y::Element *e = find(seen_, rest); done && e != nullptr && e->group == "tutorial" && (e->role == a11y::Role::Region || e->role == a11y::Role::Row)) {
 			first = "Those are words to read: a click on them does nothing.\n";
 		}
+	} else if (verb == "hold") { // (Stage 1201) as a hand holds it: what is poured by hand runs while it is down
+		const size_t a = rest.rfind(' ');
+		const std::string number(a == std::string_view::npos ? std::string_view() : trimmed(rest.substr(a)));
+		char *end = nullptr;
+		const double s = std::strtod(number.c_str(), &end);
+		if (number.empty() || *end != '\0' || !(s > 0.0 && s <= 60.0)) {
+			return "Say it as: hold NAME SECONDS, up to 60.\n";
+		}
+		done = click(trimmed(rest.substr(0, a)), false, why, s);
 	} else if (verb == "drag") {
 		const size_t to = rest.find(" to ");
 		if (to == std::string_view::npos) {

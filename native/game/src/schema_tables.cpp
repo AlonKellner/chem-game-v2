@@ -85,6 +85,12 @@ const Object &amount() {
 	return o;
 }
 
+// (Stage 780) a vessel's own gas in place of the room's air
+const Object &fill_shares() {
+	static const Object o{ .name = "a fill", .free = NUMBER, .doc = "a gas's species by their mole fractions (any scale)" };
+	return o;
+}
+
 const Object &contents() {
 	static const Object o{ .name = "contents", .free = OBJECT, .free_of = &amount(), .doc = "what a vessel holds: a species' id, and how much of it" };
 	return o;
@@ -173,6 +179,9 @@ const Object &item() {
 			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
 			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
 			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+			K("pinhole", STRING).d("(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)"),
+			K("weight_g", NUMBER).u("g").d("(Stage 780) a weight on a gas syringe's plunger, pressing it in"),
+			K("fill", OBJECT).of_(fill_shares()).d("(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)"),
 			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
@@ -315,6 +324,8 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in"),
+			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
 }
@@ -1217,11 +1228,23 @@ const Object &experiments() {
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("from", OBJECT).of_(level_ref()).d("(Stage 236) a copy's: the level it was made from"),
+			K("kind", STRING).words({ "I", "R", "T", "S" }).d("(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off"),
+			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
+			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
+			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+		} };
+	static const Object section{ .name = "a section of the puzzles",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("title", STRING).req().d("its title: its lesson"),
+			K("summary", STRING).d("the short summary at its end"),
+			K("explain", STRING).d("the longer explanation, if wanted"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {
 			K("format", STRING).req().words({ "chem-experiments/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
+			K("sections", ARRAY).el(OBJECT).of_(section).d("(Stage 1174) the puzzles' sections, in the journey's order"),
 			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
 		},
 		.doc = "chem-experiments/1 (GAME_SPEC §13.7)" };
