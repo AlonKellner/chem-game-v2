@@ -68,7 +68,7 @@
 						"work_all": 27730172727,
 						"work_most": 3620509272
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				},
 				{
 					"all_steps": 4080,
@@ -83,7 +83,7 @@
 						"work_all": 13720184453,
 						"work_most": 294619533
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				},
 				{
 					"all_steps": 3840,
@@ -98,7 +98,7 @@
 						"work_all": 11612324434,
 						"work_most": 191199595
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				},
 				{
 					"all_steps": 5781,
@@ -113,7 +113,7 @@
 						"work_all": 35014767385,
 						"work_most": 4440928730
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				}
 			]
 		},
@@ -121,14 +121,14 @@
 			"all_steps": 6612,
 			"most_steps": 415,
 			"samples": 88,
-			"worst": 8.4,
+			"worst": 7.7,
 			"work_all": 247458488495,
 			"work_most": 10809865075,
 			"x100": {
 				"all_steps": 3742,
 				"most_steps": 415,
 				"samples": 88,
-				"worst": 9.0,
+				"worst": 8.3,
 				"work_all": 104890205944,
 				"work_most": 10011809428
 			}
@@ -137,15 +137,15 @@
 			"all_steps": 4112,
 			"most_steps": 114,
 			"samples": 65,
-			"worst": 96.1,
-			"work_all": 32124943457,
+			"worst": 133.6,
+			"work_all": 32118380235,
 			"work_most": 834677811,
 			"x100": {
 				"all_steps": 910,
 				"most_steps": 94,
 				"samples": 65,
-				"worst": 138.1,
-				"work_all": 6383837139,
+				"worst": 152.5,
+				"work_all": 6370131533,
 				"work_most": 520570120
 			}
 		},
@@ -169,17 +169,18 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 84.3,
-			"work_all": 10572947613,
-			"work_most": 662373830,
+			"worst": 100.0,
+			"work_all": 16350649116,
+			"work_most": 1030922035,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 200.5,
-				"work_all": 2685089508,
-				"work_most": 297466288
-			}
+				"worst": 226.2,
+				"work_all": 4011730693,
+				"work_most": 426015010
+			},
+			"work_why": "Stage 909: battery at about 1.54x, its left side two layers where one before Stage 704 (the user, 2026-12-23, inbox request 624)"
 		},
 		"beer": {
 			"all_steps": 630,
@@ -225,13 +226,8 @@
 				"most_steps": 17,
 				"samples": 9,
 				"worst": 2461.8,
-				"work_all": 270266580,
-				"work_most": 37790520
-			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 1526486388,
-				"work_most": 252324208
+				"work_all": 266161636,
+				"work_most": 37004324
 			}
 		},
 		"boiling_point": {
@@ -270,14 +266,14 @@
 			"all_steps": 1047,
 			"most_steps": 234,
 			"samples": 11,
-			"worst": 55.1,
-			"work_all": 8057109001,
+			"worst": 51.8,
+			"work_all": 8047638491,
 			"work_most": 1734337702,
 			"x100": {
 				"all_steps": 548,
 				"most_steps": 214,
 				"samples": 11,
-				"worst": 65.3,
+				"worst": 53.9,
 				"work_all": 3995391561,
 				"work_most": 1586394889
 			}
@@ -366,14 +362,14 @@
 			"all_steps": 7841,
 			"most_steps": 655,
 			"samples": 20,
-			"worst": 67.7,
+			"worst": 62.5,
 			"work_all": 17339135668,
 			"work_most": 1348463403,
 			"x100": {
 				"all_steps": 7436,
 				"most_steps": 655,
 				"samples": 20,
-				"worst": 70.3,
+				"worst": 72.8,
 				"work_all": 15454751650,
 				"work_most": 1287778976
 			}
@@ -414,14 +410,14 @@
 			"all_steps": 2837,
 			"most_steps": 663,
 			"samples": 21,
-			"worst": 17.3,
+			"worst": 15.8,
 			"work_all": 27938274667,
 			"work_most": 5206436279,
 			"x100": {
 				"all_steps": 2224,
 				"most_steps": 658,
 				"samples": 21,
-				"worst": 18.9,
+				"worst": 19.0,
 				"work_all": 19375164455,
 				"work_most": 5054882309
 			}
@@ -510,15 +506,15 @@
 			"all_steps": 3666,
 			"most_steps": 285,
 			"samples": 50,
-			"worst": 66.6,
-			"work_all": 19920877593,
+			"worst": 74.4,
+			"work_all": 19728631890,
 			"work_most": 1300171736,
 			"x100": {
 				"all_steps": 1789,
 				"most_steps": 285,
 				"samples": 50,
-				"worst": 84.4,
-				"work_all": 8274941777,
+				"worst": 103.8,
+				"work_all": 8213539640,
 				"work_most": 1214232740
 			}
 		},
@@ -622,14 +618,14 @@
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 92.2,
+			"worst": 93.8,
 			"work_all": 26059490352,
 			"work_most": 823931355,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 506.7,
+				"worst": 520.8,
 				"work_all": 4073062275,
 				"work_most": 132971902
 			}
@@ -686,30 +682,30 @@
 			"all_steps": 1533,
 			"most_steps": 71,
 			"samples": 24,
-			"worst": 154.6,
-			"work_all": 11505519636,
+			"worst": 163.6,
+			"work_all": 11501620900,
 			"work_most": 566574267,
 			"x100": {
 				"all_steps": 492,
 				"most_steps": 55,
 				"samples": 24,
-				"worst": 249.8,
-				"work_all": 3226403685,
-				"work_most": 387123358
+				"worst": 268.5,
+				"work_all": 3211185925,
+				"work_most": 383755934
 			}
 		},
 		"gravimetric": {
 			"all_steps": 7804,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 60.8,
+			"worst": 59.1,
 			"work_all": 73187492866,
 			"work_most": 1564576342,
 			"x100": {
 				"all_steps": 5393,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 76.3,
+				"worst": 63.8,
 				"work_all": 37165626492,
 				"work_most": 1195708493
 			}
@@ -910,24 +906,24 @@
 			"all_steps": 6339,
 			"most_steps": 555,
 			"samples": 63,
-			"worst": 64.5,
+			"worst": 70.6,
 			"work_all": 14096171840,
 			"work_most": 945181863,
 			"x100": {
 				"all_steps": 3813,
 				"most_steps": 555,
 				"samples": 63,
-				"worst": 84.2,
+				"worst": 84.7,
 				"work_all": 7375496954,
 				"work_most": 885117983
 			},
 			"owed": {
 				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16849796153,
-				"work_most": 1267705603,
+				"work_all": 16765367185,
+				"work_most": 1229833648,
 				"x100": {
-					"work_all": 8876372536,
-					"work_most": 1182210752
+					"work_all": 8808300891,
+					"work_most": 1146747890
 				}
 			}
 		},
@@ -951,15 +947,15 @@
 			"all_steps": 1091,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 202.1,
-			"work_all": 7290947580,
+			"worst": 161.2,
+			"work_all": 7290419711,
 			"work_most": 494983454,
 			"x100": {
 				"all_steps": 224,
 				"most_steps": 17,
 				"samples": 17,
-				"worst": 605.1,
-				"work_all": 1314837050,
+				"worst": 853.3,
+				"work_all": 1306463186,
 				"work_most": 105891050
 			}
 		},
@@ -1111,16 +1107,16 @@
 			"all_steps": 815,
 			"most_steps": 156,
 			"samples": 9,
-			"worst": 164.0,
-			"work_all": 2698186972,
+			"worst": 148.9,
+			"work_all": 2698027709,
 			"work_most": 652686743,
 			"x100": {
 				"all_steps": 436,
 				"most_steps": 144,
 				"samples": 9,
-				"worst": 194.7,
-				"work_all": 1479988803,
-				"work_most": 539571658
+				"worst": 186.4,
+				"work_all": 1473922487,
+				"work_most": 538924503
 			}
 		},
 		"qualitative": {
@@ -1143,14 +1139,14 @@
 			"all_steps": 2223,
 			"most_steps": 212,
 			"samples": 28,
-			"worst": 68.4,
+			"worst": 74.8,
 			"work_all": 13896702315,
 			"work_most": 1394340923,
 			"x100": {
 				"all_steps": 1139,
 				"most_steps": 199,
 				"samples": 28,
-				"worst": 76.5,
+				"worst": 72.0,
 				"work_all": 6361428474,
 				"work_most": 1168365309
 			}
@@ -1175,22 +1171,22 @@
 			"all_steps": 2245,
 			"most_steps": 77,
 			"samples": 35,
-			"worst": 109.4,
+			"worst": 101.6,
 			"work_all": 18901956106,
 			"work_most": 703181171,
 			"x100": {
 				"all_steps": 848,
 				"most_steps": 50,
 				"samples": 35,
-				"worst": 198.3,
+				"worst": 212.0,
 				"work_all": 5746093221,
 				"work_most": 357139187
 			},
 			"owed": {
 				"why": "since Stage 591; Wall owes the fix",
 				"x100": {
-					"work_all": 7285171259,
-					"work_most": 455152818
+					"work_all": 7278478816,
+					"work_most": 454224677
 				}
 			}
 		},
@@ -1278,14 +1274,14 @@
 			"all_steps": 787,
 			"most_steps": 88,
 			"samples": 11,
-			"worst": 138.0,
+			"worst": 159.3,
 			"work_all": 4363790371,
 			"work_most": 589047896,
 			"x100": {
 				"all_steps": 451,
 				"most_steps": 72,
 				"samples": 11,
-				"worst": 234.6,
+				"worst": 186.3,
 				"work_all": 2091012849,
 				"work_most": 400363808
 			}
@@ -1294,14 +1290,14 @@
 			"all_steps": 3166,
 			"most_steps": 670,
 			"samples": 16,
-			"worst": 16.9,
+			"worst": 15.8,
 			"work_all": 32389749215,
 			"work_most": 6155714890,
 			"x100": {
 				"all_steps": 2597,
 				"most_steps": 670,
 				"samples": 16,
-				"worst": 16.8,
+				"worst": 16.3,
 				"work_all": 25350233113,
 				"work_most": 5820604302
 			}
@@ -1390,46 +1386,46 @@
 					"all_steps": 2392,
 					"most_steps": 107,
 					"samples": 36,
-					"work_all": 24576564111,
-					"work_most": 1025393580,
+					"work_all": 24259355881,
+					"work_most": 1010339431,
 					"x100": {
 						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 36,
-						"work_all": 5641512074,
-						"work_most": 687320054
+						"work_all": 5562233272,
+						"work_most": 675851478
 					},
-					"points": "1cba3f4db521f38bf0e9f3e5"
+					"points": "292c5b34c160580302e780ce"
 				},
 				{
 					"all_steps": 2235,
 					"most_steps": 63,
 					"samples": 36,
-					"work_all": 21302424586,
-					"work_most": 628304487,
+					"work_all": 21292579798,
+					"work_most": 626501536,
 					"x100": {
 						"all_steps": 442,
 						"most_steps": 20,
 						"samples": 36,
-						"work_all": 3596999633,
-						"work_most": 157451865
+						"work_all": 3592837113,
+						"work_most": 156149182
 					},
-					"points": "1cba3f4db521f38bf0e9f3e5"
+					"points": "292c5b34c160580302e780ce"
 				},
 				{
 					"all_steps": 2484,
 					"most_steps": 63,
 					"samples": 40,
-					"work_all": 24680229995,
-					"work_most": 726147872,
+					"work_all": 24567374855,
+					"work_most": 725640050,
 					"x100": {
 						"all_steps": 546,
 						"most_steps": 33,
 						"samples": 40,
-						"work_all": 4570719608,
-						"work_most": 262616684
+						"work_all": 4547619586,
+						"work_most": 261467904
 					},
-					"points": "1cba3f4db521f38bf0e9f3e5"
+					"points": "292c5b34c160580302e780ce"
 				}
 			]
 		},
@@ -1558,15 +1554,15 @@
 			"all_steps": 1422,
 			"most_steps": 99,
 			"samples": 22,
-			"worst": 172.1,
+			"worst": 143.0,
 			"work_all": 10310623539,
 			"work_most": 613349457,
 			"x100": {
 				"all_steps": 346,
 				"most_steps": 54,
 				"samples": 22,
-				"worst": 344.3,
-				"work_all": 2021798782,
+				"worst": 372.5,
+				"work_all": 2016829992,
 				"work_most": 287274984
 			}
 		},
@@ -1574,14 +1570,14 @@
 			"all_steps": 7740,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 64.4,
+			"worst": 61.3,
 			"work_all": 68061234527,
 			"work_most": 1313041412,
 			"x100": {
 				"all_steps": 5418,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 77.6,
+				"worst": 74.2,
 				"work_all": 37255838434,
 				"work_most": 1159777330
 			}
@@ -1622,14 +1618,14 @@
 			"all_steps": 355,
 			"most_steps": 83,
 			"samples": 5,
-			"worst": 73.9,
+			"worst": 71.1,
 			"work_all": 3917668046,
 			"work_most": 993235093,
 			"x100": {
 				"all_steps": 208,
 				"most_steps": 76,
 				"samples": 5,
-				"worst": 88.6,
+				"worst": 88.7,
 				"work_all": 2070422111,
 				"work_most": 781580270
 			}
@@ -1638,16 +1634,16 @@
 			"all_steps": 1037,
 			"most_steps": 105,
 			"samples": 15,
-			"worst": 188.4,
+			"worst": 157.0,
 			"work_all": 5882932453,
-			"work_most": 561466777,
+			"work_most": 556578789,
 			"x100": {
 				"all_steps": 337,
 				"most_steps": 77,
 				"samples": 15,
-				"worst": 281.4,
+				"worst": 232.5,
 				"work_all": 1705790099,
-				"work_most": 406388455
+				"work_most": 402931201
 			}
 		},
 		"titration_curve": {
@@ -1750,14 +1746,14 @@
 			"all_steps": 1138,
 			"most_steps": 85,
 			"samples": 16,
-			"worst": 148.6,
+			"worst": 148.4,
 			"work_all": 7711049857,
-			"work_most": 602057904,
+			"work_most": 601935329,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 59,
 				"samples": 16,
-				"worst": 192.6,
+				"worst": 240.1,
 				"work_all": 3544103658,
 				"work_most": 406888897
 			}

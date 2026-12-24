@@ -45,3 +45,9 @@ bit.
 ## Left over
 
 - Stage 714's +3 % and the later +4 % (802's bumping and others) were not looked into.
+
+## Boiling's owed line paid
+
+Boiling had owed its pace since Stage 591 (Wall's: owed 252.3M / 1526.5M at 1x). On this branch it reads 222.5M /
+1421.8M at 1x, within 25 % of its record (197.6M / 1404.0M), so `make pace-work ONLY=boiling` took the owed line out;
+its 100x record was made again at 37.0M / 266.2M (was 37.8M / 270.3M), within its resolution.

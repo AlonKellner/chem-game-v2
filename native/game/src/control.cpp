@@ -109,6 +109,8 @@ double closed_loop_time(const ProcessModel &m, Speed speed, double span) {
 	return std::max(m.theta, share * span);
 }
 
+double tuning_span(const ProcessModel &m, double trial_s) { return m.integrating ? trial_s : std::min(m.tau, trial_s); }
+
 PiGains simc(const ProcessModel &m, double tau_c, double least_delay) {
 	const double theta = std::max(m.theta, least_delay);
 	PiGains g;
