@@ -146,6 +146,40 @@
 			}
 		},
 		{
+			"id": "anthony2001kaolinite",
+			"type": "chapter",
+			"title": "Kaolinite",
+			"author": [
+				{
+					"family": "Anthony"
+				},
+				{
+					"family": "Bideaux"
+				},
+				{
+					"family": "Bladh"
+				},
+				{
+					"family": "Nichols"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2001
+					]
+				]
+			},
+			"container-title": "Handbook of Mineralogy",
+			"publisher": "Mineral Data Publishing",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.handbookofmineralogy.org/pdfs/kaolinite.pdf"
+		},
+		{
 			"id": "anthony2026handbook",
 			"type": "dataset",
 			"title": "Handbook of Mineralogy",
@@ -535,6 +569,34 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.jcrysgro.2017.03.024"
+		},
+		{
+			"id": "baur1976rutile",
+			"type": "article-journal",
+			"title": "Rutile-type compounds. V. Refinement of MnO2 and MgF2",
+			"author": [
+				{
+					"family": "Baur",
+					"given": "W. H."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1976
+					]
+				]
+			},
+			"container-title": "Acta Crystallographica Section B",
+			"volume": "32",
+			"page": "2200-2204",
+			"DOI": "10.1107/S0567740876007371",
+			"URL": "https://www.crystallography.net/cod/2105790.cif",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
 		},
 		{
 			"id": "beckman2008mls50",
@@ -1661,6 +1723,45 @@
 			}
 		},
 		{
+			"id": "djordjevic2013ternary",
+			"type": "article-journal",
+			"title": "Prediction of thermophysical and transport properties of ternary organic non-electrolyte systems including water by polynomials",
+			"author": [
+				{
+					"family": "Djordjevic"
+				},
+				{
+					"family": "Kijevcanin"
+				},
+				{
+					"family": "Radovic"
+				},
+				{
+					"family": "Serbanovic"
+				},
+				{
+					"family": "Tasic"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.2298/jsc130130029d",
+			"container-title": "Journal of the Serbian Chemical Society",
+			"volume": "78",
+			"issue": "8",
+			"page": "1079-1117"
+		},
+		{
 			"id": "dryer1973methane",
 			"type": "paper-conference",
 			"title": "High-temperature oxidation of CO and CH4",
@@ -2279,6 +2380,31 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1063/1.1416902"
+		},
+		{
+			"id": "goldblatt1998manganese",
+			"type": "thesis",
+			"title": "The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts",
+			"author": [
+				{
+					"family": "Goldblatt",
+					"given": "N. Z."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"publisher": "Brunel University",
+			"URL": "http://bura.brunel.ac.uk/handle/2438/5260",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
 		},
 		{
 			"id": "hagemann1999lead",
@@ -3185,6 +3311,36 @@
 			"issue": "2-3"
 		},
 		{
+			"id": "kato1979aluminium",
+			"type": "article-journal",
+			"title": "Crystal structure of anhydrous aluminum sulfate",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "E."
+				},
+				{
+					"family": "Daimon",
+					"given": "K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1979
+					]
+				]
+			},
+			"container-title": "Yogyo-Kyokai-Shi",
+			"volume": "87",
+			"page": "590",
+			"URL": "https://www.crystallography.net/cod/1545122.html",
+			"custom": {
+				"access": "second-hand: the cell as the Crystallography Open Database gives it (COD 1545122)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "kell1975water",
 			"type": "article-journal",
 			"title": "Density, thermal expansivity, and compressibility of liquid water from 0 to 150 C: correlations and tables for atmospheric pressure and saturation reviewed and expressed on 1968 temperature scale",
@@ -3282,6 +3438,32 @@
 				"access": "maker's sheet",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "kohler1960ternary",
+			"type": "article-journal",
+			"title": "Zur Berechnung der thermodynamischen Daten eines ternären Systems aus den zugehörigen binären Systemen",
+			"author": [
+				{
+					"family": "Kohler"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1960
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Djordjević et al. 2013, eq. 15",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1007/bf00899814",
+			"container-title": "Monatshefte für Chemie",
+			"volume": "91",
+			"page": "738-740"
 		},
 		{
 			"id": "korad2026ka3000",
@@ -3921,6 +4103,39 @@
 				"access": "database (package source)",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "marques2014coagulation",
+			"type": "report",
+			"title": "Coagulation of Emulsion Polymers",
+			"author": [
+				{
+					"family": "Marques"
+				},
+				{
+					"family": "Ribeiro"
+				},
+				{
+					"family": "Othman"
+				},
+				{
+					"family": "McKenna"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2014
+					]
+				]
+			},
+			"publisher": "Instituto Superior Técnico, Universidade de Lisboa",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://fenix.tecnico.ulisboa.pt/downloadFile/1970719973965967/Article.pdf"
 		},
 		{
 			"id": "masse1980iodate",
@@ -4974,6 +5189,36 @@
 			"DOI": "10.1002/recl.19470660906"
 		},
 		{
+			"id": "reiner2019potassiumchlorate",
+			"type": "report",
+			"title": "On Potassiumchlorate, KClO3, Rubidiumchlorate, RbClO3, and Cesiumchlorate, CsClO3. II. Crystal structure of high-temperature KClO3 at 296 K",
+			"author": [
+				{
+					"family": "Reiner",
+					"given": "G."
+				},
+				{
+					"family": "Wartchow",
+					"given": "R."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"publisher": "Institutionelles Repositorium der Leibniz Universität Hannover",
+			"DOI": "10.15488/4740",
+			"URL": "https://www.crystallography.net/cod/3000226.cif",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
 			"id": "roald1950magnesium",
 			"type": "thesis",
 			"title": "[Dissolution of magnesium in hydrochloric acid]",
@@ -4994,6 +5239,33 @@
 				"access": "open copy",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "robie1995thermodynamic",
+			"type": "report",
+			"title": "Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures",
+			"author": [
+				{
+					"family": "Robie"
+				},
+				{
+					"family": "Hemingway"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1995
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey, Bulletin 2131",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://digital.library.unt.edu/ark:/67531/metadc1114954/"
 		},
 		{
 			"id": "robinson1959electrolyte",
@@ -5039,6 +5311,45 @@
 				"access": "second-hand: via Seidell 1919",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "rommelfanger2022criterion",
+			"type": "manuscript",
+			"title": "A simple criterion and experiments for onset of flocculation in kaolin clay suspensions",
+			"author": [
+				{
+					"family": "Rommelfanger"
+				},
+				{
+					"family": "Vowinckel"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Dohrmann"
+				},
+				{
+					"family": "Meiburg"
+				},
+				{
+					"family": "Luzzatto-Fegiz"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.48550/arXiv.2203.15545",
+			"URL": "https://arxiv.org/abs/2203.15545"
 		},
 		{
 			"id": "roobottom1999radii",

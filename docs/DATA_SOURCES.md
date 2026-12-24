@@ -2541,10 +2541,13 @@ Held by the same test, to 2 %.
 U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
 (1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
 Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
-`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
-(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
-heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
-plume's spread past the stagnation disc is left out (TDD 124, Open).
+`walls::air_at`). (Stage 1096) U and d are the burnt gas's speed and breadth, the gap the bench's (`field` `spirit`
+`bench_gap_mm`), the law a gas burner's whole ("The Bunsen burner": its factor, its fall along the wall, its share
+1 - exp(-UA / C) of the heat the gas carries), its adiabatic temperature the fuel's (`field` `fuels`) and the air it burns
+in that fuel's (`oxygen_per_fuel`, air 21 % oxygen). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. The factor 1.5 and the fall were measured and fitted of methane's flames, premixed; no
+spirit flame's was read, and none is made for it (the user's one general law). The gate is the lamp's measured share
+("A spirit lamp's heating, measured").
 
 **Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
 equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
@@ -2657,7 +2660,8 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 `data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
 `native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
 lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
-liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+liquid a share weighing by its density's excess, or (Stage 1146) by its shortfall: the same buoyant Reynolds
+numbers under nought, a lighter drop. Its runs are design (`drop_plume.json`'s `solve` and its three
 lists); two numbers are measured.
 
 **Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
@@ -3421,6 +3425,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
   water-acetone is gated).
+- **Three liquids** (Stage 1135): Kohler's rule [@kohler1960ternary], read second-hand (Djordjević et al. 2013, J. Serb.
+  Chem. Soc. 78, 1079, eq. 15 [@djordjevic2013ternary]): a mixture's excess is each pair's at the pair's own fractions
+  times the square of the pair's share, summed. A model choice for a dielectric constant, no number of its own: the same
+  review reports it tried on permittivities (Sastry et al., organic liquids, none with water) and off by far more than the
+  measurements' own uncertainty. No measured mixture of water, ethanol and a third liquid was found that could be read
+  (Sorby et al. 1963 has glycerin's and propylene glycol's): **ungated** but for its ends, two liquids alone.
 - **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
   water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
   CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
@@ -4020,6 +4030,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 
@@ -4282,6 +4295,26 @@ none. Class: design.
 | Value | Why | Confidence |
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
+
+## Clay (Stage 1166)
+
+Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
+`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation, S, Cp at 298.15 K | −4119.0 ± 1.5 kJ/mol; 200.4 ± 0.5, 243.37 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 (the University of North Texas library's copy, some p. 382) | measured |
+| Density | 2.63 g/cm³ | the Handbook of Mineralogy: D(calc.) 2.63, D(meas.) 2.61 to 2.68 | measured |
+| Grains' index | 1.563 | the same: n_α 1.553 to 1.565, n_β 1.559 to 1.569, n_γ 1.560 to 1.570, the mean of their middles | measured |
+| Grain | 1.5 µm | Rommelfanger et al. (2022), arXiv 2203.15545: 62.4 % under 2 µm, 93.7 % under 6.3 µm; a log-normal's middle through both | measured |
+| Critical concentration, one charge | 0.6 mM (sodium chloride) near pH 5.8 | the same | measured |
+| Its fall with the ion's charge | z^−3.8 | the same: calcium chloride 0.034 to 0.052 mM; three charges carried on from the two (design) | measured |
+| The sticking's fall under it | (C / critical)^4.4 | Marques, Ribeiro, Othman and McKenna: polystyrene latex in sodium chloride, 4.3 and 4.4 (5 and 10 % solids), 6.7 (2 %); 1.8 to 18.5 over its other latexes | design (another colloid's) |
+| Colour | reflectance 0.85 | white, as the white powders (Stage 76) | design |
+
+The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
+sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
+(GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
 
 ## Iodine (Stage 382)
 
@@ -5942,8 +5975,26 @@ in nitrogen of 7 to 9 mg, the two ground together in a mortar, 80 : 20 by weight
   They went some three times faster, and he calls them explosive from 5.7 % by weight up. Known wrong, not held.
 - **How it goes with the amount** (an estimate): from Table 4A's temperatures at half gone, 450, 419, 388 and 352 °C at 0.14, 0.42, 1.55 and 4.05 mol %
   against 333 to 338 °C from 8 % up, by the line's own activation energy: the power 0.56 of the dioxide's share of the moles, level from 9.6 %.
-- **The chlorate alone** does not come apart in the game: Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
+- **The chlorate alone**: its own section, below (Stage 1037). Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
 - **The solids**: the NBS tables (Wagman et al. 1982), pp. 2-331 and 2-191; densities from the crystals' cells (COD 3000226, 2105790).
+
+## Potassium chlorate alone (Stage 1037)
+
+2 KClO3(s) -> KCl(s) + KClO4(s) + O2(g), no catalyst. E. S. Freeman and W. K. Rudloff: AD0832051 (1968, archive.org/details/DTIC_AD0832051) and
+AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-23. Tests: `native/tests/test_potassium_chlorate.cpp`.
+
+- **The rate**: the 1968 report's Fig. 10 (p. 51), the pure salt at 480 °C, a line in 1/Wr against time: its slope over its intercept 7.95e-5 /s,
+  second order. Carried by the 1967 report's 51 kcal/mol (p. 110): 5.00e10 /s, 213.4 kJ/mol.
+- **Taken on trust**: the plot is read by eye; neither Wr nor that run's sample is stated (taken as the first stage's oxygen still to come, which
+  makes the sample 199 mg); the authors call second order "approximately descriptive", their log-log plot giving about 2.3; the 51 kcal/mol
+  was worked out as if first order, and they find it falling as it gets hotter.
+- **Held** to 25 % (Stage 914's limit, taken before the figure was read; 535 °C had been glimpsed): the 1967 report's Fig. 22, lost in ten minutes
+  at 535 °C (8.4 mg) and 560 °C (15.0 mg). **Known wrong, not held**: 550 °C (6.7 mg) and 555 °C (11.4 mg). The figure's 550 °C run loses less
+  than its 535 °C run, so no law that rises with temperature meets all four.
+- **Known wrong, not held**: the 1967 report's Table 4 (p. 71), nine rates of the pure salt, 535 to 637 °C. The earliest is at a quarter of all the
+  oxygen, three quarters through this stage, where most of the gas is the perchlorate's, which does not come apart in the game yet.
+- **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
+  Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
@@ -5974,6 +6025,14 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+
+## A spirit lamp's heating, measured (Stage 1096)
+
+No number of `data/` takes these; a gate holds the lab to them. A spirit burner under a conical flask of 100 mL of water
+burns 0.56 g of ethanol for +20 K (The Open University, OpenSTEM Africa, *Calorimetry: combustion of alcohols*, 2019,
+Appendix 2, means of five trials, CC BY-SA 4.0): 56 % of the lower heat into the water. Held, at the lesson's own water,
+rise and vessel, to 0.6 to 1.6 times it, limits set before the change, by `measured: a spirit lamp under 100 g of water in
+a conical flask`. Every source and the comparison: `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`.
 **A vessel's knock as it is set down** (Stage 980): M. A. Koss and R. J. Alfredson, "Transient sound radiated by
 spheres undergoing an elastic collision", J. Sound Vib. 27 (1), 59-75 (1973), and A. Akay, "A review of impact
 noise", J. Acoust. Soc. Am. 64 (4), 977-987 (1978): a rigid sphere of radius a stopped radiates its acceleration noise,
@@ -5984,7 +6043,6 @@ direction's rms (1/sqrt 3); the contact no shorter than 2a/c, past which (ka ove
 grows as the law's. An empty 250 mL beaker (a 3.9 cm sphere) 1.06 Pa at 0.5 m. Its ring after it: four CC0 recordings
 of glass set down on a table (Freesound 218333, 71236, 133893, 382647; analysis only, never shipped), their clean
 (unclipped) events' ring 10 to 40 ms after the onset -7 to -23 dB under the onset's peak, -13 the median.
-
 **A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
 Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
 rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one
