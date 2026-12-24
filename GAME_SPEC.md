@@ -10109,8 +10109,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
   events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
   many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
-  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x, until the user's choice of q1104.
-  A new speed glides in over the rates' 0.1 s (SM1).
+  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
+  in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage
+  1189). A new speed glides in over the rates' 0.1 s (SM1).
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.

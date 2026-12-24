@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1189; held past 60x, GAME_SPEC §13.22)
+
+- `docs/TDD_1189_HELD_PAST_60X.md`. The user chose q1104's B with A's slow motion ("they're all good"): past 60x a
+  vessel's events are heard as at 60x, neither denser nor louder; in slow motion each at its own pitch, only rarer
+  (as Stage 1182 built them). Person-paced tests hold both; the spec says it chosen. No behaviour or record moves.
+
 ## Unreleased (2026-12-24, Stage 1182; sound at the lab's rate, GAME_SPEC §13.22)
 
 - `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`. The user: "Slowdown or speedup don't affect sound, but they should." A
