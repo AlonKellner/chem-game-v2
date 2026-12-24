@@ -858,6 +858,12 @@ struct Ui::Impl {
 	// 2 over the room (labels and highlights: placed by the view, drawn at their own size)
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
+	// (Stage 1087) the drops in the air as compose() last placed them, in the room's pixels; the lab's seconds a frame
+	// stands for (their smear), by the screen's frame, so that a frame composed twice keeps it
+	std::vector<FallingDrop> falls;
+	double fall_clock = -1.0, fall_exposure = 0.0;
+	uint64_t fall_frame = ~0ull;
+	void paint_falls();
 	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
 	// host carries left as it was
 	bool compose_now = false;
@@ -2094,6 +2100,7 @@ struct Ui::Impl {
 		OpticsScene scene;
 		float phase_was = -1.0f;
 		View composed_at = view_whole(VIEW_ROOM);
+		std::vector<FallingDrop> falls;
 		uint64_t flat_composed = ~0ull;
 		std::vector<OpticsBody> flat_bodies;
 		std::map<std::string, ViewerState> viewers;
@@ -2242,6 +2249,7 @@ struct Ui::Impl {
 	bool report_press(float x, float y);
 	bool type_report(Ui::Key key, uint32_t codepoint);
 	void paint_report();
+	std::string report_says(size_t k) const; // (Stage 1120) what a field's check says, as drawn under it ("" unchecked)
 
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
@@ -3210,7 +3218,8 @@ struct Ui::Impl {
 	}
 	void line(float x1, float y1, float x2, float y2, uint32_t color, float width = 2);
 	void circle(float x, float y, float r, uint32_t color);
-	void polygon(std::initializer_list<float> xy, uint32_t color);
+	void polygon(std::initializer_list<float> xy, uint32_t color) { polygon(xy.begin(), xy.size(), color); }
+	void polygon(const float *xy, size_t count, uint32_t color); // (`count` numbers: x, y pairs)
 	void text(float x, float y, const std::string &s, uint32_t color = INK, float size = 18);
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
 		rect_fill(r, on ? BUTTON_ON : BUTTON);

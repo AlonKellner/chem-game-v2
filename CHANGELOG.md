@@ -59,6 +59,61 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1145.0 (2026-12-24, Stage 1145; a stage carried below is said once a carrier, and one on main already is settled landed, not carried again)
+
+- `docs/TDD_1145_CARRIED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor's log says each stage carried below once a carrier (48 lines at 08:10 were one fact), and a stage that
+  rode another's land is settled landed rather than carried again.
+
+## 0.1142.3 (2026-12-24, Stage 1087; a falling drop drawn)
+
+A drop falling from a burette, a pipette or a lip is now seen on its way to the surface: a mask along its path (a
+coloured liquid's darkened at 3 times its absorbance, a clear one's a small lens), in place of the 4.6 mm clear ball
+that could hardly be seen. It is gone in the frame the liquid takes it. No record moves; the optical pass is unchanged.
+GAME_SPEC §11 A falling drop seen; docs/TDD_1087_EVERY_LANDING_DRAWN.md.
+
+## 0.1142.2 (2026-12-24, Stage 1133; a lane held for a set made again is no error)
+
+- `docs/TDD_1133_HELD_IS_NOT_IDLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The errors' ledger no longer calls a lane idle that the conductor holds for another lane's set made again, and one test's
+  message no longer hangs where passing checks are printed.
+
+## 0.1142.1 (2026-12-24, Stage 1120; what a control is for, told)
+
+- `docs/TDD_1120_TOLD_CONTROLS.md`. No behaviour of the lab changes and no record moves.
+- The element tree names a control by what it is for (Playtest's q991, q1013): a report's fields by question and unit, and
+  what the check says; jacks and clips by name, and the lead on them or in the hand; a monitor's port and sensor; record
+  buttons by their own word. The notebook and the notices are buttons. No record button while a hand carries the thing;
+  a multimeter on its mA input says that reading alone.
+
+## 0.1142.0 (2026-12-24, Stage 1142; make land CARRIES=stage-N: a signed stage below, stopped for what the top mends, carried by name)
+
+- `docs/TDD_1142_CARRIES_NAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land CARRIES=stage-N` on a stage made on a signed one that was taken out for what this one mends: the one below
+  rides within it, named, its tip held whole (946 carrying 924).
+
+## 0.1141.2 (2026-12-24, Stage 1138; a worktree is dated by its last move)
+
+- `docs/TDD_1138_DATED_BY_ITS_LAST_MOVE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/worktrees.py` reads when a tree last moved from its reflog's last line, not from the file's time, which git's
+  maintenance renews: every tree read as fresh, and none could be pruned.
+
+## 0.1141.1 (2026-12-24, Stage 1115; the cards say what the lab does: right-click the multimeter, water open to the air below pH 7)
+
+- `docs/TDD_1115_CARDS_SAY_WHAT_THE_LAB_DOES.md`. galvanic_cell's card says right-click to record the multimeter; dilution's says why its water reads near pH 5.6.
+
+## 0.1141.0 (2026-12-24, Stage 1141; a branch whose train passed at its tip boards though its own gate failed there)
+
+- `docs/TDD_1141_TRAIN_ANSWERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a passed train carried at its tip is no longer taken out at its next boarding for its own gate's red there.
+
+## 0.1134.2 (2026-12-23, Stage 1045; two reactants that lie apart react on their overlap)
+
+- `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md` (the user, 2026-12-23). Where two layers have met, a rated reaction in solution goes on the overlap of its two species' profiles,
+  not through the whole of each layer they reached: persulfate over iodide gives 1.02 of the closed form in five minutes, where it gave 1.35. The link keeps what has reacted in
+  each of its layers, and a save with it. Within 6 % of a fine grid over 24 cases; 0.2 % of a step on a bench with a reacting front. It moves no
+  experiment's record.
+
 ## 0.1134.1 (2026-12-24, Stage 1102; a head between the ears)
 
 - `docs/TDD_1102_A_HEAD_BETWEEN.md` (the user, through the Inbox). The sound alone changed: no record moves.
