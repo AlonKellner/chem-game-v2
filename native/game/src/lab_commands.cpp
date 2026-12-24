@@ -2088,19 +2088,25 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			// (Stage 693) "all" is all there is at each step, not what was there at the start: a liquor that gains (a salt
-			// dissolving, a vapour taken up) while it runs out goes with the rest
-			const double there = liquid_m3(y), left = all ? there : wanted - ran;
+			// (Stage 693) "all" is all there is at its last steps, not what was there at the start: a liquor that gained (a
+			// salt dissolving, a vapour taken up) while it ran out goes with the rest. Its last is all there is then, given at
+			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after
+			const double there = liquid_m3(y), step = full_rate * sim->step_seconds();
+			const bool last = all && wanted - ran <= step;
+			const double left = last ? there : wanted - ran;
 			if (!(left > wanted * 1e-9) || there <= 0.0) {
 				break;
 			}
 			y.pour_left_m3 = left;
-			ran += std::min({ full_rate * sim->step_seconds(), left, there });
+			ran += std::min({ step, left, there });
 			if (!step_once(why)) {
 				return false;
 			}
 			if (after_step != nullptr) {
 				(*after_step)(); // (Stage 527)
+			}
+			if (last && there <= step) {
+				break; // its last, all of it, given in one step
 			}
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;

@@ -84,6 +84,14 @@ A scripted pour of `"all": true` fixed its amount once, from the liquid there at
 a time. In the demo, once main's Stage 998 lengthened the boil-down's steps, the flask's liquor at the pour was a trace
 under saturation, and the pentahydrate dissolved 0.35 mg into it in the pour's first step (1.26e-4 mL more liquid). The
 count ran out with 7.0e-5 mL still in the flask, which took up vapour as it cooled and ended the demo with 2.5e-4 g of
-water against its "done when" of none (GAME_SPEC §17). Now "all" is what is there at each step
-(`lab_commands.cpp`, the pour's loop): a liquor that gains while it runs out goes with the rest. A pour whose liquid only
-lost (evaporating) ended the same way before, so only a pour whose liquid grew on the way moves.
+water against its "done when" of none (GAME_SPEC §17). Now an "all" counts off as before, and its last step is all there is then, given at once
+(`lab_commands.cpp`, the pour's loop): a liquor that gained while it ran out goes with the rest, and the pour ends there.
+A first form took all there was at every step; it ran after the dew that formed on the emptied glass (ammine's last pour
+went on 452 steps where it had taken 44), and the state it left tipped a kernel fault: the solve counts a trace of a
+third liquid (acetone, seeded at 1e-9 quanta, `equilibrium.cpp`) and `excess_born.cpp` then leaves the measured
+water-ethanol dielectric curve for a linear mixing, so P1's two-liquid probe and the solve disagree by some 13 J/mol.
+That fault is told to the error ledger; this stage no longer reaches it.
+
+`test_pour_all.cpp` holds it: 40 g of water poured "all" off 30 g of the pentahydrate, which dissolves on the way. The
+old pour left 0.58 g; now 0.19 mg is left, what dissolving gives in the last step itself, after its last was taken. Its
+limit, 1 mg, was set after that figure was seen.
