@@ -9291,6 +9291,15 @@ be edited): a level edited is another challenge (T-COM-1).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
+- **Label types** (Stage 1245, `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2). A vessel may wear several typed labels,
+  in one table (`lab/label_types.hpp`): **given**, **mystery** (a guess to check, with its author's `"right"`, not
+  shown until a later stage) and **marker**, declared by its item as `"labels": [{"type", "text"}]` (1 to 40
+  characters, saved, not digested); **goal**, one for each bench goal that judges it where it stands, in the goal's
+  name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
+  vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
+  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
+  shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  then the text. A secret bench shows them: they are what their author wrote.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are

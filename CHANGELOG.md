@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1245; vessels wear typed labels, each shown large in the HUD at every zoom)
+
+- `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2, q1181. A bench's vessel may declare `"labels"` (given, mystery,
+  marker); a goal that judges a vessel puts its goal label on it, ticked once met; the player's own label is one too.
+- Each is a HUD label, the same size at every zoom, above its vessel and tied to it by a line, kept clear of the
+  others, going with a carried vessel; told by the element tree (`label:<item>:<type>`). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1170; a secret bench's vessels tell their labels, not what they hold, until it is solved)
 
 - `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, puzzle system 3. `"limits": {"secret": true}`: a vessel tells its label,
