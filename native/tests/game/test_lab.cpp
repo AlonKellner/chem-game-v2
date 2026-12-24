@@ -778,7 +778,8 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 			const lab::glass::Vessel *g = lab::glass::find(v.glassware, v.nominal_ml);
 			REQUIRE(g != nullptr);
 			CHECK(v.volume_ml == doctest::Approx(g->capacity()).epsilon(1e-9));
-			CHECK(v.volume_ml > 1.10 * v.nominal_ml);
+			// a vessel holds a tenth over its mark; (Stage 1167) a filter funnel has none, a cone open below, near its name's
+			CHECK(v.volume_ml > (g->paper_herzberg_s > 0.0 ? 0.90 : 1.10) * v.nominal_ml);
 			CHECK(v.wall_mm == doctest::Approx(10.0 * g->wall).epsilon(1e-12));
 			CHECK(v.floor_mm == doctest::Approx(10.0 * g->floor).epsilon(1e-12));
 			++vessels;
