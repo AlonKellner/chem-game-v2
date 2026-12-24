@@ -27,7 +27,7 @@ TEST_CASE("lump: a metal lump tipped into a measuring cylinder raises its readin
 		REQUIRE_MESSAGE(l->command(json{ { "do", "tip" }, { "species", r.metal }, { "from", "dish" }, { "to", "cylinder" }, { "all", true } }.dump(), why), why);
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 5})", why), why);
 		const double after = *l->view().items.at(1).read_ml;
-		MESSAGE(r.metal << ": " << before << " to " << after << " mL");
+		MESSAGE(std::string(r.metal) << ": " << before << " to " << after << " mL");
 		CHECK(std::fabs(after - before - r.g / r.g_cm3) < 0.5); // the cylinder's tolerance
 	}
 }

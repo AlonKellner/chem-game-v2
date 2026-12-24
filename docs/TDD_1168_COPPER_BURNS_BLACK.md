@@ -23,6 +23,9 @@ before the first run. Zhu's printed prefactor contradicts their own points and i
 
 `native/tests/test_copper_scale.cpp`: the constants at the sources' temperatures; fine powder and a thick piece; long and short steps; nitrogen; the cold.
 
+**Metal lumps (T-PUZ-9): nothing to build.** `native/tests/game/test_lump_level.cpp`: one piece of aluminium, iron or lead of 10 mL, tipped into a 100 mL
+measuring cylinder, takes its reading from 50.1 to 60.1 mL.
+
 ## 5. Records
 
 Every experiment that holds copper in air meets the law, cold: each one's record is checked before the ask.
