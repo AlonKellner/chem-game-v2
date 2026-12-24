@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1157; main's whole sanitizer run has machines enough to end)
+
+- `docs/TDD_1157_SANITIZERS_TO_THEIR_END.md`. Tooling only: no behaviour of the lab and no record moves.
+- `verify-main.yml` splits the sanitizers' entries over sixteen shards at most, not ten.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
