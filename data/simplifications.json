@@ -584,6 +584,15 @@
 			"error": "The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held)"
 		},
 		{
+			"id": "flame_zone_step_split",
+			"about": "model",
+			"touches": [
+				"kind:spirit_burner"
+			],
+			"text": "(Stage 1096, known wrong) A step burns in a flame's zone, conducts its heat and exchanges its gas with the room one after another, so what a spirit flame heats depends a little on the step's length",
+			"error": "A lit spirit lamp's zone stands at 1090.0 C at steps of 1/30 s against 1104.7 C at 1/240 s on the same fuel, and 100 g of water over it reads 1.33 resolutions (0.13 K) low after three and a half minutes, past the 1 held (printed by test_converge.cpp, not held); 0.54 at 1/60 s, a lit lamp's longest step"
+		},
+		{
 			"id": "stirred_front_merge",
 			"about": "model",
 			"touches": [
@@ -1771,6 +1780,17 @@
 			],
 			"text": "(Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it",
 			"error": "Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one"
+		},
+		{
+			"id": "potassium_chlorate_decomposition_rate",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_chlorate_decomposition",
+				"species:potassium_chlorate",
+				"species:manganese_dioxide"
+			],
+			"text": "(Stage 911) Potassium chlorate gives off its oxygen only where manganese dioxide lies in the same vessel, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); the chlorate alone stands at any heat, neither solid melts, neither dissolves in water, and the dioxide does nothing else",
+			"error": "Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate alone melts at about 356 C and comes apart from some 400 to 500 C, partly to perchlorate; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together"
 		},
 		{
 			"id": "membrane_rigid",
