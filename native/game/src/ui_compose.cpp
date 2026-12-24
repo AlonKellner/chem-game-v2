@@ -383,6 +383,7 @@ auto Ui::Impl::note_flows() -> void {
 			}
 			h.of = std::move(of);
 			h.seen = heap_seen;
+			h.held_over = v.pours_into >= 0 && !v.inverted && v.place == "bench";
 			f.heaped.push_back(std::move(h));
 		}
 		f.solids = std::move(solids);
@@ -3150,6 +3151,9 @@ auto Ui::Impl::compose() -> void {
 			tipped.aloft = { a };
 			tipped.solid_ml = ml;
 			tipped.lands_into = into;
+			// (Stage 1147) its stream on the layer it began on: a command's hold that ends while its grains are in the air moved
+			// them a layer back at once, their part over the funnel cut (separate 7, by 80.9)
+			tipped.pours_into = h.held_over ? into : -1;
 			return a.ml > 0.0 ? &tipped : nullptr; // (none yet in the air, as the tip is first seen: no stream)
 		}
 		return nullptr;
