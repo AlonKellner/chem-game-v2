@@ -198,10 +198,10 @@ auto Ui::Impl::right_holds(float x, float y) const -> bool {
 	}
 	// (Stage 1191, its own gate: the author's inspector, its fields and buttons pressed where they are but not named by
 	// name_at) what the inspector shows there, as its press takes it
-	float px = x, py = y;
-	to_panel(px, py);
+	float ix = x, iy = y;
+	to_panel(ix, iy);
 	for (const InspectWidget &w : inspector_layout()) {
-		if (!w.name.empty() && w.r.has(px, py)) {
+		if (!w.name.empty() && w.r.has(ix, iy)) {
 			return true;
 		}
 	}
