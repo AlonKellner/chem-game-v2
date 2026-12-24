@@ -7,8 +7,6 @@
   heap's last part (and its first) over as many pictures as its height asks. It took freezing_ideal's step 8 row
   (Stage 650's lift met by Stage 675's timing). The picture alone: no digest, reading or record moves.
 
-## Unreleased (2026-12-21, Stage 675; water's and air's properties from open sources)
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
