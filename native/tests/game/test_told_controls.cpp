@@ -35,7 +35,7 @@ TEST_CASE("told controls: probe (Stage 1120)") {
 		const int step = p.ui->tutorial()->view().step;
 		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
 			p.play(g);
-			dump(*p.ui, ("step " + std::to_string(step) + " after " + g.text).c_str());
+			dump(*p.ui, ("step " + std::to_string(step) + " after " + std::string(g.drag ? "drag " : "click ") + g.what + (g.to.empty() ? std::string() : " to " + g.to)).c_str());
 			if (p.ui->tutorial()->view().step != step) {
 				break;
 			}
