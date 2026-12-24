@@ -27,6 +27,12 @@
 			"explain": ""
 		},
 		{
+			"id": "ice",
+			"title": "Ice, water and steam",
+			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
+			"explain": ""
+		},
+		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
@@ -162,6 +168,17 @@
 			"kind": "T",
 			"section": "full",
 			"bench": "puzzles/pink_saved.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "water_three_ways",
+			"title": "Water three ways",
+			"summary": "Boil one cup empty, and freeze the water in the tube.",
+			"kind": "I",
+			"section": "ice",
+			"bench": "puzzles/water_three_ways.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
