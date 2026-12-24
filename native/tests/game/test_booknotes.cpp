@@ -724,3 +724,62 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 	}
 	CHECK(card_now().find("in 2 layers") != std::string::npos);
 }
+
+namespace {
+
+// (Stage 1183) the most opaque of what is drawn within the cabinet's panel, as it is shown beside its booknote (its
+// card at 1x: from x 112 to the panel's right, under the top bar)
+uint32_t panel_alpha(lab::Ui &ui) {
+	const lab::DrawList &d = ui.draw();
+	uint32_t most = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Rect && c.x > 130.0f && c.x < 560.0f && c.y > 80.0f && c.w > 40.0f && c.h > 20.0f) {
+			most = std::max(most, c.color & 0xffu);
+		}
+	}
+	return most;
+}
+
+} // namespace
+
+TEST_CASE("booknotes: a panel comes in over a few frames as its booknote is reached, and goes as long as the pointer leaves, from where it is if turned back (SM1) (Stage 1183)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	ui->frame(1.0 / 60.0);
+	const uint32_t none = panel_alpha(*ui);
+	over(*ui, "booknote:supplies");
+	ui->frame(1.0 / 60.0);
+	const uint32_t first = panel_alpha(*ui);
+	CHECK_MESSAGE(first < 128u, "the cabinet's panel drawn at " << first << " of 255 a frame after its booknote is reached");
+	std::vector<uint32_t> rising{ first };
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+		rising.push_back(panel_alpha(*ui));
+	}
+	CHECK(rising.back() == 255u);
+	int steps = 0;
+	for (size_t k = 1; k < rising.size(); ++k) {
+		CHECK(rising[k] >= rising[k - 1]);
+		CHECK_MESSAGE(rising[k] - rising[k - 1] < 128u, "frame " << k << ": " << rising[k - 1] << " to " << rising[k]);
+		steps += rising[k] > rising[k - 1] ? 1 : 0;
+	}
+	CHECK(steps >= 4);
+	// gone from it: as long going, and back over it midway, from where it is
+	away(*ui);
+	ui->frame(1.0 / 60.0);
+	const uint32_t leaving = panel_alpha(*ui);
+	CHECK(leaving > 128u);
+	for (int k = 0; k < 3; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const uint32_t midway = panel_alpha(*ui);
+	CHECK(midway < leaving);
+	over(*ui, "booknote:supplies");
+	ui->frame(1.0 / 60.0);
+	CHECK(panel_alpha(*ui) >= midway);
+	CHECK(panel_alpha(*ui) - midway < 128u);
+	away(*ui);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(panel_alpha(*ui) == none);
+}

@@ -752,6 +752,18 @@ auto Ui::Impl::turn_knob(float x, float y) -> void {
 	act({ { "do", collar_drag ? "collar" : "valve" }, { "burner", id(valve_drag) }, { "to", share } });
 }
 
+auto Ui::Impl::panel_share(Drawer d) -> float {
+	PanelFade &f = panel_fades[static_cast<size_t>(d)];
+	const double fade = static_cast<double>(FOCUS_FADE_S);
+	const auto along = [&] { return std::clamp((a11y_clock - f.changed_at) / fade, 0.0, 1.0); };
+	const double was = f.shown ? along() : 1.0 - along();
+	if (const bool now = drawer_shown(d); now != f.shown) {
+		f.shown = now;
+		f.changed_at = a11y_clock - (now ? was : 1.0 - was) * fade; // (from where it was, the other way)
+	}
+	return static_cast<float>(f.shown ? along() : 1.0 - along());
+}
+
 auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 	DrawList &out = shown_list;
 	out.commands.clear();
@@ -759,6 +771,19 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 	out.text = painted.text;
 	out.images = painted.images;
 	out.above = -1;
+	// (Stage 1183) each panel's share drawn, once a frame; a command of a panel fading, its alpha by that share
+	std::array<float, 6> share{};
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit, Drawer::Menu }) {
+		share[static_cast<size_t>(d)] = panel_share(d);
+	}
+	const auto drawn = [&](Drawer d) { return d != Drawer::None && share[static_cast<size_t>(d)] > 0.0f; };
+	const auto faded = [&](DrawCommand &c, Drawer d) {
+		const float s = share[static_cast<size_t>(d)];
+		if (s < 1.0f) {
+			const auto a = static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * s));
+			c.color = (c.color & 0xffffff00u) | a;
+		}
+	};
 	// where a point of a shut panel's space is drawn from the screen: its booknote's middle
 	const auto noted = [&](Drawer d, float &x, float &y) {
 		const Rect b = booknote_rect(d);
@@ -772,19 +797,21 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		DrawCommand c = painted.commands[k];
 		if (c.type == DrawCommand::Line) {
 			const Drawer a = drawer_in(c.x), b = drawer_in(c.w);
-			if (a != Drawer::None && b != Drawer::None && !drawer_shown(a) && !drawer_shown(b)) {
+			if (a != Drawer::None && b != Drawer::None && !drawn(a) && !drawn(b)) {
 				continue; // (all of it within shut panels)
 			}
 			if (a != Drawer::None) {
-				if (drawer_shown(a)) {
+				if (drawn(a)) {
 					c.x -= space_of(a);
+					faded(c, a);
 				} else {
 					noted(a, c.x, c.y);
 				}
 			}
 			if (b != Drawer::None) {
-				if (drawer_shown(b)) {
+				if (drawn(b)) {
 					c.w -= space_of(b);
+					faded(c, b);
 				} else {
 					noted(b, c.w, c.h);
 				}
@@ -798,9 +825,10 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			out.commands.push_back(c);
 			continue;
 		}
-		if (!drawer_shown(d)) {
+		if (!drawn(d)) {
 			continue;
 		}
+		faded(c, d);
 		const float dx = space_of(d);
 		if (c.type == DrawCommand::Polygon) {
 			for (int32_t p = 0; p < c.count; ++p) {

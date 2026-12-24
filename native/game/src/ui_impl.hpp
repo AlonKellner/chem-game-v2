@@ -962,6 +962,15 @@ struct Ui::Impl {
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
+	// (Stage 1183, SM1; Stage 679: "a booknote's panel ... come and go over a few frames, never in one") how much of each
+	// panel is drawn: faded in over FOCUS_FADE_S of the screen's own time as it opens, out as long as it shuts (pressed and
+	// named as open or shut at once, as before); turned back midway from where it is
+	struct PanelFade {
+		bool shown = false;
+		double changed_at = -1.0e9;
+	};
+	std::array<PanelFade, 6> panel_fades{};
+	float panel_share(Drawer d);
 	DrawList shown_list;
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
