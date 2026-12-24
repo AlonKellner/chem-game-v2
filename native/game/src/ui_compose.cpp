@@ -2922,7 +2922,8 @@ auto Ui::Impl::compose() -> void {
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).
-	const auto blob = [&](const ItemView &v, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int layer, const LayerView *made = nullptr) {
+	// (Stage 1190) `bends`: the share of its liquid's refraction it bends by (OpticsBody::bends)
+	const auto blob = [&](const ItemView &v, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int layer, const LayerView *made = nullptr, double bends = 1.0) {
 		if (stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity()) {
 			return;
 		}
@@ -2953,6 +2954,7 @@ auto Ui::Impl::compose() -> void {
 		ball.x = BENCH.x;
 		ball.y = bench_foot;
 		ball.layer = layer;
+		ball.bends = static_cast<float>(std::clamp(bends, 0.0, 1.0));
 		ball.apart = true;
 		bodies.push_back(ball);
 	};
@@ -3527,7 +3529,11 @@ auto Ui::Impl::compose() -> void {
 						return exit_z - std::max(whole, least) - fallen;
 					};
 					const double head = middle(since), tail = std::max(middle(before), head);
-					blob(v, id, axis_x, 0.5 * (head + tail), 0.0, -1.0, whole + 0.5 * (tail - head), whole, whole, fall_layer, its);
+					// (Stage 1190, the coordinator's specks: drawn long, it bent as a rod, and what lay behind it came through in
+					// fragments; the place a streak crosses has its ball over it for 2 r of its length, and is seen straight the
+					// rest of the frame: it bends by that share)
+					const double long_half = whole + 0.5 * (tail - head);
+					blob(v, id, axis_x, 0.5 * (head + tail), 0.0, -1.0, long_half, whole, whole, fall_layer, its, long_half > 0.0 ? whole / long_half : 1.0);
 					if (records_falls) {
 						falls.push_back(fall_of(v, its, id, column_of(axis_x), row_of(head), column_of(axis_x), row_of(tail), static_cast<float>(whole * ppc), 2.0 * whole));
 					}
@@ -3552,7 +3558,8 @@ auto Ui::Impl::compose() -> void {
 				{ // (Stage 1190) its body: about the middle of its way in the frame, as long as it is and what it went
 					const double mid = std::min(0.5 * (along_path(since) + along_path(before)) / 100.0, w.path.length());
 					const chem::Point3 at = w.path.point(mid), heads = w.path.tangent(mid);
-					blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half + 0.5 * std::max(along_path(since) - along_path(before), 0.0), toward(e.a0, whole), thick, fall_layer, its);
+					const double long_half = half + 0.5 * std::max(along_path(since) - along_path(before), 0.0);
+					blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, long_half, toward(e.a0, whole), thick, fall_layer, its, long_half > 0.0 ? half / long_half : 1.0);
 				}
 				if (records_falls) {
 					falls.push_back(fall_of(v, its, id, column_of(100.0 * head.x), row_of(100.0 * head.z), column_of(100.0 * tail.x), row_of(100.0 * tail.z), static_cast<float>(thick * ppc), 2.0 * whole));

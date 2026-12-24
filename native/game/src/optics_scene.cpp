@@ -2031,6 +2031,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				Solutes solutes;
 				count_solutes(species_table, v.contents, v.solutes_mixing_ml, v.liquids_mixing_ml, solutes);
 				add_solutes(solutes, water_n, liquid_index);
+				if (body.bends < 1.0f) { // (Stage 1190: a falling drop's share of its liquid's refraction)
+					for (size_t i = 0; i < water_n.size(); ++i) {
+						liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * std::max(body.bends, 0.0f);
+					}
+				}
 			}
 			liquid_n = metal ? -1.0 : liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)]; // (Stage 457: its solutes' with it)
 			for (int i = 0; i < LWIR_ROW; ++i) {
