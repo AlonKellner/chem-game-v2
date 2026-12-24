@@ -962,7 +962,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
 			const double a = p.a_cm * p.stretch, cell_x = r.half_width_radii / r.grid_x, cell_z = r.height_radii / r.grid_z;
-			const double z_scale = r.height_radii / depth; // (its floor the vessel's: radii a cm down)
+			// (its floor the vessel's: radii a cm down; Stage 1190: by the whole depth under the level, so that a stirred
+			// liquid's drop, begun at its cone, is as large as an unstirred one's, not pressed into what is under the cone)
+			const double z_scale = r.height_radii / (depth + grid.top_cm);
 			for (int z = 0; z < PLUME_NZ; ++z) {
 				const double deep = (z + 0.5) * grid.cell_h_cm, rz = deep * z_scale / cell_z - 0.5;
 				if (rz < -0.5 || rz > r.grid_z - 0.5) {

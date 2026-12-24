@@ -128,7 +128,7 @@ Fall fall(const lab::OpticsScene &scene, const std::string &id) {
 	return out;
 }
 
-// (Stage 1087: a drop in the air is a mask, not a body) a vessel's `n`th as the screen has it; r 0: none
+// (Stage 1087: a drop in the air as the screen places it; Stage 1190: the pass draws it) a vessel's `n`th as the screen has it; r 0: none
 lab::FallingDrop falling(const lab::Ui &ui, const std::string &id) {
 	for (const lab::FallingDrop &d : ui.falling_drops()) {
 		if (d.id == id) {
@@ -335,7 +335,7 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 		const lab::ItemView burette = item(ui->lab().view(), "burette");
 		const Box tap = box(scene, "burette"), hangs = box(scene, "burette~drop");
 		const lab::FallingDrop falls = falling(*ui, "burette~drop1");
-		CHECK(box(scene, "burette~drop1").body < 0);
+		CHECK((box(scene, "burette~drop1").body >= 0) == (falls.r > 0.0f)); // (Stage 1190: the pass's own body, where the screen places it)
 		CHECK(box(scene, "burette~stream").body < 0); // no stream
 		if (burette.hangs_ml > 0.0) {
 			REQUIRE(hangs.body >= 0);
@@ -464,7 +464,7 @@ TEST_CASE("stream: what a lip's law owes its next drop stands out over the lip, 
 			CHECK_FALSE(out.any);
 		}
 		const lab::FallingDrop falls = falling(*ui, "acid~drop1");
-		CHECK(box(scene, "acid~drop1").body < 0);
+		CHECK((box(scene, "acid~drop1").body >= 0) == (falls.r > 0.0f)); // (Stage 1190: the pass's own body, where the screen places it)
 		if (!drops_of(acid).empty()) {
 			REQUIRE(falls.r > 0.0f);
 			++fell;
@@ -540,7 +540,7 @@ TEST_CASE("stream: at a hundredth of the clock's speed a pour is smooth from fra
 			s.foot = std::max(s.foot, b.foot());
 			s.loose_top = name != "acid~stream" ? std::min(s.loose_top, b.y) : s.loose_top;
 		}
-		for (const lab::FallingDrop &d : ui->falling_drops()) { // (Stage 1087) its drops, masks
+		for (const lab::FallingDrop &d : ui->falling_drops()) { // (Stage 1087) its drops, as the screen places them
 			if (d.id.rfind("acid~", 0) == 0) {
 				++s.bodies;
 				s.foot = std::max(s.foot, d.y + d.r);
