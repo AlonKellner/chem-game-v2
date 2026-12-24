@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1140; borosilicate's strength from its makers' rated steps, by Manson's quench law)
+
+- `docs/TDD_1140_QUENCH_STRENGTH.md`. T-MISHAP-7. A glass wall quenched by a liquid takes the stress Manson's law gives
+  at its own thickness (NACA TN 2933, 1954; a water quench's h 2500 W/(m² K), calibrated), and borosilicate's strength
+  is the one that fits its makers' three rated steps (Corning 7740 160 K at 3.2 mm; SIMAX 175 K at 3 mm, 303 K at 1 mm):
+  17 MPa, not 13.5 (inbox request 1060). A test tube boiling on a burner is no longer warned of (its known-wrong mark
+  off, inbox question 1020). Two Stage 714 tests' numbers follow the law, their claims as they were (inbox questions
+  1132 and 1141, the user's A): cold water into a beaker 0.72 of its floor's quench line over it (some 150 °C) is warned
+  of and does not crack, at 0.45 (some 100 °C) nothing is said; a beaker with a hot copper lump cracks past its floor's
+  own line (some 179 K at its 2.6 mm floor), not Stage 714's 105 K.
+
 ## Unreleased (2026-12-23, Stage 946; a flame's heat over the rings it reaches)
 
 - `docs/TDD_946_FLAME_ON_WALLS.md`. A fix forward of Stage 924: a flame's heat is shared over a vessel's floor, wet wall
