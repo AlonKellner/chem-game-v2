@@ -4230,10 +4230,12 @@ vec2 ring_meets(float a0, float a1, float w0, float w1, float r) {
 // along the ray, the places where it enters and leaves that ring and the footprint part stretches in each of which
 // it crosses the surface once at most but for a graze. In each, and in its halves, a change of side is found and
 // halved to the place.
-// (Stage 1100, O9) half the bracket the edge's crossing was last found to: the crossing is within it of the point told,
-// lo on the side the ray came from and hi beyond. A ray that leaves it starts from the end on its own side, so it does
-// not meet the edge again within the solver's own error (at a grazing turn it did, a crossing of no length)
+// (Stage 1100, O9) half the bracket the edge's crossing was last found to (26 halvings): the crossing is within it of the
+// point told, on either side. A ray that leaves that point (turned back, or on through it) is as far off the edge as that
+// along the way it came, and comes back across it within that over how steeply it leaves: no crossing nearer than that
+// is told, the next search's own start (edge_skip, taken by it). At a grazing turn one was, a crossing of no length.
 OPTICS_THREAD float edge_settle = 0.0;
+OPTICS_THREAD float edge_skip = 0.0;
 vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 nearest) {
 	vec2 best = nearest;
 	vec4 b3 = shape_vec(block + 3);
@@ -4241,7 +4243,8 @@ vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 ne
 	// where the ray is between the lowest and the highest the surface stands (a pool: from its floor)
 	float lowest = b3.w + e0.y;
 	float highest = b3.w + e0.z;
-	float from = TRACE_NEAR;
+	float from = max(TRACE_NEAR, edge_skip);
+	edge_skip = 0.0;
 	float to = best.x;
 	if (abs(rising) > 1.0e-14) {
 		float t_low = (lowest - level) / rising;
@@ -5524,8 +5527,6 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				if (bending) {
 					u = bend_way(bend, block, crossing.x / bend.reach); // (Stage 460: its way there, not its chord's)
 				}
-				vec3 u_at = u;
-				float settle = which == 7 ? edge_settle : 0.0; // (Stage 1100)
 				r.meetings = r.meetings + 1;
 				if (cut) {
 					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
@@ -5559,7 +5560,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					r.pass = r.pass * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which)) + uint(600);
-					o = ray_point(o, u_at, -settle); // (Stage 1100: from its own side)
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ceta = c1 / c2;
@@ -5575,7 +5576,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r.route = r.route * uint(31) + uint(2 * (100 + which) + 1);
-					o = ray_point(o, u_at, -settle); // (Stage 1100: from its own side)
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ccos_t = sqrt(1.0 - csin2);
@@ -5586,13 +5587,13 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					vec3 cv = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
 						r.m_share = cw;
-						r.m_at = ray_point(o, u_at, -settle);
+						r.m_at = o;
 						r.m_toward = cv;
 					} else { // (Stage 133) a later one: a branch
 						r.s_total = r.s_total + cw;
 						if (branch_take(cw, cw, r.s_total, r.s_share)) {
 							r.s_share = cw;
-							r.s_at = ray_point(o, u_at, -settle);
+							r.s_at = o;
 							r.s_toward = cv;
 							r.s_here = vec4(float(here), 0.0, 0.0, 0.0);
 						}
@@ -5604,7 +5605,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here = beyond;
 				r.route = r.route * uint(31) + uint(2 * (100 + which));
-				o = ray_point(o, u_at, settle); // (Stage 1100: from its own side)
+				edge_skip = which == 7 ? edge_settle * (1.0 + ccos_i / max(ccos_t, 1.0e-6)) : 0.0; // (Stage 1100) the edge not met again within its own error
 				continue;
 			}
 		}
@@ -6079,8 +6080,6 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				if (bending) {
 					u = frames_way_out(fe, e, bend_way(bend, be, crossing.x / bend.reach)); // (Stage 460: its way there)
 				}
-				vec3 u_at = u;
-				float settle = which == 7 ? edge_settle / sc : 0.0; // (Stage 1100)
 				r.meetings = r.meetings + 1;
 				if (cut) {
 					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
@@ -6117,7 +6116,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					r.g_pass[e] = r.g_pass[e] * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which)) + uint(600));
-					o = ray_point(o, u_at, -settle); // (Stage 1100: from its own side)
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ceta = c1 / c2;
@@ -6133,7 +6132,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					}
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					r = route_mark(r, e, uint(2 * (100 + which) + 1));
-					o = ray_point(o, u_at, -settle); // (Stage 1100: from its own side)
+					edge_skip = which == 7 ? 2.0 * edge_settle : 0.0; // (Stage 1100) the edge not met again within its own error
 					continue;
 				}
 				float ccos_t = sqrt(1.0 - csin2);
@@ -6144,14 +6143,14 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					vec3 cv = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 					if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
 						r.m_share = cw;
-						r.m_at = ray_point(o, u_at, -settle);
+						r.m_at = o;
 						r.m_toward = cv;
 						r.m_member = e;
 					} else { // (Stage 133) a later one: a branch
 						r.s_total = r.s_total + cw;
 						if (branch_take(cw, cw, r.s_total, r.s_share)) {
 							r.s_share = cw;
-							r.s_at = ray_point(o, u_at, -settle);
+							r.s_at = o;
 							r.s_toward = cv;
 							r.s_here = here;
 							r.s_member = e;
@@ -6164,7 +6163,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here[e] = float(beyond);
 				r = route_mark(r, e, uint(2 * (100 + which)));
-				o = ray_point(o, u_at, settle); // (Stage 1100: from its own side)
+				edge_skip = which == 7 ? edge_settle * (1.0 + ccos_i / max(ccos_t, 1.0e-6)) : 0.0; // (Stage 1100) the edge not met again within its own error
 				continue;
 			}
 		}
