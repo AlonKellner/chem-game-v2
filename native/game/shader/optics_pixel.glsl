@@ -4747,6 +4747,7 @@ struct Traced {
 #ifdef OPTICS_GROUPS
 // (Stage 83) a member's route, one more mark on it
 Traced route_mark(Traced r, int m, uint mark) {
+	if (std::getenv("PROBE_ROUTE") != nullptr) { std::fprintf(stderr, " [%d:%u]", m, static_cast<unsigned>(mark)); } // PROBE
 	if (m == 0) {
 		r.g_r0 = r.g_r0 * uint(31) + mark;
 	} else if (m == 1) {

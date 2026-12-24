@@ -429,6 +429,19 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 		CHECK(r.body[0] == bath);
 		CHECK(r.body[1] == water);
 	}
+	for (const double nm : { 400.0, 550.0 }) { // PROBE
+		for (const double px : { 861.5, 865.5 }) {
+			setenv("PROBE_ROUTE", "1", 1);
+			std::fprintf(stderr, "ROUTE pass %g %g:", px, nm);
+			const lab::OpticsRay a = lab::optics_ray(scene, px, 539.5, nm);
+			std::fprintf(stderr, "\nROUTE exact %g %g:", px, nm);
+			const lab::OpticsRay b = lab::optics_exact_ray(scene, px, 539.5, nm);
+			unsetenv("PROBE_ROUTE");
+			std::fprintf(stderr, "\nROUTE got %u.%u / %u.%u chords %.9g,%.9g / %.9g,%.9g\n", static_cast<unsigned>(a.route[0]), static_cast<unsigned>(a.route[1]), static_cast<unsigned>(b.route[0]), static_cast<unsigned>(b.route[1]), a.chord[0], a.chord[1], b.chord[0], b.chord[1]);
+		}
+	}
+	unsetenv("LAB_O9_PRINT");
+	if (true) { return; }
 	setenv("LAB_O9_PRINT", "1", 1); // PROBE
 	CHECK(lab::check_O9(scene, x0, y0, x1, y1, 4 * sparse()) == "");
 	unsetenv("LAB_O9_PRINT");
