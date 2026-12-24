@@ -96,7 +96,7 @@
 			"terms": [
 				{
 					"quantity": {
-						"what": "hydrochloric_acid_aq",
+						"what": "chloride_ion",
 						"measure": "mol"
 					},
 					"compare": "at_least",
@@ -108,7 +108,7 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.5
+					"value": 1.5
 				}
 			]
 		},
@@ -132,15 +132,15 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.5
+					"value": 1.5
 				},
 				{
 					"quantity": {
-						"what": "hydrochloric_acid_aq",
+						"what": "chloride_ion",
 						"measure": "mol"
 					},
 					"compare": "at_most",
-					"value": 0.0001
+					"value": 0.001
 				}
 			]
 		},

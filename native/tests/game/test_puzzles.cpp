@@ -52,7 +52,7 @@ bool all_met(const lab::Lab &l) {
 			MESSAGE(it.id << ":" << said);
 		}
 		for (const lab::Goal &x : g) {
-			MESSAGE(x.id << (x.met ? " met" : " not met"));
+			MESSAGE(x.id + (x.met ? std::string(" met") : std::string(" not met")));
 		}
 	}
 	return met;
@@ -82,6 +82,7 @@ TEST_CASE("puzzles: the game's catalogue opens: every puzzle of a kind in one of
 	}
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["pour_apart"]})", why));
 	CHECK(ui->puzzle_list()[0].solved);
+	const std::vector<lab::PuzzleView> solved = ui->puzzle_list();
 	// a puzzle with no kind, a section the catalogue lacks, a kind not of the four, or no sections: refused whole
 	for (const char *bad : { "no kind", "no section", "a kind", "no sections" }) {
 		nlohmann::json doc = nlohmann::json::parse(text);
@@ -98,7 +99,7 @@ TEST_CASE("puzzles: the game's catalogue opens: every puzzle of a kind in one of
 		CHECK_FALSE_MESSAGE(ui->puzzles(doc.dump(), why, data_file), bad);
 		CHECK(why.find("puzzles") != std::string::npos);
 	}
-	CHECK(ui->puzzle_list() == list); // a refused catalogue changes nothing
+	CHECK(ui->puzzle_list() == solved); // a refused catalogue changes nothing
 }
 
 TEST_CASE("puzzles: 1, three liquids, three cups: the acid all at once, the oil poured off the water to the line, the water after (Stage 1174)") {
