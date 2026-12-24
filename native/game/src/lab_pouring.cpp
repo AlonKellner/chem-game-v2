@@ -3604,6 +3604,14 @@ auto Lab::Impl::bed_keeps_m3(const Item &x) const -> double {
 	return (bulk - rests) * flocs::drained_share(m3 / over_size, contents::PACKING, bulk / area, chem::cell_liquid_wetting(table(), state, t), mass / volume * GRAVITY);
 }
 
+auto Lab::Impl::lip_drop_m3(const Item &x) const -> double {
+	const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+	if (!(of.tension > 0.0) || !(of.density > 0.0)) {
+		return 0.0;
+	}
+	return drops::drop_cm3(of, drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)))) * 1.0e-6;
+}
+
 void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
 	// (a filter's paper and frit hold their cake's liquid by their own rules: scraped off, it leaves them as it did)
 	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);

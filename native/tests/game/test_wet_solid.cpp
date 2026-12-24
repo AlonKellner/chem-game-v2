@@ -114,3 +114,23 @@ TEST_CASE("wet solid: tipped out after its liquid is poured off, a bed takes its
 	MESSAGE("all tipped: " << dish(*l).liquid_ml << " mL");
 	CHECK(dish(*l).liquid_ml < 0.02 * kept);
 }
+
+TEST_CASE("wet solid: a bed that dissolves under its water is poured off as fast as one that does not: a hand is done at the last drop (Stage 1167)") {
+	// (ammine's crystals, records 2026-12-24: each step gave up a trace more, and the pour ran its whole minute past its time)
+	const auto steps = [](const char *solid, double grams_of) {
+		const json grains{ { "g", grams_of }, { "sizes", json::array({ { { "um", 300 }, { "share", 1 } } }) } };
+		const json bench{ { "format", "chem-bench/2" }, { "grid", { 40, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+			{ "items", { vessel("dish", 50, 4, json{ { solid, grains }, { "water", { { "g", 25 } } } }), vessel("waste", 1000, 24, json::object()) } } };
+		std::string why;
+		auto l = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		const int64_t before = l->step();
+		ok(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+		CHECK(grams(dish(*l), solid) > 1.0); // (a bed still lies there)
+		CHECK(dish(*l).liquid_ml > 0.5); // (and keeps its liquid)
+		return l->step() - before;
+	};
+	const int64_t sand = steps("quartz", 20.0), salt = steps("sodium_chloride", 20.0);
+	MESSAGE("steps: sand " << sand << ", salt " << salt);
+	CHECK(salt < 2 * sand + 60);
+}

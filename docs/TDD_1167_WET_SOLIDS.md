@@ -40,6 +40,11 @@ other that waits for an emptied vessel over a solid. Played through (strict, a p
 what the flask holds once the liquor is poured off, and all of it, 9.441 g, once filtered; `copper_cycle`, `separate`, `quota` and `yield` pass too. The same gate found a pour with no bed leaving 7.7e-9 mL: the bed's limit now bounds only a pour that
 has a bed.
 
+**Found by the second full records check**: `ammine`'s step 14 took a minute longer. Its crystals dissolve while the beaker is tipped, so their bed keeps a
+trace less at each step and the pour never ended before its limit (a minute past its time). A pour over a bed is now done at the last drop
+(`lip_drop_m3`: its own liquid's, off a wet lip). `heating_curve`'s empty ice jar warms sooner (5.57 °C for 4.21): the last 0.2 mg of its melt goes out with
+the ice.
+
 ## 4. Records
 
 Against main at `a023798f0`: 81 readings of five experiments beyond their resolution, each a lesson that pours a liquid off a solid; 12 more of a beaker

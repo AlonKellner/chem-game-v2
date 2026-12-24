@@ -2091,6 +2091,8 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			if (!(left > wanted * 1e-9) || there <= (keeps > 0.0 ? volume * 1e-9 : 0.0)) {
 				break;
 			}
+			// (Stage 1167: a bed that dissolves under its liquid gives up a trace more each step: a hand is done at the last drop)
+			const bool last_drop = keeps > 0.0 && there <= lip_drop_m3(y);
 			y.pour_left_m3 = left;
 			ran += std::min({ full_rate * sim->step_seconds(), left, there });
 			if (!step_once(why)) {
@@ -2098,6 +2100,9 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			}
 			if (after_step != nullptr) {
 				(*after_step)(); // (Stage 527)
+			}
+			if (last_drop) {
+				break;
 			}
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
