@@ -461,7 +461,14 @@ def taken_out(b, who, why, riding=None):
     riding = {x for w in LANES for x in (lane_elsewhere(w) or [])} if riding is None else set(riding)
     with Queue() as q:
         if b not in [it["branch"] for it in q.items]:
-            return None
+            # (Stage 1224; the inbox, q1162: stage-1053, put out by a conflict and carried to main by 1202, alarmed hourly
+            # and no command withdrew it) one left out of the queue (a conflict, a failure): withdrawn, its alarm ended
+            if not withdrawable(L.load_state(b)):
+                return None
+            outcome(b, "withdrawn", train_hint=f"withdrawn by {who}: {why}; queued again by its land")
+            said = f"{b}: out of the queue, withdrawn by {who}: {why}"
+            log(said)
+            return said
         q.items = dequeued(q.items, {b})
     outcome(b, "stopped", train_hint=f"{OUT_HINT}{who}: {why}; queued again by its land")
     said = f"{b}: taken out of the queue by {who}: {why}" + (
@@ -491,6 +498,39 @@ def carried_out(names, state_of=None):
         if s.get("train") == "stopped" and str(s.get("train_hint") or "").startswith(OUT_HINT):
             got.append(b)
     return got
+
+
+def withdrawable(state):
+    """(Stage 1224) A branch's state left out of the queue by a train's outcome (FINAL but landed): one make land-out
+    withdraws."""
+    return state.get("train") in FINAL and state.get("train") != "landed"
+
+
+@beside
+def self_test_1224():
+    """(Stage 1224) make land-out on a branch the train put out (a conflict) withdraws it: its state "withdrawn", which
+    raises no alarm; on one landed, or never queued, nothing."""
+    import tempfile
+    import alarms
+    saved = os.environ.get("LAND_STATE_DIR")
+    os.environ["LAND_STATE_DIR"] = tempfile.mkdtemp(prefix="land-1224.")
+    try:
+        t0 = time.time()
+        L.save_state("stage-9001", {"train": "conflict", "train_at": int(t0 - 5 * 3600), "train_hint": "merge main in"})
+        L.save_state("stage-9002", {"train": "landed", "train_at": int(t0 - 5 * 3600)})
+        assert [o[1] for o in alarms.out_alarms({"stage-9001": L.load_state("stage-9001")}, set(), t0, {})] == [["stage-9001"]]
+        said = taken_out("stage-9001", "Speed", "carried by 1202", riding=[])
+        assert said and "withdrawn by Speed: carried by 1202" in said, said
+        s = L.load_state("stage-9001")
+        assert s["train"] == "withdrawn" and "carried by 1202" in s["train_hint"], s
+        assert alarms.out_alarms({"stage-9001": s}, set(), t0 + 3600, {}) == [], "withdrawn: no alarm"
+        assert taken_out("stage-9002", "Speed", "x", riding=[]) is None, "landed: not withdrawn"
+        assert taken_out("stage-9003", "Speed", "x", riding=[]) is None, "never queued: nothing"
+    finally:
+        if saved is None:
+            os.environ.pop("LAND_STATE_DIR", None)
+        else:
+            os.environ["LAND_STATE_DIR"] = saved
 
 
 def dequeued(items, branches):
@@ -10357,7 +10397,7 @@ def main(argv):
         return 0
     if argv[:1] == ["out"] and len(argv) == 4:  # (Stage 987) BRANCH WHO WHY
         said = taken_out(argv[1], argv[2], argv[3])
-        print(f"train: {said}" if said else f"train: {argv[1]} is not queued")
+        print(f"train: {said}" if said else f"train: {argv[1]} is not queued, nor out of the queue")
         return 0 if said else 1
     if argv[:1] == ["priority"] and len(argv) == 3 and re.fullmatch(r"-?\d+", argv[2]):  # (Stage 371)
         place = prioritised(argv[1], argv[2])
