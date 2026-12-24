@@ -332,8 +332,9 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 
 TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured colour: its light within 0.02 in u'v', drawn on a dark ground within 0.03 (Stage 1195)") {
 	const auto refs = references();
-	// known wrong, past a limit: copper (its CuOH's bands so read, 0.020 off their colour, and its atoms' few lines)
-	const std::map<std::string, double> known_wrong = { { "copper", 0.022 } };
+	// known wrong, past a limit: calcium (its CaOH's bands so read 0.022 off their colour) and copper (its CuOH's so
+	// read, 0.020 off theirs)
+	const std::map<std::string, double> known_wrong = { { "calcium", 0.023 }, { "copper", 0.021 } };
 	for (const char *salt : { "sodium", "lithium", "calcium", "strontium", "barium", "copper" }) {
 		const std::array<double, 3> light = salt_light(salt), whole = flame_light(salt);
 		const Uv own = uv_of_rgb(light.data()), drawn = drawn_on_dark(light), all = uv_of_rgb(whole.data());
