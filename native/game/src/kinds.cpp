@@ -644,9 +644,10 @@ std::optional<Stated> stated_sampler(const ItemView &v, std::string_view what, d
 // stands under its spout or onto the floor there
 bool build_tap(Lab::Impl &, const json &, Item &x, KindBuild &k, std::string &) {
 	x.cell = k.b.add_cell(x.id);
-	k.b.set_amount(x.cell, k.table.find("water"), amount(instruments::water_tap().main_mol));
+	bool fits = true;
+	k.b.set_amount(x.cell, k.table.find("water"), amount_from_mol(instruments::water_tap().main_mol, fits));
 	k.b.set_temperature(x.cell, k.room_kelvin);
-	return true;
+	return fits;
 }
 
 void step_tap(Lab::Impl &m, Item &x) {
