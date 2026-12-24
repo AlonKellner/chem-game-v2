@@ -1011,6 +1011,8 @@ header. The clauses stage by stage follow, a section a layer.
   `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
 - (Stage 1228, `docs/TDD_1228_DRAG_SAYS_HOW.md`, GAME_SPEC §13 Gestures) `ui_impl.hpp`: `CARRY_HOW`, said by the
   pointer's release (`ui.cpp`) where an item is dragged and let go away from its place. Test: `test_puzzles.cpp`.
+- (Stage 1248, `docs/TDD_1248_DRAG_CARRIES.md`, GAME_SPEC §13 Gestures) `ui.cpp` (the pointer): an item pressed and moved past
+  a shake is carried (`carrying`, `putting_down`), its release `drop`'s; `CARRY_HOW` gone. Test: `test_puzzles.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
