@@ -58,7 +58,9 @@ Runs: test https://github.com/AlonKellner/chem-game-v2/actions/runs/51468064859,
 https://github.com/AlonKellner/chem-game-v2/actions/runs/51470296833, record
 https://github.com/AlonKellner/chem-game-v2/actions/runs/51471187773.
 
-Not made here: the Mac's records (times, pace, points, shares) and the smooth walk.
+Not made here: the Mac's records (times, pace, points, shares) and the smooth walk. The commit gate on the runners at 4991e7497
+fails `pace_covered` alone, for want of the new experiment's pace record
+(https://github.com/AlonKellner/chem-game-v2/actions/runs/51471752858): the Mac's records are made before the land.
 
 ## Phases
 
