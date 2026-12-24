@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1052; citations batch 2: glassware and reactions cited by id)
-
-- `docs/TDD_1052_CITATIONS_BATCH_2.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
-- 90 entries migrated (57 cite works, 33 none), 74 works added, 565 left; two held back, their works not named fully.
-
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
@@ -41,6 +36,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.13 (2026-12-23, Stage 1052; citations batch 2: glassware and reactions cited by id)
+
+- `docs/TDD_1052_CITATIONS_BATCH_2.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 90 entries migrated (57 cite works, 33 none), 74 works added, 565 left; two held back, their works not named fully.
 
 ## 0.1107.12 (2026-12-23, Stage 1046; citations batch 1: liquids, solutions, walls and instruments cited by id)
 
