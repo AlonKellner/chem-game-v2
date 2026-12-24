@@ -55,7 +55,11 @@ funnel's water, as they were. The part stays 1e-4 (section 3).
 
 ## 7. Limits 2, 4 and 5: the records
 
-(Made again under the rule as section 8 leaves it; the list follows here.)
+Made again under the rule as section 8 leaves it, against Stage 1167's:
+
+- Every reading, 113,699 in 101 experiments, is within its resolution of what it was.
+- These changed their digests, the rest are the same to the digit: alum ammine copper_cycle entropy heating_curve prepare quota separate solution_heat standard standardise yield. `seed`, whose crystal only grows, and `magnesium_oxide` are among the rest.
+- Steps of the lessons played: `prepare` 309 to 281, `separate` 686 to 643, `solution_heat` 315 to 247, `standard` 632 to 587; all of them together 1,886,964 to 1,886,080.
 
 ## 8. A metal burning away is not a crystal dissolving (2026-12-24)
 
@@ -74,3 +78,15 @@ The last of a crystal in a solution moves nothing a reading holds; the last of a
 part is 1e-4 in every column.
 
 The converge tests that name this flare (Stages 497, 507, 533) could not show it: they lift the lid at 40 s, and on main the metal then no longer catches (it needs over 80 s). Mishap has them.
+
+## 9. Limit 1 is met in its work and steps, not in its speed
+
+`separate`, the sample after "Pour it through", at the 100x step, six runs each by turns on one busy Mac (load 13 to 25 on 10 cores):
+
+| | steps | work, G | held, x: least, middle two, most |
+|---|---|---|---|
+| main (Stage 692) | 56 | 0.40 | 89, 123 and 123, 165 |
+| Stage 1167 | 141 | 0.90 | 31, 40 and 42, 44 |
+| this stage | 67 | 0.44 | 66, 83 and 87, 96 |
+
+The debt of 1167 is out of `data/pace.json`: both of its records there stand as they were. 100x or more was asked and is **not shown**. The part is not widened to get it.
