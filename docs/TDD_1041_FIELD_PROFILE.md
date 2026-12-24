@@ -374,7 +374,9 @@ thickness and the glass's level agree to 1e-4 mm). The series now takes its midd
 the field there). The sector's Lamm equation by finite volumes (Crank and Nicolson, 4000 parts), read by the scan's own
 rule at the kernel's s and D, reads M 64.90; the closed form 64.89: what is left from the truth is the tutorial's own
 formula (the ideal s/D with the 20 C water's 0.99821 where the kernel's is 0.9971) and the 0.01 mm reading, which alone
-moves M by 0.5 to 0.6. test_analytical's last case holds s to the kernel's own within 0.15 %.
+moves M by 0.5 to 0.6. test_analytical's last case holds s to the kernel's own within 0.15 %: read exactly now, s 4.0251
+S and D 6.0206e-7 cm2/s (its own 4.0243 and 6.0236), M by the tutorial's formula 64.83. The record reads s 4.0245, D
+5.969, M 65.38: its spread, read to 0.01 mm, puts D 0.9 % low (main's read it 0.5 % high, 6.054, and M 64.37).
 
 **A young front let go in a sector.** Stopping the rotor brings haemoglobin's sigma h under 60 in a section that varies,
 which took it onto modes: 8 to 32 modes cannot hold a front 0.5 mm wide in 12 mm, and out of the rotor its cell read a
@@ -384,3 +386,22 @@ layer since), stays its closed form's, as `let_go` keeps it: thin, it sees neith
 `carry_profiles` takes such a species onto modes only after.
 - A save holds a profile's modes up to MOST_GALERKIN (32), not GALERKIN_MODES (8): a sector's air read more and every save
   of a spun cell was refused ("a number that is not one").
+
+## Records (made on the runners at the stage's last kernel)
+
+- **Beyond resolution, listed for the user (`make approvals`)**, main's record, then this stage's, then the truth:
+  - spin_a_solution: sugar's molar mass 322.60, now 351.57 g/mol (sucrose 342.30); the most moved, a tube's
+    conductivity, by 7.4 of its resolution.
+  - ethanol_rises: the top stronger in ethanol than the foot by 4.5205, now 4.7945 (the report's truth, the bench's
+    own, 4.4785, now 4.6290; within its tolerance 0.5 both); the most moved, a spun tube's conductivity, 36.4
+    resolutions (the tube a cell with its profile, not 33 by field).
+  - isopycnic: its report unchanged; the most moved, a draw's pH, 7.55 resolutions (the bands are Gaussians at their
+    densities' heights).
+  - sedimentation_velocity: haemoglobin 64.37, now 65.38 kg/mol (64.64; read exactly 64.83: the paragraph above); s
+    4.0193, now 4.0245 S; D 6.054, now 5.969e-7 cm2/s. Its readings stayed within the recorder's resolution.
+  - sedimentation_equilibrium: 64.86, unchanged (64.64); its digest alone moved.
+- **Within resolution, made again** (the lab reads each profile by height through its vessel's shape, a round or
+  conical foot holding less low down; no reading past its resolution): emulsion, extraction, glassware, job, ksp,
+  peroxide, redox_titration, separating_funnel, settle_or_spin, soap, standard_addition, titration, titration_curve,
+  triiodide.
+- boyle's record is main's own stale one, left to main.
