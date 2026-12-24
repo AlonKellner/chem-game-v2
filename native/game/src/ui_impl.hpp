@@ -911,7 +911,7 @@ struct Ui::Impl {
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
-	bool to_panel(float &x, float &y) const;
+	bool to_panel(float &x, float &y, bool through_right = false) const;
 	bool from_panel(float &x, float &y) const;
 	static Rect booknote_rect(Drawer d);
 	static const char *booknote_name(Drawer d); // "supplies", "storage", "details": its name is "booknote:" and it
@@ -3297,6 +3297,7 @@ struct Ui::Impl {
 	bool locate_area(std::string_view what, float &x, float &y, Rect *area) const;
 	std::vector<std::string> names_now() const;
 	std::string name_at(float x, float y, std::string_view from) const;
+	std::string name_through(float x, float y, std::string_view from, bool through_right) const; // (Stage 1191)
 
 	// the signals' names on the screen (Ui::locate): the parts' boxes, ports, the editor, the readout's buttons
 	bool signal_rect(std::string_view what, Rect &out) const;

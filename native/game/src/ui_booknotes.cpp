@@ -96,10 +96,10 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	return r;
 }
 
-auto Ui::Impl::to_panel(float &x, float &y) const -> bool {
+auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
 	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
-		// (Stage 1191) as under_panel: the details the right button opened, not yet gone to, cover nothing a press is for
-		if (drawer_shown(d) && panel_open(d).has(x, y) && !under_details_by_right(d)) {
+		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
+		if (drawer_shown(d) && panel_open(d).has(x, y) && !(through_right && under_details_by_right(d))) {
 			x += space_of(d);
 			return true;
 		}

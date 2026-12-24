@@ -17,8 +17,10 @@ there: a name not found back where it is.
 
 - The details the right button opened are not gone to by the pointer at the point that opened them, within a press's
   own wobble (4 px, as a drag's): its release there is the item's (`right_x`, `right_y`).
-- `to_panel` keeps them as `under_panel` does (`under_details_by_right`): until gone to, they cover nothing a press is
-  for. So `name_at`, the recorder's namer, names the bench under them, as `locate` finds it.
+- `name_at`, the recorder's namer, names what lies under them where they hold nothing at that point (`name_through`,
+  `to_panel(..., through_right)`), as a press there shuts them and goes on to it (`press`), and as `locate` finds it
+  there. Where they hold something, it is theirs, as before: a first version that passed them wholly named the bench
+  under their own rows and controls (`recorder.1`: 30 and 85 names not found back).
 
 ## Tests
 
