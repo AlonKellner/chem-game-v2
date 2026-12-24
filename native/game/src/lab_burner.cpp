@@ -259,27 +259,58 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	double into = 0.0, plume = f.carries_w_k; // W/K, from the flame to what stands over it and to the air
 	if (over) {
 		const Item &v = items[static_cast<size_t>(x.under)];
-		const double wall_k = heated_k(x);
 		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
 		const double radius = chem::portable::cbrt(std::max(v.nominal_ml, 1.0) * 1e-6 / (2.0 * PI)); // (no glassware: its volume's cylinder, as tall as it is wide)
 		const double m2 = g != nullptr ? flame::reached_m2(f, *g) : flame::reached_m2(f, radius, 2.0 * radius);
-		// (H10 off: its gas leaves at the temperature of what it heats)
-		const double mouth_k = air_k + left * (f.kelvin - air_k), over_wall = in_barrel ? std::max((mouth_k - wall_k) / (f.kelvin - wall_k), 0.0) : 1.0;
-		into = over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
-		plume = std::max(f.carries_w_k - into * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
-		if (!knob_on(x, knobs::Knob::BurnerLosses)) {
-			into += plume + light; // (H9 off: those two held off, set_knobs' masks)
-		}
-		// (Stage 946) shared over what it reaches: its floor (its base and its side up to its floor's top), its wet wall,
-		// its dry wall, as each takes of the flame climbing it (a test tube takes most of a flame along its side)
+		const double mouth_k = air_k + left * (f.kelvin - air_k);
 		std::array<double, 3> share{ 1.0, 0.0, 0.0 };
-		if (g != nullptr && v.rings.size() == 3) {
-			const std::vector<walls::Ring> shape = rings_now(v, g);
-			const std::vector<double> band = flame::taken_by(f, *g, { shape[0].to * 1e-2, shape[1].to * 1e-2 }, wall_k);
-			for (size_t k = 0; k < 3 && k < band.size(); ++k) {
-				share[k] = band[k];
+		// what of the flame reaches the vessel, and how it is shared, with its wall at `wall_k`
+		const auto reach = [&](double wall_k) {
+			// (H10 off: its gas leaves at the temperature of what it heats)
+			const double over_wall = in_barrel ? std::max((mouth_k - wall_k) / (f.kelvin - wall_k), 0.0) : 1.0;
+			into = over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
+			plume = std::max(f.carries_w_k - into * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
+			if (!knob_on(x, knobs::Knob::BurnerLosses)) {
+				into += plume + light; // (H9 off: those two held off, set_knobs' masks)
 			}
-		}
+			// (Stage 946) shared over what it reaches: its floor (its base and its side up to its floor's top), its wet
+			// wall, its dry wall, as each takes of the flame climbing it (a test tube takes most of a flame along its side)
+			share = { 1.0, 0.0, 0.0 };
+			if (g != nullptr && v.rings.size() == 3) {
+				const std::vector<walls::Ring> shape = rings_now(v, g);
+				const std::vector<double> band = flame::taken_by(f, *g, { shape[0].to * 1e-2, shape[1].to * 1e-2 }, wall_k);
+				for (size_t k = 0; k < 3 && k < band.size(); ++k) {
+					share[k] = band[k];
+				}
+			}
+		};
+		// (Stage 946) those shares fall as the wall warms: taken at its temperature as the step begins, a long step's
+		// flame gave a warming wall too much (an empty flask a minute over the burner 0.12 K hot in guided steps, 0.04 at
+		// 1/10 s). Taken at its temperature halfway through the step, foretold from the step's start: its net heat as
+		// it now stands (the flame's at its start's shares, and every other link's) over its capacity, for half the step.
+		// Nothing kept from the step before; a wall standing steady is taken as it stands; never past the flame's
+		reach(heated_k(x));
+		const double wall_k = [&] {
+			const double start = heated_k(x);
+			const CellId cell = v.rings.empty() || !knob_on(v, knobs::Knob::WallCapacity) ? lowest_cell(v) : v.rings.front();
+			const Thermal &th = sim->thermal(cell);
+			const double flame_k = kelvin(flame_cell(x));
+			if (!th.defined || !(th.heat_capacity > 0.0) || !(flame_k > start)) {
+				return start;
+			}
+			double net = into * share[0] * (flame_k - start);
+			for (const int32_t k : w.edges_of(cell)) {
+				const Edge &e = w.edges()[static_cast<size_t>(k)];
+				if (!e.open || !(e.conductance > 0.0) || k == x.heats.index) {
+					continue;
+				}
+				const double there = kelvin(e.a == cell ? e.b : e.a);
+				net += there > 0.0 ? e.conductance * (there - start) : 0.0;
+			}
+			const double middle = start + 0.5 * chem::ticks_seconds(static_cast<int64_t>(sim->step_ticks())) * net / th.heat_capacity;
+			return std::clamp(middle, std::min(start, air_k), flame_k);
+		}();
+		reach(wall_k);
 		set_if(x.heats, into * share[0]);
 		heat_walls(x, into * share[1], into * share[2]);
 		x.covers = {};

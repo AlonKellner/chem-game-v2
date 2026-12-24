@@ -2,11 +2,13 @@
 // steps is what it reads at short ones, within its resolution): short sessions played at steps of several lengths,
 // held to the shortest's (lab/converge.hpp; `chem_tool converge` plays the long ones of data/converge/).
 #include "lab/converge.hpp"
+#include "lab/lab.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -64,6 +66,34 @@ TEST_CASE("converge: copper oxide dissolving in stirred acid for two minutes at 
 TEST_CASE("converge: a flask over the burner a minute in guided steps reads as at 1/120 s (Stage 117)") {
 	converges("demo.json", R"([{"do": "heat", "burner": "burner", "vessel": "flask"}, {"do": "valve", "burner": "burner", "to": 1}, {"do": "wait", "seconds": 60}])",
 			{ 1.0 / 120.0, 0.0 });
+}
+
+// (Stage 946) the flame's shares taken at the wall's temperature halfway through the step, foretold from the step's
+// start: a wall standing steady is foretold to stand, so ten minutes over the burner its flask reads alike whether its
+// next half minute goes in guided steps or in steps of 1/120 s
+TEST_CASE("converge: a flask ten minutes over the burner, its wall steady, reads alike over its next half minute in guided steps and at 1/120 s (Stage 946)") {
+	const auto flask_after = [](double longest) {
+		std::string why;
+		auto l = lab::Lab::open(read("data/benches/demo.json"), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "burner", "vessel": "flask"})", why), why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+		REQUIRE_MESSAGE(l->run(ticks(600.0), why), why);
+		double at = 0.0, then = 0.0;
+		for (const lab::ItemView &v : l->view().items) at = v.id == "flask" ? v.celsius : at;
+		lab::Lab::RunOptions o;
+		if (longest > 0.0) {
+			o.longest = ticks(longest);
+		}
+		REQUIRE_MESSAGE(l->run(ticks(30.0), why, o), why);
+		for (const lab::ItemView &v : l->view().items) then = v.id == "flask" ? v.celsius : then;
+		return std::pair{ at, then };
+	};
+	const auto [at, guided] = flask_after(0.0);
+	const auto fine = flask_after(1.0 / 120.0).second;
+	MESSAGE("at ten minutes " << at << " C; half a minute on, guided " << guided << " C, at 1/120 s " << fine << " C");
+	CHECK(std::fabs(guided - at) < 1.0); // (steady: it moves less than a kelvin in that half minute)
+	CHECK(std::fabs(guided - fine) < 0.1); // (one resolution of a temperature's reading)
 }
 
 TEST_CASE("converge: salt on the ice bath, stirred two minutes in guided steps, melts the ice as at 1/120 s: the heat its melting hid holds the steps short; read at 120, 121, 122, 124 and 150 s (Stage 117, 567)") {
