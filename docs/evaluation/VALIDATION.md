@@ -6,7 +6,7 @@ validation`. Reported in full to the sessions that mend the engine; the inbox se
 192). Year1 fixes nothing in the engine. How the cases were written and what was found of the method:
 `docs/TDD_707_VALIDATION_CASES.md`.
 
-**3 of 24 reproduced, 12 % (95 %: 4 to 31 %)** (2026-12-24, Stage 1112; 1 of 24 before; two of the three are held by the game's data already, below). Not covered by the 60: optical rotation, refraction, surface tension,
+**1 of 22 reproduced, 5 %** (2026-12-24, Stages 1112 and 1134; the inbox, request 1017: the two cases the game's data already holds, below, are shown apart, not counted; with them, as the set was split, 3 of 24). Not covered by the 60: optical rotation, refraction, surface tension,
 density, radioactivity, and nearly all adsorption. Leaving them out flatters the engine.
 
 ## Run, and not reproduced
@@ -79,8 +79,8 @@ now run and 17 are gaps; the median |E| of those run is 1.05.
 
 - **Two are not independent of the engine's data** (§3): `test_salts_on_demand` (Stage 827) already holds PbCl2 in water
   at 25 C to Lichty, the case's own paper, and silver iodate to the IUPAC series whose recommended Ksp is the game's
-  constant. §3 would leave both out of the validation set. They are counted above as the set was split, and whether they stay
-  counted is the user's question. **Without them: 1 of 22, 5 %** (tartrate, the third, is not held: its constant was set
+  constant. §3 would leave both out of the validation set. They are not counted in the headline (the inbox, request 1017: 1 of 22 the honest
+  headline, the two shown apart). **Without them: 1 of 22, 5 %** (tartrate, the third, is not held: its constant was set
   on a solubility, no pH).
 - **Silver iodate in nitric acid is wrong**: 0.0702, 0.0784, 0.0898 and 0.107 g/L at 0.125, 0.25, 0.5 and 1.00 mol/L
   against about 0.086, 0.108, 0.141 and 0.207 (the same from both sides). cases.json states a U95 for the water value
