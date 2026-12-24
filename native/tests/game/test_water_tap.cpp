@@ -42,18 +42,18 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 TEST_CASE("water tap: open over a vessel it fills it at its flow, shut it stops, and the main has lost what the vessel holds (Stage 1164)") {
 	auto l = bench();
 	CHECK(item(*l, "tap").runs_into == "dish");
-	must(*l, R"({"do": "advance", "seconds": 2})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
 	CHECK(item(*l, "dish").liquid_ml == doctest::Approx(0.0));
 	const double main_was = item(*l, "tap").liquid_ml;
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0.5})"); // 50 mL a second
-	must(*l, R"({"do": "advance", "seconds": 2})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
-	must(*l, R"({"do": "advance", "seconds": 2})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
 	const double got = item(*l, "dish").liquid_ml;
 	CHECK(got > 95.0);
 	CHECK(got < 106.0); // (the salt dissolving in it a mL or two)
 	CHECK(main_was - item(*l, "tap").liquid_ml == doctest::Approx(100.0).epsilon(0.01));
-	must(*l, R"({"do": "advance", "seconds": 5})");
+	must(*l, R"({"do": "wait", "seconds": 5})");
 	CHECK(item(*l, "dish").liquid_ml == doctest::Approx(got).epsilon(0.01));
 }
 
@@ -62,23 +62,23 @@ TEST_CASE("water tap: with nothing under it its water is on the floor, and a ves
 	must(*l, R"({"do": "place", "item": "dish", "at": [40, 22]})");
 	CHECK(item(*l, "tap").runs_into.empty());
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0.2})");
-	must(*l, R"({"do": "advance", "seconds": 2})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
 	CHECK(item(*l, "dish").liquid_ml == doctest::Approx(0.0));
 	must(*l, R"({"do": "place", "item": "dish", "at": [10, 22]})");
 	CHECK(item(*l, "tap").runs_into == "dish");
-	must(*l, R"({"do": "advance", "seconds": 2})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
 	CHECK(item(*l, "dish").liquid_ml > 30.0);
 }
 
 TEST_CASE("water tap: saved with it open, the lab loaded goes on as the one not saved (Stage 1164)") {
 	auto l = bench();
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0.3})");
-	must(*l, R"({"do": "advance", "seconds": 1})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
 	std::string why;
 	auto again = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
-	must(*l, R"({"do": "advance", "seconds": 2})");
-	must(*again, R"({"do": "advance", "seconds": 2})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
+	must(*again, R"({"do": "wait", "seconds": 2})");
 	CHECK(item(*again, "dish").liquid_ml > 60.0);
 	CHECK(again->digest() == l->digest());
 }
@@ -88,14 +88,14 @@ TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fil
 	const double main_was = item(*l, "tap").liquid_ml;
 	for (int i = 0; i < 5; ++i) {
 		must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
-		must(*l, R"({"do": "advance", "seconds": 1.5})");
+		must(*l, R"({"do": "wait", "seconds": 1.5})");
 		must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
 		must(*l, R"({"do": "pour", "from": "dish", "to": "waste", "all": true})");
 	}
 	CHECK(main_was - item(*l, "tap").liquid_ml == doctest::Approx(750.0).epsilon(0.01));
 	CHECK(item(*l, "waste").liquid_ml + item(*l, "dish").liquid_ml == doctest::Approx(750.0).epsilon(0.02));
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
-	must(*l, R"({"do": "advance", "seconds": 5})"); // 500 mL into a beaker of 250
+	must(*l, R"({"do": "wait", "seconds": 5})"); // 500 mL into a beaker of 250
 	double floor_ml = 0.0;
 	for (const lab::LabView::PuddleView &p : l->view().puddles) {
 		floor_ml += p.made.liquid_ml;
@@ -117,10 +117,10 @@ TEST_CASE("water tap: each rinse from it leaves of the salt the share its last d
 	};
 	const auto fill = [&](double seconds) {
 		must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
-		must(*l, R"({"do": "advance", "seconds": )" + std::to_string(seconds) + "}");
+		must(*l, R"({"do": "wait", "seconds": )" + std::to_string(seconds) + "}");
 		must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
 		must(*l, R"({"do": "stir", "vessel": "dish", "on": true})");
-		must(*l, R"({"do": "advance", "seconds": 60})");
+		must(*l, R"({"do": "wait", "seconds": 60})");
 		must(*l, R"({"do": "stir", "vessel": "dish", "on": false})");
 	};
 	REQUIRE(salt() > 0.08); // 5 g

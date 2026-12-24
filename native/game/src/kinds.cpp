@@ -639,7 +639,7 @@ std::optional<Stated> stated_sampler(const ItemView &v, std::string_view what, d
 // the kinds written as their components, in the enum's order
 // ------------------------------------------------------------- a water tap (Stage 1164)
 
-// (GAME_SPEC §13 water tap) its cell is its main's: so much water that no play empties it, at the room's temperature, its
+// (GAME_SPEC §13 water tap) its cell is its main's: 90 L of water at the room's temperature, its
 // own like any other cell's; what its handle lets out leaves through the air as an outlet's does (`aired`), into what
 // stands under its spout or onto the floor there
 bool build_tap(Lab::Impl &, const json &, Item &x, KindBuild &k, std::string &) {

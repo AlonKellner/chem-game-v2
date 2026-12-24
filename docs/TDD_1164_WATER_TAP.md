@@ -7,7 +7,9 @@ bottle.
 ## Design
 
 - **No matter from nowhere.** The world is closed (GAME_SPEC §1.9): what the tap gives comes from a cell, the water main's,
-  as a burner's gas comes from the gas main's. It holds so much water that no play empties it, at the room's temperature; its
+  as a burner's gas comes from the gas main's. It holds 90 L at the room's temperature, a quarter of an hour of it full open. (First 900 L,
+  whose enthalpy no cell's integer holds, then 360 L, whose enthalpy as a float64 is rounded by 5e-7 J, over 293 K some 2e-9 J/K:
+  T2 saw it, and T2 stays as it is.) Its
   water is counted in the totals like any other, and M1, E1 and the entropy's checks hold with it as they stand.
 - **Pure water.** The lab's water is pure everywhere; a tap's salts would be a second water with a name of its own. Said on
   its card, and in `data/simplifications.json`.
