@@ -40,4 +40,18 @@ them, and 5 names (`locate` passing where `name_at` found their rows); a hand pa
 click" (Stage 1191): seed played to gesture 8 while recorded. On main: "recorded 7 of 8", the last the panel's tip.
 On the branch, the click is recorded. `recorder.1` (every tutorial) is the whole check.
 
+## Its own gate (the first land, 3d004d8fe)
+
+Seven entries failed on the train and passed on main:
+- `inspector.3` and `unknowns.2/.3/.5/.8/.9`. The author's inspector's fields and buttons (`inspect:*`) are pressed
+  where they stand, but `name_at` does not name them, so the held details counted as holding nothing there, and a press
+  on a field went through to the bench. Mend: `right_holds` also counts the inspector's named widgets.
+- `spun_emulsion.2`. tube_b's middle lay under tube_a's held details' temperature row (`record:tube_a:celsius`); the rest
+  of it was seen. Mend: `locate` gives, for an item whose middle the held details cover where they show something, the
+  nearest of a 7×7 of its points that they leave seen and that `name_at` names as it (none: not on the screen), as a
+  hand goes for the part it sees.
+
+Run after: inspector, unknowns, spun_emulsion, recorder, right, booknotes, hand_player, text_player, told, a11y, ui and
+reach: 175 of 175 passed (main merged in).
+
 No record moves: the lab is not touched, and a pointer's path changes only where the right button opened the details.
