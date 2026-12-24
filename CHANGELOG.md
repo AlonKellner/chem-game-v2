@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1269; the search for who made a smoothness row searches only what is new)
+
+- `docs/TDD_1269_BLAME_WHAT_IS_NEW.md`. Tooling only: no behaviour of the lab and no record moves.
+- `smooth-blame.yml` searches the rows that the walk before did not have, and none where they are of more than twelve experiments.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
