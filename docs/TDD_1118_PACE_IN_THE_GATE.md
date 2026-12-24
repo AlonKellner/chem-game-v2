@@ -21,12 +21,12 @@ instructions (Stage 997), and a gate's runners stand side by side.
 | 2 | `pace_arm.py hold`: where some are dearer, main (the branch's merge base) is built on the same runner, those alone are counted there, and the branch is held again beside them (Stage 1074's rule: as dear as main, and 5 %, is main's own). Main not built or not counted: the branch is held to the record alone | `pace_arm_self_test` |
 | 3 | `check_pace.py`: main's figures from ARM go over the ratios as the branch's do; the dearer named on one line | `pace_self_test` |
 | 4 | `.github/actions/arm-build`: one recipe for this job and `pace-arm.yml` | both use it |
-| 5 | `solution_heat`'s ratio, from both machines' counts of f294065b4 | no experiment is without one |
+| 5 | `solution_heat`'s ratio, from both machines' counts of f294065b4 | no experiment both machines count is without one |
+| 6 | `land.py pace_held`, where `LAND_PACE_BRANCH` is 0: held already where the very gate that judges the tip passed its `pace` job, and else on this Mac as before; an experiment with no ratio is held here alone. The four that play to no counted end on the Mac's own hold of main (`ethanol_rises`, `isopycnic`, `sedimentation_equilibrium`, `spin_a_solution`) are held by neither machine, as before | `land_self_test` |
 
 Main's own is counted there and then, not read from `pace-arm.yml`'s last report: that ends some 12 minutes after a land, and a
 branch merged with a newer main would find no figures of it. It costs only where something is dearer.
 
 **The switch** (the inbox's answer to question 1019): after a whole day of reports (00:16 UTC, 12-25), if ARM missed nothing the
-Mac found, its figures shown to the inbox first; `CI_PACE_ARM` 1 and `LAND_PACE_BRANCH=0` in the same hour, never both. The land
-still asks the Mac for a branch no `pace` job passed, and for an experiment with no ratio (Flow's part). The Mac counts main after
-each land as before (`main_holds.py`).
+Mac found, its figures shown to the inbox first; `CI_PACE_ARM` 1 and `LAND_PACE_BRANCH=0` in the same hour, never both. The Mac
+counts main after each land as before (`main_holds.py`).
