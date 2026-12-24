@@ -105,6 +105,10 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 		beta[static_cast<size_t>(p)] = z[s] / seeds;
 	}
 	Row e{};
+	// (Stage 1137) a round's 1 / gamma_i^j and 1 / (gamma_i^j gamma_i^r), each made once as the round's gammas are
+	// (the Newton steps and their halvings asked them of exp again and again: the same calls, so the same bits)
+	Matrix inv{};
+	std::array<Matrix, LIQUID_KINDS> inv2{};
 	const auto q_at = [&](const Row &b) { // Michelsen's Q, and each species' E
 		double q = 0.0;
 		for (int p = 0; p < phases; ++p) {
@@ -113,7 +117,7 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 		for (int i = 0; i < n; ++i) {
 			double ei = 0.0;
 			for (int p = 0; p < phases; ++p) {
-				ei += b[static_cast<size_t>(p)] * exp(-ln_gamma[static_cast<size_t>(p)][static_cast<size_t>(i)]);
+				ei += b[static_cast<size_t>(p)] * inv[static_cast<size_t>(p)][static_cast<size_t>(i)];
 			}
 			e[static_cast<size_t>(i)] = ei;
 			if (z[static_cast<size_t>(i)] > 0.0) {
@@ -126,6 +130,15 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 		for (int p = 0; p < phases; ++p) {
 			nrtl_at(n, tau, g, x[static_cast<size_t>(p)], ln_gamma[static_cast<size_t>(p)]);
 		}
+		for (int p = 0; p < phases; ++p) {
+			for (int i = 0; i < n; ++i) {
+				const auto at = static_cast<size_t>(i);
+				inv[static_cast<size_t>(p)][at] = exp(-ln_gamma[static_cast<size_t>(p)][at]);
+				for (int r = 0; r < phases && z[at] > 0.0; ++r) {
+					inv2[static_cast<size_t>(p)][static_cast<size_t>(r)][at] = exp(-ln_gamma[static_cast<size_t>(p)][at] - ln_gamma[static_cast<size_t>(r)][at]);
+				}
+			}
+		}
 		// the shares: Newton's steps on Q, a candidate at no share kept there while Q's slope by it is not negative
 		double q = q_at(beta);
 		for (int step = 0; step < 60; ++step) {
@@ -136,7 +149,7 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 				for (int i = 0; i < n; ++i) {
 					const auto at = static_cast<size_t>(i);
 					if (z[at] > 0.0) {
-						s -= z[at] / e[at] * exp(-ln_gamma[static_cast<size_t>(p)][at]);
+						s -= z[at] / e[at] * inv[static_cast<size_t>(p)][at];
 					}
 				}
 				slope[static_cast<size_t>(p)] = s;
@@ -145,7 +158,7 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 					for (int i = 0; i < n; ++i) {
 						const auto at = static_cast<size_t>(i);
 						if (z[at] > 0.0) {
-							sum += z[at] / (e[at] * e[at]) * exp(-ln_gamma[static_cast<size_t>(p)][at] - ln_gamma[static_cast<size_t>(r)][at]);
+							sum += z[at] / (e[at] * e[at]) * inv2[static_cast<size_t>(p)][static_cast<size_t>(r)][at];
 						}
 					}
 					h[static_cast<size_t>(p)][static_cast<size_t>(r)] = sum;
@@ -239,7 +252,7 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 			double sum = 0.0;
 			for (int i = 0; i < n; ++i) {
 				const auto at = static_cast<size_t>(i);
-				next[at] = z[at] > 0.0 && e[at] > 0.0 ? z[at] / e[at] * exp(-ln_gamma[static_cast<size_t>(p)][at]) : 0.0;
+				next[at] = z[at] > 0.0 && e[at] > 0.0 ? z[at] / e[at] * inv[static_cast<size_t>(p)][at] : 0.0;
 				sum += next[at];
 			}
 			for (int i = 0; i < n; ++i) {
@@ -375,7 +388,7 @@ Flash flash_kept(const SpeciesTable &table, const Mix &mix, int n, const Matrix 
 		Row x{};
 		Flash flash;
 	};
-	thread_local std::array<Kept, 8> kept{};
+	thread_local std::array<Kept, 32> kept{}; // (Stage 1137: 32, was 8)
 	thread_local size_t next = 0;
 	for (const Kept &k : kept) {
 		if (k.table == &table && k.n == n && std::memcmp(k.species.data(), mix.liquid_species.data(), sizeof(int32_t) * static_cast<size_t>(n)) == 0 &&
