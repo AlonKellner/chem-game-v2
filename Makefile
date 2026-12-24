@@ -410,7 +410,7 @@ land-check:
 .PHONY: budgets
 budgets:
 	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && \
-		python3 -I tools/credits.py --write && tools/merge_budget.sh --clear
+		python3 -I tools/credits.py --write && python3 -I tools/simplifications.py --write && tools/merge_budget.sh --clear
 # (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
 # records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
 .PHONY: remake

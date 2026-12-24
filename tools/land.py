@@ -1153,11 +1153,23 @@ def later(scratch, what_of, said, record_approved, who=None):
 RECORDS_JOBS = int(os.environ.get("LAND_RECORDS_JOBS", "3"))
 
 
-def fanned(ids, one, jobs=None):
-    """(Stage 1082) ONE(id) for each of IDS, JOBS at a time, the longest (records_fan's costs) first: {id: result}."""
+# (Stage 1089) a train's scratch whose records are to stop (its early run failed an entry no record explains):
+# {scratch: threading.Event}; the fanned runs not yet started are not started, the train goes to its verdict
+STOPS = {}
+
+
+def stopped(scratch):
+    e = STOPS.get(scratch)
+    return bool(e and e.is_set())
+
+
+def fanned(ids, one, jobs=None, scratch=None):
+    """(Stage 1082) ONE(id) for each of IDS, JOBS at a time, the longest (records_fan's costs) first: {id: result}.
+    (Stage 1089) None for those not started once SCRATCH's records are stopped."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import records_fan
-    return records_fan.fan(records_fan.order(list(ids), records_fan.costs()), one, jobs or RECORDS_JOBS)
+    run = (lambda i: None if stopped(scratch) else one(i)) if scratch else one
+    return records_fan.fan(records_fan.order(list(ids), records_fan.costs()), run, jobs or RECORDS_JOBS)
 
 
 def timed_fanned(scratch, ids, run, tool):
@@ -1175,7 +1187,7 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = fanned(ids, one)
+        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
         runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
@@ -1234,6 +1246,8 @@ def recorded_fanned(scratch, ids, record, sides, who=None):
         return tuple(zip(files, git("rev-parse", *[f"{rev}:{f}" for f in files], cwd=scratch, check=False).stdout.split()))
 
     def held(i):
+        if stopped(scratch):  # (Stage 1089)
+            return None
         code, said = record([i])
         if code == 0:
             return None
@@ -1256,7 +1270,7 @@ def recorded_fanned(scratch, ids, record, sides, who=None):
                 return None
         return (f"{i}: the golden record moved beyond its readings' resolution of both sides' on the merged build (or "
                 f"a run failed): {said[-300:]}")
-    done = fanned(ids, held)
+    done = fanned(ids, held, scratch=scratch)
     return [done[i] for i in ids if done[i]]
 
 
