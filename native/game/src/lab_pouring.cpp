@@ -441,14 +441,14 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 			continue; // (what floats is no part of what sinks, and what sinks of what rises)
 		}
 		const flocs::Constants::Charged *charge = flocs::charged(def.id);
-		const double parts = charge != nullptr ? 1.0 - holding(*charge) : 0.0; // (the share of its meetings that part again)
+		const double apart_again = charge != nullptr ? 1.0 - holding(*charge) : 0.0; // (the share of its meetings that part again)
 		const auto weigh = [&](double volume, double grain) { // m^3, m
 			const double sticks = flocs::sticks(def.id, grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
 			x.coarse_fall += volume * (1.0 - sticks) * falls;
 			x.grain_m += volume * sticks * grain;
 			x.grain_excess += volume * sticks * heavier;
 			fine += volume * sticks;
-			apart += volume * sticks * parts;
+			apart += volume * sticks * apart_again;
 			weight += volume;
 		};
 		if (chem::graded(state, id)) { // (Stage 513: each size as it is: its flocs its fine grains', whatever their mean)
