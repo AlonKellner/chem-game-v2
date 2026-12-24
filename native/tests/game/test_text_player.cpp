@@ -303,6 +303,7 @@ TEST_CASE("text player: what an open panel lies over is not told as there to pre
 	CHECK_MESSAGE(has(said, "\"item:meter\" is under the open notices"), said);
 	CHECK(t->actions() == before); // (nothing was pressed)
 	took(*t, "click notices:close");
+	MESSAGE("PROBE779 look after close:\n" << t->look());
 	CHECK(has(t->look(), "\nitem:meter "));
 	const std::string chosen = took(*t, "right item:meter"); // (the press meets the meter now: its controls come up, Stage 1028)
 	CHECK_MESSAGE(has(chosen, "record:meter:volts"), chosen);
