@@ -63,7 +63,7 @@ and now keeps a drop, or the other way. What a player notices: a beaker poured o
 **copper_cycle's warmer beaker** is an older rule's doing (Stages 111 and 548): a vessel that holds a liquid trades its air by diffusion alone, and by buoyancy only once its liquid is
 under a millionth of its vapour. Before, the pour took the beaker's last trace, salts and all, so it flushed with the room's air. Now a real drop stays and leaves with the
 copper but for 0.03 mg, whose acid and salts keep 0.6 µg of it wet: the beaker stays on the slow rule and cools at about half the pace. The water is right; the rule's edge is
-what a vessel damp with a salt never crosses. It ends with the evaporation rated at its surface, not here. The dish that is weighed is as it was (20.5 °C, the same mass).
+what a vessel damp with a salt never crosses. It ends with the evaporation rated at its surface: Stage 1219, Chem's (Wall's 1192 does not reach it). The dish that is weighed is as it was (20.5 °C, the same mass).
 
 **The recorded session `demo`** (`data/sessions/demo.json`, not the lesson) pours its crystals off and submits them with no filter: it handed in 100.000 % crystals and now hands in 64.9 %, wet with 4.18 g
 of water and its copper sulfate and acid. Its commands are left as they are: that is what those moves give.
@@ -76,5 +76,8 @@ of water and its copper sulfate and acid. Its commands are left as they are: tha
 - **separate**: the sample after "Pour it through" is 0.90 G at the 100x step where the record is 0.40 G (0.95 against 0.59 at 10x), and the lesson 2.89 G against 2.09 G. Timed side by side with main, the game
   holds 35x there where it held 119x, short of the 100x it met. The powder keeps 0.15 mL, and the last 0.08 mg of crystals dissolves in it over 89 short steps, 2 % of itself each. **A debt, not accepted**: its
   ceiling stays, the cost beside it, and Stage 1205 owes the mend (a crystal too small to read is measured by its cell).
+  (**demo**'s steps go with its work: 6014 to 6436 in all, 2966 to 3264 at the 100x step, in 76 samples where there were 72.)
   Its steps are the same debt: 878 in all and 145 at the most (787 and 88), 548 and 141 at the 100x step (451 and 72). A step's record has no `owed` beside it, so these were raised, with `steps_why`; 1205 puts them back.
-- **Two tests changed with it**: the bench's list of glassware has the shelf's funnel; the recorded session `demo` is held to wet crystals (3.5 to 5 g of water, 4.18 g made) where it was held to none.
+- **Tests changed with it.** Two bounds made after their numbers were seen were refused by the inbox (request 1153) and written again before a run:
+  - the recorded session `demo` was held to 0 g of water in its poured-off crystals; now to what the gaps of its bed keep by the law, worked out in the test from its crystals, within 5 %: 4.188 mL kept, 4.189 by the law;
+  - the bench's vessels are held to a tenth over their mark; one with no mark, on a bench or not, to its name less the most `marks_error` of `data/glassware.json` (a tenth). Of the two benches' vessels only the new funnel has no mark.
