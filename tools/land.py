@@ -1187,8 +1187,9 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
-        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
+        ran = {i: got for i, got in fanned(ids, one, scratch=scratch).items() if got is not None}
+        done = {i: ran.get(i, (0, "")) for i in ids}  # (Stage 1089: stopped, not run; Stage 1194: it has no copy to read)
+        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ran if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
         if text != kept:
@@ -2464,6 +2465,11 @@ def self_test_1082():
         doc = json.load(open(os.path.join(d, "data/times.json")))
         assert code == 0 and doc["experiments"] == {"a": {"m": 2}, "b": {"m": 2}, "c": {"m": 2}}, (code, doc)
         assert said == "time a\ntime b\ntime c\n", said
+        real, globals()["stopped"] = stopped, lambda scratch: True  # (Stage 1194) stopped before one began: nothing read
+        try:
+            assert timed_fanned(d, ["a", "b", "c"], run, "chem_tool") == (0, "")
+        finally:
+            globals()["stopped"] = real
 
 
 def self_test_1059():
