@@ -1141,15 +1141,16 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 		return out;
 	}
 	for (size_t c = 0; c < trace.after.cells.size(); ++c) { // PROBE838 (to be removed): a shut layer's energy a quantum of its matter, where it falls past ten
-		if (!trace.meta[c].layer || !trace.meta[c].pressed) {
+		if (!trace.meta[c].layer) {
 			continue;
 		}
 		int64_t had = 0, has = 0;
 		trace.before.cells[c].amount.each([&](size_t, int64_t n) { had += n; });
 		trace.after.cells[c].amount.each([&](size_t, int64_t n) { has += n; });
-		if (has > 0 && has < 1000 && (had >= 1000 || (has < had && std::llabs(trace.after.cells[c].energy) > 1000 * has))) {
-			std::fprintf(stderr, "PROBE838 shrank step %lld cell %zu quanta %lld -> %lld energy %lld -> %lld over %g volume %g\n", static_cast<long long>(trace.step), c, static_cast<long long>(had), static_cast<long long>(has),
-					static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy), trace.meta[c].over, trace.meta[c].volume);
+		static int probe838_n = 0;
+		if (has > 0 && has < 1000 && std::llabs(trace.after.cells[c].energy) > 1000 * has && (had == 0 || std::llabs(trace.before.cells[c].energy) <= 1000 * had || has != had) && probe838_n++ < 12) {
+			std::fprintf(stderr, "PROBE838 shrank step %lld cell %zu quanta %lld -> %lld energy %lld -> %lld over %g volume %g pressed %d\n", static_cast<long long>(trace.step), c, static_cast<long long>(had), static_cast<long long>(has),
+					static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy), trace.meta[c].over, trace.meta[c].volume, static_cast<int>(trace.meta[c].pressed));
 			for (const LedgerEntry &entry : trace.ledger) {
 				if (entry.edge.index >= 0 && (static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].a.index) == c || static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].b.index) == c)) {
 					std::fprintf(stderr, "PROBE838   ledger kind %d edge %d from %d energy %lld first %.*s %lld column %d\n", static_cast<int>(entry.kind), entry.edge.index, entry.from.index, static_cast<long long>(entry.energy.quanta),
