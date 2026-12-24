@@ -2636,8 +2636,11 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 				return false;
 			}
 			EdgeId joint;
-			world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &joint);
-			world().set_conduit(joint, nozzle_alone(*syringe_of(x)), 1); // (Stage 79, 89: its nozzle, at its foot, in the vessel's neck)
+			// (Stage 79, 89: its nozzle, at its foot, in the vessel's neck; Stage 780: its pinhole, made with it)
+			if (world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), nozzle_alone(*syringe_of(x), x), 1, &joint) != Refusal::None) {
+				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
+				return false;
+			}
 			if (world().disconnect(v.mouth) != Refusal::None) {
 				world().disconnect(joint);
 				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
@@ -3613,13 +3616,14 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	if (!ran && before) {
 		// (Stage 196) what is of the lab object and not of what it holds goes on with it: whether it checks, its journal
 		// (the refusal and what follows recorded, D5), the step's length, the guide's limits, the cost's clock
-		const bool checking = impl_->check;
+		const bool checking = impl_->check, unchecked = impl_->unchecked; // (Stage 1155: and whether it never checks)
 		Journal *journal = impl_->journal;
 		const int64_t step_ticks = impl_->sim->step_ticks();
 		const chem::Simulation::GuideLimits limits = impl_->sim->guide_limits();
 		double (*cost_clock)() = impl_->cost_clock;
 		impl_ = std::move(before->impl_);
 		impl_->check = checking;
+		impl_->unchecked = unchecked;
 		impl_->journal = journal;
 		impl_->sim->set_step_ticks(step_ticks);
 		impl_->sim->set_guide_limits(limits);

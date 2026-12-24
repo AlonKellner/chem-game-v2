@@ -85,6 +85,12 @@ const Object &amount() {
 	return o;
 }
 
+// (Stage 780) a vessel's own gas in place of the room's air
+const Object &fill_shares() {
+	static const Object o{ .name = "a fill", .free = NUMBER, .doc = "a gas's species by their mole fractions (any scale)" };
+	return o;
+}
+
 const Object &contents() {
 	static const Object o{ .name = "contents", .free = OBJECT, .free_of = &amount(), .doc = "what a vessel holds: a species' id, and how much of it" };
 	return o;
@@ -173,6 +179,9 @@ const Object &item() {
 			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
 			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
 			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+			K("pinhole", STRING).d("(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)"),
+			K("weight_g", NUMBER).u("g").d("(Stage 780) a weight on a gas syringe's plunger, pressing it in"),
+			K("fill", OBJECT).of_(fill_shares()).d("(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)"),
 			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
@@ -1345,6 +1354,26 @@ const Object &colour_names() {
 	return o;
 }
 
+// (Stage 1152, GAME_SPEC §13.18) the lights' colour names' areas (lab/colour_names.hpp, `light_name`)
+const Object &light_names() {
+	static const Object boundary{ .name = "a hue boundary",
+		.keys = {
+			K("name", STRING).req().d("the hue of the area counterclockwise of it about the illuminant"),
+			K("xy", ARRAY).req().el(ARRAY).d("its points from the central region out, each [x, y] of CIE 1931"),
+		} };
+	static const Object o{ .name = "the light names",
+		.keys = {
+			K("format", STRING).req().words({ "chem-light-names/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("illuminant", ARRAY).req().el(NUMBER).len(2).d("CIE illuminant C's x and y, the boundaries' centre"),
+			K("boundaries", ARRAY).req().el(OBJECT).of_(boundary).d("the 19 hues' boundaries"),
+			K("neutral", ARRAY).req().el(ARRAY).d("the area with no name, [x, y] points"),
+			K("pinks", ARRAY).req().el(ARRAY).d("the reddish hues of reduced saturation, [x, y] points"),
+		},
+		.doc = "chem-light-names/1 (GAME_SPEC §13.18; Stage 1152)" };
+	return o;
+}
+
 // (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
 const Object &times() {
 	static const Object time{ .name = "an experiment's time",
@@ -1761,6 +1790,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-smooth/1", [] { return &smooth(); } }, // (Stage 526)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
+		{ "chem-light-names/1", [] { return &light_names(); } }, // (Stage 1152)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },

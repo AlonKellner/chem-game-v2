@@ -211,10 +211,15 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			continue;
 		}
 		EdgeId joined;
-		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, &joined, e.conductance);
+		// (Stage 780) with its conduit and feet, as the template's: a syringe's nozzle and pinhole are no gas path
+		const uint8_t foot = static_cast<uint8_t>((e.port_a == 0.0 ? 1u : 0u) | (e.port_b == 0.0 ? 2u : 0u));
+		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, e.conduit, foot, &joined, e.conductance);
 		if (r != Refusal::None) {
 			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", sup.id } });
 			return -1;
+		}
+		if (e.conduit.count > 0) {
+			w.set_ports(joined, e.port_a, e.port_b); // (where its conduit meets each vessel, as the template's)
 		}
 		if (e.drain) {
 			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
