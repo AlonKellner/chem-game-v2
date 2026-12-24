@@ -57,6 +57,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1226.3 (2026-12-24, Stage 1193; hidden is minimised, GAME_SPEC §13.23)
+
+- `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`. The user: "I minimise but nothing pops up." On macOS a window minimised by its
+  button was asked of as Stage 1124 meant; one hidden (Cmd+H) was not seen at all: its mode stays as it was. The Godot
+  host now takes a window it cannot draw as minimised: hidden, the game pauses and asks once shown again; behind
+  another app, still drawn, it runs on. `make minimise-probe` holds the three on macOS, in windows.
+
 ## 0.1226.2 (2026-12-24, Stage 1189; held past 60x, GAME_SPEC §13.22)
 
 - `docs/TDD_1189_HELD_PAST_60X.md`. The user chose q1104's B with A's slow motion ("they're all good"): past 60x a
