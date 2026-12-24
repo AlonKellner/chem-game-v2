@@ -1,0 +1,17 @@
+{
+ "branch": "probe/spin-c-b526",
+ "command": "T=$(find . -name chem_tool -type f -perm -u+x | head -n 1); ( TIMEFORMAT=\"SPIN {item} real %R user %U\"; time LAB_THREADS=1 $T verify {item} --catalogue data/experiments.json --modes strict > $OUT/said.txt 2>&1 ); tail -n 3 $OUT/said.txt; grep -m1 \"model name\" /proc/cpuinfo",
+ "items": [
+  "isopycnic",
+  "ethanol_rises"
+ ],
+ "kind": "cmd",
+ "made": 1798110966,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 1,
+ "version": 1,
+ "what": "T=$(find . -name chem_tool -type f -perm -u+x | head -n 1); ( TIMEFORMAT=\"SPIN {item} real %R user %U\"; time LAB_THREADS",
+ "worktree": "spin-c-b526"
+}
