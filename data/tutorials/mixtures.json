@@ -96,7 +96,7 @@
 		},
 		{
 			"title": "The burner under the bath",
-			"text": "Drag the burner under the water bath.",
+			"text": "Pick up the burner and click the water bath.",
 			"checks": [
 				{
 					"text": "the burner is under the bath",
@@ -146,7 +146,7 @@
 		},
 		{
 			"title": "Stand the ethanol in the bath",
-			"text": "Drag the tube of ethanol onto the bath and choose \"stand\". A hot water bath heats it gently and evenly, with no flame near the ethanol.",
+			"text": "Pick up the tube of ethanol, right-click the bath and choose \"stand\". A hot water bath heats it gently and evenly, with no flame near the ethanol.",
 			"checks": [
 				{
 					"text": "the ethanol stands in the bath",

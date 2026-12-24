@@ -741,6 +741,9 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 		sys.path.insert(0, os.path.join(here, 'tools'))
 		import ask_complete  # (Stage 1001) what was held, for the sign-off's ask: this tree's own build alone
 		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0)
+	if os.environ.get('PACE_DEARER') and dearer and not unseen and not unrated:
+		with open(os.environ['PACE_DEARER'], 'w') as f:  # (Stage 1127) for a land: all that failed is these, dearer
+			json.dump(dearer, f)
 	return 1 if bad or unseen else 0
 
 
@@ -1040,8 +1043,10 @@ def self_test():
 				('another figure', {**mild, 'work_most': 140}, main_at(1480), 1), ('another experiment', mild, {'figures': {'x': {}}}, 1)):
 			json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
 			with contextlib.redirect_stdout(io.StringIO()) as said:
+				os.environ['PACE_DEARER'] = os.path.join(d, f'dearer-{what}')  # (Stage 1127)
 				got = hold('t', ['e'], runs=lambda t, i, j: {'e': run}, beside=beside)
-			if got != want or ("main's own: e:" in said.getvalue() and 'Chem: Stage 9' in said.getvalue()) != (what in ('as dear as main', 'another figure')):
+				named = os.path.exists(os.environ.pop('PACE_DEARER'))
+			if named != bool(want) or got != want or ("main's own: e:" in said.getvalue() and 'Chem: Stage 9' in said.getvalue()) != (what in ('as dear as main', 'another figure')):
 				print(f'check_pace --self-test: a hold beside main: {what}: {got}, {said.getvalue()!r}')
 				bad += 1
 		# (Stage 974) a floor over its record, beside main's tip's survey: main as dear (within the margin) is main's own,
