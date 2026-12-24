@@ -34,12 +34,13 @@ class TextPlayer {
 public:
 	// over a screen set out already (its experiment chosen); it records from here, and `host` names what plays
 	explicit TextPlayer(std::unique_ptr<Ui> ui, TextLimits limits = {}, std::string_view host = "text");
+	virtual ~TextPlayer() = default;
 	// one line, and what the player reads after it
-	std::string act(std::string_view line);
+	virtual std::string act(std::string_view line);
 	// the commands, as `help` says them
 	static std::string help();
 	// what is on the screen, a line an element, by the screen's regions
-	std::string look();
+	virtual std::string look();
 	// what is written on the screen, in reading order by region (what a panel, a readout or a notice says)
 	std::string read();
 	bool over() const { return over_; } // `quit`, or the limit reached
@@ -50,27 +51,36 @@ public:
 	// the journal so far, ended as a host ends it (call it once, at the end)
 	std::string journal();
 
-private:
+protected: // (Stage 1039: what the player by hand is made of too, lab/hand_player.hpp)
 	std::unique_ptr<Ui> ui_;
+	std::vector<a11y::Element> seen_; // the tree as the player last had it
+	float x_ = 960.0f, y_ = 1000.0f; // the pointer
+
+	void frame(double seconds);
+	void frames(int n);
+	// an element's line, and what it is called where it is gone
+	virtual std::string told(const a11y::Element &e) const;
+	virtual std::string called(const a11y::Element &e) const;
+	virtual std::string changed();
+	std::string finish(const std::string &first); // an action done: counted, what it changed, and the play's end at its limit
+	// the bench's squares as the view has them: the middle of square 0,0 and a square's side; false with none in sight
+	bool squares(const a11y::Element &grid, float &x0, float &y0, float &pitch) const;
+
+private:
 	TextLimits limits_;
 	std::vector<TextReport> reports_;
-	std::vector<a11y::Element> seen_; // the tree as the player last had it
 	std::string message_; // the notice last said
 	std::string said_; // what the screen has said aloud since the last line
-	float x_ = 960.0f, y_ = 1000.0f; // the pointer
 	int actions_ = 0;
 	int64_t frames_ = 0;
 	bool over_ = false;
 
-	void frame(double seconds);
-	void frames(int n);
 	void move(float x, float y, bool down);
 	bool point(std::string_view name, float &x, float &y, std::string &why);
 	bool reach(std::string_view name, bool down); // (Stage 679) by a booknote, where a hand cannot go straight to it
-	bool click(std::string_view name, bool right, std::string &why);
+	bool click(std::string_view name, bool right, std::string &why, double held_s = 0.0); // (Stage 1201: held so long)
 	bool drag(std::string_view from, std::string_view to, std::string &why);
 	std::string wait(double seconds);
-	std::string changed();
 	std::string heading() const;
 };
 

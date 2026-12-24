@@ -165,7 +165,7 @@
 			"why": "CuO + H2SO4 -> CuSO4 + H2O, blue again. 16.5 mmol of acid: it neutralises the leftover base, dissolves the oxide, and a little is left over.",
 			"checks": [
 				{
-					"text": "the acid in",
+					"text": "acid left in the bottle",
 					"when": {
 						"quantity": {
 							"item": "acid",
@@ -203,7 +203,7 @@
 		{
 			"part": "4: Copper",
 			"title": "Magnesium",
-			"text": "Pick up the dish of magnesium, right-click the beaker and click \"tip in\". It fizzes, and red-brown copper comes out as the blue fades.",
+			"text": "Pick up the magnesium powder, right-click the beaker and click \"tip in\". It fizzes, and red-brown copper comes out as the blue fades.",
 			"why": "Mg + Cu2+ -> Mg2+ + Cu: magnesium is more reactive than copper. The leftover acid takes some of it as hydrogen, so it goes in excess.",
 			"checks": [
 				{
@@ -242,7 +242,7 @@
 			"why": "Mg + 2 HCl -> MgCl2 + H2; copper is less reactive than hydrogen.",
 			"checks": [
 				{
-					"text": "the hydrochloric acid in",
+					"text": "hydrochloric acid left in the bottle",
 					"when": {
 						"quantity": {
 							"item": "hcl",
@@ -460,7 +460,8 @@
 					"text": "its mass recorded",
 					"when": {
 						"item": "scale",
-						"recorded": "reads_g"
+						"recorded": "reads_g",
+						"recorded_of": "dish"
 					}
 				}
 			],

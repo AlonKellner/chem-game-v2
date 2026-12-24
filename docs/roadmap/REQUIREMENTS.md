@@ -99,6 +99,13 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   with options like "pour" which on a click immediately dumps all contents as if poured in an instant and when held
   starts the hand pour for a specific quantity, or "inside" if it fits, or whatever else is possible between the held
   element and the placed element."
+- **U15:** the user, 2026-12-24, asking for chemistry model versions apart from the launcher's and the engine's: "Engine
+  is about the chemical laws, and Model is about reproducing experiments and using data"; engines change slowly and keep
+  some backwards compatibility, models "might change every single day"; an experiment run on different models "without
+  rebuilding or reinstalling anything"; the support alone, nothing published; an official model and a secondary one for
+  development, differing by "something isolated and clear, like a shift to the constants of a single compound", switched
+  "seamlessly" from the running game. The same day: "The Model might have code and not just data in it if it fits the
+  separation, the real idea here is that it doesn't change the assumptions made by the Engine." In full: `MODELS.md` §1.
 
 ## GPU quality (`GPU_QUALITY.md`)
 
@@ -272,6 +279,16 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-PACK-5 | **Every pack has a knob and a preset of its own,** beside the knobs it declares; the engine has its own | U8 | Knobs by layer, the kind `source`, today's 42 ids kept (T-PACK-7) | Unmet. 42 knobs as an enum mirrored in `data/knobs.json` |
 | R-PACK-6 | **A rendering effect is an instance of a general primitive** a pack fills with data and baked fields; per-pixel source from a pack later | U8 | The scene from one description; a field medium, a particle lattice, a bend field, a print layer; the same bits and the same frame (T-PACK-11) | Unmet |
 | R-PACK-7 | **A community pull request that keeps the standard is accepted by an automation;** anything else has the normal review | U8 | `docs/PACK_STANDARD.md`, `tools/pack_check.py`, `pack-pr.yml`; a first pull request through it (T-PACK-12, T-PACK-14) | Unmet |
+
+## Engines and models (`MODELS.md`, T-MODEL)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-MODEL-1 | **Three version lines, each its own:** the build (the launcher or wrapper), the engine and the model. The engine changes slowly and keeps backwards compatibility within its MAJOR; a model may change every day; the support alone, nothing published | U15 | The engine's `MAJOR.MINOR` and a model's date, counter and hash; a model declares the least engine it needs and an engine reads a model of its own MAJOR and its own MINOR or less; the land writes the official model's version when a model file changes (T-MODEL-2) | Unmet. GAME_SPEC's `0.N.0`, moved by every land, is the only version: the engine's and the model's are implied by the build |
+| R-MODEL-2 | **An experiment runs on any installed model, with no rebuild or reinstall,** switched from the running game seamlessly | U15 | Models embedded, shipped beside the game and in `user://models/`, listed by their manifests; a model menu that reopens the bench on the model chosen; every model table read in play (T-MODEL-1, T-MODEL-5) | Unmet. Stage 478: a lab opens on species, reactions, electrodes and species' media read in play (`cg_lab_open_on`, `chem_tool --tables`); the screen opens on the build's tables alone, and the apparatus' data is embedded alone |
+| R-MODEL-3 | **A model holds data and code that keep the engine's assumptions:** conservation through the three primitives, the second law, the same bits, the interfaces, the invariant catalogue; a model is checked at load against its declared engine, its registrations' interfaces, its data's schema, its self-tests and gates | U15 | `MODELS.md` §3's catalogue and the check at load (T-MODEL-2); a model's code chosen by registration, compiled in (T-MODEL-4), sandboxed when not built in (T-PACK-9); the cut (T-PACK-10) | Unmet. The activity models (Stage 552) and the rate laws (Stage 574) stand behind interfaces inside the core, compiled in and chosen by no manifest |
+| R-MODEL-4 | **An official model and a dev model** that differ by one isolated, clear, declared change to one compound's constant | U15 | The dev model: the official and one patch, aluminium's heat capacity +20 %, shown by the specific heat experiment's highest temperature (`MODELS.md` §9; T-MODEL-1) | Unmet |
+| R-MODEL-5 | **A save, a journal, a level and a golden record say which engine and model made them;** another model is warned of, never refused; digests are compared only under one model; records are a model's | derived (U15, R-PACK-4, R-CORE-3) | The engine's version and the model's id, version and hash in each; the journal's and the save's refusals of other tables made warnings; records per model, the official's every one and another's for its reach (T-MODEL-2, T-MODEL-3) | Unmet. A journal of other tables than the build's is refused, and so is a save holding a species the tables lack; the tables' hash is over ids alone, so a changed constant is not seen |
 
 ## Smell (`SMELL.md`, T-SMELL)
 

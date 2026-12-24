@@ -77,3 +77,61 @@ going a pixel a picture, its vortex with it, is Pack's next stage (with dew's fr
 | 693.2 | Walked: freezing_ideal, freezing_point | Done |
 | 693.3 | The commit gate (engine-free) on cf4f1f4df: 1,680 entries, none failed; it left float.10, float.11, freezing_lab.* and strata_lab.2, 6, 8, 11 to main's verification, each run by hand (the 54 cases of §3) | Done |
 | 693.4 | The sign-off: the inbox, on the user's behalf (request 156), on a condition: every experiment the change reaches walked on the runners before the land (the 15 where a solid lighter than its liquid lies on a floor: freezing_point, heating_curve, charles, thermometer, cold_finger, cold_flask, dew, alum, ammine, freezing_ideal, size_by_settling, batch_settling, spin_law, density_column, isopycnic), landing after 675 | Done |
+
+## A pour of "all" takes all there is (found at the land, 2026-12-24)
+
+A scripted pour of `"all": true` fixed its amount once, from the liquid there at its start, and counted it off a step at
+a time. In the demo, once main's Stage 998 lengthened the boil-down's steps, the flask's liquor at the pour was a trace
+under saturation, and the pentahydrate dissolved 0.35 mg into it in the pour's first step (1.26e-4 mL more liquid). The
+count ran out with 7.0e-5 mL still in the flask, which took up vapour as it cooled and ended the demo with 2.5e-4 g of
+water against its "done when" of none (GAME_SPEC §17). Now an "all" counts off as before, and its last step is all there is then, given at once
+(`lab_commands.cpp`, the pour's loop): a liquor that gained while it ran out goes with the rest, and the pour ends there.
+A first form took all there was at every step; it ran after the dew that formed on the emptied glass (ammine's last pour
+went on 452 steps where it had taken 44), and the state it left tipped a kernel fault: the solve counts a trace of a
+third liquid (acetone, seeded at 1e-9 quanta, `equilibrium.cpp`) and `excess_born.cpp` then leaves the measured
+water-ethanol dielectric curve for a linear mixing, so P1's two-liquid probe and the solve disagree by some 13 J/mol.
+That fault is told to the error ledger; this stage no longer reaches it.
+
+`test_pour_all.cpp` holds it: 40 g of water poured "all" off 30 g of the pentahydrate, which dissolves on the way. The
+old pour left 0.58 g; now 0.19 mg is left, what dissolving gives in the last step itself, after its last was taken. Its
+limit is what the bench's top-loading balance shows at all, half its readability of 0.01 g (`data/instruments.json`):
+a student weighing the emptied beaker reads 0.00 g. (A limit of 1 mg was first set after the 0.19 mg was seen; the
+inbox asked for one with a reason of its own, and this is it.)
+
+## Its last step a whole step's volume (found at the land, 2026-12-24)
+
+The form above gave the drain, at its last step, exactly the volume measured before that step; the drain takes exactly
+that, so a hair of the solution stayed in the emptied glass: 9.5e-9 g of the separating funnel's blue solution, water
+with its copper and sulfate ions, a cell whose equilibria were then solved every step to the run's end (its work 62.4e9
+instructions against main's 33.1e9, the same 3166 steps; the equilibria's share 39 to 65 %). Its last step now gives a
+whole step's volume, at least what is there, and the drain takes all there is when it runs, as main's pour did: the
+funnel's work 33.02e9 again. `test_pour_all.cpp` holds it: after a pour of "all" what it came from holds no liquid at
+all, exactly none (a limit set before any figure: a tolerance passed the hair), for the blue solution and for the liquor
+that gains on its way; both read 0 g.
+
+## Specific heat's pace raised, as a debt (2026-12-24, the inbox's q1161)
+
+The pour that ends when its last is given puts the warm cylinder down at once in `specific_heat` (step 6): wet (8.5e-6 g
+of film) and at 48.4 C, where main's pour ran on tilted to its 60 s allowance and left it at 31.3 C with 7.4e-8 g. Its
+humid air dews on it as it cools (5.7 mg by step 8), and the lab solves that wet warm glass: 1431 steps against 1316, its
+longest command 156 against 82, work_most 1.13e9 instructions against 0.84e9 (1.36), at 100x 0.97e9 against 0.39e9
+(2.52). With main's pour on this tree it reads 692's figures exactly. The inbox raised the ceilings to this stage's
+figures under its pace authority, as a debt owed to Wall's Stage 1049 (q1053), beside 692's (`data/pace.json`'s `owed`).
+
+## It needs Stage 1135 (found at the land, 2026-12-24)
+
+With the pour's mend, ammine's strict run failed P1 on 693 alone (ammonia_dissolution, 19.6 J/mol, step 3911, the
+beaker), passed on main alone and on 693 with Stage 1135. Traced at step 3911 on 693 alone: the solve counted three
+liquids in the beaker, water (3163884 quanta), ethanol (720199) and a trace of the acetone bottle's vapour condensed,
+0.389 quanta, and so mixed their dielectric constants linearly (69.80); P1's probe counted two and used water and
+ethanol's measured curve (61.55). With liquids under a quantum left out of the dielectric, on the same state, the
+affinity goes from 19.646 to 0.011 J/mol (ethanol_vaporization's from 10.56 to 0.0025). Ammonia has no Born term of its
+own: the solve's constant moved the ions (NH4+ 4971 quanta against 2235, CO3 2- 2498 against 1162) and water's share, and
+its whole-number step left water re-solved at the probe's constant, ammonia and ethanol off their balance. Stage 1135
+makes the dielectric continuous as a third liquid goes to nothing (Chem's), so 693 is made on it and lands after it.
+
+Alum's bath ice at step 19 (22.69 g on main, 22.88 g here, 18 of its resolutions) is Stage 675's, beneath this stage: its
+water and air data (`data/liquids.json`, `data/walls.json`), which replaced Lienhard's tables (licence "forbids") with
+rows computed by `tools/water_air.py` from the IAPWS releases (IAPWS-IF97 and its viscosity and conductivity releases)
+and, for air, Lemmon and Jacobsen 2004 (Int. J. Thermophys. 25, 21), each in `data/sources.json`. With those two files as main's, steps 4 and 5 are main's
+exactly and the ice 22.689 g. A smaller part, the beaker up to 0.6 C off main from step 14, is this stage's heap.

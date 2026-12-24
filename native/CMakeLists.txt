@@ -300,6 +300,10 @@ configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_dat
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
 configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_data.hpp" @ONLY)
+# The lights' colour names' areas (data/light_names.json, GAME_SPEC §13.18, Stage 1152), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/light_names.json" CHEM_LIGHT_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/light_names.json")
+configure_file(game/light_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/light_names_data.hpp" @ONLY)
 # The colour names' reference colours (data/colour_names.json, GAME_SPEC §13.18, Stage 273; tools/colour_names.py), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
@@ -825,6 +829,48 @@ if(CHEM_BUILD_TESTS)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_REPO_ROOT}/data/experiments.json")
     string(JSON chem_experiments_n LENGTH "${CHEM_EXPERIMENTS_JSON}" experiments)
     math(EXPR chem_experiments_last "${chem_experiments_n} - 1")
+    # (Stage 1066, docs/TDD_1066_TITRATION_FREE.md) every experiment with a tap (a bench item whose glassware is a burette
+    # or a separating funnel) and a report row the pupil answers, played free too: its clock is not held as a step passes,
+    # so a tap left open at 60x runs on past what the step waits for, as for a student. Found from the data.
+    string(JSON chem_free_n LENGTH "${CHEM_EXPERIMENTS_JSON}" experiments)
+    math(EXPR chem_free_last "${chem_free_n} - 1")
+    set(chem_free_reads "")
+    foreach(k RANGE ${chem_free_last})
+        string(JSON chem_free_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
+        string(JSON chem_free_tutorial ERROR_VARIABLE chem_free_none GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
+        string(JSON chem_free_bench ERROR_VARIABLE chem_free_no_bench GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} bench)
+        # (Stage 1160) a tutorial of null is read as an empty name, with no error: data/ itself, which exists, and which
+        # Linux and macOS read as nothing where Windows ends the configure
+        if(chem_free_none OR chem_free_no_bench OR "${chem_free_tutorial}" STREQUAL "" OR "${chem_free_bench}" STREQUAL ""
+           OR NOT EXISTS "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}")
+            continue()
+        endif()
+        list(APPEND chem_free_reads "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}") # (no bench: chemsim's templates list some, and ninja refuses a file listed twice)
+        file(READ "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}" chem_free_steps)
+        file(READ "${CHEM_REPO_ROOT}/data/${chem_free_bench}" chem_free_items)
+        if(chem_free_items MATCHES "\"glassware\"[ \t]*:[ \t]*\"(burette|separating_funnel)\"" AND chem_free_steps MATCHES "\"answer\"[ \t]*:")
+            add_test(NAME lab_verify_free.${chem_free_id} COMMAND "$<TARGET_FILE:chem_tool>" verify ${chem_free_id} --catalogue ../../data/experiments.json --modes free)
+            set_property(TEST lab_verify_free.${chem_free_id} APPEND PROPERTY LABELS "reads:data")
+            if(CHEM_SANITIZE)
+                set_tests_properties(lab_verify_free.${chem_free_id} PROPERTIES TIMEOUT 3600)
+            else()
+                set_tests_properties(lab_verify_free.${chem_free_id} PROPERTIES TIMEOUT 900)
+            endif()
+        endif()
+    endforeach()
+    list(REMOVE_DUPLICATES chem_free_reads)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${chem_free_reads})
+    # (Stage 1066) that it fires: titration with its clock at 60x again, as before the stage, runs past the end point
+    file(READ "${CHEM_REPO_ROOT}/data/tutorials/titration.json" chem_free_old)
+    string(REPLACE "\"speed:10\"" "\"speed:60\"" chem_free_fast "${chem_free_old}")
+    if(chem_free_fast STREQUAL chem_free_old)
+        message(FATAL_ERROR "lab_verify_free_fires: data/tutorials/titration.json has no speed:10 click to set back to 60x")
+    endif()
+    file(WRITE "${CMAKE_BINARY_DIR}/verify_free/titration.json" "${chem_free_fast}")
+    file(WRITE "${CMAKE_BINARY_DIR}/verify_free/experiments.json" "{\"format\": \"chem-experiments/1\", \"experiments\": [{\"id\": \"titration\", \"title\": \"a titration, its clock at 60x\", \"summary\": \"\", \"bench\": \"${CHEM_REPO_ROOT}/data/benches/titration.json\", \"tutorial\": \"titration.json\"}]}\n")
+    add_test(NAME lab_verify_free_fires COMMAND "$<TARGET_FILE:chem_tool>" verify titration --catalogue "${CMAKE_BINARY_DIR}/verify_free/experiments.json" --modes free)
+    set_property(TEST lab_verify_free_fires APPEND PROPERTY LABELS "reads:data")
+    set_tests_properties(lab_verify_free_fires PROPERTIES PASS_REGULAR_EXPRESSION "the base run in")
     # (Stage 299) bench/verify/parts.json: the experiments whose strict run is checked in N parts, each from the record's
     # point (verify --part K, a ctest entry each: verify_golden.ID.K) beside its person run (verify_golden.ID.person)
     file(READ "${CHEM_REPO_ROOT}/bench/verify/parts.json" CHEM_VERIFY_PARTS_JSON)
@@ -880,12 +926,21 @@ if(CHEM_BUILD_TESTS)
             set_property(TEST verify_golden.${chem_experiment_id}.person APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
             continue()
         endif()
+        # (Stage 1188, docs/TDD_1188_PERSON_BESIDE.md) an experiment of many steps (its pace record's) plays its person run in an
+        # entry of its own, as one in parts does: both in one took 757 s of its 900 on a runner, and was cut there (ethanol_rises)
+        string(JSON chem_steps ERROR_VARIABLE chem_no_steps GET "${pace_json}" experiments ${chem_experiment_id} all_steps)
+        set(chem_times " --times-check ../../data/times.json")
+        if(NOT chem_no_steps AND chem_steps GREATER_EQUAL 5000)
+            set(chem_times "")
+            add_test(NAME verify_golden.${chem_experiment_id}.person COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes person --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+            set_property(TEST verify_golden.${chem_experiment_id}.person APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+        endif()
         if(chem_paced)
             set(chem_pace_file "${CMAKE_BINARY_DIR}/pace/${chem_experiment_id}.json")
-            add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json --pace-out \"${chem_pace_file}\"; c=$?; [ $c = 0 ] || [ $c = 3 ] || exit 1; ${chem_pace_check} ${chem_experiment_id} --from \"${chem_pace_file}\"")
+            add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify${chem_times} --pace-out \"${chem_pace_file}\"; c=$?; [ $c = 0 ] || [ $c = 3 ] || exit 1; ${chem_pace_check} ${chem_experiment_id} --from \"${chem_pace_file}\"")
             set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data" "reads:tools/check_pace.py")
         else()
-            add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+            add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify${chem_times}; c=$?; [ $c = 0 ] || [ $c = 3 ]")
             set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
         endif()
         # (Stage 229) and its time at a person's pace against data/times.json (a tenth's move: 3; beyond: a failure)
@@ -1071,6 +1126,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
+    # (Stage 1079) asleep against awake: the probe's lines and ps's CPU times read
+    add_test(NAME sleep_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/sleep_cost.py --self-test)
+    set_property(TEST sleep_cost_self_test APPEND PROPERTY LABELS "reads:tools/sleep_cost.py")
     # (Stage 465) the ray limits' page: two pictures' pixels apart, a table's gain, the pairs written
     add_test(NAME limits_page_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/limits_page.py --self-test)
     set_property(TEST limits_page_self_test APPEND PROPERTY LABELS "reads:tools/limits_page.py")
@@ -1131,6 +1189,14 @@ if(CHEM_BUILD_TESTS)
     foreach(t credits_drift credits_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/credits.py" "reads:data/sources.json" "reads:data/CREDITS.md" "reads:data/LICENSE.md")
     endforeach()
+    # (Stage 1040) the works cited, by id: data/references.json resolves every id, each work cited, each entry migrated or
+    # on the shrink-only todo list (tools/references.py)
+    add_test(NAME references COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/references.py)
+    add_test(NAME references_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/references.py --self-test)
+    foreach(t references references_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/references.py" "reads:data/references.json" "reads:data/references_todo.json" "reads:data/sources.json" "reads:docs" "reads:native" "reads:tools")
+    endforeach()
+    set_property(TEST credits_drift credits_drift_self_test APPEND PROPERTY LABELS "reads:data/references.json" "reads:tools/references.py")
     # (Stage 223) GAME_SPEC §20 is what data/simplifications.json writes (tools/simplifications.py --write)
     add_test(NAME simplifications_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py)
     add_test(NAME simplifications_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py --self-test)
@@ -1272,12 +1338,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
     set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")
     add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
+    add_test(NAME free_play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/free_play.py --self-test)  # (Stage 1068)
+    set_property(TEST free_play_self_test APPEND PROPERTY LABELS "reads:data")
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    add_test(NAME split_build_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/split_build.py --self-test)  # (Stage 1034)
     # (Stage 396) tools/train_shape.py: a self-test in a train's checkout (one commit, no main) and environment
     add_test(NAME train_shape_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train_shape.py --self-test)
     # (Stage 406) tools/ci/apt_install.sh: a Linux runner's packages, the index read again where its mirror left it empty
@@ -1303,6 +1372,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
     # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
     add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
+    # (Stage 1125) one maintenance of the shared repository at a time
+    add_test(NAME git_upkeep_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/git_upkeep.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text
     add_test(NAME play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/play.py --self-test)
     # (Stage 688) a model plays as a beginner (by hand only): its tool, its limits and what it may know, with no model
@@ -1348,6 +1419,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
     add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
     # (Stage 364) tools/commit_gate.py: a push's commit gate run, skipped, or on fewer shards while a train runs
+    # (Stage 1118) tools/pace_arm.py: a branch's pace held in its gate, main's own counted beside it
+    add_test(NAME pace_arm_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pace_arm.py --self-test)
     add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)

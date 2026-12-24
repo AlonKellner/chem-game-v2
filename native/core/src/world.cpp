@@ -1901,6 +1901,46 @@ Refusal World::connect(CellId a, CellId b, PhaseMask phases, EdgeId *made, doubl
 	return Refusal::None;
 }
 
+Refusal World::connect(CellId a, CellId b, PhaseMask phases, const Conduit &conduit, uint8_t foot, EdgeId *made, double conductance) {
+	if (conduit.count == 0) {
+		return connect(a, b, phases, made, conductance);
+	}
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (!good_conductance(conductance) || !good(conduit)) {
+		return Refusal::BadValue;
+	}
+	if (!known(a) || !known(b)) {
+		return Refusal::UnknownCell;
+	}
+	if (a == b) {
+		return Refusal::SameCell;
+	}
+	Edge e{ a, b, phases, true, conductance };
+	e.conduit = conduit;
+	e.port_a = (foot & 1u) != 0 ? 0.0 : PORT_TOP;
+	e.port_b = (foot & 2u) != 0 ? 0.0 : PORT_TOP;
+	edges_.push_back(e);
+	const size_t at = edges_.size() - 1;
+	adjoin(at);
+	++topology_version_;
+	const std::vector<CellMeta> was = meta_;
+	refresh_sealed();
+	if (!full_where_sealed(was)) { // (as set_conduit: a vessel it would seal not full at the room's pressure)
+		edges_[at].open = false;
+		meta_ = was;
+		touch_all();
+		return Refusal::WouldSeal;
+	}
+	weigh(a); // (Stage 94, as set_conduit: what crosses it may fall or be lifted)
+	weigh(b);
+	if (made != nullptr) {
+		*made = EdgeId{ static_cast<int32_t>(at) };
+	}
+	return Refusal::None;
+}
+
 CellId World::add_layer_under(CellId lower, Refusal *why) {
 	const auto refuse = [&](Refusal r) {
 		if (why != nullptr) {
@@ -2010,7 +2050,7 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 	return Refusal::None;
 }
 
-Refusal World::set_age(EdgeId edge, double age) {
+Refusal World::set_age(EdgeId edge, double age, std::vector<FrontUse> front) {
 	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
 		return Refusal::UnknownEdge;
 	}
@@ -2019,6 +2059,26 @@ Refusal World::set_age(EdgeId edge, double age) {
 		return Refusal::BadValue;
 	}
 	e.age = age;
+	e.front = std::move(front);
+	return Refusal::None;
+}
+
+Refusal World::use_front(EdgeId edge, const FrontUse &use) {
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!e.column || !(use.upper >= 0.0) || !(use.lower >= 0.0) || use.upper - use.upper != 0.0 || use.lower - use.lower != 0.0) {
+		return Refusal::BadValue;
+	}
+	for (FrontUse &had : e.front) {
+		if (had.a == use.a && had.b == use.b) {
+			had.upper += use.upper;
+			had.lower += use.lower;
+			return Refusal::None;
+		}
+	}
+	e.front.push_back(use);
 	return Refusal::None;
 }
 

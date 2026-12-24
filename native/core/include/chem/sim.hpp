@@ -165,6 +165,11 @@ double solution_extent(const SpeciesTable &table, const CellState &cell, const K
 // (Stage 108, GAME_SPEC §7) A gas law's rate, mol/s (at its affinity factor 1), in the cell's gas at `pressure` (Pa); and
 // its extent over a step in quanta, as solution_extent's: exact in `in`, the others held
 double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, double pressure);
+// (Stage 911) What a first order's solid catalyst makes of its constant: one where it has none to wait for, or its full
+// share or more, nought with none of it there
+double catalysis(const SpeciesTable &table, const CellState &state, const Reaction &reaction);
+// (Stage 1037, GAME_SPEC §7) the share of a first-order law's own solid in the moles of its reaction's solids
+double own_share(const SpeciesTable &table, const CellState &state, const Reaction &reaction);
 double gas_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double temperature, double pressure, double factor, bool forward, double seconds);
 // Primary nucleation per kg of solvent per second over `nucleation` (GAME_SPEC §9): (S - 1)^order, or (Stage 71) where
 // (Stage 95) the column's measure of alike (src/strata.cpp), for a tube's slugs: two liquids near enough in
@@ -703,6 +708,37 @@ private:
 	// gas as the part began (part of the Exchange); (Stage 441) a gas its own liquid holds, at its fraction as the
 	// Exchange began (`started`: the mouths' cells then)
 	void deposit_on_walls(const std::map<int32_t, CellState> &started);
+	// (Stage 692) the walls' faces as the Exchange reads them: each gas cell's faces (an entry a knot of a face read along
+	// its height, Stage 591), the vapours its cell or its walls hold, and each wall's wet face a vapour gives back by
+	struct FaceList {
+		std::map<int32_t, std::vector<int32_t>> by_gas, knot_of, vapours;
+		std::map<std::pair<int32_t, int32_t>, std::pair<double, int32_t>> wet;
+	};
+	FaceList list_faces() const;
+	// (Stage 692) one vapour of a gas weighed at its faces' temperatures (`kelvin`, by entry): each entry's k (1/s), the
+	// amount its wall's temperature holds the gas at (`held`, mol), its stable pair, and whether it gives back
+	struct VapourWeights {
+		std::vector<double> k, held;
+		std::vector<size_t> stable;
+		std::vector<char> gives_back;
+		double sum_k = 0.0, sum_kn = 0.0;
+	};
+	void weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t vapour_index, const std::vector<const Reaction *> &group, const std::vector<double> &kelvin,
+			const std::vector<double> &share, double n_held, double n_gas, double pressure, double gas_kelvin, VapourWeights &out) const;
+	// (Stage 692, GAME_SPEC §11 "Deposits") the heat each wall's faces take or give with their vapour over the step, as the
+	// heat solve takes it: about the cells' temperatures `guess` (K by cell; 0: no node), each knot's its cell's less
+	// `began` and its own: the heat into `to` a second is g ((T_from - guess_from) - (T_to - guess_to)) + p, `from` -1 a
+	// fixed end (the gas's vapour at its dew point). `first`: about the temperatures the step began at, not a solve's means
+	struct WallHeat {
+		int32_t from = -1, to = -1;
+		double g = 0.0, p = 0.0;
+	};
+	void plan_wall_heat(const FaceList &faces, const std::vector<double> &guess, const std::vector<double> &began, bool first, std::vector<WallHeat> &out);
+	// (Stage 692) by gas cell: the pressure and the gas's amount (mol) its faces were planned at in the heat solve, which the
+	// Exchange takes again, so it moves what the solve took (taken after the solve, the warmed gas's pressure moved the
+	// faces' balance by more than the near-balanced drive: the ultracentrifuge's two days, T2); no state
+	std::map<int32_t, std::pair<double, double>> wall_gas_;
+	std::vector<double> heat_mean_, heat_began_; // (Stage 692) K by cell: its mean over the heat solve's step, and as it began (0: none); no state
 	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
 	bool wall_face(CellId cell) const;
 	// (Stage 441) the cells that are walls' faces as settle_cells began (their equilibria are their faces': a wall's cell
@@ -748,6 +784,20 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") as the step's reactions begin, each rated reaction whose two
+	// species meet at a young front beside a layer: the share of its rate mixed that it goes at there, by that front
+	struct FrontShare {
+		int32_t cell = 0, reaction = 0, edge = 0;
+		bool upper = false; // the cell is the front's upper layer
+		double share = 1.0, in_front = 0.0; // and how much of that is in the front
+		double area = 0.0; // m^2
+	};
+	std::vector<FrontShare> front_shares_;
+	std::vector<int32_t> meets_; // the reactions of a rate in solution, first order in each of two dissolved species
+	bool meets_known_ = false;
+	void read_fronts();
+	double front_share(size_t cell, size_t reaction) const;
+	void use_fronts(size_t cell, size_t reaction, int64_t extent);
 	// (Stage 900) a vessel whose mouth is a membrane in another's liquid: the inner's top, its column and the outer's (in
 	// columns_), and the membrane edge between each two of their cells, edge[i * outer's cells + j] (-1: none)
 	struct Mouths {
@@ -901,6 +951,7 @@ private:
 	std::vector<std::pair<CellId, SpeciesId>> sooted_; // (Stage 538) the walls' cells a flame laid its soot in this step, and which solid: no rate reads it, so the guide does not (guide_after)
 	std::vector<Burned> burned_; // (Stage 514)
 	std::vector<BurntOff> burnt_off_; // (Stage 538)
+	std::vector<std::pair<int32_t, double>> vapour_heat_, dews_; // (Stage 692) for T1 (StepTrace::vapour_heat, dew)
 	std::vector<std::pair<int32_t, double>> sources_; // (Stage 615) every source the heat solve took this step (cell, J), for T1 (StepTrace::sourced)
 	std::vector<double> sourced_; // (Stage 615) J each measured cell's far rated reactions released, taken over the step by the heat solve; empty: none (no state: the step's own)
 	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
@@ -978,6 +1029,9 @@ private:
 	};
 	std::vector<KeptMixtures> mixtures_;
 	const CellMixtures &mixtures(CellId cell);
+	// (Stage 1053) each cell's solution at no extent, as its rated reactions' probes read it (ExcessRest)
+	std::vector<ExcessRest> rests_;
+	ExcessRest *rest_of(CellId cell);
 	// (Stage 64) each cell's state when project() last found nothing to move: the same state is at rest again, exactly
 	std::vector<ThermalKey> rest_key_;
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)
