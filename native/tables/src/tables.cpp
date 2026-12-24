@@ -941,6 +941,7 @@ void read(const Files &files, TableSet &set) {
 					row.kinetics.driver_order = k.at("catalyst_order").get<double>();
 					row.kinetics.catalyst_full = k.at("catalyst_full").get<double>();
 				}
+				row.kinetics.share_order = k.value("share_order", 0.0); // (Stage 1037)
 			} else if (law == "autocatalytic") { // (Stage 914)
 				row.kinetics.law = chem::Kinetics::Law::Autocatalytic;
 				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
