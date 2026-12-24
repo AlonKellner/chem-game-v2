@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1161.6 (2026-12-23, Stage 1037; potassium chlorate comes apart without a catalyst too, far hotter)
+
+- `docs/TDD_1037_POTASSIUM_CHLORATE_ALONE.md`. Past some 480 °C the chlorate alone gives a third of its oxygen, and potassium perchlorate (new)
+  forms beside the chloride, at the rate of two reports of 1967 and 1968. The perchlorate itself does not come apart yet.
+- A first-order law may go with its own solid's share too (`share_order`).
+
 ## 0.1161.5 (2026-12-24, Stage 1130; what covers the bench hides all of it alike)
 
 - `docs/TDD_1130_TOP_BAR_ALIKE.md` (GAME_SPEC §13 the screen, §18 SM1). While the view is closer, what is in hand is
