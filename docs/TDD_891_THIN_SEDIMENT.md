@@ -42,7 +42,8 @@ what is seen that it moved.
   before (Stage 891)": barium sulfate of 1 µm grains in a beaker: 1 g lies covering all (lie 19 = 1, bit for bit), a
   hundredth of it covers 84.6 % (1.0756), no solid 0.
 - "thin sediment: salt tipped onto crushed ice leaves the ice a bed seen through, salt's grains its share of opaque ones
-  (Stage 891)": freezing_point's bench, the salt tipped onto its bath: no frame of 40 after with the bath's bed opaque.
+  (Stage 891)": freezing_point's bench, the salt tipped onto its bath: no frame of 40 after with the bath's bed opaque. Left
+  to Stage 1208 with the index rule (§4.2).
 
 Tests it moved (the inbox's questions 569 and 574, on the user's behalf):
 
@@ -61,7 +62,7 @@ Stage 922 (Screen's, signed, inbox request 589) is merged here: this stage lands
 On GitHub's runners (`make smooth-check`), fizz, freezing_point, freezing_ideal, heating_curve, quota, yield and alum,
 on 891 with Stage 720 merged, against Stage 720 alone on the same base: fizz 2's flask row gone (fizz: no row stands);
 every other row the two walks share is Stage 720's or main's (the same in both). freezing_point 3 and freezing_ideal 2's
-bath rows: mended by the index rule (§2), walked after it.
+bath rows were mended by the index rule (§2), but it is left to Stage 1208 (§4.2).
 
 ### 4.1 freezing_point 11's bath (request 610 rejected)
 
@@ -78,8 +79,28 @@ of its whole a picture, a limit set before the numbers: 0.019 for both now (97 p
 
 Its first form eased the lab's own lift (`Item::lift`), and the gate's records moved (freezing_point 161 readings, by
 23.9 of a resolution; freezing_ideal 64): since Stage 766 what lies on the floor for its heat reads that lift
-(`yet_to_rise`). The lab's lift is as it was; the drawing has its own (`Item::shown`, not saved), made with it, a third of
-its share a picture, going on after the lab's has risen; `yet_to_rise(..., drawn)` reads it for the picture alone.
+(`yet_to_rise`). The lab's lift is as it was; the drawing has its own (`Item::shown`), made with it, a third of its share
+a picture, going on after the lab's has risen; `yet_to_rise(..., drawn)` reads it for the picture alone. Traced frame by
+frame on the runners (an env-guarded probe, not landed), three more ways it went on at once, each mended:
+
+- by the lab's commands (Stage 650's stamp): a screen's frame steps as many commands, each a picture's share (the
+  floating ice 1.8 to 35.8 mL in a frame). It goes on at each view now (`Lab::Impl::shown_on`), once a tick;
+- by a guided wait's checks, one a lab's second, 37 in one frame at its pace: they glance (`Lab::glance`), a view that
+  draws nothing on (Stage 650's test: 40 glances, then a picture, no more than a picture's share);
+- made again while what floats touched its floor a moment (the lab's own lift goes on there): it goes on too.
+
+It is saved with the lab (`shown_lift`, `shown_strata`; not digested: `data/schema/chem-save-2.json`): a lab saved
+mid-rise draws on from where it was. heating_curve 12's ice (36.9, a blue sliver mid-cup) gone.
+
+### 4.2 The salt rule left to Stage 1208 (the inbox's question 1135, B)
+
+freezing_point 11's bath (10.3, 8 tiles, 5 frames) stood the same under every form of the lift, and went with the index
+rule turned off (a probe's walk): with salt the bath's crushed ice is a bed seen through, as before the salt, but what
+floats is drawn opaque white (Stage 645), so each picture of a smooth rise turns some ice from seen through to white. The
+physical mend draws what floats in its bed's own haze (ice under water all but vanishes). The inbox chose to land this
+stage without the index rule and its test (`thin sediment: salt tipped onto crushed ice ...`), so it adds no row that
+main lacks; Stage 1208 takes both, and closes freezing_point 3, freezing_ideal 2 and that bath row with none recorded:
+question 419's promise is its.
 
 ## 5. Phases
 
@@ -87,11 +108,12 @@ its share a picture, going on after the lab's has risen; `yet_to_rise(..., drawn
 |---|---|---|
 | 891.1 | lie 19's open share in the scene; `covers` in the pass and the truth | done |
 | 891.2 | fizz 2 walked: its flask row gone | done |
-| 891.3 | the freezing rows traced to salt's missing index; the index rule | done |
+| 891.3 | the freezing rows traced to salt's missing index; the index rule (left to Stage 1208, §4.2) | done |
 | 891.4 | the tests it moved, as the inbox answered (q569, q574) | done |
 | 891.5 | :294 with Stage 922 merged, listened on | done |
 | 891.6 | freezing_point 11's bath: a lift's drawn share eased at its ends (§4.1) | done |
-| 891.7 | the three walked on the final commit; ask; land | |
+| 891.7 | the drawn lift a picture at a time, glanced, saved (§4.1) | done |
+| 891.8 | the walks on the final commit; ask; land | |
 
 ## Open
 

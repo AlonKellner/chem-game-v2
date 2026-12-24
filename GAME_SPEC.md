@@ -3901,8 +3901,7 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   lying level covers the share of its floor its grains' shadows do over its flat section's depth h, 1 − e^−(φ S/V h)
   (S/V 1.5/D for grains of one size), in 20 µm cells on its level plane each covered or not by a hash against the share
   left open (lie 19 = 1 + 0.49 × that share, to a 1024th): its first grains a scatter, not a slab. Past e^−16 it covers
-  all, as before. A solid of no index known in a bed seen through is its own share of opaque grains (each its shadow),
-  not the whole bed opaque.
+  all, as before.
 - **A sediment as strata** (Stage 473, `docs/TDD_473_SEDIMENT_STRATA.md`; T-LIQ-20; the user's scope, 2026-12-14:
   shapes first, one colour for the whole). What lies is a pile its own size: at its slope s its base is no wider than
   its height over s (a spatula's dose a small cone at its repose where it landed, not one as wide as the floor),
@@ -3950,7 +3949,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     depth it rises through as the bench's fit draws it (`glass::fit_px_per_cm`): a rise is never drawn at once (the
     bath's over 27 pictures). (Stage 891) Its share drawn risen is t³ / (t³ + (1 − t)³) of the clock's way through, a third
     of that reach a picture: each heap is as high as its bulk's cube root, and what is left on its floor, or heaped where it
-    floats, goes evenly to its ends (the bath's last ice on its floor was a cone 1.3 cm high gone in one picture).
+    floats, goes evenly to its ends (the bath's last ice on its floor was a cone 1.3 cm high gone in one picture). Its own
+    clock, the drawn lift's, goes on a picture at a time (`Lab::view`; a look that is no picture, `Lab::glance`, a guided
+    wait's check, leaves it), and is saved with the lab.
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,

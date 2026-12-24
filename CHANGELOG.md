@@ -4,12 +4,13 @@
 
 - `docs/TDD_891_THIN_SEDIMENT.md` (GAME_SPEC §12; the inbox's questions 419 A, 569 and 574). An opaque sediment thinner
   than opaque covers its floor's share by its depth, 1 − e^−(φ S/V h), in 20 µm cells (`covers`, the pass and the truth
-  alike); a thick one covers all as before, bit for bit. A solid of no index known in a bed seen through is its own share
-  of opaque grains, not the whole bed opaque (salt on crushed ice). fizz 2's flask, freezing_point 3's and
-  freezing_ideal 2's baths mended. `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
+  alike); a thick one covers all as before, bit for bit. fizz 2's flask mended; freezing_point 3's and freezing_ideal 2's
+  baths (salt on crushed ice) left to Stage 1208 with what floats drawn in its bed's haze (the inbox's question 1135 B).
+  `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
   self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What rises off its floor (Stage 650) is
-  drawn risen by t³ / (t³ + (1 − t)³) of its rise, so neither heap's height goes at once at its end (freezing_point 11's
-  bath, its last ice on the floor a cone gone in one picture).
+  drawn risen by t³ / (t³ + (1 − t)³) of its rise, so neither heap's height goes at once at its end, by a drawn lift
+  of its own (`Item::shown`, saved, not digested): it goes on a picture at a time, not by each command, nor by a guided
+  wait's checks (`Lab::glance`), nor made again while what floats touches its floor a moment (heating_curve 12's ice).
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
