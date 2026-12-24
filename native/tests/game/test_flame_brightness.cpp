@@ -71,6 +71,8 @@ double width_over_doppler(double tau) {
 // zoomed to it; each pixel's truth (linear sRGB, before the display)
 struct Shot {
 	std::vector<double> lit;
+	double wall[3] = { 0.0, 0.0, 0.0 }; // the wall's truth beside the flame, 150 pixels left of its box
+	double exposure = 0.0; // what the display shows it at: the room's lights' level's (as the host asks it)
 };
 constexpr int W = 200, H = 380;
 
@@ -97,6 +99,8 @@ Shot shoot(const std::string &from) {
 	REQUIRE(ui->locate("item:burner", bx, by));
 	const int x0 = static_cast<int>(bx) - W / 2, y0 = static_cast<int>(by) - 340;
 	Shot s;
+	lab::optics_truth(ui->optics(), x0 - 150, y0 + 100, s.wall);
+	s.exposure = lab::optics_exposure_target(ui->room_level());
 	for (int y = 0; y < H; y += 2) {
 		for (int x = 0; x < W; x += 2) {
 			double rgb[3];
@@ -180,4 +184,13 @@ TEST_CASE("brightness: a salt's flame at its middle is as bright as its glow the
 	}
 	MESSAGE(within << " of its " << seen << " pixels within the display");
 	CHECK(within * 2 >= seen);
+}
+
+TEST_CASE("brightness: the eye adapts to the room's light alone: the wall beside a bright flame as bright as beside none (Stage 1222)") {
+	const Shot &plain = shot("none"), &ba = shot("barium");
+	MESSAGE("the wall shown at " << plain.wall[1] * plain.exposure << " beside the plain flame, " << ba.wall[1] * ba.exposure << " beside barium's");
+	for (int c = 0; c < 3; ++c) {
+		CHECK(ba.wall[c] * ba.exposure == doctest::Approx(plain.wall[c] * plain.exposure).epsilon(1e-6));
+	}
+	CHECK(plain.exposure == doctest::Approx(1.0));
 }

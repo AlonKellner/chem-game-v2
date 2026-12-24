@@ -50,9 +50,15 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 // While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
 // is straight between them, and a band's middle is its mean.
 std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
-// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL)
+// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL: Stage 1222, a
+// 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
+// (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines) at the flame's middle, `mol` of
+// the element in the flame (negative: a loop's drop of 0.1 M); and the free atoms the measured colour's depth asks for,
+// a share of a flame photometer's feed's (data/flame.json's "feed": a check on the depth, not a factor)
+double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
+double free_share();
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
 // "spirit")

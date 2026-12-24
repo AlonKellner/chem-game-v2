@@ -1,6 +1,5 @@
-// The display's exposure (GAME_SPEC §12.2, Stage 90): the eye adapting as a pupil does, metered from the picture's
-// 16 x 9 blocks, the brightest block's mean light; 1 in the room at its full light, under 1 where something outshines
-// its white, over 1 (to 8) in a dimmed room; closing fast and opening slowly; the picture and the truth shown at it.
+// The display's exposure (GAME_SPEC §12.2, Stage 90): the eye adapting as a pupil does (Stage 1222: to the room's light
+// alone, not to a flame in its view); 1 in the room at its full light, over 1 (to 8) in a dimmed room; closing fast and opening slowly; the picture and the truth shown at it.
 #include "lab/flame.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
@@ -12,20 +11,15 @@
 #include <string>
 #include <vector>
 
-TEST_CASE("exposure: the room asks for 1 at any level the eye can open to, a light brighter than its white for less; a room too dim, all the eye can (Stage 90)") {
-	// the room as it is: its brightest block no brighter than its white
-	CHECK(lab::optics_exposure_target(0.73, 1.0) == doctest::Approx(1.0));
-	CHECK(lab::optics_exposure_target(1.0, 1.0) == doctest::Approx(1.0));
-	// a block twice the room's white: half
-	CHECK(lab::optics_exposure_target(2.0, 1.0) == doctest::Approx(0.5));
+TEST_CASE("exposure: the room asks for 1 at its full light, all the eye can open to as it is dimmed; a light in its view nothing (Stage 90; Stage 1222)") {
+	// the room as it is
+	CHECK(lab::optics_exposure_target(1.0) == doctest::Approx(1.0));
 	// the room's lights at a quarter: the pass's light is in shares of its white there, so the room's picture is as it
 	// was (the eye open four times wider), and what emits is the brighter against it
-	CHECK(lab::optics_exposure_target(0.73, 0.25) == doctest::Approx(1.0));
-	CHECK(lab::optics_exposure_target(4.0, 0.25) == doctest::Approx(0.25)); // (a glow four times the room's white)
+	CHECK(lab::optics_exposure_target(0.25) == doctest::Approx(1.0));
 	// at a hundredth the eye opens no wider than eight times: the room shown at 0.08 of its white, dim
-	CHECK(lab::optics_exposure_target(0.73, 0.01) == doctest::Approx(0.08));
-	// its least: a sixty-fourth of the room's full light
-	CHECK(lab::optics_exposure_target(1000.0, 1.0) == doctest::Approx(1.0 / 64.0));
+	CHECK(lab::optics_exposure_target(0.01) == doctest::Approx(0.08));
+	// (Stage 1222) a flame or a lamp in view, however bright, closes it no more: the eye adapts to the room's light alone
 }
 
 TEST_CASE("exposure: it closes on a flare in a few tenths of a second and opens again over seconds, in its logarithm (Stage 90)") {
@@ -70,7 +64,6 @@ TEST_CASE("exposure: the meter reads the brightest of 16 x 9 blocks' mean light:
 	}
 	const double expected = 0.73 + (20.0 - 0.73) * (24.0 * 40.0) / (120.0 * 120.0);
 	CHECK(lab::optics_meter(pic, w, h) == doctest::Approx(expected).epsilon(1e-9));
-	CHECK(lab::optics_exposure_target(lab::optics_meter(pic, w, h), 1.0) == doctest::Approx(1.0 / expected).epsilon(1e-9));
 }
 
 TEST_CASE("exposure: the picture and its truth at an exposure: the bench darker by it, a light brighter than the display its own colour still (Stage 90)") {

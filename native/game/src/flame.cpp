@@ -6,6 +6,7 @@
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
 #include "lab/glassware.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/walls.hpp"
 
 #include "lab/flame_data.hpp"
@@ -41,7 +42,10 @@ struct Data {
 		double light = 0.0, at_mol = 1.0;
 	};
 	std::map<std::string, Chloride> chloride_of; // (Stage 498; Stage 1195: every metal whose chloride's bands are held)
-	double per_mol = 0.0, fade = 3.0, drop = 0.02;
+	double fade = 3.0, drop = 0.01;
+	// (Stage 1222) a flame photometer's feed: its solution's uptake (mL/min), the share of it that reaches the flame, its
+	// air (L/min) and the room's temperature that air is metered at (K)
+	double feed_ml_min = 0.0, feed_reaching = 0.0, feed_air_l_min = 0.0, feed_room_k = 0.0;
 	// (Stage 1195) a line's optical depth at its centre per unit of its strength (line_strength) and per mol of its atoms
 	// in the flame; a loop's drop of the measured solution in the flame (mol); sodium's light so taken back there, the unit
 	double drop_mol = 0.0;
@@ -176,8 +180,14 @@ const Data &data() {
 				o.chloride_of[el] = Data::Chloride{ molecule, c.at("peak").get<double>() * per_peak(molecule) / per_peak(o.band_of.at(el)), c.at("at_umol").get<double>() * 1e-6 };
 			}
 		}
-		o.per_mol = m.at("per_mol").get<double>();
 		o.fade = m.at("fade_s").get<double>();
+		{
+			const nlohmann::json &f = m.at("feed");
+			o.feed_ml_min = f.at("uptake_ml_min").get<double>();
+			o.feed_reaching = f.at("reaching").get<double>();
+			o.feed_air_l_min = f.at("air_l_min").get<double>();
+			o.feed_room_k = f.at("room_k").get<double>();
+		}
 		if (j.contains("bunsen") && j.contains("field")) { // (Stage 514)
 			const nlohmann::json &b = j.at("bunsen"), &make = j.at("field").at("bunsen"), &gas = j.at("field").at("fuels").at("methane");
 			o.bunsen.over_laminar = b.at("over_laminar").get<double>();
@@ -312,14 +322,24 @@ const Data &data() {
 	return d;
 }
 
+constexpr double SQRT_PI_ = 1.7724538509055160273;
+// (Stage 1222) a line's Doppler width (nm, its 1/e half width) at a temperature: lambda sqrt(2 k T / m) / c
+double doppler_nm(double nm, double mass_amu, double kelvin) {
+	return nm * std::sqrt(2.0 * 1.380649e-23 * kelvin / (mass_amu * 1.66053906660e-27)) / 2.99792458e8;
+}
+
 // (Stage 1195) a line's light as it leaves the flame, against its thin light's: taken back by its own atoms, `mol` of the
 // element in the flame (none given: a loop's drop of 0.1 M)
 // (Stage 1195) the lines the flame takes back: the depth at which one element's lines `seen_nm` together have the colour
 // measured of them (x; the bracket halved in its logarithm: the deeper, the more its strongest lines are taken back, and
 // the more its weak ones' colour shows); and sodium's D lines as a loop's drop shows them at the burner's temperature,
 // the unit of brightness. Made at a flame's first metal, not at a lab's start (a lab without a flame test pays nothing).
+// (Stage 1222) and the light of a mol in the flame: sodium's lines at a loop's drop, each Planck's law at the burner's
+// temperature times its equivalent width (a Doppler line's, at its depth there), over the room's white at 560 nm (D65 at
+// ROOM_WHITE_CD_M2); and the share of a photometer's feed's atoms that depth asks for (potassium's red pair at the
+// measured flame's temperature: what the measured colour leaves free and neutral)
 struct Taken {
-	double depth = 0.0, sodium = 1.0;
+	double depth = 0.0, sodium = 1.0, per_mol = 0.0, free = 0.0;
 };
 
 const Taken &taken() {
@@ -355,6 +375,31 @@ const Taken &taken() {
 			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K));
 		}
 		out.sodium = sum / o.ground_g.at("Na");
+		double lum = 0.0;
+		for (size_t k = 0; k < chem::optics::d65().size(); ++k) {
+			lum += chem::optics::d65()[k] * chem::optics::ybar()[k];
+		}
+		const double white = chem::optics::d65()[180] * ROOM_WHITE_CD_M2 / 683.002 / lum; // W / (m^2 sr nm) at 560 nm
+		double na = 0.0;
+		for (const std::array<double, 4> &l : o.lines.at("Na")) {
+			const double tau = out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K);
+			na += chem::optics::planck(l[0], REFERENCE_K) * doppler_nm(l[0], o.mass.at("Na"), REFERENCE_K) * SQRT_PI_ * tau * kept(tau);
+		}
+		out.per_mol = na / white / o.drop_mol;
+		// the feed's atoms (all free and neutral) at the measured flame: n = uptake x reaching / air x molar x N_A, hot
+		const std::array<double, 4> *red = nullptr;
+		for (const std::array<double, 4> &l : o.lines.at(el)) {
+			red = l[3] - 1.0e7 / (l[0] * 1.000277) < 1.0 && (red == nullptr || l[1] * l[2] > (*red)[1] * (*red)[2]) ? &l : red;
+		}
+		if (red != nullptr) {
+			const double molar = o.drop_mol / (o.drop * 1e-3); // the measured solution's
+			const double n_cm3 = o.feed_ml_min * 1e-3 * o.feed_reaching / o.feed_air_l_min * molar * 6.02214076e23 * 1e-3 * o.feed_room_k / kelvin;
+			const double path_cm = o.bunsen.bore * 100.0; // through the bench's burner's stream, as wide as its bore
+			const double lam_cm = (*red)[0] * 1e-7, f = 1.4992 * lam_cm * lam_cm * (*red)[2] * (*red)[1] / o.ground_g.at(el);
+			const double dnu = doppler_nm((*red)[0], o.mass.at(el), kelvin) / (*red)[0] * 2.99792458e10 / lam_cm; // Hz
+			const double physical = 0.026540 * f * n_cm3 * path_cm / (SQRT_PI_ * dnu);
+			out.free = out.depth * o.drop_mol * line_strength(o.mass.at(el), o.ground_g.at(el), *red, kelvin) / physical;
+		}
 		return out;
 	}();
 	return t;
@@ -388,6 +433,24 @@ bool binds(const std::string &element) {
 
 bool chloride_shows(const std::string &element) {
 	return data().chloride_of.count(element) != 0;
+}
+
+double optical_depth(const std::string &element, double nm, double kelvin, double mol) {
+	const Data &d = data();
+	const auto found = d.lines.find(element);
+	if (found == d.lines.end()) {
+		return 0.0;
+	}
+	for (const std::array<double, 4> &l : found->second) {
+		if (l[0] == nm) {
+			return taken().depth * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
+		}
+	}
+	return 0.0;
+}
+
+double free_share() {
+	return taken().free;
 }
 
 double fade_s() {
@@ -487,7 +550,7 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 		if (!(mol > 0.0) || !shows(el)) {
 			continue;
 		}
-		const double light = d.per_mol * mol * brightness(el, kelvin, bound, mol); // multiples of the room's white times nm, a pixel of path
+		const double light = taken().per_mol * mol * brightness(el, kelvin, bound, mol); // (Stage 1222) multiples of the room's white at 560 nm times nm, at the flame's middle
 		for (const Part &p : parts(el, kelvin, bound, mol)) {
 			const double energy = light * p.share;
 			if (p.fwhm > 0.0) {
@@ -533,7 +596,7 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 		if (!(mol > 0.0) || !shows(el)) {
 			continue;
 		}
-		const double light = d.per_mol * mol * brightness(el, kelvin, bound, mol);
+		const double light = taken().per_mol * mol * brightness(el, kelvin, bound, mol);
 		const std::vector<Part> made = parts(el, kelvin, bound, mol);
 		const auto seen = [](const Part &p) { // (Stage 498) how much of it the eye takes
 			const size_t i = static_cast<size_t>(std::clamp(std::lround(p.nm) - 380l, 0l, static_cast<long>(NM - 1)));
