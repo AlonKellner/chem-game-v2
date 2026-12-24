@@ -2,9 +2,11 @@
 
 ## Unreleased (2026-12-23, Stage 1028; the right button brings up the chosen item's controls)
 
-- `docs/TDD_1028_RIGHT_CLICK_CONTROLS.md`. The right button on an item on the bench pins the details open on its
-  controls (Playtest: standard_addition 2, job 2, henry 3, where every player stopped); a chosen report answer is painted
-  and read as a toggle on; a burner's refusals say how a vessel is heated (the burner clicked onto it). No record moves.
+## Unreleased (2026-12-23, Stage 1054; what the element tree does not tell, listed and held)
+
+- `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`. No behaviour of the lab and no record moves.
+- The screen as painted is compared with what a screen reader is told: unnamed elements, sliders with no value, words in no
+  element. What four tutorials show is held as a list that only falls. The largest gap: the report's questions and units.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
@@ -27,6 +29,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## Unreleased (2026-12-23, Stage 1039; the game played by hand, by text)
+
+- `docs/TDD_1028_RIGHT_CLICK_CONTROLS.md`. The right button on an item on the bench pins the details open on its
+  controls (Playtest: standard_addition 2, job 2, henry 3, where every player stopped); a chosen report answer is painted
+  and read as a toggle on; a burner's refusals say how a vessel is heated (the burner clicked onto it). No record moves.
 
 ## 0.1088.14 (2026-12-22, Stage 800; sulfur and sulfur dioxide join the tables)
 

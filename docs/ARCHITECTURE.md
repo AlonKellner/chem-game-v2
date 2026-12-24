@@ -685,6 +685,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1039, `docs/TDD_1039_PLAYED_BY_HAND.md`) `hand_player.hpp` (GAME_SPEC §13.21, "By hand"; D35): `HandPlayer`, a
   `TextPlayer` told places in place of names (`--hand`); `hand.hpp`, a hand's way from one place to another, a point a
   frame. Tests: `test_hand_player.cpp`, `test_hand.cpp`.
+- (Stage 1054, `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`) `a11y_gaps.hpp` (GAME_SPEC §13.18; D28): `gaps`, what is painted
+  and the element tree does not tell; `painted_words`, `named`, which the text players read by too. Tests: `test_a11y_gaps.cpp`.
   (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`) `tools/beginner.py`: a model plays `chem_tool play` as a beginner, in a run of
   Claude Code apart from every session, its one tool the game's; by hand only.
 - (Stage 566, `docs/TDD_566_KEYS_WAIT_FASTER.md`) `src/verify.cpp` `play_by_keys`: a long wait's clock sped up by keys (`LONG_WAITS`, `clock_to`).
