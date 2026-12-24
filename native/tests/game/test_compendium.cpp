@@ -214,7 +214,8 @@ TEST_CASE("compendium: the labels' gate: every substance's labels follow from th
 		CHECK_MESSAGE(in("oxide") == (!charged && elements.size() == 2 && oxygen && !hydrogen), id);
 		const size_t dot = formula.rfind('.');
 		CHECK_MESSAGE(in("hydrate") == (dot != std::string::npos && formula.ends_with("H2O")), id);
-		CHECK_MESSAGE(!(in("acid") || in("base")) || s.at("phase") == "aq", id); // (a Brønsted pair is the solution's)
+		const bool pair = in("acid") || in("base");
+		CHECK_MESSAGE((!pair || s.at("phase") == "aq"), id); // (a Brønsted pair is the solution's)
 		shown.emplace_back(id, got);
 	}
 	CHECK(lab::compendium::check_LB1(table, shown).empty());
