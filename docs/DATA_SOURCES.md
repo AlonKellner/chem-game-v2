@@ -6051,3 +6051,46 @@ middle, which he leaves unnamed, the game calls white.
 **Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
 1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
 purples).
+
+## Salt flames held to their spectra (Stage 1195)
+
+GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
+
+- **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
+  18 (2003) 1–22, `https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf` [@meyerriecks2003color], **read in full**
+  (Stage 82's source). A propane and air flame of an atomic-absorption burner, about 1900 C; solutions (Table 1: NaOH,
+  KNO₃ 0.10 M; Sr(NO₃)₂, Ca(NO₃)₂ 0.20 M; Ba(OH)₂ 0.10 M; CuCl₂) and the chlorides milled into perchloroethylene;
+  an Ocean Optics CHEM2000, 1.5 nm, its intensity calibrated on a tungsten-halogen lamp; each emitter's spectrum
+  isolated (the blank taken off, the others fitted away), each normalised to its own strongest peak (p. 6: "can be
+  compared within the same spectrum, but not between different spectra"). **Table 2** (measured): the monochlorides'
+  bands, CaCl 581–635 nm, SrCl 624–700 nm, BaCl 507–532 nm (`bands`). **Table 3** (measured, the references): each
+  emitter's CIE 1931 x, y: Na (0.576, 0.423); K both pairs (0.676, 0.238); CaOH (0.630, 0.369), CaCl (0.661, 0.338);
+  SrOH (0.679, 0.321), SrCl (0.720, 0.280); BaOH (0.066, 0.606, "approximated"), BaCl (0.094, 0.811); CuOH (0.290,
+  0.666); CuCl (0.156, 0.073). No lithium; no whole flame's colour; atomic Ca, Sr and Ba isolated but never set against
+  their molecules' bands. Their appendix's own column, potassium: 766 nm 100, 770 nm 78 (read from text whose columns
+  were rebuilt; fairly sure).
+- **A molecule's bands read as its spectrum** (calibrated, `band_edge_nm` 4, `band_gap_nm` 60): Table 2's peaks
+  straight between neighbours within 60 nm, to nought 4 nm past a lone one. So read, Table 2 gives Table 3's colours
+  within 0.02 in u'v' (CaOH 0.023, known wrong); drawn as Stage 82's 4 nm Gaussians at the peaks it gave CaOH 0.075 and
+  CuOH 0.044 off. Gate: `measured: each molecule's bands, read as its spectrum at its peaks, have the colour Meyerriecks
+  and Kosanke measured of it (Stage 1195)`.
+- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general): a line's light leaving the flame is
+  its thin light times W(τ)/τ, a Doppler line's curve of growth; τ at its centre in proportion to the atoms in the flame,
+  g_k A_ki λ³ exp(−hc E_i/kT) √(M/T) over the ground level's g; its one scale set so that potassium's two pairs
+  together are Table 3's (0.676, 0.238) with a loop's drop of 0.1 M in the flame (τ of 766.5 nm about 11). It then
+  gives 766.5 against 769.9 nm 1.14 (thin 2; their appendix 1.28), and at a drop: Na's D lines 0.33 of their thin light,
+  Li 670.8 0.41, Ca 422.7 0.16, Sr 460.7 0.10, Ba 553.5 0.08 (against sodium's: Li ×1.06, Ca ×0.40, Sr ×0.33, Ba ×0.47).
+  Masses: CIAAW's abridged atomic weights [@prohaska2022weights]. Gate: `measured: potassium's lines, each taken back by
+  its own atoms, have the colour of both its pairs and its red doublet near Meyerriecks and Kosanke's 100 : 78 (Stage 1195)`.
+- **A chloride's bands beside its hydroxide's** (`chloride`): copper's measured share (Stage 498: its 436 nm band's peak
+  a quarter of the hydroxide's 546 nm one at 8 µmol of chloride), now as peaks, so its light 0.105 of the hydroxide's
+  there (it was 0.457 with every band one width); calcium's, strontium's and barium's chlorides **taken as copper's**
+  (none printed). A chloride salt's reference is the segment between its hydroxide's colour and its chloride's, so this
+  share moves no gate.
+- **The plain flame** (measured, a figure): Ito, Ihara, Tatsuta and Fujita, JSME Int. J. Ser. II 35, 287 (1992),
+  doi:10.1299/jsmeb1988.35.2_287 [@ito1992flame], **read** (a scan): a propane and air premixed flame's inner cone,
+  measured with a spectrometer and a Minolta CS-100; Fig. 2 read at about (0.205, 0.32) at an air ratio of 0.7 and
+  (0.20, 0.22) at 1.0, within some 0.01.
+- **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
+  (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
+  sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.

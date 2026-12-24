@@ -2999,6 +2999,46 @@
 			}
 		},
 		{
+			"id": "ito1992flame",
+			"type": "article-journal",
+			"title": "Quantitative characterization of flame color and its application: introduction of CIE 1931 standard colorimetric system",
+			"author": [
+				{
+					"family": "Ito",
+					"given": "Kenichi"
+				},
+				{
+					"family": "Ihara",
+					"given": "Hiroyuki"
+				},
+				{
+					"family": "Tatsuta",
+					"given": "Setsuo"
+				},
+				{
+					"family": "Fujita",
+					"given": "Osamu"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1992
+					]
+				]
+			},
+			"container-title": "JSME International Journal, Series 2",
+			"volume": "35",
+			"issue": "2",
+			"page": "287-292",
+			"DOI": "10.1299/jsmeb1988.35.2_287",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "J-STAGE's page and its scanned full text, Fig. 2 (2026-12-24)"
+			}
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -4121,6 +4161,37 @@
 			}
 		},
 		{
+			"id": "meyerriecks2003color",
+			"type": "article-journal",
+			"title": "Color values and spectra of the principal emitters in colored flames",
+			"author": [
+				{
+					"family": "Meyerriecks",
+					"given": "Will"
+				},
+				{
+					"family": "Kosanke",
+					"given": "K. L."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "Journal of Pyrotechnics",
+			"volume": "18",
+			"page": "1-22",
+			"URL": "https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "asks",
+				"checked": "the full text, Tables 2 and 3 and the appendix (2026-12-24)"
+			}
+		},
+		{
 			"id": "mikron2026emissivity",
 			"type": "webpage",
 			"title": "[Infrared thermometry emissivity table]",
@@ -4912,6 +4983,32 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1590/s0104-66322012000200014"
+		},
+		{
+			"id": "prohaska2022weights",
+			"type": "article-journal",
+			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
+			"author": [
+				{
+					"family": "Prohaska",
+					"given": "Thomas"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Pure and Applied Chemistry",
+			"volume": "94",
+			"page": "573-600",
+			"DOI": "10.1515/pac-2019-0603",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "pubchem2026hsdb",
