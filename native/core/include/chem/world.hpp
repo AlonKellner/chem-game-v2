@@ -862,6 +862,10 @@ struct StepTrace {
 	// (Stage 615) and each cell whose heat the heat solve took as a source over the step (a flame's zone, a burner's feed,
 	// a reaction far from its balance), with that heat (J): for T1, which takes its network's extremes with and without it
 	std::vector<std::pair<int32_t, double>> sourced;
+	// (Stage 692) and the heat the solve took for each wall's faces' vapour, which the Exchange moves after it (J into each
+	// cell), and where each such vapour stood (its dew point, by the cell it met, K): T1 takes each such cell's end with its
+	// heat, against its network's extremes with those
+	std::vector<std::pair<int32_t, double>> vapour_heat, dew;
 };
 
 // Why a call changed nothing.

@@ -5,3 +5,4 @@ freezing_point  # moved on stage-675
 combustion  # stage-1096
 combustion_ideal  # stage-1096
 ammine  # moved on stage-1135
+bell_jar  # moved on stage-692
