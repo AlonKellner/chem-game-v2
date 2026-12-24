@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1251.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1251.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10260,7 +10260,8 @@ with, its advances precomputed at build, a gate holding the native widths to the
 - **Wrapping** by measured width: a run breaks only at its spaces; a run with a hover name never; a glued run never
   from the one before (a name from its formula, a word from its subscript); the spaces at a break are dropped. A word
   wider than the line alone has a line of its own; lines are `LINE_EM` (1.5) of the size apart. The screen's plain text
-  wraps as before (by characters, `wrapped`): no screen draws runs yet.
+  wraps as before (by characters, `wrapped`); a tutorial card's lesson that names a substance is drawn in runs (Stage 1254,
+  §13.26).
 - **Names** (the markup, for the compendium's stage b): `{name:<species>}` or `{name:<species>|<words>}` in a text
   becomes the name, bold in the accent, its hover name `name:<species>`, and glued after it, a 0.15 em gap away, its
   formula from the species table in grey at level 1, each count (a digit after an element or a bracket) a level under,
@@ -10273,6 +10274,37 @@ with, its advances precomputed at build, a gate holding the native widths to the
   game's kinds of text, as runs in each face at sizes 11 to 48, are as wide by `cg_text_width` as by the host's own
   `get_string_size` within a pixel (Godot gives a width in whole pixels, the sum rounded up); a kerned pair's width is
   its two characters'; and the screen's own text is as wide as Godot's fallback draws it, to the pixel.
+
+### 13.26 Names and their cards
+
+A substance named in a lesson is drawn as its name, and its name opens a card (Stage 1254,
+`docs/TDD_1254_NAME_CARDS.md`; the compendium's design, `docs/roadmap/COMPENDIUM.md`, row b; the user's answers to q1179:
+"It should just say names and have the diagram. The table of properties belongs just in the compendium page itself").
+
+- **Marked in the data**: a tutorial's step text or why writes a substance as `{name:<species>}` (told in full the first
+  time, its first name after: Stage 1163) or `{name:<species>|<words>}`, its words written word for word and telling
+  nothing. What reads the card's words (the reading time, the steps' buttons, the element tree, the speech, the search)
+  reads the words alone; the card paints the step in runs (§13.25): the name semi-bold in the accent (`#38bcd8`, a
+  cyan-teal apart from the focus outline's white, the tutorial's yellow highlight and the grey buttons), its formula after
+  it as a small grey subscript. A lesson that names none is painted as it always was. A charge's minus is U+2212, which
+  the face draws, in the raised level.
+- **Its card** opens once the pointer has rested `REST_S` (0.3 s) on the name (`lab/name_cards.hpp`), beside it on the
+  side away from the panel it is read in (left of the details' tutorial card), clamped to the screen and over no part of
+  that panel. It fades in and out over `FOCUS_FADE_S`, and a card turned while fading turns back from where it is (SM1,
+  NC1). It is held while the pointer is on its word, on it, or between the two (the panel the word is in held open with
+  it), pinned by a press on either, and let go by a press anywhere else or Esc; left, it fades out. One card is open at
+  a level: a new one shuts the last, and where it opens over the room on the side of the details the right button
+  opened and holds (Stage 1028), those shut.
+- **What it says**: a substance's everyday name (where one is in use, `data/names.json`) and its scientific name; its
+  picture, the formula large in a reserved box (row e's structure later); "made of" and each element of its formula by
+  name. No property table, no page yet (the compendium's rows c and d).
+- **An element's name** in a substance's card is a name of its own: resting on it opens the element's card over the first,
+  which stays while the pointer is in either. It gives the element's name, its symbol, its atomic number and its standard
+  atomic weight (`data/elements.json`: CIAAW's weights, IUPAC's numbers and names), in a tile as a periodic table has it.
+- **Accessible**: each name is an element of the tree, `name:<species>` or `element:<symbol>`, its label the name and its
+  value its card's facts in words, On while its card is pinned; the names are one stop of Tab (the group `names`, the
+  arrows between them), and Enter or a space pins its card. `Ui::locate` and `Ui::name_at` find each name, and an open
+  card as `card:<name>`; `Ui::name_cards` lists the cards with their shares.
 
 ## 14. C API and hosts
 
@@ -10625,6 +10657,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
+| NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
