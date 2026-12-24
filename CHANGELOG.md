@@ -51,6 +51,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1212.7 (2026-12-24, Stage 1202; a cell's rated reactions read its solution worked out once)
+
+- `docs/TDD_1202_SOLUTION_READ_ONCE.md`: Stage 1053 (signed, the inbox's request 946) on main alone; its bases, Stages 830
+  and 890, are not on main yet. No behaviour of the lab changes and no digest moves.
+- `ExcessRest`: what a rated reaction's affinity probe works out of its cell's solution at no extent (its excess at 25 C
+  and at the cell's temperature) is kept, and read again by the next probe that reads the same solution to the bit.
+  On main: divider 3.0 % cheaper over its run, metal_unknown 0.6 % (2.2 % its worst sample); with 890's iron(II)
+  oxidations it takes back their debt (q879).
+
 ## 0.1212.6 (2026-12-24, Stage 1201; the player by name can hold a button down)
 
 - `docs/TDD_1201_HELD_BY_NAME.md`. The text player alone: no behaviour of the lab and no record moves.
