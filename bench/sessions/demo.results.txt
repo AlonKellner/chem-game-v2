@@ -1,15 +1,15 @@
-measured after 13892 s of simulated time (7108 steps)
+measured after 13886 s of simulated time (7422 steps)
   warnings and dangers:
-    1793.4 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
-  submitted: flask, at 20.22 C, 347.2 mL of gas, 4.19 mL of solids and liquids
+    1796.5 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
+  submitted: flask, at 20.30 C, 347.2 mL of gas, 4.19 mL of solids and liquids
     CO2(g)             0.000493 g    0.08% of the gas
-    H2O(g)             0.005832 g    2.24% of the gas
-    N2(g)              0.312101 g   77.25% of the gas
-    O2(g)              0.094291 g   20.43% of the gas
-    CuSO4.5H2O(s)      9.576515 g  100.000% of the solids and liquids, in 1862 particles of 1625.7 um
+    H2O(g)             0.005861 g    2.26% of the gas
+    N2(g)              0.311978 g   77.24% of the gas
+    O2(g)              0.094253 g   20.43% of the gas
+    CuSO4.5H2O(s)      9.570057 g  100.000% of the solids and liquids, in 1863 particles of 1625.1 um
   submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
-    CO2(g)             0.785971 g   54.25% of the gas
-    H2O(l)             0.094971 g   99.904% of the solids and liquids
+    CO2(g)             0.785961 g   54.25% of the gas
+    H2O(l)             0.094999 g   99.904% of the solids and liquids
     H2O(g)             0.013679 g    2.31% of the gas
     N2(g)              0.316568 g   34.32% of the gas
     O2(g)              0.096118 g    9.12% of the gas
@@ -17,18 +17,18 @@ measured after 13892 s of simulated time (7108 steps)
     HCO3-(aq)          0.000001 g    0.001% of the solids and liquids
     CO2(aq)            0.000090 g    0.095% of the solids and liquids
     O2(aq)             0.000000 g    0.000% of the solids and liquids
-  submitted: beaker, at 19.85 C, 294.3 mL of gas, 36.10 mL of solids and liquids
-    CO2(g)             0.000441 g    0.08% of the gas
-    H2O(l)            36.033523 g   99.999% of the solids and liquids
-    H2O(g)             0.005042 g    2.29% of the gas
-    N2(g)              0.264692 g   77.19% of the gas
-    O2(g)              0.080050 g   20.44% of the gas
+  submitted: beaker, at 19.78 C, 294.3 mL of gas, 36.08 mL of solids and liquids
+    CO2(g)             0.000440 g    0.08% of the gas
+    H2O(l)            36.015020 g   99.999% of the solids and liquids
+    H2O(g)             0.005021 g    2.28% of the gas
+    N2(g)              0.264800 g   77.20% of the gas
+    O2(g)              0.080082 g   20.44% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
     CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000008 g    0.000% of the solids and liquids
     CO2(aq)            0.000052 g    0.000% of the solids and liquids
-    O2(aq)             0.000329 g    0.001% of the solids and liquids
+    O2(aq)             0.000330 g    0.001% of the solids and liquids
   conservation, start (with what crossed its boundary) -> end (integers):
     C         1000585081186242 ->       1000585081186242 quanta of atoms
     Cu             45225539766 ->            45225539766 quanta of atoms

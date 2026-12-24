@@ -1,12 +1,12 @@
-{"digest":"c3d047f39c9f781a791ce73adc35ff3b182b6017765ded8bc6fe497cf3f59976","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"297f1b569a71eaf05f3dbffe0debf6f85d936d1a966e7dc758f99578832cefaa","do":"step 2: The flask on the balance","i":1,"step":0}
-{"digest":"bec11666ebec1101e1ad85353c6be3b44667a19f853efef697adc06e45713990","do":"step 3: About 0.82 g of sodium acetate","i":2,"step":0}
-{"digest":"6396a2335f9a6caba7af85a3d0def4bc07307d2e009d2ccf06410bea7908aef5","do":"step 4: 25 mL of the acid","i":3,"step":1}
-{"digest":"dce6dfe5d12060caa68fcc06f9d7bee217f7ffbffce1462917c91f8d4eb1a764","do":"step 5: Until it is empty","i":4,"step":2179}
-{"digest":"69745f0ab95642b2000fb762c695fefa33777318ff15210f50fc2918715d7bc2","do":"step 6: To the mark, and mixed","i":5,"step":2180}
-{"digest":"69745f0ab95642b2000fb762c695fefa33777318ff15210f50fc2918715d7bc2","do":"step 8: Its pH","i":6,"step":2180}
-{"digest":"cb85e95861670e9b8d00149a6c7994642e053558657b4c9a09fa9df616f775af","do":"step 9: 25 mL of it, and 25 mL of water","i":7,"step":2425}
-{"digest":"cb85e95861670e9b8d00149a6c7994642e053558657b4c9a09fa9df616f775af","do":"step 10: Their pH","i":8,"step":2425}
-{"digest":"d8b708d18583776df51cc21fb372719b4279182e0500c688e57524cb81baa0f0","do":"step 11: The same acid into each","i":9,"step":2441}
-{"digest":"d8b708d18583776df51cc21fb372719b4279182e0500c688e57524cb81baa0f0","do":"step 12: Their pH again","i":10,"step":2441}
-{"digest":"d8b708d18583776df51cc21fb372719b4279182e0500c688e57524cb81baa0f0","do":"the report","i":11,"step":2441}
+{"digest":"28248d6d44925a5683eba99ac708ee1184e5a9644986bae6f8f245b5e3f937ad","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"9c78df3dea61404ba3073363602a600d3819453a2d8ae280b41293d7903d9cb5","do":"step 2: The flask on the balance","i":1,"step":0}
+{"digest":"a67349cf6431634d256b5614adcc7bf06baf04670460473e498b7a46d47af631","do":"step 3: About 0.82 g of sodium acetate","i":2,"step":0}
+{"digest":"ef4603d83a8ed25854249ccde29d2d1a35a265b1dbbfba1e48567ac83bf0a05a","do":"step 4: 25 mL of the acid","i":3,"step":1}
+{"digest":"413a2e2b84dd72c76fd65209cbd9fda00b9a55a4e63cf480afa6e28c71e10aea","do":"step 5: Until it is empty","i":4,"step":2182}
+{"digest":"63f4b12cdfab581d1e5b4b4f4c57c64b41cb36e8281dc62722177e13fc39286e","do":"step 6: To the mark, and mixed","i":5,"step":2183}
+{"digest":"63f4b12cdfab581d1e5b4b4f4c57c64b41cb36e8281dc62722177e13fc39286e","do":"step 8: Its pH","i":6,"step":2183}
+{"digest":"98ed5fbde0464552407d277fa47acac55171033e2b5d7d4065a4f5abc6fb3893","do":"step 9: 25 mL of it, and 25 mL of water","i":7,"step":2428}
+{"digest":"98ed5fbde0464552407d277fa47acac55171033e2b5d7d4065a4f5abc6fb3893","do":"step 10: Their pH","i":8,"step":2428}
+{"digest":"b50081fecf6d06cd3558ab362400def2697d5025094c4344d289560a9e5c4f02","do":"step 11: The same acid into each","i":9,"step":2444}
+{"digest":"b50081fecf6d06cd3558ab362400def2697d5025094c4344d289560a9e5c4f02","do":"step 12: Their pH again","i":10,"step":2444}
+{"digest":"b50081fecf6d06cd3558ab362400def2697d5025094c4344d289560a9e5c4f02","do":"the report","i":11,"step":2444}
