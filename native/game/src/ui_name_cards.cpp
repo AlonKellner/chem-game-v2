@@ -139,6 +139,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	if (!cards::content_of(word.name, table_of(view.table), content)) {
 		return;
 	}
+	meet_card(word.name); // (Stage 1277, §13.27) a card opened is read: what it names, met
 	// one card at a level (the side's): the one open there, and any over it, shut
 	for (NameCard &c : name_cards) {
 		if (c.open && c.level >= word.level) {
@@ -169,6 +170,9 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 				card.drawer = d;
 				away = panel_open(d);
 			}
+		}
+		if (card.drawer == Drawer::None && notebook_open && NOTEBOOK.has(word.box.cx(), word.box.cy())) {
+			away = NOTEBOOK; // (Stage 1277) a name in the notebook (the compendium's rows): its card beside the notebook
 		}
 	} else {
 		for (const NameCard &c : name_cards) {

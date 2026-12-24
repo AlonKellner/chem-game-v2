@@ -573,11 +573,13 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 			notebook_tab = k; // (Stage 58)
 			note_focus = 0;
 			calc_focus = -1;
+			comp_focus = false; // (Stage 1277)
 			return true;
 		}
 	}
 	if (notebook_rect("close").has(x, y)) {
 		notebook_open = false;
+		comp_focus = false;
 		return true;
 	}
 	if (notebook_tab == 1) {
@@ -592,7 +594,12 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		for (int k = 0; k < 4; ++k) {
 			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
 				reference_page = k;
+				comp_focus = false;
+				return true;
 			}
+		}
+		if (compendium_shown()) {
+			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
 		}
 		return NOTEBOOK.has(x, y);
 	}

@@ -94,9 +94,8 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	p.click("notebook:tab:reference");
 	p.click("notebook:ref:elements");
 	CHECK(p.drawn("Cu  63.546 g/mol"));
-	p.click("notebook:ref:species");
-	CHECK(p.drawn("CuSO4.5H2O"));
-	CHECK(p.drawn("249.68"));
+	p.click("notebook:ref:compendium"); // (Stage 1277: the species' table became the compendium, the substances met)
+	CHECK(p.drawn("substances not yet met stay hidden"));
 	p.click("notebook:ref:reactions");
 	CHECK(p.drawn("CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)"));
 	CHECK(p.drawn("first order, Ea 147.6 kJ/mol"));

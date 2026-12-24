@@ -32,6 +32,7 @@
 #include "lab/tables.hpp"
 
 #include "lab/calculator.hpp"
+#include "lab/compendium.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -990,6 +991,49 @@ struct Ui::Impl {
 	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
 	void open_card(const NameSpot &word);
 	void paint_name_cards();
+	// ---- (Stage 1277, §13.27) the compendium: what the player has met, kept with progress, and the reference's list of it
+	compendium::Memory memory;
+	uint64_t memory_stamp = 0; // moved whenever the memory, the search or a filter changes (the list's rows are kept by it)
+	void meet(std::string_view species); // a species met, its elements not (a look is a card's)
+	void meet_frame(); // each frame: what a vessel the player handles holds on the bench, met; the elements' table seen
+	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
+	std::string comp_query;
+	bool comp_focus = false; // the search field typed into
+	int comp_filter = 0; // compendium::FILTERS'
+	std::string comp_label; // a label chip chosen; "" none
+	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
+	double comp_since = 0.0;
+	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
+	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
+	static Rect comp_search() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 }; }
+	bool compendium_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1; }
+	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
+		bool head = false;
+		size_t row = 0; // (a row's) its index in comp_rows()
+		char letter = '#';
+		float y = 0.0f, h = 0.0f;
+	};
+	struct CompKept {
+		uint64_t stamp = ~0ull, serial = 0;
+		std::vector<compendium::Row> rows;
+		std::vector<CompEntry> entries;
+		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
+		size_t met = 0; // the substances met that a row may show
+		float height = 0.0f;
+	};
+	mutable CompKept comp_kept;
+	const CompKept &comp() const; // the list as it stands (kept by memory_stamp and the table)
+	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>"
+	float comp_scroll() const; // the scroll shown now
+	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
+	void comp_scroll_by(float px);
+	void comp_changed(); // the rows changed (a search, a chip): back to the top
+	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
+	float comp_shown(const Rect &r) const; // how much of it shows: 1 within the list, fading to 0 COMP_FADE_PX past its edge
+	bool comp_row_rect(std::string_view species, Rect &r) const; // a row all within the list: where; false otherwise
+	bool comp_press(float x, float y);
+	bool type_compendium(Ui::Key key, uint32_t codepoint);
+	void paint_compendium();
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it
@@ -2147,7 +2191,7 @@ struct Ui::Impl {
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
 	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
-	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
+	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
 	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
