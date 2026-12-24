@@ -151,8 +151,8 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	CHECK(has(took(*t, "right item:burette"), "+ panel:amount"));
 	CHECK(has(took(*t, "type 55"), "55 mL"));
 	CHECK(has(took(*t, "click panel:pour"), "the burette filled\", row: done"));
-	took(*t, "right item:burette");
-	CHECK(has(took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
+	const std::string right = took(*t, "right item:burette"); // (Stage 1028: the right button opens its details itself)
+	CHECK(has(right + took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
 	CHECK(!has(t->look(), "item: tap"));
 	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 12")); // (Stage 697: its titration one step more, "Stirred")
 }
@@ -182,8 +182,8 @@ TEST_CASE("text player: no button of the pour menu or of a chosen item in the el
 	CHECK(undrawn(t->ui()) == "");
 	took(*t, "type 55");
 	took(*t, "click panel:pour");
-	took(*t, "right item:burette");
-	const std::string chosen = took(*t, "hover booknote:details"); // (Stage 679: its controls behind the booknote)
+	const std::string right = took(*t, "right item:burette"); // (Stage 1028: the right button opens its details itself)
+	const std::string chosen = right + took(*t, "hover booknote:details"); // (Stage 679: its controls behind the booknote)
 	CHECK(has(chosen, "cap:burette@0"));
 	CHECK(!has(chosen, "stir:burette")); // (it lay under the word "tap")
 	CHECK(!has(chosen, "divider:burette"));

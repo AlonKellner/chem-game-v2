@@ -361,6 +361,10 @@ public:
 	void sleep(bool on);
 	bool asleep() const;
 	bool sleeping() const; // dozing or asleep
+	// (Stage 1124, §13.23) the host's window minimised (on) or shown again (off): asleep or running on as the player's
+	// setting says ("ask": asleep, and asked once it is shown again whether it should pause when minimised)
+	void minimised(bool on);
+	bool asking_minimised() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
