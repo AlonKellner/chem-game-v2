@@ -157,7 +157,8 @@ Expectations the behaviour changed:
 `~/Library/Caches/chem-game-v2/evidence/stage-1190/` (not committed): `before_still.png`, `before_stirred.png` (the
 unfixed code), `after_still.png`, `after_stirred.png`, `after_shut.png` (a frame each, 1/60 s, from the last hanging
 frame through the fall to the plume), `after_wide_*.png` (the whole vessel, 6 and 60 frames after landing), the
-numbers in `before.txt` and `after.txt`.
+numbers in `before.txt` and `after.txt`. The after strips are read as the screen's own pass shows them (`DROP_SHOTS_PASS`,
+run 51685899030); the reference tracer's, with its sampling's specks, are kept in `reference_tracer/`.
 
 Before: the drop let go as a two-tone capsule, twice as dark and some 10 px wider at once, with a dark rim; it was gone
 at the beaker's rim; after it, nothing. After: hanging, falling and plume are one colour; the drop lengthens as it
@@ -166,8 +167,9 @@ and spreads (still) or, stirred, begins at the cone's foot and is gone by the st
 
 Judgement, plainly: the sudden shift in colour, shape and size and the outline are gone; the user would no longer see
 those. The user would likely still call the landing flat: no splash, no crater, no ring forming, and the plume is a
-soft featureless blob; the long smear of the last frames reads as a needle; the truth's lone coloured specks sit on the
-drop. Those are §6.3's order.
+soft featureless blob; the long smear of the last frames reads as a needle. On the screen's pass the coloured specks
+are gone: one small dark dot is left in one or two early frames where the drop crosses the beaker's rim (known wrong,
+below). Those are §6.3's order.
 
 ## 6. The realism design (for the inbox; not built)
 
