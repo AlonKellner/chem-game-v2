@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1047; the screen tells the truth)
-
-- `docs/TDD_1047_SCREEN_TELLS_THE_TRUTH.md`. A taken square in a step that asks a free one names what stands there (not
-  "Not now"); a volume's measure button is named "volume" (it was "purity"); no record button is in the element tree
-  under a report; a burner's flame coloured by its metals is named in words. No record moves.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1088.12 (2026-12-23, Stage 1047; the screen tells the truth)
+
+- `docs/TDD_1047_SCREEN_TELLS_THE_TRUTH.md`. A taken square in a step that asks a free one names what stands there (not
+  "Not now"); a volume's measure button is named "volume" (it was "purity"); no record button is in the element tree
+  under a report; a burner's flame coloured by its metals is named in words. No record moves.
 
 ## 0.1088.11 (2026-12-23, Stage 1068; every experiment played in free mode, once a day on main)
 
