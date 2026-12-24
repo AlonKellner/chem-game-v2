@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1212; a passed train is not held for one whose land voids it)
-
-- `docs/TDD_1212_DEARER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Where a passed train and the set
-  it would wait for change the same records, the one with more of them to make again lands first.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -55,6 +50,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1212.0 (2026-12-24, Stage 1212; a passed train is not held for one whose land voids it)
+
+- `docs/TDD_1212_DEARER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Where a passed train and the set
+  it would wait for change the same records, the one with more of them to make again lands first.
 
 ## 0.1211.1 (2026-12-24, Stage 1210; what failed under the sanitizers runs again until it passes)
 
