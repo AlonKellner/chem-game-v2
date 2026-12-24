@@ -29,11 +29,11 @@ the placing read it. A new type is one entry; only a new shape, texture or sign 
 
 - **The stack**, from the mouth up: goal, given, mystery, marker, the player's own (as in the approved picture); the
   table's order.
-- **Placing**: level by level over all vessels, left to right, a carried vessel first. A label takes the free place
-  nearest its vessel's middle, at most 70 px sideways; with none it goes up past what is in its way. Along the top of
-  the view, where there is no room above, it goes as far sideways as it must. This is one pass, not an iterated
-  relaxation.
-- **Lines** are drawn before the labels, so a line passes behind a label it crosses. Crossing is not prevented.
+- **Placing**: a vessel's labels are one stack with one line, straight down from its lowest label to its mouth. The
+  stacks are placed from the left: each takes the free place nearest over its mouth (still over it), short of the next
+  mouth, or goes up past what is in its way. So no line crosses a label (Screen's rule; a line may cross glass).
+- **Where that cannot hold**: two mouths one over the other (a vessel in a bath), no room under the top bar or at the
+  view's side, and in the frames a stack is easing to a new place.
 - **Easing**: a label keeps its offset from its vessel's mouth, which eases (most of the way in 0.15 s, at most
   1500 px/s); the mouth is followed exactly, with the carried picture's own ease. A new label and one taken off fade
   over 0.15 s; the tick fades in. A bench just opened shows them at once.
@@ -53,7 +53,7 @@ the placing read it. A new type is one entry; only a new shape, texture or sign 
 ## Tests
 
 `native/tests/game/test_label_types.cpp`: loading, saving and refusals; the goal's and the player's labels; size and
-anchor at three zooms; no overlap on a crowded bench; a secret bench; carried at a person's pace.
+anchor at three zooms; no overlap and no line across a label on a crowded bench; a secret bench; carried at a person's pace past another vessel's labels.
 
 ## Records
 

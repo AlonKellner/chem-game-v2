@@ -195,6 +195,48 @@ TEST_CASE("label types: on a crowded bench no two labels lie on each other (Stag
 	}
 }
 
+TEST_CASE("label types: on a crowded bench each vessel has one leader line, and none crosses a label (Stage 1245)") {
+	auto ui = screen(bench(crowd()));
+	for (const float zoom : { 1.0f, 0.5f }) {
+		ui->whole_view();
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("item:c2", x, y));
+		ui->zoom(x, y, zoom);
+		frames(*ui, 90);
+		const auto seen = worn(*ui);
+		REQUIRE(seen.size() == 13);
+		// the leaders as drawn: each a line with the dot at its mouth after it
+		const lab::DrawList &list = ui->draw();
+		std::vector<lab::DrawCommand> leaders;
+		for (size_t k = 0; k + 1 < list.commands.size(); ++k) {
+			const lab::DrawCommand &a = list.commands[k], &b = list.commands[k + 1];
+			if (a.type == lab::DrawCommand::Line && b.type == lab::DrawCommand::Circle && a.color >> 8 == 0x555555u && b.color == a.color && b.w == 2.5f) {
+				leaders.push_back(a);
+			}
+		}
+		CAPTURE(zoom);
+		REQUIRE(leaders.size() == 5);
+		for (const lab::DrawCommand &l : leaders) {
+			for (const auto &[name, e] : seen) {
+				// the segment from (x, y) to (w, h) clipped to the label's rectangle, its own left out at its foot
+				float t0 = 0.0f, t1 = 1.0f;
+				const auto slab = [&](float from, float to, float lo, float hi) {
+					const float d = to - from;
+					if (std::abs(d) < 1e-6f) {
+						return from > lo && from < hi;
+					}
+					const float a = (lo - from) / d, b = (hi - from) / d;
+					t0 = std::max(t0, std::min(a, b));
+					t1 = std::min(t1, std::max(a, b));
+					return t0 < t1;
+				};
+				const bool crosses = slab(l.x, l.w, e.x + 0.5f, e.x + e.w - 0.5f) && slab(l.y, l.h, e.y + 0.5f, e.y + e.h - 0.5f);
+				CHECK_MESSAGE(!crosses, "the line to " << l.w << "," << l.h << " crosses " << name);
+			}
+		}
+	}
+}
+
 TEST_CASE("label types: a secret vessel shows its given label's text and no substance (Stage 1245)") {
 	json salt = cup("cup", 20, json::array({ label("given", "unknown A") }));
 	salt["contents"]["sodium_chloride"] = { { "g", 10 } };
@@ -242,8 +284,10 @@ TEST_CASE("label types: a labelled vessel carried at a person's pace takes its l
 	ui->pointer(x0, y0, false);
 	ui->pointer(x0, y0, true);
 	ui->pointer(x0, y0, false);
-	constexpr int STEPS = 120;
-	const float across = 600.0f, lift = -80.0f;
+	float ox = 0, oy = 0;
+	REQUIRE(ui->locate("item:other", ox, oy));
+	const float across = ox - x0 + 300.0f, lift = -40.0f; // past the other vessel, its own labels through the other's
+	const int STEPS = static_cast<int>(across / 5.0f);
 	float x = x0, y = y0;
 	for (int k = 1; k <= STEPS; ++k) {
 		x = x0 + across * static_cast<float>(k) / STEPS;
@@ -265,12 +309,12 @@ TEST_CASE("label types: a labelled vessel carried at a person's pace takes its l
 	for (int k = 0; k < 90; ++k) {
 		frame();
 	}
-	// The pointer goes 5 px a frame across and 2.7 up or down, 5.7 px in all, and the vessel's picture eases to it (the
-	// lift, the set down): twice that is the bound of the carried labels, which keep their place over the mouth. A label
-	// that finds a new place eases to it at 1500 px/s at most, 25 px a frame
+	// A label that finds a new place eases to it at 1500 px/s at most, 25 px a frame: less than a tier (36 px), so none
+	// jumps one. The carried labels go with the mouth besides, whose picture moves at most twice the pointer's 5 px
 	MESSAGE("carried " << carried_most << " px a frame at most, the other " << most);
-	CHECK(carried_most <= 12.0f);
-	CHECK(last.at(names[0]).first - first.at(names[0]).first > 400.0f); // (they went with it)
+	CHECK(carried_most <= 36.0f);
+	CHECK(most > 5.0f); // (the other's labels gave way, and came back)
+	CHECK(last.at(names[0]).first - first.at(names[0]).first > across - 100.0f); // (they went with it)
 	CHECK(most <= 25.5f);
 	const auto settled = last;
 	frame();

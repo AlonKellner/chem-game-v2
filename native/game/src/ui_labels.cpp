@@ -15,8 +15,8 @@ namespace {
 
 constexpr double PI = 3.14159265358979323846;
 constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f;
-constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap between two labels
-constexpr float SIDE = 70.0f; // never farther sideways than this: up a tier instead
+constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap within a stack
+constexpr float APART = 10.0f, HELD = 8.0f; // the gap between two stacks and about a line; a label's reach past its line
 constexpr float SPEED = 1500.0f; // px/s: a label's most as it eases to a new place
 constexpr float LOW = 0.25f; // its share of itself while the pour bar is held
 constexpr size_t SHOWN_MOST = 40; // characters drawn (a goal's name may be longer: its element says all of it)
@@ -143,78 +143,94 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		vessels.push_back(std::move(w));
 	}
-	std::stable_sort(vessels.begin(), vessels.end(), [](const Worn &a, const Worn &b) { return a.carried != b.carried ? a.carried : a.ax < b.ax; });
+	// each vessel's labels one stack with one line, straight down to its mouth; the stacks placed from the left. A stack
+	// keeps left of the next mouth, so the next one's line always has a way up past it, and no line crosses a label
+	std::stable_sort(vessels.begin(), vessels.end(), [](const Worn &a, const Worn &b) { return a.ax < b.ax; });
+	struct Line {
+		float x, from, to; // a placed stack's line: down from its foot to its mouth
+	};
 	std::vector<Rect> placed;
+	std::vector<Line> lines;
 	const float top = VIEWED.y + 4.0f, left = VIEWED.x + BOOKNOTE_W, right = VIEWED.x + VIEWED.w - BOOKNOTE_W;
-	const auto place = [&](HudLabel &l, float ax, float foot) {
-		const float half = l.w / 2;
-		const float lo = left + half, hi = std::max(lo, right - half);
-		float side = SIDE, y = foot;
+	for (size_t k = 0; k < vessels.size(); ++k) {
+		Worn &v = vessels[k];
+		float wide = 0.0f, tall = -BETWEEN;
+		for (const HudLabel &l : v.labels) {
+			wide = std::max(wide, l.w);
+			tall += l.h + BETWEEN;
+		}
+		const float half = wide / 2;
+		// its middle: the stack over its mouth, in the view, and short of the next mouth where there is room for that
+		const float lo = std::max(left + half, v.ax + HELD - half), most = std::min(right - half, v.ax - HELD + half);
+		float hi = most;
+		if (k + 1 < vessels.size()) {
+			hi = std::min(hi, std::max(vessels[k + 1].ax - HELD / 2, v.ax + HELD) - half);
+		}
+		hi = hi < lo ? std::max(lo, most) : hi;
+		const float home = std::clamp(v.ax, lo, hi);
+		float foot = std::max(v.ay - LEAD, top + tall), x = home;
 		for (;;) {
-			// the placed labels this row meets, and the nearest middle to the vessel's clear of them all
-			std::vector<const Rect *> row;
-			for (const Rect &o : placed) {
-				if (o.y < y + BETWEEN && o.y + o.h + BETWEEN > y - l.h) {
-					row.push_back(&o);
+			const auto clear = [&](float c) {
+				const Rect r{ c - half, foot - tall, wide, tall };
+				if (c < lo - 0.01f || c > hi + 0.01f) {
+					return false;
 				}
-			}
-			const float home = std::clamp(ax, lo, hi);
-			const auto clear = [&](float x) {
-				return x >= lo && x <= hi && std::abs(x - home) <= side &&
-						std::none_of(row.begin(), row.end(), [&](const Rect *o) { return x + half + BETWEEN > o->x + 0.01f && x - half - BETWEEN < o->x + o->w - 0.01f; });
-			};
-			bool found = clear(home);
-			float x = home;
-			for (const Rect *o : row) {
-				for (const float c : { o->x - BETWEEN - half, o->x + o->w + BETWEEN + half }) {
-					if (clear(c) && (!found || std::abs(c - home) < std::abs(x - home))) {
-						found = true;
-						x = c;
+				for (const Rect &o : placed) {
+					const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
+					if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
+						return false; // on a stack
+					}
+					if (v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
+						return false; // its line through a stack
 					}
 				}
+				return std::none_of(lines.begin(), lines.end(), [&](const Line &n) {
+					return n.x > r.x - HELD / 2 && n.x < r.x + r.w + HELD / 2 && n.to > r.y && n.from < r.y + r.h;
+				});
+			};
+			// the free place nearest its vessel's middle, beside the stacks and lines in its way
+			bool found = clear(home);
+			x = home;
+			const auto try_at = [&](float c) {
+				if (clear(c) && (!found || std::abs(c - v.ax) < std::abs(x - v.ax))) {
+					found = true;
+					x = c;
+				}
+			};
+			for (const Rect &o : placed) {
+				try_at(o.x - APART - half);
+				try_at(o.x + o.w + APART + half);
+			}
+			for (const Line &n : lines) {
+				try_at(n.x - HELD / 2 - half);
+				try_at(n.x + HELD / 2 + half);
 			}
 			if (found) {
-				l.dx = x - ax;
-				placed.push_back(Rect{ x - half, y - l.h, l.w, l.h });
-				return y - l.h;
+				break;
 			}
-			float up = y;
-			for (const Rect *o : row) {
-				up = std::min(up, o->y - BETWEEN);
-			}
-			y = up;
-			if (y - l.h < top) { // no room over it: anywhere along the top
-				if (side > VIEWED.w) {
-					l.dx = home - ax;
-					return top;
+			float up = top + tall; // the next tier: over the highest of the stacks' tops under this foot
+			for (const Rect &o : placed) {
+				if (o.y - APART < foot - 0.01f) {
+					up = std::max(up, o.y - APART);
 				}
-				y = top + l.h;
-				side = 2.0f * VIEWED.w;
 			}
-		}
-	};
-	std::vector<float> feet(vessels.size());
-	for (size_t k = 0; k < vessels.size(); ++k) {
-		feet[k] = vessels[k].ay - LEAD;
-	}
-	for (size_t level = 0;; ++level) {
-		bool any = false;
-		for (size_t k = 0; k < vessels.size(); ++k) {
-			Worn &w = vessels[k];
-			if (level >= w.labels.size()) {
-				continue;
+			if (up >= foot - 0.01f) { // (no room under the top bar: left over its vessel)
+				x = home;
+				break;
 			}
-			any = true;
-			HudLabel &l = w.labels[level];
-			const float foot = std::max(feet[k], top + l.h);
-			const float over = place(l, w.ax, foot);
-			l.dy = over + l.h - w.ay;
-			l.ax = w.ax;
-			l.ay = w.ay;
-			feet[k] = over - BETWEEN;
+			foot = up;
 		}
-		if (!any) {
-			break;
+		placed.push_back(Rect{ x - half, foot - tall, wide, tall });
+		lines.push_back(Line{ v.ax, foot, v.ay });
+		float under = foot;
+		for (HudLabel &l : v.labels) {
+			// each over the line, however narrow
+			const float reach = std::max(0.0f, l.w / 2 - HELD);
+			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
+			l.dy = under - v.ay;
+			l.ax = v.ax;
+			l.ay = v.ay;
+			under -= l.h + BETWEEN;
 		}
 	}
 	// eased: from where each was held toward its place, and its fade (SM1: nothing on the screen at once)
@@ -265,11 +281,13 @@ auto Ui::Impl::paint_labels() -> void {
 	const int was = room_paint;
 	room_paint = 0; // (the screen's own pixels: the same size at every zoom)
 	const auto drawn_now = [&](const HudLabel &l) { return l.alpha > 0.0f && !label_covered(l.rect()); };
-	// the lines first, so that a line passes behind the labels it crosses
+	// a line a vessel, from its lowest label straight down to its mouth (bent only while the stack eases over)
+	std::string lined;
 	for (const HudLabel &l : hud_labels) {
-		if (drawn_now(l)) {
+		if (drawn_now(l) && l.item != lined) {
+			lined = l.item;
 			const Rect r = l.rect();
-			line(r.cx(), r.y + r.h, l.ax, l.ay, faded(0x555555ffu, l.alpha), 1);
+			line(std::clamp(l.ax, r.x + 4.0f, r.x + r.w - 4.0f), r.y + r.h, l.ax, l.ay, faded(0x555555ffu, l.alpha), 1);
 			circle(l.ax, l.ay, 2.5f, faded(0x555555ffu, l.alpha));
 		}
 	}
