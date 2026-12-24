@@ -256,6 +256,39 @@ auto Ui::Impl::type_report(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
+auto Ui::Impl::report_says(size_t k) const -> std::string {
+	const std::vector<TutorialReport> &items = tutorial->report();
+	if (k >= items.size() || k >= report_checks.size() || !report_checks[k].done) {
+		return {};
+	}
+	const ReportCheck &c = report_checks[k];
+	if (!items[k].choices.empty()) {
+		std::string says = c.why;
+		if (says.empty()) {
+			std::string right;
+			for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
+				right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
+			}
+			says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
+			if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
+				says = c.within ? "yours is right" : "not quite";
+			}
+		}
+		return says;
+	}
+	std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
+	if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
+		says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
+	}
+	if (items[k].ideal && lab_view.limits.report_truth) {
+		says += text_of("; the textbook's %.4g", *items[k].ideal);
+	}
+	if (k < predictions.size() && predictions[k]) {
+		says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
+	}
+	return says;
+}
+
 auto Ui::Impl::paint_report() -> void {
 	const std::vector<TutorialReport> &items = tutorial->report();
 	float y = report_top() - 24;
@@ -278,19 +311,7 @@ auto Ui::Impl::paint_report() -> void {
 				bottom = std::max(bottom, r.y + r.h);
 			}
 			if (checked) {
-				const ReportCheck &c = report_checks[k];
-				std::string says = c.why;
-				if (says.empty()) {
-					std::string right;
-					for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
-						right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
-					}
-					says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
-					if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
-						says = c.within ? "yours is right" : "not quite";
-					}
-				}
-				text(READOUT.x + 16, bottom + 18, says, c.within ? GOOD : WARN, 14);
+				text(READOUT.x + 16, bottom + 18, report_says(k), report_checks[k].within ? GOOD : WARN, 14);
 			}
 			continue;
 		}
@@ -302,17 +323,7 @@ auto Ui::Impl::paint_report() -> void {
 		text(f.x + f.w + 10, f.y + 21, items[k].unit, DIM, 15);
 		if (k < report_checks.size() && report_checks[k].done) {
 			const ReportCheck &c = report_checks[k];
-			std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
-			if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
-				says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
-			}
-			if (items[k].ideal && lab_view.limits.report_truth) {
-				says += text_of("; the textbook's %.4g", *items[k].ideal);
-			}
-			if (k < predictions.size() && predictions[k]) {
-				says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
-			}
-			text(READOUT.x + 16, f.y + 50, says, c.within ? GOOD : WARN, 14);
+			text(READOUT.x + 16, f.y + 50, report_says(k), c.within ? GOOD : WARN, 14);
 			if (!items[k].why.empty()) {
 				const std::vector<std::string> w = wrapped(items[k].why, 64);
 				text(READOUT.x + 16, f.y + 70, w.empty() ? std::string() : w.front() + (w.size() > 1 ? " .." : ""), DIM, 13);
@@ -334,8 +345,11 @@ auto Ui::Impl::paint_report() -> void {
 
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active()) {
-		return out; // (Stage 1047, Playtest: none under a report, which is drawn in the readout's place)
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
+		// (Stage 1047, Playtest: none under a report, which is drawn in the readout's place; Stage 1120, Playtest g6: none
+		// while a hand carries a thing, whose press there puts it down: a button drawn and told then was a press that did
+		// not do what it said)
+		return out;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
 	std::vector<std::string> whats;

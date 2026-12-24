@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1134.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1142.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2041,6 +2041,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
+- **Reactions on an overlap** (Stage 1045; `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md`; the user, 2026-12-23: "the reactions are on that overlap, so a
+  non-diffused layer reacts slower than extremely diffused layers which are almost fully mixed"). Two layers that met at a sharp step hold their
+  dissolved reactants apart but for their front (§6). A rated reaction in solution, first order in each of two dissolved species, goes in each layer at
+  its own law's rate there times a share: the mean of the two concentrations' product over the product of their means. The profiles are the front's error
+  functions, each species at its own D, less what the reaction has used in place: what a closed batch of the two would have used by the same law after one
+  dose, the dose in each layer the one that sums to what the front has reacted there. The link keeps that alone, two numbers a reaction
+  (`Edge::front`), as old as its age and gone with it; the profiles are read at eight intervals that hold nothing. A layer with no front, or as wide as its
+  front is, has a share of 1. Two rated reactions that share a species in one front, and equilibria, go as in mixed layers.
 - **Surface law** (`"law": "surface"`): the reaction happens at the surface of one of its solids,
   `in`, a reactant (it dissolves) or a product (it grows). Two steps in series, each a rate per
   square metre of the solid's surface, in moles of the reaction (Stage 23):
@@ -9616,6 +9624,15 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
 
   A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
   where a colour comes or goes is a jump on a curve.
+- **What a control is for, in words** (Stage 1120, Playtest's q991 and q1013): an element's label names what it is for,
+  never its internal name. A report's field is told by its question and unit ("the cell's voltage, ..., in V"), its value
+  what is typed or chosen and, once checked, what the check says; a choice by its question and its own words; the check
+  button by what the report asks. A jack is told by its instrument and its name as the instrument reads it ("meter's mA
+  jack"), a clip by its electrode ("the zinc's clip"), each valued by the lead on it ("led to meter's com jack"), or a lead
+  begun there and in the hand; a monitor's two ends as its signal port and its sensor; a record button by its own word
+  ("+ T"), not by a row drawn over it. The notebook and the notices, pressed, are buttons. A button drawn and told does what
+  it says: no record button while a hand carries the thing (a press there puts it down). A multimeter read on its mA input
+  says that reading alone.
 - **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
   person's pace, with no pointer:
   - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);
@@ -10621,6 +10638,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
 | (Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p) | The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid) |
 | (Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer | Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies |
+| (Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer | What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off) |
+| (Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers | Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first |
 | (Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step | The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held) |
 | (Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail | The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held) |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
