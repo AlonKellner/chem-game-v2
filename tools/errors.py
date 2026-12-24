@@ -381,17 +381,19 @@ def of_cycles(cycles, queue, own):
 	        for ring, why in cycles}
 
 
-def idle_lanes(queue, states, kind_of, riding, since, now):
+def idle_lanes(queue, states, kind_of, riding, since, now, boards=lambda kind, entries: entries):
 	"""(Stage 1117) {kind: [branches]} of the lanes' kinds with branches ready (queued, not held behind another, on no train)
-	and no train, and {kind: when it was first seen so}. RIDING {lane: the branches of its train}; SINCE the last look's."""
+	and no train, and {kind: when it was first seen so}. RIDING {lane: the branches of its train}; SINCE the last look's.
+	(Stage 1133) BOARDS: those of a kind's entries its lane may board now; one held for a set made again is not ready."""
 	on = {b for bs in riding.values() for b in bs}
 	busy = {lane.rsplit("-", 1)[0] if lane[-1:].isdigit() else lane for lane, bs in riding.items() if bs}
 	ready = {}
 	for e in queue:
 		b = e["branch"]
 		if b not in on and not (states.get(b) or {}).get("train_held"):
-			ready.setdefault(kind_of(e), []).append(b)
-	ready = {k: bs for k, bs in ready.items() if k not in busy}
+			ready.setdefault(kind_of(e), []).append(e)
+	ready = {k: [e["branch"] for e in boards(k, es)] for k, es in ready.items() if k not in busy}
+	ready = {k: bs for k, bs in ready.items() if bs}
 	return ready, {k: since.get(k, now) for k in ready}
 
 
@@ -406,7 +408,12 @@ def lanes_now(d, queue, states, now):
 	import train
 	riding = {w: train.lane_elsewhere(w) or [] for w in train.LANES}
 	path = os.path.join(d, "lanes_idle.json")
-	ready, since = idle_lanes(queue, states, train.lane_of_entry, riding, load(path, {}), now)
+	names = {e["branch"] for e in queue}
+
+	def boards(kind, entries):  # (Stage 1133) as the conductor asks it (Stage 1122), its words kept out of the ledger's
+		with contextlib.redirect_stdout(io.StringIO()):
+			return train.remade_apart(kind, entries, names)
+	ready, since = idle_lanes(queue, states, train.lane_of_entry, riding, load(path, {}), now, boards)
 	with open(path + f".{os.getpid()}", "w") as f:
 		json.dump(since, f)
 	os.replace(path + f".{os.getpid()}", path)
@@ -1048,6 +1055,9 @@ def self_test():
 	      idle({"game": ["stage-1"]}), idle({}, since={}), idle({}, since={"game": now - 5 * MIN}), idle({}, queue=[]),
 	      idle({}, {"stage-1": {"train_held": "behind"}, "stage-2": {"train_held": "behind"}}))
 	assert idle_lanes(Q2, {}, kind_, {"game-2": ["stage-1"]}, {"game": 5}, now) == ({"tools": ["stage-3"]}, {"tools": now})
+	# (Stage 1133) 2026-12-24 06:42: the tools lanes held for the game lane's set made again: no error; one it leaves: ready
+	held = lambda left: idle_lanes(Q2, {}, kind_, {"game": ["stage-1"]}, {"tools": 5}, now, lambda k, es: [e for e in es if e["branch"] in left])
+	assert held([]) == ({}, {}) and held(["stage-3"]) == ({"tools": ["stage-3"]}, {"tools": 5}), held([])
 	req = {"id": 5, "branch": "stage-4", "kind": "signoff", "status": "signed", "at": now - 3 * HOUR, "history": [{"at": now - 2 * HOUR}]}
 	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)
 	fires("signed_idle", I([req]), I([req], queue=[{"branch": "stage-4"}]), I([req], landed={"stage-4"}),
