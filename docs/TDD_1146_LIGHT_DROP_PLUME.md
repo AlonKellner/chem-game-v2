@@ -69,6 +69,12 @@ The pass and its shader: unchanged. The table: the light runs 4.7 MB packed, bes
 colour (not the game's colour): `ethanol_in_water.png` (the whole), `ethanol_turn_fine.png` (0.12 to 0.40 s, as the
 play reads it), `ethanol_turn_kept_frames.png` (the run's own kept frames there).
 
+`purple_in_brine_game.png` is the game's own picture (the truth tracer, 2 to 40 frames after landing) of the permanganate
+drop into brine: a dark purple blob goes in and comes back to lie as a hard dark line under the surface. The whole liquid
+pales to pink meanwhile, as the lab mixes what lands at once (TDD 716's limit).
+
+For ethanol's run:
+
 It goes down to about 1.4 cm by 0.17 s, turns, climbs back at about the speed it went down (6 to 8 cm/s, its buoyant
 speed sqrt(g' a) being 6 cm/s), and by 0.4 s lies as a thin film under the surface. That motion is the run's own. A drop
 takes its run as it lands and keeps it.
