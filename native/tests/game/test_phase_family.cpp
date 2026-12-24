@@ -95,7 +95,29 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 		CHECK_FALSE(set->reactions[r].notice_says.empty());
 	}
 	CHECK(set->species.size() - listed == 12); // (Stage 565: propane's, butane's, methanol's and propan-2-ol's solids too; Stage 582: three molten metals)
-	const auto salts = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return r.dissolves.given; }));
+	// each salt with a solubility has the family's precipitation, but one whose crystallising is listed at its own rate: that alone
+	const std::vector<std::pair<std::string, std::string>> by_hand = { { "potassium_hydrogen_tartrate", "potassium_hydrogen_tartrate_crystallization" } }; // (Stage 951)
+	size_t salts = 0, listed_salts = 0;
+	for (const chemdata::SpeciesRow &row : set->species) {
+		if (!row.dissolves.given) {
+			continue;
+		}
+		INFO(row.id);
+		const chemdata::ReactionRow *of_family = change_of(*set, row.id + "_precipitation");
+		const auto own = std::find_if(by_hand.begin(), by_hand.end(), [&](const auto &x) { return x.first == row.id; });
+		if (own == by_hand.end()) {
+			REQUIRE(of_family);
+			CHECK(of_family->family);
+			++salts;
+		} else {
+			CHECK_FALSE(of_family);
+			const chemdata::ReactionRow *listed_one = change_of(*set, own->second);
+			REQUIRE(listed_one);
+			CHECK_FALSE(listed_one->family);
+			++listed_salts;
+		}
+	}
+	CHECK(listed_salts == by_hand.size());
 	const auto acids = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return !r.from_acid.acid.empty(); }));
 	CHECK(set->reactions.size() - changes == 26 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563; liquid iodine's freezing and boiling, Stage 572; each of its four liquids' freezing and its solid's subliming, Stage 565; three metals' freezing, Stage 582)
 	// measured where it was: cyclohexane's density; estimated where not
@@ -175,6 +197,7 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	chemdata::Files files = with({ { "species.json", [](json &j) {
 		for (json &row : j.at("species")) {
 			if (row.erase("dissolves") > 0) {
+				row.erase("tested"); // (Stage 880: the range of a law it no longer has)
 				row["thermo"] = { { "hf_kj", -1000.0 }, { "cp", 100.0 }, { "s0", 100.0 } };
 			}
 		}

@@ -39,6 +39,9 @@ auto Lab::Impl::tables_key() const -> std::string {
 		put_u64(out, static_cast<uint64_t>(k.law));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.in.index)));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.driver.index)));
+		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
+			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
+		}
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}
