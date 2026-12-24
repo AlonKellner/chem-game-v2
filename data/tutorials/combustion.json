@@ -54,7 +54,7 @@
 			"text": "Pick up the spirit burner and click the balance's pan. Right-click the balance and record what it reads.",
 			"checks": [
 				{"text": "the burner on the balance", "when": {"item": "scale", "under": "lamp"}},
-				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "lamp"}}
 			],
 			"play": [
 				{"drag": ["item:lamp", "item:scale"]},
@@ -164,7 +164,7 @@
 			"text": "Pick up the burner, click the balance and record what it reads now: the ethanol it burned is what it lost.",
 			"checks": [
 				{"text": "the burner on the balance", "when": {"item": "scale", "under": "lamp"}},
-				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_count": 2}}
+				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "lamp", "recorded_count": 2}}
 			],
 			"play": [
 				{"drag": ["item:lamp", "item:scale"]},
