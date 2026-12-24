@@ -151,7 +151,7 @@ TEST_CASE("brightness: a flame's lines are Planck's law at its temperature times
 	CHECK(luminance_of(g) < 10.0);
 }
 
-TEST_CASE("brightness: a loop carries 10 uL of its solution; the feed's atoms against those the measured colour asks for, the free share under one (Stage 1222)") {
+TEST_CASE("measured: a loop carries 10 uL of its solution; the feed's atoms against those the measured colour asks for, the free share under one (Stage 1222)") {
 	CHECK(lab::flame::drop_ml() == doctest::Approx(0.01));
 	const double share = lab::flame::free_share();
 	MESSAGE("the flame's free atoms, a share of the feed's: " << share);

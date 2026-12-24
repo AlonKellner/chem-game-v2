@@ -87,6 +87,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `flame.json`: (Stage 1195) CIAAW's abridged standard atomic weights (as elements.json's): what a line's Doppler width goes with
 - `flame.json`: copper(II) chloride in water in a propane flame: its chloride's band at 436 nm a quarter of its hydroxide's at 546 (Meyerriecks and Kosanke, Fig. 17, read off it), at 0.2 M (their copper nitrate's; its own not printed); (Stage 1195) taken for calcium's, strontium's and barium's chlorides too, none of whose is printed
 - `optics/media.json`: CH*, C2* and CO2* as a premixed methane flame's spectrum at phi 1.22 has them (Nori, Georgia Tech, 2008), a diffusion flame's by Giassi et al. (2016), C2* against CH* by Kojima et al.; each scale the luminance of the emitter before it
+- `flame.json`: (Stage 1222) what a loop carries: a calibrated loop's 0.01 mL (Albers and Fletcher 1983; a 4 mm loop's 10 uL)
+- `flame.json`: (Stage 1222) a flame photometer's feed: its sample's uptake 2 to 6 mL/min (4, the middle) and its air 6 L/min (Jenway's PFP7 manual, p. 7), of a nebulised solution as much as 95 % never reaching the flame (Harvey, Analytical Chemistry 2.1, section 10.4: 0.05 reaching), its air metered at the room's 20 C: the free atoms the measured colour's depth asks for, told against the feed's (a check, not a factor)
 - `species.json`: the carbinol's enthalpy and heat capacity its parts' (CV+ and OH-): the fading's reaction enthalpy and its change of heat capacity nought, none read (Stage 87); at the lab's hydroxide the fading goes to its end at any temperature
 - `species.json`: Ritchie 1986 (Can. J. Chem. 64, 2239), pK_R+ 9.39 for CV+ + H2O -> CVOH + H+ at 25 C, as Horn's thesis (LMU Munich 2011, Table 2.1) tabulates it: the entropy that gives it on the model's water and hydrogen ion (log K 4.615 from OH-, at the model's pKw 14.005)
 - `species.json`: the NBS tables (Wagman et al. 1982): I-(ao) p. 2-52, dfH -55.19 kJ, S 111.3, Cp -142.3 (on the model's footing, Cp - 216.35 z: 74.05); H2O2(ao) p. 2-38, dfH -191.17, S 143.9 (Stage 87)
@@ -625,6 +627,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [abdallah2026zinc] Abdallah; Al-Gorair (2026). Pyrrolysine as an ecologically friendly corrosion inhibitor for zinc in 1.0 M HCl solution: a blend of theoretical and experimental perspectives. BMC Chemistry 20, 223. https://doi.org/10.1186/s13065-026-01948-1
 - [aguilarpozo2025magnesium] Aguilar-Pozo (2025). Kinetic study of magnesium dissolution using a magnesium oxide industrial by-product. Separation and Purification Technology 353, 128406. https://doi.org/10.1016/j.seppur.2024.128406
 - [ahmed1979persulfate] Ahmed; Uddin; Jafri (1979). [Persulfate-iodide reaction: activation energy and ionic strength]. Pakistan J. Sci. Ind. Res. 22, 128.
+- [albers1983loop] Albers, A. C.; Fletcher, R. D. (1983). Accuracy of calibrated-loop transfer. Journal of Clinical Microbiology 18(1), 40-42. https://doi.org/10.1128/jcm.18.1.40-42.1983
 - [alluard1865solubility] Alluard (1865). [Solubility of potassium hydrogen tartrate with temperature].
 - [andrew1955diffusion] Andrew (1955). [Measurement of sulfur dioxide's diffusivity in air].
 - [ansiasa2010classroom] ANSI/ASA (2010). [ANSI/ASA S12.60-2010 Part 1: acoustical criteria for schools] (S12.60-2010 Part 1).
@@ -714,6 +717,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [hamer1970conductance] Hamer; DeWane (1970). Electrolytic conductance and the conductances of the halogen acids in water (NSRDS-NBS 33). https://nvlpubs.nist.gov
 - [hamer1972activity] Hamer; Wu (1972). Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C. Journal of Physical and Chemical Reference Data 1, 1047-1100. https://doi.org/10.1063/1.3253108
 - [harper1913thermometer] Harper (1913). Thermometric lag. Bulletin of the Bureau of Standards 8(4), 659. https://doi.org/10.6028/bulletin.201
+- [harvey2016analytical] Harvey, D. (2016). Analytical Chemistry 2.1. DePauw University (LibreTexts). https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1
 - [harvie1984mineral] Harvie; Moller; Weare (1984). The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C. Geochimica et Cosmochimica Acta 48, 723-751. https://doi.org/10.1016/0016-7037(84)90098-x
 - [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
 - [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
@@ -743,6 +747,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
 - [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061
+- [jenway2011pfp7] Jenway (Bibby Scientific) (2011). PFP7 Flame Photometer Manual. https://assets.wolflabs.co.uk/AssetsStore/Jenway_Flame-Photometer_PFP7_manual.pdf
 - [jette1929persulfate] Jette; King (1929). The oxidation of iodide ion by persulfate ion. I. The effect of tri-iodide ion formation on the reaction velocity. Journal of the American Chemical Society 51, 1034-1047. https://doi.org/10.1021/ja01379a008
 - [jones1933conductance] Jones; Bradshaw (1933). The Measurement of the Conductance of Electrolytes. V. A Redetermination of the Conductance of Standard Potassium Chloride Solutions in Absolute Units. Journal of the American Chemical Society 55, 1780-1800. https://doi.org/10.1021/ja01332a005
 - [jones1992water] Jones, F. E.; Harris, G. L. (1992). ITS-90 density of water formulation for volumetric standards calibration. Journal of Research of the National Institute of Standards and Technology 97, 335. https://doi.org/10.6028/jres.097.013
