@@ -2328,6 +2328,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
+		covers(READOUT);
+		return centre(READOUT);
+	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
 		return m.menu && !m.menu_replays && centre(Impl::author_new_button());

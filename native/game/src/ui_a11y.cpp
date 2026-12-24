@@ -509,12 +509,11 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 	}
 	// (Stage 1028, D28) what the details read, every row of it painted (the right button opens them: who reads the screen
-	// needs what they say, not their first line alone): one region, its value the rows in order; the tutorial's card, in
-	// them, its own above
+	// needs what they say, not their first line alone): one region, its value the rows in order
 	if (layer == LabLayer) {
 		std::string rows;
 		for (const DrawCommand &c : drawn.commands) {
-			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y) || (tutorial && TUTOR.has(c.x + 1.0f, c.y))) {
+			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y)) {
 				continue;
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
