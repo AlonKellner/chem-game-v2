@@ -35,3 +35,20 @@ nickel sulfate in `data/species.json` for it to become.
 Played on in frames of 1/60 s (`lab::Ui::open`, `ui->frame`; the loop in `test_layers_boil_line.cpp` on the same branch) for 8 minutes of frames: once
 the beaker shows no liquid water and has been over 320 °C for a lab minute, under 1 % of its nickel is still the hexahydrate. The rates are the sources',
 each held at its own conditions; this scene checks them and none is set by it.
+
+## 5. Nickel sulfate's sources, so far (2026-12-24)
+
+Marked R: read in the source; 2: quoted in a source that was read; S: a search summary only (not to be cited until read).
+
+- **Heats of formation, entropy, Cp** (R: NBS Tables 1982, p. 2-167; kJ/mol and J/mol/K): the green hexahydrate −2682.82, 334.47, 327.86; the
+  heptahydrate −2976.33, 378.94, 364.59; the tetrahydrate −2104.1 alone; NiSO4 −872.91, 92, 138. Archer (1999, JPCRD 28, 1485; R) says NBS's entropy of
+  the anhydrous salt was estimated and its Cp is of 1863; measured: Weller (1965) Cp 99.08, S 103.8; Stuve (1978) S 101.3.
+- **Steam over the pair** (R: Archer, after Köhler and Zäske 1964; the signs restored from a garbled text): 6 to 4 H2O, log10(p/Torr) = 9.34 − 2478/T,
+  313 to 327 K, 47.57 kJ a mole of water.
+- **The steps**: 6 to 4, 4 to 1, 1 to 0 (R: Hayat's thesis, PUC-Rio, 10 mg, 10 K/min: losses 14.5, 21.2 and 7.3 % by 140, 300 and 381 °C, the oxide after
+  813 °C); 2, 3 and 1 waters at 362, 420 and 613 K, each first order in air (2: Straszko 1995); DTG minima 134, 178, 345 °C for powder (S).
+- **Rates**: energies alone. 71 ± 17 kJ/mol in vacuum (S: Thomas and Renshaw 1969); 58.5, 117.0, 179.0 kJ/mol, 10 K/min (2: Tomaszewicz and Kotfica 2004).
+  No prefactor found. For a first-order step an energy, a peak temperature and its heating rate of one measurement give it; never of two.
+- **Densities** (R: Handbook of Mineralogy): the hexahydrate 2.075, the monohydrate 3.357 (of a natural crystal with a fifth iron). NiSO4 4.01, by its cell
+  (COD 2310561). None found of the tetrahydrate.
+- **No heat of formation read of the monohydrate** (one old value, S).
