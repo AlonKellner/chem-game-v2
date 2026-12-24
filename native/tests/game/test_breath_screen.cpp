@@ -15,7 +15,7 @@ namespace {
 const char *BENCH = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 	{"id": "pot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
 		"contents": {"water": {"g": 100}, "ammonia_aq": {"mol": 1.0}}},
-	{"id": "burner", "at": [8, 7], "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
 
 // the bar painted for the person now, found where the screen says it is (Ui::locate): the track it is drawn in (the
 // widest rectangle the bar's middle stands in) and, in that track, the filled part painted over it
