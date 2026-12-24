@@ -156,3 +156,42 @@ TEST_CASE("water tap: a burette's own tap is read beside it, as before there was
 	CHECK(open("burette") == doctest::Approx(25.0));
 	CHECK(open("tap") == doctest::Approx(0.0)); // each its own
 }
+
+TEST_CASE("water tap: it says what its main still holds, and that is less by what has run out of it (the inbox on Stage 1164; Stage 1234)") {
+	auto l = bench();
+	const double full = item(*l, "tap").main_l;
+	CHECK(full == doctest::Approx(90.0).epsilon(0.01)); // what its card says
+	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
+	const double left = item(*l, "dish").liquid_ml;
+		CHECK(left < 0.2 * full);
+		CHECK(salt() == doctest::Approx(had * left / full).epsilon(0.05));
+	}
+	CHECK(salt() < 0.0035); // of 0.086 mol, near a tenth twice
+}
+
+TEST_CASE("water tap: a burette's own tap is read beside it, as before there was one (Stage 1164)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tap", "kind": "water_tap", "at": [5, 18]},
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 80, "at": [20, 2], "contents": {"water": {"g": 20}}}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const auto open = [&](const char *of) { return lab::measure(l->view(), lab::Quantity{ of, "tap", "g" }).value_or(-1.0); };
+	CHECK(open("burette") == doctest::Approx(0.0));
+	CHECK(open("tap") == doctest::Approx(0.0));
+	must(*l, R"({"do": "cap", "item": "burette", "to": 0.25})");
+	CHECK(open("burette") == doctest::Approx(25.0));
+	CHECK(open("tap") == doctest::Approx(0.0)); // each its own
+}
+
+TEST_CASE("water tap: it says what its main still holds, and that is less by what has run out of it (the inbox on Stage 1164; Stage 1234)") {
+	auto l = bench();
+	const double full = item(*l, "tap").main_l;
+	CHECK(full == doctest::Approx(90.0).epsilon(0.01)); // what its card says
+	must(*l, R"({"do": "set", "item": "tap", "cap": 1.0})");
+	std::string why;
+	REQUIRE_MESSAGE(l->advance(120, why), why);
+	const double left = item(*l, "tap").main_l;
+	CHECK(left < full);
+	CHECK(full - left == doctest::Approx(0.2).epsilon(0.05)); // 100 mL a second for two seconds
+}

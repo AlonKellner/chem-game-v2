@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1234; the water tap says what its main holds)
+
+- `docs/TDD_1234_THE_MAINS_WATER.md`. The tap's card says that its main holds 90 L, and its readout how much is left.
+
 ## Unreleased (2026-12-24, Stage 1164; a water tap)
 
 - `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's

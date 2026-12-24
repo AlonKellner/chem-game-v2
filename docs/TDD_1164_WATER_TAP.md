@@ -1,7 +1,7 @@
 # TDD 1164: a water tap
 
 Puzzle system 10 (the puzzle walkthroughs' 9 "Clean sand, from the tap" and 42 "Clean up the spill"; the inbox's order of
-2026-12-24, on the user's word): water that never runs dry, so that a small dish and many rinses are the puzzle, not the
+2026-12-24, on the user's word): water enough for any rinsing (90 L; Stage 1234 says so on the screen), so that a small dish and many rinses are the puzzle, not the
 bottle.
 
 ## Design
