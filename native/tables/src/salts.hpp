@@ -25,6 +25,8 @@ std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRo
 
 // "dissolves" of a solid's row
 void read_dissolves(const json &s, SpeciesRow &row, const std::string &file);
+void read_tested(const json &s, SpeciesRow &row, const std::string &file); // (Stage 880)
+void find_tested(TableSet &set, const std::string &file);
 // the thermochemistry of each solid that has one
 void add_salts(const Files &files, TableSet &set);
 // (Stage 563) the same of each known by how much of it water holds (its "molality"): what makes its solution saturated there
