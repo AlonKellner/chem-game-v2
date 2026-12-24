@@ -1516,6 +1516,10 @@ struct Ui::Impl {
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
 	float axis_off(int index) const;
+	// (Stage 1139) the one rule of what goes from one place to another (a hand's landing, Stage 547; a rotor's way, Stage
+	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
+	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
+	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
@@ -1565,6 +1569,7 @@ struct Ui::Impl {
 		bool in = true;
 		double since = -1.0e9;
 		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		float from_off = 0.0f; // (Stage 1139) its axis off the layout's whole pixel as it went: none from a hand
 		std::string holder; // the centrifuge
 	};
 	std::map<std::string, Rotoring> rotoring; // by the item
@@ -1581,7 +1586,9 @@ struct Ui::Impl {
 	void rotoring_follow();
 	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
 	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
-	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	// a tube on its way in or out: where it is seen and on which layer; (Stage 1139) `off`: its axis off the layout's whole
+	// pixel, eased from where it went to where it comes by its way's own clock
+	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow

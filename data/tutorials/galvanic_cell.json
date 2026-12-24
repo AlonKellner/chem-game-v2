@@ -51,7 +51,7 @@
 		{
 			"part": "The cell",
 			"title": "Each rod into its own solution",
-			"text": "Drag the zinc rod into the beaker of zinc sulfate, and the copper rod into the beaker of copper sulfate.",
+			"text": "Pick up the zinc rod and click the beaker of zinc sulfate, then pick up the copper rod and click the beaker of copper sulfate.",
 			"why": "Each metal against a solution of its own ions is a half-cell: the metal and its ions exchange electrons at its surface until they balance.",
 			"checks": [
 				{

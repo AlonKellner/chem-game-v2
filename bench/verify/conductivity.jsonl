@@ -1,13 +1,13 @@
 {"digest":"369d0328c43019e7db03be337e1563429419efe4b07f8727949682140f1d5209","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"369d0328c43019e7db03be337e1563429419efe4b07f8727949682140f1d5209","do":"step 2: Their conductivity","i":1,"step":0}
-{"digest":"258d49495dfa20083ca92fab7af6c5586b95c441e402903939202923602daa67","do":"step 3: 25 mL of the acid","i":2,"step":1}
-{"digest":"bb1850665ce2a1057db61b408f9c35a388c099f272deca3a982b7b739d804312","do":"step 4: Until it is empty","i":3,"step":2151}
-{"digest":"fe0c75d4da93bd01612f14435197a06ebf16c4e83c779d9aa62a3ab9f26319bb","do":"step 5: Water to it","i":4,"step":2865}
-{"digest":"0e47e138c08834e73c675d249a3de73ee2f06b852ab375884e72119e89410807","do":"step 6: Fill the burette","i":5,"step":3065}
-{"digest":"81f36a2d6318b97abb05daaa8428b2ea598955d99748ed88aabbc9f88aac1079","do":"step 7: Stirred","i":6,"step":3065}
-{"digest":"81f36a2d6318b97abb05daaa8428b2ea598955d99748ed88aabbc9f88aac1079","do":"step 8: Log the conductivity","i":7,"step":3065}
-{"digest":"81f36a2d6318b97abb05daaa8428b2ea598955d99748ed88aabbc9f88aac1079","do":"step 9: Log the burette","i":8,"step":3065}
-{"digest":"41a9161369d2e7c5c5ad0a6415f7cb5c3a5f411d9976a07b5d0fc5d1b2ed5b27","do":"step 10: A slow stream","i":9,"step":3065}
-{"digest":"94edf2acfdb40af227910dbe271d8272ae632c3d984af3b4d0380888c41a0c99","do":"step 11: Well past the end point","i":10,"step":3216}
-{"digest":"8e35c433d1fb2a05457262d2695b4e2c897f926043837a9e009309e84df4ca7f","do":"step 12: Shut it","i":11,"step":3216}
-{"digest":"8e35c433d1fb2a05457262d2695b4e2c897f926043837a9e009309e84df4ca7f","do":"the report","i":12,"step":3216}
+{"digest":"cc2683a186e99494a39d67a50ed4687ef58496c0e5811febacc3b5c9f34f23ee","do":"step 3: 25 mL of the acid","i":2,"step":1}
+{"digest":"99fd256470742b707f1b3f246c7362b4296da6dd46dd4dfaee235fc85b009fba","do":"step 4: Until it is empty","i":3,"step":2151}
+{"digest":"9e2a8d7b0ad75ca4b930b762269203483e6f7ce5bdf518a2530c02bb9a08ba1b","do":"step 5: Water to it","i":4,"step":2865}
+{"digest":"4da29895d76a0979efaa9e43b8d83d2217bdfd1d08ba2b6dc428b2405b6d061d","do":"step 6: Fill the burette","i":5,"step":3065}
+{"digest":"9d86c6b515d901ae246264ad766ebe24aa475e19eae1cec12de96e084e929c80","do":"step 7: Stirred","i":6,"step":3065}
+{"digest":"9d86c6b515d901ae246264ad766ebe24aa475e19eae1cec12de96e084e929c80","do":"step 8: Log the conductivity","i":7,"step":3065}
+{"digest":"9d86c6b515d901ae246264ad766ebe24aa475e19eae1cec12de96e084e929c80","do":"step 9: Log the burette","i":8,"step":3065}
+{"digest":"f30db1b3f20529c9958de40a9a626ab4711d0ff74c168b0ae16396cf480460c0","do":"step 10: A slow stream","i":9,"step":3065}
+{"digest":"42f0d765a1e1c508bd808e252acbec0afb5955c7d8fb556c54f10184210deba0","do":"step 11: Well past the end point","i":10,"step":3216}
+{"digest":"770cec0c16ea29f8c03b3dd96efc59d3225f9820cf25f299e015e8646d09fde9","do":"step 12: Shut it","i":11,"step":3216}
+{"digest":"770cec0c16ea29f8c03b3dd96efc59d3225f9820cf25f299e015e8646d09fde9","do":"the report","i":12,"step":3216}
