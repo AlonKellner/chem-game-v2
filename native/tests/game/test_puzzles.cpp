@@ -245,3 +245,79 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
 	CHECK(p.drawn("with steps done"));
 }
+
+TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line between them on the pour bar, held there: the bar's target is the line, and the oil goes over with no water (Stage 1232)") {
+	// (the user, 2026-12-24: "the hand gestures should be good enough to point the hand at the layer between the layers
+	// and the pouring logic should round it automatically, so pouring exactly to the line should be trivial")
+	for (const float aim : { -14.0f, 0.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
+		CAPTURE(aim);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const auto frames = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				ui->frame(lab::hand::FRAME_S);
+			}
+		};
+		frames(10);
+		lab::hand::Point at{ 960.0f, 1000.0f };
+		uint32_t nth = 0;
+		bool down = false;
+		const auto go = [&](float x, float y) {
+			for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+				ui->pointer(p.x, p.y, down);
+				frames(1);
+				at = p;
+			}
+		};
+		const auto press = [&](bool d) {
+			down = d;
+			ui->pointer(at.x, at.y, down);
+			frames(6);
+		};
+		const auto g = [&](const char *id, const char *species) {
+			const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+			REQUIRE(v != nullptr);
+			double sum = 0.0;
+			for (const lab::SubstanceView &s : v->contents) {
+				sum += s.species == species ? s.g : 0.0;
+			}
+			return sum;
+		};
+		float lx = 0.0f, ly = 0.0f, cx = 0.0f, cy = 0.0f;
+		REQUIRE(ui->locate("item:layers", lx, ly));
+		REQUIRE(ui->locate("item:cup_c", cx, cy));
+		const double oil = g("layers", "cyclohexane"), water = g("layers", "water");
+		REQUIRE(oil > 20.0);
+		go(lx, ly);
+		press(true); // a click: picked up
+		press(false);
+		go(cx, cy); // carried over cup C
+		press(true); // held: the pour bar
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(ui->locate("pourbar", bx, by));
+		const float foot = by + 150.0f;
+		// the line on the bar: what is left with the oil gone, the water (by the bar's scale, a 250 mL beaker's 300 px)
+		const lab::ItemView *v = lab::item_of(ui->lab().view(), "layers");
+		REQUIRE(v != nullptr);
+		REQUIRE(v->layers.size() == 2);
+		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
+		const float line = foot - static_cast<float>(under / 250.0 * 300.0);
+		go(at.x, line - aim);
+		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
+			ui->pointer(at.x, at.y, true);
+			frames(1);
+			if (k == 30) {
+				float tx = 0.0f, ty = 0.0f;
+				REQUIRE(ui->locate("pourbar:target", tx, ty));
+				CHECK(std::fabs(ty - line) <= 1.5f); // (the target on the line, not where the hand is)
+			}
+		}
+		frames(120);
+		press(false);
+		frames(120);
+		INFO("oil " << oil << " g, water " << water << " g; in cup C: oil " << g("cup_c", "cyclohexane") << " g, water " << g("cup_c", "water") << " g");
+		CHECK(g("cup_c", "cyclohexane") >= 20.0); // (the puzzle's goal: oil in C, 20 g or more, water 0.5 g or less)
+		CHECK(g("cup_c", "water") <= 0.5);
+	}
+}
