@@ -43,15 +43,15 @@ double grams(const lab::ItemView &v, const std::string &species) {
 
 } // namespace
 
-TEST_CASE("wet solid: fine sand poured off keeps its pores full of its brine, gravel a film, by a script's pour and a hand's alike (Stage 1167)") {
+TEST_CASE("wet solid: fine sand poured off keeps its pores full of its brine, pebbles a part, by a script's pour and a hand's alike (Stage 1167)") {
 	// 20 g of sand, 7.55 mL of grains in a heap of twice that: 7.55 mL of pores, some 2 cm high
 	auto fine = open(200, 25, 0.0);
 	ok(*fine, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
 	const double kept = dish(*fine).liquid_ml;
-	auto coarse = open(3000, 25, 0.0);
+	auto coarse = open(10000, 25, 0.0); // (pebbles: their gaps hold some 4 mm of water, the bed is 12)
 	ok(*coarse, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
 	const double gravel = dish(*coarse).liquid_ml;
-	MESSAGE("200 um keeps " << kept << " mL, 3 mm " << gravel);
+	MESSAGE("200 um keeps " << kept << " mL, 10 mm " << gravel);
 	CHECK(kept == doctest::Approx(20.0 / 2.65).epsilon(0.02));
 	CHECK(gravel < 0.5 * kept);
 	CHECK(gravel > 0.02 * kept);

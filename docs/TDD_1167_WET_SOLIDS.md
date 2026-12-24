@@ -25,6 +25,10 @@ Nothing was fitted. Six sands' film (Haugen and others) and two sands' height (H
 - `wet solid: fine sand poured off keeps its pores full ... (Stage 1167)`, `wet solid: sand is rinsed of its salt by many
   small waters ... (Stage 1167)` (`test_wet_solid.cpp`).
 
+The first test expected 3 mm gravel to drop most of its water, by guess. The law keeps 6.3 of 7.5 mL, for that bed is 1.2 cm deep and water stands
+1.3 cm between such grains; the test now asks 10 mm pebbles, and the law is as it was. A vessel tipped steeply stands its bed higher than that, which
+the law does not read (GAME_SPEC §20 `wet_bed_keeps`).
+
 ## 4. Records
 
 Any experiment that pours off a bed may move; each is listed here with its readings before the ask.
