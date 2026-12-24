@@ -70,6 +70,15 @@ auto Ui::Impl::default_view() const -> View {
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
 	// longer; Stage 290's "the room's middle" was the bench's)
 	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
+	if (placed) {
+		// (Stage 779) what is placed clear of the booknotes' columns at the screen's edges (the storage tab stands at the
+		// bench's height now): as large as the room between them shows it whole, centred on the screen as before
+		const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h };
+		const View inside = view_fit(between, ViewRoom{ placed->x, placed->y, placed->w, placed->h });
+		if (inside.scale < v.scale) {
+			v = view_centred_on(VIEW_ROOM, placed->x + placed->w / 2.0f, placed->y + placed->h / 2.0f, inside.scale);
+		}
+	}
 	// (Stage 779, the mockup) the bench at the screen's foot: its top BENCH_SHOWN px over the screen's bottom
 	const float top = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	float want = top - (VIEW_ROOM.y + VIEW_ROOM.h - BENCH_SHOWN - VIEW_ROOM.y) / v.scale;
