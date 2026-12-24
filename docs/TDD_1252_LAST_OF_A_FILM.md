@@ -19,7 +19,8 @@ differ by a part in a thousand. The drain itself has rounded so since Stage 27.
 
 ## 2. The rule
 
-What stays is a solution or nothing. Before a drain runs, what its share would leave is read in whole quanta. Where that
+What stays is a solution or nothing. Before a drain runs, what its share would leave is read in whole quanta, its ions
+as the transfer moves them, neutral matter only (`neutral_part`, Stage 63). Where that
 is past an ionic strength of 20 and past what it was (by more than X3 allows a rounding), or is dissolved matter with no
 liquid (X2), all of the liquid goes. The check's own limit is as it was, and the rule is a little stricter than the
 check, which lets a remainder of eight quanta stand at 20.8. It reaches only a remainder of some 1e7 quanta or fewer,
