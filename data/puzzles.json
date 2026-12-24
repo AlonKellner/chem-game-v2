@@ -1,0 +1,81 @@
+{
+	"format": "chem-experiments/1",
+	"note": "The puzzles (Stage 1174; puzzle system 1, the inbox's answer to q1084): their own list, in sections, each puzzle's kind (I introduction, R riddle, T test, S show-off), section, hints and walk-through (written by session Puzzle). The text is the walkthroughs' (docs/roadmap/PUZZLE_WALKTHROUGHS.md, iteration 3).",
+	"sections": [
+		{
+			"id": "pour",
+			"title": "Pour it all, or a little at a time",
+			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
+			"explain": ""
+		},
+		{
+			"id": "water_takes",
+			"title": "What water takes, and what it leaves",
+			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.",
+			"explain": ""
+		},
+		{
+			"id": "heat",
+			"title": "Heat makes room",
+			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
+			"explain": ""
+		}
+	],
+	"experiments": [
+		{
+			"id": "pour_apart",
+			"title": "Three liquids, three cups",
+			"summary": "The acid in cup A, the water in cup B, the oil in cup C.",
+			"kind": "I",
+			"section": "pour",
+			"bench": "puzzles/pour_apart.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "one_cup_short",
+			"title": "One cup short",
+			"summary": "The acid in cup A, the water in cup B, the oil in cup C, with no other cup.",
+			"kind": "R",
+			"section": "pour",
+			"bench": "puzzles/one_cup_short.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "two_in_one",
+			"title": "Two in one cup",
+			"summary": "Make both solids disappear.",
+			"kind": "I",
+			"section": "water_takes",
+			"bench": "puzzles/two_in_one.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "nothing_takes",
+			"title": "What nothing takes",
+			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
+			"kind": "I",
+			"section": "water_takes",
+			"bench": "puzzles/nothing_takes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "one_burner",
+			"title": "One burner, a little water",
+			"summary": "Dissolve each solid in its own cup.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/one_burner.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		}
+	]
+}
