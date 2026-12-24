@@ -292,13 +292,13 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 	}
 	// (Stage 1246) the rings: the open one laid out about its label as it stands, a closed one fading where it was
-	for (LabelRing &ring : label_rings) {
-		const auto at = std::find_if(hud_labels.begin(), hud_labels.end(), [&](const HudLabel &l) { return l.name == ring.label; });
-		ring.open = ring.open && at != hud_labels.end() && !hand_full() && !panel && draft.edit == Draft::None && a11y_layer() == 0;
-		if (ring.open) {
-			ring.last = label_chip_ring(*at);
+	for (LabelRing &worn_ring : label_rings) {
+		const auto at = std::find_if(hud_labels.begin(), hud_labels.end(), [&](const HudLabel &l) { return l.name == worn_ring.label; });
+		worn_ring.open = worn_ring.open && at != hud_labels.end() && !hand_full() && !panel && draft.edit == Draft::None && a11y_layer() == 0;
+		if (worn_ring.open) {
+			worn_ring.last = label_chip_ring(*at);
 		}
-		ring.alpha = toward(ring.alpha, ring.open ? 1.0f : 0.0f, fade);
+		worn_ring.alpha = toward(worn_ring.alpha, worn_ring.open ? 1.0f : 0.0f, fade);
 	}
 	std::erase_if(label_rings, [](const LabelRing &r) { return !r.open && r.alpha <= 0.0f; });
 	for (HudLabel &l : before) { // no longer worn: faded out where it was
