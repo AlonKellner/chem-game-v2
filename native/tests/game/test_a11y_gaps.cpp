@@ -110,10 +110,6 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
 		"not told: #-# nm",
-		"not told: #:#  HSO#-(aq) is used up in *",
-		"not told: #:#  Na+(aq) appeared in *",
-		"not told: * (vessel, bench)",
-		"not told: * (vessel, on)",
 		"not told: * into *",
 		"not told: about # mL, by hand",
 	});
@@ -124,12 +120,6 @@ TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) 
 		"no name: panel:slider@#",
 		"no name: tubing:bridge",
 		"not told: *  # C",
-		"not told: Everything was made and handed in. What was",
-		"not told: Experiment: a galvanic cell",
-		"not told: Only what the step asks is taken",
-		"not told: Reset (at the top) plays it again.",
-		"not told: measured:",
-		"not told: step # of #",
 	});
 }
 
@@ -139,18 +129,8 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"no name: panel:slider@#",
 		"no name: stir:*",
 		"not told: #-# nm",
-		"not told: #:#  * is empty: nothing more..",
-		"not told: *  # C",
-		"not told: * (vessel, bench)",
 		"not told: * into *",
 		"not told: about # mL, by hand",
-		"not told: absorbs most at # nm, absorbance #",
-		"not told: colour: reading",
-		"not told: every element, mass and energy: unchanged",
-		"not told: measured:",
-		"not told: step # of #",
-		"not told: stir on, set by player at # s",
-		"not told: world: # g, -# kJ",
 	});
 }
 

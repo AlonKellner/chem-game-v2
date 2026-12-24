@@ -258,6 +258,7 @@ TEST_CASE("text player: a gesture whose change is only drawn is not said to chan
 TEST_CASE("text player: what an open panel lies over is not told as there to press, and a press on it says what covers it (D35) (Stage 1151)") {
 	auto t = played("galvanic_cell");
 	CHECK(has(t->look(), "\nitem:meter "));
+	took(*t, "hover booknote:clock"); // (Stage 779: the notices' button in the clock's menu)
 	took(*t, "click notices");
 	const std::string look = t->look(); // (the notices are open over the meter; the zinc stands beside them)
 	CHECK(!has(look, "\nitem:meter "));
@@ -304,6 +305,16 @@ struct Person {
 		float x = 0.0f, y = 0.0f;
 		REQUIRE_MESSAGE(ui.locate(name, x, y), name);
 		press_at(x, y);
+	}
+	void hover(const std::string &name) { // (Stage 779) the pointer gone to it, and rested there
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui.pointer(p.x, p.y, false);
+			frames(1);
+			at = p;
+		}
+		frames(20);
 	}
 	void key(lab::Ui::Key k) {
 		ui.key(k);
@@ -398,6 +409,7 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
 	CHECK(covered == 0);
 
+	p.hover("booknote:clock"); // (Stage 779: the notices' button in the clock's menu)
 	p.press("notices");
 	REQUIRE(p.find("notices:close") != nullptr);
 	float now_x = 0.0f, now_y = 0.0f;
