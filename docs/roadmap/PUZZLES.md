@@ -270,10 +270,9 @@ whether there is a story, what rewards a player beyond solving, who judges that 
     - **The bench does not say what is wanted.** The sentence is only in the puzzle list; one player stopped at "no goal was found".
       Proposed: every puzzle bench shows its goals on the bench in plain words, in the goal slots (Flow's slot text, Stage 1223), e.g.
       "cup A: the acid", "cup B: the water", "cup C: the oil", met or not, and the help card opens with the same sentence.
-    - **The oil's window.** In puzzle 1 the oil passes in one hold only if let go between about 2.3 and 2.4 s. Proposed, for a person's
-      hand to try before any tolerance moves: (a) several short holds are the intended way, each stopping the pour, the line seen in the
-      glass between them; (b) the layers' cup narrow and tall (a 100 mL cylinder rather than a 250 mL beaker), so the oil layer is
-      deep and the line falls slowly at the lip; (c) only if (a) and (b) are not enough, a little water allowed in C.
+    - **The oil's window: withdrawn.** It was measured with the pointer held still, which misses the pour bar (Stage 345). Held 9 s with
+      the pointer raised, the pour stops by itself at 20.0 g of oil with no water over it. Whether a beginner finds the pour bar is
+      Screen's Stage 1228 and Playtest's replays, not the puzzle's.
 
 ## 7. For the session that builds this
 
