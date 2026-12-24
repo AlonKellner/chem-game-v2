@@ -3137,6 +3137,33 @@
 			}
 		},
 		{
+			"id": "iupac2022periodic",
+			"type": "webpage",
+			"title": "IUPAC Periodic Table of the Elements (dated 4 May 2022)",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"URL": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",

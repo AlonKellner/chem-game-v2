@@ -14,6 +14,14 @@ Na 22.990 (Stage 43, the same table); Cl 35.45, K 39.098, P 30.974, Br 79.904 (S
 Check: each molar mass the build derives is these summed by the formula (water 18.015, the
 pentahydrate 249.677): `sources: molar masses are IUPAC's atomic weights`.
 
+**Atomic numbers** (`data/elements.json`, `z`; Stage 1254, the element's hover card, GAME_SPEC §13.26): each element's
+atomic number and its name as the IUPAC Periodic Table of the Elements (dated 4 May 2022,
+iupac.org/what-we-do/periodic-table-of-elements/) gives them, the same as the standard atomic weights' own table (Prohaska
+et al. 2022, *Pure Appl. Chem.* 94, 573, Table 1): H 1, He 2, Li 3, C 6, N 7, O 8, Na 11, Mg 12, Al 13, Si 14, P 15, S 16,
+Cl 17, K 19, Ca 20, Cr 24, Mn 25, Fe 26, Co 27, Ni 28, Cu 29, Zn 30, Br 35, Sr 38, Ag 47, I 53, Cs 55, Ba 56, Hg 80,
+Pb 82; the names in IUPAC's spelling (aluminium, caesium, sulfur). Check: `sources: atomic numbers are IUPAC's periodic
+table's (Stage 1254)`, each element's number written out in the test against the file.
+
 **Every number in `data/` has an entry in `data/sources.json`** saying whether it is measured
 (with the tests that hold it to its source and the phrases of its row here), calibrated (why, and
 its row here) or a choice of the game's design; `tools/check_sources.py` (the ctest entries

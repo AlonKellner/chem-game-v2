@@ -359,6 +359,14 @@
 			"refs": ["prohaska2022atomic"]
 		},
 		{
+			"data": ["elements.json/elements/{H,C,N,O,Si,S,Cu,Na,Ni,Cl,K,P,Br,Ca,Mg,Ba,Ag,Fe,Zn,Al,Co,Hg,Cr,Li,Sr,I,Mn,Pb,Cs,He}/z"],
+			"measured": "(Stage 1254) each element's atomic number as IUPAC's periodic table gives it, the same as the standard atomic weights' own table (Prohaska et al. 2022, Table 1)",
+			"licence": "facts",
+			"doc": ["Atomic numbers", "IUPAC Periodic Table of the Elements"],
+			"tests": ["sources: atomic numbers are IUPAC's periodic table's (Stage 1254)"],
+			"refs": ["iupac2022periodic", "prohaska2022atomic"]
+		},
+		{
 			"data": ["species.json/species/{water,steam,carbon_dioxide,nitrogen,oxygen,copper_oxide,copper_sulfate,malachite,glass}/thermo/*"],
 			"measured": "NIST WebBook: CODATA, Chase; Richardson and Brown; Kiseleva et al.; ISO 3585", "licence": "facts",
 			"doc": ["Verified species data", "Richardson and Brown", "Kiseleva", "ISO 3585"],
