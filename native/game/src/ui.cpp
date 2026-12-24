@@ -1,4 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <array>
 #include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
@@ -777,7 +778,14 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {
+			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;
+			const std::array<bool, 4> was{ m.notices_open, m.notebook_open, m.debug_open, m.menu };
 			m.press(x, y);
+			if (in_menu && was != std::array<bool, 4>{ m.notices_open, m.notebook_open, m.debug_open, m.menu }) {
+				// (Stage 779) a choice in the clock's menu that opens a panel of its own (the notices, the notebook, debug,
+				// the experiments' list) shuts the menu, as a menu's choice does: it would lie over what it opened
+				m.right_notes.hover = Impl::Drawer::None;
+			}
 		} else if (down) {
 			if (m.storage_scrolling) {
 				m.storage_scroll_to(x);
