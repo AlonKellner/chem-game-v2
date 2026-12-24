@@ -333,8 +333,11 @@ auto Ui::Impl::note_flows() -> void {
 		const glass::Vessel *heap_glass = heap_moved != 0.0 ? glass_of(v) : nullptr;
 		// (a tip the lab made a TIP_S or more before this frame, a command's long wait between: its ease run before it is
 		// seen, drawn where it is)
+		// (Stage 1147) and whatever its height, one gone whole or come from none: a residue's grains over the floor are seen
+		// by their colour, not their height (separate's 0.15 mL left in the mix, 81 um deep, gone in one command at once)
+		const bool whole = heap_moved != 0.0 && std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml);
 		const bool heap_seen = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S
-			&& (heap_glass == nullptr || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
+			&& (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
 		if (heap_seen) {
 			const double share = heap_moved / solid_change;
 			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };

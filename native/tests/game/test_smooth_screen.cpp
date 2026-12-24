@@ -1527,6 +1527,50 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 	CHECK(moving[1] >= 12);
 }
 
+// (Stage 1147, SM1) a residue too thin to raise the floor's level by a step's seen height, gone whole at once: seen by its
+// colour over the floor, it went in one frame (separate 7: 0.15 mL of the mix's residue, 81 um deep, by 85.8)
+TEST_CASE("smooth: a residue too thin to see by its height, tipped out whole while the clock stands, goes over a tip, not in a frame (Stage 1147)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto heap = [&] { // the jar's heap as drawn: its pile's height, cm (lie 23)
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "jar");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 23]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "g": 1.8})", why), why);
+	for (int k = 0; k < 60; ++k) { // (its own ease run out)
+		ui->frame(frame);
+	}
+	REQUIRE(ui->press("pause"));
+	REQUIRE(ui->paused());
+	ui->frame(frame);
+	const int64_t ticks = ui->lab().ticks();
+	const double stood = heap();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
+	double was = stood, most = 0.0;
+	int moving = 0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = heap();
+		most = std::max(most, std::fabs(now - was));
+		moving += std::fabs(now - was) > 1e-9 ? 1 : 0;
+		was = now;
+	}
+	MESSAGE("the jar's residue: from " << stood << " to " << was << " cm, in a frame by at most " << most << " (" << moving << " frames)");
+	CHECK(ui->lab().ticks() == ticks); // (no step ran)
+	CHECK(stood > 0.0);
+	CHECK(was < 0.1 * stood); // (gone)
+	CHECK(moving >= 12); // (0.4 s: some 24 frames)
+	CHECK(most < 0.2 * stood);
+}
+
 // (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
 // vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
 // in the flask's neck, as it ran out (vinegar 3, hardness 2)
