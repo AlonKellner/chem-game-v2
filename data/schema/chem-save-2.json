@@ -825,6 +825,9 @@
         "burst": {
           "type": "boolean"
         },
+        "clamped": {
+          "type": "boolean"
+        },
         "col": {
           "type": "integer"
         },
@@ -847,6 +850,12 @@
           "type": "string"
         },
         "glassware": {
+          "type": "string"
+        },
+        "pinhole": {
+          "type": "string"
+        },
+        "weight_g": {
           "type": "string"
         },
         "nominal_ml": {

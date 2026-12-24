@@ -137,6 +137,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		}
 		char tested[120];
 		std::snprintf(tested, sizeof tested, "TestedRange{ %.17g, %.17g, %d, %.17g }", row.tested.least_c, row.tested.most_c, static_cast<int>(row.tested.ion), row.tested.most_molal); // (Stage 880)
+		cpp << " } }, { {"; // (Stage 780) a gas's own viscosity
+		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_GAS_VISCOSITY); ++i) {
+			char point[80];
+			const chem::ViscosityPoint v = i < row.viscosity.size() ? row.viscosity[i] : chem::ViscosityPoint{};
+			std::snprintf(point, sizeof point, "%sViscosityPoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.pascal_seconds);
+			cpp << point;
+		}
 		cpp << " } }, " << tested << (row.hf_estimated ? ", true" : ", false") << " },\n"; // (Stage 1165: hf_estimated)
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
@@ -329,6 +336,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 						: row.kinetics.law == chem::Kinetics::Law::Solution	   ? "Kinetics::Law::Solution"
 						: row.kinetics.law == chem::Kinetics::Law::Gas		   ? "Kinetics::Law::Gas"
 						: row.kinetics.law == chem::Kinetics::Law::Autocatalytic ? "Kinetics::Law::Autocatalytic"
+						: row.kinetics.law == chem::Kinetics::Law::Scale ? "Kinetics::Law::Scale"
 																			   : "Kinetics::Law::None",
 				row.kinetics.in.index, row.kinetics.prefactor, row.kinetics.activation, row.kinetics.driver.index, row.kinetics.nucleation,
 				row.kinetics.nucleation_order, row.kinetics.driver_order, row.kinetics.dissolves_by_transport ? "true" : "false", row.kinetics.secondary,
@@ -340,7 +348,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 ? ", false" : "");
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 || row.kinetics.film > 0.0 ? ", false" : "");
 		if (row.kinetics.nuclei_share > 0.0) {
 			char seed[40];
 			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);
@@ -355,6 +363,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			char share[64];
 			std::snprintf(share, sizeof share, "%s, %.17g", row.kinetics.catalyst_full > 0.0 ? "" : ", 0.0, 0.0", row.kinetics.share_order);
 			cpp << share;
+		}
+		if (row.kinetics.film > 0.0) { // (Stage 1168; a scale's, which has none of those)
+			char film[48];
+			std::snprintf(film, sizeof film, ", 0.0, 0.0, 0.0, %.17g", row.kinetics.film);
+			cpp << film;
 		}
 		cpp << " } },\n";
 	}
