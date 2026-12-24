@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -92,11 +93,20 @@ double mol(const Bench &b, CellId c, SpeciesId s) {
 
 // copper oxide in the top's 100 g of water, over 50 g of copper sulfate solution in the first layer (Stage 47's)
 Bench sinking(double copper_oxide_mol) {
-	return beaker([&](World::Builder &w, Bench &x) {
+	Bench b = beaker([&](World::Builder &w, Bench &x) {
 		water(w, x.top, 100.0, 293.15);
 		w.set_amount(x.top, builtin::copper_oxide, amount_of(copper_oxide_mol));
 		w.set_amount(x.layers[0], builtin::water, amount_of(50.0 / 18.015)).set_amount(x.layers[0], builtin::copper_sulfate_aq, amount_of(0.075)).set_temperature(x.layers[0], 293.15);
 	});
+	// (Stage 909) the water and its solution long met: what diffuses between them meanwhile their middles' law, a millionth
+	// of the fall's weight (a front made as the step begins moves a thousand times as much)
+	const std::span<const Edge> edges = b.sim->world().edges();
+	for (size_t i = 0; i < edges.size(); ++i) {
+		if (edges[i].column) {
+			REQUIRE(b.sim->world().set_age(EdgeId{ static_cast<int32_t>(i) }, SETTLED) == Refusal::None);
+		}
+	}
+	return b;
 }
 
 // a cell's solution's volume, m^3 (none: none)

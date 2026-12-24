@@ -47,6 +47,8 @@ const Data &data() {
 			const auto &e = j.at("ears");
 			o.head_m = e.at("head_m").get<double>();
 			o.ears_m = e.at("ears_m").get<double>();
+			o.near_m = e.value("near_m", o.near_m); // (Stage 978)
+			o.far_m = e.value("far_m", o.far_m);
 			o.shadow_least = e.at("shadow").at("least").get<double>();
 			o.shadow_deg = e.at("shadow").at("deg").get<double>();
 			o.reverb_s = e.at("reverb").at("s").get<double>();
@@ -76,6 +78,15 @@ const Data &data() {
 		o.mode_gain = wall.at("gain").get<double>();
 		const auto &strike = j.at("strike");
 		o.strike_pa_s = strike.at("set_down_pa_s").get<double>();
+		if (strike.contains("stopper")) { // (Stage 959)
+			o.stopper_grip_m = strike.at("stopper").at("grip_m").get<double>();
+			o.release_share = strike.at("stopper").at("share").get<double>();
+		}
+		if (j.contains("limit")) { // (Stage 959)
+			o.limit_dbfs = j.at("limit").at("dbfs").get<double>();
+			o.limit_release_s = j.at("limit").at("release_s").get<double>();
+		}
+		o.set_down_cm = strike.value("set_down_cm", o.set_down_cm); // (Stage 956)
 		o.contact_wood_s = strike.at("contact_s").at("wood").get<double>();
 		o.contact_metal_s = strike.at("contact_s").at("metal").get<double>();
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
@@ -224,6 +235,49 @@ double jet_bubbles_per_s(double ml_s, double m_s, double fall_m) {
 	return air / jet_bubble_m3();
 }
 
+double released_m3(double gas_m3, double p_pa, double room_pa) {
+	const Data &d = data();
+	if (!(gas_m3 > 0.0) || !(p_pa > room_pa) || !(room_pa > 0.0)) {
+		return 0.0;
+	}
+	return gas_m3 * (chem::portable::pow(p_pa / room_pa, 1.0 / d.gamma) - 1.0);
+}
+
+double stopper_out_s(double stopper_kg, double over_pa, double mouth_m) {
+	const Data &d = data();
+	const double force = over_pa * PI * mouth_m * mouth_m;
+	if (!(stopper_kg > 0.0) || !(force > 0.0)) {
+		return 0.0;
+	}
+	return std::sqrt(2.0 * d.stopper_grip_m * stopper_kg / force);
+}
+
+double release_pa(double m3, double seconds) {
+	const Data &d = data();
+	if (!(m3 > 0.0) || !(seconds > 0.0)) {
+		return 0.0;
+	}
+	return d.release_share * d.air_kg_m3 * m3 / (2.0 * d.listener_m * seconds * seconds);
+}
+
+double grain_pa_s(double grain_g, double m_s) {
+	const Data &d = data();
+	const double set_m_s = std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2);
+	if (!(grain_g > 0.0) || !(m_s > 0.0) || !(d.set_down_g > 0.0) || !(set_m_s > 0.0)) {
+		return 0.0;
+	}
+	return d.strike_pa_s * (grain_g * m_s) / (d.set_down_g * set_m_s);
+}
+
+double tick_pa_s(double grain_g, double m_s, double glass_mm) {
+	const Data &d = data();
+	const double surface_kg_m2 = d.glass_kg_m3 * glass_mm * 1e-3;
+	if (!(grain_g > 0.0) || !(m_s > 0.0) || !(surface_kg_m2 > 0.0)) {
+		return 0.0;
+	}
+	return d.air_kg_m3 * grain_g * 1e-3 * m_s / (2.0 * PI * d.listener_m * surface_kg_m2);
+}
+
 double splash_pa(double ml_s, double m_s, double rho) {
 	const Data &d = data();
 	if (!(ml_s > 0.0) || !(m_s > 0.0)) {
@@ -344,11 +398,13 @@ void Mixer::set_scene(const Scene &scene) {
 	for (Track &t : tracks_) {
 		if (t.gone) {
 			t.to.steam_per_s = t.to.gas_per_s = t.to.jet_ml_s = t.to.drops_per_s = 0.0;
+			t.to.grains_per_s = t.to.grains_ml_s = 0.0; // (Stage 956)
 			t.to.flame_w = t.to.gas_mol_s = 0.0; // (Stage 769) a burner gone: its flame glides out
 		}
 	}
 	strikes_due_.insert(strikes_due_.end(), scene.strikes.begin(), scene.strikes.end());
 	pops_due_.insert(pops_due_.end(), scene.pops.begin(), scene.pops.end());
+	releases_due_.insert(releases_due_.end(), scene.releases.begin(), scene.releases.end());
 }
 
 void Mixer::set_volume(double volume, bool mute) {
@@ -361,7 +417,7 @@ void Mixer::set_ears(const Ears &ears) {
 }
 
 bool Mixer::silent() const {
-	return reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -470,6 +526,10 @@ void Mixer::render(float *lr, int frames, int rate) {
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
 	const double gain_glide = 1.0 - chem::portable::exp(-dt / d.gain_glide_s);
 	const double splash_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.splash_hz * dt);
+	// (Stage 959) the limiter's ceiling as the soft clip's input, and its release a sample
+	const double limit_out = std::min(chem::portable::pow(10.0, d.limit_dbfs / 20.0), 0.999);
+	const double limit_in = 0.5 * chem::portable::log((1.0 + limit_out) / (1.0 - limit_out));
+	const double limit_up = 1.0 - chem::portable::exp(-dt / std::max(d.limit_release_s, 1e-4));
 	const double ear_glide = 1.0 - chem::portable::exp(-dt / d.glide_s); // (Stage 948) the ears' gains, delays and shadows
 	const double reverb_fall = chem::portable::pow(10.0, -3.0 * dt / std::max(d.reverb_s, 1e-3));
 	const double burble_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.burble_hz * dt);
@@ -516,8 +576,26 @@ void Mixer::render(float *lr, int frames, int rate) {
 		}
 	}
 	pops_due_.clear();
+	// (Stage 959) a vessel's gas let out: one cycle of a sine into its sound
+	for (const Release &e : releases_due_) {
+		for (size_t slot = 0; slot < tracks_.size(); ++slot) {
+			if (!tracks_[slot].used || tracks_[slot].id != e.id || !(e.pa > 0.0) || !(e.seconds > 0.0)) {
+				continue;
+			}
+			Pulse p;
+			p.pa = e.pa;
+			p.length = std::max(2.0, e.seconds * rate);
+			p.step_re = chem::portable::cos(2.0 * PI / p.length);
+			p.step_im = chem::portable::sin(2.0 * PI / p.length);
+			p.slot = slot;
+			pulses_.push_back(p);
+			++tracks_[slot].voices;
+			break;
+		}
+	}
+	releases_due_.clear();
 	const auto quiet = [](const Source &s) {
-		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0;
+		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0 && s.grains_per_s == 0.0 && s.grains_ml_s == 0.0;
 	};
 	for (int n = 0; n < frames; ++n) {
 		if (sample_ % BLOCK == 0) {
@@ -530,6 +608,13 @@ void Mixer::render(float *lr, int frames, int rate) {
 				toward(t.now.steam_surface, t.to.steam_surface);
 				toward(t.now.subcooled_pa, t.to.subcooled_pa);
 				toward(t.now.jet_ml_s, t.to.jet_ml_s);
+				toward(t.now.grains_per_s, t.to.grains_per_s); // (Stage 956)
+				toward(t.now.grains_ml_s, t.to.grains_ml_s);
+				t.now.grain_pa_s = t.to.grain_pa_s;
+				t.now.grain_tick_pa_s = t.to.grain_tick_pa_s; // (Stage 965)
+				t.now.grain_weight = t.to.grain_weight;
+				t.now.grains_m_s = t.to.grains_m_s;
+				t.now.grains_kg_m3 = t.to.grains_kg_m3;
 				toward(t.now.drops_per_s, t.to.drops_per_s);
 				toward(t.now.subcooled_k, t.to.subcooled_k);
 				toward(t.now.steam_void, t.to.steam_void);
@@ -558,6 +643,13 @@ void Mixer::render(float *lr, int frames, int rate) {
 				t.now.drop_radius_m = t.to.drop_radius_m;
 				if (t.gone && quiet(t.to) && t.now.steam_per_s < 1e-3 && t.now.gas_per_s < 1e-3 && t.now.jet_ml_s < 1e-6 && t.now.drops_per_s < 1e-3) {
 					t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = t.now.drops_per_s = 0.0;
+				}
+				// (Stage 956) its grains stopped: to nothing once a thousandth of a grain a second, a microlitre's
+				if (t.to.grains_per_s == 0.0 && t.now.grains_per_s < 1e-3) {
+					t.now.grains_per_s = 0.0;
+				}
+				if (t.to.grains_ml_s == 0.0 && t.now.grains_ml_s < 1e-6) {
+					t.now.grains_ml_s = 0.0;
 				}
 				if (t.to.flame_w == 0.0 && t.now.flame_w < 1e-3) { // (Stage 769) out: its roar to nothing at once, 1 mW being 60 dB under it
 					t.now.flame_w = 0.0;
@@ -652,8 +744,10 @@ void Mixer::render(float *lr, int frames, int rate) {
 			}
 			t.sum = 0.0;
 			// its splash: noise of the stream's power (a uniform draw of unit variance), low-passed
-			if (t.now.jet_ml_s > 0.0) {
-				const double noise = splash_pa(t.now.jet_ml_s, t.now.jet_m_s, t.now.rho) * (uniform() - 0.5) * 3.4641016151377544;
+			if (t.now.jet_ml_s > 0.0 || t.now.grains_ml_s > 0.0) {
+				// (Stage 956) and a solid's grains into its liquid: their splash's power added to the stream's
+				const double jet_pa = splash_pa(t.now.jet_ml_s, t.now.jet_m_s, t.now.rho), grains_pa = splash_pa(t.now.grains_ml_s, t.now.grains_m_s, t.now.grains_kg_m3);
+				const double noise = std::sqrt(jet_pa * jet_pa + grains_pa * grains_pa) * (uniform() - 0.5) * 3.4641016151377544;
 				t.splash += (noise - t.splash) * splash_lp;
 				t.sum = t.splash;
 			} else {
@@ -717,6 +811,38 @@ void Mixer::render(float *lr, int frames, int rate) {
 				tracks_[b.slot].struck[i] += v * b.weight[i];
 			}
 			b.at += 1.0;
+		}
+		// (Stage 956) a solid's grains landing on glass: each a blow far shorter than a sample (its impulse in one), their
+		// count this sample a Poisson draw at their rate (past 30 a sample, its normal approximation)
+		for (Track &t : tracks_) {
+			if (!t.used || !(t.now.grains_per_s > 0.0) || !(t.now.grain_pa_s > 0.0)) {
+				continue;
+			}
+			const double mean = t.now.grains_per_s * dt;
+			double count = 0.0;
+			if (mean < 30.0) {
+				t.grain_due -= mean;
+				while (t.grain_due <= 0.0) {
+					t.grain_due += exponential();
+					count += 1.0;
+				}
+			} else {
+				double z = -6.0;
+				for (int u = 0; u < 12; ++u) {
+					z += uniform();
+				}
+				count = std::max(mean + std::sqrt(mean) * z, 0.0);
+			}
+			// (Stage 965) and each its own tick, straight to the ears (not through its column): an impulse a sample, less
+			// their mean (a steady push on the glass is not heard: its pressure as the force's, but its steady part none)
+			t.pops += (count - mean) * t.now.grain_tick_pa_s * rate;
+			if (count > 0.0) {
+				const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
+				const double pa = count * t.now.grain_pa_s * rate * q / d.mode_q_dry;
+				for (size_t i = 0; i < t.now.grain_weight.size(); ++i) {
+					t.struck[i] += pa * t.now.grain_weight[i];
+				}
+			}
 		}
 		std::erase_if(blows_, [&](const Blow &b) {
 			const bool done = b.at >= b.length;
@@ -868,7 +994,18 @@ void Mixer::render(float *lr, int frames, int rate) {
 		if (std::abs(gain_to_ - gain_) < 1e-5) { // (100 dB down: no step heard)
 			gain_ = gain_to_;
 		}
-		const double scale = gain_ / d.full_scale_pa;
+		double scale = gain_ / d.full_scale_pa;
+		// (Stage 959) the limiter: what would come out past limit_dbfs brought down to it at once (the soft clip's own
+		// input for it, atanh), its gain back up over limit_release_s: the release first, the ceiling last (a sample is
+		// never past it)
+		const double most = std::max(std::abs(left), std::abs(right)) * scale;
+		if (limit_ < 1.0) {
+			limit_ = std::min(1.0, limit_ + (1.0 - limit_) * limit_up);
+		}
+		if (most * limit_ > limit_in) {
+			limit_ = limit_in / most;
+		}
+		scale *= limit_;
 		lr[2 * n] = gain_ == 0.0 || left == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(left * scale));
 		lr[2 * n + 1] = gain_ == 0.0 || right == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(right * scale));
 	}
