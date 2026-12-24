@@ -11,38 +11,25 @@ namespace {
 // (at 25 C at every temperature, as A_phi)
 constexpr double BORN = 1.602176634e-19 * 1.602176634e-19 * 6.02214076e23 / (8.0 * 3.14159265358979323846 * 8.8541878128e-12 * 8.314462618 * 298.15);
 
-// (Stage 130) the dielectric constant at 20 C of a mixture's liquids that dissolve: a pair's measured table where it is
-// water and one other liquid with one (read straight between its points); else their mole-fraction mean (each one's
-// own; a liquid with none left out); and its derivative by each of the mixture's liquids' amount, per quantum (`slopes`,
-// indexed as its liquids; exact: what each liquid's share of Born's term is)
+// (Stage 130) the dielectric constant at 20 C of a mixture's liquids that dissolve: their mole-fraction mean (each one's
+// own; a liquid with none left out), and (Stage 1135) each measured pair's deviation from its own two's mean, read straight
+// between its table's points at the pair's own fraction, times the square of the pair's share of the liquids (Kohler 1960):
+// two liquids alone read the table, and a trace of a third moves it by a trace; and its derivative by each of the mixture's
+// liquids' amount, per quantum (`slopes`, indexed as its liquids; exact: what each liquid's share of Born's term is)
 double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<double, LIQUID_KINDS> *slopes = nullptr) {
 	const SolutionDef &model = table.solution();
-	double total = 0.0, weighted = 0.0, water = 0.0, other = 0.0;
-	int count = 0, other_k = -1, water_k = -1;
-	std::array<double, LIQUID_KINDS> own{};
-	std::array<bool, LIQUID_KINDS> in{};
+	double total = 0.0, weighted = 0.0;
+	std::array<double, LIQUID_KINDS> own{}; // each liquid's own, nought where it is not in it
+	const auto amount = [&](int k) { return mix.liquid_amount[static_cast<size_t>(k)]; };
 	for (int k = 0; k < mix.liquid_kinds; ++k) {
 		const SpeciesDef &def = *mix.liquid_def[static_cast<size_t>(k)];
-		if (!def.dissolves) {
-			continue;
-		}
-		const double n = mix.liquid_amount[static_cast<size_t>(k)];
 		const double e = def.liquid == 0 ? model.water_dielectric : model.liquids[static_cast<size_t>(def.liquid - 1)].dielectric;
-		if (!(n > 0.0) || !(e > 0.0)) {
+		if (!def.dissolves || !(amount(k) > 0.0) || !(e > 0.0)) {
 			continue;
 		}
 		own[static_cast<size_t>(k)] = e;
-		in[static_cast<size_t>(k)] = true;
-		total += n;
-		weighted += n * e;
-		++count;
-		if (def.liquid == 0) {
-			water += n;
-			water_k = k;
-		} else {
-			other += n;
-			other_k = k;
-		}
+		total += amount(k);
+		weighted += amount(k) * e;
 	}
 	if (slopes != nullptr) {
 		slopes->fill(0.0);
@@ -50,38 +37,42 @@ double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<
 	if (!(total > 0.0)) {
 		return model.water_dielectric;
 	}
-	if (count == 2 && water > 0.0 && other_k >= 0) {
-		const int32_t o = mix.liquid_species[static_cast<size_t>(other_k)];
-		for (const LiquidPairDef &p : model.liquid_pairs) {
-			const bool a_other = p.a == o && table.species(SpeciesId{ p.b }).liquid == 0, b_other = p.b == o && table.species(SpeciesId{ p.a }).liquid == 0;
-			if ((!a_other && !b_other) || p.dielectric.size() < 2) {
-				continue;
-			}
-			const double x = (a_other ? other : water) / total; // the pair's a's fraction
-			const auto &t = p.dielectric;
-			size_t i = 1;
-			while (i + 1 < t.size() && x > t[i].first) {
-				++i;
-			}
-			const double slope = (t[i].second - t[i - 1].second) / (t[i].first - t[i - 1].first);
-			const double e = x <= t.front().first ? t.front().second : x >= t.back().first ? t.back().second : t[i - 1].second + (x - t[i - 1].first) * slope;
-			if (slopes != nullptr && x > t.front().first && x < t.back().first) {
-				const int a_k = a_other ? other_k : water_k, b_k = a_other ? water_k : other_k;
-				(*slopes)[static_cast<size_t>(a_k)] = slope * (1.0 - x) / total; // d x / d n_a = (1 - x) / N
-				(*slopes)[static_cast<size_t>(b_k)] = -slope * x / total;
-			}
-			return e;
-		}
+	const double mean = weighted / total;
+	double eps = mean;
+	for (int k = 0; slopes != nullptr && k < mix.liquid_kinds; ++k) {
+		const double e = own[static_cast<size_t>(k)];
+		(*slopes)[static_cast<size_t>(k)] = e > 0.0 ? (e - mean) / total : 0.0;
 	}
-	const double e = weighted / total;
-	if (slopes != nullptr) {
+	for (const LiquidPairDef &p : model.liquid_pairs) {
+		const auto &t = p.dielectric;
+		int a = -1, b = -1;
 		for (int k = 0; k < mix.liquid_kinds; ++k) {
-			if (in[static_cast<size_t>(k)]) {
-				(*slopes)[static_cast<size_t>(k)] = (own[static_cast<size_t>(k)] - e) / total;
+			if (own[static_cast<size_t>(k)] > 0.0) {
+				a = mix.liquid_species[static_cast<size_t>(k)] == p.a ? k : a;
+				b = mix.liquid_species[static_cast<size_t>(k)] == p.b ? k : b;
+			}
+		}
+		if (a < 0 || b < 0 || t.size() < 2) {
+			continue;
+		}
+		const double pair = amount(a) + amount(b), x = amount(a) / pair, share = pair / total; // (x: a's fraction of the two)
+		size_t i = 1;
+		while (i + 1 < t.size() && x > t[i].first) {
+			++i;
+		}
+		const double ea = own[static_cast<size_t>(a)], eb = own[static_cast<size_t>(b)];
+		const double slope = (t[i].second - t[i - 1].second) / (t[i].first - t[i - 1].first);
+		const double off = t[i - 1].second + (x - t[i - 1].first) * slope - (eb + x * (ea - eb));
+		eps += share * share * off;
+		for (int k = 0; slopes != nullptr && k < mix.liquid_kinds; ++k) {
+			if (own[static_cast<size_t>(k)] > 0.0) {
+				const double in = k == a || k == b ? 1.0 : 0.0; // d share / d n_k = (in - share) / N
+				const double dx = k == a ? (1.0 - x) / pair : k == b ? -x / pair : 0.0;
+				(*slopes)[static_cast<size_t>(k)] += 2.0 * share * (in - share) / total * off + share * share * (slope - (ea - eb)) * dx;
 			}
 		}
 	}
-	return e;
+	return eps;
 }
 
 // (Stage 130) whether a mixture's salts are in a solvent of other liquids than water: one that dissolves, of its own

@@ -3424,6 +3424,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
   water-acetone is gated).
+- **Three liquids** (Stage 1135): Kohler's rule [@kohler1960ternary], read second-hand (Djordjević et al. 2013, J. Serb.
+  Chem. Soc. 78, 1079, eq. 15 [@djordjevic2013ternary]): a mixture's excess is each pair's at the pair's own fractions
+  times the square of the pair's share, summed. A model choice for a dielectric constant, no number of its own: the same
+  review reports it tried on permittivities (Sastry et al., organic liquids, none with water) and off by far more than the
+  measurements' own uncertainty. No measured mixture of water, ethanol and a third liquid was found that could be read
+  (Sorby et al. 1963 has glycerin's and propylene glycol's): **ungated** but for its ends, two liquids alone.
 - **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
   water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
   CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
@@ -4023,6 +4029,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 
@@ -5945,8 +5954,26 @@ in nitrogen of 7 to 9 mg, the two ground together in a mortar, 80 : 20 by weight
   They went some three times faster, and he calls them explosive from 5.7 % by weight up. Known wrong, not held.
 - **How it goes with the amount** (an estimate): from Table 4A's temperatures at half gone, 450, 419, 388 and 352 °C at 0.14, 0.42, 1.55 and 4.05 mol %
   against 333 to 338 °C from 8 % up, by the line's own activation energy: the power 0.56 of the dioxide's share of the moles, level from 9.6 %.
-- **The chlorate alone** does not come apart in the game: Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
+- **The chlorate alone**: its own section, below (Stage 1037). Goldblatt and Ravanbod (2016) differ some 1,000 times on it at 370 °C.
 - **The solids**: the NBS tables (Wagman et al. 1982), pp. 2-331 and 2-191; densities from the crystals' cells (COD 3000226, 2105790).
+
+## Potassium chlorate alone (Stage 1037)
+
+2 KClO3(s) -> KCl(s) + KClO4(s) + O2(g), no catalyst. E. S. Freeman and W. K. Rudloff: AD0832051 (1968, archive.org/details/DTIC_AD0832051) and
+AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-23. Tests: `native/tests/test_potassium_chlorate.cpp`.
+
+- **The rate**: the 1968 report's Fig. 10 (p. 51), the pure salt at 480 °C, a line in 1/Wr against time: its slope over its intercept 7.95e-5 /s,
+  second order. Carried by the 1967 report's 51 kcal/mol (p. 110): 5.00e10 /s, 213.4 kJ/mol.
+- **Taken on trust**: the plot is read by eye; neither Wr nor that run's sample is stated (taken as the first stage's oxygen still to come, which
+  makes the sample 199 mg); the authors call second order "approximately descriptive", their log-log plot giving about 2.3; the 51 kcal/mol
+  was worked out as if first order, and they find it falling as it gets hotter.
+- **Held** to 25 % (Stage 914's limit, taken before the figure was read; 535 °C had been glimpsed): the 1967 report's Fig. 22, lost in ten minutes
+  at 535 °C (8.4 mg) and 560 °C (15.0 mg). **Known wrong, not held**: 550 °C (6.7 mg) and 555 °C (11.4 mg). The figure's 550 °C run loses less
+  than its 535 °C run, so no law that rises with temperature meets all four.
+- **Known wrong, not held**: the 1967 report's Table 4 (p. 71), nine rates of the pure salt, 535 to 637 °C. The earliest is at a quarter of all the
+  oxygen, three quarters through this stage, where most of the gas is the perchlorate's, which does not come apart in the game yet.
+- **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
+  Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the

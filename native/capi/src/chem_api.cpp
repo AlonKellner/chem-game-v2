@@ -1360,6 +1360,16 @@ int cg_ui_asleep(cg_ui *ui) {
 	return ui != nullptr && ui->ui->asleep() ? 1 : 0;
 }
 
+void cg_ui_minimised(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->minimised(on != 0); // (Stage 1124)
+	}
+}
+
+int cg_ui_asking_minimised(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asking_minimised() ? 1 : 0;
+}
+
 const char *cg_ui_authored_bench(cg_ui *ui) {
 	if (ui == nullptr) {
 		return "";

@@ -616,6 +616,11 @@ CG_API int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate);
 CG_API void cg_ui_watch_idle(cg_ui *ui, int32_t on);
 CG_API void cg_ui_sleep(cg_ui *ui, int32_t on);
 CG_API int cg_ui_asleep(cg_ui *ui);
+/* (Stage 1124, GAME_SPEC §13.23) The host's window minimised (1) or shown again (0): asleep or running on as the
+ * player's setting `minimised` says ("ask": asleep, and asked once shown again whether it should pause when minimised,
+ * the answer kept as the setting where its box is ticked). cg_ui_asking_minimised: 1 while that question stands. */
+CG_API void cg_ui_minimised(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asking_minimised(cg_ui *ui);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
