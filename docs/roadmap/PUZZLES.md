@@ -422,6 +422,11 @@ HUD element, they focus on it, and then they may perform actions, like edit for 
 the compendium, or whatever. The differences in the HUD could be simpler, just shapes, colors, textures, it's nothing like the physical
 stuff which needs to be realistic, there are many tools for differentiating labels in the HUD."
 
+**On the physical label** (the user, 2026-12-24): "The physical labels should all just be stickers on the surface of the vessel. We can
+simplify and say that labels are just front facing sections of vessel slices, not always rectangular in geometry, but rectangular
+visually, regardless of the vessel." One physical kind, then: a sticker, the front-facing part of a slice of the vessel's surface,
+curved with the glass but reading as a rectangle on any vessel; small, never clickable; an optics body (Screen).
+
 **The redesign** (`docs/roadmap/labels/labels_hud.png`, drawn by `labels/make_hud.py`, at three zooms and focused): one realistic
 physical label, small and never clickable, on the glass; and for every label a HUD label, the same size at every zoom, tied to its vessel
 by a thin line, kept clear of the others (a stack goes a tier up rather than far sideways). The HUD types differ by shape (rectangle, pill,
