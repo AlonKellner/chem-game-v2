@@ -1464,13 +1464,6 @@ struct Lab::Impl {
 	// (Stage 485) the sediment's alone, m^3: its solids (`solid_m3` in all) but what is held up; where some rest off its
 	// floor, what its strata hold
 	double sediment_m3(const Item &x, double solid_m3) const;
-	// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) the liquid its settled bed holds in its pores, m^3: each
-	// stratum's at its own packing (a grown block's at its own), never more than its liquid
-	double pores_m3(const Item &x) const;
-	// (Stage 773) the liquid a settled bed's pores take over its solids' own volume, and the bed's solids, m^3: what
-	// rests, and a drained filter's whole residue (its cake)
-	double pore_ratio(const Item &x) const;
-	double bed_m3(const Item &x) const;
 	// (Stage 773) the pressure across a bed `depth_m` deep: its liquid's weight, and a suction flask's pump under a frit
 	double drop_across(const Item &x, double depth_m) const;
 	double turn_of(const Item &x) const {
@@ -1579,6 +1572,14 @@ struct Lab::Impl {
 	// whether its lip holds back a film its law would pass at `runs_ml_s` (slower than a drop in LIP_HOLDS_S)
 	// (a lip's drop as `aired` works it out, from its liquid now where none was yet: Stage 174, Lab::pour_starts)
 	bool film_holds(const Item &x, double runs_ml_s) const;
+	// (Stage 1167) m^3 of its liquid that its bed's pores keep when the rest is poured off (GAME_SPEC §11 A wet solid)
+	double bed_keeps_m3(const Item &x) const;
+	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
+	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
+	// (Stage 773) m^3 of its liquid that its solids keep, drained: a filter's cake as its drain leaves it (cake_keeps_m3,
+	// less its paper's or frit's own), any other vessel's bed by bed_keeps_m3; none with no liquid
+	double solids_keep_m3(const Item &x) const;
+	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
 	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)

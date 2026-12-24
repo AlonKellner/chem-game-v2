@@ -1,6 +1,8 @@
 // The demo session played once for all that holds it (GAME_SPEC §17, §18 D4; Stage 68): its golden record digest for
 // digest, its results, what the lab told of it, and the screen's scene after every command, the ctest fixture `demo`:
 // the screen's scene through the demo holds O2 (test_optics.cpp), which reads each scene as this play made it.
+#include "lab/flocs.hpp"
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
@@ -198,10 +200,32 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 			MESSAGE("the beaker's distillate: " << s << " " << g << " g");
 		}
 	}
-	// a flask whose only solid or liquid, beside a trace of undecomposed malachite, is the pentahydrate
+	// a flask whose only solid, beside a trace of undecomposed malachite, is the pentahydrate, wet with the liquor its
+	// crystals' gaps keep (Stage 1167: it was poured off and never filtered; until then handed in dry)
 	const double crystals = grams(flask, "copper_sulfate_pentahydrate");
 	CHECK(crystals > 8.0);
-	CHECK(grams(flask, "water") == 0.0);
+	{
+		// what a drained bed of them keeps (Brownell and Katz, gated in test_flocs.cpp): the gaps of a heap half solid, full as
+		// high as the liquor's tension holds it. Within 5 %, written before it was run: a minute's drying and growth since the
+		// pour, and water's tension and weight taken for the liquor's
+		const lab::LabView seen = l.view();
+		const auto x = std::find_if(seen.items.begin(), seen.items.end(), [](const lab::ItemView &i) { return i.id == "flask"; });
+		REQUIRE(x != seen.items.end());
+		double solid_ml = 0.0, over_size = 0.0; // the bed's grains by their surface, mL and mL/m
+		for (const lab::SubstanceView &s : x->contents) {
+			if (s.phase == 's' && !s.wall && s.ml > 0.0 && s.size_um > 0.0) {
+				solid_ml += s.ml;
+				over_size += s.ml / (1e-6 * s.size_um);
+			}
+		}
+		REQUIRE(solid_ml > 0.0);
+		const lab::glass::Vessel *g = lab::glass::find(x->glassware, x->nominal_ml);
+		REQUIRE(g != nullptr);
+		const double solids = 0.5, bulk_ml = solid_ml / solids, high_m = 1e-2 * (g->level(bulk_ml) - g->floor);
+		const double keeps = (bulk_ml - solid_ml) * lab::flocs::drained_share(solid_ml / over_size, solids, high_m, 0.0727, 998.2 * 9.80665);
+		MESSAGE("the crystals keep " << x->liquid_ml << " mL of liquor; their gaps by the law " << keeps << " mL");
+		CHECK(x->liquid_ml == doctest::Approx(keeps).epsilon(0.05));
+	}
 	CHECK(grams(flask, "copper_sulfate_aq") == 0.0);
 	MESSAGE("the acid its crystals' liquor keeps: " << grams(flask, "sulfuric_acid_aq") << " g");
 	CHECK(grams(flask, "sulfuric_acid_aq") < 0.5); // (Stage 773: only what its crystals' liquor keeps)

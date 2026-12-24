@@ -439,20 +439,22 @@
 			}
 		},
 		"demo": {
-			"all_steps": 6011,
-			"most_steps": 374,
-			"samples": 72,
-			"worst": 83.9,
+			"all_steps": 6436,
+			"most_steps": 375,
+			"samples": 76,
+			"worst": 73.9,
 			"work_all": 31065688956,
 			"work_most": 1052976803,
 			"x100": {
-				"all_steps": 2963,
-				"most_steps": 374,
-				"samples": 72,
-				"worst": 102.3,
-				"work_all": 10194689521,
+				"all_steps": 3264,
+				"most_steps": 375,
+				"samples": 76,
+				"worst": 83.1,
+				"work_all": 13250060651,
 				"work_most": 886505631
-			}
+			},
+			"steps_why": "Stage 1167: the same longer lesson as `work_why` (question 1126): 6014 and 2966 steps in 72 samples until then",
+			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)"
 		},
 		"density_column": {
 			"all_steps": 704,
@@ -1265,20 +1267,30 @@
 			}
 		},
 		"separate": {
-			"all_steps": 787,
-			"most_steps": 88,
 			"samples": 11,
-			"worst": 168.0,
+			"worst": 159.3,
+			"x100": {
+				"samples": 11,
+				"worst": 186.3,
+				"work_all": 2091012849,
+				"work_most": 400363808,
+				"all_steps": 548,
+				"most_steps": 141
+			},
+			"owed": {
+				"why": "since Stage 1167; Chem owes the fix",
+				"work_all": 5060451472,
+				"work_most": 953130524,
+				"x100": {
+					"work_all": 2889605166,
+					"work_most": 903058875
+				}
+			},
 			"work_all": 4229630067,
 			"work_most": 580615557,
-			"x100": {
-				"all_steps": 451,
-				"most_steps": 72,
-				"samples": 11,
-				"worst": 245.5,
-				"work_all": 2091012849,
-				"work_most": 400363808
-			}
+			"all_steps": 878,
+			"most_steps": 145,
+			"steps_why": "Stage 1167: the same debt as `owed` (question 1126): the last 0.08 mg of crystals dissolves in what the powder keeps, 787, 88, 451 and 72 until then; Stage 1205 owes them back"
 		},
 		"separating_funnel": {
 			"all_steps": 3166,

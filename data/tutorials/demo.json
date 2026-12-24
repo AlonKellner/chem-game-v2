@@ -270,6 +270,7 @@
 		{
 			"title": "The suction flask",
 			"text": "Pick up the suction flask in Supplies, then click a free square of the bench.",
+			"why": "Crystals keep their liquor between them, as wet sand keeps water: poured off, some 4 mL would stay. Filtered on the pump, far less.",
 			"checks": [{"text": "the suction flask stands on the bench", "when": {"item": "suction", "place": "bench"}}],
 			"play": [{"drag": ["item:suction", "square:37,27"]}]
 		},
@@ -378,7 +379,7 @@
 			"when": {"any": [
 				{"item": "jar", "submitted": true},
 				{"item": "acid", "submitted": true},
-				{"item": "waste", "submitted": true},
+				{"item": "waste", "submitted": true}, {"item": "funnel", "submitted": true},
 				{"item": "condenser", "submitted": true},
 				{"item": "burner", "submitted": true}
 			]}}
