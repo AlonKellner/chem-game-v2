@@ -32,6 +32,13 @@ the law does not read (GAME_SPEC §20 `wet_bed_keeps`).
 **Found by the records' first check (2026-12-24)**: with the bed keeping its liquid, a solid still tipped bone dry left that liquid behind in an empty beaker (`alum`:
 3.75 mL). A solid tipped now takes its share of what its bed keeps (`wet_with`), except off a filter's paper or frit, whose cakes are the second stage's.
 
+**Found by the commit gate (2026-12-24, told by Watch)**: the demo stopped for good at "Pour off the liquor", which waited for an empty flask: 4.1 mL stays
+in the crystals. The lab's goal asks them 99.9 % pure, so pouring alone cannot do it. The inbox, on the user's behalf (question 1103): A, the demo filters
+them, the goal as it was. A filter funnel (the last of the lab's supplies) stands on the waste beaker, takes the liquor and the crystals, drains, and gives
+the crystals back; the paper still drains its cake dry, so the demo's end changes again with the second stage. The search of every lesson's checks found no
+other that waits for an emptied vessel over a solid. The same gate found a pour with no bed leaving 7.7e-9 mL: the bed's limit now bounds only a pour that
+has a bed.
+
 ## 4. Records
 
 Any experiment that pours off a bed may move; each is listed here with its readings before the ask.

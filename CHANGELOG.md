@@ -6,6 +6,7 @@
   20 g of fine sand some 7.5 mL, pebbles a part. A salt is rinsed out by many small waters.
 - One law for every bed (Brownell and Katz), from its grains' size and its liquid's tension and weight. A filter paper's
   residue is still dry and clean: the next stage's.
+- The demo filters its crystals: a filter funnel in the lab's supplies, on the waste beaker. Its goal is as it was.
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
