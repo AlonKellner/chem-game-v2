@@ -229,14 +229,21 @@ which a person at 60 Hz does not see.
 - **Carried round.** The plume is solved about its own axis and drawn so: over a stirred liquid it begins at the cone
   and fades by the stir's blend time, but it is not swept round with the swirl. A swirl's carry is the ring's
   splitting's kind of three-dimensional work (§6.3, 2).
-- **A streak's light as the time average** (the backlog, its own stage): a place the streak crosses shows the ball's
-  image for 2r / L of the frame and what is behind it straight the rest, a blend, in the pass and the reference alike
-  (a second, unbent path through what is behind the drop; the O-checks and screenshots again). This stage's weaker
-  lens stands for it (§20 `falling_drop`).
+- **A streak's view as the time average** (the backlog, its own stage): a place the streak crosses shows the ball's
+  image for 2r / L of the frame and what is behind it straight the rest, a blend of the view alone, its absorbance
+  kept (blended through the body's own cover, the streak would fade to 2r / L of its colour and jump at its landing),
+  in the pass and the reference alike: a second, unbent path through what is behind the drop, the O-checks and
+  screenshots again. This stage's weaker lens stands for it (§20 `falling_drop`) and leaves the known wrong above.
 - **The splash** at the hand-over is Stage 1186's, built apart (§6.3, 1).
 - **The truth's specks.** The truth has lone bright pixels (a caustic's) at a lens's edge, the drop's among them; the
   tests read medians past them, and the screen's pass is not changed for them here.
 - **No SM1 walk row** was added: the hand-overs are held by this stage's person-paced tests, frame by frame.
+
+## Known wrong, awaiting the user
+
+| what | measured | limit | why it stands |
+|---|---|---|---|
+| Stray pixels inside the falling drop (phase 4's test, a WARN) | still: 2 pixels, the most 0.27; stirred: 2, the most 0.34 (run 51679245414); four pixels in all, on the drop's axis where its first frames cross the beaker's rim | 0.2, as set before any was read | the drop drawn long bends by its share of the frame (a weaker lens), not as the time average of its ball's view: the nearly round early drop (2r / L 0.47, 0.57) still shows the rim's edge as a 2-pixel fragment. Before: 10 and 20 on the pass, 112 and 225 on the reference. The blend of the view alone, its absorbance kept, along a second unbent path, is its own stage (§7) |
 
 ## 8. Phases
 
@@ -245,4 +252,4 @@ which a person at 60 Hz does not see.
 | 1190.1 | Tests failing on the unfixed code | done |
 | 1190.2 | The fixes | done |
 | 1190.3 | Evidence, the realism design, the docs | done |
-| 1190.4 | No stray pixels in the falling drop | done |
+| 1190.4 | No stray pixels in the falling drop | done, four pixels known wrong (above) |
