@@ -67,6 +67,7 @@ bool Lab::Impl::cmd_sample(const json &c, std::string &why) {
 	touched.resize(items.size(), 0);
 	touched[static_cast<size_t>(from)] = touched[static_cast<size_t>(at)] = 1;
 	move_drawn(drawn, meter);
+	meter.sampled_from = source.id;
 	return true;
 }
 
@@ -104,6 +105,7 @@ bool Lab::Impl::cmd_empty(const json &c, std::string &why) {
 		into = items[static_cast<size_t>(tray)].cell;
 	}
 	move_all(meter.cell, into);
+	items[static_cast<size_t>(at)].sampled_from.clear();
 	return true;
 }
 

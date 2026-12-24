@@ -86,6 +86,107 @@
 			}
 		},
 		{
+			"id": "alluard1865solubility",
+			"type": "article-journal",
+			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
+			"author": [
+				{
+					"family": "Alluard"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1865
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Seidell 1919",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "andrew1955diffusion",
+			"type": "article-journal",
+			"title": "[Measurement of sulfur dioxide's diffusivity in air]",
+			"author": [
+				{
+					"family": "Andrew"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1955
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Tang et al. 2014",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "ansiasa2010classroom",
+			"type": "standard",
+			"title": "[ANSI/ASA S12.60-2010 Part 1: acoustical criteria for schools]",
+			"issued": {
+				"date-parts": [
+					[
+						2010
+					]
+				]
+			},
+			"authority": "ANSI/ASA",
+			"number": "S12.60-2010 Part 1",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "anthony2026handbook",
+			"type": "dataset",
+			"title": "Handbook of Mineralogy",
+			"author": [
+				{
+					"family": "Anthony"
+				},
+				{
+					"family": "Bideaux"
+				},
+				{
+					"family": "Bladh"
+				},
+				{
+					"family": "Nichols"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Mineralogical Society of America",
+			"URL": "https://handbookofmineralogy.org",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						22
+					]
+				]
+			},
+			"custom": {
+				"access": "database (handbookofmineralogy.org)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "antonpaar2026dma35",
 			"type": "report",
 			"title": "DMA 35 Instruction Manual",
@@ -143,6 +244,33 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1039/d1cp02519h"
+		},
+		{
+			"id": "aqion2026diffusion",
+			"type": "webpage",
+			"title": "[aqion.de's table of ionic diffusion coefficients, after Vanysek]",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "aqion.de",
+			"URL": "https://www.aqion.de",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						22
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (aqion.de)",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "archer1990dielectric",
@@ -380,6 +508,35 @@
 			}
 		},
 		{
+			"id": "bajul2017tartrate",
+			"type": "article-journal",
+			"title": "Effect of carboxymethylcellulose on potassium bitartrate crystallization on model solution and white wine",
+			"author": [
+				{
+					"family": "Bajul"
+				},
+				{
+					"family": "Gerbaud"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2017
+					]
+				]
+			},
+			"container-title": "Journal of Crystal Growth",
+			"volume": "472",
+			"page": "54-63",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/j.jcrysgro.2017.03.024"
+		},
+		{
 			"id": "beckman2008mls50",
 			"type": "report",
 			"title": "MLS-50 Rotor",
@@ -559,6 +716,27 @@
 			"DOI": "10.1179/174328007x212490"
 		},
 		{
+			"id": "blarez1891solubility",
+			"type": "article-journal",
+			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
+			"author": [
+				{
+					"family": "Blarez"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1891
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Seidell 1919",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "boleve2007conductivity",
 			"type": "article-journal",
 			"title": "Streaming potentials of granular media: Influence of the Dukhin and Reynolds numbers",
@@ -595,6 +773,33 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1029/2006jb004673"
+		},
+		{
+			"id": "bond1960reduction",
+			"type": "report",
+			"title": "Reduction of Cupric Oxide by Hydrogen. I. Fundamental Kinetics",
+			"author": [
+				{
+					"family": "Bond"
+				},
+				{
+					"family": "Clark"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1960
+					]
+				]
+			},
+			"publisher": "Oak Ridge National Laboratory",
+			"number": "ORNL-2815",
+			"URL": "https://www.osti.gov/biblio/4188430",
+			"custom": {
+				"access": "open copy (osti.gov)",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "boudreau1997models",
@@ -650,6 +855,38 @@
 				"access": "maker's sheet",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "brown1998structural",
+			"type": "article-journal",
+			"title": "A structural model for binaural sound synthesis",
+			"author": [
+				{
+					"family": "Brown",
+					"given": "C. P."
+				},
+				{
+					"family": "Duda",
+					"given": "R. O."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"container-title": "IEEE Transactions on Speech and Audio Processing",
+			"volume": "6",
+			"issue": "5",
+			"page": "476-488",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1109/89.709673"
 		},
 		{
 			"id": "buck2002ph",
@@ -979,6 +1216,32 @@
 			"publisher": "Pergamon Press",
 			"collection-title": "IUPAC Solubility Data Series",
 			"volume": "29"
+		},
+		{
+			"id": "cod2026crystallography",
+			"type": "dataset",
+			"title": "Crystallography Open Database (entries 1530320, Lumbreras et al., and 1509389)",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Crystallography Open Database",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						22
+					]
+				]
+			},
+			"custom": {
+				"access": "database",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "cohenadad1991caesium",
@@ -1584,6 +1847,35 @@
 			}
 		},
 		{
+			"id": "fish1971diffusion",
+			"type": "article-journal",
+			"title": "Diffusion Coefficient of SO2 in Air",
+			"author": [
+				{
+					"family": "Fish"
+				},
+				{
+					"family": "Durham"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Tang et al. 2014",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1080/00139307109435422",
+			"container-title": "Environmental Letters",
+			"volume": "2",
+			"page": "13-21"
+		},
+		{
 			"id": "flockhart1961cmc",
 			"type": "article-journal",
 			"title": "[CMC of sodium dodecyl sulfate with temperature]",
@@ -1755,6 +2047,38 @@
 			"DOI": "10.1021/acs.jpcc.9b04704"
 		},
 		{
+			"id": "fuller1966method",
+			"type": "article-journal",
+			"title": "New method for prediction of binary gas-phase diffusion coefficients",
+			"author": [
+				{
+					"family": "Fuller"
+				},
+				{
+					"family": "Schettler"
+				},
+				{
+					"family": "Giddings"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1966
+					]
+				]
+			},
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ie50677a007",
+			"container-title": "Industrial & Engineering Chemistry",
+			"volume": "58",
+			"page": "18-27"
+		},
+		{
 			"id": "galleguillos2003solubility",
 			"type": "article-journal",
 			"title": "Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K",
@@ -1813,6 +2137,31 @@
 			"DOI": "10.1016/j.fluid.2018.08.014"
 		},
 		{
+			"id": "gerbaud1996tartrate",
+			"type": "thesis",
+			"title": "[Thesis on potassium hydrogen tartrate's nucleation and growth]",
+			"author": [
+				{
+					"family": "Gerbaud",
+					"given": "V."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1996
+					]
+				]
+			},
+			"publisher": "INP Toulouse",
+			"number": "tel-04287755",
+			"URL": "https://hal.science/tel-04287755",
+			"custom": {
+				"access": "open copy (hal.science)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "ginzburg1963frictional",
 			"type": "article-journal",
 			"title": "The Frictional Coefficients of the Flows of Non-Electrolytes Through Artificial Membranes",
@@ -1866,6 +2215,91 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1063/1.555646"
+		},
+		{
+			"id": "goldberg1985thermodynamics",
+			"type": "article-journal",
+			"title": "Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions",
+			"author": [
+				{
+					"family": "Goldberg",
+					"given": "R. N."
+				},
+				{
+					"family": "Parker",
+					"given": "V. B."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1985
+					]
+				]
+			},
+			"container-title": "Journal of Research of the National Bureau of Standards",
+			"volume": "90",
+			"page": "341",
+			"URL": "https://nvlpubs.nist.gov/nistpubs/jres/090/jresv90n5p341_a1b.pdf",
+			"custom": {
+				"access": "open copy (nvlpubs.nist.gov)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.6028/jres.090.024"
+		},
+		{
+			"id": "goldberg2002thermodynamic",
+			"type": "article-journal",
+			"title": "Thermodynamic Quantities for the Ionization Reactions of Buffers",
+			"author": [
+				{
+					"family": "Goldberg"
+				},
+				{
+					"family": "Kishore"
+				},
+				{
+					"family": "Lennen"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2002
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "31",
+			"page": "231-370",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1063/1.1416902"
+		},
+		{
+			"id": "hagemann1999lead",
+			"type": "report",
+			"title": "[Pitzer parameters and constants of lead(II) in salt solutions]",
+			"author": [
+				{
+					"family": "Hagemann"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Moog 2022",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "hamer1970conductance",
@@ -3218,6 +3652,33 @@
 			}
 		},
 		{
+			"id": "lichty1903solubility",
+			"type": "article-journal",
+			"title": "The solubility of the chloride, the bromide, and the iodide of lead, in water, at temperatures from 0° upward.",
+			"author": [
+				{
+					"family": "Lichty",
+					"given": "D. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1903
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "25",
+			"page": "469-474",
+			"custom": {
+				"access": "second-hand: via Seidell 1919",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja02007a002"
+		},
+		{
 			"id": "liebhafsky1932peroxide",
 			"type": "article-journal",
 			"title": "The catalytic decomposition of hydrogen peroxide by the iodine-iodide couple at 25°",
@@ -3462,6 +3923,35 @@
 			}
 		},
 		{
+			"id": "masse1980iodate",
+			"type": "article-journal",
+			"title": "Préparation chimique et structure cristalline de l'iodate d'argent AgIO3",
+			"author": [
+				{
+					"family": "Masse"
+				},
+				{
+					"family": "Guitel"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via the Crystallography Open Database's 1509389",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/0022-4596(80)90564-2",
+			"container-title": "Journal of Solid State Chemistry",
+			"volume": "32",
+			"page": "177-180"
+		},
+		{
 			"id": "mcdowell2000iodine",
 			"type": "article-journal",
 			"title": "The Distribution Constant of Iodine between Aqueous and Organic Phases",
@@ -3615,6 +4105,36 @@
 			"DOI": "10.1179/174328006x102510"
 		},
 		{
+			"id": "miyamoto1990halates",
+			"type": "book",
+			"title": "IUPAC Solubility Data Series, volume 44 (Copper and Silver Halates)",
+			"author": [
+				{
+					"family": "Miyamoto"
+				},
+				{
+					"family": "Woolley"
+				},
+				{
+					"family": "Salomon"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"publisher": "Pergamon",
+			"number": "44",
+			"URL": "https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf",
+			"custom": {
+				"access": "open copy (srdata.nist.gov)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "mohsennia2013permittivity",
 			"type": "article-journal",
 			"title": "Measurement and modelling of static dielectric constants of aqueous solutions of methanol, ethanol and acetic acid at T= 293.15 K and 91.3 kPa",
@@ -3642,6 +4162,32 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.jct.2012.08.009"
+		},
+		{
+			"id": "moog2022lead",
+			"type": "report",
+			"title": "Thermodynamic Database for Pb and its compounds",
+			"author": [
+				{
+					"family": "Moog",
+					"given": "H. C."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "THEREDA Journal",
+			"number": "qucosa:105466",
+			"publisher": "THEREDA",
+			"URL": "https://tubaf.qucosa.de",
+			"custom": {
+				"access": "open copy (tubaf.qucosa.de)",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "morse1910evaporation",
@@ -3836,6 +4382,24 @@
 			"DOI": "10.1021/acs.jpcc.5b08848"
 		},
 		{
+			"id": "nist2026srd46",
+			"type": "dataset",
+			"title": "NIST Critically Selected Stability Constants of Metal Complexes (SRD 46)",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "National Institute of Standards and Technology",
+			"number": "46",
+			"custom": {
+				"access": "second-hand: via PHREEQC's minteq.v4.dat",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "nist2026thermoml",
 			"type": "dataset",
 			"title": "NIST/TRC ThermoML Archive",
@@ -3887,6 +4451,56 @@
 			},
 			"custom": {
 				"access": "database",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "noyes1894solubility",
+			"type": "article-journal",
+			"title": "[Solubility of potassium hydrogen tartrate]",
+			"author": [
+				{
+					"family": "Noyes"
+				},
+				{
+					"family": "Clement"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1894
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Seidell 1919",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "obigt2026chnosz",
+			"type": "dataset",
+			"title": "OBIGT thermodynamic database (CHNOSZ, inst/extdata/OBIGT/inorganic_aq.csv)",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "CHNOSZ",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						22
+					]
+				]
+			},
+			"custom": {
+				"access": "database (the CHNOSZ package's file)",
 				"licence": "facts"
 			}
 		},
@@ -4281,6 +4895,29 @@
 			"DOI": "10.1016/j.ces.2007.10.004"
 		},
 		{
+			"id": "ratsimba1990tartrate",
+			"type": "thesis",
+			"title": "[Thesis on potassium hydrogen tartrate's growth law]",
+			"author": [
+				{
+					"family": "Ratsimba",
+					"given": "C."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"publisher": "INP Toulouse",
+			"custom": {
+				"access": "second-hand: named; could not be opened",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "rehfeld1967adsorption",
 			"type": "article-journal",
 			"title": "Adsorption of sodium dodecyl sulfate at various hydrocarbon-water interfaces",
@@ -4379,6 +5016,27 @@
 			},
 			"custom": {
 				"access": "second-hand: the equation's form, the book not cited",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "roelofsen1894solubility",
+			"type": "article-journal",
+			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
+			"author": [
+				{
+					"family": "Roelofsen"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1894
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Seidell 1919",
 				"licence": "facts"
 			}
 		},
@@ -4661,6 +5319,29 @@
 			}
 		},
 		{
+			"id": "seidell1919solubilities",
+			"type": "book",
+			"title": "Solubilities of Inorganic and Organic Compounds, 2nd edition",
+			"author": [
+				{
+					"family": "Seidell",
+					"given": "A."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1919
+					]
+				]
+			},
+			"publisher": "Van Nostrand",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "seward2005glass",
 			"type": "book",
 			"title": "High temperature glass melt property database",
@@ -4761,6 +5442,102 @@
 				"access": "unstated",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "shock1988calculation",
+			"type": "article-journal",
+			"title": "Calculation of the thermodynamic and transport properties of aqueous species at high pressures and temperatures: Correlation algorithms for ionic species and equation of state predictions to 5 kb and 1000°C",
+			"author": [
+				{
+					"family": "Shock"
+				},
+				{
+					"family": "Helgeson"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1988
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via OBIGT (CHNOSZ)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/0016-7037(88)90181-0",
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "52",
+			"page": "2009-2036"
+		},
+		{
+			"id": "shock1989calculation",
+			"type": "article-journal",
+			"title": "Calculation of the thermodynamic and transport properties of aqueous species at high pressures and temperatures: Standard partial molal properties of inorganic neutral species",
+			"author": [
+				{
+					"family": "Shock"
+				},
+				{
+					"family": "Helgeson"
+				},
+				{
+					"family": "Sverjensky"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1989
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via OBIGT (CHNOSZ)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/0016-7037(89)90341-4",
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "53",
+			"page": "2157-2183"
+		},
+		{
+			"id": "shock1997inorganic",
+			"type": "article-journal",
+			"title": "Inorganic species in geologic fluids: Correlations among standard molal thermodynamic properties of aqueous ions and hydroxide complexes",
+			"author": [
+				{
+					"family": "Shock"
+				},
+				{
+					"family": "Sassani"
+				},
+				{
+					"family": "Willis"
+				},
+				{
+					"family": "Sverjensky"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1997
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via OBIGT (CHNOSZ)",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1016/s0016-7037(96)00339-0",
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "61",
+			"page": "907-950"
 		},
 		{
 			"id": "silvester1978derivatives",
@@ -5038,6 +5815,38 @@
 			"DOI": "10.3327/jnst.3.401"
 		},
 		{
+			"id": "tang2014diffusion",
+			"type": "article-journal",
+			"title": "Compilation and evaluation of gas phase diffusion coefficients of reactive trace gases in the atmosphere: volume 1. Inorganic compounds",
+			"author": [
+				{
+					"family": "Tang"
+				},
+				{
+					"family": "Cox"
+				},
+				{
+					"family": "Kalberer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2014
+					]
+				]
+			},
+			"container-title": "Atmospheric Chemistry and Physics",
+			"volume": "14",
+			"page": "9233-9247",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.5194/acp-14-9233-2014"
+		},
+		{
 			"id": "tanimoto1963sulfate",
 			"type": "article-journal",
 			"title": "Rate of Crystallization of Copper Sulfate Pentahydrate in an Agitated Vessel",
@@ -5210,6 +6019,27 @@
 			"URL": "https://arxiv.org/abs/1908.10601",
 			"custom": {
 				"access": "open copy (arXiv 1908.10601)",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "thermochimie2026sit",
+			"type": "dataset",
+			"title": "ThermoChimie database (as PHREEQC's sit.dat holds it)",
+			"author": [
+				{
+					"literal": "ThermoChimie"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via PHREEQC's sit.dat",
 				"licence": "facts"
 			}
 		},
@@ -5519,6 +6349,32 @@
 				"access": "second-hand: quoted in US 11007299 B2",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "vonende1901solubility",
+			"type": "article-journal",
+			"title": "Über das Verhalten der Bleisalze in Lösungen",
+			"author": [
+				{
+					"family": "von Ende"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1901
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Seidell 1919",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1002/zaac.19010260110",
+			"container-title": "Zeitschrift für anorganische Chemie",
+			"volume": "26",
+			"page": "129-166"
 		},
 		{
 			"id": "wagman1982nbs",

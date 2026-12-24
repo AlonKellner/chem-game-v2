@@ -677,6 +677,9 @@
         },
         "ticks": {
           "type": "integer"
+        },
+        "of": {
+          "type": "string"
         }
       },
       "required": [
@@ -1297,6 +1300,9 @@
         },
         "knobs": {
           "type": "object"
+        },
+        "sampled_from": {
+          "type": "string"
         }
       },
       "required": [
