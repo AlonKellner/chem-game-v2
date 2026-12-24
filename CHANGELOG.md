@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1080; a bench for trying the plumes)
-
-- `docs/TDD_1080_PLUME_BENCH.md`. No behaviour of the lab and no record moves.
-- A new experiment, "Drop plumes, to try": eight burettes already over their vessels (copper sulfate, potassium
-  permanganate, iron(III) chloride and a base over phenolphthalein, still, stirred and deep; ethanol and cyclohexane for
-  what draws no plume yet). Open a tap a little and it drips.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -57,6 +50,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1131.2 (2026-12-23, Stage 1080; a bench for trying the plumes)
+
+- `docs/TDD_1080_PLUME_BENCH.md`. No behaviour of the lab and no record moves.
+- A new experiment, "Drop plumes, to try": eight burettes already over their vessels (copper sulfate, potassium
+  permanganate, iron(III) chloride and a base over phenolphthalein, still, stirred and deep; ethanol and cyclohexane for
+  what draws no plume yet). Open a tap a little and it drips.
 
 ## 0.1131.1 (2026-12-24, Stage 1112; three validation cases run on Stage 827's species)
 
