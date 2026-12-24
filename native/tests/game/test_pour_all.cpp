@@ -46,8 +46,9 @@ TEST_CASE("a pour of all takes all there is, though its liquor gains on the way 
 	const double after = grams(*l, "from", "copper_sulfate_pentahydrate");
 	MESSAGE("crystals " << before << " g, then " << after << " g; water left " << grams(*l, "from", "water") << " g");
 	CHECK(before - after > 0.1); // (the liquor did gain)
-	// what the liquor gained on its way went with it (the old pour left 0.58 g); what is left is what dissolving gives in
-	// the pour's own last step, after its last was taken (0.19 mg here; the pour does not run after it). The limit, 1 mg,
-	// was set after that figure was seen (docs/TDD_693_HEAP_BY_ITS_HEIGHT.md)
-	CHECK(grams(*l, "from", "water") < 1e-3);
+	// what the liquor gained on its way went with it (the old pour left 0.58 g): what is left is under what the bench's
+	// top-loading balance shows at all, half its readability of 0.01 g (data/instruments.json), so a student weighing the
+	// emptied beaker reads 0.00 g. (Dissolving in the pour's own last step leaves some 0.19 mg; the pour does not run
+	// after its last.)
+	CHECK(grams(*l, "from", "water") < 0.5 * 0.01);
 }

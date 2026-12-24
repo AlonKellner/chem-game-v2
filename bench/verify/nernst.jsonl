@@ -1,15 +1,15 @@
 {"digest":"c43db64c169fb29d5e0a084ce2e156d11f9fafa988a10861d360b8c8632242e9","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"e4d90c97eec0733c4912a87bbf254deb9989f2cd2737602336b971ff112e36a3","do":"step 2: The rods and the leads","i":1,"step":0}
-{"digest":"ee0166fb75075fb3eb0bfb34435e19a3acc12e9f602b721ea1e3bb13cec5666b","do":"step 3: The salt bridge","i":2,"step":184}
-{"digest":"ee0166fb75075fb3eb0bfb34435e19a3acc12e9f602b721ea1e3bb13cec5666b","do":"step 4: Record it","i":3,"step":184}
-{"digest":"5a474167330de954cdec47138aeb3c77257e4e3bde9f661e54f3b519090ed0bd","do":"step 5: Ten times weaker","i":4,"step":366}
-{"digest":"5a474167330de954cdec47138aeb3c77257e4e3bde9f661e54f3b519090ed0bd","do":"step 6: Record it","i":5,"step":366}
-{"digest":"b2b6b94aaaa552458552e9322551c0709b6f9163801f5862c2eaba76bd045af0","do":"step 7: A hundred times weaker","i":6,"step":548}
-{"digest":"b2b6b94aaaa552458552e9322551c0709b6f9163801f5862c2eaba76bd045af0","do":"step 8: Record it","i":7,"step":548}
-{"digest":"472764c642b60f320d12dd377f47f7aac663a49f52e214030355dddacb3aad80","do":"step 9: A thousand times weaker","i":8,"step":730}
-{"digest":"472764c642b60f320d12dd377f47f7aac663a49f52e214030355dddacb3aad80","do":"step 10: Record it","i":9,"step":730}
-{"digest":"c1f060f37178153226d0132c429b7defee3d20c0c03daf58df6ecab4dab2ec71","do":"step 11: Copper against copper","i":10,"step":910}
-{"digest":"c1f060f37178153226d0132c429b7defee3d20c0c03daf58df6ecab4dab2ec71","do":"step 12: Record it","i":11,"step":910}
-{"digest":"1a62f69673254c1da2d64acf321bf1771ca8ae784915aa7e0913ccfa91970eee","do":"step 13: Plain copper sulfate","i":12,"step":1094}
-{"digest":"1a62f69673254c1da2d64acf321bf1771ca8ae784915aa7e0913ccfa91970eee","do":"step 14: Record it","i":13,"step":1094}
-{"digest":"1a62f69673254c1da2d64acf321bf1771ca8ae784915aa7e0913ccfa91970eee","do":"the report","i":14,"step":1094}
+{"digest":"5ed72226fee891d851401b5e654c68f2037893fc962b38c1eba4a5aa68f55e07","do":"step 3: The salt bridge","i":2,"step":184}
+{"digest":"5ed72226fee891d851401b5e654c68f2037893fc962b38c1eba4a5aa68f55e07","do":"step 4: Record it","i":3,"step":184}
+{"digest":"479d89d53d0f3f9c4aca951d4adf92459c1d9368644dd4882c0ca586c21ba532","do":"step 5: Ten times weaker","i":4,"step":366}
+{"digest":"479d89d53d0f3f9c4aca951d4adf92459c1d9368644dd4882c0ca586c21ba532","do":"step 6: Record it","i":5,"step":366}
+{"digest":"427c4627d5d1f9430b714f018c23c1bf959eecfc77dd9b77a39843439510b0b7","do":"step 7: A hundred times weaker","i":6,"step":548}
+{"digest":"427c4627d5d1f9430b714f018c23c1bf959eecfc77dd9b77a39843439510b0b7","do":"step 8: Record it","i":7,"step":548}
+{"digest":"764d0a1ed888428d85571d22a35fa83800ad79ebad7d6cf8e23f3fa13edfe083","do":"step 9: A thousand times weaker","i":8,"step":730}
+{"digest":"764d0a1ed888428d85571d22a35fa83800ad79ebad7d6cf8e23f3fa13edfe083","do":"step 10: Record it","i":9,"step":730}
+{"digest":"aee5e86ee4cd100e05a53fb04512a78cfe4b4b7fcb8470e02cf9b04b5ddd4f26","do":"step 11: Copper against copper","i":10,"step":910}
+{"digest":"aee5e86ee4cd100e05a53fb04512a78cfe4b4b7fcb8470e02cf9b04b5ddd4f26","do":"step 12: Record it","i":11,"step":910}
+{"digest":"ab6d51332e98c7f930b242d7b191a5f3027a478ad85bc92ca6945fc93a0bff12","do":"step 13: Plain copper sulfate","i":12,"step":1094}
+{"digest":"ab6d51332e98c7f930b242d7b191a5f3027a478ad85bc92ca6945fc93a0bff12","do":"step 14: Record it","i":13,"step":1094}
+{"digest":"ab6d51332e98c7f930b242d7b191a5f3027a478ad85bc92ca6945fc93a0bff12","do":"the report","i":14,"step":1094}

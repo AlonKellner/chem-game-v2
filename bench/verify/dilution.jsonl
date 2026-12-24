@@ -1,6 +1,6 @@
-{"digest":"796536eff9640e7bb44aee2842ae6473b4887f6da03dcaa09b8834fa7337bf8f","do":"step 1: 5 mL of acid into 45 mL of water","i":0,"step":21}
-{"digest":"edbdbe881c1159ca7bd817e5c91fd1f19567a93a42c518681b5aa59524518adc","do":"step 2: A tenth of that","i":1,"step":34}
-{"digest":"3ce18ae92f24bcc90942333807456da339d9cc0fef8f5a00becc3796fc2d4243","do":"step 3: A monitor on the last beaker","i":2,"step":34}
-{"digest":"7ccbc76089f78933a43c24f27c12d1da66dc2f7488cc4770eccbec9cc862d8ea","do":"step 4: Below pH 4","i":3,"step":34}
-{"digest":"e800a783b1560aea8ec1ed2b18700c3ce723a9d27b05697dd4d1a2e05cb5a2e8","do":"step 5: And a tenth again","i":4,"step":47}
-{"digest":"e800a783b1560aea8ec1ed2b18700c3ce723a9d27b05697dd4d1a2e05cb5a2e8","do":"the report","i":5,"step":47}
+{"digest":"03fe0b6ada2e067fa82ebc6432fed5c9448193f38f1e5f17eaa9e67b4a49e541","do":"step 1: 5 mL of acid into 45 mL of water","i":0,"step":21}
+{"digest":"3f2c48703f679e650f8d0c24e856e9afdde68ae84ac3f0538d592bbb1597cdb2","do":"step 2: A tenth of that","i":1,"step":34}
+{"digest":"3fe4cf8cd90e28e0ba655973cbc7bda8c0c17e088e4850b209fb1eba21ee9892","do":"step 3: A monitor on the last beaker","i":2,"step":34}
+{"digest":"9a6f9179413de01c8f39f94317473718c397adf39888c6a90cdaef6f29632317","do":"step 4: Below pH 4","i":3,"step":34}
+{"digest":"e1ce1426e9e27d48e142815a25fc3c01ec1cb9f9063ef553b0da2506947a45cc","do":"step 5: And a tenth again","i":4,"step":47}
+{"digest":"e1ce1426e9e27d48e142815a25fc3c01ec1cb9f9063ef553b0da2506947a45cc","do":"the report","i":5,"step":47}

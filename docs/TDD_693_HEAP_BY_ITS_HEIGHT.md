@@ -94,4 +94,24 @@ That fault is told to the error ledger; this stage no longer reaches it.
 
 `test_pour_all.cpp` holds it: 40 g of water poured "all" off 30 g of the pentahydrate, which dissolves on the way. The
 old pour left 0.58 g; now 0.19 mg is left, what dissolving gives in the last step itself, after its last was taken. Its
-limit, 1 mg, was set after that figure was seen.
+limit is what the bench's top-loading balance shows at all, half its readability of 0.01 g (`data/instruments.json`):
+a student weighing the emptied beaker reads 0.00 g. (A limit of 1 mg was first set after the 0.19 mg was seen; the
+inbox asked for one with a reason of its own, and this is it.)
+
+## It needs Stage 1135 (found at the land, 2026-12-24)
+
+With the pour's mend, ammine's strict run failed P1 on 693 alone (ammonia_dissolution, 19.6 J/mol, step 3911, the
+beaker), passed on main alone and on 693 with Stage 1135. Traced at step 3911 on 693 alone: the solve counted three
+liquids in the beaker, water (3163884 quanta), ethanol (720199) and a trace of the acetone bottle's vapour condensed,
+0.389 quanta, and so mixed their dielectric constants linearly (69.80); P1's probe counted two and used water and
+ethanol's measured curve (61.55). With liquids under a quantum left out of the dielectric, on the same state, the
+affinity goes from 19.646 to 0.011 J/mol (ethanol_vaporization's from 10.56 to 0.0025). Ammonia has no Born term of its
+own: the solve's constant moved the ions (NH4+ 4971 quanta against 2235, CO3 2- 2498 against 1162) and water's share, and
+its whole-number step left water re-solved at the probe's constant, ammonia and ethanol off their balance. Stage 1135
+makes the dielectric continuous as a third liquid goes to nothing (Chem's), so 693 is made on it and lands after it.
+
+Alum's bath ice at step 19 (22.69 g on main, 22.88 g here, 18 of its resolutions) is Stage 675's, beneath this stage: its
+water and air data (`data/liquids.json`, `data/walls.json`), which replaced Lienhard's tables (licence "forbids") with
+rows computed by `tools/water_air.py` from the IAPWS releases (IAPWS-IF97 and its viscosity and conductivity releases)
+and, for air, Lemmon and Jacobsen 2004 (Int. J. Thermophys. 25, 21), each in `data/sources.json`. With those two files as main's, steps 4 and 5 are main's
+exactly and the ice 22.689 g. A smaller part, the beaker up to 0.6 C off main from step 14, is this stage's heap.
