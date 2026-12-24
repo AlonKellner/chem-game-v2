@@ -265,6 +265,8 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("wall_mm", ITEM(wall_mm)).always().since(20));
 	f.push_back(num<Item>("floor_mm", ITEM(floor_mm)).always().since(20));
 	f.push_back(text<Item>("glassware", ITEM(glassware)).always().since(24));
+	f.push_back(text<Item>("pinhole", ITEM(pinhole)).when([](const Item &x) { return !x.pinhole.empty(); }).since(780)); // (a syringe's pinhole plate)
+	f.push_back(num<Item>("weight_g", ITEM(weight_g)).when([](const Item &x) { return x.weight_g > 0.0; }).since(780)); // (a weight on its plunger)
 	f.push_back(num<Item>("nominal_ml", ITEM(nominal_ml)).always().since(24));
 
 	// a stopper (Stage 28): its hold; (Stage 108) a hole through it; (Stage 111) a lid

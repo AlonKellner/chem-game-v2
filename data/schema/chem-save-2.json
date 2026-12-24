@@ -850,6 +850,12 @@
         "glassware": {
           "type": "string"
         },
+        "pinhole": {
+          "type": "string"
+        },
+        "weight_g": {
+          "type": "string"
+        },
         "nominal_ml": {
           "type": "string"
         },

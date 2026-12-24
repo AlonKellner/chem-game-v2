@@ -35,6 +35,7 @@ bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reacti
 	if (!world_.set_species(table)) {
 		return false;
 	}
+	rests_.clear(); // (Stage 1053: what was kept was of the other table)
 	take_reactions(std::move(reactions));
 	return true;
 }
@@ -455,7 +456,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	driver = 0.0;
 	nuclei = 0.0;
 	forward = true;
-	const AffinityProbe probe(table, state, reaction.terms(), th, &world_.meta(cell), mixtures_at != nullptr ? *mixtures_at : mixtures(cell));
+	const AffinityProbe probe(table, state, reaction.terms(), th, &world_.meta(cell), mixtures_at != nullptr ? *mixtures_at : mixtures(cell), rest_of(cell));
 	double a = 0.0;
 	if (!probe.at(0.0, a) || a != a) {
 		return false;
@@ -898,7 +899,7 @@ void Simulation::react(bool again) {
 				nucleation_remainder = 0.0;
 				continue;
 			}
-			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
+			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell), rest_of(cell));
 			double a = 0.0;
 			const bool read = probe.at(0.0, a);
 			if (!read || a == 0.0 || a != a) {
@@ -4822,6 +4823,14 @@ const Simulation::KeptPresent &Simulation::present(CellId cell) const {
 		kept.known = true;
 	}
 	return kept;
+}
+
+ExcessRest *Simulation::rest_of(CellId cell) {
+	const auto c = static_cast<size_t>(cell.index);
+	if (rests_.size() <= c) {
+		rests_.resize(c + 1);
+	}
+	return &rests_[c];
 }
 
 const CellMixtures &Simulation::mixtures(CellId cell) {

@@ -360,6 +360,9 @@ struct ItemView {
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
 	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
+	// (Stage 1152) a burner whose zone burned nothing over the lab's last step, as one lit on a stopped clock has not yet:
+	// its `celsius` is then no flame's
+	bool unburnt = false;
 	// (Stage 565) its make ("": a Bunsen on a main; "cartridge"), and a cartridge's can: its temperature, its pressure, kPa,
 	// and the liquid fuel left in it, g
 	std::string make;

@@ -676,6 +676,10 @@ struct Item : Air {
 	// (Stage 111) a lid (a crucible's): it rests on a mouth up to this across, mm, rather than sealing a neck; 0: a stopper
 	double lid_mm = 0.0;
 	bool screwed = false;
+	// (Stage 780, GAME_SPEC §6) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes; none: its
+	// nozzle alone), and a weight on its plunger, g: pressing it in with a steady force while no hand or clamp holds it
+	std::string pinhole;
+	double weight_g = 0.0;
 	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
 	std::string probe_on;
 	bool probe_room = false;
@@ -765,6 +769,15 @@ inline Conduit nozzle_alone(const glass::Vessel &g) {
 	Conduit c;
 	c.pieces[0] = nozzle_of(g);
 	c.count = 1;
+	return c;
+}
+// (Stage 780) a syringe's nozzle and, where it carries one, its pinhole plate after it: what any gas in it leaves by
+inline Conduit nozzle_alone(const glass::Vessel &g, const Item &x) {
+	Conduit c = nozzle_alone(g);
+	if (const glass::Pinhole *hole = x.pinhole.empty() ? nullptr : glass::pinhole(x.pinhole); hole != nullptr) {
+		c.pieces[1] = Piece{ hole->bore * 1e-2, hole->plate * 1e-2 };
+		c.count = 2;
+	}
 	return c;
 }
 inline Conduit stopcock_of(const glass::Vessel &g) { // (Stage 101) a bell jar's stopcock, open
