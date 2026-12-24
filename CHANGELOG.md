@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1123; a train.py stage's self-test sits beside its code, run by a registry, not a shared list)
+
+- `docs/TDD_1123_TESTS_BESIDE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/train.py`: a stage's self-test is marked `@beside` where its code is, and `--self-test` runs them all; no stage
+  adds to the list of calls, so two tooling stages no longer conflict with main over it.
+
 ## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
 
 - `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.
