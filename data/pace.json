@@ -1446,23 +1446,23 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1302,
-			"most_steps": 80,
+			"all_steps": 1316,
+			"most_steps": 82,
 			"samples": 19,
-			"worst": 122.9,
+			"worst": 106.4,
 			"work_all": 11231322594,
 			"work_most": 835507759,
 			"x100": {
-				"all_steps": 426,
-				"most_steps": 37,
+				"all_steps": 484,
+				"most_steps": 45,
 				"samples": 19,
-				"worst": 271.1,
+				"worst": 229.2,
 				"work_all": 3871739897,
 				"work_most": 386870366
 			},
 			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
 			"owed": {
-				"why": "since Stage 591; Wall owes the fix: Stage 1049 (the wall shape for the 32 knots) brings it back under the record before 692 (work_most 0.64 G; at 100x work_all 2.48 G, work_most 0.22 G), the inbox, q1053",
+				"why": "since Stage 591; Wall owes the fix: Stage 1049 (the wall shape for the 32 knots) brings it back under the record before 692 (work_most 0.64 G; at 100x work_all 2.48 G, work_most 0.22 G; at 100x all_steps 426, most_steps 37), the inbox, q1053",
 				"work_all": 11231322594,
 				"work_most": 835507759,
 				"x100": {
