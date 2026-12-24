@@ -214,51 +214,72 @@ void minimise_and_back(pupil::Pupil &p) {
 	p.frames(5);
 }
 
+// a click by its name, as a person's: moved there, pressed, let go, a few frames between
+void click(lab::Ui &ui, const std::string &name) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+	ui.pointer(x, y, false);
+	frames(ui, 3);
+	ui.pointer(x, y, true);
+	frames(ui, 3);
+	ui.pointer(x, y, false);
+	frames(ui, 3);
+}
+
+bool drawn(lab::Ui &ui, const std::string &text) {
+	return ui.draw().text.find(text) != std::string::npos;
+}
+
 } // namespace
 
-TEST_CASE("minimised: asked (the default), it sleeps while minimised and asks once shown again; a click on the bench under the question chooses nothing; \"No\" with the box ticked keeps it running when minimised, kept as the setting; asked no more (Stage 1124)") {
-	pupil::Pupil p;
-	p.ui->minimised(true);
-	CHECK(p.ui->sleeping());
-	p.frames(40);
-	CHECK(p.ui->asleep());
-	const int64_t ticks = p.ui->lab().view().ticks;
-	p.frames(60);
-	CHECK(p.ui->lab().view().ticks == ticks); // (its clock stands while minimised)
-	CHECK_FALSE(p.ui->asking_minimised());
-	p.ui->minimised(false);
-	CHECK_FALSE(p.ui->sleeping());
-	CHECK(p.ui->asking_minimised());
-	p.frames(5);
-	CHECK(p.drawn("The game paused while it was minimised."));
-	CHECK(p.drawn("Should the game pause when minimised?"));
-	CHECK(p.drawn("Don't ask again (settings: \"when minimised\")"));
+TEST_CASE("minimised: asked (the default), it sleeps while minimised, its clock standing, and asks once shown again; a click on a beaker under the question chooses nothing; \"No\" with the box ticked keeps it running when minimised, kept as the setting; asked no more (Stage 1124)") {
+	auto ui = bench();
+	frames(*ui, 30);
+	REQUIRE(ui->lab().view().ticks > 0);
+	ui->minimised(true);
+	CHECK(ui->sleeping());
+	frames(*ui, 40);
+	CHECK(ui->asleep());
+	const int64_t ticks = ui->lab().view().ticks;
+	frames(*ui, 60);
+	CHECK(ui->lab().view().ticks == ticks); // (its clock stands while minimised)
+	CHECK_FALSE(ui->asking_minimised());
+	ui->minimised(false);
+	CHECK_FALSE(ui->sleeping());
+	CHECK(ui->asking_minimised());
+	frames(*ui, 5);
+	CHECK(drawn(*ui, "The game paused while it was minimised."));
+	CHECK(drawn(*ui, "Should the game pause when minimised?"));
+	CHECK(drawn(*ui, "Don't ask again (settings: \"when minimised\")"));
 	// the bench under it takes no press while it stands
-	p.ui->pointer(300.0f, 900.0f, true);
-	p.frames(2);
-	p.ui->pointer(300.0f, 900.0f, false);
-	p.frames(2);
-	CHECK(p.ui->asking_minimised());
-	CHECK(p.ui->selected().empty());
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("item:cold", x, y));
+	ui->pointer(x, y, true);
+	frames(*ui, 2);
+	ui->pointer(x, y, false);
+	frames(*ui, 2);
+	CHECK(ui->asking_minimised());
+	CHECK(ui->selected().empty());
 	// the box ticked, then "No": runs on when minimised, kept
-	p.click("minimised:never");
-	p.frames(3);
-	p.click("minimised:no");
-	p.frames(3);
-	CHECK_FALSE(p.ui->asking_minimised());
-	CHECK_FALSE(p.drawn("Should the game pause when minimised?"));
-	CHECK(p.ui->take_settings_changed());
-	CHECK(p.ui->settings().find("\"minimised\":\"run\"") != std::string::npos);
+	click(*ui, "minimised:never");
+	click(*ui, "minimised:no");
+	CHECK_FALSE(ui->asking_minimised());
+	CHECK_FALSE(drawn(*ui, "Should the game pause when minimised?"));
+	CHECK(ui->take_settings_changed());
+	CHECK(ui->settings().find("\"minimised\":\"run\"") != std::string::npos);
+	// the press that answered it, and its release, were not the bench's: the next click on the beaker is
+	click(*ui, "item:cold");
+	CHECK(ui->selected() == "cold");
 	// minimised again: awake, its clock running; shown again: no question
-	p.ui->minimised(true);
-	p.frames(40);
-	CHECK_FALSE(p.ui->sleeping());
-	const int64_t now = p.ui->lab().view().ticks;
-	p.frames(60);
-	CHECK(p.ui->lab().view().ticks > now);
-	p.ui->minimised(false);
-	p.frames(3);
-	CHECK_FALSE(p.ui->asking_minimised());
+	ui->minimised(true);
+	frames(*ui, 40);
+	CHECK_FALSE(ui->sleeping());
+	const int64_t now = ui->lab().view().ticks;
+	frames(*ui, 60);
+	CHECK(ui->lab().view().ticks > now);
+	ui->minimised(false);
+	frames(*ui, 3);
+	CHECK_FALSE(ui->asking_minimised());
 }
 
 TEST_CASE("minimised: \"Yes\" without the box pauses this time and asks again next time; with it, paused when minimised and asked no more; by keys (Y, N, the space bar); the settings' button shows it and steps it, asked, paused, runs on (Stage 1124)") {

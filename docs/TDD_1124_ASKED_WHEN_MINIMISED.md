@@ -22,9 +22,10 @@ pauses (the safe answer, what Stage 1079 did) and says so as the player comes ba
 
 ## Tests (`native/tests/game/test_sleep.cpp`, at a person's pace: `pupil::Pupil`'s clicks by name)
 
-- asked (the default): minimised, asleep, its clock standing; shown again, the card and its three lines drawn; a click
-  on the bench under it chooses nothing; the box ticked and "No": closed, `"minimised":"run"` kept; minimised again,
-  the clock runs; shown again, no card.
+- asked (the default), on a bench whose clock runs (a beaker over a lit burner): minimised, asleep, its clock
+  standing; shown again, the card and its three lines drawn; a click on a beaker under it chooses nothing; the box
+  ticked and "No" (clicked by name, as a person's): closed, `"minimised":"run"` kept, and the next click on the beaker
+  is the bench's; minimised again, the clock runs; shown again, no card.
 - "Yes" without the box: closed, nothing kept, and asked again the next time; by keys: the space bar three times (the
   box ticked), Y: `"minimised":"pause"` kept; minimised, asleep; shown again, no card. The settings show "when
   minimised: paused", and step it to "runs on" and "asked" (left out of the file again); then N without the box closes
