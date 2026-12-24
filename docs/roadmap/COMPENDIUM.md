@@ -1,0 +1,70 @@
+# Compound names, their cards and the compendium
+
+The design, asked of the user as inbox question 1179 (2026-12-24), with mock-ups reviewed by Screen. Session Year1 builds
+it, Screen reviews each screen stage frame by frame. Stage 1240 writes this document and builds stage a.
+
+## The request, in the user's words (2026-12-24)
+
+> when any chemical compound is mentioned it should be colored or bold or something, and as a subscript it should have
+> the chemical formula for it. Hovering over the word should show the actual details of the molecule, its daily name,
+> scientific name, its formula, molecule diagram or 3d visualization, and any other crucial detail about it (atomic
+> number if it's one atom type). There should also be a full list of discovered molecules, and clicking on the word for
+> one should bring you to the full list, and open the page of that molecule. It should have full details about it,
+> including everything so far, but more, descriptions, properties, calculators, anything required to work with it.
+
+## The user's answers (q1179, 2026-12-24)
+
+- **Names:** "I like the subscripts version": the name in the accent, semi-bold, its formula after it as a small,
+  lowered, grey subscript ("chalk CaCO₃"), at the line's own height. (The formula under the word was rejected: it doubles
+  every line's height and drifts from its word.)
+- **A molecule's hover card:** "It should just say names and have the diagram. The table of properties belongs just in
+  the compendium page itself."
+- **Atoms apart from molecules:** "I don't want atomic pages on molecule names, each molecule may have atom names in it,
+  and those should lead to atom pages with that information. The hover of atom pages is different from the one of
+  molecule pages. In fact, hovering an atom name in a molecule page should open an atom preview, leading to the atom
+  page. It's a sub hover thing." So an element has its own page and its own hover card (atomic number, mass, shells); an
+  element's name inside a molecule's card or page is itself a name, and its hover opens over the first (a nested card),
+  leading on to the element's page.
+- **The list:** "LGTM. Perhaps include additional useful labels, like acids, bases, salts, etc. They could be searchable
+  labels, because there can be lots of them." Category labels are data with a source, never guessed; they are searched
+  and filtered like names.
+- **The page:** "LGTM, Love it!"
+- Everything else as proposed (below).
+
+## As proposed and accepted
+
+1. **The card's behaviour** (Screen's review): it opens beside its word, on the side away from the panel being read,
+   clamped to the screen, never over a panel's header or its buttons; after a 0.3 s rest; it fades in and out over
+   FOCUS_FADE_S, turning back from where it is (SM1); held while the pointer travels to it, pinned on a press, gone when
+   the pointer leaves both word and card (Stages 1028 and 1191); one card per side. Each name is an element of the
+   accessibility tree (`name:<id>`), reachable by Tab and locatable by the person-paced tests.
+2. **Which names:** those Watch's names table (Stage 1163, `data/names.json`) knows, marked in the data's own text as
+   `{name:species}`. No name is guessed in free text.
+3. **Discovered:** a substance is met once it has been on the bench in a vessel the player handled, or named on a card
+   they read; kept in the progress file. Unmet substances stay out of the list; a name on a card still opens its card.
+4. **Structure pictures:** drawn at build from SMILES with a 2D layout of the game's own, never placed by hand; ionic
+   solids drawn as their ions; none, and the card shows the formula alone. SMILES not in `data/species.json` come from
+   PubChem (CC0), each cited in `data/sources.json` (stage e; the inbox confirms the fetch with the user). 3D later, if
+   wanted.
+5. **Facts:** only what `data/` holds with a source, each row with its source marker: names, formula, molar mass
+   (computed), phase at 25 °C, density, enthalpy and entropy, melting or decomposition, how it dissolves (from the
+   model), the reactions the player has seen; an element's atomic number, mass and shells. Colour, hazards and a short
+   description are new data rows, each sourced.
+6. **Calculators on a page:** grams and moles; making a solution (molarity × volume → grams, warned past solubility);
+   dilution; then the limiting reagent with a second substance. All from `lab/calculator.hpp`.
+7. **One font:** one bundled open font (OFL), the file the Godot host draws with, its advances precomputed at build, a
+   gate holding the native widths to the host's within 1 px; the font in the citations registry and the credits.
+
+## The stages, in order
+
+| | What | Where the user's answers go |
+|---|---|---|
+| a | The font and the spans: bold, colour, subscript, hover regions; widths precomputed; the 1 px gate | |
+| b | Styled names in the cards and the notebook; the molecule's hover card (names, formula, diagram) | the element's hover card and the nested hover |
+| c | The met-substance memory; the compendium list in the reference tab: search, filters, scrolling | the category labels |
+| d | The page: properties, reactions seen, calculators, sources | the element pages |
+| e | Structure pictures from SMILES at build; PubChem's SMILES fetched and gated to its source | |
+| f | Colour, hazards and descriptions as sourced data | |
+
+Each screen stage has person-paced tests and Screen's frame-by-frame look. Mock-ups (placeholders, not data):
+`~/Library/Caches/chem-game-v2/wip/compendium/` A–D.
