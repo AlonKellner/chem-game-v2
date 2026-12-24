@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1122.1 (2026-12-24, Stage 1110; a boiling vessel's swell read from a table made with its glass)
+
+- `docs/TDD_1110_SWELL_SLICES_TABLED.md`. No behaviour of the lab moves: every digest as it was.
+- Stage 768's walk up a boiling vessel asked its glass for each of 64 slices' volume and radius at every step; they are
+  made once, at build time. Mountain's busiest window 16 % cheaper (1.24 of its record to 1.04), boiling's 12 %.
+
 ## 0.1122.0 (2026-12-24, Stage 1122; while a remade set is made again, no other lane boards a branch over it)
 
 - `docs/TDD_1122_REMADE_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
