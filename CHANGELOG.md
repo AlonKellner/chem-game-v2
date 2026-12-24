@@ -2,12 +2,16 @@
 
 ## Unreleased (2026-12-24, Stage 1165; each vessel's running reactions, their equations and heat, in the lab's view)
 
-- `docs/TDD_1165_REACTION_SIGNS.md`, GAME_SPEC §13.24. The lab's side alone (phase 1): the screen draws nothing new.
-- Each vessel's view lists the processes that turned in it over the last lab second (reactions, salts dissolving and
-  crystallizing, changes of phase), from the kernel's own extents: each with its equation as a student writes it (as
-  it runs), its net rate, its heat per mole (Σ ν hf at 25 °C; not known where a species has no formation enthalpy),
-  the watts it gives now, and whether it runs (0.1 % of its scarcer reactant a lab minute); and the vessel's total
-  watts. No record moves.
+- `docs/TDD_1165_REACTION_SIGNS.md`, GAME_SPEC §13.24, §18 RS1. The lab's side alone (phase 1): the screen draws
+  nothing new.
+- Each vessel's view lists its net processes over the last lab second, from the kernel's own extents: the reactions that
+  share a species other than water and its ions summed into one (chalk in hydrochloric acid one sign, not six), each
+  with its equation in least whole numbers, in ions and in formula units (its ions paired with the vessel's most
+  plentiful spectators: CaCO3(s) + 2 HCl(aq) -> CaCl2(aq) + CO2(g) + H2O(l)), its rate, its heat per mole and the watts
+  it gives now (not known where a formation enthalpy is missing or estimated), and whether it runs (0.1 % of its
+  scarcer consumed species a lab minute, and a micromole); and the vessel's total watts.
+- A species' formation enthalpy the build estimated is marked (`SpeciesDef::hf_estimated`). RS1: a vessel's signs add up
+  to what its reactions did. No record moves.
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
