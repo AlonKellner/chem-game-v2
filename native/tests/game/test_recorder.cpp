@@ -304,6 +304,8 @@ TEST_CASE("recorder: an item chosen by a click where the details shown before la
 				MESSAGE("DBG pressed: recorded " << p.ui->tutorial_recorded().size());
 				p.ui->pointer(x, y, false, lab::Ui::ModRight);
 				MESSAGE("DBG released: recorded " << p.ui->tutorial_recorded().size());
+				p.frames(30);
+				MESSAGE("DBG after frames: recorded " << p.ui->tutorial_recorded().size() << " last " << written(p.ui->tutorial_recorded()).back());
 				break;
 			}
 			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
@@ -313,6 +315,7 @@ TEST_CASE("recorder: an item chosen by a click where the details shown before la
 		}
 	}
 	REQUIRE(reached);
+	p.frames(30); // (a press a frame owes is played at the next)
 	const std::vector<std::string> a = written(played), b = written(p.ui->tutorial_recorded());
 	REQUIRE(!b.empty());
 	CHECK_MESSAGE(same_gesture(a.back(), b.back()), "played \"" << a.back() << "\", recorded last \"" << b.back() << "\" (" << b.size() << " of " << a.size() << ")");
