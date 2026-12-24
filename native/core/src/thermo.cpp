@@ -6,7 +6,9 @@
 #include "thermo_detail.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
+#include <memory>
 
 #include "chem/conduit.hpp"
 #include "chem/math.hpp"
@@ -2725,7 +2727,9 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta) :
 		AffinityProbe(table, cell, terms, thermal, meta, cell_mixtures(table, cell)) {}
 
-AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mix) {
+AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mix,
+		ExcessRest *rest) :
+		rest_(rest) {
 	// (Stage 575) as many as its table has (where it has more than are held in place)
 	const size_t particles = particle_count(table), groups = liquid_groups(table);
 	particles_.grow(particles);
@@ -2879,6 +2883,29 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	defined_ = true;
 }
 
+// (Stage 1053) a kept solution: what it was worked out of, each value's bits, and what came of it
+struct ExcessRest::Entry {
+	const SpeciesTable *table = nullptr;
+	std::vector<uint64_t> key;
+	Mix mix{ 0 };
+};
+
+ExcessRest::ExcessRest() = default;
+ExcessRest::ExcessRest(ExcessRest &&) noexcept = default;
+ExcessRest &ExcessRest::operator=(ExcessRest &&) noexcept = default;
+ExcessRest::~ExcessRest() = default;
+
+void ExcessRest::clear() {
+	entries_.clear();
+	next_ = 0;
+}
+
+namespace {
+
+constexpr size_t RESTS_KEPT = 4; // (a cell's few solutions a step: as it began, as it ended, a trial between)
+
+} // namespace
+
 bool AffinityProbe::at(double extent, double &a) const {
 	if (!defined_) {
 		return false;
@@ -2919,9 +2946,13 @@ bool AffinityProbe::at(double extent, double &a) const {
 		mix = full;
 	}
 	const Subset *listed = all_pairs_ ? nullptr : &subset;
-	excess::first(*table_, mix, listed);
-	// what the excess's heat has moved by from the cell's own (thermal_state's), J and J/K
-	const ExcessHeat own = heat_of(mix);
+	// (Stage 1053) at no extent, kept: worked out below with the temperature, once for every probe of the same solution
+	const bool kept = extent == 0.0 && rest_ != nullptr;
+	if (!kept) {
+		excess::first(*table_, mix, listed);
+	}
+	// what the excess's heat has moved by from the cell's own (thermal_state's), J and J/K (none at no extent)
+	const ExcessHeat own = kept ? ExcessHeat{} : heat_of(mix);
 	const double excess_step = extent == 0.0 ? 0.0 : own.enthalpy - excess_;
 	const double excess_capacity_step = extent == 0.0 ? 0.0 : own.capacity - excess_capacity_;
 	// at fixed enthalpy, what the reaction takes as formation enthalpy it takes
@@ -2972,8 +3003,62 @@ bool AffinityProbe::at(double extent, double &a) const {
 			return false;
 		}
 	}
-	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
-	excess::at_kelvin(*table_, mix, listed);
+	if (kept) {
+		// what it reads, each value's bits: its particles listed and their amounts, its mixtures, its liquids, its pairs,
+		// its temperature
+		std::vector<uint64_t> key;
+		key.reserve(16 + 2 * ion_count_ + pair_count_ + 3 * LIQUID_KINDS);
+		const auto bits = [&](double v) { key.push_back(std::bit_cast<uint64_t>(v)); };
+		key.push_back(all_pairs_ ? 1 : 0);
+		key.push_back(ion_count_);
+		for (size_t k = 0; k < ion_count_; ++k) {
+			key.push_back(ions_[k]);
+			bits(mix.particles[ions_[k]]);
+		}
+		key.push_back(pair_count_);
+		for (size_t k = 0; k < pair_count_ && !all_pairs_; ++k) {
+			key.push_back(pairs_[k]);
+		}
+		bits(mix.gas);
+		bits(mix.liquid);
+		bits(mix.solvent);
+		bits(mix.dissolved);
+		key.push_back(static_cast<uint64_t>(mix.liquid_kinds));
+		for (int k = 0; k < mix.liquid_kinds; ++k) {
+			key.push_back(static_cast<uint64_t>(static_cast<uint32_t>(mix.liquid_species[static_cast<size_t>(k)])));
+			bits(mix.liquid_amount[static_cast<size_t>(k)]);
+		}
+		bits(temperature);
+		const ExcessRest::Entry *found = nullptr;
+		for (const auto &e : rest_->entries_) {
+			if (e->table == table_ && e->key == key) {
+				found = e.get();
+				break;
+			}
+		}
+		if (found != nullptr) {
+			mix = found->mix;
+			++rest_->hits;
+		} else {
+			excess::first(*table_, mix, listed);
+			mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+			excess::at_kelvin(*table_, mix, listed);
+			++rest_->misses;
+			if (rest_->entries_.size() < RESTS_KEPT) {
+				rest_->entries_.push_back(std::make_unique<ExcessRest::Entry>());
+			}
+			ExcessRest::Entry &e = rest_->entries_.size() < RESTS_KEPT || rest_->next_ >= rest_->entries_.size() ? *rest_->entries_.back() : *rest_->entries_[rest_->next_];
+			if (rest_->entries_.size() == RESTS_KEPT) {
+				rest_->next_ = (rest_->next_ + 1) % RESTS_KEPT;
+			}
+			e.table = table_;
+			e.key = std::move(key);
+			e.mix = mix;
+		}
+	} else {
+		mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+		excess::at_kelvin(*table_, mix, listed);
+	}
 	mix.pressure_ratio = ratio;
 	const double ln_t = log(temperature / T0);
 	double standard = 0.0;
