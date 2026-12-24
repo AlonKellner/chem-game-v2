@@ -1,20 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1240; the font and the spans)
-
-- `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25, §18 TX1 (the compendium's row a, `docs/roadmap/COMPENDIUM.md`).
-  No record moves: no screen draws runs yet, and the screen's own text draws in the same face at the same widths.
-- The screen's font is bundled: Open Sans 3.003 (SIL OFL 1.1, `data/fonts/`), SemiBold (the face Godot falls back to)
-  and Bold; cited, credited, its licence packed beside the game. Its advances are read at build
-  (`tools/font_metrics.py`, `data/font_metrics.json`) and a string's width is the sum of them (`lab::typeset::width`,
-  `cg_text_width`). The Godot host draws with the same files, kerning off: the screen's own text as Godot's fallback
-  placed it (its widths the fallback's to the pixel), a run with its glyphs on quarter pixels, its widths held to the
-  native ones within a pixel in each face and size (GUT `test_text_widths.gd`).
-- Text in runs (`lab/text_spans.hpp`): face, colour, subscript and superscript levels (0.70 of the size, lowered 0.20 em;
-  raised 0.35), hover names, wrapping by measured width that never parts a name from its formula, and the
-  `{name:species}` markup (the name bold in the accent, its formula after it in grey, counts as subscripts).
-  `Ui::show_text` shows a block, its hover runs found by `locate` and `name_at`.
-
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
@@ -82,6 +67,21 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1278.1 (2026-12-24, Stage 1240; the font and the spans)
+
+- `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25, §18 TX1 (the compendium's row a, `docs/roadmap/COMPENDIUM.md`).
+  No record moves: no screen draws runs yet, and the screen's own text draws in the same face at the same widths.
+- The screen's font is bundled: Open Sans 3.003 (SIL OFL 1.1, `data/fonts/`), SemiBold (the face Godot falls back to)
+  and Bold; cited, credited, its licence packed beside the game. Its advances are read at build
+  (`tools/font_metrics.py`, `data/font_metrics.json`) and a string's width is the sum of them (`lab::typeset::width`,
+  `cg_text_width`). The Godot host draws with the same files, kerning off: the screen's own text as Godot's fallback
+  placed it (its widths the fallback's to the pixel), a run with its glyphs on quarter pixels, its widths held to the
+  native ones within a pixel in each face and size (GUT `test_text_widths.gd`).
+- Text in runs (`lab/text_spans.hpp`): face, colour, subscript and superscript levels (0.70 of the size, lowered 0.20 em;
+  raised 0.35), hover names, wrapping by measured width that never parts a name from its formula, and the
+  `{name:species}` markup (the name bold in the accent, its formula after it in grey, counts as subscripts).
+  `Ui::show_text` shows a block, its hover runs found by `locate` and `name_at`.
 
 ## 0.1278.0 (2026-12-24, Stage 1278; the 120 Hz census's next three and the screen pass, open)
 
