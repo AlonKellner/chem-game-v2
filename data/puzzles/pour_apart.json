@@ -1,0 +1,172 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 1 (Stage 1174; docs/roadmap/PUZZLE_WALKTHROUGHS.md, iteration 3): three liquids, three cups. The acid in A, the water in B, the oil in C; the oil lies on the water, so the pour off it stops at the line.",
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				6,
+				22
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "layers",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				14,
+				22
+			],
+			"label": "oil on water",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"cyclohexane": {
+					"g": 23
+				}
+			}
+		},
+		{
+			"id": "cup_a",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				22,
+				22
+			],
+			"label": "A: the acid"
+		},
+		{
+			"id": "cup_b",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				30,
+				22
+			],
+			"label": "B: the water"
+		},
+		{
+			"id": "cup_c",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				38,
+				22
+			],
+			"label": "C: the oil"
+		}
+	],
+	"goals": [
+		{
+			"id": "acid_in_a",
+			"name": "the acid in cup A",
+			"slot": 1,
+			"item": "cup_a",
+			"terms": [
+				{
+					"quantity": {
+						"what": "hydrochloric_acid_aq",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.019
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		},
+		{
+			"id": "water_in_b",
+			"name": "the water in cup B",
+			"slot": 2,
+			"item": "cup_b",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 45
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "hydrochloric_acid_aq",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "oil_in_c",
+			"name": "the oil in cup C",
+			"slot": 3,
+			"item": "cup_c",
+			"terms": [
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 20
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		}
+	]
+}

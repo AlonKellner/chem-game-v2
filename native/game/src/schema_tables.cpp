@@ -1218,11 +1218,23 @@ const Object &experiments() {
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("from", OBJECT).of_(level_ref()).d("(Stage 236) a copy's: the level it was made from"),
+			K("kind", STRING).words({ "I", "R", "T", "S" }).d("(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off"),
+			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
+			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
+			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+		} };
+	static const Object section{ .name = "a section of the puzzles",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("title", STRING).req().d("its title: its lesson"),
+			K("summary", STRING).d("the short summary at its end"),
+			K("explain", STRING).d("the longer explanation, if wanted"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {
 			K("format", STRING).req().words({ "chem-experiments/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
+			K("sections", ARRAY).el(OBJECT).of_(section).d("(Stage 1174) the puzzles' sections, in the journey's order"),
 			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
 		},
 		.doc = "chem-experiments/1 (GAME_SPEC §13.7)" };

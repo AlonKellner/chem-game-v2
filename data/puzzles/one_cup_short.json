@@ -1,0 +1,164 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 2 (Stage 1174; PUZZLE_WALKTHROUGHS.md, iteration 3): one cup short. Three cups of 100 mL, each with 40 mL of the wrong liquid and no other cup; water and acid mixed can never be parted, oil can wait on either.",
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup_a",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				10,
+				22
+			],
+			"label": "A: holds water, wants the acid",
+			"contents": {
+				"water": {
+					"g": 40
+				}
+			}
+		},
+		{
+			"id": "cup_b",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				20,
+				22
+			],
+			"label": "B: holds oil, wants the water",
+			"contents": {
+				"cyclohexane": {
+					"g": 31
+				}
+			}
+		},
+		{
+			"id": "cup_c",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 50,
+			"at": [
+				30,
+				22
+			],
+			"label": "C: holds acid, wants the oil",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "acid_in_a",
+			"name": "the acid in cup A",
+			"slot": 1,
+			"item": "cup_a",
+			"terms": [
+				{
+					"quantity": {
+						"what": "hydrochloric_acid_aq",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.039
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 42
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		},
+		{
+			"id": "water_in_b",
+			"name": "the water in cup B",
+			"slot": 2,
+			"item": "cup_b",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 38
+				},
+				{
+					"quantity": {
+						"what": "hydrochloric_acid_aq",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		},
+		{
+			"id": "oil_in_c",
+			"name": "the oil in cup C",
+			"slot": 3,
+			"item": "cup_c",
+			"terms": [
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 27
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "hydrochloric_acid_aq",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		}
+	]
+}
