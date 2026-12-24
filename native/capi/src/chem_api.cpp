@@ -62,7 +62,8 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
-	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
+	std::string failure = {}; // (Stage 822) the last failure handed out
+	bool watched = false; // (Stage 1079) a person's window: idle counted, never while a play runs (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
@@ -661,6 +662,7 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		} else if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
+		ui->ui->watch_idle(ui->watched && !ui->playing);
 		ui->ui->frame(seconds);
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
@@ -1126,6 +1128,25 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 	}
 }
 
+cg_status cg_ui_puzzles(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || catalogue_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_puzzles: null argument");
+	}
+	try {
+		std::string why;
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		return ui->ui->puzzles(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user, const char *id, const char *modes) {
 	if (catalogue_json == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_verify: null catalogue");
@@ -1321,6 +1342,38 @@ int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate) {
 	}
 	ui->ui->sound(lr, frames, rate); // (Stage 715)
 	return 0;
+}
+
+void cg_ui_watch_idle(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->watched = on != 0; // (Stage 1079)
+	}
+}
+
+void cg_ui_sleep(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->sleep(on != 0);
+	}
+}
+
+int cg_ui_asleep(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asleep() ? 1 : 0;
+}
+
+void cg_ui_minimised(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->minimised(on != 0); // (Stage 1124)
+	}
+}
+
+void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn) {
+	if (ui != nullptr) {
+		ui->ui->window(minimised != 0, drawn != 0); // (Stage 1193)
+	}
+}
+
+int cg_ui_asking_minimised(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asking_minimised() ? 1 : 0;
 }
 
 const char *cg_ui_authored_bench(cg_ui *ui) {

@@ -91,7 +91,7 @@ TableIds table_ids(const Tables &tables) {
 	}
 	for (const chem::Reaction &r : tables.reactions) {
 		const chem::Kinetics::Law law = r.kinetics().law;
-		if (law == chem::Kinetics::Law::FirstOrder || law == chem::Kinetics::Law::Surface || law == chem::Kinetics::Law::Solution || law == chem::Kinetics::Law::Gas) {
+		if (law == chem::Kinetics::Law::FirstOrder || law == chem::Kinetics::Law::Surface || law == chem::Kinetics::Law::Solution || law == chem::Kinetics::Law::Gas || law == chem::Kinetics::Law::Autocatalytic || law == chem::Kinetics::Law::Scale) {
 			out.rated.emplace_back(r.id());
 		} else if (law == chem::Kinetics::Law::Equilibrium) {
 			out.equilibria.emplace_back(r.id());

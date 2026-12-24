@@ -64,6 +64,7 @@ make pass-ab BASE=main          # (Stage 242) the per-pixel source against BASE'
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost
 make verify-check               # each experiment's strict run against its golden record, by its readings (make verify-record re-records; Stage 597: a reading moved beyond its resolution is recorded and listed for the user, make approvals; ctest verify_golden.*, the long tier)
+                                # (Stage 1066) free mode: ctest lab_verify_free.ID, every experiment with a tap (a burette or a separating funnel) and a report row the pupil answers, played with the clock not held as a step passes; lab_verify_free_fires: titration with its clock at 60x again fails it (chem_tool verify ID --modes free)
 make times-check                # each experiment's person run's time against data/times.json (make times-record writes it again; verify_golden.* holds it too)
 make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change: Stage 597, recorded and listed for the user, make approvals)
 make estimates-record           # (Stage 519) each estimator's hold-out kept (bench/estimates/holdout.json; chem_tool estimate prints it); ctest estimates_holdout holds every method to a tenth over it, APPROVED=1 where one got worse
@@ -83,10 +84,10 @@ make smell-middle NAME=<kept as> OF=<start>,<start>,... [AGAINST=<table>] [OWN=<
 make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
 make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
-make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864); make inbox: the inbox session's
+make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864; Stage 1018: the inbox's sign-off queues the tip asked itself, no worktree touched, the session's land then finding it queued); make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
-make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
+make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (one just over is played again, the least of three: Stage 1109; the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
 make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix']  # (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
@@ -94,6 +95,9 @@ make records                    # (Stage 416) a behaviour stage's records in one
 - Native tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`); names end with their stage, `(Stage N)`. Each `chem_tests` source file is a ctest entry and each `lab_tests` test case one (`lab_tests.<file>.<n>`; a `// ctest: parts N` or `// ctest: threads N` line before a case splits its loop or gives it threads), run side by side; a test that holds many pixels to the brute-force truth leans on the reference's own threads (`LAB_THREADS`) and, under the sanitizers, samples sparsely (`sparse()`, `tests/support/sparse.hpp`): `docs/WORKFLOW.md`. A simulation several cases start from is played once, by a ctest fixture (`// ctest: fixture setup NAME` before the case that plays it, `// ctest: fixture NAME` before those that read it; `tests/support/fixtures.hpp`; the demo's: `test_demo_record.cpp`). The sanitizer build's labs check no invariant (`LAB_CHECK=0`: the release build checks every one on the same steps; `chem_tests` keeps them under the sanitizers). The result cache and the build cache are shared by every worktree (`~/Library/Caches/chem-game-v2/`; Stage 68).
 - **One full gate at a time on the machine** (`tools/gate_queue.sh`, `docs/WORKFLOW.md`): `make gates` and `gates-full` take a ticket in a queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked; `make gate`, `quick` and `check` run at once, niced (Stage 118). `GATE_QUEUE=0`: beside the others. ctest `gate_queue`.
 - **Fetched data is documented and held to its source**: any data fetched from outside and used to change or fix the code (a measured or fitted value, a constant, a calibration) is documented in full (`docs/DATA_SOURCES.md`: the source, what was read, the fit, the confidence) and has a gate test that runs the model at the source's own conditions and checks what the source measured (the measured kinetics: `native/tests/test_measured.cpp`), so a change to the data or to the code that reads it fails the gate. Every number in `data/` has an entry in `data/sources.json` (measured with its tests and doc rows, calibrated with why, estimated with its method and error, or design; one entry a value; but for a design, the `licence` its source is used under, Stage 510); ctest `data_sources` fails on one without, so new data cannot enter undocumented or untested.
+- **Works are cited by id** (Stage 1040): a new `data/sources.json` entry carries `"refs": [ids]` from the start, the
+  works it names in `data/references.json` (`"refs": []` where it names none); `tools/references.py cite KEY IDS` adds
+  them. Entries from stages made before 1040 warn, naming their stage, until 2026-12-26 01:00 UTC, and fail after it.
 
 ## The three build trees
 
@@ -177,13 +181,16 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   added at one place: main's first (a table's order is its ids, and main's are given out already). What both sides
   changed unlike: git's markers, as before. On the merges of the last 30 stages it agreed with the hand resolution
   51 times in 51, 16 of them merges git's line merge could not make.
-- **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
+- **A session's record** (`bench/sessions/*.jsonl`, and since Stage 1098 its `*.results.txt`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
 - (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
   `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
   merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
   stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
   train, 12-07 to 12-09).
+- (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
+  `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
+  `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
@@ -757,7 +764,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 | Command | What runs remotely |
 |---|---|
 | `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named; Stage 477: asked where none judges the tip): CI's gate runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
-| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
+| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third; (Stage 1113) over 1000 entries, every third too: `SPARSE=1` or `THOROUGH=1` takes all) |
 | `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `native/build-core/chem_tool skips [ID...] [--steps A-B] [--all]` | (Stage 689) an experiment played with each gesture that sets a thing aside, opens, shuts or lets go left out: the steps that pass without it, and where the play is then stuck. Run it on a tutorial you write or change (2 to 100 s each) |
@@ -809,8 +816,11 @@ which the train does (main's verification runs it as ever).
 | a merge to main | `main.yml` | `main (full) / verdict` | the full gate from the land's gate state (only what the version changed); (Stage 469, the user) no sanitizers' short tier after it: verify-main's runs are main's sanitizers; (Stage 472, the user) nor `tools/ci/main_only.txt`'s long entries: verify-main's `long (full)` |
 | (Stage 469, the user) every 6 h where main is unverified, no wait for quiet (before: main quiet 30 min, checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, (Stage 472) `long (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours (Stage 469: six) keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
+| (Stage 997) a land on main that can move a count | `pace-arm.yml` | none (it reports only, green whatever it finds) | the short experiments' instructions on GitHub's ARM runner, over `tools/ci/pace_arm.json`'s ratios, held to `data/pace.json` |
+| (Stage 1118) a branch's gate where it can move a count, once the variable `CI_PACE_ARM` is 1 | `gate.yml`'s `pace` job | in `gate (commit) / verdict` | the same held to the record on ARM, main's own counted beside what is dearer (`tools/pace_arm.py`); then `LAND_PACE_BRANCH=0` |
 | (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
+| (Stage 995) daily at 05:52 UTC where main moved | `samples.yml` | `every sample` (in main's verification) | the entries of the test files that sample their comparisons (`sparse()`), every sample held (`LAB_SPARSE=1`), what main's lands reached since they last passed so; some 100 runner-minutes for all; no land waits for it. (Stage 1068) Then `free play`: every experiment with a bench and a tutorial played in free mode, its answer held (`tools/free_play.py`) |
 | (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment with a bench walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once; Stage 695: one with no tutorial watched left to itself, and those not walked named with why) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved; Stage 696: a record names the commit it was walked on, `walked_on`, and `make land` says when a branch's changed record was walked before the branch last merged main; Stage 776: queued all the same, main's walk holds it; LAND_SMOOTH_STALE=0 refuses it) |
 | (Stage 657, the inbox's q97) after `smooth.yml` failed on main | `smooth-blame.yml` | none (it judges no commit) | each row the red walk found new or worse attributed to the land that made it: the walks before read back to where it was not (their artifacts), then each experiment's lands bisected, built and walked at each probe, judged against the failing commit's record (`tools/smooth_blame.py`, 4 jobs at once; runner time only on a red day). `blame.json` (30 days) is read by `tools/alarms.py`: each owner's rows put to the Inbox as an alarm (Stage 628) while main's newest walk is red. A push to `smooth-blame/<ids>` (or `smooth-blame/all`) attributes main's newest failed walk's rows of those experiments |
 | (Stage 713) by hand, on main, the user approving (`sealed-test` environment) | `sealed-test.yml` | none (never a gate) | the engine's evaluation: the sealed test set scored, its total alone printed (`docs/EVALUATION.md` §7) |
@@ -903,6 +913,12 @@ which the train does (main's verification runs it as ever).
   `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
   `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
   it takes the focus from whoever is at the machine.
+  (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`; the user, 2026-12-24: "I don't want routine tests which pop up windows
+  into focus") **A shown window opens behind and out of focus**: `GPU_WINDOW=1` puts it on the screen behind every
+  other window, never key, the game never bringing itself to the front (Godot's macOS host always does, whatever
+  `no_focus` says; the library stops it). `GPU_WINDOW=front` is the window in front as before, only for a person
+  watching at their asking. A test that needs a window in sight (a minimise, a hide), or drives System Events, is a
+  one-off named in its ask, never a gate's or the train's.
   (Stage 641, `docs/TDD_641_GPU_BY_MINUTES.md`) **The queue ranks by expected minutes, not class**: each run's
   minutes are declared (`--minutes`, `SLOTS_GPU_MINUTES`, `make ... GPU_MINUTES=m`), else the median of its name's
   past runs (its worktree aside), else its class's (short 2, long 30). Waiters go shortest first, then by the time they
@@ -1365,6 +1381,11 @@ python3 -I tools/play.py close                  # what was told, the report and 
   asked. `--name` keeps two at once; `--actions N` ends it at N actions.
 - By a script: `chem_tool play fizz --script FILE --journal OUT --report OUT`, a line an action, `#` a comment.
 - It is no picture: a look, a colour or a motion is still judged on the screen (`make run`, the smooth walk).
+
+**By hand** (Stage 1039): `python3 -I tools/play.py open fizz --hand`. The player has no names, only places: `screen` tells
+each thing as a screen reader would, with its middle and its size; `move 640,512`, `click`, `press`, `move 700,300 in 2`,
+`release`. Use it to find what the screen does not tell: what can be done by name and not by hand is a gap of the element
+tree's.
 
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it

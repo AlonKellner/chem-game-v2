@@ -222,7 +222,7 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(found(v, "") == std::vector<std::string>{ "flask", "stopper", "balloon", "condenser", "beaker", "waste", "jar", "acid", "burner", "viewer", "camera", "scale",
 			"hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater", "chalk", "salt",
-			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "suction", "crucible", "bath", "wash" }); // (Stage 773: the demo's suction flask, crucible, ice bath and wash water)
+			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "water_bottle", "black_card", "suction", "crucible", "bath", "wash" }); // (Stage 1033: the free lab's water; Stage 773: the demo's suction flask, crucible, ice bath and wash water)
 	CHECK(found(v, "BEAKER") == std::vector<std::string>{ "beaker", "waste", "jar", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "eriochrome",
 			"chalk", "salt", "acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "bath", "wash" }); // (the waste and the jar are beakers; Stage 81: the indicator's; Stage 82: the flame tests' solutions; Stage 773: the ice bath and the wash water)
 	CHECK(found(v, "conical") == std::vector<std::string>{ "flask", "suction" });
@@ -232,7 +232,7 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(found(v, "solution") == std::vector<std::string>{ "acid", "hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red",
 			"silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater",
-			"sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "bath", "wash" });
+			"sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "water_bottle", "bath", "wash" }); // (Stage 1033: the free lab's water)
 	CHECK(found(v, "latex") == std::vector<std::string>{ "stopper", "balloon" });
 	CHECK(found(v, "empty glass") == std::vector<std::string>{ "flask", "condenser", "beaker", "waste", "suction", "crucible" });
 	CHECK(found(v, "camera") == std::vector<std::string>{ "camera" });

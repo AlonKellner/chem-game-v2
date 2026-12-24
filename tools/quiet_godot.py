@@ -7,9 +7,15 @@ tools/slots.py gpu runs its command with a `godot` first on PATH that loads tool
 the window is made and drawn to, as fast as one in front, and never shown. `make run`, the game itself, holds no GPU
 lock and is as it was.
 
-  GPU_WINDOW=1          the run's window is shown as it was before: to watch a play
+  GPU_WINDOW=1          (Stage 1211) the run's window is shown, drawn as a player's, but behind every other window and
+                        never in focus: a one-off that needs a window on the screen (the user, 2026-12-24: "I don't
+                        want routine tests which pop up windows into focus"); never a gate's
+  GPU_WINDOW=front      the window shown in front, in focus, as before 1211: a person at the machine watching, at their asking
+  GPU_AUDIO=1           the run's sound on the speakers (Stage 1030: by default a run with no player is silent,
+                        `--audio-driver Dummy`, as its window is hidden; `make run`, the user's own play, is not such a run)
   quiet_godot.py path   # the quiet godot's path (built if need be), for a run outside slots.py
   quiet_godot.py --self-test
+  quiet_godot.py --self-test --shown   (Stage 1211) and a one-off: a small window opened behind, never in focus
 
 Built once a version, in ~/Library/Caches/chem-game-v2/quiet_godot/. Off macOS, or with no compiler, Godot is as it was.
 """
@@ -28,9 +34,13 @@ SHIM = """#!/bin/bash
 for a in "$@"; do
 	if [ "$a" = --headless ]; then exec -a godot {godot} "$@"; fi
 done
-if [ "${{GPU_WINDOW:-}}" = 1 ]; then exec -a godot {godot} "$@"; fi
+if [ "${{GPU_WINDOW:-}}" = front ]; then exec -a godot {godot} "$@"; fi
 export DYLD_INSERT_LIBRARIES={library}
-exec -a godot {godot} "$@"
+# (Stage 1211) GPU_WINDOW=1: shown, behind every other window, never in focus
+if [ "${{GPU_WINDOW:-}}" = 1 ]; then export QUIET_GODOT_SHOWN=1; fi
+# (Stage 1030, the user: a run with no player never reaches the speakers) the dummy driver first: a later one asked wins
+if [ "${{GPU_AUDIO:-}}" = 1 ]; then exec -a godot {godot} "$@"; fi
+exec -a godot {godot} --audio-driver Dummy "$@"
 """
 
 
@@ -82,8 +92,9 @@ def made(godot):
 
 def quieted(cmd, env):
     """CMD and ENV with Godot quiet in both: first on PATH, as GODOT_BIN where that is set, and in place of the real
-    one where CMD names it by its path. As they were off macOS, with GPU_WINDOW=1, or where it cannot be built (said)."""
-    if sys.platform != "darwin" or env.get("GPU_WINDOW") == "1":
+    one where CMD names it by its path. As they were off macOS, with GPU_WINDOW=front, or where it cannot be built (said).
+    (Stage 1211) GPU_WINDOW=1 is quieted too: its window shown behind, never in focus (the shim's QUIET_GODOT_SHOWN)."""
+    if sys.platform != "darwin" or env.get("GPU_WINDOW") == "front":
         return cmd, env
     godot = real(env.get("GODOT_BIN"))
     if not godot:
@@ -124,14 +135,16 @@ int main(int argc, char **argv) { @autoreleasepool {
 		id<MTLCommandBuffer> to = [queue commandBuffer];
 		[to presentDrawable:next]; [to commit]; [to waitUntilCompleted];
 	} }
+	NSMutableArray *args = [NSMutableArray array];
+	for (int i = 1; i < argc; ++i) [args addObject:@(argv[i])];
 	printf("policy %ld shown %d active %d key %d inherited %d pictures %s arg %s\\n", (long)app.activationPolicy, w.visible || w.miniaturized,
 		app.active, w.keyWindow, getenv("DYLD_INSERT_LIBRARIES") != NULL, !layer.device ? "ok" : drawn == 240 && -t.timeIntervalSinceNow < 1.0 ? "ok" : "held",
-		argc > 1 ? argv[1] : "-");
+		argc > 1 ? [[args componentsJoinedByString:@" "] UTF8String] : "-");
 } return 0; }
 """
 
 
-def self_test():
+def self_test(shown=False):
     if sys.platform != "darwin":
         assert quieted(["godot"], {"PATH": "x"}) == (["godot"], {"PATH": "x"})
         print("quiet_godot: self-test ok (nothing to do off macOS)")
@@ -153,22 +166,34 @@ def self_test():
             env.pop("GODOT_BIN", None)
             os.environ["PATH"] = env["PATH"]
             os.environ.pop("GODOT_BIN", None)
-            wanted = "policy %d shown 0 active 0 key 0 inherited 0 pictures ok arg --path x"
+            # (Stage 1030) and silent: the dummy audio driver first on its line
+            wanted = "policy %d shown 0 active 0 key 0 inherited 0 pictures ok arg --audio-driver Dummy --path x"
             # by its name through a shell and the system's perl (which lets no DYLD_ variable through), and by its path
             for cmd in (["sh", "-c", "perl -e 'alarm 20; exec @ARGV' godot '--path x'"], [godot, "--path x"]):
                 quiet_cmd, quiet_env = quieted(cmd, env)
                 said = subprocess.run(quiet_cmd, env=quiet_env, capture_output=True, text=True, timeout=60)
                 assert said.stdout.strip() == wanted % 2, (cmd, said.stdout, said.stderr)
+            loud = subprocess.run(quiet_cmd, env=dict(quiet_env, GPU_AUDIO="1"), capture_output=True, text=True, timeout=60)
+            assert loud.stdout.strip().endswith("arg --path x"), ("GPU_AUDIO=1: its sound as asked", loud.stdout)
             os.environ.update(quiet_env)
             assert real() == godot, "the real one, from inside a quiet run: " + str(real())
             assert quieted([godot], quiet_env)[0] == [os.path.join(os.path.dirname(made(godot)), "godot")], "a run inside a run"
             named = quieted(["x"], dict(env, GODOT_BIN=godot))[1]
             assert is_quiet(named["GODOT_BIN"])
-            assert quieted([godot], dict(env, GPU_WINDOW="1")) == ([godot], dict(env, GPU_WINDOW="1"))
-            # a headless run is the real one, nothing loaded into it; GPU_WINDOW=1 inside a hold too (read, not run: it would
-            # take the focus)
+            assert quieted([godot], dict(env, GPU_WINDOW="front")) == ([godot], dict(env, GPU_WINDOW="front"))
+            assert is_quiet(quieted([godot], dict(env, GPU_WINDOW="1"))[0][0]), "(Stage 1211) GPU_WINDOW=1 quieted: shown behind"
+            # a headless run is the real one, nothing loaded into it; GPU_WINDOW=front inside a hold too; GPU_WINDOW=1 loads
+            # it, shown behind (read, not run: a routine test opens no window, behind or not: `--self-test --shown` runs it)
             text = open(made(godot)).read()
-            assert text.index("--headless") < text.index("GPU_WINDOW:-") < text.index("DYLD_INSERT_LIBRARIES")
+            assert text.index("--headless") < text.index("GPU_WINDOW:-}\" = front") < text.index("DYLD_INSERT_LIBRARIES") \
+                < text.index("QUIET_GODOT_SHOWN=1"), text
+            if shown:
+                # (Stage 1211, a one-off: a window opens behind the person's work for a moment) shown, never active nor key
+                behind = subprocess.run(quiet_cmd, env=dict(quiet_env, GPU_WINDOW="1"), capture_output=True, text=True, timeout=60)
+                said = behind.stdout.strip()
+                # (its pictures at the display's pace: "held", as a player's window's)
+                assert said.startswith("policy 0 shown 1 active 0 key 0 inherited 0 pictures "), ("GPU_WINDOW=1: shown behind", said, behind.stderr)
+                print("quiet_godot: shown behind: " + said)
         finally:
             os.environ.clear()
             os.environ.update(saved)
@@ -178,7 +203,7 @@ def self_test():
 
 def main(argv):
     if argv[:1] == ["--self-test"]:
-        return self_test()
+        return self_test(shown=argv[1:2] == ["--shown"])
     if argv[:1] == ["path"]:
         godot = real()
         if not godot:

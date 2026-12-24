@@ -575,6 +575,7 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	// dissolution had 13 quanta of hydrogen ion to go with, four of extent, at 21 kJ/mol: the check asked the direction
 	// spent after four quanta, found one quantum of the ion left and an affinity still, and named it. (Stage 297) The
 	// film is the tables' before potassium sulfate and its acid salt: with them it crystallizes off the edge
+	// (Stage 944) and before aluminium sulfate and burnt alum, which dry it the same way
 	const struct {
 		const char *id;
 		int64_t quanta;
@@ -595,7 +596,7 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	REQUIRE(world.has_value());
 	std::vector<Reaction> reactions;
 	for (const Reaction &r : shipped_reactions()) {
-		if (r.id() != "potassium_sulfate_crystallization" && r.id() != "potassium_bisulfate_crystallization") {
+		if (r.id() != "potassium_sulfate_crystallization" && r.id() != "potassium_bisulfate_crystallization" && r.id() != "aluminium_sulfate_crystallization" && r.id() != "burnt_alum_crystallization") {
 			reactions.push_back(r);
 		}
 	}

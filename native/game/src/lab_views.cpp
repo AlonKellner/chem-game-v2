@@ -602,6 +602,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;
+	v.clamped = item.clamped; // (Stage 1199)
 	v.burst = item.burst;
 	v.strain = item.strain;
 	v.cracked = item.cracked;
@@ -611,6 +612,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.chamber = chamber_of(item) != nullptr; // (Stage 101)
 	v.pumping = item.pumping;
 	v.hold_n = item.hold_n;
+	if (item.kind == Kind::Stopper && item.cell.index >= 0) { // (Stage 959) a stopper's mass: what its own cell holds (its wall)
+		world().snapshot_cell(item.cell).amount.each([&](size_t k, int64_t n) {
+			const SpeciesId s{ static_cast<int32_t>(k) };
+			v.wall_g += n > 0 ? world().amount(item.cell, s).mol() * static_cast<double>(table.molar_mass_ug(s)) * 1e-6 : 0.0;
+		});
+	}
 	v.lid_mm = item.lid_mm; // (Stage 111)
 	v.knobs = std::map<std::string, bool>(item.knobs.begin(), item.knobs.end()); // (Stage 269)
 	// (Stage 405) its readings' knobs: every digit (I1b), its instruments' offsets nought (I1a), its glass true (I1d)
@@ -766,6 +773,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 		}
 		v.swell_ml = item.swell * 1e6; // (Stage 768)
+		v.foam_ml = item.foam * 1e6; // (Stage 881)
 		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] == 0) {
 				continue;
@@ -1038,6 +1046,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.plume_kj = item.gas.plume_j * 1e-3;
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
+		v.unburnt = knob_on(item, knobs::Knob::BurnerGas) && !(v.released_w > 0.0); // (Stage 1152)
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
 		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
@@ -1075,6 +1084,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.valve = (v.wick_mm - s.wick_least_mm) / (s.wick_most_mm - s.wick_least_mm);
 		}
 		v.released_kj = item.spirit.released_j * 1e-3; // (Stage 302)
+		v.unburnt = !(m.released_w(item.cell) > 0.0); // (Stage 1152)
 		v.vessel_kj = item.spirit.vessel_j * 1e-3;
 		v.plume_kj = item.spirit.plume_j * 1e-3;
 		v.light_kj = item.spirit.light_j * 1e-3;
@@ -1134,12 +1144,18 @@ constexpr double PLUME_RADIUS_M = 0.008;
 // in the last step (its contacts' flows, a burner's under a vessel with no rings), its depth, its pressure; false for
 // one with no water in it on the bench, upright
 auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) const -> bool {
-	const CellState &cell = world().snapshot_cell(item.cell);
+	// (Stage 1077, the user's "Two layers") a layered vessel boils by its layers: its floor's liquid is its lowest
+	// layer's, at that layer's own temperature, under the whole column's depth; its bubbles rise through each layer
+	// above at that layer's own (bubbles::Floor::layers)
+	const bool layers = layered(item);
+	const CellId on_floor = layers ? lowest_cell(item) : item.cell;
+	kelvin = layers ? this->kelvin(on_floor) : kelvin;
+	const CellState &cell = world().snapshot_cell(on_floor);
 	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
 		return false;
 	}
 	const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
-	const Fill fill = fill_of(table(), cell, kelvin, &world().meta(item.cell));
+	const Fill fill = layers ? this->fill(item) : fill_of(table(), cell, kelvin, &world().meta(item.cell));
 	if (g == nullptr || !fill.defined) {
 		return false;
 	}
@@ -1151,7 +1167,21 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.depth_m = std::max(g->level(fill.condensed * 1e6) - g->floor, 0.0) * 1e-2;
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
-	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
+	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
+		std::vector<CellId> up = layers_of(item);
+		std::reverse(up.begin(), up.end());
+		up.push_back(item.cell);
+		double under_m3 = 0.0;
+		for (const CellId c : up) {
+			const double at = this->kelvin(c);
+			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
+			if (own.defined && own.condensed > 0.0) {
+				under_m3 += own.condensed;
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+			}
+		}
+	}
 	f.nucleating = item.floor_nucleating;
 	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
 	f.heat_w = floor_heat_w(item);
@@ -1479,6 +1509,9 @@ auto Lab::Impl::fit_piston(const Item &x) -> bool {
 		return false;
 	}
 	const bool held = x.hand || x.locked;
+	if (!held && x.weight_g > 0.0) { // (Stage 780) a weight on it: a steady force inward, all the way to its stop
+		return fit_piston(x, true, 0.0, x.weight_g * 1e-3 * chem::STANDARD_GRAVITY);
+	}
 	return fit_piston(x, held, x.hand ? x.hand_m3 : x.lock_m3, x.hand ? instruments::hand_force() : g->clamp);
 }
 
@@ -1843,6 +1876,17 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 			}
 		}
 	}
+	// (Stage 955, GAME_SPEC §6) a front between two layers (Stage 909): the age its column's link holds (none: no link
+	// between the two, the lower `a`, the upper `b`)
+	const auto link_age = [&](CellId upper, CellId lower) {
+		for (const Edge &e : world().edges()) {
+			if (e.open && e.column && e.b.index == upper.index && e.a.index == lower.index) {
+				return e.age;
+			}
+		}
+		return 0.0;
+	};
+	const double t = kelvin(x);
 	const auto mark = [&](std::vector<LayerView> &side, const std::vector<CellId> &its) {
 		int over = -1; // the last layer that holds liquid
 		for (size_t k = 0; k < side.size(); ++k) {
@@ -1850,7 +1894,26 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 				continue;
 			}
 			if (over >= 0) {
-				side[static_cast<size_t>(over)].apart = chem::liquids_apart(table(), world().snapshot_cell(its[static_cast<size_t>(over)]), world().snapshot_cell(its[k]));
+				LayerView &upper = side[static_cast<size_t>(over)];
+				upper.apart = chem::liquids_apart(table(), world().snapshot_cell(its[static_cast<size_t>(over)]), world().snapshot_cell(its[k]));
+				// (Stage 955) where they mix, the front on their link: its half-width sqrt(D age), D what is dissolved in the
+				// two's by its moles, as the gradient across's (Stage 112); a settled link none (the middles' law, a flat one)
+				const double age = upper.apart ? 0.0 : link_age(its[static_cast<size_t>(over)], its[k]);
+				if (age > 0.0 && age < chem::SETTLED) {
+					double d = 0.0, mol = 0.0;
+					for (const CellId c : { its[static_cast<size_t>(over)], its[k] }) {
+						const CellState &state = world().snapshot_cell(c);
+						for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+							const SpeciesId id{ static_cast<int32_t>(s) };
+							if (state.amount[s] > 0 && table().species(id).phase == Phase::Aqueous) {
+								const double n = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+								d += chem::diffusion(table(), id, t) * n;
+								mol += n;
+							}
+						}
+					}
+					upper.front_mm = mol > 0.0 ? std::sqrt(d / mol * age) * 1e3 : 0.0;
+				}
 			}
 			over = static_cast<int>(k);
 		}
@@ -1942,6 +2005,7 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 			slab.solid_ml = foot ? l.solid_ml : 0.0;
 			slab.off_ml = foot ? l.off_ml : 0.0;
 			slab.apart = foot && l.apart;
+			slab.front_mm = foot ? l.front_mm : 0.0; // (Stage 955: the front under the layer, under its lowest slab)
 			for (size_t r = 0; r < slab.contents.size(); ++r) {
 				SubstanceView &row = slab.contents[r];
 				double of = row.phase == 's' ? (foot ? 1.0 : 0.0) : part;

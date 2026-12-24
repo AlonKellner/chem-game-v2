@@ -151,7 +151,8 @@
 					"text": "its reading recorded",
 					"when": {
 						"item": "scale",
-						"recorded": "reads_g"
+						"recorded": "reads_g",
+						"recorded_of": "beaker"
 					}
 				}
 			],
@@ -636,7 +637,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 2
+						"recorded_of": "dish",
+						"recorded_count": 1
 					}
 				}
 			],

@@ -196,6 +196,8 @@ TEST_CASE("experiment ammine: followed with its own gestures, strict, ethanol br
 	// water: the ammine's 2:2 pair with sulfate (copper sulfate's) keeps some 11 g/L in the cold half-ethanol liquor
 	// (Stage 341) 74.8 % (the report's 75.4 %, 76.3 before): the liquor's activities at its cold temperature keep a
 	// little more of the salt, at the teaching labs' low end
+	// (Stage 1135) 96.2 %, their top: the acetone bottle's vapour, 0.09 ug in the beaker, had put the liquor off its measured
+	// dielectric constant, and the two readings above with it
 	CHECK(held > 0.73 * 2.4605);
 	CHECK(salt > held - 0.005);
 	CHECK(salt < held + 0.08); // (Stage 256) with the cake's liquor dried on it: its ammonium sulfate and basic copper sulfate, some 0.06 g

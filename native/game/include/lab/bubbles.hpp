@@ -7,7 +7,9 @@
 // derived each step from the heat the floor took, the bulk's temperature and the liquid's depth: a view of the
 // state, like a vortex (§11), not state. Where the heat goes is the same either way: the bulk is one cell.
 // The data: data/boiling.json (docs/DATA_SOURCES.md, "Boiling's bubbles (Stage 45)").
+#include <array>
 #include <string>
+#include <vector>
 #include <string_view>
 
 namespace chem {
@@ -19,7 +21,7 @@ class SpeciesTable;
 // (lab/tables.hpp).
 namespace lab::bubbles {
 
-// saturated liquid water at a temperature (Lienhard, Table A.3: the core's solvent, chem::solvent_at), read between
+// saturated liquid water at a temperature (by the IAPWS releases: the core's solvent, chem::solvent_at), read between
 // rows, held beyond the ends
 struct Water {
 	double rho = 0.0; // kg/m^3
@@ -74,7 +76,10 @@ struct Floor {
 	double heat_w = 0.0; // the heat its floor took this step, W
 	double floor_m2 = 0.0, perimeter_m = 0.0; // the inside floor's area and its edge
 	double depth_m = 0.0; // the liquid over the floor
-	double bulk_c = 0.0; // the bulk's temperature
+	double bulk_c = 0.0; // the bulk's temperature (a layered column's: its lowest layer's, the one on the floor)
+	// (Stage 1077) a layered column's layers, lowest first: each one's top over the floor, m, and its own temperature,
+	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c
+	std::vector<std::array<double, 2>> layers;
 	double pressure_pa = 101325.0; // over the liquid's surface
 	double water_activity = 1.0;
 	std::string surface = "glass";
@@ -149,6 +154,11 @@ double drift(double bore_m, double celsius, const chem::SpeciesTable *table = nu
 // distribution parameter C0
 double slug_drift(double bore_m);
 double distribution();
+// (Stage 881, GAME_SPEC §11 Foam) a soap's foam on a boiling liquid: how long its gas stays in it on average, s (a first
+// order collapse: its half-life over ln 2, Thakore et al.'s 1 wt% sodium dodecyl sulfate at 100 C), so the most it holds
+// under a steady flow of gas is that flow times it (Bikerman's foaminess); and the share of its volume that is gas
+double foam_lifetime_s();
+double foam_gas_share();
 // (Stage 802, GAME_SPEC §11 "Bumping") how far over its boiling point water stands, held by floors whose cavities have
 // flooded (boiled, cooled, no air in them), before it bursts into boiling at once, K (Chang's degassed water in glass);
 // and the share of its air's saturation its water must hold for its floor's cavities to hold a nucleus (Steinke and

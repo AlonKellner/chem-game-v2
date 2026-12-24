@@ -180,8 +180,8 @@ bool as_watches(const Cond &c, std::vector<Watch> &out) {
 			}
 		}
 	}
-	const bool other = c.place || c.on || c.under || c.drains_to || c.selected || c.probe_on || c.stands_in || c.logging || c.recorded || c.noted || c.noted_value ||
-		c.noted_count || c.recorded_count || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.spinning || c.turning || c.burst || c.conserved || c.broken ||
+	const bool other = c.place || c.on || c.under || c.drains_to || c.held_by || c.selected || c.probe_on || c.probe_in_flame || c.stands_in || c.logging || c.recorded || c.noted || c.noted_value ||
+		c.noted_count || c.recorded_count || c.recorded_of || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.spinning || c.turning || c.burst || c.conserved || c.broken ||
 		c.divided || c.lit || c.capped || c.pumping || c.caught_up || c.drained || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.liquid_above_ml || c.liquid_below_ml ||
 		c.purity_above || c.speed_at_least || c.holds_only || c.part || c.wire || c.rig || !c.any.empty() || !c.nots.empty() || !c.extra.empty();
 	if (other) {
@@ -256,6 +256,8 @@ struct Result {
 	// ran (read each time the tutorial follows the lab, at least once a second of the lab's time), and now
 	std::optional<Quantity> quantity;
 	std::optional<double> start, least, most;
+	// (Stage 1032) or the report row it names: the row's own truth, worked out as the run ends
+	std::string truth, unit;
 };
 
 // What the screen's part editor holds, as a check names it (§13.3): every key given matches.
@@ -502,11 +504,22 @@ struct Tutorial::Impl {
 			return;
 		}
 		for (const Result &r : results) {
+			if (!r.truth.empty()) { // (Stage 1032) the report's own figure, printed as its check prints it
+				double v = 0.0;
+				std::string why;
+				view.results.push_back(r.label + ": " + (evaluate(r.truth, lv, v, why) ? fmt("%.4g", v) + " " + r.unit : std::string("-")));
+				continue;
+			}
 			if (r.quantity) {
 				std::string line = r.label + ":";
 				const char *sep = " ";
 				const std::optional<double> now = lab::measure(lv, *r.quantity);
 				for (const std::string &s : r.show) {
+					if (s == "recorded") {
+						line += sep + recorded(lv, *r.quantity);
+						sep = ", ";
+						continue;
+					}
 					const std::optional<double> &value = s == "start" ? r.start : s == "least" ? r.least : s == "most" ? r.most : now;
 					line += sep + s + " " + (value ? shown(*r.quantity, *value) : std::string("-"));
 					sep = ", ";
@@ -536,6 +549,21 @@ struct Tutorial::Impl {
 			view.results.push_back(line);
 		}
 		view.results.push_back(lv.conserved ? "every element, mass and energy: unchanged" : "the world's totals moved");
+	}
+
+	// (Stage 1032) what the pupil wrote of the quantity in the notebook: the first reading, and the last where more
+	static std::string recorded(const LabView &lv, const Quantity &q) {
+		const NoteEntry *first = nullptr, *last = nullptr;
+		for (const NoteEntry &e : lv.notebook) {
+			if (e.quantity.item == q.item && e.quantity.what == q.what) {
+				first = first != nullptr ? first : &e;
+				last = &e;
+			}
+		}
+		if (first == nullptr) {
+			return "recorded -";
+		}
+		return "recorded " + shown(q, first->value) + (last != first ? " then " + shown(q, last->value) : std::string());
 	}
 
 	// what the quantities shown as results read now: the start, the least and the most so far
@@ -722,6 +750,20 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 	}
 	for (const json &j : doc.value("results", json::array())) {
 		Result res;
+		if (j.is_object() && j.contains("report")) {
+			// (Stage 1032) {label, report: a report row's label}: that row's truth
+			const std::string name = j["report"].is_string() ? j["report"].get<std::string>() : std::string();
+			const auto row = std::find_if(impl->report.begin(), impl->report.end(), [&](const TutorialReport &x) { return x.label == name && !x.truth.empty(); });
+			if (!j.contains("label") || !j["label"].is_string() || row == impl->report.end()) {
+				why = "a result is not {\"label\", \"report\": the label of a report's row with a truth}";
+				return nullptr;
+			}
+			res.label = j["label"].get<std::string>();
+			res.truth = row->truth;
+			res.unit = row->unit;
+			impl->results.push_back(std::move(res));
+			continue;
+		}
 		if (j.is_object() && j.contains("quantity")) {
 			// a quantity's start, least, most or value now (Stage 41)
 			const json &qj = j["quantity"];
@@ -743,8 +785,8 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 			res.quantity = q;
 			for (const json &s : j.value("show", json::array({ "now" }))) {
 				const std::string name = s.is_string() ? s.get<std::string>() : "";
-				if (name != "start" && name != "least" && name != "most" && name != "now") {
-					why = "a quantity's result shows \"start\", \"least\", \"most\" or \"now\"";
+				if (name != "start" && name != "least" && name != "most" && name != "now" && name != "recorded") {
+					why = "a quantity's result shows \"start\", \"least\", \"most\", \"now\" or \"recorded\"";
 					return nullptr;
 				}
 				res.show.push_back(name);

@@ -314,6 +314,9 @@
         "age": {
           "type": "string"
         },
+        "front": {
+          "type": "array"
+        },
         "frozen": {
           "type": "boolean"
         },
@@ -677,6 +680,9 @@
         },
         "ticks": {
           "type": "integer"
+        },
+        "of": {
+          "type": "string"
         }
       },
       "required": [
@@ -819,6 +825,9 @@
         "burst": {
           "type": "boolean"
         },
+        "clamped": {
+          "type": "boolean"
+        },
         "col": {
           "type": "integer"
         },
@@ -841,6 +850,12 @@
           "type": "string"
         },
         "glassware": {
+          "type": "string"
+        },
+        "pinhole": {
+          "type": "string"
+        },
+        "weight_g": {
           "type": "string"
         },
         "nominal_ml": {
@@ -1005,6 +1020,18 @@
           "type": "boolean"
         },
         "boiled_over": {
+          "type": "boolean"
+        },
+        "foam": {
+          "type": "string"
+        },
+        "foam_swell": {
+          "type": "string"
+        },
+        "foam_near": {
+          "type": "boolean"
+        },
+        "foamed_over": {
           "type": "boolean"
         },
         "stirs": {
@@ -1285,6 +1312,9 @@
         },
         "knobs": {
           "type": "object"
+        },
+        "sampled_from": {
+          "type": "string"
         }
       },
       "required": [

@@ -19,6 +19,7 @@
 #include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/input_event_magnify_gesture.hpp>
 #include <godot_cpp/classes/input_event_mouse.hpp>
@@ -648,6 +649,10 @@ bool ChemLab::paused() const {
 	return ui_ != nullptr && cg_ui_signals(ui_, &sig) == CG_OK && sig.paused != 0;
 }
 
+bool ChemLab::asleep() const {
+	return ui_ != nullptr && cg_ui_asleep(ui_) != 0;
+}
+
 godot::String ChemLab::build_name() const {
 	return godot::String::utf8(cg_build_name());
 }
@@ -680,6 +685,13 @@ void ChemLab::_ready() {
 	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--smoke")) {
 		smoke_frames_ = 30;
 	}
+	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--sleep-probe")) {
+		probe_ = 0; // (Stage 1079)
+	}
+	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--minimise-probe")) {
+		mini_probe_ = 0; // (Stage 1193)
+	}
+	cg_ui_watch_idle(ui_, 1); // (Stage 1079) a person's window: it sleeps when left (never while a play runs)
 	cg_ui_set_budget(ui_, LAB_STEP_BUDGET_MS);
 	cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 	cg_ui_set_unwaited(ui_, std::getenv("LAB_UNWAITED") == nullptr || std::strcmp(std::getenv("LAB_UNWAITED"), "0") != 0 ? 1 : 0); // (Stage 586; LAB_UNWAITED=0: off)
@@ -703,6 +715,14 @@ void ChemLab::_ready() {
 		const godot::String catalogue = godot::FileAccess::get_file_as_string(experiments_path_);
 		if (catalogue.is_empty() || cg_ui_experiments(ui_, catalogue.utf8().get_data(), &ChemLab::read_beside_catalogue, this) != CG_OK) {
 			godot::UtilityFunctions::push_error("ChemLab: the experiments ", experiments_path_, ": ", catalogue.is_empty() ? godot::String("cannot be read") : godot::String::utf8(cg_last_error()));
+		}
+	}
+	// (Stage 1180) the puzzles' catalogue beside the experiments' (data/puzzles.json), where there is one
+	if (!experiments_path_.is_empty()) {
+		const godot::String puzzles = experiments_path_.get_base_dir().path_join("puzzles.json");
+		if (godot::FileAccess::file_exists(puzzles) &&
+				cg_ui_puzzles(ui_, godot::FileAccess::get_file_as_string(puzzles).utf8().get_data(), &ChemLab::read_beside_catalogue, this) != CG_OK) {
+			godot::UtilityFunctions::push_error("ChemLab: the puzzles ", puzzles, ": ", godot::String::utf8(cg_last_error()));
 		}
 	}
 	// (Stage 220) the benches the player authored and kept, listed after the game's under "Yours"
@@ -852,6 +872,20 @@ void ChemLab::_process(double delta) {
 		kept.of = nullptr;
 	}
 	frame_seconds_ = delta; // (Stage 280) the frame's seconds, for the passes' exposure (a play's: 1/120 s, below)
+	if (ui_ != nullptr && replay_ == nullptr) {
+		if (probe_ >= 0) {
+			sleep_probe(godot::Time::get_singleton()->get_ticks_usec());
+		}
+		if (mini_probe_ >= 0) {
+			minimise_probe(godot::Time::get_singleton()->get_ticks_usec());
+		}
+		if (rest()) {
+			if (!rest_quiet_) {
+				rest_quiet_ = play_sound(); // (what rang rings out to its silence, then nothing more is fed)
+			}
+			return; // (Stage 1079) asleep: nothing made, nothing drawn new
+		}
+	}
 	poll_optics();
 	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
 	// the room flat and its instruments read without it
@@ -1179,6 +1213,121 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 	}
 }
 
+// (Stage 1079, GAME_SPEC §13.23) the screen asleep: the loop rests (low-processor mode: a frame drawn only where
+// something changed, which nothing does; input still taken at once, within REST_USEC), nothing made. A minimised window
+// puts it to sleep, and shown again wakes it. True while it rests
+bool ChemLab::rest() {
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	// (a headless run's display has no window to see: it says minimised and not drawn, and is neither). (Stage 1193) the
+	// window's raw facts to the screen, which decides (Ui::window): its mode, and whether it can be drawn (macOS's Cmd+H
+	// leaves the mode as it was and only stops it being drawn)
+	const bool seen = ds != nullptr && ds->get_name() != "headless";
+	const bool mode_minimised = seen && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
+	const bool drawn = !seen || ds->window_can_draw();
+	minimised_ = mode_minimised || !drawn; // (the probe's line)
+	cg_ui_window(ui_, mode_minimised ? 1 : 0, drawn ? 1 : 0);
+	const bool asleep = cg_ui_asleep(ui_) != 0;
+	if (asleep != resting_) {
+		resting_ = asleep;
+		godot::OS *os = godot::OS::get_singleton();
+		if (asleep) {
+			low_processor_was_ = os->is_in_low_processor_usage_mode();
+			rest_usec_was_ = os->get_low_processor_usage_mode_sleep_usec();
+			os->set_low_processor_usage_mode(true);
+			os->set_low_processor_usage_mode_sleep_usec(REST_USEC);
+			rest_quiet_ = false;
+		} else {
+			os->set_low_processor_usage_mode(low_processor_was_);
+			os->set_low_processor_usage_mode_sleep_usec(rest_usec_was_);
+			last_usec_ = 0; // (the time asleep is no frame's)
+		}
+	}
+	return asleep;
+}
+
+// (Stage 1079) `-- --sleep-probe`: 15 s awake, then asleep (as Z does) until 35 s, then a key; each phase said
+void ChemLab::sleep_probe(uint64_t now) {
+	const uint64_t frames = godot::Engine::get_singleton()->get_frames_drawn();
+	const auto say = [&](const char *what, double ms) {
+		std::printf("SLEEP %s %.3f s %llu frames %.1f ms\n", what, static_cast<double>(now - probe_usec_) / 1e6, static_cast<unsigned long long>(frames - probe_frames_), ms);
+		std::fflush(stdout);
+		probe_usec_ = now;
+		probe_frames_ = frames;
+	};
+	if (probe_ == 0) {
+		probe_ = 1;
+		probe_usec_ = now;
+		probe_frames_ = frames;
+		std::printf("SLEEP begin\n");
+		std::fflush(stdout);
+	} else if (probe_ == 1 && now - probe_usec_ >= 15'000'000) {
+		say("awake", 0.0);
+		cg_ui_sleep(ui_, 1);
+		probe_ = 2;
+	} else if (probe_ == 2 && resting_) {
+		say("dozed", 0.0);
+		probe_ = 3;
+	} else if (probe_ == 3 && now - probe_usec_ >= 20'000'000) {
+		say("asleep", 0.0);
+		godot::Ref<godot::InputEventKey> key;
+		key.instantiate();
+		key->set_keycode(godot::KEY_A);
+		key->set_unicode('a');
+		key->set_pressed(true);
+		godot::Input::get_singleton()->parse_input_event(key);
+		probe_ = 4;
+	} else if (probe_ == 4 && !resting_ && cg_ui_asleep(ui_) == 0) {
+		say("woke", static_cast<double>(now - probe_usec_) / 1000.0);
+		probe_ = 5;
+	} else if (probe_ == 5 && now - probe_usec_ >= 5'000'000) {
+		say("after", 0.0);
+		probe_ = -1;
+		get_tree()->quit();
+	}
+}
+
+// (Stage 1193) `-- --minimise-probe`: 5 s awake, the window minimised (as the yellow button and Cmd+M do), 6 s so,
+// shown again, 4 s more; every half second a line of what the host sees (the window's mode, whether it took it as
+// minimised, the screen asleep, the question standing, frames drawn); then a quit
+void ChemLab::minimise_probe(uint64_t now) {
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	if (mini_probe_ == 0) {
+		mini_probe_ = 1;
+		mini_usec_ = now;
+		std::printf("MINI begin %s\n", ds->get_name().utf8().get_data());
+		std::fflush(stdout);
+	}
+	const double s = static_cast<double>(now - mini_usec_) / 1e6;
+	if (now - mini_said_ >= 500'000) {
+		mini_said_ = now;
+		std::printf("MINI %.1f s mode %d draws %d focused %d minimised %d asleep %d asking %d frames %llu\n", s, static_cast<int>(ds->window_get_mode()),
+			ds->window_can_draw() ? 1 : 0, ds->window_is_focused() ? 1 : 0, minimised_ ? 1 : 0, cg_ui_asleep(ui_), cg_ui_asking_minimised(ui_),
+			static_cast<unsigned long long>(godot::Engine::get_singleton()->get_frames_drawn()));
+		std::fflush(stdout);
+	}
+	const bool watch = godot::OS::get_singleton()->get_cmdline_user_args().has("--watch"); // (another hides and shows it)
+	if (watch && mini_probe_ == 1) {
+		mini_probe_ = 3; // (watched to 24 s)
+	} else if (mini_probe_ == 1 && s >= 5.0) {
+		std::printf("MINI minimise\n");
+		ds->window_set_mode(godot::DisplayServer::WINDOW_MODE_MINIMIZED);
+		mini_probe_ = 2;
+	} else if (mini_probe_ == 2 && s >= 11.0) {
+		std::printf("MINI show\n");
+		ds->window_set_mode(godot::DisplayServer::WINDOW_MODE_WINDOWED);
+		mini_probe_ = 3;
+	} else if (mini_probe_ == 3 && s >= (watch ? 24.0 : 15.0)) {
+		const godot::String shot = godot::OS::get_singleton()->get_environment("MINI_SHOT"); // (the window as shown again)
+		if (!shot.is_empty()) {
+			get_viewport()->get_texture()->get_image()->save_png(shot);
+		}
+		std::printf("MINI end asking %d\n", cg_ui_asking_minimised(ui_));
+		std::fflush(stdout);
+		mini_probe_ = -1;
+		get_tree()->quit();
+	}
+}
+
 // the button, and the keys held with it (§13.1)
 int32_t ChemLab::state_of(const godot::InputEventWithModifiers *event) const {
 	return (down_ ? CG_POINTER_DOWN : 0) | (event->is_shift_pressed() ? CG_POINTER_SHIFT : 0) | (event->is_ctrl_pressed() ? CG_POINTER_CTRL : 0) |
@@ -1478,18 +1627,19 @@ godot::String ChemLab::exports_folder() const {
 }
 
 // (Stage 715, GAME_SPEC §13.22) what the generator will take, made by the game and pushed as it is
-void ChemLab::play_sound() {
+bool ChemLab::play_sound() {
 	if (ui_ == nullptr || sound_playback_.is_null() || sound_rate_ <= 0) {
-		return;
+		return true;
 	}
 	const int32_t n = sound_playback_->get_frames_available();
 	if (n <= 0) {
-		return;
+		return false;
 	}
 	sound_frames_.resize(2 * static_cast<size_t>(n));
 	if (cg_ui_sound(ui_, sound_frames_.data(), n, sound_rate_) != 0) {
-		return;
+		return true;
 	}
+	const bool silent = std::all_of(sound_frames_.begin(), sound_frames_.end(), [](float s) { return s == 0.0f; });
 	godot::PackedVector2Array buffer;
 	buffer.resize(n);
 	godot::Vector2 *out = buffer.ptrw();
@@ -1497,6 +1647,7 @@ void ChemLab::play_sound() {
 		out[k] = godot::Vector2(sound_frames_[2 * static_cast<size_t>(k)], sound_frames_[2 * static_cast<size_t>(k) + 1]);
 	}
 	sound_playback_->push_buffer(buffer);
+	return silent;
 }
 
 void ChemLab::frame(double seconds) {
@@ -2061,6 +2212,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("key", "code", "codepoint"), &ChemLab::key);
 	godot::ClassDB::bind_method(godot::D_METHOD("signals"), &ChemLab::signals);
 	godot::ClassDB::bind_method(godot::D_METHOD("paused"), &ChemLab::paused);
+	godot::ClassDB::bind_method(godot::D_METHOD("asleep"), &ChemLab::asleep);
 	godot::ClassDB::bind_method(godot::D_METHOD("build_name"), &ChemLab::build_name);
 	godot::ClassDB::bind_method(godot::D_METHOD("debug_report", "message"), &ChemLab::debug_report);
 	godot::ClassDB::bind_method(godot::D_METHOD("pointer", "x", "y", "down", "mods"), &ChemLab::pointer, DEFVAL(0));

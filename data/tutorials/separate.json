@@ -304,6 +304,7 @@
 					"text": "the dish in the oven",
 					"when": {
 						"item": "oven",
+						"recorded_of": "dish",
 						"under": "dish"
 					}
 				}

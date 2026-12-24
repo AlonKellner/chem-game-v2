@@ -754,8 +754,11 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 		{ "hydrochloric_strong", "bottle" }, { "hydroxide_strong", "bottle" }, { "edta", "bottle" }, { "buffer_10", "bottle" }, { "eriochrome", "beaker" },
 		// (Stage 82) the flame tests' solutions
 		{ "sodium_chloride", "beaker" }, { "potassium_chloride", "beaker" }, { "lithium_chloride", "beaker" }, { "strontium_chloride", "beaker" }, { "copper_sulfate", "beaker" },
+		// (Stage 1033) the free lab's water
+		{ "water_bottle", "bottle" },
 		// (Stage 773) the demo's suction flask and filter crucible, its ice bath and wash water
 		{ "suction", "conical_flask" }, { "crucible", "filter_crucible" }, { "bath", "beaker" }, { "wash", "beaker" } };
+
 	int vessels = 0;
 	std::set<std::string> met;
 	for (const char *bench : { "data/benches/demo.json", "data/benches/lab.json" }) {

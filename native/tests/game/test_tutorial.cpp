@@ -1,6 +1,7 @@
 // The tutorial (GAME_SPEC §13.2): the demo as steps with checks read from the
 // lab, played here with the pointer and nothing but its own gestures.
 #include "lab/conditions.hpp"
+#include "lab/recorder.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 
@@ -582,4 +583,60 @@ TEST_CASE("tutorial: in the part editor only the step's own settings are taken, 
 	CHECK(*rig.on == 0.0);
 	CHECK_FALSE(rig.off.has_value());
 	CHECK(p.tutorial().title == "An alarm");
+}
+
+TEST_CASE("condition recorded_of: a reading of the named sample alone counts, one that says none counts for any (Stage 1027)") {
+	ItemView spec, s1, s2;
+	spec.id = "spec";
+	s1.id = "s1";
+	s2.id = "s2";
+	LabView v = view_of({ spec, s1, s2 });
+	const auto read_of = [&](std::optional<std::string> of) {
+		lab::NoteEntry e;
+		e.quantity.item = "spec";
+		e.quantity.what = "absorbance";
+		e.of = std::move(of);
+		v.notebook.push_back(e);
+	};
+	const auto holds = [&](const char *when) {
+		std::string why;
+		const bool met = lab::holds_when(nlohmann::json::parse(when), lab::StepEnd{ v, 1.0 }, why);
+		CHECK(why == "");
+		return met;
+	};
+	const char *of_s2 = R"({"item": "spec", "recorded": "absorbance", "recorded_of": "s2"})";
+	const char *twice_s1 = R"({"item": "spec", "recorded": "absorbance", "recorded_of": "s1", "recorded_count": 2})";
+	const char *any_twice = R"({"item": "spec", "recorded": "absorbance", "recorded_count": 2})";
+	read_of("s1");
+	read_of(""); // (nothing in the well)
+	CHECK_FALSE(holds(of_s2));
+	CHECK_FALSE(holds(twice_s1));
+	CHECK(holds(any_twice)); // (no sample named: every entry, as before)
+	read_of("s2");
+	CHECK(holds(of_s2));
+	CHECK_FALSE(holds(twice_s1));
+	read_of(std::nullopt); // (a save before the stage)
+	CHECK(holds(twice_s1));
+	for (const char *wrong : { R"({"item": "spec", "recorded_of": "s1"})", R"({"item": "spec", "recorded": "absorbance", "recorded_of": "s9"})" }) {
+		std::string why;
+		CHECK_FALSE(lab::holds_when(nlohmann::json::parse(wrong), lab::StepEnd{ v, 1.0 }, why));
+		CHECK_MESSAGE(!why.empty(), wrong);
+	}
+}
+
+TEST_CASE("tutorial flames: the probe on the burner's body is not in its flame, on the flame it is (Stage 1027)") {
+	Pupil p("data/benches/flames.json", "data/tutorials/flames.json");
+	p.last_step = 1;
+	pupil::follow_through(p, 600);
+	REQUIRE(p.tutorial().step == 2);
+	p.drag("probe:viewer", "item:burner");
+	p.frames(30);
+	REQUIRE(p.item("viewer").probe_on == "burner");
+	CHECK(p.tutorial().step == 2);
+	REQUIRE(p.tutorial().checks.size() == 1);
+	CHECK_FALSE(p.tutorial().checks[0].done);
+	p.drag("probe:viewer", "flame:burner");
+	p.frames(30);
+	CHECK(p.item("viewer").probe_v < 0.0);
+	CHECK(p.tutorial().step == 3);
 }

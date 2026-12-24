@@ -402,6 +402,8 @@ TEST_CASE("glassware: every shape made at build time is the one glass::make make
 			CHECK(same_chain(built->outside, made.outside));
 			CHECK(same_chain(built->inside, made.inside));
 			CHECK(built->paths == made.paths);
+			CHECK(built->swell_below == made.swell_below); // (Stage 1110)
+			CHECK(built->swell_radius == made.swell_radius);
 			// (Stage 345) its print and its marks
 			CHECK(built->print.ink == made.print.ink);
 			CHECK(built->print.ring == made.print.ring);

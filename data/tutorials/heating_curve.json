@@ -163,7 +163,7 @@
 		},
 		{
 			"title": "The burner under it",
-			"text": "Close the notebook. Drag the burner from Supplies onto the beaker of ice.",
+			"text": "Close the notebook. Pick up the burner in Supplies and click the beaker of ice.",
 			"checks": [
 				{
 					"text": "the burner is under the ice",

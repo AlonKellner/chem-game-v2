@@ -256,6 +256,39 @@ auto Ui::Impl::type_report(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
+auto Ui::Impl::report_says(size_t k) const -> std::string {
+	const std::vector<TutorialReport> &items = tutorial->report();
+	if (k >= items.size() || k >= report_checks.size() || !report_checks[k].done) {
+		return {};
+	}
+	const ReportCheck &c = report_checks[k];
+	if (!items[k].choices.empty()) {
+		std::string says = c.why;
+		if (says.empty()) {
+			std::string right;
+			for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
+				right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
+			}
+			says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
+			if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
+				says = c.within ? "yours is right" : "not quite";
+			}
+		}
+		return says;
+	}
+	std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
+	if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
+		says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
+	}
+	if (items[k].ideal && lab_view.limits.report_truth) {
+		says += text_of("; the textbook's %.4g", *items[k].ideal);
+	}
+	if (k < predictions.size() && predictions[k]) {
+		says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
+	}
+	return says;
+}
+
 auto Ui::Impl::paint_report() -> void {
 	const std::vector<TutorialReport> &items = tutorial->report();
 	float y = report_top() - 24;
@@ -270,7 +303,9 @@ auto Ui::Impl::paint_report() -> void {
 			for (size_t i = 0; i < items[k].choices.size(); ++i) {
 				const Rect r = report_chip(static_cast<int>(k), static_cast<int>(i));
 				const bool on = picked(k, i);
-				rect_fill(r, on ? rgba(70, 90, 120) : rgba(24, 24, 24));
+				// (Stage 1028, Playtest: a chosen answer looked, and read, the same as one not chosen: "Nothing on the screen
+				// changed", clicked again and undone) chosen, it is painted as every toggle on is, so it reads [on] too
+				rect_fill(r, on ? BUTTON_ON : rgba(24, 24, 24));
 				// (Stage 214) what holds outlined only where the open file shows the truth
 				const bool holds = checked && lab_view.limits.report_truth && i < report_checks[k].held.size() && report_checks[k].held[i];
 				outline(r, holds ? GOOD : on ? GUIDE : GRID, holds ? 2.0f : 1.0f);
@@ -278,19 +313,7 @@ auto Ui::Impl::paint_report() -> void {
 				bottom = std::max(bottom, r.y + r.h);
 			}
 			if (checked) {
-				const ReportCheck &c = report_checks[k];
-				std::string says = c.why;
-				if (says.empty()) {
-					std::string right;
-					for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
-						right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
-					}
-					says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
-					if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
-						says = c.within ? "yours is right" : "not quite";
-					}
-				}
-				text(READOUT.x + 16, bottom + 18, says, c.within ? GOOD : WARN, 14);
+				text(READOUT.x + 16, bottom + 18, report_says(k), report_checks[k].within ? GOOD : WARN, 14);
 			}
 			continue;
 		}
@@ -302,17 +325,7 @@ auto Ui::Impl::paint_report() -> void {
 		text(f.x + f.w + 10, f.y + 21, items[k].unit, DIM, 15);
 		if (k < report_checks.size() && report_checks[k].done) {
 			const ReportCheck &c = report_checks[k];
-			std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
-			if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
-				says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
-			}
-			if (items[k].ideal && lab_view.limits.report_truth) {
-				says += text_of("; the textbook's %.4g", *items[k].ideal);
-			}
-			if (k < predictions.size() && predictions[k]) {
-				says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
-			}
-			text(READOUT.x + 16, f.y + 50, says, c.within ? GOOD : WARN, 14);
+			text(READOUT.x + 16, f.y + 50, report_says(k), c.within ? GOOD : WARN, 14);
 			if (!items[k].why.empty()) {
 				const std::vector<std::string> w = wrapped(items[k].why, 64);
 				text(READOUT.x + 16, f.y + 70, w.empty() ? std::string() : w.front() + (w.size() > 1 ? " .." : ""), DIM, 13);
@@ -334,7 +347,10 @@ auto Ui::Impl::paint_report() -> void {
 
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
+		// (Stage 1047, Playtest: none under a report, which is drawn in the readout's place; Stage 1120, Playtest g6: none
+		// while a hand carries a thing, whose press there puts it down: a button drawn and told then was a press that did
+		// not do what it said)
 		return out;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
@@ -566,6 +582,14 @@ auto Ui::Impl::follow() -> void {
 			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
 		}
 	}
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) a puzzle solved: every one of its bench's goals met at once; kept as progress
+	if (shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].puzzle) {
+		const std::vector<Goal> &goals = view.goals;
+		const bool any = std::any_of(goals.begin(), goals.end(), [](const Goal &g) { return g.game; });
+		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
+			done.insert(catalogue[static_cast<size_t>(shown_k)].id);
+		}
+	}
 }
 
 auto Ui::Impl::next_lesson() const -> int {
@@ -593,6 +617,9 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
+	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
+	flowing.clear();
+	other_face.flowing.clear();
 	refresh();
 	show_as_made(); // (Stage 302)
 	choose_only(-1);
@@ -603,6 +630,7 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	// (Stage 290, the user's word) an experiment begins with what is placed in view: fitted, or the bench's middle at
 	// 2x (a resume point's own view, where it has one, set after)
 	set_view(default_view());
+	sound_opening = vw.scale; // (Stage 978) the ears at ears_m here
 }
 
 } // namespace lab
