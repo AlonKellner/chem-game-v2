@@ -4327,7 +4327,11 @@ auto Ui::Impl::compose() -> void {
 		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
-			clip_rectangles();
+			// (Stage 1130, SM1) cut at the room only where the view is closer (Stage 290): at 1x a tall thing's top over the top
+			// bar is drawn there whether a panel is open or not (Stage 679 cut it while one was: a burette's top came and went)
+			if (zoomed()) {
+				clip_rectangles();
+			}
 		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
 			optics_compose(scene, room, at_view(bodies, pass_scale));
 			clip_rectangles();

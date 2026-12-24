@@ -1974,9 +1974,11 @@ int wall_from(vec2 p, bool glass) {
 bool of_view(int body) {
 	return !in_panel(body) && scene_vec(HEADER_VECS + body * BODY_VECS + 5).y < 0.5;
 }
-// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290)
+// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290);
+// (Stage 1130, SM1) what is in hand too beyond the view but over the panels, which it is carried over: over the top bar it
+// is hidden as all else, so that letting it go (its layer the view's at once) shows nothing there change
 bool hidden_at(int body, vec2 p) {
-	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
+	return hidden(body) || (in_panel(body) && hand_over(p)) || (!in_panel(body) && beyond_view(p) && (of_view(body) || !in_panels(p)));
 }
 
 float key_summed(float own, float looks, float shape, float shapes, float content) {
