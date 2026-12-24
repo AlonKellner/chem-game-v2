@@ -2541,10 +2541,13 @@ Held by the same test, to 2 %.
 U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
 (1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
 Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
-`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
-(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
-heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
-plume's spread past the stagnation disc is left out (TDD 124, Open).
+`walls::air_at`). (Stage 1096) U and d are the burnt gas's speed and breadth, the gap the bench's (`field` `spirit`
+`bench_gap_mm`), the law a gas burner's whole ("The Bunsen burner": its factor, its fall along the wall, its share
+1 - exp(-UA / C) of the heat the gas carries), its adiabatic temperature the fuel's (`field` `fuels`) and the air it burns
+in that fuel's (`oxygen_per_fuel`, air 21 % oxygen). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. The factor 1.5 and the fall were measured and fitted of methane's flames, premixed; no
+spirit flame's was read, and none is made for it (the user's one general law). The gate is the lamp's measured share
+("A spirit lamp's heating, measured").
 
 **Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
 equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
@@ -5989,6 +5992,14 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+
+## A spirit lamp's heating, measured (Stage 1096)
+
+No number of `data/` takes these; a gate holds the lab to them. A spirit burner under a conical flask of 100 mL of water
+burns 0.56 g of ethanol for +20 K (The Open University, OpenSTEM Africa, *Calorimetry: combustion of alcohols*, 2019,
+Appendix 2, means of five trials, CC BY-SA 4.0): 56 % of the lower heat into the water. Held, at the lesson's own water,
+rise and vessel, to 0.6 to 1.6 times it, limits set before the change, by `measured: a spirit lamp under 100 g of water in
+a conical flask`. Every source and the comparison: `docs/TDD_1096_SPIRIT_HEAT_BY_ITS_PLUME.md`.
 **A vessel's knock as it is set down** (Stage 980): M. A. Koss and R. J. Alfredson, "Transient sound radiated by
 spheres undergoing an elastic collision", J. Sound Vib. 27 (1), 59-75 (1973), and A. Akay, "A review of impact
 noise", J. Acoust. Soc. Am. 64 (4), 977-987 (1978): a rigid sphere of radius a stopped radiates its acceleration noise,
@@ -5999,7 +6010,6 @@ direction's rms (1/sqrt 3); the contact no shorter than 2a/c, past which (ka ove
 grows as the law's. An empty 250 mL beaker (a 3.9 cm sphere) 1.06 Pa at 0.5 m. Its ring after it: four CC0 recordings
 of glass set down on a table (Freesound 218333, 71236, 133893, 382647; analysis only, never shipped), their clean
 (unclipped) events' ring 10 to 40 ms after the onset -7 to -23 dB under the onset's peak, -13 the median.
-
 **A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
 Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
 rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one
