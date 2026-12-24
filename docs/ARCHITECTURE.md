@@ -348,7 +348,7 @@ header. The clauses stage by stage follow, a section a layer.
   `signals.hpp` (GAME_SPEC §13.3): timers, monitors, controllers, alarms and notice parts, circuits that hold them, wires, rigs (a controller's follow its level, a valve to it, stirring by PWM) and what a monitor or a controller senses;
   `evaluate`, one step's signals, synchronous;
   `check_G1` to `check_G4`.
-  `control.hpp`: a controller's tuning, pure: a step's response fitted (first order with a delay, or an integrator), SIMC's PI gains (Skogestad 2003) for a speed, the loop's margins;
+  `control.hpp`: a controller's tuning, pure: a step's response fitted (first order with a delay, or an integrator), SIMC's PI gains (Skogestad 2003) for a speed, the loop's margins; (Stage 1075) `tuning_span` (a lag no longer than its trial);
   the lab tries what a controller controls on two copies of itself to get the response, two of the copies' seconds at each of its own steps (Stage 39: the trial in the save and the digest).
   `colour.hpp`: CIE L\*a\*b\*, CIEDE2000, the eye metric fitted to the user's marks (`eye_difference`, visible above 8), OKLCh gamut mapping, what the screen shows, sRGB, and the fixed bands' measured error.
   `optics_trace.hpp` (GAME_SPEC §12.3): the truth's tracer (bodies as surface patches, 3D rays, float64, on the CPU;
