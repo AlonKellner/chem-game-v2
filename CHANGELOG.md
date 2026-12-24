@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1230; the text player says which side panel lies over a thing)
+
+- `docs/TDD_1230_BEHIND_A_PANEL.md`. The text player alone: no behaviour of the lab and no record moves.
+- A thing under a pinned side panel was "not on the screen" to the player by name, while `look` listed it.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

@@ -451,3 +451,19 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	p.press("item:stopper");
 	CHECK(p.held("item:stopper"));
 }
+
+TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to be under it, not gone; its booknote pressed again, the cup is there (Stage 1230)") {
+	// (puzzle 2's beginner, 2026-12-24: "There is no item:cup_b on the screen", while look listed it, and gave up)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/one_cup_short.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::TextPlayer t(std::move(ui), {}, "test");
+	took(t, "click booknote:storage");
+	const std::string covered = t.act("hover item:cup_b");
+	CHECK_MESSAGE(has(covered, "\"item:cup_b\" is under the open storage panel"), covered);
+	CHECK(!has(covered, "There is no"));
+	CHECK(has(t.act("click item:cup_b"), "is under the open storage panel"));
+	CHECK(has(t.act("hover item:nothing"), "There is no \"item:nothing\""));
+	took(t, "click booknote:storage"); // (let go)
+	CHECK(has(took(t, "hover item:cup_b"), "B: holds oil, wants the water"));
+}

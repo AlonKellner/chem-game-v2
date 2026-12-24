@@ -926,6 +926,7 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)

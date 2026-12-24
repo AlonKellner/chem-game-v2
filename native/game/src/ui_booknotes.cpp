@@ -181,17 +181,18 @@ auto Ui::Impl::booknote_at(float x, float y) -> bool {
 }
 
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
-	if (booknote_at(x, y)) {
-		return true;
-	}
+	return booknote_at(x, y) || panel_over(x, y, held) != Drawer::None;
+}
+
+auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
 		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !(d == Drawer::Details && details_by_right && right_notes.pinned != Drawer::Details))) {
-			return true;
+			return d;
 		}
 	}
-	return false;
+	return Drawer::None;
 }
 
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {

@@ -1681,6 +1681,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 991, `docs/TDD_991_WON_BACK_WHOLE.md`) `tools/main_holds.py` `won_back`, BACK: a pace alarm held to the tip before it; `check_pace.py` hold's figures line.
 - (Stage 1025, `docs/TDD_1025_PLUNGER_BY_NAME.md`) `lab/text_player`: a slider's setting by its bare name (`plunger:co2@65`).
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
+- (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`) `Ui::covered` names an open side panel too (`Impl::panel_over`).
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.
 - (Stage 1224, `docs/TDD_1224_WITHDRAWN.md`) `tools/train.py`: `taken_out` withdraws a branch the train put out (`withdrawable`; state "withdrawn", no alarm), `make land-out`.
