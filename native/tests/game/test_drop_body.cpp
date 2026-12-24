@@ -435,7 +435,6 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				fell = true;
 				out.hung = was_hung;
 				out.left = aloft;
-				d.p.click("cap:" + d.burette + "@0"); // (one drop: its tap shut once it has let go)
 			}
 			++out.frames_aloft;
 			if (std::getenv("DROP_TRACE") != nullptr) { // (where the screen places it, where the pass has its body, what is seen at its middle)
@@ -458,6 +457,10 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				landed = true;
 				out.last_aloft = was_aloft;
 				CHECK(d.landed() > held); // (the lab has it)
+				// (one drop: its tap shut once it has landed, the next a little way grown at the tip. Shut while it fell, the lab
+				// has its landing as no drop's, `landed_drops` read from the tap as it lands, and the screen draws no plume: TDD
+				// 1190 §7)
+				d.p.click("cap:" + d.burette + "@0");
 				if (std::getenv("DROP_TRACE") != nullptr) { // (what the screen notes a plume by)
 					const lab::ItemView v = d.p.item(d.beaker);
 					std::fprintf(stderr, "drop body:   landed %g mL from '%s': drops %d apart %d g' %g nu %g deep %g cm, at %g m/s; blend %g s, the landing's %g s\n", v.landed_ml, v.landed_from.c_str(), v.landed_drops ? 1 : 0, v.landed_apart ? 1 : 0, v.landed_g, v.landed_nu, v.liquid_cm, v.landed_m_s, v.blend_s, v.landing_blend_s);
