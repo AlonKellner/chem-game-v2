@@ -130,3 +130,18 @@ measurement is found.
 
 **Records it will move**: `magnesium_oxide` and whatever else heats magnesium, no other.
 
+
+## The melt's and the vapour's numbers: what is found, and how it was read (2026-12-24)
+
+Nothing here is in `data/` yet. A `"melts"` with no row in `data/liquids.json` takes **water's** viscosity, conduction, compressibility and tension (none above 647 K), with no error: molten
+magnesium needs its own row.
+
+| Property | Value | Source | Read | Before it goes in |
+|---|---|---|---|---|
+| Density | 1.834 - 2.647e-4 T g/cm³, 923-1390 K, ± 0.0014 | McGonigal, Kirshenbaum, Grosse, J. Phys. Chem. 66, 737 (1962) | a search's snippet of its abstract | the abstract itself; 1.590 at 923 K beside 1.584 in a Met. Trans. B table |
+| Viscosity | 0.0877 exp(20655 / RT), 1.29 at 923 K; mPa s inferred, the unit not seen | LLNL-TR-750486 (Turchi) | secondary | its unit and its primary |
+| Surface tension | 0.58 N/m at melting, no slope | Mills and Su, Int. Mater. Rev. 51, 329 (2006), through a Met. Trans. B table | secondary; the **highest** they collected | their recommended value and slope |
+| Resistivity | 26.1 - 0.0016 (T - 922) e-8 ohm m, 922-1200 K, ± 10 %, provisional | Chi, J. Phys. Chem. Ref. Data 8, 439 (1979) | the compilation | by Wiedemann and Franz 86 W/(m K) at 923 K: an estimate (a 2022 measurement is said to find the law fails in the liquid; its values not read) |
+| Speed of sound | **not found** | McAlister, Crozier, Cochran, Can. J. Phys. 52, 1847 (1974) | not read | the compressibility waits on it |
+| Vapour in argon | P D = 15.7 ± 1.7 N/s at 1030 K, as T^1.73 (the exponent theirs from other vapours): 1.55e-4 m²/s at 1 atm | Aref'ev, Guseva, Khomchenkov, High Temp. 25, 250 (1987) | the primary | nothing |
+| Vapour in nitrogen or air | **not found** | | | an estimate, said to be one |
