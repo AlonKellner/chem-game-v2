@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1107.13 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1107.14 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9984,6 +9984,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **A set-down drums the floor** (Stage 832, `docs/TDD_832_FLOOR_DRUMS.md`): a blow rings each mode by its swing where
   it lands over its modal mass; set down level, a vessel's foot rings its axisymmetric modes (a beaker's floor drums, a
   burette rings along its length), leaning a little the rest. Six modes a vessel.
+- **A set-down knocks, on the physical scale** (Stage 980, `docs/TDD_980_STRIKES_PHYSICAL.md`): a vessel set down is
+  heard by its own stop, its acceleration noise (a rigid sphere of its size, Koss and Alfredson's dipole, its stop a
+  half sine of force over its contact, no shorter than the sphere's 2a/c), straight to the ears, and its glass's ring
+  after it, driven so its first swing is the knock's peak (as recordings of glass set down hear the ring beside the
+  knock). Every blow on glass (set-downs, bursts, grains' rings) on that one scale: the by-ear tune of Stage 745 gone.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
@@ -10003,6 +10008,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   second derivative over 4 pi r, one sine cycle of it over tau (its peak rho0 m3 / (2 r tau^2) at the listener), into
   the vessel's column (which rings after).
   Every sound is physical; a peak limiter at -1 dBFS (release 80 ms) keeps one past full scale under the soft clip.
+  (Stage 1011, `docs/TDD_1011_STOPPER_PULLED.md`) Pulled out by hand, a stopper slides its grip out sealed (the gas
+  under it grown by its neck's share, adiabatic), then clears: the air rushes in through the gap the hand opens at
+  0.2 m/s round its rim (dV = pi r v sqrt(2 dP / rho0) t^2), heard as the pop's monopole into its column.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
