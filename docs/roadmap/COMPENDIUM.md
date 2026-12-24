@@ -44,7 +44,7 @@ it, Screen reviews each screen stage frame by frame. Stage 1240 writes this docu
    they read; kept in the progress file. Unmet substances stay out of the list; a name on a card still opens its card.
 4. **Structure pictures:** drawn at build from SMILES with a 2D layout of the game's own, never placed by hand; ionic
    solids drawn as their ions; none, and the card shows the formula alone. SMILES not in `data/species.json` come from
-   PubChem (CC0), each cited in `data/sources.json` (stage e; the inbox confirms the fetch with the user). 3D later, if
+   PubChem (CC0), each cited in `data/sources.json` (stage e; the user said yes, 2026-12-24). 3D later, if
    wanted.
 5. **Facts:** only what `data/` holds with a source, each row with its source marker: names, formula, molar mass
    (computed), phase at 25 °C, density, enthalpy and entropy, melting or decomposition, how it dissolves (from the
@@ -63,8 +63,20 @@ it, Screen reviews each screen stage frame by frame. Stage 1240 writes this docu
 | b | Styled names in the cards and the notebook; the molecule's hover card (names, formula, diagram) | the element's hover card and the nested hover |
 | c | The met-substance memory; the compendium list in the reference tab: search, filters, scrolling | the category labels |
 | d | The page: properties, reactions seen, calculators, sources | the element pages |
+| d2 | The periodic table, another view of the element pages: every slot hidden until its element is met and looked at; an open slot leads to its page | the user's addition below |
 | e | Structure pictures from SMILES at build; PubChem's SMILES fetched and gated to its source | |
 | f | Colour, hazards and descriptions as sourced data | |
 
 Each screen stage has person-paced tests and Screen's frame-by-frame look. Mock-ups (placeholders, not data):
 `~/Library/Caches/chem-game-v2/wip/compendium/` A–D.
+
+## The periodic table (the user, 2026-12-24, after q1179)
+
+> This also connects to the periodic table, which should be another view of the atom pages. It should be unlockable
+> like in games where there are hidden slots. When a slot is encountered and looked at by the player, it's discovered
+> and opened in the periodic table.
+
+An element's slot opens by the substances' rule (on the bench in a vessel the player handled, or named on a card they
+read), kept with progress; a hidden slot shows nothing of its element. It grows the notebook reference tab's table
+(periods 1–4 today, `paint_reference`); no puzzle has one of its own (Puzzle, 2026-12-24). Its design picture goes to
+the user through the inbox. Stage 1173's metal chart is a different thing, rows of metals by pH, and stays separate.
