@@ -65,6 +65,9 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
   `steps_why`. The same sample's instructions at 100x, 1.32 of their record on main with Stage 989 (the limit 1.25), were
   found after and not in that question: accepted by the inbox on the user's behalf (request 728), `work_why`. Both, and the boiling
   bottle's steps below, are a debt with a row of its own: T-CORE-19.
+  Main then lowered its record at 100x from 180 steps in all to 143 (Stage 1110's merge, 2026-12-24), and this stage's 159 stood 2 over the
+  new limit: accepted by the inbox on the user's behalf (question 1059), the same debt. A merge of main had dropped the approved figures
+  from `data/pace.json` (Stage 1095's fault); put back as they were.
 - The pressure session, made again on Stage 992: two readings beyond, both of the bottle that has just burst (1,288.5 s, 402 kPa,
   in both runs), read as its gas still leaves: 104.46 to 104.22 C (2.4 times its resolution), nitrogen 0.2104 to 0.1993 g (1.1).
   The last wait takes 3,100 steps where it took 3,099 (main without the oxygen: 1,472, to the same burst at 1,288.7 s, 403 kPa).
