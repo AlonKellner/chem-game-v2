@@ -1106,6 +1106,9 @@ bool SmoothWalk::refine(Piece first) {
 	}
 	int spent = 0;
 	std::vector<SmoothFound> found;
+	// (Stage 973) the pieces played again already, by what each is a piece of: the next tiles followed into one are held to
+	// its pictures, not to another playing of the same frames (its parent is held too, so that no other takes its address)
+	std::map<std::pair<std::shared_ptr<const Played>, size_t>, std::shared_ptr<const Played>> again;
 	while (!open.empty()) {
 		if (open.back().follow.empty()) {
 			open.pop_back();
@@ -1113,12 +1116,18 @@ bool SmoothWalk::refine(Piece first) {
 		}
 		if (open.back().to - open.back().from == 1) {
 			Halved &at = open.back();
-			if (!timeline_.back(at.played->marks[at.from])) {
+			const std::pair<std::shared_ptr<const Played>, size_t> piece_of(at.played, at.from);
+			const auto had = again.find(piece_of);
+			if (had != again.end()) {
+				at.played = had->second;
+				at.from = 0;
+				at.to = at.played->marks.size();
+				++report_.again;
+			} else if (!timeline_.back(at.played->marks[at.from])) {
 				++report_.unplaced; // it cannot be played again from before it: neither held nor broken, and said
 				given_up(open);
 				break;
-			}
-			if (at.seconds() * 0.5 < timeline_.least_s()) {
+			} else if (at.seconds() * 0.5 < timeline_.least_s()) {
 				const Halved last = std::move(at);
 				open.pop_back();
 				Piece piece;
@@ -1128,10 +1137,11 @@ bool SmoothWalk::refine(Piece first) {
 				piece.before = pictured(last.played->pictures[last.from]);
 				shortest(std::move(piece), whole, open, found);
 				continue;
-			}
-			if (!played_again(at, spent)) {
+			} else if (!played_again(at, spent)) {
 				given_up(open);
 				break;
+			} else {
+				again.emplace(piece_of, at.played);
 			}
 		}
 		// the next of its tiles, in both halves: those a half still moved by much, and by more than its share, go on into it

@@ -227,6 +227,16 @@ Profile::Profile(std::vector<Segment> segments, double foot_k, double split, dou
 	// the glass touches and holds: its foot, its cells, what each stretch exchanges with inside and out
 	low_ = std::min({ foot_k, wet_k, dry_k });
 	high_ = std::max({ foot_k, wet_k, dry_k });
+	// (Stage 992) a split within a picometre of where a stretch ends is that end: the lengths' sum rounds, and a sliver
+	// cut between the two stood in one cell with the other's surroundings, its glass passing 7e9 W/K at the junction
+	double end = 0.0;
+	for (const Segment &g : segments) {
+		end += g.length > 0.0 ? g.length : 0.0;
+		if (std::fabs(split - end) < 1e-12) {
+			split = end;
+			break;
+		}
+	}
 	double s = 0.0;
 	for (const Segment &g : segments) {
 		if (!(g.length > 0.0)) {
