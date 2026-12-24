@@ -65,4 +65,7 @@ under a millionth of its vapour. Before, the pour took the beaker's last trace, 
 copper but for 0.03 mg, whose acid and salts keep 0.6 µg of it wet: the beaker stays on the slow rule and cools at about half the pace. The water is right; the rule's edge is
 what a vessel damp with a salt never crosses. It ends with the evaporation rated at its surface, not here. The dish that is weighed is as it was (20.5 °C, the same mass).
 
+**The recorded session `demo`** (`data/sessions/demo.json`, not the lesson) pours its crystals off and submits them with no filter: it handed in 100.000 % crystals and now hands in 64.9 %, wet with 4.18 g
+of water and its copper sulfate and acid. Its commands are left as they are: that is what those moves give.
+
 **demo**: 42 commands for 38, its last seven new, so its record is another play's and is not compared reading for reading; up to step 35 it is as it was.
