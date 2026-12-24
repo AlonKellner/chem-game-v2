@@ -29,14 +29,14 @@ header. The clauses stage by stage follow, a section a layer.
   the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (a level's rules: what a file keeps from view while it is open), `knobs.hpp` (the physics knobs: `data/knobs.json`, each phenomenon on or off as its ideal limit), `shadow.hpp` (a lab's ideal lab: one input, one clock, D32), `level.hpp` (a level's identity: SHA-256 over its files; what a replay's level is to its viewer), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`; `flame_field.hpp`, a flame's shape solved at build time by `chem_flamegen` (`flame_solve.hpp`, the solver alone, Stage 481); `shimmer.hpp`, what its hot gas bends; `plume.hpp`, a plume whose heat is kept at every height; `drop_plume.hpp`, a drop's plume in a liquid solved at build time by `chem_plumegen`, `drop_plume_table.hpp` what the play reads of its table, Stage 716; `sound.hpp`, the lab's sounds, Stage 715; `shell.hpp`, a glass vessel's shell modes, Stage 745),
   what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `wall_profile.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
-  `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `actions.hpp` (Stage 738: what a thing in hand can do with what it is over, one rule for every player), `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
+  `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `text_metrics.hpp` and `text_spans.hpp` (Stage 1240, `lab::typeset`: the screen's font measured by its advances, and text in runs: faces, subscripts, hover names, wrapping by width), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `actions.hpp` (Stage 738: what a thing in hand can do with what it is over, one rule for every player), `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
 - `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `step`, `do`, `read`, `show`, `export`, `diff`, `check`, `species`, `reactions`, `version`, `help`; commands in words); `native/tests/headless/` its tests, the binary run as a person runs it.
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
-- `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174);
+- `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174); the screen's font (`fonts/`, Open Sans under the OFL; `font_metrics.json` its advances: Stage 1240);
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
 - `docs/evaluation/` — (Stage 681) the engine's evaluation (`docs/EVALUATION.md`): `cases.json`, the development and
@@ -1018,6 +1018,13 @@ header. The clauses stage by stage follow, a section a layer.
   `mini_box`, `mini_press`, `paint_minimised` (`ui_sleep.cpp`); the names `minimised:yes`, `minimised:no`,
   `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
+- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25) `text_metrics.hpp` (`lab::typeset`: `Face`, `width`,
+  `advance`, `advance_units`, `holds`, `decode`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`
+  (`data/font_metrics.json` embedded as `lab/font_metrics_data.hpp`, read once); `text_spans.hpp` (`Run`, `lay`, `Placed`,
+  `box_of`, `wrap`, `lay_block`, `Laid`, `formula_runs`, `markup`, `Inks`, `check_TX1`), `src/text_spans.cpp`; `ui.hpp`:
+  `Ui::show_text`; `ui_impl.hpp`: `ShownText`, `shown_text`, `paint_shown_text`, `text_in` (`src/ui_text.cpp`; a run's Text
+  command's `w` 1 + its face, the screen's own 0), its hover runs in `locate_area` (`ui.cpp`) and `names_now` (`ui_names.cpp`). Tests:
+  `test_text_spans.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
@@ -1066,6 +1073,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
 - (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`) `cg_ui_minimised`, `cg_ui_asking_minimised`: a window minimised, as the player's setting says.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `cg_ui_window`: the host's window as it is (its mode minimised, drawn), the screen deciding (`Ui::window`).
+- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `cg_text_width`: a string's width in the bundled font as the screen measures it (`lab::typeset::width`); `CG_DRAW_TEXT`'s `w` its font (0 the screen's own text, 1 a run's regular, 2 a run's bold). Test: `tests/capi/smoke.c`.
 
 ## `native/hosts/headless/`
 
@@ -1224,6 +1232,11 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `chem_lab.cpp`: `rest` gives the window's mode and
   `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
   `tools/minimise_probe.py`, `make minimise-probe`).
+- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `draw_list.cpp`: `screen_font` (the bundled Open Sans from
+  `res://data/fonts/`, raw or imported, with the fallback font's rendering settings, kerning off: a `FontVariation`; three,
+  the screen's own text placed as the fallback (`w` 0) and runs' regular and bold on quarter pixels (`w` 1, 2); let go by
+  `release_fonts` as the extension is), a Text command drawn in the font its `w` names; `chem_lab.cpp`: `text_width`
+  (`cg_text_width`) and `drawn_width` (bound for GUT: `engines/godot/tests/test_text_widths.gd`, the 1 px gate).
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
