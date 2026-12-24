@@ -98,3 +98,21 @@ TEST_CASE("a tap's check row shows how far it is open in %, as its panel does (S
 	CHECK(lab::shown(lab::Quantity{ "burette", "tap", "g" }, 0.0) == "0.0 %");
 	CHECK(lab::shown(lab::Quantity{ "burette", "tap", "g" }, 35.0) == "35.0 %");
 }
+
+// (Stage 1158; Playtest, q1073, flames 6: a check row read "now 2.00 mL" of a flame's load) every quantity the lab reads
+// itself is shown in the unit it is named in (`lab::unit`), as Stage 1033 showed a tap in %
+TEST_CASE("each quantity a check row shows is in its own unit: a flame's load in umol, not mL (Stage 1158)") {
+	CHECK(lab::shown(lab::Quantity{ "burner", "flame_umol", "g" }, 2.0) == "2.00 umol");
+	CHECK(lab::shown(lab::Quantity{ "burner", "flame_umol", "Na" }, 2.0) == "2.00 umol");
+	for (const char *what : { "celsius", "gas_ml", "condensed_ml", "liquid_ml", "solid_ml", "mass_g", "kpa", "valve", "collar", "fill", "us_cm", "bubbles_cm", "reads_g", "mark_off_ml",
+				 "scale_ml", "tap", "nm", "holder", "suspended", "cloud_ml", "boundary_ml", "drops_mm", "plunger_ml", "reading_c", "hand_n", "flame_umol", "rise_mm", "column_mm",
+				 "head_mm", "volts", "amps", "set_volts", "set_amps" }) {
+		const lab::Quantity q{ "it", what, "g" };
+		const std::string u = lab::unit(q), s = lab::shown(q, 2.0);
+		CAPTURE(what);
+		CAPTURE(s);
+		REQUIRE(!u.empty());
+		CHECK(s.size() >= u.size());
+		CHECK(s.compare(s.size() - u.size(), u.size(), u) == 0);
+	}
+}
