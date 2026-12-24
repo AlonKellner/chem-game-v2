@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1107.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1107.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8356,6 +8356,11 @@ says. The player may silence any level.
   - **A balloon 80 % full or more:** a warning, once until it is below 70 % again.
   - **A sealed vessel at 80 % of what gives way** (Stage 28), over the room's pressure: a warning,
     once until it is below 70 % again: "flask is at 132 kPa: its stopper pops past 138 kPa".
+  - **A salt past where its dissolving was tested** (Stage 880): a warning, once until it is back within (by two degrees,
+    by a tenth of the acid), and nothing is refused: "tube: how lead(II) chloride dissolves was tested only up to
+    0.5 mol/kg of acid; here it may be wrong". It is a vessel with water that holds the salt, or all of its ions; the range
+    is the salt's own row's (`data/species.json`, `tested`: celsius from and to, an ion and the most molality of it), and a
+    salt with none says nothing. The kernel does not read it.
   - **A pour** (Stage 28): its running, a detail ("acid pours into flask"); its stopping, a detail;
     its vessel run dry while it pours, an event ("acid is empty: nothing more pours into flask").
   - **A spill into the tray:** a warning; what condenses or boils in the tray is no spill (its gas
