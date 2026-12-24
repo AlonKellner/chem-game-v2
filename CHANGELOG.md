@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1110; a boiling vessel's swell read from a table made with its glass)
+
+- `docs/TDD_1110_SWELL_SLICES_TABLED.md`. No behaviour of the lab moves: every digest as it was.
+- Stage 768's walk up a boiling vessel asked its glass for each of 64 slices' volume and radius at every step; they are
+  made once, at build time. Mountain's busiest window 16 % cheaper (1.24 of its record to 1.04), boiling's 12 %.
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
