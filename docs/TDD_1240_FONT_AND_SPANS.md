@@ -30,8 +30,9 @@ subscript (0.60, lowered 0.075 em) is a typesetter's inferior figure, too small 
 A charge is raised `SUPER_RISE` 0.35 em, the face's own OS/2 superscript offset. A name's formula is level 1 and its
 counts level 2 (0.49 of the line), as the mock-up A that the user chose.
 
-**Left for later rows.** A character Open Sans lacks (the arrows → ⇌ ⇄) is drawn by the host from a system font and
-measured natively by the face's .notdef (0.6 em), about right; the reaction arrows want a face that has them, or drawn
+**Left for later rows.** A character Open Sans lacks (the arrows → ⇌ ⇄, the superscript minus ⁻) is drawn by the host
+from a system font and measured natively by the face's .notdef (0.6 em), about right (a charge in runs is a raised −,
+which the face has); the reaction arrows want a face that has them, or drawn
 arrows, before stage b writes equations in runs. Names in the accessibility tree (`name:<id>`, Tab) and the hover card
 are stage b.
 

@@ -6,10 +6,10 @@ extends GutTest
 
 const SIZES := [11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 24, 28, 36]
 # the game's own kinds of text: words, numbers and units, formulas with subscripts and charges, Greek and signs, and
-# the pairs a kerning or a ligature would move (Open Sans has no arrows: those are another font's, and not held here)
+# the pairs a kerning or a ligature would move (Open Sans has no arrows nor ⁻: those are another font's, not held here)
 const SAMPLES := [
 	"Pour the hydrochloric acid onto the chalk.",
-	"calcium carbonate CaCO₃, sulfate SO₄²⁻, Cu²⁺",
+	"calcium carbonate CaCO₃, water H₂O, NH₄⁺, Cu²⁺",
 	"Temperature 25.0 °C, pH 7.00 ± 0.05; 0.100 mol/L",
 	"ΔH° = −178 kJ/mol · 4.18 J/(g·K) × 2 µL",
 	"AVATAR Toffee WAVE To Ty Yo LT office fifty affluent",

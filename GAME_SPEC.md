@@ -10235,8 +10235,8 @@ with, its advances precomputed at build, a gate holding the native widths to the
 - **Its measure** (`lab/text_metrics.hpp`, `lab::typeset`): each face's advances, read from the font files at build
   (`tools/font_metrics.py` writes `data/font_metrics.json`, embedded; ctest `font_metrics_source` holds it to the files).
   A character's advance at a size is its units scaled to the size, on a 64th of a pixel (a font engine's fixed point); a
-  string's width is the sum of its characters' advances (TX1). A character the face lacks (Open Sans has no arrows: the
-  host draws those from another font) is measured by the face's .notdef, about right. `cg_text_width` gives the measure
+  string's width is the sum of its characters' advances (TX1). A character the face lacks (Open Sans has no arrows, nor
+  the superscript minus ⁻: the host draws those from another font) is measured by the face's .notdef, about right. `cg_text_width` gives the measure
   to a host.
 - **Runs** (`lab/text_spans.hpp`): a line is made of runs, each its text, face, colour, script level, a hover name or
   none, glued to the run before or not, and a gap before it. Level 0 is the line's size; each level is `SUB_SCALE` (0.70)
