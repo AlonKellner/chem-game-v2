@@ -68,6 +68,38 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1278.3 (2026-12-23, Stage 1041; a field-ordered layer is one cell with its profile)
+
+- `docs/TDD_1041_FIELD_PROFILE.md`. No field splits a layer: a spun salt, sugar or caesium chloride solution stays one
+  cell (a CsCl tube had 33), and each dissolved species holds its order as a few-parameter shape (`chem/sediment.hpp`):
+  Mason and Weaver's series with as many terms as its own 1 % bound needs (the half-lines while young), the equilibrium
+  by height and eight Galerkin modes for a concentrated salt, the floor's image then cosines for a tube spun and stopped.
+- Stage 546's 512-part Lamm grid (`chem/lamm.hpp`, FR1) is gone; a protein's front is the layer's series, whose early
+  half-lines in a rotor are the field's own (carried out as e^(s w2 t), stretched, the sector's plateau thinned as
+  (r_m/r_b)^2): haemoglobin reads 4.04 S, 6.04e-7 cm2/s, 64,960 g/mol off the scan. A rotor coming up to speed carries
+  its young profile on; one stopped lets it go by its closed form (the young expansion was 30 % wrong at the floor).
+  A save's `profiles` replaces its `fronts`; an older save loads.
+- **Fixed:** `rest_exponents` reads each species' exponent by its activity's own slope, d ln a/d ln c: a caesium
+  chloride solution's rest was 1.51 times too steep.
+- A bead band is a Gaussian at its isopycnic height in its cell (`Simulation::band`); readings, samples and the picture
+  read every profile by height, through the vessel's own shape (a round foot or a sector holds less low down). CC1 never fires. Reactions in an ordered layer are still solved at its mean (§20, Chem's
+  Stage 1045).
+- Where a column's section or field varies, its profiles are Lamm's equation in its weak form over the section, on
+  Galerkin modes whose number follows the bound both ways (to 32), each over its own mean by volume; Mason and Weaver's
+  closed forms stay where they are exact (an even section in a uniform field, or a front too thin to see either). A
+  salt spun a day in a 50 mL conical tube draws at its foot +1.4e-3 of its mean, as Lamm's equation by finite volumes
+  has it (an even column: +4.8e-4).
+- The rotor's early form takes its field at the layer's middle by height, not by volume: a sector's one cell's front
+  left its meniscus 0.4 % fast (haemoglobin's s read 4.042 S against its own 4.024).
+- A rotor's profiles step at its pace: the weak form's matrices made once for a fixed quadrature and kept while the
+  section stands (a linear species' factored system by its exact key), the slopes d ln a / d ln c kept in two parts
+  joined at the head, the ideal exponents kept in a field of one; a layer whose species are all on modes reads no
+  exponent for its shapes. The rotor experiments' dearest samples still cost 1.30 to 1.41 of their records (the
+  TDD's "Pace").
+- A tube taken out of a rotor leaves its link to the chamber (or its windage's from the mains) at once, not at the next
+  step: a spun tube of one cell held it on its own cell, which the screen took for a coolant's and drew as a condenser, so
+  a strict tutorial's dip (isopycnic, ethanol_rises) missed the tube while its clock stood for the dip.
+
 ## 0.1278.2 (2026-12-23, Stage 891; a thin sediment covers its floor by its depth)
 
 - `docs/TDD_891_THIN_SEDIMENT.md` (GAME_SPEC §12; the inbox's questions 419 A, 569 and 574). An opaque sediment thinner
