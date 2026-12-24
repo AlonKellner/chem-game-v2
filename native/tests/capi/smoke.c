@@ -24,6 +24,10 @@ int main(void) {
 		fprintf(stderr, "unexpected build name: %s\n", cg_build_name());
 		return 1;
 	}
+	if (strcmp(cg_engine_version(), "1.0") != 0) { /* (Stage 1225) the engine's version: moved only by a stage that says so (chem/version.hpp) */
+		fprintf(stderr, "unexpected engine version: %s\n", cg_engine_version());
+		return 1;
+	}
 	if (cg_last_error()[0] != '\0') {
 		fprintf(stderr, "an error before any call failed\n");
 		return 1;

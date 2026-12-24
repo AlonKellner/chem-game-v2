@@ -1,6 +1,8 @@
 // A model's manifest and its patches (GAME_SPEC §4.1 "A model"; Stage 1207, docs/TDD_1207_MODEL_SWITCH.md)
 #include "chemdata/model.hpp"
 
+#include "chem/version.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -104,9 +106,58 @@ Model official_model() {
 	Model m;
 	m.id = std::string(OFFICIAL_ID);
 	m.version = std::string(OFFICIAL_VERSION);
+	m.engine = chem::ENGINE_VERSION;
+	m.hash = m.identity = chem::builtin_model_sha256();
 	m.title = "official";
 	m.summary = "the game's own data, as the build embeds it";
 	return m;
+}
+
+ModelName official_name() {
+	return name_of(official_model());
+}
+
+ModelName name_of(const Model &model) {
+	return ModelName{ chem::ENGINE_VERSION, model.id, model.version, model.identity.empty() ? model.hash : model.identity };
+}
+
+bool engine_version(std::string_view text, int *major, int *minor) {
+	int parts[2] = { 0, 0 }, part = 0;
+	size_t digits = 0;
+	for (const char c : text) {
+		if (c == '.' && part == 0 && digits > 0) {
+			part = 1;
+			digits = 0;
+		} else if (c >= '0' && c <= '9' && digits < 4) {
+			parts[part] = parts[part] * 10 + (c - '0');
+			++digits;
+		} else {
+			return false;
+		}
+	}
+	if (part != 1 || digits == 0) {
+		return false;
+	}
+	if (major != nullptr) {
+		*major = parts[0];
+	}
+	if (minor != nullptr) {
+		*minor = parts[1];
+	}
+	return true;
+}
+
+bool engine_reads(std::string_view engine, std::string &why) {
+	int major = 0, minor = 0;
+	if (!engine_version(engine, &major, &minor)) {
+		why = "its engine is no \"MAJOR.MINOR\": \"" + std::string(engine) + "\"";
+		return false;
+	}
+	if (major != chem::ENGINE_MAJOR || minor > chem::ENGINE_MINOR) {
+		why = "needs engine " + std::to_string(major) + (major == chem::ENGINE_MAJOR ? "." + std::to_string(minor) + " or later" : std::string(".x")) + "; this is " + chem::ENGINE_VERSION;
+		return false;
+	}
+	return true;
 }
 
 bool read_model(std::string_view text, Model &out, std::string &why) {
@@ -116,7 +167,7 @@ bool read_model(std::string_view text, Model &out, std::string &why) {
 		return false;
 	}
 	for (const auto &[key, value] : doc.items()) {
-		static const char *const OWN[] = { "format", "note", "id", "version", "title", "summary", "base", "patches" };
+		static const char *const OWN[] = { "format", "note", "id", "version", "engine", "hash", "title", "summary", "base", "patches" };
 		bool own = false;
 		for (const char *k : OWN) {
 			own = own || key == k;
@@ -127,7 +178,7 @@ bool read_model(std::string_view text, Model &out, std::string &why) {
 		}
 	}
 	Model m;
-	for (const auto &[key, into] : { std::pair<const char *, std::string *>{ "id", &m.id }, { "version", &m.version }, { "title", &m.title }, { "summary", &m.summary } }) {
+	for (const auto &[key, into] : { std::pair<const char *, std::string *>{ "id", &m.id }, { "version", &m.version }, { "engine", &m.engine }, { "title", &m.title }, { "summary", &m.summary } }) {
 		if (!doc.contains(key) || !doc[key].is_string() || doc[key].get<std::string>().empty()) {
 			why = std::string("a model's \"") + key + "\" is a text";
 			return false;
@@ -141,6 +192,19 @@ bool read_model(std::string_view text, Model &out, std::string &why) {
 	if (!version_ok(m.version)) {
 		why = "model " + m.id + ": a version is a date and a counter (\"2026.12.24.1\"): \"" + m.version + "\"";
 		return false;
+	}
+	if (!engine_version(m.engine)) { // (Stage 1225, MODELS.md §5)
+		why = "model " + m.id + ": its engine is the least it needs, \"MAJOR.MINOR\" (\"1.0\"): \"" + m.engine + "\"";
+		return false;
+	}
+	if (doc.contains("hash")) { // (Stage 1225) its identity when it was made
+		const bool hex = doc["hash"].is_string() && doc["hash"].get<std::string>().size() == 64 &&
+				doc["hash"].get<std::string>().find_first_not_of("0123456789abcdef") == std::string::npos;
+		if (!hex) {
+			why = "model " + m.id + ": its hash is a SHA-256, 64 lowercase hex digits";
+			return false;
+		}
+		m.hash = doc["hash"].get<std::string>();
 	}
 	if (doc.contains("base")) {
 		if (!doc["base"].is_string()) {
@@ -241,7 +305,7 @@ std::shared_ptr<const TableSet> load_model(const Files &base, const Model &model
 	if (!patched(base, model, files, why, warnings)) {
 		return nullptr;
 	}
-	std::shared_ptr<const TableSet> set = load_tables(files, why);
+	std::shared_ptr<const TableSet> set = load_tables(files, why, name_of(model)); // (Stage 1225: named, as a save names it)
 	if (!set) {
 		why = "model " + model.id + ": " + why;
 	}

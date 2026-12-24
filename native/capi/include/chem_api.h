@@ -47,6 +47,11 @@ CG_API int32_t cg_api_version(void);
 /* "chem-game-v2 <GAME_SPEC version>" */
 CG_API const char *cg_build_name(void);
 
+/* (Stage 1225, GAME_SPEC §4.1 "A model") The engine's version, "MAJOR.MINOR" ("1.0"): the laws' forms, the tables'
+ * formats and the interfaces a model fills. It moves apart from the build's (cg_build_name) and from a model's: a model
+ * declares the least engine it needs, and is read by an engine of its own MAJOR and of its own MINOR or more. */
+CG_API const char *cg_engine_version(void);
+
 /* The message of the calling thread's last failed call ("" if none). */
 CG_API const char *cg_last_error(void);
 

@@ -1,8 +1,10 @@
 {
 	"format": "chem-model/1",
-	"note": "The dev model (docs/roadmap/MODELS.md §9; Stage 1207, docs/TDD_1207_MODEL_SWITCH.md): the official model and one declared patch, read in play by chem_tables (chemdata/model.hpp) and listed by the experiments' menu's \"models\". Its numbers are held to its own sources.json, beside it, not to data/sources.json (tools/check_sources.py).",
+	"note": "The dev model (docs/roadmap/MODELS.md §9; Stage 1207, docs/TDD_1207_MODEL_SWITCH.md): the official model and one declared patch, read in play by chem_tables (chemdata/model.hpp) and listed by the experiments' menu's \"models\". Its numbers are held to its own sources.json, beside it, not to data/sources.json (tools/check_sources.py). (Stage 1225, docs/TDD_1225_MODEL_IDENTITY.md) Its engine is the least it needs; its hash its identity as made: the SHA-256 of this file's bytes with the hash's own digits read as 0s (lab::manifest_sha256). A change to this file without its hash made again is warned of as modified (test_model_identity.cpp holds the shipped one).",
 	"id": "dev",
 	"version": "2026.12.24.1",
+	"engine": "1.0",
+	"hash": "5cbc6020ba32c5fe964a91b64e8b58b484eedafca40f4668ca242a245d199d05",
 	"title": "dev",
 	"summary": "official 2026.12.24.1 with aluminium's heat capacity +20 %",
 	"base": "official",

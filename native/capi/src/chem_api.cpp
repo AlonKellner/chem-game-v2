@@ -2,6 +2,7 @@
 
 #include "chem/error.hpp"
 #include "chem/species.hpp"
+#include "chem/version.hpp"
 #include "chemdata/tables.hpp"
 #include "lab/export.hpp"
 #include "lab/governor.hpp"
@@ -150,6 +151,10 @@ const char *cg_build_name(void) {
 	thread_local std::string name;
 	name = lab::build_name();
 	return name.c_str();
+}
+
+const char *cg_engine_version(void) {
+	return chem::ENGINE_VERSION; // (Stage 1225: chem/version.hpp, static)
 }
 
 const char *cg_last_error(void) {
