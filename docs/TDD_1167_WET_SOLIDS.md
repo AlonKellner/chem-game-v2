@@ -81,3 +81,14 @@ of water and its copper sulfate and acid. Its commands are left as they are: tha
 - **Tests changed with it.** Two bounds made after their numbers were seen were refused by the inbox (request 1153) and written again before a run:
   - the recorded session `demo` was held to 0 g of water in its poured-off crystals; now to what the gaps of its bed keep by the law, worked out in the test from its crystals, within 5 %: 4.188 mL kept, 4.189 by the law;
   - the bench's vessels are held to a tenth over their mark; one with no mark, on a bench or not, to its name less the most `marks_error` of `data/glassware.json` (a tenth). Of the two benches' vessels only the new funnel has no mark.
+
+## Beside Stage 693: a pour of "all" off a bed (2026-12-24)
+
+Stage 693 gives a pour of "all" its last step whole, so that nothing is left; this stage leaves what a bed's pores keep.
+The two are one loop in `cmd_pour`: "all" is all that can run, the liquid less `bed_keeps_m3`, and its last step is whole.
+693's first test poured 40 g of water off 30 g of blue crystals and wanted no liquid left. With both, 28.80 g of crystals
+are left, 12.60 mL of them, and 13.0 g of their liquor, the 12.6 mL of their pores. The test now wants what is left within
+one drop (0.05 mL) of the pores' volume, worked out in the test from the crystals left (the user's choice, question 1249;
+the drop was chosen after the reading was seen, for the last drop a hand is done at). The fault 693 mended left 0.58 g too
+much, and would fail it. Its second test, with no bed, still wants exactly none, and passes.
+Stage 773 (Pack) builds on `bed_keeps_m3`: filter papers, strata's own packing, and the view's figure.
