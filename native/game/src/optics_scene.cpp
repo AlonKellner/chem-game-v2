@@ -2051,25 +2051,22 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// each grain's t by Mie against what is around it (its liquid under its level, air over it) and what it turns aside
 		// within it (`mie::grain_transport`). Opaque, as before (none): a solid of no index known, a metal's grains or under a
 		// metal, a bed past e^-16 within a millimetre in both (every precipitate's), one upside down or tipped. Its two in one
-		// number (`bed_code`), each to 0.35 % in its log: a melting bed keeps its pixels a while. (Stage 891) In a bed with grains
-		// of an index known, a solid of none is its own share of opaque grains (each its shadow, turned aside whole), not the
-		// whole bed opaque: the first grains of salt on crushed ice did that at once (freezing_point 3)
+		// number (`bed_code`), each to 0.35 % in its log: a melting bed keeps its pixels a while
 		std::array<float, HELD_SAMPLES> held_exact{}; // (Stage 568) what it holds up by height, its samples not rounded
 		double bed = 0.0;
 		if (solid_g > 0.0 && liquid_n >= 0.0 && !grains.empty() && !body.flipped && body.angle == 0.0f) {
 			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? liquid_n : 1.0;
 			double wet = 0.0, dry = 0.0, volume = 0.0, known_g = 0.0;
-			bool all = true, seen_through = false;
+			bool all = true;
 			for (const Grains &gr : grains) {
-				all = all && gr.size_um > 0.0 && gr.particles > 0.0 && gr.darker == 1.0;
-				seen_through = seen_through || gr.n > 0.0;
+				all = all && gr.n > 0.0 && gr.size_um > 0.0 && gr.particles > 0.0 && gr.darker == 1.0;
 				const double d = gr.size_um * 1e-4, shadows = gr.particles * PI * d * d / 4.0;
-				wet += shadows * (gr.n > 0.0 ? mie::grain_transport(gr.n, gr.size_um, around, gr.inner) : 1.0);
-				dry += shadows * (gr.n > 0.0 ? mie::grain_transport(gr.n, gr.size_um, 1.0, gr.inner) : 1.0);
+				wet += shadows * mie::grain_transport(gr.n, gr.size_um, around, gr.inner);
+				dry += shadows * mie::grain_transport(gr.n, gr.size_um, 1.0, gr.inner);
 				volume += gr.particles * PI * d * d * d / 6.0;
 				known_g += gr.g;
 			}
-			if (all && seen_through && known_g >= solid_g * (1.0 - 1e-12) && volume > 0.0) {
+			if (all && known_g >= solid_g * (1.0 - 1e-12) && volume > 0.0) {
 				const double phi = std::min(PACKING / bulky(v), PACKING);
 				// (Stage 554) what grows fast in its pores shuts the liquid's air in between its grains: white by the time it is a
 				// block (a fast-frozen tube's), as what floats is drawn, and as it is when tipped; on the way there between, in its log

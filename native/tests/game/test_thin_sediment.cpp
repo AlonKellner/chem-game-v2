@@ -64,29 +64,3 @@ TEST_CASE("thin sediment: a precipitate's first grains cover a share of its floo
 	CHECK(open < 0.95);
 	CHECK(clear.flag == 0.0);
 }
-
-TEST_CASE("thin sediment: salt tipped onto crushed ice leaves the ice a bed seen through, salt's grains its share of opaque ones (Stage 891)") {
-	// freezing_point's salt (no index known) tipped onto its ice bath: the bath's bed stayed seen through until its first
-	// grain of salt, then all of it a white sediment at once (freezing_point 3, freezing_ideal 2)
-	namespace L = lab::optics_layout;
-	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_bench("data/benches/freezing_point.json"), why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	const auto flag = [&]() {
-		const lab::OpticsScene &scene = ui->optics();
-		const int b = lab::optics_body(scene, "bath");
-		REQUIRE(b >= 0);
-		return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 19];
-	};
-	for (int k = 0; k < 30; ++k) {
-		ui->frame(1.0 / 60.0);
-	}
-	REQUIRE(flag() == 0.0); // (its ice a bed seen through)
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "salt", "to": "bath", "species": "sodium_chloride", "all": true})", why), why);
-	int opaque = 0;
-	for (int k = 0; k < 40; ++k) {
-		ui->frame(1.0 / 60.0);
-		opaque += flag() > 0.5 ? 1 : 0;
-	}
-	CHECK(opaque == 0);
-}
