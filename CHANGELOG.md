@@ -19,6 +19,12 @@
 - A branch whose own gate fails on pace_points alone, or with golden records alone, boards on 'records': its parted
   experiments are made on the train's tip, parts and all, and checked there (four stages out of the queue tonight).
 
+## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
+
+- `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's release failure is no longer passed as main's known failure because main's asan run failed the same name:
+  each tree's failures are held to that tree's known ones (182 asan-only known failures tonight).
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
@@ -55,6 +61,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.3 (2026-12-23, Stage 1083; a signed stage its land did not queue is told at once, with why)
+
+- `docs/TDD_1083_SIGNED_REFUSED_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` names a signed stage whose own land refused it five minutes after its sign-off, with the reason (an hour
+  after before, and without it), and looks at branches such as `stage-914-alone` too.
 
 ## 0.1107.2 (2026-12-23, Stage 1084; a tooling train whose scratch has moved on lists its entries from a tree of its own tip)
 
