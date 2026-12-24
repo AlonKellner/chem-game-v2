@@ -55,6 +55,7 @@ const Data &data() {
 			o.reverb_wet = e.at("reverb").at("wet").get<double>();
 		}
 		o.glide_s = j.at("glide_s").get<double>();
+		o.events_speed_most = j.at("events_speed_most").get<double>(); // (Stage 1182)
 		o.gain_glide_s = j.at("gain_glide_s").get<double>();
 		const auto &c = j.at("column");
 		o.air_sound = j.at("air_sound_m_s").get<double>();
@@ -648,6 +649,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 				t.now.grains_kg_m3 = t.to.grains_kg_m3;
 				toward(t.now.drops_per_s, t.to.drops_per_s);
 				toward(t.now.subcooled_k, t.to.subcooled_k);
+				toward(t.now.events_x, t.to.events_x); // (Stage 1182: a new speed glides in, SM1)
 				toward(t.now.steam_void, t.to.steam_void);
 				toward(t.now.steam_rise_m, t.to.steam_rise_m);
 				toward(t.now.flame_w, t.to.flame_w);
@@ -736,7 +738,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 			if (!t.used) {
 				continue;
 			}
-			t.steam_due -= t.now.steam_per_s * dt;
+			t.steam_due -= t.now.steam_per_s * t.now.events_x * dt;
 			while (t.steam_due <= 0.0) {
 				t.steam_due += exponential();
 				// (Stage 733) one crushed under the boiling point grows only so large before it collapses
@@ -762,19 +764,19 @@ void Mixer::render(float *lr, int frames, int rate) {
 					}
 				}
 			}
-			t.gas_due -= t.now.gas_per_s * dt;
+			t.gas_due -= t.now.gas_per_s * t.now.events_x * dt;
 			while (t.gas_due <= 0.0) {
 				t.gas_due += exponential();
 				spawn_ring(k, t.now.gas_radius_m, rate);
 			}
 			// (Stage 725) a stream's air, its bubbles' sizes by their own law; drops one after another, each its bubble
 			const double jet = jet_bubbles_per_s(t.now.jet_ml_s, t.now.jet_m_s, t.now.jet_fall_m);
-			t.jet_due -= jet * dt;
+			t.jet_due -= jet * t.now.events_x * dt;
 			while (t.jet_due <= 0.0) {
 				t.jet_due += exponential();
 				spawn_ring(k, power_radius(uniform(), d.jet_least_m, d.jet_most_m, d.jet_exponent), rate);
 			}
-			t.drop_due -= t.now.drops_per_s * dt;
+			t.drop_due -= t.now.drops_per_s * t.now.events_x * dt;
 			while (t.drop_due <= 0.0) {
 				t.drop_due += 0.9 + 0.2 * uniform(); // (a tip's drops nearly regular)
 				if (uniform() < d.drop_share) {
@@ -857,7 +859,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 			if (!t.used || !(t.now.grains_per_s > 0.0) || !(t.now.grain_pa_s > 0.0)) {
 				continue;
 			}
-			const double mean = t.now.grains_per_s * dt;
+			const double mean = t.now.grains_per_s * t.now.events_x * dt;
 			double count = 0.0;
 			if (mean < 30.0) {
 				t.grain_due -= mean;
