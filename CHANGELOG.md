@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1261; no alarm for a branch whose stage has landed since)
+
+- `docs/TDD_1261_LANDED_ON_ANOTHER_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
+  queue raises no alarm once its stage is on main by another branch.
+
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
