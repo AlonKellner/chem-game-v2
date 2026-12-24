@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1194; a remade set guards only while it lives)
-
-- `docs/TDD_1194_A_LIVE_RECORD.md`. Tooling only: no behaviour of the lab and no record moves. The land train's record of a set
-  made again goes when a branch of it leaves the queue or is queued anew, and goes along to the lane that boards the set. A
-  records' making stopped before it began ends without an error.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -56,6 +50,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1194.0 (2026-12-24, Stage 1194; a remade set guards only while it lives)
+
+- `docs/TDD_1194_A_LIVE_RECORD.md`. Tooling only: no behaviour of the lab and no record moves. The land train's record of a set
+  made again goes when a branch of it leaves the queue or is queued anew, and goes along to the lane that boards the set. A
+  records' making stopped before it began ends without an error.
 
 ## 0.1184.6 (2026-12-24, Stage 1169; a goal on a bench vessel, held for a time: puzzles' jugs and held-for goals)
 
