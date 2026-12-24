@@ -40,6 +40,7 @@ struct Data {
 	double knock_cos = 0.57735; // (Stage 980) a knock's direction to the listener: every direction's rms cosine
 	double head_m = 0.175, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
+	double events_speed_most = 60.0; // (Stage 1182) the clock's speed its events are heard at, at the most (q1104)
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
 	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
@@ -170,6 +171,9 @@ struct Source {
 	double grain_tick_pa_s = 0.0; // (Stage 965) each grain's own tick: the glass's near field, at the listener (Pa s)
 	std::array<double, 6> grain_weight{};
 	double grains_ml_s = 0.0, grains_m_s = 0.0, grains_kg_m3 = 0.0;
+	// (Stage 1182) its events (bubbles, drops, grains: the rates above are a lab second's) heard as often as the clock
+	// makes them: lab seconds a second heard; its steady sounds (a splash, a boil's burble, a roar, a hiss) as they are
+	double events_x = 1.0;
 };
 
 // (Stage 956) a grain's blow on glass at the listener (Pa s): a set-down's (strike_pa_s) as its momentum over the set-down's
