@@ -292,7 +292,18 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 				for (int c = 2; c <= 60 && sc < 0; c += 2) {
 					const std::string sq = "square:" + std::to_string(c) + "," + std::to_string(r);
 					float x = 0.0f, y = 0.0f;
-					if (ui->locate(sq, x, y) && ui->name_at(x, y) == sq && std::abs(x - ax) > 200.0f) {
+					const auto bare = [&](int cc, int rr) { // (where a beaker's footprint would lie: nothing there)
+						const std::string near = "square:" + std::to_string(cc) + "," + std::to_string(rr);
+						float nx = 0.0f, ny = 0.0f;
+						return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
+					};
+					bool free = true;
+					for (int dr = -10; dr <= 10 && free; dr += 2) {
+						for (int dc = -10; dc <= 10 && free; dc += 2) {
+							free = bare(c + dc, r + dr);
+						}
+					}
+					if (free && ui->locate(sq, x, y) && std::abs(x - ax) > 200.0f) {
 						sc = c;
 						sr = r;
 						tx = x;
