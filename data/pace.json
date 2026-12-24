@@ -379,16 +379,16 @@
 			"most_steps": 655,
 			"samples": 6,
 			"worst": 44.5,
-			"work_all": 11004507017,
-			"work_most": 2468312434,
 			"x100": {
 				"all_steps": 2618,
 				"most_steps": 655,
 				"samples": 6,
 				"worst": 43.1,
-				"work_all": 10191570011,
+				"work_all": 10183752249,
 				"work_most": 2372895600
-			}
+			},
+			"work_all": 10998848623,
+			"work_most": 2468312434
 		},
 		"conductivity": {
 			"all_steps": 974,
@@ -1324,8 +1324,6 @@
 			"most_steps": 91,
 			"samples": 5,
 			"worst": 113.4,
-			"work_all": 2591666207,
-			"work_most": 811643963,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
@@ -1333,7 +1331,9 @@
 				"worst": 112.7,
 				"work_all": 1804970375,
 				"work_most": 679684171
-			}
+			},
+			"work_all": 2568631195,
+			"work_most": 811643963
 		},
 		"size_by_settling": {
 			"all_steps": 3339,
@@ -1588,16 +1588,16 @@
 			"most_steps": 65,
 			"samples": 5,
 			"worst": 90.2,
-			"work_all": 4359934441,
-			"work_most": 1045303784,
 			"x100": {
 				"all_steps": 62,
 				"most_steps": 14,
 				"samples": 5,
 				"worst": 300.2,
-				"work_all": 909284676,
-				"work_most": 204090308
-			}
+				"work_all": 877665816,
+				"work_most": 199983315
+			},
+			"work_all": 4241628086,
+			"work_most": 904166190
 		},
 		"thermometer": {
 			"all_steps": 491,
@@ -1668,16 +1668,17 @@
 			"most_steps": 279,
 			"samples": 3,
 			"worst": 39.4,
-			"work_all": 3520098902,
-			"work_most": 2275702236,
 			"x100": {
 				"all_steps": 517,
 				"most_steps": 279,
 				"samples": 3,
 				"worst": 39.5,
-				"work_all": 3068907153,
-				"work_most": 2166819930
-			}
+				"work_all": 4456433291,
+				"work_most": 2150238805
+			},
+			"work_all": 4924752707,
+			"work_most": 2266143512,
+			"work_why": "Stage 780: the air comes back through the stopcock, not a hole: +36 % work, +45 % at 100x, accepted at its real cost (the user, 2026-12-23; inbox q544, request 597)"
 		},
 		"triiodide": {
 			"all_steps": 5889,
