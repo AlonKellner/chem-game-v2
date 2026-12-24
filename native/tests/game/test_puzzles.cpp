@@ -50,11 +50,11 @@ bool all_met(const lab::Lab &l) {
 				}
 			}
 			const std::string line = it.id + ":" + said;
-			MESSAGE(line.c_str());
+			MESSAGE(line);
 		}
 		for (const lab::Goal &x : g) {
 			const std::string said = x.id + (x.met ? " met" : " not met");
-			MESSAGE(said.c_str());
+			MESSAGE(said);
 		}
 	}
 	return met;
