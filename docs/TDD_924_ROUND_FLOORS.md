@@ -18,6 +18,34 @@ held as known wrong (should_fail), its numbers printed.
 | 924.4 | A test for every heated glassware: water boiled a minute at each valve, the flame off: no crack, no warning, its floor under its strain point | Done (the test tube held known wrong) |
 | 924.5 | Records made again; the moved listed | Done |
 
+## The flare that is not one (the user, inbox request 1247, option A)
+
+`crucible_lab.1` failed on this stage's tip and the user answered how it lands: its flare rows are held as known wrong,
+their limits untouched, and the flare stage mends them. Measured, the same test on main and here:
+
+| | main | here |
+| --- | --- | --- |
+| the flare, the lid off ten seconds | 82.7 mg | 3.0 mg (the row asks for over 30) |
+| the floor, shut | 773.9 C | 714.0 C |
+| its gas, shut | 738.4 C | 702.9 C |
+| metal left, lifted | 0.00042 mol | 0.00452 mol (the row asks for under 0.00051) |
+| the most nitride, lifted | 3.6e-05 mol | 2.1e-07 mol |
+
+The geometry is this stage's own floor working as designed: the crucible's floor ring is the glass to its foot at
+0.396 cm, 1.89 cm3 of it with a 9.57 cm2 outside, where it was a slice at the inside's lowest point. Nothing of it reads
+as a defect, and the 60 K is its consequence.
+
+What the rows really rest on is missing: magnesium has no ignition in the kernel, only a rate that rises with the heat,
+so 60 K decides whether a ribbon flares at all. Real magnesium lights near 650 C and then carries its own flame at over
+2000 C, and both temperatures are above that: main passes by standing at the hotter of the two, not by burning a ribbon
+as a ribbon burns. Chem found the same hole from the other side (three `converge` tests named for a flare that no longer
+flare on main, green because none of them checks that the metal burned: ledger `reported:1798130161`).
+
+So the three rows moved into a `should_fail` case of their own, with their numbers printed and their limits as they
+were, and the rest of `crucible_lab.1` still holds the shut crucible, its nitride burning back to oxide and its floor
+between 700 and 900 C. One caveat for whoever takes the flare stage: the surviving `nitride_lifted > 0` row now passes
+on 2.1e-07 mol against main's 3.6e-05, so it is nearly hollow until ignition is real.
+
 ## The cause
 
 `walls.cpp`'s `rings_made` made the floor ring the glass from the base to `v.floor`, the inside's lowest point, with
