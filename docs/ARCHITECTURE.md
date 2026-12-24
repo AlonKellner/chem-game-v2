@@ -1167,6 +1167,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 665) `optics_compute.cpp`: in the lean pass a pixel whose key is `ENDED_KEY` or under is no history going on (`going_on`): it waits for no `moved_turn`.
 - (Stage 622) `optics_compute.cpp`: `LAB_SECOND_RATIO=N` written as `OPTICS_SECOND_RATIO_ASKED` (1: every second colour read, for timing).
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
+- (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
 

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1129.14 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1129.15 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5539,7 +5539,8 @@ last 120 ms of the screen's clock: its frames' seconds summed, not the machine's
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
-1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330;
+1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330,
+its pixels that no pass had traced yet left out, Stage 1085: folded, they showed black at the next jump to 1×;
 elsewhere the static room drawn at the view now: its wall and ruling at 1×, and the bench's plate flat at the
 radiance the pass shows it, read from the scene's truth, Stage 621, the user's word: no artefact while the view
 moves, whatever is static drawn at the view now; Stage 333's tiles of the room at the anchor's view are its
