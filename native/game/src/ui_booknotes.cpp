@@ -228,10 +228,13 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 		}
 		// kept while the pointer is over the open panel, its tab, or the gap between them at the panel's height: the hand
 		// gone off it toward the bench, with what it took or with nothing, it shuts, the bench it covered seen again
-		// (pinned, it stays)
-		const Rect open = panel_open(side.hover);
+		// (pinned, it stays). (Stage 779) And over the gap between its tab and the panel whichever way it opens: the clock's
+		// menu, under its pill, shut as a hand went down from the pill into it, over the few pixels between them
+		const Rect open = panel_open(side.hover), tab = tab_of(booknote_rect(side.hover));
 		const Rect reach = left ? Rect{ 0.0f, open.y, open.x + open.w, open.h } : Rect{ open.x, open.y, 1920.0f - open.x, open.h };
-		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y)) {
+		const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
+		const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
+		if (!reach.has(x, y) && !between.has(x, y)) {
 			side.hover = Drawer::None;
 		}
 	}

@@ -154,7 +154,6 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"no name: panel:slider@#",
 		"no name: stir:*",
 		"not told: #-# nm",
-		"not told: *  # C",
 		"not told: * (vessel, bench)",
 		"not told: * into *",
 		"not told: A #",
