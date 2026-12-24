@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1042",
+ "build": [
+  "all"
+ ],
+ "command": "native/build-core/lab_tests > $OUT/l.txt 2>&1; true",
+ "kind": "cmd",
+ "made": 1798145804,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/lab_tests > $OUT/l.txt 2>&1; true",
+ "worktree": "stage-1042"
+}
