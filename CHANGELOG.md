@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1114; the nightly impact map gives way to trains)
+
+- `docs/TDD_1114_THE_MAP_GIVES_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- The map's shards start after the trains' waiting jobs (ten minutes at most), four of them at once, not eight.
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
