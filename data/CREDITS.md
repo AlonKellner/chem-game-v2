@@ -810,6 +810,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [pitzer1977sulfuric] Pitzer; Roy; Silvester (1977). Thermodynamics of electrolytes. 7. Sulfuric acid. Journal of the American Chemical Society 99(15), 4930-4936. https://doi.org/10.1021/ja00457a008
 - [pitzer1991activity] Pitzer (1991). Activity Coefficients in Electrolyte Solutions, 2nd edition. CRC Press.
 - [porciuncula2012aluminium] Porciuncula; et al. (2012). Production of hydrogen in the reaction between aluminum and water in the presence of NaOH and KOH. Brazilian Journal of Chemical Engineering 29, 337-348. https://doi.org/10.1590/s0104-66322012000200014
+- [prohaska2022atomic] Prohaska; et al. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94(5), 573-600. https://doi.org/10.1515/pac-2019-0603
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
 - [pytzer2026] pytzer (2026). pytzer.
 - [raschman2008magnesium] Raschman; Fedorockova (2008). Dissolution kinetics of periclase in dilute hydrochloric acid. Chemical Engineering Science 63, 576-586. https://doi.org/10.1016/j.ces.2007.10.004

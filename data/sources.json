@@ -340,7 +340,8 @@
 			"measured": "CIAAW's abridged standard atomic weights",
 			"licence": "facts",
 			"doc": ["CIAAW"],
-			"tests": ["sources: molar masses are IUPAC's atomic weights"]
+			"tests": ["sources: molar masses are IUPAC's atomic weights"],
+			"refs": ["prohaska2022atomic"]
 		},
 		{
 			"data": ["species.json/species/{water,steam,carbon_dioxide,nitrogen,oxygen,copper_oxide,copper_sulfate,malachite,glass}/thermo/*"],
