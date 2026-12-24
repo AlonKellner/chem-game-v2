@@ -658,6 +658,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
+	f.push_back(text<Item>("sampled_from", ITEM(sampled_from)).not_digested().since(1027));
 	return Record<Item>("item", std::move(f));
 }
 
@@ -1038,8 +1039,11 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(truth<E>("drain", EDGE(drain)).always().req());
 	f.push_back(truth<E>("column", EDGE(column)).since(47));
 	f.push_back(truth<E>("side", EDGE(side)).since(112));
+	// (Stage 909) a column's edge's always (its front's: nought a sharp step); one a save from before the stage holds
+	// none of is SETTLED, as its layers exchanged then
 	f.push_back(num<E>("age", EDGE(age))
-			.when([](const E &e) { return e.age > 0.0; })
+			.when([](const E &e) { return e.age > 0.0 || e.column; })
+			.absent([](E &e) { e.age = e.column ? chem::SETTLED : 0.0; })
 			.since(112)
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
@@ -1367,12 +1371,31 @@ Record<Notice> make_notice_record() {
 		text<Notice>("item", &Notice::item, "item").always().req(), text<Notice>("says", &Notice::says, "says").always().req(), ticks_beside<Notice>(&Notice::ticks, &Notice::step) });
 }
 
+// (Stage 1027) whose sample an entry read: written where it says (an empty name: nothing in the instrument)
+Field<NoteEntry> sample_of() {
+	Field<NoteEntry> f;
+	f.key = "of";
+	f.members = { "of" };
+	f.present = [](const NoteEntry &e) { return e.of.has_value(); };
+	f.shape.name = "of";
+	f.shape.types = schema::STRING;
+	f.put = [](const NoteEntry &e, const Ctx &) { return json(*e.of); };
+	f.get = [](const json &j, NoteEntry &e, const Ctx &) {
+		if (!j.is_string()) {
+			return false;
+		}
+		e.of = j.get<std::string>();
+		return true;
+	};
+	return f.since(1027);
+}
+
 Record<NoteEntry> make_page_record() {
 	using N = NoteEntry;
 	return unread<N>("notebook's page",
 		{ whole<N>("step", &N::step, "step").always().req(), text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(),
 			text<N>("what", IN(quantity.what)).always().req(), text<N>("measure", IN(quantity.measure)).always().req(), num<N>("value", &N::value, "value").always().req(),
-			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step) });
+			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step), sample_of() });
 }
 
 Record<NoteLogger> make_logger_record() {
@@ -1816,7 +1839,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "pair_taken", "pair_given" }, "(Stage 300, D32) the commands an ideal lab was given and its real lab gave it, counted from nought as a pair is made, copied or loaded: not state"));
 	f.push_back(derived<M>({ "ideal_refused" }, "(Stage 300) the ideal lab's reason for refusing the last command: for the screen, not state"));
 	f.push_back(custom<M>(
-		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g" }, schema::OBJECT | schema::ARRAY, nullptr,
+		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g", "untested" }, schema::OBJECT | schema::ARRAY, nullptr,
 		[](const M &m, const Ctx &ctx) { return m.notices_json(ctx.exact); },
 		[](const json &j, M &m, const Ctx &) {
 			std::string why;
@@ -1904,7 +1927,7 @@ Record<Lab::Impl> make_bench_record() {
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
 	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
-	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes" },
+	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes", "tested_salts" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));

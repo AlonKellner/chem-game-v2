@@ -1,11 +1,11 @@
-measured after 1394 s of simulated time (1449 steps)
+measured after 1400 s of simulated time (1340 steps)
   warnings and dangers:
-     981.9 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
-     984.2 s  warning stopper popped out of flask at 140 kPa
-    1024.1 s  warning the flask has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)
-    1257.8 s  warning bottle is at 342 kPa: its glass bursts past 401 kPa
-    1282.5 s  danger  bottle burst at 403 kPa (130 C): its contents went into the room and onto the floor
-    1282.5 s  warning 197.02 g spilled onto the floor: a vessel overflowed, or broke
+     988.3 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
+     990.6 s  warning stopper popped out of flask at 140 kPa
+    1030.8 s  warning the flask has boiled before and has nothing to start its bubbles (no fresh boiling chip, not stirred): it may bump once it boils (a boiling chip added before it boils, or a stirrer, keeps it boiling smoothly)
+    1264.7 s  warning bottle is at 343 kPa: its glass bursts past 401 kPa
+    1289.4 s  danger  bottle burst at 405 kPa (130 C): its contents went into the room and onto the floor
+    1289.4 s  warning 197.01 g spilled onto the floor: a vessel overflowed, or broke
   across the world's boundary: 16051.028744435 g supplied, 0.000000000 g retired
   conservation, start (with what crossed its boundary) -> end (integers):
     C         1001002859600258 ->       1001002859600258 quanta of atoms

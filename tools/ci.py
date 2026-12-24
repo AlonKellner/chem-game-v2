@@ -25,6 +25,9 @@
       (Stage 285; gate.yml on land/train) the train's stages (its merges since main: "Merge Stage N"), each one's last
       passed pre-land run on land/stage-N, its gate state (the artifact gate-state-TREE-full) into DIR/<run>/, then
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
+  ci.py trains-first N
+      (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
+      most; a gate's and a remote run's plan hold so by themselves (commit_gate.trains_first)
   ci.py early-results SHA TREE DIR
       (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
       its early run's finished shards' results (results-TREE-full-linux-K) into DIR, merged into this run's state
@@ -155,6 +158,8 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
     main_gate = tree == "core" and ref == "refs/heads/main"
+    if api is not None:
+        commit_gate.trains_first(api, n)  # (Stage 1013)
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
@@ -2033,6 +2038,41 @@ def tree_here():
     return {(line.split("\t", 1)[1], line.split()[1]) for line in got.stdout.splitlines()}
 
 
+def objects_picked(ref, sha, tree, lookup, own, trees=None, here=None):
+    """The builds whose objects a build of REF at SHA takes: ([(artifact name, run)], {run: its commit}), those most
+    like what is checked out first (Stage 996)."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    stages = []
+    if ref in TRAIN_REFS:
+        try:
+            commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
+            stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
+        except Offline as e:
+            print(f"ci: objects-take: the train's stages not read ({e})", flush=True)
+    picked, of = [], {}
+    for name, most in objects_wanted(ref, tree, stages):
+        try:
+            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page={OBJECT_LOOKED}").get("artifacts") or []
+        except Offline as e:
+            print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
+            continue
+        runs, at = [], {}
+        for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
+            w = a.get("workflow_run") or {}
+            if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
+                continue
+            if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
+                continue
+            runs.append(w["id"])
+            at[w["id"]] = w.get("head_sha") or ""
+        if len(runs) > most and all(at.values()):  # (Stage 996)
+            files = (trees or trees_of)([at[run] for run in runs])
+            runs = nearest_builds((here or tree_here)(), [(run, files.get(at[run])) for run in runs], most)
+        picked += [(name, run) for run in runs[:most]]
+        of.update({run: at[run] for run in runs[:most]})
+    return picked, of
+
+
 def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time, trees=None, here=None):
     """The wanted builds' objects put into the compiler cache CACHE: [(name, run)]. An object is keyed by all it is
     compiled of, so another build's is right or not used. Whatever cannot be had is left: the build compiles it."""
@@ -2053,33 +2093,7 @@ def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=t
     fetch = fetch or fetch_default
     own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
     os.makedirs(cache, exist_ok=True)
-    stages = []
-    if ref in TRAIN_REFS:
-        try:
-            commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
-            stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
-        except Offline as e:
-            print(f"ci: objects-take: the train's stages not read ({e})", flush=True)
-    picked = []
-    for name, most in objects_wanted(ref, tree, stages):
-        try:
-            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page={OBJECT_LOOKED}").get("artifacts") or []
-        except Offline as e:
-            print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
-            continue
-        runs, at = [], {}
-        for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
-            w = a.get("workflow_run") or {}
-            if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
-                continue
-            if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
-                continue
-            runs.append(w["id"])
-            at[w["id"]] = w.get("head_sha") or ""
-        if len(runs) > most and all(at.values()):  # (Stage 996)
-            files = (trees or trees_of)([at[run] for run in runs])
-            runs = nearest_builds((here or tree_here)(), [(run, files.get(at[run])) for run in runs], most)
-        picked += [(name, run) for run in runs[:most]]
+    picked, _ = objects_picked(ref, sha, tree, lookup, own, trees, here)
     taken = []
     with tempfile.TemporaryDirectory() as tmp:
         def get(one):
@@ -3110,6 +3124,11 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
+        if argv[:1] == ["trains-first"] and len(argv) == 2:  # (Stage 1013)
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            import commit_gate
+            commit_gate.trains_first(commit_gate.gh_api(repo()), int(argv[1]))
+            return 0
         if argv == ["backstop-owed"]:
             print("true" if backstop_owed(lambda p: json.loads(gh("api", f"repos/{repo()}/{p}"))) else "false")
             return 0

@@ -24,12 +24,18 @@ nothing). Kinds:
                   and a later row opens it again, with the owner it had
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
+  hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
+                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
+                  (SIGNED_REFUSED_S where its own land did not queue it, with why: Stage 1083)
   land_stalled    branches queued and none that changes the game landed for STALL_S
   land_held       a train that passed held before its land for another lane's (Stage 892) longer than PASSED_HELD_S
-  conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
+  conductor_down  branches queued, no conductor's process (conductor.lock free) and its log still for CONDUCTOR_S; with
+                  its process, for CONDUCTOR_ALIVE_S (Stage 1117: it says nothing while it makes a tip's records)
+  lane_idle       (Stage 1117) branches a kind of lane could board, and none of its lanes carrying a train for LANE_IDLE_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
@@ -70,6 +76,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -87,11 +94,14 @@ FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
 LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
 HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
+SIGNED_REFUSED_S = 5 * MIN   # (Stage 1083) a signed stage whose own land did not queue it: why is in queued/ID.log
 SIGNED_OLD_S = 24 * HOUR
 OUT_OLD_S = 72 * HOUR
 STALL_S = 2 * HOUR
 PASSED_HELD_S = 20 * MIN     # (Stage 964) a passed train held for another lane's
 CONDUCTOR_S = 15 * MIN
+CONDUCTOR_ALIVE_S = HOUR     # (Stage 1117) of 12-22 to 12-24 its longest silence with its process alive was 57 min
+LANE_IDLE_S = 15 * MIN       # (Stage 1117)
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
 COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
@@ -99,6 +109,8 @@ LOCAL_HUNG_S = 30 * MIN
 OVERRUN_S = 15 * MIN          # (Stage 943) past its estimate by so much, and
 OVERRUN_X = 5                 # so many times it
 REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
+REPO_LOOSE_MOST = 20000      # (Stage 1131) three times git's own bound, past which each land's refresh tidies the repository
+REPO_AT_ONCE = 3             # git maintenances of it at once: one is meant; 110 on 2026-12-24 starved the Mac for half an hour
 DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
 RATE_S = 6 * HOUR            # (Stage 1017; the inbox) what was opened and closed in so long is said with the count
@@ -109,8 +121,8 @@ PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low")   # the Inbox is told at once
-TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "gate_loop": "Flow",
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
+TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
@@ -305,8 +317,117 @@ def held_trains(lines, now):
 	return {t: h for t, h in out.items() if now - h[0] < 3 * HOUR}  # (a conductor ended says no end)
 
 
-def of_land(queue, states, news, log_at, now, own, passed_held=()):
-	"""The land's queue [{branch}], states {branch: state}, news [{at, stages, subjects}], the conductor's log's time."""
+def made_on(entry):
+	"""The stages (numbers, as text) queued ENTRY's tip is made on, as the conductor reads them (Stage 687)."""
+	import train
+	return train.stages_in(entry["tip"], train.UNRELEASED)
+
+
+def hold_cycles(queue, on=made_on):
+	"""(Stage 1044) The circles in the holds of QUEUE's entries: [([branches], [(one, how, the other)])]. Read from what the
+	conductor holds by, not from what it says. Branches queued to board together ("with") are one: a hold inside is none.
+	(Stage 1058) Nor is "behind" one made on the branch itself: the conductor drops it at its next round (Stage 1043)."""
+	names, by_stage, group = {e["branch"] for e in queue}, {}, {e["branch"]: e["branch"] for e in queue}
+	for e in queue:
+		by_stage[(re.search(r"\d+", e["branch"]) or ["?"])[0]] = e["branch"]
+
+	def top(b):
+		while group[b] != b:
+			b = group[b]
+		return b
+	said, to = [], {}
+	for e in queue:
+		if e.get("with") in names:
+			group[top(e["branch"])] = top(e["with"])
+	under = {e["branch"]: {by_stage[n] for n in on(e) if n in by_stage} - {e["branch"]} for e in queue}
+	for e in queue:
+		b = e["branch"]
+		said += [(b, "behind", x) for x in e.get("behind") or () if x in names and b not in under[x]]
+		said += [(b, "made on", x) for x in sorted(under[b])]
+	for a, _, b in said:
+		if top(a) != top(b):
+			to.setdefault(top(a), set()).add(top(b))
+
+	def reach(a):
+		seen, todo = set(), list(to.get(a, ()))
+		while todo:
+			x = todo.pop()
+			if x not in seen:
+				seen.add(x)
+				todo += to.get(x, ())
+		return seen
+	far = {a: reach(a) for a in to}
+	out = []
+	for ring in sorted({tuple(sorted(x for x in far[a] if a in far.get(x, ()))) for a in far if a in far[a]}):
+		out.append((sorted(b for b in names if top(b) in ring), [(a, how, b) for a, how, b in said
+		            if top(a) != top(b) and top(a) in ring and top(b) in ring]))
+	return out
+
+
+def cycle_said(ring, why):
+	return (f"{', '.join(ring)} hold each other in the queue: " + "; ".join(f"{a} is {how} {b}" for a, how, b in why)
+	        + ": none can board until one is taken out (make land-out on it), merged with the other, and queued again")
+
+
+def cycle_alarms(cycles, owner):
+	"""tools/alarms.py's [(key, owner branches, summary, question)] of `hold_cycles`' CYCLES."""
+	return [("cycle:" + "+".join(ring), ring, f"ALARM: {cycle_said(ring, why)}. Owners: " + ", ".join(dict.fromkeys(owner(b) for b in ring)) + ".",
+	         "Tell the owner to take out the branch that is made on the other, now.") for ring, why in cycles]
+
+
+def of_cycles(cycles, queue, own):
+	at = {e["branch"]: e.get("tip_at") or e.get("at") or 0 for e in queue}  # (since the last of them was queued as it is)
+	return {"hold_cycle:" + "+".join(ring): error("hold_cycle", max(at[b] for b in ring), cycle_said(ring, why), own(ring[0]))
+	        for ring, why in cycles}
+
+
+def idle_lanes(queue, states, kind_of, riding, since, now):
+	"""(Stage 1117) {kind: [branches]} of the lanes' kinds with branches ready (queued, not held behind another, on no train)
+	and no train, and {kind: when it was first seen so}. RIDING {lane: the branches of its train}; SINCE the last look's."""
+	on = {b for bs in riding.values() for b in bs}
+	busy = {lane.rsplit("-", 1)[0] if lane[-1:].isdigit() else lane for lane, bs in riding.items() if bs}
+	ready = {}
+	for e in queue:
+		b = e["branch"]
+		if b not in on and not (states.get(b) or {}).get("train_held"):
+			ready.setdefault(kind_of(e), []).append(b)
+	ready = {k: bs for k, bs in ready.items() if k not in busy}
+	return ready, {k: since.get(k, now) for k in ready}
+
+
+def of_lanes(ready, since, now):
+	"""(Stage 1117) On 2026-12-24 the game lane's thread ended without a word at 00:44 and the tools lane's lines hid it: the
+	log was never still, and the queue said "queued"."""
+	return {f"lane_idle:{k}": error("lane_idle", since[k] + LANE_IDLE_S, f"no train on the {k} lanes for {ago(now - since[k])}, and "
+	        f"{len(bs)} branches ready: {', '.join(bs[:6])}") for k, bs in ready.items() if now - since[k] > LANE_IDLE_S}
+
+
+def lanes_now(d, queue, states, now):
+	import train
+	riding = {w: train.lane_elsewhere(w) or [] for w in train.LANES}
+	path = os.path.join(d, "lanes_idle.json")
+	ready, since = idle_lanes(queue, states, train.lane_of_entry, riding, load(path, {}), now)
+	with open(path + f".{os.getpid()}", "w") as f:
+		json.dump(since, f)
+	os.replace(path + f".{os.getpid()}", path)
+	return of_lanes(ready, since, now)
+
+
+def conductor_alive(d):
+	"""(Stage 1117) Whether a process holds conductor.lock (train.py's); asked with a shared lock, let go at once."""
+	try:
+		with open(os.path.join(d, "conductor.lock")) as f:
+			fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+			return False
+	except BlockingIOError:
+		return True
+	except OSError:
+		return False
+
+
+def of_land(queue, states, news, log_at, now, own, passed_held=(), alive=False):
+	"""The land's queue [{branch}], states {branch: state}, news [{at, stages, subjects}], the conductor's log's time; ALIVE:
+	whether its process is."""
 	out, queued = {}, {e.get("branch") for e in queue}
 	for b, s in states.items():
 		what, at = s.get("train"), s.get("train_at", 0)
@@ -331,9 +452,10 @@ def of_land(queue, states, news, log_at, now, own, passed_held=()):
 		if now - since > STALL_S:
 			out["land_stalled"] = error("land_stalled", since + STALL_S, f"{len(queue)} branches queued and none that changes "
 			    f"the game landed for {ago(now - since)}")
-		if log_at and now - log_at > CONDUCTOR_S:
-			out["conductor_down"] = error("conductor_down", log_at + CONDUCTOR_S, f"{len(queue)} branches queued and the "
-			    f"conductor has written nothing for {ago(now - log_at)}")
+		most = CONDUCTOR_ALIVE_S if alive else CONDUCTOR_S
+		if log_at and now - log_at > most:
+			out["conductor_down"] = error("conductor_down", log_at + most, f"{len(queue)} branches queued and the "
+			    f"conductor has written nothing for {ago(now - log_at)}" + (", its process alive" if alive else ", no process of it"))
 	return out
 
 
@@ -354,20 +476,40 @@ def of_main_fails(rows, closed):
 	return out
 
 
-def of_inbox(requests, alarms, queue, states, landed, now, own):
+def land_refused(text):
+	"""(Stage 1083) Why a sign-off's own land did not queue its stage (TEXT: inbox/queued/ID.log), or '': its last line."""
+	last = (text.strip().splitlines() or [""])[-1]
+	return last if re.search(r"conflicts with|make land again|refused|!! ", last) else ""
+
+
+def queued_logs(folder, ids):
+	"""(Stage 1083) {id: why its land refused} of the requests IDS whose log in FOLDER says so."""
+	out = {}
+	for i in ids:
+		try:
+			with open(os.path.join(folder, f"{i}.log"), errors="replace") as f:
+				out[i] = land_refused(f.read())
+		except OSError:
+			pass
+	return {i: why for i, why in out.items() if why}
+
+
+def of_inbox(requests, alarms, queue, states, landed, now, own, refused={}):
 	"""The inbox's requests and the alarms that hold: a signed stage going nowhere, an alarm not answered."""
 	out, queued, signed = {}, {e.get("branch") for e in queue}, {}
 	for e in requests:
 		b = e.get("branch")
-		if e.get("kind", "signoff") == "signoff" and re.match(r"stage-\d+$", b or ""):
+		if e.get("kind", "signoff") == "signoff" and re.match(r"stage-\d+(-[a-z0-9]+)*$", b or ""):
 			if b not in signed or e["id"] > signed[b]["id"]:
 				signed[b] = e
 	for b, e in signed.items():
 		at = (e.get("history") or [{}])[-1].get("at", e.get("at", 0))
+		why = refused.get(e["id"], "")
+		wait = SIGNED_REFUSED_S if why else SIGNED_IDLE_S
 		if e.get("status") == "signed" and b not in queued and b not in landed and not (states.get(b) or {}).get("train") \
-				and SIGNED_IDLE_S < now - at < SIGNED_OLD_S:
-			out[f"signed_idle:{b}"] = error("signed_idle", at + SIGNED_IDLE_S, f"{b} signed {ago(now - at)} ago (request "
-			    f"{e['id']}), neither queued nor landed", own(b))
+				and wait < now - at < SIGNED_OLD_S:
+			out[f"signed_idle:{b}"] = error("signed_idle", at + wait, f"{b} signed {ago(now - at)} ago (request "
+			    f"{e['id']}), neither queued nor landed" + (f": its land did not queue it: {why[:200]}" if why else ""), own(b))
 	status = {e["id"]: e.get("status") for e in requests}
 	for key, a in alarms.items():
 		if not key.startswith("_") and status.get(a.get("id")) == "open" and now - a.get("raised", now) > ALARM_OPEN_S:
@@ -398,6 +540,19 @@ def overruns(holders, now):
 	each with its estimate; one with none is not judged)."""
 	return [(h, now - h["started"]) for h in holders if h.get("estimate") and h.get("started")
 	        and now - h["started"] > max(h["estimate"] + OVERRUN_S, OVERRUN_X * h["estimate"])]
+
+
+def of_upkeep(loose, at_once, now):
+	"""(Stage 1131) The shared repository: LOOSE objects past what its upkeep keeps, or AT_ONCE maintenances of it."""
+	why = [f"{at_once} git maintenances run on it at once (one is meant: git config gc.auto 0, maintenance.auto false)"] * (at_once >= REPO_AT_ONCE)
+	why += [f"{loose} loose objects: tools/git_upkeep.py does not tidy it (run it by hand and read what it says)"] * (loose >= REPO_LOOSE_MOST)
+	return {"repo_upkeep": error("repo_upkeep", now, f"the shared git repository: {'; '.join(why)}")} if why else {}
+
+
+def upkeep_now(now):
+	said = subprocess.run(["git", "count-objects"], cwd=os.path.dirname(os.path.abspath(__file__)), check=True, capture_output=True, text=True).stdout
+	ps = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout
+	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
 
 
 def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
@@ -471,8 +626,14 @@ def local_waits(c):
 	return hung(ps, {n.rpartition("-")[2].split(".")[0] for n in os.listdir(os.path.join(c, "slots", "queue"))})
 
 
-def one_cause(out):
-	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too."""
+def one_cause(out, queue=()):
+	"""A branch's failed gate said once: by the queue where it left it out, else by the gate, not as a signed stage idle too.
+	(Stage 1058) Not at all where QUEUE holds the branch at another tip: its owner has mended it and queued it again."""
+	tips = {e["branch"]: e.get("tip") or "" for e in queue}
+	for k in [k for k, e in out.items() if e["kind"] == "gate_failed"]:
+		tip = tips.get(k.split(":")[1])
+		if tip and not tip.startswith(k.split(":")[2]):
+			del out[k]
 	of = lambda kind: {k.split(":")[1]: k for k, e in out.items() if e["kind"] == kind}
 	gates, left, idle = of("gate_failed"), of("out_of_queue"), of("signed_idle")
 	for b, g in gates.items():
@@ -519,20 +680,24 @@ def gather(now):
 		early = early_runs(open(log, errors="replace"))
 		held = held_trains(open(log, errors="replace"), now)
 	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
-	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held))
+	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held, conductor_alive(d)))
+	source("lanes", None, lambda: lanes_now(d, queue, states, now))
+	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
 	fails = os.path.join(d, "main_fails.jsonl")
 	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
-	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
+	source("inbox", None, lambda: of_inbox(asked := inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed,
+	       now, own, queued_logs(os.path.join(d, "queued"), [e["id"] for e in asked if e.get("status") == "signed"])))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
-	return one_cause(out), read
+	source("repo", None, lambda: upkeep_now(now))
+	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "main_fails": "main_fails", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
-             "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -865,16 +1030,43 @@ def self_test():
 	H = lambda held, queue=q: of_land(list(queue), {}, [game(1)], now, now, own, held)
 	fires("land_held", H(h_), H({"b" * 9: h_["b" * 9]}), H({}), H(h_, ()))
 	assert H(h_)["land_held"]["causes"] == ["a" * 9] and not held_trains([says(4 * HOUR, "a" * 9)], now)
-	fires("conductor_down", L(q, news=[game(1)], log=now - 20 * MIN), L((), log=now - 20 * MIN))
+	A = lambda silent, alive: of_land(list(q), {}, [game(1)], now - silent, now, own, (), alive)
+	fires("conductor_down", L(q, news=[game(1)], log=now - 20 * MIN), L((), log=now - 20 * MIN), A(20 * MIN, True))
+	fires("conductor_down", A(70 * MIN, True), A(10 * MIN, False))
+	with tempfile.TemporaryDirectory() as d_:
+		assert not conductor_alive(d_)
+		with open(os.path.join(d_, "conductor.lock"), "w") as f_:
+			assert not conductor_alive(d_)
+			fcntl.flock(f_, fcntl.LOCK_EX)
+			assert conductor_alive(d_)
+	# (Stage 1117) the night of 12-24: the game lanes with no train and a branch ready, a tools train running beside
+	Q2 = [{"branch": "stage-1"}, {"branch": "stage-2"}, {"branch": "stage-3", "tools": 1}]
+	kind_ = lambda e: "tools" if e.get("tools") else "game"
+	def idle(riding, states={}, since={"game": now - 20 * MIN}, queue=Q2):
+		return of_lanes(*idle_lanes(queue, states, kind_, riding, since, now), now)
+	fires("lane_idle", idle({"game": [], "game-2": [], "tools": ["stage-3"]}), idle({"game": [], "game-2": ["stage-2"]}),
+	      idle({"game": ["stage-1"]}), idle({}, since={}), idle({}, since={"game": now - 5 * MIN}), idle({}, queue=[]),
+	      idle({}, {"stage-1": {"train_held": "behind"}, "stage-2": {"train_held": "behind"}}))
+	assert idle_lanes(Q2, {}, kind_, {"game-2": ["stage-1"]}, {"game": 5}, now) == ({"tools": ["stage-3"]}, {"tools": now})
 	req = {"id": 5, "branch": "stage-4", "kind": "signoff", "status": "signed", "at": now - 3 * HOUR, "history": [{"at": now - 2 * HOUR}]}
 	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)
 	fires("signed_idle", I([req]), I([req], queue=[{"branch": "stage-4"}]), I([req], landed={"stage-4"}),
 	      I([req], states={"stage-4": {"train": "failed"}}), I([req, dict(req, id=6, status="open")]))
+	R = lambda why, ago_s: of_inbox([dict(req, history=[{"at": now - ago_s}])], {}, (), {}, (), now, own, {5: why} if why else {})
+	says_ = "land: stage-4 conflicts with main in tools/train.py: merge main, then make land again"
+	fires("signed_idle", R(says_, 10 * MIN), R("", 10 * MIN), R(says_, 2 * MIN))
+	assert says_ in R(says_, 10 * MIN)["signed_idle:stage-4"]["what"]
+	assert land_refused("a\n" + says_ + "\n") == says_ and not land_refused("")
+	assert not land_refused(says_ + "\nland: stage-4 at abc queued, 3 in the queue")
+	fires("signed_idle", I([dict(req, branch="stage-4-alone")]), I([dict(req, branch="stage-4-alone")], queue=[{"branch": "stage-4-alone"}]),
+	      I([dict(req, branch="main")]))
 	al = {"_checked": 1, "out:x": {"id": 9, "raised": now - HOUR, "what": "ALARM"}}
 	ask = lambda s: {"id": 9, "branch": "main", "kind": "question", "status": s, "at": now}
 	fires("alarm_open", I([ask("open")], al), I([ask("answered")], al))
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
+	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
+	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
 	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"
@@ -901,6 +1093,9 @@ def self_test():
 	e3 = lambda *kinds_: {f"{k}:stage-7:x": error(k, now, "w", "Wall", "u" if k == "gate_failed" else "") for k in kinds_}
 	assert list(one_cause(e3("gate_failed", "out_of_queue"))) == ["out_of_queue:stage-7:x"]
 	assert list(one_cause(e3("gate_failed", "signed_idle"))) == ["gate_failed:stage-7:x"] and len(one_cause(e3("signed_idle"))) == 1
+	g7 = lambda *q: list(one_cause({"gate_failed:stage-7:abc123def": error("gate_failed", now, "w", "Wall")}, q))
+	assert not g7({"branch": "stage-7", "tip": "fff123def0"}), "(Stage 1058) queued again at a newer tip"
+	assert g7({"branch": "stage-7", "tip": "abc123def0"}) and g7({"branch": "stage-8", "tip": "fff"}) and g7()
 
 	# the ledger: new once; a source not read closes nothing; closed after two reads without it
 	led, f, ok = {}, {"gate_failed:stage-7:a": error("gate_failed", now - 660, "w", "Wall")}, {"github": ""}
@@ -980,6 +1175,26 @@ def self_test():
 	again = of_main_fails(rows + [dict(rows[1], at=now)], mended)["main_fails:verify_golden.kc"]
 	assert (again["owner"], again["at"]) == ("Speed", now) and "1 times" in again["what"]
 	fired.add("main_fails")
+	# (Stage 1044) circles in the queue's holds. (Stage 1058) 780, 827, 880 and 939 as they stood on 2026-12-23 at 19:57: 780
+	# and 880 behind each other is the circle; 827 behind 880, which is made on it, is dropped by the conductor itself
+	E = lambda n, *behind, **more: dict({"branch": f"stage-{n}", "tip": f"t{n}", "tip_at": now - 60 - n, "behind": [f"stage-{x}" for x in behind]}, **more)
+	on = lambda **o: (lambda e: set(o.get(e["tip"], "").split()) | {e["tip"][1:]})  # (its own entry is among them)
+	q = [E(939), E(780, 880, 914), E(827, 880), E(880, 780, 939), E(909)]
+	got = hold_cycles(q, on(t880="827", t939="827"))
+	assert got == [(["stage-780", "stage-880"], [("stage-780", "behind", "stage-880"), ("stage-880", "behind", "stage-780")])], got
+	hc = of_cycles(got, q, lambda b: "Pack")["hold_cycle:stage-780+stage-880"]
+	assert hc["owner"] == "Pack" and hc["at"] == now - 60 - 780 and "stage-880 is behind stage-780" in hc["what"] and "land-out" in hc["what"]
+	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Inbox at once", True)
+	assert [a[:2] for a in cycle_alarms(got, lambda b: "Pack")] == [("cycle:stage-780+stage-880", ["stage-780", "stage-880"])]
+	assert not hold_cycles([E(827, 880), E(880)], on(t880="827")), "the conductor's own to end (Stage 1043)"
+	assert [r for r, _ in hold_cycles([E(1, 2), E(2), E(3, 1), E(4, 3)], on(t2="3"))] == [["stage-1", "stage-2", "stage-3"]], "three deep; 4 only waits"
+	assert len(hold_cycles([E(1, 2), E(2, 1), E(3, 4), E(4, 3)], on())) == 2, "two apart"
+	assert not hold_cycles([E(827, 880), E(939)], on(t939="827")), "880 out of the queue: broken"
+	assert not hold_cycles([E(1), E(2, 1), E(3, 2)], on(t3="1 2")), "a row is no circle"
+	stack = [E(721, **{"with": "stage-783"}), E(783), E(900, 721)]
+	assert not hold_cycles(stack, on(t783="721")), "boarding together: no circle"
+	assert [r for r, _ in hold_cycles([dict(stack[0], behind=["stage-900"]), stack[1], E(900)], on(t900="783"))] == [["stage-721", "stage-783", "stage-900"]]
+	fired.add("hold_cycle")
 	# one said by hand stays until it is closed by hand
 	led = {"open": {"reported:1": dict(error("reported", now, "T2", "Pack"), seen=now, state="new")}}
 	assert merge(led, {}, ok, now) == merge(led, {}, ok, now + 1) == merge(led, {}, ok, now + 2) == [] and led["open"]
