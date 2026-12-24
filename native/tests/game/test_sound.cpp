@@ -1295,3 +1295,77 @@ TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an
 	CHECK(coarse > beaker - 45.0);
 	CHECK(fine < coarse - 15.0);
 }
+
+TEST_CASE("sound: a vessel's events come as often as the clock makes them: ten times the bubbles and drops at 10x, a tenth at 0.1x; its steady splash as it is (Stage 1182)") {
+	const auto rings = [](Source s, double x) {
+		Mixer m;
+		s.events_x = x;
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		render(m, 0.5); // (its rates glide up)
+		const uint64_t before = m.rings_made();
+		render(m, 2.0);
+		return static_cast<double>(m.rings_made() - before);
+	};
+	// a fizz of 200 bubbles a lab second: 400, 4000 and 40 in 2 s, within five of their deviations
+	CHECK(std::abs(rings(fizzing(200.0), 1.0) - 400.0) < 5.0 * 20.0);
+	CHECK(std::abs(rings(fizzing(200.0), 10.0) - 4000.0) < 5.0 * 63.0);
+	CHECK(std::abs(rings(fizzing(200.0), 0.1) - 40.0) < 5.0 * 6.3);
+	// drops nearly regular: 4 a lab second, 80 in 2 s at 10x (each rings by its share)
+	Source t = fizzing(0.0);
+	t.drops_per_s = 4.0;
+	t.drop_radius_m = 2.3e-3;
+	const double drops = rings(t, 10.0);
+	CHECK(drops > 30.0);
+	CHECK(drops < 90.0);
+	// a stream too slow to take air down: its splash alone, sample for sample the same at any speed
+	Source s = fizzing(0.0, "beaker");
+	s.jet_ml_s = 15.0;
+	s.jet_m_s = 0.1;
+	s.jet_fall_m = 0.001;
+	const auto splash = [&](double x) {
+		Mixer m;
+		Source o = s;
+		o.events_x = x;
+		m.set_scene(Scene{ { o }, {}, {}, {} });
+		return render(m, 1.0);
+	};
+	const std::vector<float> one = splash(1.0);
+	CHECK(rms(one) > 0.0);
+	CHECK(one == splash(10.0));
+}
+
+TEST_CASE("sound: at a person's pace, a fizzing beaker at 10x is heard as ten times its bubbles, its power as their rate; at 1/10x a tenth (Stage 1182)") {
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
+		"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})";
+	// each speed's power over the gas's rate as it was heard (its view's, a frame at a time): as the clock's speed
+	const auto heard = [&](const char *keys) {
+		std::string why;
+		auto ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		for (const char *k = keys; *k != 0; ++k) {
+			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(*k));
+		}
+		std::vector<float> out(2 * 800);
+		double power = 0.0, gas = 0.0;
+		for (int k = 0; k < 150; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			if (k >= 30) { // (the rates glided in)
+				const double r = rms(out);
+				power += r * r;
+				for (const lab::ItemView &i : ui->lab().view().items) {
+					gas += i.id == "beaker" ? i.gas_per_s : 0.0;
+				}
+			}
+		}
+		REQUIRE(gas > 0.0);
+		return power / gas;
+	};
+	const double normal = heard(""), fast = heard("]"), slow = heard("[");
+	CAPTURE(normal);
+	CAPTURE(fast);
+	CAPTURE(slow);
+	CHECK(fast / normal == doctest::Approx(10.0).epsilon(0.35));
+	CHECK(slow / normal == doctest::Approx(0.1).epsilon(0.35));
+}
