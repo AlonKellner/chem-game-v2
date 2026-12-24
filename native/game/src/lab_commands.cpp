@@ -2087,8 +2087,8 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			const double left = wanted - ran, there = liquid_m3(y);
-			if (!(left > wanted * 1e-9) || there <= 0.0) {
+			const double left = wanted - ran, there = liquid_m3(y) - bed_keeps_m3(y); // (Stage 1167: what its bed keeps does not run)
+			if (!(left > wanted * 1e-9) || there <= volume * 1e-9) {
 				break;
 			}
 			y.pour_left_m3 = left;

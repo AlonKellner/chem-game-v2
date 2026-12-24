@@ -34,6 +34,9 @@ struct Constants {
 	double c1 = 18.0, c2 = 1.0; // Ferguson and Church's drag: Stokes' 18, a natural grain's drag coefficient past it
 	double hindered = 4.65; // Richardson and Zaki's exponent at a small Reynolds number: (1 - phi)^n of a free fall
 	double porosity = 0.37, kozeny = 180.0; // a packed bed's: randomly packed spheres', and Kozeny and Carman's constant
+	// (Stage 1167) a drained bed's (Brownell and Katz): how high its pores hold their liquid, in tension / (weight sqrt(K));
+	// and past that its film, (K weight / tension)^-power / film of its pores
+	double drained_rise = 0.275, drained_film = 86.3, drained_power = 0.264;
 	double packing = 0.5; // the most a sludge packs to: a heap's (lab/contents.hpp PACKING)
 };
 const Constants &constants();
@@ -101,6 +104,12 @@ double sludge_share(double floc_m, const Suspension &s);
 // settles as its network drains, ever slower as its mesh closes; the packing's at most. Closed form: d(share)/dt =
 // share^2 w(share) / solids, w = c share^(1 - 2 / (3 - D))
 double packed_share(double share, double seconds, double solids_m, const Suspension &s);
+
+// (Stage 1167, GAME_SPEC §11 A wet solid) the share of its pores' liquid a bed keeps when what is over it has run off:
+// its pores stay full to where the liquid's tension holds it against its weight, and over that keep a film (Brownell and
+// Katz). `grain_m` its grains' diameter, `solids` their share of its bulk, `height_m` the bed's, `wetting` the liquid's
+// tension times its angle's cosine, N/m (not over 0: it wets nothing, and none stays), `weight` its rho g, N/m^3
+double drained_share(double grain_m, double solids, double height_m, double wetting, double weight);
 
 // A settling law (Kynch's zones, a vessel's: lab/lab_pouring.cpp): how fast its solids settle together at each share of
 // the volume they are in, at SETTLING_POINTS shares evenly in their logarithm from SETTLING_LEAST to SETTLING_MOST (a

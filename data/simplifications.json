@@ -1757,6 +1757,13 @@
 			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
 		},
 		{
+			"id": "wet_bed_keeps",
+			"about": "model",
+			"touches": ["data:flocs.json/drained"],
+			"text": "(Stage 1167) What a poured vessel's bed keeps is a drained bed's at rest, as if it had stood level as long as it needs: Brownell and Katz's height and film, of a heap half solid whatever its deposits, its grains one size by their surface",
+			"error": "Draining past what its pores hold takes minutes here none; a fresh sludge keeps more than a heap's pores; a siphon, a pipette and a filter paper still take a bed's liquid whole; gas first enters a sand at half the height taken here as full; the film is a fifth to a third low in sands over 1 mm"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],

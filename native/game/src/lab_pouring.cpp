@@ -3551,6 +3551,9 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	if (l.liquid && head > 0.0 && wet > 0.0 && lets_go(head)) {
 		double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
 		over = x.grown > 0.0 ? std::min(over, wet) : over;
+		if (sediment > 0.0) { // (Stage 1167: its bed's pores keep theirs)
+			over = std::min(over, std::max(wet - bed_keeps_m3(x) * 1e6, 0.0));
+		}
 		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
@@ -3564,6 +3567,38 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.solids = packed * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
 	}
 	return p;
+}
+
+auto Lab::Impl::bed_keeps_m3(const Item &x) const -> double {
+	// (Stage 1167, GAME_SPEC §11 A wet solid) what lies, as the heap by_hand lays it: its grains' size by their surface (a
+	// mixed bed's pores are its fine grains'); a lump has none; a block's are what grew in it
+	if (x.grown > 0.0 || !(solid_m3(x) > 0.0) || !(liquid_m3(x) > 0.0)) {
+		return 0.0;
+	}
+	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+	double all = 0.0, m3 = 0.0, over_size = 0.0; // m^3, m^3, m^2
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
+			continue;
+		}
+		const double of = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume, grain = particle_diameter(table(), state, id);
+		all += of;
+		if (!lump(state, s) && grain > 0.0) {
+			m3 += of;
+			over_size += of / grain;
+		}
+	}
+	if (!(m3 > 0.0)) {
+		return 0.0;
+	}
+	const double t = kelvin(x.cell), rests = sediment_m3(x, all) * (m3 / all), bulk = rests / contents::PACKING;
+	const double mass = liquid_g(state) * 1e-3, volume = liquid_m3(state, t), area = world().meta(x.cell).column_area;
+	if (!(area > 0.0) || !(mass > 0.0) || !(volume > 0.0)) {
+		return 0.0;
+	}
+	return (bulk - rests) * flocs::drained_share(m3 / over_size, contents::PACKING, bulk / area, chem::cell_liquid_wetting(table(), state, t), mass / volume * GRAVITY);
 }
 
 auto Lab::Impl::may_run_over(const Item &x, const glass::Vessel &g) const -> bool {
@@ -3603,6 +3638,7 @@ auto Lab::Impl::set_pours() -> void {
 		const CellId from = world().edges()[static_cast<size_t>(x.pour.index)].a;
 		if (g != nullptr && !x.inverted && x.pour_left_m3 >= 0.0) {
 			rate = x.tilt * g->pour_ml_s * 1e-6; // a script's pour: an amount at the vessel's rate, decanted
+			rate = std::min(rate, std::max(liquid_m3(x) - bed_keeps_m3(x), 0.0) / sim->step_seconds()); // (Stage 1167)
 			rate = std::min(rate, x.pour_left_m3 / sim->step_seconds()); // its last step: exactly what is left
 			lands = rate > 0.0;
 		} else if (g != nullptr && !x.inverted && !may_run_over(x, *g)) {

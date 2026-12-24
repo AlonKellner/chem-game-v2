@@ -1,0 +1,88 @@
+// A wet solid (Stage 1167, GAME_SPEC §11): poured off, a bed keeps the liquid its pores hold, and what is dissolved in it.
+#include "lab/lab.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <memory>
+#include <string>
+
+namespace {
+
+using nlohmann::json;
+
+void ok(lab::Lab &l, const json &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c.dump(), why), c.dump() << ": " << why);
+}
+json vessel(const char *id, double ml, int x, json contents) {
+	return { { "id", id }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", ml }, { "wall", "glass" }, { "wall_g", ml > 100 ? 100 : 30 }, { "at", { x, 7 } }, { "contents", contents } };
+}
+std::unique_ptr<lab::Lab> open(double sand_um, double water_g, double salt_mol) {
+	const json sand{ { "g", 20 }, { "sizes", json::array({ { { "um", sand_um }, { "share", 1 } } }) } };
+	json contents{ { "quartz", sand }, { "water", { { "g", water_g } } } };
+	if (salt_mol > 0.0) {
+		contents["sodium_chloride_aq"] = { { "mol", salt_mol } };
+	}
+	const json bench{ { "format", "chem-bench/2" }, { "grid", { 40, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+		{ "items", { vessel("dish", 50, 4, contents), vessel("tap", 1000, 12, { { "water", { { "g", 600 } } } }), vessel("waste", 1000, 24, json::object()) } } };
+	std::string why;
+	auto l = lab::Lab::open(bench.dump(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+lab::ItemView dish(const lab::Lab &l) { return l.view().items.at(0); }
+double grams(const lab::ItemView &v, const std::string &species) {
+	double g = 0.0;
+	for (const lab::SubstanceView &s : v.contents) {
+		g += s.species == species ? s.g : 0.0;
+	}
+	return g;
+}
+
+} // namespace
+
+TEST_CASE("wet solid: fine sand poured off keeps its pores full of its brine, gravel a film, by a script's pour and a hand's alike (Stage 1167)") {
+	// 20 g of sand, 7.55 mL of grains in a heap of twice that: 7.55 mL of pores, some 2 cm high
+	auto fine = open(200, 25, 0.0);
+	ok(*fine, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	const double kept = dish(*fine).liquid_ml;
+	auto coarse = open(3000, 25, 0.0);
+	ok(*coarse, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	const double gravel = dish(*coarse).liquid_ml;
+	MESSAGE("200 um keeps " << kept << " mL, 3 mm " << gravel);
+	CHECK(kept == doctest::Approx(20.0 / 2.65).epsilon(0.02));
+	CHECK(gravel < 0.5 * kept);
+	CHECK(gravel > 0.02 * kept);
+	CHECK(grams(dish(*fine), "quartz") == doctest::Approx(20.0).epsilon(1e-6)); // (its sand stays)
+	// again: nothing more runs
+	ok(*fine, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	CHECK(dish(*fine).liquid_ml == doctest::Approx(kept).epsilon(0.01));
+	// by hand, at a tilt that leaves the sand: no more than a script's leaves
+	auto hand = open(200, 25, 0.0);
+	ok(*hand, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "rate", 0.5 } });
+	ok(*hand, { { "do", "wait" }, { "seconds", 60 } });
+	MESSAGE("by hand " << dish(*hand).liquid_ml << " mL, sand " << grams(dish(*hand), "quartz"));
+	CHECK(dish(*hand).liquid_ml > 0.98 * kept * grams(dish(*hand), "quartz") / 20.0);
+}
+
+TEST_CASE("wet solid: sand is rinsed of its salt by many small waters, each leaving its pores' share (Stage 1167)") {
+	auto l = open(200, 10, 0.05);
+	ok(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	double was = grams(dish(*l), "sodium_chloride_aq");
+	for (int k = 0; k < 4; ++k) {
+		const double kept = dish(*l).liquid_ml;
+		ok(*l, { { "do", "pour" }, { "from", "tap" }, { "to", "dish" }, { "ml", 15 } });
+		ok(*l, { { "do", "stir" }, { "vessel", "dish" }, { "on", true } });
+		ok(*l, { { "do", "wait" }, { "seconds", 30 } });
+		ok(*l, { { "do", "stir" }, { "vessel", "dish" }, { "on", false } });
+		ok(*l, { { "do", "wait" }, { "seconds", 60 } });
+		ok(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+		const double salt = grams(dish(*l), "sodium_chloride_aq") + grams(dish(*l), "sodium_ion") * 58.44 / 22.99;
+		MESSAGE("rinse " << k + 1 << ": " << salt << " g of salt");
+		if (was > 0.0) {
+			CHECK(salt / was == doctest::Approx(kept / (kept + 15.0)).epsilon(0.05));
+		}
+		was = salt;
+	}
+}

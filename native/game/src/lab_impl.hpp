@@ -1552,6 +1552,8 @@ struct Lab::Impl {
 	// whether its lip holds back a film its law would pass at `runs_ml_s` (slower than a drop in LIP_HOLDS_S)
 	// (a lip's drop as `aired` works it out, from its liquid now where none was yet: Stage 174, Lab::pour_starts)
 	bool film_holds(const Item &x, double runs_ml_s) const;
+	// (Stage 1167) m^3 of its liquid that its bed's pores keep when the rest is poured off (GAME_SPEC §11 A wet solid)
+	double bed_keeps_m3(const Item &x) const;
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
 	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)

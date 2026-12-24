@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1167; a wet solid keeps its liquid when poured off)
+
+- `docs/TDD_1167_WET_SOLIDS.md`. What lies on a vessel's floor keeps the liquid of its pores when the rest is poured off:
+  20 g of fine sand some 7.5 mL, gravel a little. A salt is rinsed out by many small waters.
+- One law for every bed (Brownell and Katz), from its grains' size and its liquid's tension and weight. A filter paper's
+  residue is still dry and clean: the next stage's.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
