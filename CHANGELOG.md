@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1247; the puzzles' benches wear typed labels)
+
+- Puzzles 1, 2, 3, 5 and 22 wear Stage 1245's typed labels: a cup that is only a place wears a marker ("A") and its goal's own
+  label; what a vessel holds is a given label; no label says what is wanted. Data only. `docs/TDD_1247_PUZZLE_LABELS.md`.
+
 ## Unreleased (2026-12-24, Stage 1246; a focused label opens its ring of actions, and a solved mystery label says whether its guess was right)
 
 - `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2, q1181. A HUD label is focused by a press or Tab: the ring of chips
