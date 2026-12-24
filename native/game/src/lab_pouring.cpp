@@ -2304,6 +2304,26 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	return out;
 }
 
+// (Stage 891) the drawn lift on by the clock since it was last drawn, no more of it a picture (a view at a tick of its own) than
+// its share; risen, done
+auto Lab::Impl::shown_on(const Item &x) const -> void {
+	Item::Lift &l = x.shown;
+	if (!(l.rise_s > 0.0)) {
+		return;
+	}
+	const int64_t now = world().ticks();
+	if (static_cast<int64_t>(l.stamp) == now) {
+		return;
+	}
+	l.stamp = static_cast<uint64_t>(now);
+	const double since = static_cast<double>(std::max<int64_t>(now - l.at, 0)) / chem::TICKS_PER_SECOND;
+	l.elapsed_s += std::clamp(since, 0.0, l.share * l.rise_s);
+	l.at = now;
+	if (!l.running()) {
+		l = Item::Lift{};
+	}
+}
+
 auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	const Floored off = floored_of(x);
 	// (Stage 650) what is rising from its floor is drawn as far as it has risen; the rest with its floor's strata as they lay
@@ -2578,10 +2598,8 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	const auto rises = [&] {
 		rise_of(x.lift);
 	};
-	// (Stage 891) the drawn lift goes on by the clock, its own share a picture, until it has risen
-	if (x.shown.rise_s > 0.0 && floored.off_m3 > 0.0) {
-		rise_of(x.shown);
-	} else if (!(floored.off_m3 > 0.0)) {
+	// (Stage 891) the drawn lift goes on as it is drawn (Lab::Impl::shown_on, at each view); none where nothing is off its floor
+	if (!(floored.off_m3 > 0.0)) {
 		x.shown = Item::Lift{};
 	}
 	if (!(floored.off_m3 > 0.0)) {

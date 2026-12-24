@@ -535,6 +535,12 @@ Record<Item> make_item_record() {
 					.since(650)
 					.not_digested());
 	f.push_back(list<Item>("lift_strata", IN(lift.strata), stratum_record).when([](const Item &x) { return !x.lift.strata.empty(); }).since(650).not_digested());
+	// (Stage 891) the lift as it is drawn (Item::shown): a lab saved mid-rise and opened again draws it on from where it was
+	f.push_back(tuple<Item>("shown_lift", { num<Item>("rise_s", IN(shown.rise_s)), num<Item>("elapsed_s", IN(shown.elapsed_s)), num<Item>("share", IN(shown.share)), whole<Item>("at", IN(shown.at)) })
+					.when([](const Item &x) { return x.shown.rise_s > 0.0; })
+					.since(891)
+					.not_digested());
+	f.push_back(list<Item>("shown_strata", IN(shown.strata), stratum_record).when([](const Item &x) { return !x.shown.strata.empty(); }).since(891).not_digested());
 	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
@@ -643,7 +649,6 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
 	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
 	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
-	f.push_back(derived<Item>({ "shown" }, "(Stage 891) its lift as it is drawn, a picture's: made with its lift; a loaded lab draws what it holds as it lies"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));

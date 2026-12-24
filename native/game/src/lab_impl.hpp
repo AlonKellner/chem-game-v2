@@ -648,8 +648,9 @@ struct Item : Air {
 	} lift;
 	// (Stage 891) the lift as it is drawn: the lab's own (`lift`: what lies on its floor for its heat, Stage 766) as it rises by
 	// the clock, unchanged; this one a third of its share a picture (its drawn share goes at most three times its way's in its
-	// middle), going on after the lab's has risen until it has; not saved (a lab loaded draws what it holds as it lies)
-	Lift shown;
+	// middle), going on after the lab's has risen until it has; saved, not digested (a lab opened again). It goes on as it is
+	// drawn: a view at a tick of its own a picture (`shown.stamp` that tick), whatever commands and runs made the frame's steps
+	mutable Lift shown;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
@@ -2247,6 +2248,7 @@ struct Lab::Impl {
 	// where its floor's strata held it as they lay, all of it but the share risen (what was held up in its liquid rises
 	// with what lay: one rise time); before the lab has followed it off its floor, all of it
 	double yet_to_rise(const Item &x, std::string_view species, double off_m3, bool drawn = false) const;
+	void shown_on(const Item &x) const; // (Stage 891) the drawn lift on, a picture at a time
 	// (Stage 485, GAME_SPEC §6 Floating and banding) each solid's volume that rests on the floor or falls to it, m^3, by
 	// species id (a lump too): not what floats in its layer's liquid, nor what lies on a denser liquid under it
 	// (`off_m3` in all; `rising_m3` what of it, or over it, floats)
