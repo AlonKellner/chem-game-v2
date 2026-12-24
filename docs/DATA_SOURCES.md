@@ -5744,6 +5744,25 @@ tried once against von Ende's points outside the tables, and dropped with its sc
 
 Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
 
+## Cream of tartar crystallising (Stage 951)
+
+`potassium_hydrogen_tartrate_crystallization`, a surface law in place of Stage 539's fast precipitation. Read 2026-12-23.
+
+| Quantity | Value | Source | Confidence |
+|---|---|---|---|
+| A first crystal | 0.0202 per kg of water per second × exp(−4.01 / ln²(Q/K)) | V. Gerbaud, thesis, INP Toulouse 1996 (hal.science, tel-04287755), Table 4.4: eight induction times, 68 to 320 min at S 1.92 to 1.64; 11.5 °C, 12 % alcohol, 150 mL, 1200 rpm, no seeds | **low**: a factor of 10 or more |
+| Growth at the surface | 3.105e8 mol/m²/s, 58.79 kJ/mol, in series with transport | the pentahydrate's (Stage 23), **assumed**: no rate of its own could be read | **low** |
+
+- **The fit**: Gerbaud's Eq. 1.94 without its factor S': ln t = −ln(K V) + B/ln²S', B 1.002, K 17.8 m⁻³ s⁻¹, each time within
+  21 %. S' is his supersaturation with no pair of K⁺ and HC4H4O6⁻, as the lab has none; ln(Q/K) is 2 ln S', so the barrier is 4 B. A litre of
+  his solution holds 0.88 kg of water. A rate at which crystals are **seen**, not a count of nuclei: they must grow first.
+- **His own constants are not used**: 5.7 mJ/m² and 7.6 m⁻³ s⁻¹ give 4 to 8 times his own times, and he rejects the model they come from.
+- **KNOWN WRONG**: Bajul, Gerbaud et al., *J. Cryst. Growth* 472, 54 (2017), Table 6 (100 mL, 12.5 % alcohol, 6.3 to 9 °C, 500 rpm): the law gives 40
+  to 160 times their times; a fit with the pair counted gives 11 to 18. The limit, set before it was computed, was 3. Not blended, not fitted to.
+- **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
+- **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
+  plain water was found.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -5868,8 +5887,19 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
 
-## A black card (Stage 945)
+## Copper oxide and hydrogen (Stage 914)
 
+CuO(s) + H2(g) -> Cu(s) + H2O(g). Bond and Clark, *Reduction of Cupric Oxide by Hydrogen. I. Fundamental Kinetics*, ORNL-2815 (1960),
+osti.gov 4188430, read 2026-12-23: a gram of oxide in 2 L/min of hydrogen on a thermobalance. The law is their eq. 3; eq. 4 prints its integral
+without the constant that their appendix (eq. 14) has. Test: `measured: copper oxide is reduced by hydrogen at Bond and Clark's
+constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.cpp`).
+
+- Taken: the crushed reagent-grade wire's four constants (Table 4). The oxide from copper nitrate went 1.5 to 3.2 times as fast, that
+  from the hydroxide (190 °C alone) 0.6 times.
+- Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
+- Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
+  powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
+## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
 Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014): total (diffuse and specular)
@@ -5878,7 +5908,6 @@ enamels (Valspar's and Rust-Oleum's) read 4.5 to 5 % from 400 to 700 nm, about 3
 taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is given). The same figure's black
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
-
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
 **The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
 Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the

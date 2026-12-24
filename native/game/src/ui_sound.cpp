@@ -116,10 +116,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double under_cm = 1.0 + column_cm[k];
 		const double ml_s = v.pours_ml_s + v.drains_ml_s;
 		if (ml_s > 0.0) {
-			double left_cm_s = 0.0;
-			for (const ItemView::Aloft &a : v.aloft) {
-				left_cm_s = a.open && !a.drop && !a.solid ? a.cm_s : left_cm_s;
-			}
+			// (Stage 956) its speed from its fall alone: a stream's aloft `cm_s` is its rate (m3/s), not a speed (read as one
+			// since Stage 725: some 1e-5 cm/s, so nothing); the lip's own, some 0.3 m/s, is 2 % of the landing's
+			const double left_cm_s = 0.0;
 			s.jet_ml_s += ml_s;
 			s.jet_m_s = std::sqrt(left_cm_s * left_cm_s + 2.0 * GRAVITY_CM_S2 * under_cm) * 1e-2;
 			s.jet_fall_m = under_cm * 1e-2;
@@ -286,6 +285,89 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in)
 	}
 	sound_landings = std::move(landing_now);
+	// (Stage 956) a solid's grains landing in a vessel, falling 1 cm over its brim and down its open column as a stream
+	// does: into its liquid, their splash; onto its glass, each grain a blow on its floor (a point of it: every mode by its
+	// swing at its foot over its modal mass) as its momentum over a set-down's
+	const auto grains_into = [&](int j, double g_s, double ml_s, double particles_s) {
+		if (j < 0 || static_cast<size_t>(j) >= count || view.items[static_cast<size_t>(j)].kind != "vessel" || !(g_s > 0.0) || !(ml_s > 0.0)) {
+			return;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(j)];
+		sound::Source &s = each[static_cast<size_t>(j)];
+		const double m_s = std::sqrt(2.0 * GRAVITY_CM_S2 * (1.0 + column_cm[static_cast<size_t>(j)])) * 1e-2;
+		if (v.condensed_ml > 0.0 && v.liquid_kg_m3 > 0.0) {
+			s.grains_ml_s += ml_s;
+			s.grains_m_s = m_s;
+			s.grains_kg_m3 = 1000.0 * g_s / ml_s;
+			sounds[static_cast<size_t>(j)] = 1;
+			return;
+		}
+		if (!(particles_s > 0.0) || v.glassware.empty()) {
+			return;
+		}
+		const shell::Wall w = shell::wall(v.glassware, v.nominal_ml, s.wall_fill, 1000.0);
+		for (size_t m = 0; m < s.grain_weight.size() && m < w.hz.size(); ++m) {
+			s.grain_weight[m] = w.base[m] * (w.mass[m] > 0.0 && reference_mass > 0.0 ? reference_mass / w.mass[m] : 1.0);
+		}
+		s.grains_per_s += particles_s;
+		s.grain_pa_s = sound::grain_pa_s(g_s / particles_s, m_s);
+		sounds[static_cast<size_t>(j)] = 1;
+	};
+	// a powder poured: its stream's rate (what it began at) of the solids it holds, their grains as they lie in it
+	for (size_t i = 0; i < count; ++i) {
+		const ItemView &v = view.items[i];
+		double m3_s = 0.0;
+		for (const ItemView::Aloft &a : v.aloft) {
+			m3_s += a.open && a.solid && !a.drop ? a.cm_s : 0.0;
+		}
+		double g = 0.0, ml = 0.0, n = 0.0;
+		for (const SubstanceView &c : v.contents) {
+			if (c.phase == 's' && !c.wall && c.g > 0.0) {
+				g += c.g;
+				ml += c.ml;
+				n += static_cast<double>(c.particles);
+			}
+		}
+		if (m3_s > 0.0 && ml > 0.0) {
+			const double ml_s = m3_s * 1e6;
+			grains_into(v.lands_into, g * ml_s / ml, ml_s, n * ml_s / ml);
+		}
+	}
+	// a heap tipped out (Stage 720, the screen's): while it lands, from its fall's end over its leaving's time
+	for (size_t i = 0; i < count; ++i) {
+		const auto f = flowing.find(view.items[i].id);
+		if (f == flowing.end()) {
+			continue;
+		}
+		for (const Flowing::Heaped &h : f->second.heaped) {
+			if (h.gained) {
+				continue;
+			}
+			int into = -1;
+			for (size_t j = 0; j < count && into < 0; ++j) {
+				const auto o = j != i ? flowing.find(view.items[j].id) : flowing.end();
+				if (o != flowing.end() && std::any_of(o->second.heaped.begin(), o->second.heaped.end(), [&](const Flowing::Heaped &k) { return k.gained && k.since == h.since; })) {
+					into = static_cast<int>(j);
+				}
+			}
+			if (into < 0) {
+				continue;
+			}
+			double g = 0.0, ml = 0.0, n = 0.0;
+			for (const SubstanceView &c : h.of) {
+				if (c.phase == 's' && c.g < 0.0) {
+					g -= c.g;
+					ml -= c.ml;
+					n -= static_cast<double>(c.particles);
+				}
+			}
+			const double falls_s = std::sqrt(2.0 * (1.0 + column_cm[static_cast<size_t>(into)]) / GRAVITY_CM_S2);
+			const double leaves_s = std::max(TIP_S - falls_s, 0.5 * TIP_S), t = eased_s(h.at) - falls_s;
+			if (t >= 0.0 && t < leaves_s && g > 0.0) {
+				grains_into(into, g / leaves_s, ml / leaves_s, n / leaves_s);
+			}
+		}
+	}
 	for (size_t i = 0; i < count; ++i) {
 		const ItemView &v = view.items[i];
 		if (v.kind != "vessel") {
