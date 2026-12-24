@@ -22,6 +22,14 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1088.5 (2026-12-23, Stage 1031; the census's plays are silent)
+
+- `docs/TDD_1031_PLAYS_SILENT.md`. Tooling only: no behaviour of the lab and no record.
+- `tools/pass_times.py` (and so `tools/census.py`) starts every Godot with `--audio-driver Dummy`: an automated play never
+  reaches the speakers (the user).
+- `data/pace.json`: ammine's, iodine_clock's, activity_series' and crystal_violet's `owed` taken out (back under their
+  records; Watch's daily hold).
+
 ## 0.1088.4 (2026-12-23, Stage 955; a front between two layers drawn)
 
 - `docs/TDD_955_FRONT_DRAWN.md`. GAME_SPEC §12.1 "A front drawn".
