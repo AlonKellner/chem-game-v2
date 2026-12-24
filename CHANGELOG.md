@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1118; a branch's pace can be held in its gate, off for now)
+
+- `docs/TDD_1118_PACE_IN_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate.yml`'s `pace` job counts a branch's short experiments on an ARM runner, main's own beside them; `CI_PACE_ARM=1` turns it on.
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
