@@ -450,18 +450,31 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// electrode, a jack by its instrument and its name as the instrument reads it ("a" its mA), each valued by the
 			// lead on it, or a lead begun there and in the hand
 			const std::string end = name.substr(5);
-			const size_t dot = starts(name, "jack:") ? end.rfind('.') : std::string::npos;
-			const std::string jack = dot == std::string::npos ? std::string() : end.substr(dot + 1);
-			e.label = dot == std::string::npos ? "the " + end + "'s clip" : end.substr(0, dot) + "'s " + (jack == "a" ? std::string("mA") : jack) + " jack";
+			const auto said = [](const std::string &at) { // a lead's end in words: "meter.a" the meter's mA jack, "zinc" the zinc's clip
+				const size_t d = at.rfind('.');
+				const std::string j = d == std::string::npos ? std::string() : at.substr(d + 1);
+				return d == std::string::npos ? "the " + at + "'s clip" : at.substr(0, d) + "'s " + (j == "a" ? std::string("mA") : j) + " jack";
+			};
+			e.label = said(end);
 			std::string led;
 			for (const auto &[one, two] : view.leads) {
 				const std::string other = one == end ? two : two == end ? one : std::string();
-				led += other.empty() ? std::string() : (led.empty() ? "led to " : ", ") + other;
+				led += other.empty() ? std::string() : (led.empty() ? "led to " : ", ") + said(other);
 			}
 			e.value = lead_from == end ? "a lead begun here, in the hand: click an electrode's clip or a jack to lay it" : led;
 			if (!lead_from.empty() && lead_from != end) {
-				e.value += (e.value.empty() ? "" : "; ") + std::string("a lead in the hand from ") + lead_from + ": click to lay it here";
+				e.value += (e.value.empty() ? "" : "; ") + "a lead in the hand from " + said(lead_from) + ": click to lay it here";
 			}
+		}
+		if (starts(name, "record:")) {
+			// (Stage 1120, Playtest h3: a readout's row drawn over "+ T" was told as its words) a record button by its own word
+			const size_t colon = name.rfind(':');
+			e.label = record_name(name.substr(colon + 1));
+		}
+		if (starts(name, "port:") || starts(name, "sense:")) {
+			// (Stage 1120, Playtest q1013: a monitor's two ends had no name) its signal's port, dragged to what shows it, and its
+			// sensor, dragged to what it senses
+			e.label = starts(name, "port:") ? name.substr(5) + "'s signal port: drag it to what shows its signal" : name.substr(6) + "'s sensor: drag it to what it senses";
 		}
 		if (starts(name, "report:") && tutorial) {
 			// (Stage 1120, Playtest q991: a report can't be filled in without seeing it) a field told by its question and
