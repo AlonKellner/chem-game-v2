@@ -59,7 +59,7 @@ On labels and in lessons, every substance is named by its everyday name, its sci
 | table salt | sodium chloride | NaCl | 3 |
 | saltpetre | potassium nitrate | KNO₃ | 3 |
 | chalk | calcium carbonate | CaCO₃ | 4 |
-| sand | silicon dioxide | SiO₂ | 5 |
+| sand | silicon dioxide (the tables' "quartz") | SiO₂ | 5 |
 | clay | kaolinite | Al₂Si₂O₅(OH)₄ | 7 |
 | iodine | iodine | I₂ | 10 |
 | pink rock salt | sodium chloride with a trace of iron oxide in its crystals | NaCl (Fe₂O₃) | 13 |
@@ -895,13 +895,17 @@ salt takes the side of its stronger parent.
 ## Which metals acid takes
 
 ### 62. The copper out of a grey dust (R)
-**Asked:** the copper, clean. *Bench: 0.5 g of iron dust and 0.5 g of copper dust, mixed; water; hydrochloric acid; a funnel, a flask.*
+**Asked:** the copper, clean. *Bench: 0.5 g of iron dust and 0.5 g of copper dust, mixed (fine, 30 µm); water; 50 mL of hydrochloric acid
+(1 M); a burner; a funnel, a flask.*
 **First:** water and paper: both stay. Waiting: both sink.
-**Then:** acid ate chalk and rust. Does it eat metal?
-**Solved:** acid in. The grey grains fizz, hydrogen, and are gone, the water turning pale green. The red ones lie untouched. Filter.
-*Acid eats some metals and gives off hydrogen. Copper it leaves alone.*
+**Then:** acid ate chalk and rust. Does it eat metal? In the cold acid a few grey grains fizz, slowly: after an hour most of the iron is still
+there. Heat sped up dissolving before (21).
+**Solved:** acid in, and the burner under it, to 80 °C and then low. The grey grains fizz, hydrogen, and are gone in about ten minutes, the
+water turning pale green. The red ones lie untouched. Filter.
+*Acid eats some metals and gives off hydrogen; heat makes it quicker. Copper it leaves alone.*
 
-**Run:** only written. The engine keeps iron whole in acid (T-PUZ-5). With magnesium in iron's place it runs (`a7`).
+**Run:** both (Chem, 2026-12-24, on stage 1135's build: iron 0.017 g left at 6.5 min, 0.001 g at 16.5 min, copper 0.500 g throughout; cold, 0.47 g
+of iron still there after an hour). The rate is measured (mild steel in 1 M HCl, Diki et al. 2021).
 
 ### 63. Blue from red copper (R) (the user's 44)
 **Asked:** blue crystals, at least 2 g. *Bench: 1 g of copper dust; thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
@@ -1055,14 +1059,15 @@ water is deep blue, pH near 4.
 **Run:** both.
 
 ### 74. Red out of black (T)
-**Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, acid, a burner, iron dust, a funnel, two
-flasks.*
+**Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, 1 M acid, a burner, fine iron dust, a funnel,
+two flasks.*
 **First:** black into hot acid, filter, then iron as in 64, plenty, to be sure. The copper comes down, but grey iron lies among it.
 **Solved:** black into hot acid until the water is blue. Filter. Iron dust, more than enough: copper comes down, and grey grains are left over.
-Acid: it eats the spare iron (62) and leaves the copper. Filter: about 0.45 g, pure.
+Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0.45 g, pure.
 *Uses 62, 63 and 64. Choose a helper that can be got rid of afterwards, and get rid of it.*
 
-**Run:** with magnesium in iron's place (`a14`: 0.454 g, pure). Only written: with iron (T-PUZ-5).
+**Run:** with magnesium in iron's place (`a14`: 0.454 g, pure). Only written: with iron. Chem's 62 shows warm 1 M acid eats fine iron dust in
+minutes, so the spare iron should go; to be run on this bench.
 
 ### 75. Not that one (R) (the user's 53)
 **Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid; caustic soda; a
