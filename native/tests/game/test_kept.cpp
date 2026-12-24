@@ -288,6 +288,10 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 				}
 			}
 		}
+		if (i >= 1896 && i <= 1926 && !scene.table.empty()) {
+			namespace PL = lab::optics_layout;
+			MESSAGE("PROBEK2 bent i " << i << " flask(b0) shape tag " << (scene.lies.size() > 28 ? scene.lies[28] : -1.0) << " BENT was " << scene.table[static_cast<size_t>(PL::BENT_BASE) * 4] << " around " << scene.table[static_cast<size_t>(PL::BENT_BASE + PL::MAX_BODIES / 4) * 4] << " pending " << scene.table[static_cast<size_t>(PL::BENT_BASE + 2 * (PL::MAX_BODIES / 4)) * 4] << " share yet " << scene.table[static_cast<size_t>(PL::STOOD_BASE + 1) * 4 + 3] << " bent_waits " << scene.bent_waits << " bent_pace " << scene.bent_pace);
+		}
 		if (i >= 1880 && i <= 2075) {
 			const size_t pi = static_cast<size_t>((PY - STEP / 2) / STEP * GW + (PX - STEP / 2) / STEP);
 			double a[3], b[3], h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
@@ -357,6 +361,52 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 						}
 					}
 				}
+			}
+			if (i == 1902 || i == 1908 || i == 1914 || i == 1932) {
+				// PROBEK run 2: frames begun anew in this scene, shared and own, against those that went on
+				lab::OpticsFrames fs(bx0, by0, 80, 60), fo(bx0, by0, 80, 60);
+				fo.share(false);
+				fs.frame(scene);
+				fo.frame(scene);
+				int64_t fs_fo = 0, sh_fs = 0, ow_fo = 0, sh_ow = 0, corners_apart = 0, corners_all = 0;
+				int lines = 0;
+				for (int yy = 0; yy < 60; ++yy) {
+					for (int xx = 0; xx < 80; ++xx) {
+						const int x = bx0 + xx, y = by0 + yy;
+						double h[4][4], pr[4][4], au[4][4];
+						shared->state(x, y, h[0], pr[0], au[0]);
+						own->state(x, y, h[1], pr[1], au[1]);
+						fs.state(x, y, h[2], pr[2], au[2]);
+						fo.state(x, y, h[3], pr[3], au[3]);
+						const auto ne = [&](int a, int b) { return pr[a][0] != pr[b][0] || pr[a][1] != pr[b][1] || pr[a][2] != pr[b][2]; };
+						fs_fo += ne(2, 3) ? 1 : 0;
+						sh_fs += ne(0, 2) ? 1 : 0;
+						ow_fo += ne(1, 3) ? 1 : 0;
+						sh_ow += ne(0, 1) ? 1 : 0;
+						if ((ne(2, 3) || ne(0, 1)) && lines < 6) {
+							++lines;
+							MESSAGE("PROBEK2 i " << i << " px " << x << "," << y << " prox.r shared " << pr[0][0] << " own " << pr[1][0] << " fresh-shared " << pr[2][0] << " fresh-own " << pr[3][0] << " hist " << h[0][3] << "," << h[1][3] << "," << h[2][3] << "," << h[3][3]);
+						}
+					}
+				}
+				for (int yy = 0; yy <= 60; ++yy) {
+					for (int xx = 0; xx <= 80; ++xx) {
+						double c1[16], c2[16];
+						if (shared->probe_corner(bx0 + xx, by0 + yy, c1) && fs.probe_corner(bx0 + xx, by0 + yy, c2)) {
+							++corners_all;
+							bool same = true;
+							for (int k = 0; k < 16; ++k) {
+								same = same && (k == 15 || c1[k] == c2[k]);
+							}
+							if (!same) {
+								if (++corners_apart <= 4) {
+									MESSAGE("PROBEK2 i " << i << " corner " << bx0 + xx << "," << by0 + yy << " kept xs0 " << c1[0] << " ys0 " << c1[4] << " key " << c1[10] << "," << c1[11] << " content " << c1[14] << " span " << c1[12] << "," << c1[13] << " | fresh xs0 " << c2[0] << " ys0 " << c2[4] << " key " << c2[10] << "," << c2[11] << " content " << c2[14] << " span " << c2[12] << "," << c2[13]);
+								}
+							}
+						}
+					}
+				}
+				MESSAGE("PROBEK2 i " << i << " estimates apart: fresh-shared vs fresh-own " << fs_fo << ", shared vs fresh-shared " << sh_fs << ", own vs fresh-own " << ow_fo << ", shared vs own " << sh_ow << "; lattice corners kept vs fresh apart " << corners_apart << " of " << corners_all);
 			}
 			rays_block += shared->rays();
 			rays_block_own += own->rays();
