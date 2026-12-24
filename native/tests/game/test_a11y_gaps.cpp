@@ -115,24 +115,10 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
 		"no name: report:#",
-		"not told: #-# nm",
 		"not told: #:#  HSO#-(aq) is used up in *",
 		"not told: #:#  Na+(aq) appeared in *",
-		"not told: * (vessel, bench)",
 		"not told: * into *",
-		"not told: A #",
-		"not told: Everything was made and handed in. What was",
-		"not told: Only what the step asks is taken",
-		"not told: Reset (at the top) plays it again.",
-		"not told: Your report: type or choose each result, then check it",
 		"not told: about # mL, by hand",
-		"not told: absorbs most at # nm, absorbance #",
-		"not told: colour: reading",
-		"not told: every element, mass and energy: unchanged",
-		"not told: measured:",
-		"not told: step # of #",
-		"not told: stir on, set by player at # s",
-		"not told: world: # g, -# kJ",
 	});
 }
 
@@ -158,13 +144,7 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"not told: #:#  * is empty: nothing more..",
 		"not told: *  # C",
 		"not told: * into *",
-		"not told: Everything was made and handed in. What was",
-		"not told: Only what the step asks is taken",
-		"not told: Reset (at the top) plays it again.",
-		"not told: Your report: type or choose each result, then check it",
 		"not told: about # mL, by hand",
-		"not told: measured:",
-		"not told: step # of #",
 	});
 }
 
