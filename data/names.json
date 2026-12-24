@@ -1,7 +1,7 @@
 {
 	"format": "chem-names/1",
 	"note": "Puzzle system 4 (Stage 1163, docs/TDD_1163_SUBSTANCE_NAMES.md): each substance's names for a reader; a row a substance, its species in every phase. everyday: the puzzle walkthroughs' (Names, P9), and a mineral's or a material's own; none where none is in use. ahead: species of stages on their way, named before they land, so that neither fails beside the other; none is asked of the table.",
-	"ahead": ["helium", "hematite", "pink_rock_salt", "oxygen_aq", "nickel_sulfate", "nickel_sulfate_tetrahydrate", "nickel_sulfate_monohydrate"],
+	"ahead": ["hematite", "pink_rock_salt", "oxygen_aq", "nickel_sulfate", "nickel_sulfate_tetrahydrate", "nickel_sulfate_monohydrate"],
 	"names": [
 		{"everyday": "malachite", "scientific": "copper(II) carbonate hydroxide", "species": ["malachite"]},
 		{"everyday": "black copper powder", "scientific": "copper(II) oxide", "species": ["copper_oxide"]},

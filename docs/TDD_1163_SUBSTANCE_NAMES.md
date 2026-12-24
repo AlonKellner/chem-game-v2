@@ -63,3 +63,9 @@ The names are the author's of this stage, from the walkthroughs' table and IUPAC
 | 2 | Readout, and the label nobody wrote | done |
 | 3 | Search | done |
 | 4 | Lessons | done; no lesson uses it yet: Puzzle's will |
+
+## Read by a screen reader
+
+An item's value to a screen reader is the readout's first line under its title (Stage 273). The name made of what a vessel holds
+took that line, and the reading was told no more (`a11y_colour.4`, found by the train of 2026-12-24 16:15). The value is now the
+name, then the reading, as it is for a label. The name may take more than one line.
