@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1154; a new test no longer takes the time limit of the one that had its number)
-
-- `docs/TDD_1154_A_COST_IS_ITS_CASES.md`. Tooling only: no behaviour of the lab and no record moves.
-- The gates' limits and plans read a test case's seconds by the case alone, not by ctest's name, which moves when a case is put in.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -55,6 +50,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1154.0 (2026-12-24, Stage 1154; a new test no longer takes the time limit of the one that had its number)
+
+- `docs/TDD_1154_A_COST_IS_ITS_CASES.md`. Tooling only: no behaviour of the lab and no record moves.
+- The gates' limits and plans read a test case's seconds by the case alone, not by ctest's name, which moves when a case is put in.
 
 ## 0.1153.4 (2026-12-24, Stage 1139; a tube on a rotor's way eases onto the whole pixel)
 
