@@ -2660,7 +2660,8 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 `data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
 `native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
 lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
-liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+liquid a share weighing by its density's excess, or (Stage 1146) by its shortfall: the same buoyant Reynolds
+numbers under nought, a lighter drop. Its runs are design (`drop_plume.json`'s `solve` and its three
 lists); two numbers are measured.
 
 **Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
@@ -3424,6 +3425,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
   water-acetone is gated).
+- **Three liquids** (Stage 1135): Kohler's rule [@kohler1960ternary], read second-hand (Djordjević et al. 2013, J. Serb.
+  Chem. Soc. 78, 1079, eq. 15 [@djordjevic2013ternary]): a mixture's excess is each pair's at the pair's own fractions
+  times the square of the pair's share, summed. A model choice for a dielectric constant, no number of its own: the same
+  review reports it tried on permittivities (Sastry et al., organic liquids, none with water) and off by far more than the
+  measurements' own uncertainty. No measured mixture of water, ethanol and a third liquid was found that could be read
+  (Sorby et al. 1963 has glycerin's and propylene glycol's): **ungated** but for its ends, two liquids alone.
 - **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
   water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
   CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
@@ -4023,6 +4030,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 
@@ -4285,6 +4295,26 @@ none. Class: design.
 | Value | Why | Confidence |
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
+
+## Clay (Stage 1166)
+
+Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
+`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Enthalpy of formation, S, Cp at 298.15 K | −4119.0 ± 1.5 kJ/mol; 200.4 ± 0.5, 243.37 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 (the University of North Texas library's copy, some p. 382) | measured |
+| Density | 2.63 g/cm³ | the Handbook of Mineralogy: D(calc.) 2.63, D(meas.) 2.61 to 2.68 | measured |
+| Grains' index | 1.563 | the same: n_α 1.553 to 1.565, n_β 1.559 to 1.569, n_γ 1.560 to 1.570, the mean of their middles | measured |
+| Grain | 1.5 µm | Rommelfanger et al. (2022), arXiv 2203.15545: 62.4 % under 2 µm, 93.7 % under 6.3 µm; a log-normal's middle through both | measured |
+| Critical concentration, one charge | 0.6 mM (sodium chloride) near pH 5.8 | the same | measured |
+| Its fall with the ion's charge | z^−3.8 | the same: calcium chloride 0.034 to 0.052 mM; three charges carried on from the two (design) | measured |
+| The sticking's fall under it | (C / critical)^4.4 | Marques, Ribeiro, Othman and McKenna: polystyrene latex in sodium chloride, 4.3 and 4.4 (5 and 10 % solids), 6.7 (2 %); 1.8 to 18.5 over its other latexes | design (another colloid's) |
+| Colour | reflectance 0.85 | white, as the white powders (Stage 76) | design |
+
+The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
+sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
+(GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
 
 ## Iodine (Stage 382)
 
