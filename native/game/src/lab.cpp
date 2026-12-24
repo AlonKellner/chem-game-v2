@@ -666,6 +666,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					}
 					volume = (made->volume_below(made->plunger_least) + ml) * 1e-6;
 					item.screwed = j.value("capped", false); // its nozzle capped
+					// (Stage 780) a pinhole plate on its nozzle, and a weight on its plunger
+					item.pinhole = j.value("pinhole", std::string());
+					item.weight_g = number(j, "weight_g", 0.0);
+					if (!item.pinhole.empty() && glass::pinhole(item.pinhole) == nullptr) {
+						why = "item \"" + item.id + "\": no pinhole \"" + item.pinhole + "\" (data/glassware.json: pinholes)";
+						return nullptr;
+					}
+					if (!(item.weight_g >= 0.0 && item.weight_g <= 1.0e5)) {
+						why = "item \"" + item.id + "\": its plunger's weight is from 0 to 100 kg";
+						return nullptr;
+					}
 				}
 				if (made->chamber) {
 					item.screwed = j.value("capped", false); // (Stage 101) a bell jar's stopcock shut
@@ -890,7 +901,24 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// open to the room: air fills what its contents leave
 				const bool closed = made != nullptr && made->thermometer; // (Stage 100: sealed glass, no air in it, no mouth)
 				const double air = room_pa * (volume - condensed) / (GAS_CONSTANT * item_kelvin);
-				if (air > 0.0 && !closed) {
+				if (air > 0.0 && !closed && j.contains("fill")) {
+					// (Stage 780) filled with a gas of its own rather than the room's air (a syringe filled from a cylinder):
+					// its species by their mole fractions, at the room's pressure
+					double sum = 0.0;
+					for (const auto &[name, share] : j.at("fill").items()) {
+						const SpeciesId s = table.find(name);
+						if (!table.has(s) || table.species(s).phase != Phase::Gas || !share.is_number() || !(share.get<double>() > 0.0)) {
+							why = "item \"" + item.id + "\": its fill: \"" + name + "\" is no gas of the table's at a share above nought";
+							return nullptr;
+						}
+						sum += share.get<double>();
+					}
+					for (const auto &[name, share] : j.at("fill").items()) {
+						const SpeciesId s = table.find(name);
+						const auto found = own.find(s.index);
+						b.set_amount(item.cell, s, Amount{ (found == own.end() ? 0 : found->second) + amount(air * share.get<double>() / sum).quanta });
+					}
+				} else if (air > 0.0 && !closed) {
 					air_of(item.cell, air, &own);
 				}
 				if (!item.screwed && !closed && (made == nullptr || !made->chamber)) { // (Stage 79: a syringe's nozzle capped seals it; Stage 101: a bell jar's stopcock, made below)
@@ -967,6 +995,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	for (Item &item : impl->items) {
 		if (syringe_of(item) != nullptr && !impl->fit_piston(item)) { // (Stage 79) its plunger free
 			why = "item \"" + item.id + "\": its plunger cannot stand where it is";
+			return nullptr;
+		}
+		if (syringe_of(item) != nullptr && !item.pinhole.empty() && item.mouth.index >= 0 &&
+				impl->world().set_conduit(item.mouth, nozzle_alone(*syringe_of(item), item), 1) != Refusal::None) { // (Stage 780) its pinhole
+			why = "item \"" + item.id + "\": its pinhole cannot be fitted";
 			return nullptr;
 		}
 		if (chamber_of(item) != nullptr) { // (Stage 101) a bell jar's stopcock (open unless the bench says "capped") and its pump, off
@@ -1213,9 +1246,17 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 }
 
 void Lab::set_checking(bool on) {
-	impl_->check = on && checks_allowed();
+	impl_->check = on && checks_allowed() && !impl_->unchecked;
 	if (impl_->shadow.lab) {
 		impl_->shadow.lab->set_checking(on); // (Stage 300) a pair's, both
+	}
+}
+
+void Lab::set_unchecked(bool on) {
+	impl_->unchecked = on;
+	impl_->check = impl_->check && !on;
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_unchecked(on); // (a pair's, both)
 	}
 }
 
