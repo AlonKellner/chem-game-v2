@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1215; a reaction added to the tables moves no digest)
+
+- `docs/TDD_1215_A_REACTION_MOVES_NO_DIGEST.md`. A lab's digest holds what each reaction did by its cell and its id, no longer by
+  its place in the tables' list: a reaction that nothing on a bench runs moves none of its records. Every digest moves once, no
+  reading does; saves are as they were.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
