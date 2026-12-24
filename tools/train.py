@@ -1201,16 +1201,33 @@ def held_cleared(entries, load=None, save=None):
 WITH_SAID = {}
 
 
-def with_tops(entries):
-    """(Stage 1038) ENTRIES without those queued with a top that is not among them: (kept, held)."""
+def with_tops(entries, landed=None):
+    """(Stage 1038) ENTRIES without those queued with a top that is not among them: (kept, held). (Stage 1126) A top on
+    main (its stage in LANDED(), main's by default) is met: 1111 was queued with 1097, which landed without it at 04:46
+    on 2026-12-24, and waited for it from then on."""
     names = {e["branch"] for e in entries}
-    kept = [e for e in entries if not e.get("with") or e["with"] in names]
-    held = [e for e in entries if e.get("with") and e["with"] not in names]
+    alone = [e for e in entries if e.get("with") and e["with"] not in names]
+    done = (landed or (lambda: on_main(main_now())))() if alone else set()
+    held = [e for e in alone if str(L.stage_of(e["with"]) or "") not in done]
+    kept = [e for e in entries if e not in held]
     for e in held:
         if WITH_SAID.get(e["branch"]) != e.get("tip"):
             WITH_SAID[e["branch"]] = e.get("tip")
             log(f"{e['branch']}: queued with {e['with']}: boards only beside it, held until it does")
     return kept, held
+
+
+def tops_told(held, queued=None, tell=None):
+    """(Stage 1126) with_tops' HELD, in each one's state as hold_stacked's are: read by the queue's listing, land-status
+    and the errors' ledger, which tells the owner where the top is not queued."""
+    if not held:
+        return
+    queued = queued_stages() if queued is None else queued
+    for e in held:
+        top = e["with"]
+        why = f"queued with {top}: boards only beside it" if str(L.stage_of(top) or "") in queued else (
+            f"queued with {top}, {top} not queued: make land on it, or on {e['branch']} again without WITH=")
+        (tell or outcome)(e["branch"], "queued", train_held=why, train_held_at=held_since(e["branch"], why))
 
 
 def boarded(entries, aboard=(), idle=False):
@@ -1223,7 +1240,8 @@ def boarded(entries, aboard=(), idle=False):
     board, held, out = boarding(entries, idle=idle and not aboard)
     take_out_red(out)
     board = hold_stacked(board, aboard)  # (again: the stage below may be held for its own gate)
-    board, _ = with_tops(board)  # (Stage 1038) a stage queued with its top: only beside it
+    board, apart = with_tops(board)  # (Stage 1038) a stage queued with its top: only beside it
+    tops_told(apart)
     for e in held:
         if HELD_SAID.get(e["branch"]) != e["tip"]:
             HELD_SAID[e["branch"]] = e["tip"]
@@ -7582,8 +7600,17 @@ def self_test_1038():
     with contextlib.redirect_stdout(io.StringIO()):
         kept, held = with_tops(es)
         assert [e["branch"] for e in kept] == ["stage-721", "stage-753", "stage-783", "stage-9"] and not held
-        kept, held = with_tops([es[0], es[1], es[3]])
+        apart = [es[0], es[1], es[3]]
+        kept, held = with_tops(apart, landed=set)
         assert [e["branch"] for e in kept] == ["stage-9"] and [e["branch"] for e in held] == ["stage-721", "stage-753"]
+        # (Stage 1126) the top on main: met; another stage there: not
+        assert with_tops(apart, landed=lambda: {"783"}) == (apart, []) and with_tops(apart, landed=lambda: {"78"})[1] == held
+        said = {}
+        tell = lambda b, train, **more: said.update({b: more["train_held"]})
+        tops_told(held[:1], {"783"}, tell)
+        assert "not queued" not in said["stage-721"] and "beside it" in said["stage-721"], said
+        tops_told(held[1:], {"9"}, tell)
+        assert "stage-783 not queued" in said["stage-753"], said
 
 
 def self_test_1057():
