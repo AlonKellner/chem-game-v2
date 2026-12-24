@@ -934,6 +934,9 @@ double Simulation::column_kelvin(CellId cell) {
 // (Stage 1192) the share of a convecting layer's floor buoyancy flux its plumes return at its top's density step, mixing it
 // (Deardorff, Willis and Stockton 1980, J. Fluid Mech. 100, 41-64: w_e / w* = 0.25 / Ri*; docs/DATA_SOURCES.md)
 constexpr double PENETRATIVE_ENTRAINMENT = 0.25;
+// (Stage 1192) the Rayleigh number past which a layer heated from below convects, between rigid plates (S. Chandrasekhar,
+// 1961, Hydrodynamic and Hydromagnetic Stability, 1707.8; docs/DATA_SOURCES.md)
+constexpr double RAYLEIGH_ONSET = 1707.8;
 
 double jet_entrains(double flux, double speed) {
 	return flux > 0.0 && speed > 0.0 ? JET_ENTRAINMENT * 0.8862269254527580 * std::sqrt(flux * speed) : 0.0; // 0.32 Q0 / d0 = 0.32 sqrt(pi / 4) sqrt(M)
@@ -2367,9 +2370,10 @@ void Simulation::stratify(const Column &col) {
 	// (Stage 1192, GAME_SPEC §6 Mixed by work) Bubbles stir: gas rising through a liquid layer of height h does rho g V h of
 	// work on it (a bubble column's power input, P / V = rho g u_G: Deckwer 1992, Bubble Column Reactors), each layer a
 	// gas crosses an interface out of and the one over it (the top's own gas crosses none). Spent as a stirrer's turning
-	// is (MIXING_EFFICIENCY), on the interfaces from the bottom up; the layers' fronts made again (Stage 909)
+	// is, its power a stirrer's (below: MIXING_EFFICIENCY of it, as fast as Grenville's blend time lets it, the gas a stirrer
+	// as wide as the column); the layers' fronts made again (Stage 909)
 	double bubbled = 0.0;
-	if (std::any_of(rose.begin(), rose.end(), [](double m) { return m > 0.0; })) {
+	if (!world_.ideal(Ideal::Bubbling, col.top) && std::any_of(rose.begin(), rose.end(), [](double m) { return m > 0.0; })) { // (Stage 270: M off, none)
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		const auto work = [&](size_t k, double mol) {
 			double d = 0.0;
@@ -2888,7 +2892,7 @@ void Simulation::stratify(const Column &col) {
 	// its liquid's half height and its liquid's density (M12 off, Ideal::Blended: as far as the work pays, at once)
 	double cap = 1.0;
 	Blended blending;
-	const double watts = world_.meta(col.top).stirring * col.share;
+	const double watts = world_.meta(col.top).stirring * col.share + bubbled / step_seconds_; // (Stage 1192: and its bubbles')
 	if (watts > 0.0 && area_m2 > 0.0 && !world_.ideal(Ideal::Blended, col.top)) {
 		double held = 0.0, kg = 0.0;
 		for (size_t i = 0; i < n; ++i) {
@@ -2903,17 +2907,25 @@ void Simulation::stratify(const Column &col) {
 		const double across = column_area(top, 0.5 * column_height(top, std::min(held, top.column_volume))) * col.share;
 		blending.top = col.top;
 		blending.watts = watts;
-		blending.stirrer = top.stirrer;
+		blending.stirrer = world_.meta(col.top).stirring > 0.0 ? top.stirrer : 0.0; // (Stage 1192: bubbles alone, as wide as the column)
 		blending.width = across > 0.0 ? 2.0 * std::sqrt(across / 3.14159265358979323846) : 0.0; // (the circle of that area's diameter)
 		blending.density = held > 0.0 ? kg / held : 0.0;
 		blending.seconds = blend_seconds(blending.watts, blending.stirrer, blending.width, blending.density);
 		cap = blend_share(step_seconds_, blending.seconds);
 	}
+	// (Stage 1192) what the bubbles raise of its potential energy is theirs, no heat of its cells': their buoyancy's work is
+	// the liquid they lifted as they formed, falling back as they leave, which its ledger holds neither way (unweighed, at
+	// their share of the work; a stirrer pays its own share as ever)
+	const double bubbles_from = weighs && bubbled > 0.0 ? column_potential(col, surface) : 0.0;
+	const double bubbles_share = bubbled > 0.0 ? bubbled / (world_.meta(col.top).stirring * step_seconds_ * col.share + bubbled) : 0.0;
 	if (blending.top.index >= 0) {
-		blending.share = blend(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, cap); // (Stage 112: a side's share of it)
+		blending.share = blend(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share + MIXING_EFFICIENCY * bubbled, cap); // (Stage 112: a side's share of it)
 		blended_.push_back(blending);
 	} else {
-		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share, false); // (Stage 112: a side's share of it)
+		mix(MIXING_EFFICIENCY * world_.meta(col.top).stirring * step_seconds_ * col.share + MIXING_EFFICIENCY * bubbled, false); // (Stage 112: a side's share of it)
+	}
+	if (weighs && bubbled > 0.0) {
+		unweighed += (bubbles_from - column_potential(col, surface)) * bubbles_share;
 	}
 	// (Stage 1192, GAME_SPEC §6 Mixed by work) A layer heated from below convects, its plumes entraining the layer over it
 	// across their density step: the interface's buoyancy flux A times the floor's (Deardorff, Willis and Stockton 1980,
@@ -2943,10 +2955,18 @@ void Simulation::stratify(const Column &col) {
 		}
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double tk) { return column_m3(c, tk); }, col.share);
 		const double alpha = (d - warmer) / d, cp = t.heat_capacity / (d * v); // 1/K, J/kg K (the layer's whole heat capacity over its liquid's mass)
-		convected += penetrative_power(in_j / step_seconds_, alpha, at.thick(i), cp, field_at(world_.meta(col.top), at.top[0] - at.middle[i])) * step_seconds_; // J this step
+		// it convects past Rayleigh's onset, its floor's flux F over a layer of height h: g alpha F h^4 / (k nu kappa) over
+		// 1708 (Chandrasekhar 1961, between rigid plates; the solvent's conduction and diffusivities): a layer warmed
+		// gently, or at the room's temperature, conducts its heat up and stirs nothing
+		const SolventPoint w = solvent_at(table, kelvin(i));
+		const double h = at.thick(i), flux = in_j / step_seconds_ / area_m2, g = field_at(world_.meta(col.top), at.top[0] - at.middle[i]);
+		if (!(w.k > 0.0 && w.nu > 0.0 && w.alpha > 0.0) || !(g * alpha * flux * h * h * h * h / (w.k * w.nu * w.alpha) > RAYLEIGH_ONSET)) {
+			continue;
+		}
+		convected += penetrative_power(in_j / step_seconds_, alpha, h, cp, g) * step_seconds_; // J this step
 	}
-	if (bubbled > 0.0 || convected > 0.0) {
-		mix(MIXING_EFFICIENCY * bubbled + convected, false);
+	if (convected > 0.0) {
+		mix(convected, false);
 	}
 	// A pour's stream (Stage 51): what drained into the top this step landed at meta(top).landing: its kinetic energy,
 	// half its mass times that speed squared, is the work it does on the column. A jet of volume flux q and momentum

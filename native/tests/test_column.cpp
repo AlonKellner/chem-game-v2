@@ -258,7 +258,8 @@ TEST_CASE("column: gas in a layer rises, solids in the top sink into the liquid 
 	});
 	run(b, 2);
 	CHECK(mol(b, b.layers[0], builtin::carbon_dioxide) == 0.0);
-	CHECK(mol(b, b.top, builtin::copper_oxide) == 0.0);
+	// (Stage 1192) its 24 mL of gas through the two layers stirs them, 0.2 of rho g V h (some 3.9 mJ) against the 2.7 mJ their
+	// step takes to make one: as fast as the blend time lets it; the oxide in the lowest liquid either way
 	CHECK(mol(b, lowest(b), builtin::copper_oxide) / 0.01 == doctest::Approx(1.0).epsilon(1e-3));
 	REQUIRE(b.sim->world().set_mixing(b.top, 3.0) == Refusal::None);
 	REQUIRE(b.sim->world().set_stirring(b.top, 0.01) == Refusal::None); // (Stage 49: as far as the turning pays)
@@ -517,6 +518,9 @@ TEST_CASE("column: gas rising through a layered column stirs it as a stirrer's w
 		});
 	};
 	Bench bubbled = bench(true), still = bench(false);
+	// (as far as the work pays at once, M12 off: the blend time's cap on a step is BL1's, tested with the stirrer's)
+	REQUIRE(bubbled.sim->world().set_ideal(bubbled.top, ideal_bit(Ideal::Blended)) == Refusal::None);
+	REQUIRE(still.sim->world().set_ideal(still.top, ideal_bit(Ideal::Blended)) == Refusal::None);
 	const double area = bubbled.sim->world().meta(bubbled.top).column_area;
 	const double v_upper = 60e-6, v_lower = 80e-6; // m^3: the heights near enough (the salt adds some 2 %; the check is 10 %)
 	const double rho_u = density(bubbled, bubbled.top), rho_l = density(bubbled, bubbled.layers[0]);
