@@ -109,7 +109,6 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 	held("titration", {
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
-		"not told: #-# nm",
 		"not told: * into *",
 		"not told: about # mL, by hand",
 	});
@@ -119,7 +118,6 @@ TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) 
 	held("galvanic_cell", {
 		"no name: panel:slider@#",
 		"no name: tubing:bridge",
-		"not told: *  # C",
 	});
 }
 
@@ -128,7 +126,6 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"no name: divider:*",
 		"no name: panel:slider@#",
 		"no name: stir:*",
-		"not told: #-# nm",
 		"not told: * into *",
 		"not told: about # mL, by hand",
 	});

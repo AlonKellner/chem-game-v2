@@ -51,6 +51,7 @@ Mockup and 679 side by side: `~/Library/Caches/chem-game-v2/wip/screen/m779/diff
 | `booknotes:` the tiles' colours | `capture_pictures()` first | No pictures made: a vessel's tile needs none | A tile no longer waits for a picture |
 | `tear:` a bottle carried takes its picture with it (Stage 578, `test_tear.cpp`) | Measured at the play's "across", the bottle leaving the cabinet before its jars | Measured at "before another", the bottle carried before another bottle, the same play and the same limits; "nothing carried at rest" counted where nothing moved in any mark | The cabinet's jars are tiles the screen paints, no bodies: behind "across" few pixels wait their turn, so the carry is seen in 2 of 10 (it was 4 in 10 or more); before another bottle 59 of 100 (runners, scratch-779t) |
 | `wet powders:` crushed ice in its meltwater (Stage 490) | The experiment's first view | The same, the view 80.75 px lower (the bench at the screen's foot) | Known wrong (inbox q509 B; below) |
+| `a11y gaps:` titration, calorimeter (`not told: #-# nm`), galvanic_cell (`not told: *  # C`) (Stage 1054) | Each gap listed: the details' text read but not told by the tree | Taken out of the lists (they only fall): the focus card no longer paints the spectrometer's range nor the cell's line; the full list is the debug view's (q335 c) | No more on the screen, so nothing to tell |
 
 ## 5. Known wrong (inbox q509: `data/simplifications.json` `picture_waits_turn` and `wet_powders`)
 
