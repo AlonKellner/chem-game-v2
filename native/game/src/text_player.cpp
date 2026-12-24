@@ -145,6 +145,10 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 									// tutorial's own play says it
 									return e.role == a11y::Role::Slider && (setting_of(e.name) == setting || e.name + "@" == setting);
 								}));
+	if (const std::string over = ui_->covered(name); !over.empty()) { // (Stage 1151)
+		why = "\"" + std::string(name) + "\" is under the open " + over + ": a press there would meet the " + over + ". Shut or move away what lies over it first.";
+		return false;
+	}
 	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
 		why = "There is no \"" + std::string(name) + "\" on the screen now. `look` lists what is there.";
 		return false;
