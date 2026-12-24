@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1088.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1088.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8322,6 +8322,12 @@ so the sessions' records are unchanged.
 
 The lab says what happened, as **notices**: the step, a level, the item it is about, and what it
 says. The player may silence any level.
+
+- **Told again** (Stage 1029; the inbox, from a playtest of Stage 802's bumping): a notice of one item at one level in
+  the same words as one before it, its figures aside (each run of digits read as one), folds into it: the one before
+  is taken out, and the new one comes last, as new (a notice part hears it), its words followed by how often: "the
+  beaker bumped at 812.3 s: ... (180 times)". A beaker boiled dry bumping two hundred times is one line, and the
+  notices before it stay in sight. The same words of another item, or at another level, are their own line.
 
 - **Levels:** detail, event, warning, danger.
 - **What the lab notices.** The detectors read every quarter of a lab-second, and write a notice
