@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1097; data/CREDITS.md never a conflict: written again on the merged data)
+
+- `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `data/CREDITS.md` merges as the shader's budgets do (`tools/merge_budget.sh`): ours kept and marked, written again by
+  `tools/credits.py --write` on the merged data (the train, or `make budgets` in a worktree). Its conflicts said nothing
+  the data does not, yet held branches out of trains (693 and nine stages, 2026-12-24).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

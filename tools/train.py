@@ -2215,7 +2215,9 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     return top, []
 
 
-BUDGET_WRITERS = (("tools/check_shader_budget.py", "--write"), ("tools/pass_compile.py", "--write"))
+BUDGET_WRITERS = (("tools/check_shader_budget.py", "--write"), ("tools/pass_compile.py", "--write"),
+                  ("tools/credits.py", "--write"))  # (Stage 1097: the credits too, written from the merged data)
+BUDGET_FILES = ("tools/shader_budget.json", "tools/pass_budget.json", "data/CREDITS.md")
 
 
 def budgets_rewritten(scratch, n, writers=BUDGET_WRITERS):
@@ -2225,9 +2227,10 @@ def budgets_rewritten(scratch, n, writers=BUDGET_WRITERS):
         r = subprocess.run([sys.executable, "-I", *w], cwd=scratch, capture_output=True, text=True)
         if r.returncode != 0:
             return f"{w[0]} --write failed: {(r.stderr or r.stdout).strip()[-200:]}"
-    L.git("add", "tools/shader_budget.json", "tools/pass_budget.json", cwd=scratch)
+    L.git("add", *[f for f in BUDGET_FILES if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
     if L.git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
-        L.git("commit", "-q", "-m", f"Stage {n}: the shader's budgets written again on the merged source", cwd=scratch)
+        L.git("commit", "-q", "-m", f"Stage {n}: the files written from source (budgets, credits) written again on the "
+              "merged source", cwd=scratch)
     return ""
 
 
@@ -7952,9 +7955,15 @@ def self_test_358():
         try:
             writers = (("tools/w.py", "shader_budget.json"), ("tools/w.py", "pass_budget.json"))
             assert budgets_rewritten(d, 7, writers) == ""
-            assert g("log", "-1", "--format=%s") == "Stage 7: the shader's budgets written again on the merged source"
+            assert g("log", "-1", "--format=%s") == ("Stage 7: the files written from source (budgets, credits) written again "
+                                                     "on the merged source")
+            # (Stage 1097) the credits among them: written on the merged data and committed with the budgets
+            open(os.path.join(d, "tools", "c.py"), "w").write(
+                "import os\nos.makedirs('data', exist_ok=True)\nopen('data/CREDITS.md', 'w').write('# merged\\n')\n")
+            assert budgets_rewritten(d, 8, writers + (("tools/c.py",),)) == ""
+            assert g("show", "--format=", "--name-only", "HEAD").split() == ["data/CREDITS.md"], g("show", "--name-only", "HEAD")
             assert "merged" in open(os.path.join(d, "tools", "pass_budget.json")).read()
-            assert budgets_rewritten(d, 7, writers) == "" and g("rev-list", "--count", "HEAD") == "2"  # (nothing new: no commit)
+            assert budgets_rewritten(d, 7, writers) == "" and g("rev-list", "--count", "HEAD") == "3"  # (nothing new: no commit)
             why = budgets_rewritten(d, 7, (("tools/bad.py",),))
             assert "tools/bad.py --write failed" in why and "no glslang" in why, why
         finally:

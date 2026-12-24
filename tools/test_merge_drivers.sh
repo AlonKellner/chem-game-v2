@@ -142,6 +142,21 @@ grep -qx "tools/shader_budget.json" "$(git rev-parse --git-dir)/budget_rewrite" 
 [ "$(grep -c '^## ' CHANGELOG.md)" = 3 ] || { cat CHANGELOG.md; fail "CHANGELOG.md not settled"; }
 head -3 CHANGELOG.md | grep -q "Unreleased (Stage 7)" || { cat CHANGELOG.md; fail "the branch's entry is not first"; }
 grep -q "Unreleased (Stage 6)" CHANGELOG.md && { cat CHANGELOG.md; fail "Stage 6's Unreleased copy kept"; }
+# (Stage 1097) data/CREDITS.md, both sides adding a source's line at one place: ours kept and marked, never a conflict
+: > "$(git rev-parse --git-dir)/budget_rewrite"
+git switch -q main
+printf '# Credits\n\n- `a.json`: Someone 1990\n' > data/CREDITS.md
+git add data/CREDITS.md && git commit -qm "credits"
+git switch -q -c stage-1097
+printf '# Credits\n\n- `a.json`: Someone 1990\n- `b.json`: Branch 2001\n' > data/CREDITS.md
+git commit -qam "Stage 1097"
+git switch -q main
+printf '# Credits\n\n- `a.json`: Someone 1990\n- `c.json`: Main 2002\n' > data/CREDITS.md
+git commit -qam "Stage 9 landed"
+git switch -q stage-1097
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "data/CREDITS.md conflicted"; }
+grep -q "Branch 2001" data/CREDITS.md || fail "the credits are not ours"
+grep -qx "data/CREDITS.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "the credits are not marked"
 # (Stage 359) an experiment's records: pace floors both sides made for one experiment (calorimeter), each side's own
 # for another; and a golden record both changed: no conflict, the one taken whole from main, both marked, the rest
 # merged by experiment
@@ -207,7 +222,9 @@ git switch -q stage-13
 if git merge -q --no-edit main > merge.out 2>&1; then fail "ROADMAP.md: one row edited by both merged without a person"; fi
 grep -q '^<<<<<<<' docs/roadmap/ROADMAP.md || fail "ROADMAP.md: the row edited by both not marked"
 git merge --abort
-for f in docs/DATA_SOURCES.md docs/roadmap/ROADMAP.md data/CREDITS.md GAME_SPEC.md; do
+for f in docs/DATA_SOURCES.md docs/roadmap/ROADMAP.md GAME_SPEC.md; do
 	[ "$(git check-attr merge -- "$f" | sed 's/.*: //')" = added ] || fail "$f is not merged by added"
 done
+# (Stage 1097) the credits are written from the data: kept, marked, written again (merge_budget.sh)
+[ "$(git check-attr merge -- data/CREDITS.md | sed 's/.*: //')" = budget ] || fail "data/CREDITS.md is not merged by budget"
 echo "merge drivers: ok"
