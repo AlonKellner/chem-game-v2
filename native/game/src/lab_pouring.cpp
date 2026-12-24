@@ -2308,7 +2308,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 // its share; risen, done
 auto Lab::Impl::shown_on(const Item &x) const -> void {
 	Item::Lift &l = x.shown;
-	if (!(l.rise_s > 0.0)) {
+	if (glancing || !(l.rise_s > 0.0)) {
 		return;
 	}
 	const int64_t now = world().ticks();

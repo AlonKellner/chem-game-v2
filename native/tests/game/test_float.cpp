@@ -397,4 +397,23 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 	ok(*m, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
 	ok(*m, json{ { "do", "wait" }, { "seconds", 30 } });
 	CHECK(item(*m, "beaker").off_ml < 0.1 * up.off_ml);
+	// (Stage 891) a look that is no picture draws nothing on: a guided wait's checks, one a lab's second at a frame's many
+	// (freezing_point 11: 37 of them a frame showed half the rise in one)
+	auto g = bench();
+	ok(*g, json{ { "do", "wait" }, { "seconds", 1 } });
+	ok(*g, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
+	for (int k = 0; k < 40; ++k) {
+		ok(*g, json{ { "do", "wait" }, { "seconds", 0.05 } });
+		(void)g->glance();
+	}
+	const auto glanced = [](const lab::LabView &v) {
+		for (const lab::ItemView &i : v.items) {
+			if (i.id == "beaker") {
+				return i.off_ml;
+			}
+		}
+		return -1.0;
+	};
+	CHECK(glanced(g->glance()) < 0.1 * up.off_ml);
+	CHECK(item(*g, "beaker").off_ml < 0.1 * up.off_ml); // (and the picture after it, one picture's share)
 }

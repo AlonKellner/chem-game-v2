@@ -1144,6 +1144,7 @@ struct Lab::Impl {
 	Journal *journal = nullptr; // (Stage 186) what records everything done to the lab (Lab::set_journal). Not state.
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
+	bool glancing = false; // (Stage 891: while Lab::glance takes a view; not state)
 	bool broken = false;
 	// (Stage 822) what stopped the lab, where it stopped on an invariant (null: it did not): the catalogue's id, the step
 	// and the lab's tick, the cell and its name where the violation names one, the vessel, the readout's message.
