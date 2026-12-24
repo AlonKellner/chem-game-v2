@@ -428,7 +428,20 @@ by a thin line, kept clear of the others (a stack goes a tier up rather than far
 arrow tag, circle, folded card), texture (solid, hatched, dotted, solid, ruled), sign (flask, "?", target, letter, pencil) and colour.
 Focused (a click, or Tab between labels; Escape leaves): a given or mystery label's substance names open Year1's compendium (q1179); a
 goal shows what counts and its progress; a mystery, after solving, right or wrong; your own label is edited or removed; a marker has no
-action. Screen owns the HUD and reviews the placement beside goal slots and booknotes.
+action. Screen owns the HUD and reviewed it (2026-12-24):
+- **Where:** in screen space, in the band just above each vessel's mouth, under the top bar; a stack goes up a tier, never far sideways.
+  Labels are HUD *under* panels: they fade where a booknote panel or the goal slots' Storage panel covers them, and never draw over it.
+  An open readout ring wins over them. While the pour bar is held, the labels of the vessel poured and its target fade low, so the bar's
+  marks read.
+- **Moving:** each tier is placed by a one-dimensional relaxation, smoothed over frames, sorted so no leader crosses another label
+  (a leader may cross another vessel's glass). A tier change eases over 0.15 s (FOCUS_FADE_S); nothing jumps (SM1). A carried vessel's
+  labels follow it with the carried picture's own ease (Stage 578); the others re-settle smoothly.
+- **Focus:** the hover-actions ring round the label (Stage 738's chips, the radial the user chose), not a booknote: opened by a press,
+  Tab or Enter, kept until the pointer leaves both, or Escape. The vessel takes the focus outline. A substance name is a chip that opens
+  Year1's compendium card.
+- **Built from:** the chip ring (`chip_ring`, PairAction), panel space and `hides()`, a11y elements of role "label" named
+  `label:<item>:<type>` under `item:<id>`, told with their text. The physical label is an optics body, a texture on the glass that zooms
+  and refracts as glass does; the HUD label is drawn by commands like any HUD.
 
 **The first design, turned down:**
 

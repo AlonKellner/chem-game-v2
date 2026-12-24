@@ -155,54 +155,51 @@
 <circle cx="570.0" cy="1082.0" r="16" fill="#f2c200" stroke="#333" stroke-width="2"/>
 <text x="570.0" y="1088.0" font-family="Helvetica, Arial" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">C</text>
 <rect x="760" y="780" width="720" height="690" fill="#fbfaf7" stroke="#bbb"/>
-<text x="1120.0" y="808.0" font-family="Helvetica, Arial" font-size="18" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">A HUD label focused: its actions</text>
-<text x="1120.0" y="830.0" font-family="Helvetica, Arial" font-size="13" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">by a click, or Tab between labels; Escape leaves it</text>
-<rect x="787.8" y="871" width="224.39999999999998" height="28" fill="#fff" stroke="#333" stroke-width="2"/>
-<rect x="787.8" y="871" width="16" height="28" fill="#333"/>
-<path d="M792.8,878 h6 M794.3,878 v5 l-3,9 h11 l-3,-9 v-5" fill="none" stroke="#fff" stroke-width="1.6"/>
-<text x="908.0" y="890.0" font-family="Helvetica, Arial" font-size="14" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">hydrochloric acid, 1 M</text>
-<rect x="782.8" y="866" width="234.39999999999998" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
-<rect x="1042.2" y="869" width="268" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="1052.2" y="886.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">hydrochloric acid -> compendium</text>
-<rect x="1042.2" y="899" width="172" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="1052.2" y="916.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">water -> compendium</text>
-<text x="790.0" y="929.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="start" font-weight="normal" font-style="normal">given label: "hydrochloric acid, 1 M"</text>
-<rect x="837.0" y="989" width="126.0" height="28" rx="14" fill="url(#hatch)" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="6,4"/>
-<circle cx="852.0" cy="1003" r="10" fill="#8a6d3b"/>
-<text x="852.0" y="1008.0" font-family="Helvetica, Arial" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" font-style="normal">?</text>
-<text x="909.0" y="1008.0" font-family="Helvetica, Arial" font-size="14" fill="#4a3510" text-anchor="middle" font-weight="normal" font-style="italic">salt water?</text>
-<rect x="832.0" y="984" width="136.0" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
-<rect x="993.0" y="987" width="212" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="1003.0" y="1004.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">salt water -> compendium</text>
-<rect x="993.0" y="1017" width="260" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="1003.0" y="1034.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">(after solving) right or wrong</text>
-<text x="790.0" y="1047.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="start" font-weight="normal" font-style="normal">guess, to check: "salt water?"</text>
-<path d="M828.8,1107 H971.1999999999999 V1135 H909 L900,1144 L891,1135 H828.8 Z" fill="url(#dots)" stroke="#1f5f8b" stroke-width="2.5"/>
-<circle cx="842.8" cy="1121" r="8" fill="none" stroke="#1f5f8b" stroke-width="2"/><circle cx="842.8" cy="1121" r="3" fill="#1f5f8b"/>
-<rect x="949.1999999999999" y="1113" width="16" height="16" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
-<path d="M952.1999999999999,1121 l4,5 l7,-10" fill="none" stroke="#1a7f37" stroke-width="3"/>
-<text x="898.0" y="1126.0" font-family="Helvetica, Arial" font-size="13.5" fill="#1f5f8b" text-anchor="middle" font-weight="bold" font-style="normal">the oil here</text>
-<rect x="823.8" y="1102" width="152.39999999999998" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
-<rect x="1001.2" y="1105" width="404" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="1011.2" y="1122.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">what counts: oil 20 g or more, water 1 g or less</text>
-<rect x="1001.2" y="1135" width="124" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="1011.2" y="1152.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">progress: met</text>
-<text x="790.0" y="1165.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="start" font-weight="normal" font-style="normal">goal, met: "the oil here"</text>
-<circle cx="900" cy="1239" r="16" fill="#f2c200" stroke="#333" stroke-width="2"/>
-<text x="900.0" y="1245.0" font-family="Helvetica, Arial" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">A</text>
-<rect x="878.0" y="1220" width="44" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
-<rect x="947.0" y="1223" width="212" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="957.0" y="1240.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">(no action; a name only)</text>
-<text x="790.0" y="1283.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="start" font-weight="normal" font-style="normal">marker: "A"</text>
-<path d="M863.5,1343 H932.5 L942.5,1353 V1365 Q942.5,1371 936.5,1371 H863.5 Q857.5,1371 857.5,1365 V1349 Q857.5,1343 863.5,1343 Z" fill="url(#ruled)" stroke="#9a8a50" stroke-width="2"/>
-<path d="M932.5,1343 V1353 H942.5" fill="#e8ddb0" stroke="#9a8a50" stroke-width="1.5"/>
-<path d="M865.5,1364 l12,-12 l3,3 l-12,12 z" fill="#555"/>
-<text x="907.0" y="1362.0" font-family="Helvetica, Arial" font-size="14" fill="#444" text-anchor="middle" font-weight="normal" font-style="italic">acid?</text>
-<rect x="852.5" y="1338" width="95.0" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
-<rect x="972.5" y="1341" width="52" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="982.5" y="1358.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">edit</text>
-<rect x="972.5" y="1371" width="68" height="24" rx="4" fill="#fff" stroke="#888"/>
-<text x="982.5" y="1388.0" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" font-style="normal">remove</text>
-<text x="790.0" y="1401.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="start" font-weight="normal" font-style="normal">your label: "acid?"</text>
+<text x="1120.0" y="808.0" font-family="Helvetica, Arial" font-size="18" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">A HUD label focused: the ring of actions round it</text>
+<text x="1120.0" y="830.0" font-family="Helvetica, Arial" font-size="13" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">opened by a press, Tab or Enter; stays until the pointer leaves both, or Escape; the vessel outlined</text>
+<path d="M890,1305 L890,1420 L980,1420 L980,1305" fill="none" stroke="#fff" stroke-width="9"/>
+<path d="M890,1305 L890,1420 L980,1420 L980,1305" fill="none" stroke="#7d96a8" stroke-width="2.5"/>
+<rect x="892" y="1357" width="86" height="61" fill="#e8f4d9" opacity="0.7"/>
+<line x1="935" y1="1210" x2="857.1140816129631" y2="1150.34230939181" stroke="#bbb" stroke-width="1"/>
+<rect x="763.3140816129632" y="1138.34230939181" width="187.6" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="857.1" y="1154.8" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">hydrochloric acid: card</text>
+<line x1="935" y1="1210" x2="1012.8859183870369" y2="1150.34230939181" stroke="#bbb" stroke-width="1"/>
+<rect x="962.2859183870369" y="1138.34230939181" width="101.2" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="1012.9" y="1154.8" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">water: card</text>
+<rect x="822.8" y="1196" width="224.39999999999998" height="28" fill="#fff" stroke="#333" stroke-width="2"/>
+<rect x="822.8" y="1196" width="16" height="28" fill="#333"/>
+<path d="M827.8,1203 h6 M829.3,1203 v5 l-3,9 h11 l-3,-9 v-5" fill="none" stroke="#fff" stroke-width="1.6"/>
+<text x="943.0" y="1215.0" font-family="Helvetica, Arial" font-size="14" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">hydrochloric acid, 1 M</text>
+<rect x="817.8" y="1191" width="234.39999999999998" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
+<text x="935.0" y="1328.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">given label: "hydrochloric acid, 1 M"</text>
+<line x1="935" y1="1305" x2="935" y2="1224" stroke="#555" stroke-width="1.5"/>
+<line x1="1290" y1="970" x2="1290.0" y2="892.0" stroke="#bbb" stroke-width="1"/>
+<rect x="1239.4" y="880.0" width="101.2" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="1290.0" y="896.5" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">what counts</text>
+<line x1="1290" y1="970" x2="1394.7024713175385" y2="1009.0" stroke="#bbb" stroke-width="1"/>
+<rect x="1336.9024713175386" y="997.0" width="115.60000000000001" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="1394.7" y="1013.5" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">progress: met</text>
+<line x1="1290" y1="970" x2="1185.2975286824615" y2="1009.0" stroke="#bbb" stroke-width="1"/>
+<rect x="1131.0975286824614" y="997.0" width="108.4" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="1185.3" y="1013.5" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">show the cup</text>
+<path d="M1218.8,956 H1361.1999999999998 V984 H1299 L1290,993 L1281,984 H1218.8 Z" fill="url(#dots)" stroke="#1f5f8b" stroke-width="2.5"/>
+<circle cx="1232.8" cy="970" r="8" fill="none" stroke="#1f5f8b" stroke-width="2"/><circle cx="1232.8" cy="970" r="3" fill="#1f5f8b"/>
+<rect x="1339.1999999999998" y="962" width="16" height="16" fill="#fff" stroke="#1f5f8b" stroke-width="2"/>
+<path d="M1342.1999999999998,970 l4,5 l7,-10" fill="none" stroke="#1a7f37" stroke-width="3"/>
+<text x="1288.0" y="975.0" font-family="Helvetica, Arial" font-size="13.5" fill="#1f5f8b" text-anchor="middle" font-weight="bold" font-style="normal">the oil here</text>
+<rect x="1213.8" y="951" width="152.39999999999998" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
+<text x="1290.0" y="1088.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">goal, met: "the oil here"</text>
+<line x1="1290" y1="1280" x2="1212.1140816129632" y2="1220.34230939181" stroke="#bbb" stroke-width="1"/>
+<rect x="1186.7140816129631" y="1208.34230939181" width="50.8" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="1212.1" y="1224.8" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">edit</text>
+<line x1="1290" y1="1280" x2="1367.8859183870368" y2="1220.34230939181" stroke="#bbb" stroke-width="1"/>
+<rect x="1335.2859183870369" y="1208.34230939181" width="65.2" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>
+<text x="1367.9" y="1224.8" font-family="Helvetica, Arial" font-size="12.5" fill="#222" text-anchor="middle" font-weight="normal" font-style="normal">remove</text>
+<path d="M1253.5,1266 H1322.5 L1332.5,1276 V1288 Q1332.5,1294 1326.5,1294 H1253.5 Q1247.5,1294 1247.5,1288 V1272 Q1247.5,1266 1253.5,1266 Z" fill="url(#ruled)" stroke="#9a8a50" stroke-width="2"/>
+<path d="M1322.5,1266 V1276 H1332.5" fill="#e8ddb0" stroke="#9a8a50" stroke-width="1.5"/>
+<path d="M1255.5,1287 l12,-12 l3,3 l-12,12 z" fill="#555"/>
+<text x="1297.0" y="1285.0" font-family="Helvetica, Arial" font-size="14" fill="#444" text-anchor="middle" font-weight="normal" font-style="italic">acid?</text>
+<rect x="1242.5" y="1261" width="95.0" height="38" rx="6" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3,2"/>
+<text x="1290.0" y="1398.0" font-family="Menlo, monospace" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" font-style="normal">your label: "acid?"</text>
 <text x="750.0" y="1488.0" font-family="Helvetica, Arial" font-size="14" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">Types differ by shape (rectangle, pill, arrow tag, circle, folded card), texture (solid, hatched, dotted, solid, ruled), sign (flask, ?, target, letter, pencil) and colour.</text>
 </svg>

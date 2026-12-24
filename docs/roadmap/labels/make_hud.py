@@ -131,22 +131,31 @@ t(px+pw/2, py+28, "Zoomed in (x2)", 18, weight="bold"); t(px+pw/2, py+50, "the p
 for k in (2, 3, 4):
 	for j, (kk, kind, txt, met) in enumerate([l for l in labels if l[0] == k]):
 		chip(kind, anc[k][0], anc[k][1]-60-j*38, txt, anchor=anc[k] if j == 0 else None, met=met)
-# 4: a HUD label focused, its actions
+# 4: a HUD label focused: the hover-actions ring round it (Screen: 738's chips), the vessel outlined
 px, py = 760, 780
 add(f'<rect x="{px}" y="{py}" width="720" height="690" fill="#fbfaf7" stroke="#bbb"/>')
-t(px+360, py+28, "A HUD label focused: its actions", 18, weight="bold"); t(px+360, py+50, "by a click, or Tab between labels; Escape leaves it", 13, "#555")
-rows2 = [("given", "hydrochloric acid, 1 M", ["hydrochloric acid -> compendium", "water -> compendium"], "given label: \"hydrochloric acid, 1 M\""),
-	("mystery", "salt water", ["salt water -> compendium", "(after solving) right or wrong"], "guess, to check: \"salt water?\""),
-	("goal", "the oil here", ["what counts: oil 20 g or more, water 1 g or less", "progress: met"], "goal, met: \"the oil here\""),
-	("marker", "A", ["(no action; a name only)"], "marker: \"A\""),
-	("own", "acid?", ["edit", "remove"], "your label: \"acid?\"")]
-for i, (kind, txt, acts, heard) in enumerate(rows2):
-	y = py+105 + i*118
-	w = chip(kind, px+140, y, txt, met=(kind == "goal"), focus=True)
-	ax = px+140 + max(w, 34)/2 + 30
+t(px+360, py+28, "A HUD label focused: the ring of actions round it", 18, weight="bold"); t(px+360, py+50, "opened by a press, Tab or Enter; stays until the pointer leaves both, or Escape; the vessel outlined", 13, "#555")
+def ring(cx, cy, kind, txt, acts, heard, met=False):
+	r = 78
+	n = len(acts)
 	for j, a_ in enumerate(acts):
-		add(f'<rect x="{ax}" y="{y-16+j*30}" width="{8*len(a_)+20}" height="24" rx="4" fill="#fff" stroke="#888"/>'); t(ax+10, y+1+j*30, a_, 12.5, "#222", anchor="start")
-	t(px+30, y+44, heard, 12, "#555", anchor="start", family="Menlo, monospace")
+		ang = -math.pi/2 + (j - (n-1)/2) * 0.95 + (math.pi if j >= 2 else 0) * 0
+		ang = -math.pi/2 + 2*math.pi*j/n if n > 2 else (-math.pi/2 + (j-0.5)*1.4)
+		x, y = cx + r*1.55*math.cos(ang), cy + r*math.sin(ang)
+		cw = 7.2*len(a_)+22
+		add(f'<line x1="{cx}" y1="{cy}" x2="{x}" y2="{y}" stroke="#bbb" stroke-width="1"/>')
+		add(f'<rect x="{x-cw/2}" y="{y-12}" width="{cw}" height="24" rx="12" fill="#fff" stroke="#555" stroke-width="1.5"/>'); t(x, y+4.5, a_, 12.5)
+	chip(kind, cx, cy, txt, met=met, focus=True)
+	t(cx, cy+r+40, heard, 12, "#555", family="Menlo, monospace")
+# the vessel outlined (the focus outline the user chose), its label focused
+vx, vy = px+130, py+640
+add(f'<path d="M{vx},{vy-115} L{vx},{vy} L{vx+90},{vy} L{vx+90},{vy-115}" fill="none" stroke="#fff" stroke-width="9"/>')
+add(f'<path d="M{vx},{vy-115} L{vx},{vy} L{vx+90},{vy} L{vx+90},{vy-115}" fill="none" stroke="#7d96a8" stroke-width="2.5"/>')
+add(f'<rect x="{vx+2}" y="{vy-63}" width="86" height="61" fill="#e8f4d9" opacity="0.7"/>')
+ring(px+175, py+430, "given", "hydrochloric acid, 1 M", ["hydrochloric acid: card", "water: card"], 'given label: "hydrochloric acid, 1 M"')
+add(f'<line x1="{vx+45}" y1="{vy-115}" x2="{px+175}" y2="{py+444}" stroke="#555" stroke-width="1.5"/>')
+ring(px+530, py+190, "goal", "the oil here", ["what counts", "progress: met", "show the cup"], 'goal, met: "the oil here"', met=True)
+ring(px+530, py+500, "own", "acid?", ["edit", "remove"], 'your label: "acid?"')
 t(W/2, H-12, "Types differ by shape (rectangle, pill, arrow tag, circle, folded card), texture (solid, hatched, dotted, solid, ruled), sign (flask, ?, target, letter, pencil) and colour.", 14, "#333")
 add('</svg>')
 open('labels_hud.svg', 'w').write("\n".join(o))
