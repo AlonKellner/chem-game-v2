@@ -28,9 +28,6 @@ auto Ui::Impl::paint_shown_text() -> void {
 		if (!l.run.text.empty()) {
 			text_in(l.at.x, l.at.y, l.run.text, l.run.color, l.at.size, l.run.face);
 		}
-		if (l.run.hover.starts_with("name:") || l.run.hover.starts_with("element:")) {
-			name_spots.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), 0 }); // (Stage 1254, §13.26) its names open cards too
-		}
 	}
 }
 
