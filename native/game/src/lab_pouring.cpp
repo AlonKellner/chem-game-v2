@@ -1639,7 +1639,8 @@ auto Lab::Impl::follow_landings() -> void {
 		for (const Item &from : items) {
 			if (from.kind == Kind::Vessel && (from.pours_into == to || from.drains_to == to)) {
 				x.landed_from = static_cast<int>(&from - items.data());
-				x.landed_drops = from.drips_m3_s > 0.0 && !(from.streams_m3_s > 0.0);
+				// (Stage 1190) by what arrived: drops that left as drops, though its tap was shut as they fell
+				x.landed_drops = from.landed_drops_m3 > 0.0 && !(from.landed_else_m3 > 0.0);
 				break;
 			}
 		}
@@ -3077,6 +3078,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	const bool lip = o.rim_cm < 0.0; // a pouring lip: no tip of its own, its liquid's own length the neck a drop leaves by
 	x.aired = now;
 	x.drips_m3_s = x.streams_m3_s = 0.0;
+	x.landed_drops_m3 = x.landed_else_m3 = 0.0;
 	// how long a fall from it to what is under it takes, for what leaves so: along its stream's own path (lab/stream.hpp)
 	// to the liquid there, as a pour's landing has it (set_landings)
 	const auto falls = [&](double all_ml_s, double from_cm_s) -> int64_t {
@@ -3309,6 +3311,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			part = first < now + step ? 1.0 : 0.0;
 		}
 		(a.solid ? due_solids : due) += a.m3 * part;
+		if (!a.solid) {
+			(a.drop ? x.landed_drops_m3 : x.landed_else_m3) += a.m3 * part; // (Stage 1190) by how it left
+		}
 		if (!a.open && last <= now + step && (last > first || part > 0.0)) {
 			x.let_go = a.drop ? x.let_go : a.ended;
 			x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i));

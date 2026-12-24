@@ -400,7 +400,8 @@ Body darkest(const std::vector<Body> &bodies) {
 	return out;
 }
 
-Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
+// (`shut_early`: its tap shut in the frame it lets go, as a person who wants one drop does; else once it has landed)
+Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_early = false) {
 	Handovers out;
 	Strip strip;
 	d.p.click("cap:" + d.burette + "@0.05");
@@ -437,6 +438,9 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				fell = true;
 				out.hung = was_hung;
 				out.left = aloft;
+				if (shut_early) {
+					d.p.click("cap:" + d.burette + "@0");
+				}
 			}
 			++out.frames_aloft;
 			if (std::getenv("DROP_TRACE") != nullptr) { // (where the screen places it, where the pass has its body, what is seen at its middle)
@@ -459,9 +463,7 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				landed = true;
 				out.last_aloft = was_aloft;
 				CHECK(d.landed() > held); // (the lab has it)
-				// (one drop: its tap shut once it has landed, the next a little way grown at the tip. Shut while it fell, the lab
-				// has its landing as no drop's, `landed_drops` read from the tap as it lands, and the screen draws no plume: TDD
-				// 1190 §7)
+				// (one drop: its tap shut once it has landed, the next a little way grown at the tip)
 				d.p.click("cap:" + d.burette + "@0");
 				if (std::getenv("DROP_TRACE") != nullptr) { // (what the screen notes a plume by)
 					const lab::ItemView v = d.p.item(d.beaker);
@@ -544,6 +546,18 @@ TEST_CASE("drop as one body, person-paced: a copper sulfate drop into still wate
 	report(h, "0.2 M copper sulfate into still water");
 	held(h);
 	CHECK(d.laid.empty()); // (no outline: nothing laid over the pass; the drop is the pass's own, as it hung)
+}
+
+// (Stage 1190; the user: "the landing plume must draw for every drop") a landing is a drop's by its own arrival: Stage
+// 716 read it from whether the tap still dripped as it landed, so one drop with its tap shut behind it drew no plume
+TEST_CASE("drop as one body, person-paced: one copper sulfate drop, its tap shut as it lets go, lands as a drop and its plume is drawn (Stage 1190)") {
+	Drip d("burette_cu_weak", "still", false);
+	const Handovers h = follow(d, "shut", 31, true);
+	report(h, "0.2 M copper sulfate into still water, the tap shut as it let go");
+	CHECK(d.p.item(d.beaker).landed_drops);
+	CHECK(h.unseen == 0);
+	CHECK(h.first_plume.any);
+	CHECK(colour_step(h.last_aloft, h.first_plume) < 0.1);
 }
 
 TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the stir's cone where it is, and its plume begins there and fades by the stir's blend time (Stage 1190)") {
