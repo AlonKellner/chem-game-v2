@@ -190,7 +190,22 @@ auto Ui::Impl::at_right_press(float x, float y) const -> bool {
 }
 
 auto Ui::Impl::right_holds(float x, float y) const -> bool {
-	return drawer_shown(Drawer::Details) && panel_open(Drawer::Details).has(x, y) && !name_through(x, y, {}, false).empty();
+	if (!drawer_shown(Drawer::Details) || !panel_open(Drawer::Details).has(x, y)) {
+		return false;
+	}
+	if (!name_through(x, y, {}, false).empty()) {
+		return true;
+	}
+	// (Stage 1191, its own gate: the author's inspector, its fields and buttons pressed where they are but not named by
+	// name_at) what the inspector shows there, as its press takes it
+	float px = x, py = y;
+	to_panel(px, py);
+	for (const InspectWidget &w : inspector_layout()) {
+		if (!w.name.empty() && w.r.has(px, py)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
