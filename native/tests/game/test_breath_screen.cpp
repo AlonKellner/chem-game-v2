@@ -2,6 +2,7 @@
 // while ammonia boils in the open beside them.
 #include "lab/breath.hpp"
 #include "lab/hand.hpp"
+#include "chem/world.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -92,6 +93,7 @@ TEST_CASE("breath: a person at the screen sees both bars full, and watches the r
 	REQUIRE(ui->press("speed:600"));
 	float narrowest = room.track;
 	uint32_t last = 0;
+	const int64_t began = ui->lab().ticks();
 	for (int second = 0; second < 20 && narrowest > 0.0f; ++second) {
 		for (int f = 0; f < 60; ++f) {
 			ui->frame(lab::hand::FRAME_S);
@@ -102,7 +104,8 @@ TEST_CASE("breath: a person at the screen sees both bars full, and watches the r
 		narrowest = std::min(narrowest, now.wide);
 		last = now.colour;
 	}
-	MESSAGE("after the person's twenty seconds at the screen the room's bar is " << narrowest << " px of " << room.track);
+	MESSAGE("after the person's twenty seconds at the screen (" << chem::ticks_seconds(ui->lab().ticks() - began)
+			<< " s of the lab's own, " << ui->achieved() << "x achieved) the room's bar is " << narrowest << " px of " << room.track);
 	CHECK(narrowest < room.track);
 	CHECK(last != room.colour); // it is not painted as it was while it was whole
 }
