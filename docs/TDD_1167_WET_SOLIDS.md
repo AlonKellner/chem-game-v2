@@ -92,3 +92,11 @@ one drop (0.05 mL) of the pores' volume, worked out in the test from the crystal
 the drop was chosen after the reading was seen, for the last drop a hand is done at). The fault 693 mended left 0.58 g too
 much, and would fail it. Its second test, with no bed, still wants exactly none, and passes.
 Stage 773 (Pack) builds on `bed_keeps_m3`: filter papers, strata's own packing, and the view's figure.
+On the runners: 12.634 mL left, 12.598 mL of pores.
+
+**The records beside 693**, every one made again on the merge. Against main 94 readings are past their resolution, none of them a
+report's: separate 8, copper_cycle 26, alum 28 and ammine 32 (demo has four steps more and is not compared). The most: copper_cycle's
+emptied beaker 44.28 to 54.91 °C; alum's bath 437.26 to 437.65 g of water; separate's funnel 37.75 to 37.55 g; ammine's bath 169.50 to
+169.59 g of water at step 27. This stage alone moved ammine by 0.8 of a resolution at most, so its 9 come with 693's pour; which part
+is which was not taken apart. The merge had kept 693's older copies of six records (combustion, combustion_ideal, mixtures, bell_jar,
+torricelli, vacuum); made again, their readings are main's.
