@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/names.hpp"
 #include "lab/actions.hpp"
 #include "lab/shock.hpp"
 #include "lab/scan.hpp"
@@ -522,7 +523,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 				continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
 			}
 			const std::string phase = s.phase == 'a' ? "aq" : std::string(1, s.phase);
-			std::string line = s.formula + "(" + phase + ")" + text_of("  %.4f g", s.g);
+			const SubstanceName *known = name_of(s.species); // (Stage 1163) its name for a reader, before its formula
+			std::string line = (known != nullptr ? name_words(*known) + ", " : std::string()) + s.formula + "(" + phase + ")" + text_of("  %.4f g", s.g);
 			if (s.particles > 0) {
 				line += text_of("  %.0f particles, %.0f um", static_cast<double>(s.particles), s.size_um);
 			}
