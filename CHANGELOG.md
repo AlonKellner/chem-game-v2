@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 951; cream of tartar crystallises at a rate, on crystals or by a first one, not at once)
-
-- `docs/TDD_951_TARTAR_AT_A_RATE.md`. A solution of it a little past saturation stays clear; well past it, first crystals come at
-  Gerbaud's 1996 times. Its growth is copper sulfate's, assumed.
-- Known wrong: a second study's crystals come 40 to 160 times sooner than the law gives.
-- Named: the other 25 salts entered by their solubility product come out at once.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1088.3 (2026-12-23, Stage 951; cream of tartar crystallises at a rate, on crystals or by a first one, not at once)
+
+- `docs/TDD_951_TARTAR_AT_A_RATE.md`. A solution of it a little past saturation stays clear; well past it, first crystals come at
+  Gerbaud's 1996 times. Its growth is copper sulfate's, assumed.
+- Known wrong: a second study's crystals come 40 to 160 times sooner than the law gives.
+- Named: the other 25 salts entered by their solubility product come out at once.
 
 ## 0.1088.2 (2026-12-23, Stage 997; the pace counted on GitHub's ARM runners, reported only)
 
