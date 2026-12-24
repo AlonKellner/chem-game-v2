@@ -3160,9 +3160,7 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 			p.ui->pointer(cx + (tx - cx) * static_cast<float>(k) / 30.0f, cy + (ty - cy) * static_cast<float>(k) / 30.0f, false, 0);
 			p.ui->frame(1.0 / 60.0);
 		}
-		const int mods = name.rfind("item:", 0) == 0 ? lab::Ui::ModRight : 0; // an item is chosen by the right button (Stage 27)
-		p.ui->pointer(tx, ty, true, mods); // (a click: pressed and let go between two frames)
-		p.ui->pointer(tx, ty, false, mods);
+		p.click(name); // (the player's own click, there: an item chosen by the right button)
 		p.ui->frame(1.0 / 60.0);
 		cx = tx;
 		cy = ty;
