@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1172; the hour-long two-layer test runs in the ordinary build alone)
+
+- `docs/TDD_1172_THE_HOUR_UNSANITIZED.md`. Tests only: no behaviour of the lab and no record moves.
+- `test_column_lab.cpp`: under the sanitizers the case of an hour plays nothing; the ten-minute case of the same code runs there as before.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
