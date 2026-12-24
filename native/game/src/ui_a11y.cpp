@@ -253,7 +253,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		}
 		return starts(name, "packs:") ? "packs" : starts(name, "settings:") ? "settings" : "list";
 	}
-	if (layer_of(name) != LabLayer) {
+	if (layer_of(name) != LabLayer && name != "menu:experiments") { // (Stage 779: the experiments' button in the clock's menu, the bench's layer's)
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
 	const float x = r.cx(), y = r.cy();
