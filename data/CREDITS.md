@@ -93,6 +93,9 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: no table gives dissolved H2O2's heat capacity or volume (NBS prints none for the ao state; Easton et al. 1952 not read): the liquid's, NBS's Cp 89.1 (p. 2-38) and about 23.6 cm3 from its density (34.01 g/mol over about 1.44 g/cm3); a lab's few per cent of it moves a solution's heat capacity and volume by under one per cent (Stage 87)
 - `reactions.json`: in the model's own activities (Brønsted and Bjerrum's: CV+ and OH- by Pitzer's model, the complex neutral) to Begum, Mollah, Rahman and Susan 2011's k2 = 0.234 /M/s at 25.0 C (p. 177: k' against [OH-], 7.4 mM NaOH, read at 592 nm): k0 0.2816 at 25 C, times e^(Ea/RT)
 - `reactions.json`: first order in the dye and first in the hydroxide (Begum et al. 2011; Corsaro 1964); the activation energy fitted here to Thompson and Ting 2004's (J. Chem. Educ. 81, 1341) 0.034, 0.118 and 0.721 /M/s at 7.5, 21 and 45 C, as Bae et al. 2022 (R. Soc. Open Sci. 9, 220494) tabulate them: 60.3 kJ/mol
+- `species.json`: (Stage 1177) hematite at 298.15 K: enthalpy of formation -826.2 +- 1.3 kJ/mol, S 87.40 and Cp 104.05 J/(mol K): Robie and Hemingway (1995), USGS Bulletin 2131. NIST-JANAF has -825.503 and 103.763
+- `species.json`: (Stage 1177) 5.275 g/cm3 from its molar volume, 30.27 cm3/mol: Robie and Hemingway (1995)
+- `reactions.json`: (Stage 1177) sodium chloride's own, a twelve-thousandth of its prefactor since one of the reaction is 12,000 of the salt; it dissolves at transport's pace. No nucleation: a solution grows white salt, not pink
 - `reactions.json`: Bond and Clark 1960 (Reduction of Cupric Oxide by Hydrogen. I, ORNL-2815), eq. 3, p. 15: dx/dt = k (0.3 + x)(1 - x), the 0.3 for the fastest rate seen at 35 % reduced; obeyed from 3 to 90 % (p. 16) (Stage 914)
 - `reactions.json`: a line by least squares through ln k of the four constants of Bond and Clark's Table 4 (p. 16) for crushed reagent-grade wire under 44 um: k0 0.00498, 0.026, 0.0655, 0.154 a minute at 112, 148, 190, 216 C, k = k0 ln 10 / 1.3; each within 25 % of the line. They print 12.3 kcal (51.5 kJ) for it, +-20 %, and no prefactor (Stage 914)
 - `reactions.json`: Liebhafsky 1932 (JACS 54, 1792) as Levanov, Isaikina, Bogdanov and Ignatieva's teaching manual (Moscow State University, 2018) tabulates it: H2O2 + I- -> H2O + IO-, the slow step, k1 1.15e-2 /M/s at 25 C (Table 1) and Ea 54 kJ/mol (Table 2), the rate of oxygen k1 [H2O2] [I-]: first order in each; held also to Wong and Zhang 2008 (Marine Chem. 111, 22: 2 k1 7.86e-3 at 20 C, their fresh-water intercept)
@@ -685,6 +688,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [dwk2026testtube] DWK Life Sciences (2026). [PYREX 1624/12M heavy-wall test tube, listing].
 - [elworthy1966cmc] Elworthy; Mysels (1966). [CMC of sodium dodecyl sulfate at 25 C].
 - [estradabaltazar2003acetone] Estrada-Baltazar (2003). Experimental Densities and Excess Volumes for Binary Mixtures Containing Propionic Acid, Acetone, and Water from 283.15 K to 323.15 K at Atmospheric Pressure. Journal of Chemical & Engineering Data 48, 1425-1431. https://doi.org/10.1021/je030102f
+- [fayetmoore2020pink] Fayet-Moore; et al. (2020). An analysis of the mineral composition of pink salt available in Australia. Foods 9(10), 1490. https://doi.org/10.3390/foods9101490
 - [fedorockova2006magnesium] Fedorockova; Raschman (2006). [Kinetics of magnesium oxide's dissolution in acids: a review]. Chem. Listy 100, 337.
 - [fish1971diffusion] Fish; Durham (1971). Diffusion Coefficient of SO2 in Air. Environmental Letters 2, 13-21. https://doi.org/10.1080/00139307109435422
 - [flockhart1961cmc] Flockhart (1961). [CMC of sodium dodecyl sulfate with temperature].
@@ -805,11 +809,13 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [porciuncula2012aluminium] Porciuncula; et al. (2012). Production of hydrogen in the reaction between aluminum and water in the presence of NaOH and KOH. Brazilian Journal of Chemical Engineering 29, 337-348. https://doi.org/10.1590/s0104-66322012000200014
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
 - [pytzer2026] pytzer (2026). pytzer.
+- [querry1985optical] Querry (1985). Optical constants. CRDC-CR-85034. https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o
 - [raschman2008magnesium] Raschman; Fedorockova (2008). Dissolution kinetics of periclase in dilute hydrochloric acid. Chemical Engineering Science 63, 576-586. https://doi.org/10.1016/j.ces.2007.10.004
 - [ratsimba1990tartrate] Ratsimba, C. (1990). [Thesis on potassium hydrogen tartrate's growth law]. INP Toulouse.
 - [rehfeld1967adsorption] Rehfeld (1967). Adsorption of sodium dodecyl sulfate at various hydrocarbon-water interfaces. The Journal of Physical Chemistry 71(3), 738-745. https://doi.org/10.1021/j100862a039
 - [reinders1947vle] Reinders; de Minjer (1947). Vapour‐liquid equilibria in ternary systems. VI. The system water‐acetone‐chloroform. Recueil des Travaux Chimiques des Pays-Bas 66, 573-604. https://doi.org/10.1002/recl.19470660906
 - [roald1950magnesium] Roald (1950). [Dissolution of magnesium in hydrochloric acid]. Lehigh University.
+- [robie1995thermodynamic] Robie; Hemingway (1995). Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures. U.S. Geological Survey, Bulletin 2131. https://digital.library.unt.edu/ark:/67531/metadc1114954/
 - [robinson1959electrolyte] Robinson; Stokes (1959). Electrolyte Solutions.
 - [roelofsen1894solubility] Roelofsen (1894). [Solubility of potassium hydrogen tartrate with temperature].
 - [roobottom1999radii] Roobottom (1999). Thermochemical Radii of Complex Ions. Journal of Chemical Education 76(11), 1570. https://doi.org/10.1021/ed076p1570
@@ -837,6 +843,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [spie2012contact] SPIE (2012). [Contact angle of water on borosilicate slides as received]. Proc. SPIE 8351, 83512N.
 - [squire1979hydrodynamics] Squire, P. G.; Himmel, M. E. (1979). Hydrodynamics and protein hydration. Archives of Biochemistry and Biophysics 196, 165-177. https://doi.org/10.1016/0003-9861(79)90563-0
 - [staples1981activity] Staples (1981). Activity and osmotic coefficients of aqueous sulfuric acid at 298.15 K. Journal of Physical and Chemical Reference Data 10, 779-798. https://doi.org/10.1063/1.555648
+- [stewart1963evaporites] Stewart (1963). Marine evaporites. U.S. Geological Survey, Professional Paper 440-Y. https://pubs.usgs.gov/pp/0440y/report.pdf
 - [strickland1970cementation] Strickland; Lawson (1970). [Kinetics of metal cementation]. Proc. Aust. IMM.
 - [sun2019alum] Sun (2019). [Thermal decomposition of potassium alum]. Molecules 24, 363.
 - [takahashi1966iodine] Takahashi (1966). Experiments on Adsorption of Radioactive Iodine Vapor on Small Metallic Fume Particles. Journal of Nuclear Science and Technology 3, 401-403. https://doi.org/10.3327/jnst.3.401

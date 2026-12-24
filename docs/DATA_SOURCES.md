@@ -4286,6 +4286,23 @@ none. Class: design.
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
 
+## Pink rock salt (Stage 1177)
+
+`data/species.json` `hematite` and `pink_rock_salt`, `data/reactions.json` `pink_rock_salt_dissolution`. Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Hematite's enthalpy of formation, entropy, heat capacity | −826.2 ± 1.3 kJ/mol, 87.40 and 104.05 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 | measured |
+| Hematite's density | 5.275 g/cm³ | the same, from 30.27 cm³/mol | measured |
+| Iron in pink salts sold | 0 to 168 mg/kg, mean 64, 31 samples | Fayet-Moore and others (2020), Foods 9(10), 1490 | measured |
+| The lab's pink salt | 12,000 NaCl to one Fe2O3: 159 mg of iron a kg | within that range, towards its red end | design |
+| Hematite's colour | absorbs under 550 nm, little past 600 | Querry (1985), CRDC-CR-85034 | shape measured, amounts design |
+
+**In the crystal.** Stewart (1963, USGS Professional Paper 440-Y) describes hematite as minute plates and rods enclosed in salts, colouring them pink to blood
+red; common in potash salts, rare in the halite of Texas and New Mexico. No work was found that gives the size of the specks or ties a pink salt's iron to
+hematite by measurement: the specks' 1 µm is the game's. Hematite in cold dilute acid goes at some 4e-10 mol/(m² s) at pH 0 (Palandri and Kharaka 2004):
+nothing in a lab's hour, so no reaction with acid is given.
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;

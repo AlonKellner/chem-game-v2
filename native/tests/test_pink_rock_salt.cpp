@@ -39,7 +39,7 @@ Glass glass(double white, double dissolved) {
 		b.set_amount(out.cell, builtin::sodium_chloride, mol(white / 58.44)).set_particles(out.cell, builtin::sodium_chloride, 20000);
 	}
 	if (dissolved > 0.0) {
-		b.set_amount(out.cell, builtin::sodium_aq, mol(dissolved / 58.44)).set_amount(out.cell, builtin::chloride_aq, mol(dissolved / 58.44));
+		b.set_amount(out.cell, builtin::sodium_ion, mol(dissolved / 58.44)).set_amount(out.cell, builtin::chloride_ion, mol(dissolved / 58.44));
 	}
 	const CellId bath = b.add_reservoir("bath", 293.15);
 	b.add_edge(out.cell, bath, PHASES_NONE, 1.0);
@@ -67,7 +67,7 @@ TEST_CASE("pink rock salt: water with room takes the salt and leaves the iron ox
 	MESSAGE("in water, two hours: " << washed.g(builtin::pink_rock_salt) << " g left, " << washed.g(builtin::hematite) << " g of iron oxide in " << specks << " grains");
 	CHECK(washed.g(builtin::pink_rock_salt) < 0.01);
 	CHECK(washed.g(builtin::hematite) == doctest::Approx(held).epsilon(0.01));
-	CHECK(specks > 1000000);
+	CHECK(specks > 100000000); // (1.4 mg in specks of 1 um)
 
 	// table salt stirred in till some is left over, two hours before
 	Glass full = glass(3.0, 17.95);

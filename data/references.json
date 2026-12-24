@@ -1820,6 +1820,57 @@
 			"DOI": "10.1021/je030102f"
 		},
 		{
+			"id": "fayetmoore2020pink",
+			"type": "article-journal",
+			"title": "An analysis of the mineral composition of pink salt available in Australia",
+			"author": [
+				{
+					"family": "Fayet-Moore"
+				},
+				{
+					"family": "Wibisono"
+				},
+				{
+					"family": "Carr"
+				},
+				{
+					"family": "Duve"
+				},
+				{
+					"family": "Petocz"
+				},
+				{
+					"family": "Lancaster"
+				},
+				{
+					"family": "McMillan"
+				},
+				{
+					"family": "Marshall"
+				},
+				{
+					"family": "Blumfield"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2020
+					]
+				]
+			},
+			"container-title": "Foods",
+			"volume": "9",
+			"issue": "10",
+			"page": "1490",
+			"DOI": "10.3390/foods9101490",
+			"URL": "https://www.mdpi.com/2304-8158/9/10/1490",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "fedorockova2006magnesium",
 			"type": "article-journal",
 			"title": "[Kinetics of magnesium oxide's dissolution in acids: a review]",
@@ -4866,6 +4917,29 @@
 			}
 		},
 		{
+			"id": "querry1985optical",
+			"type": "report",
+			"title": "Optical constants",
+			"author": [
+				{
+					"family": "Querry"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1985
+					]
+				]
+			},
+			"publisher": "CRDC-CR-85034",
+			"URL": "https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o",
+			"custom": {
+				"access": "second-hand: as refractiveindex.info's file gives it",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "raschman2008magnesium",
 			"type": "article-journal",
 			"title": "Dissolution kinetics of periclase in dilute hydrochloric acid",
@@ -4994,6 +5068,33 @@
 				"access": "open copy",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "robie1995thermodynamic",
+			"type": "report",
+			"title": "Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures",
+			"author": [
+				{
+					"family": "Robie"
+				},
+				{
+					"family": "Hemingway"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1995
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey, Bulletin 2131",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://digital.library.unt.edu/ark:/67531/metadc1114954/"
 		},
 		{
 			"id": "robinson1959electrolyte",
@@ -5738,6 +5839,29 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1063/1.555648"
+		},
+		{
+			"id": "stewart1963evaporites",
+			"type": "report",
+			"title": "Marine evaporites",
+			"author": [
+				{
+					"family": "Stewart"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1963
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey, Professional Paper 440-Y",
+			"URL": "https://pubs.usgs.gov/pp/0440y/report.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "strickland1970cementation",
