@@ -235,3 +235,14 @@ TEST_CASE("text player: a plunger set by the tutorial's own name, plunger:co2@65
 	CHECK(ml >= 61.0); // (its graduation's few mL either side: the gas pushes on the plunger as it is let go)
 	CHECK(ml <= 69.0);
 }
+
+TEST_CASE("text player: a gesture whose change is only drawn is not said to change nothing: the first lead of a meter (Stage 1104)") {
+	auto t = played("galvanic_cell");
+	for (const char *line : { "click item:zinc", "click item:zinc_beaker", "click item:copper", "click item:copper_beaker", "click jack:meter.com" }) {
+		took(*t, line);
+	}
+	const std::string clipped = took(*t, "click clip:zinc"); // (the lead laid: drawn, and in no element yet)
+	CHECK(!has(clipped, "Nothing on the screen changed"));
+	took(*t, "click jack:meter.v");
+	CHECK(has(took(*t, "click clip:copper"), "Step 3 of 5")); // (the first lead was on)
+}

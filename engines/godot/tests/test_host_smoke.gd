@@ -786,3 +786,16 @@ func test_what_a_frames_pixels_asked_comes_back_to_a_lab_freed_meanwhile() -> vo
 	told.call(PackedByteArray())
 	lab.free()
 	assert_false(told.is_valid(), "and to nobody once it is freed")
+
+# (Stage 1079, GAME_SPEC §13.23) asleep: Z puts the screen to sleep; dozed, the host rests in Godot's low-processor
+# mode (nothing drawn new, input still taken at once); a key wakes it, and the host is as it was
+func test_asleep_the_host_rests_and_a_key_wakes_it() -> void:
+	var was := OS.low_processor_usage_mode
+	_lab.key(0, 122) # Z (CG_KEY_TEXT)
+	await wait_seconds(1.0)
+	assert_true(_lab.asleep(), "asleep after its doze")
+	assert_true(OS.low_processor_usage_mode, "the host rests")
+	_lab.key(0, 97) # a key: it wakes, and is not typed
+	await wait_process_frames(2)
+	assert_false(_lab.asleep(), "awake")
+	assert_eq(OS.low_processor_usage_mode, was, "the host as it was")
