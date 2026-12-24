@@ -53,6 +53,9 @@ Every vessel with water under air now holds some 8 to 9 mg/L of it, so the state
 | `ethanol_rises` | 4 | step 3: Ten days, tube_b kPa | 101.447 → 101.341 | 1.1 |
 | `antacid` | 2 | step 15: Shut it, and read it, flask pH | 9.07224 → 9.08252 | 1.0 |
 
+- Against main with Stages 909, 998 and 914 (2026-12-24) an eleventh stands beyond: `triiodide`, 2 readings, step 23 (Shut it), beaker_b water l g, 48.594 → 48.557, 3.7 times its
+  resolution. Stage 909 had moved the same reading from 48.558 to 48.594 (its document, 3.65 times); with this stage on top it is back where it stood. What tips it between
+  the two, 0.037 g apart, was not traced. `extraction`, `vacuum`, `vapour` and `quota` were made again on that main, and none has a reading beyond.
 - `syringes`: the plunger of the water let go is back to between 49.89 and 49.90 mL, the oxygen pressed into the water coming out a step later, and
   its step 2, "It hardly moved", asked for 49.9: it waited once where it passed at once, 384 steps against the record's 317 (the same play 318). The user
   (2026-12-23, inbox request 657): it asks for 49.85, its words, "back at 50 mL", as they were; no pace record moves. The number was changed after the count
