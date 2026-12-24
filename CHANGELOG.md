@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1190; a drop as one body, a stirred surface met)
+
+- `docs/TDD_1190_DROP_ONE_BODY.md`. The screen alone: no record moves.
+- A drop falling from a tip or a lip is the body that hung, drawn by the optical pass at its own liquid's colour through
+  its own thickness, its own size, drawn long by what it fell in the frame: no flat mask at 3 times its absorbance, no
+  clear drop's dark outline (`fall_absorbance_times` removed). Its plume is drawn whole from its landing, the drop just
+  under the surface its first frame, no longer coming in from nothing over 0.3 s.
+- Over a stirred liquid the drop meets the stir's cone where it falls, and its plume begins there, not at the level.
+
 ## Unreleased (2026-12-24, Stage 1146; a light drop's plume)
 
 - `docs/TDD_1146_LIGHT_DROP_PLUME.md`. The screen alone: no record moves.

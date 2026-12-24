@@ -79,7 +79,52 @@ pass.
 
 ## 6. The realism design (for the inbox; not built)
 
-(to be filled)
+No picture was downloaded; each source is described as read. "Full": its text (and, where said, its figures) read;
+"captions": its text and captions, not its plates; "summary": a search's summary or a citing page only.
+
+### 6.1 What real drops look like
+
+- **Leaving a tip.** Shi, Brenner and Nagel 1994, "A cascade of structure in a drop falling from a faucet", Science
+  265:219, doi:10.1126/science.265.5169.219 (full, with figures, from a course's copy). Fig. 1: five liquids, water
+  to glycerol, at a 1.5 mm nozzle just before they break, lit from behind by a flash of some 5 us. Water's drop is
+  round under a short conical neck; a viscous liquid draws a long thread; the neck leaves a satellite drop. Lit from
+  behind, each drop is a dark silhouette with a bright window in its middle: a clear ball's own lensing (the light at
+  its edge turned away from the eye).
+- **Falling.** Worthington 1908, "A Study of Splashes" (Project Gutenberg 39831; captions): a drop let go oscillates
+  between long and flat as it falls, so its shape as it lands varies.
+- **Into water from a few centimetres: the closest match.** Worthington 1895, "The Splash of a Drop" (Project
+  Gutenberg 27125; text and captions, drawings made by flash): Series II, a 5.1 mm drop of milky water falling some
+  8 cm, drawn at 0, 9.7, 39, 98, 110 and 167 ms. The drop flattens into a hollow with a beaded rim; the rim closes over
+  it; a nearly upright column rises out of it and breaks into drops; a second hollow forms; then a ring with a milky core
+  shoots down. Ring size, speed and lifetime are not given in the text.
+- **The crater's time.** Wilkens, Auerbach and van Heijst, arXiv 1305.0403 (full): a 3 mm drop from 9.7 cm (We 82)
+  opens a crater widest near 8 ms. (Its pool is 1.1 mm deep, so its rings are no guide.)
+- **The coloured ring.** Peck and Sigurdson 1994, Phys. Fluids 6:564, and 1995, Exp. Fluids 18:351,
+  doi:10.1007/BF00211391 (summary): 2.6 mm dyed drops into clear water at We 17 to 25, multiple exposures of the first
+  70 ms; the ring trails a filament (a "stalk") and sheds three to five loops. Thomson and Newall 1885, Proc. R. Soc.
+  Lond. 39:417, doi:10.1098/rspl.1885.0034 (summary, of a Nature report): an ink drop from a moderate height makes a
+  descending ring that grows uneven and splits into smaller rings, which split again. A classroom kit hosted by CMU
+  (https://www.cmu.edu/cnast/pdfs/13_09_20-vortex-lab_updated.pdf, full; no photographs): rings form best when the drop
+  just touches the water; above about 8 cm the ring is slower and spread; it cascades into smaller rings up to four
+  times.
+
+### 6.2 Ours beside them, after the fixes
+
+(to be filled from the strips, §5)
+
+### 6.3 What is missing, and the order
+
+| what | seen by a person at 60 Hz? | cost | order |
+|---|---|---|---|
+| The entry crater, its rim and the column (Worthington jet): 20 to 170 ms at our heights | yes: 1 to 10 frames, at the very hand-over the user judged | Stage 1186's splash (built separately): a plume-sized read of an (r, z, age) table and a shift of what lies behind (TDD 1087 §4) | 1 |
+| The ring's stalk and its splitting into smaller rings (Peck and Sigurdson; Thomson and Newall) | yes: what is watched for seconds after the landing | the solver is about its axis, so a split is three-dimensional: either a seeded azimuthal wobble in the play (cheap, declared) or a 3D solve (costly); a stalk is in the axisymmetric solve already if its resolution holds it | 2 |
+| A highlight on a clear drop and its lensing of what is behind | partly: the pass now bends what is behind the drop (it is its body), and mirrors the room where the pass does for any liquid surface | none more if the pass's Fresnel holds for a small body; else a highlight term for bodies of the air | 3 (check first) |
+| Shape oscillation while falling | barely: a 4.6 mm water drop's first mode (omega^2 = 8 sigma / (rho R^3), derived) rings at some 35 Hz, 1.7 frames a period, so at 60 Hz it is sampled under twice a period (a wobble aliased to some 25 Hz); its decay, R^2 / (5 nu), some 1 s, outlasts the fall | small: the ellipsoid's axis ratio by a phase from its leaving, averaged over the frame's exposure (which the smear already is) | 4 |
+| The neck and the satellite drop at leaving | no: under a millisecond | small | not built |
+
+Recommended: the splash first (it is what turns "a ball goes in" into a splash at the very frames the user judged),
+then the ring's splitting, then a check of the clear drop's highlight, the oscillation last and small; not the neck,
+which a person at 60 Hz does not see.
 
 ## 7. Not done
 

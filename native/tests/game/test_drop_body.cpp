@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdio>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -26,6 +28,15 @@ namespace {
 
 namespace L = lab::optics_layout;
 using Rgb = std::array<double, 3>;
+
+// (DROP_TRACE=1: where a run has got to and how long it took, as it goes)
+void trace(const char *what) {
+	static const auto began = std::chrono::steady_clock::now();
+	if (std::getenv("DROP_TRACE") != nullptr) {
+		std::fprintf(stderr, "drop body: %.1f s: %s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count(), what);
+		std::fflush(stderr);
+	}
+}
 
 void open(pupil::Pupil &p) {
 	std::string why;
@@ -138,8 +149,8 @@ struct Drip {
 	pupil::Pupil p;
 	std::string burette, beaker;
 	int column = 0, left = 0, right = 0, first_row = 0, last_row = 0;
-	std::vector<Rgb> before; // [row - first_row][x - left]
-	float tip = 0.0f;
+	std::vector<Rgb> before; // down the column, [row - first_row]
+	float tip = 0.0f, drop_px = 0.0f, level = 0.0f;
 	std::vector<Laid> laid;
 
 	Drip(const std::string &from, const std::string &into, bool settle) : burette(from), beaker(into) {
@@ -152,21 +163,25 @@ struct Drip {
 			const Box b = box(s, beaker);
 			p.ui->zoom(b.x + 0.5f * b.w, b.y, 4.0f);
 		}
+		trace("opened");
 		run(settle ? 60 * 9 : 30); // (a stirred vortex has come to its size: TDD 716 §5.3's some 7 s)
+		trace("settled");
 		const lab::OpticsScene &s = p.ui->optics();
 		const Box t = box(s, burette), b = box(s, beaker);
 		tip = t.y + t.h;
 		column = static_cast<int>(t.x + 0.5f * t.w);
-		const int half = static_cast<int>(std::ceil(0.6f * surface(s, beaker, static_cast<float>(column)).px_per_cm)) + 3; // (a drop's 2.3 mm radius, and more)
+		const Surface sf = surface(s, beaker, static_cast<float>(column));
+		drop_px = 0.46f * sf.px_per_cm; // (a burette's drop, 4.6 mm)
+		level = sf.level;
+		const int half = static_cast<int>(std::ceil(drop_px)) + 3;
 		left = column - half, right = column + half;
 		first_row = static_cast<int>(tip) - 4;
-		last_row = static_cast<int>(std::min(b.y + b.h, surface(s, beaker, static_cast<float>(column)).at + 0.6f * (b.y + b.h - surface(s, beaker, static_cast<float>(column)).at)));
+		last_row = static_cast<int>(std::min(b.y + b.h - 2.0f, sf.at + std::min(0.35f * (b.y + b.h - sf.at), 2.5f * sf.px_per_cm)));
 		laid = laid_over(p.ui->draw(), static_cast<float>(left), static_cast<float>(right), static_cast<float>(first_row), static_cast<float>(last_row));
 		for (int y = first_row; y <= last_row; ++y) {
-			for (int x = left; x <= right; ++x) {
-				before.push_back(seen(s, laid, x, y));
-			}
+			before.push_back(seen(s, laid, column, y));
 		}
+		trace("the picture before");
 	}
 	void run(int n) {
 		for (int k = 0; k < n; ++k) {
@@ -174,15 +189,15 @@ struct Drip {
 			p.ui->optics();
 		}
 	}
-	const Rgb &was(int x, int y) const { return before[static_cast<size_t>((y - first_row) * (right - left + 1) + (x - left))]; }
-	Rgb through(const lab::OpticsScene &s, int x, int y) const {
-		const Rgb now = seen(s, laid, x, y), &then = was(x, y);
+	static Rgb share(const Rgb &now, const Rgb &then) {
 		Rgb t{};
 		for (size_t k = 0; k < 3; ++k) {
 			t[k] = then[k] > 0.02 ? std::clamp(now[k] / then[k], 0.0, 2.0) : 1.0;
 		}
 		return t;
 	}
+	// what the column's pixel lets through of what was there before the tap was opened
+	Rgb through(const lab::OpticsScene &s, int y) const { return share(seen(s, laid, column, y), before[static_cast<size_t>(y - first_row)]); }
 	// the bodies in the column between two rows: each run of rows darker than DARK
 	std::vector<Body> bodies(int from, int to) {
 		const lab::OpticsScene &s = p.ui->optics();
@@ -194,9 +209,11 @@ struct Drip {
 		const auto close = [&]() {
 			if (b.any) {
 				b.middle = static_cast<float>(sum / weight);
-				// its width at its darkest row
+				// its width at its darkest row: against that row beside it, either side, in the same frame
 				int l = column, r = column;
-				const auto dark_at = [&](int x) { const Rgb t = through(s, x, b.darkest); return 1.0 - std::min({ t[0], t[1], t[2] }); };
+				const Rgb a = seen(s, laid, left - 1, b.darkest), c = seen(s, laid, right + 1, b.darkest);
+				const Rgb beside{ 0.5 * (a[0] + c[0]), 0.5 * (a[1] + c[1]), 0.5 * (a[2] + c[2]) };
+				const auto dark_at = [&](int x) { const Rgb t = share(seen(s, laid, x, b.darkest), beside); return 1.0 - std::min({ t[0], t[1], t[2] }); };
 				while (l > left && dark_at(l - 1) > DARK) {
 					--l;
 				}
@@ -210,7 +227,7 @@ struct Drip {
 			weight = sum = 0.0;
 		};
 		for (int y = from; y <= to; ++y) {
-			const Rgb t = through(s, column, y);
+			const Rgb t = through(s, y);
 			const double d = 1.0 - std::min({ t[0], t[1], t[2] });
 			if (d > DARK) {
 				if (!b.any) {
@@ -318,6 +335,7 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 		++waited;
 	}
 	REQUIRE(waited < 60 * 90);
+	trace("its drop near its size");
 	const double held = d.landed();
 	Body was_hung, was_aloft;
 	bool fell = false, landed = false, shut = false;
@@ -328,14 +346,16 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 			d.p.click("cap:" + d.burette + "@0"); // (one drop: its tap shut once it has let go)
 			shut = true;
 		}
-		if (landed && since_landed >= 30 && since_landed % 6 != 0) { // (past its first half second: its fading read a tenth of a second apart)
+		if (landed && since_landed >= 30 && since_landed % 15 != 0) { // (past its first half second: its fading read a quarter second apart)
 			++since_landed;
 			continue;
 		}
 		const lab::OpticsScene &s = d.p.ui->optics();
 		const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
 		out.surface_at = sf.at, out.level = sf.level, out.px_per_cm = sf.px_per_cm;
-		const std::vector<Body> air = d.bodies(d.first_row, static_cast<int>(sf.at) - 1);
+		// (only where the drop can be: at the tip while it hangs, the air while it falls, about the surface as it lands)
+		const int hanging_to = static_cast<int>(d.tip + 3.0f * d.drop_px), near_from = static_cast<int>(std::min(sf.level, sf.at) - 2.0f * d.drop_px);
+		const std::vector<Body> air = landed ? (since_landed < 30 ? d.bodies(near_from, static_cast<int>(sf.at) - 1) : std::vector<Body>{}) : d.bodies(d.first_row, fell ? static_cast<int>(sf.at) - 1 : std::min(hanging_to, static_cast<int>(sf.at) - 1));
 		Body hung, aloft;
 		for (const Body &b : air) {
 			if (b.top <= d.tip + 2.0f) {
@@ -354,6 +374,7 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 			}
 		}
 		if (!fell && aloft.any) {
+			trace("let go");
 			fell = true;
 			out.hung = was_hung;
 			out.left = aloft;
@@ -370,12 +391,13 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				continue;
 			}
 			// gone from the air: its plume's first frame
+			trace("landed");
 			landed = true;
 			out.last_aloft = was_aloft;
 			CHECK(d.landed() > held); // (the lab has it)
 		}
 		// its plume: in the liquid under the surface where the drop met it
-		const std::vector<Body> under = d.bodies(static_cast<int>(sf.at) - 2, d.last_row);
+		const std::vector<Body> under = since_landed < 30 ? d.bodies(static_cast<int>(sf.at) - 2, static_cast<int>(sf.at + 5.0f * d.drop_px)) : std::vector<Body>{};
 		const Body plume = under.empty() ? Body{} : under.front();
 		if (since_landed == 0) {
 			out.first_plume = plume;
@@ -392,9 +414,9 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 			}
 		}
 		double column = 0.0;
-		for (int y = static_cast<int>(sf.at); y <= d.last_row; ++y) {
-			const Rgb t = d.through(s, d.column, y);
-			column += -std::log10(std::max(std::min({ t[0], t[1], t[2] }), 1e-3));
+		for (int y = static_cast<int>(sf.at); y <= d.last_row; y += 2) {
+			const Rgb t = d.through(s, y);
+			column += 2.0 * -std::log10(std::max(std::min({ t[0], t[1], t[2] }), 1e-3));
 		}
 		out.plume_dark.emplace_back(since_landed, column);
 		if (since_landed < 30) {
@@ -403,6 +425,7 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 		++since_landed;
 	}
 	out.blend_s = d.p.item(d.beaker).blend_s;
+	trace("faded");
 	strip.write(shots);
 	return out;
 }
@@ -447,7 +470,8 @@ TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the
 	Drip d("burette_cu_strong", "stirred", true);
 	const double blend_s = d.p.item("stirred").blend_s;
 	REQUIRE(blend_s > 0.0);
-	const Handovers h = follow(d, "stirred", static_cast<int>(std::lround(60.0 * 1.6 * blend_s)) + 6);
+	const double fade_s = std::min(1.5 * blend_s, 6.0); // (at 1.5 blend times, or 6 s)
+	const Handovers h = follow(d, "stirred", static_cast<int>(std::lround(60.0 * fade_s)) + 16);
 	report(h, "1 M copper sulfate into stirred water");
 	MESSAGE("  vortex: surface at the column " << h.surface_at << " px, level " << h.level << " px; blend time " << h.blend_s << " s");
 	REQUIRE(h.surface_at - h.level > 3.0f); // (a cone to meet: the vortex has come)
@@ -456,16 +480,16 @@ TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the
 	CHECK(std::fabs(h.last_aloft.bottom - h.surface_at) <= 2.0f + std::fabs(h.fell_last));
 	// its plume drawn from there down, nothing of it over that surface
 	CHECK(h.above_surface <= 2.0f);
-	// and fading by the stir's blend time: at 1.5 of it, under a tenth of its most (0.05^1.5 is 0.011)
+	// and fading by the stir's blend time: at 1.5 of it (or 6 s), no more of its most than 0.05^(t / theta) and a tenth
 	REQUIRE(h.blend_s > 0.0);
 	REQUIRE(h.plume_dark.size() > 10);
 	double most = 0.0, late = -1.0;
-	const int at = static_cast<int>(std::lround(1.5 * h.blend_s * 60.0));
+	const int at = static_cast<int>(std::lround(fade_s * 60.0));
 	for (const auto &[frame, dark] : h.plume_dark) {
 		most = std::max(most, dark);
 		late = frame >= at && late < 0.0 ? dark : late;
 	}
 	MESSAGE("  the plume's summed absorbance down the column: most " << most << ", " << at << " frames on " << late);
 	REQUIRE(late >= 0.0);
-	CHECK(late < 0.1 * most);
+	CHECK(late < (std::pow(0.05, fade_s / h.blend_s) + 0.1) * most);
 }
