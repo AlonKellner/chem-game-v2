@@ -273,7 +273,8 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 			}
 		};
 		const auto ml = [&](const char *id) {
-			const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+			const lab::LabView view = ui->lab().view(); // (held: an item of it is read)
+			const lab::ItemView *v = lab::item_of(view, id);
 			REQUIRE(v != nullptr);
 			return v->liquid_ml;
 		};
@@ -303,7 +304,8 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 			CHECK(acid_ml - ml("acid") > 1.0); // (a pour, not a liquid's evaporation)
 			CHECK(ml("cup_a") - cup_ml > 1.0);
 		} else {
-			const lab::ItemView *now = lab::item_of(ui->lab().view(), "acid");
+			const lab::LabView view = ui->lab().view();
+			const lab::ItemView *now = lab::item_of(view, "acid");
 			REQUIRE(now != nullptr);
 			INFO("at " << before.col << "," << before.row << " -> " << now->col << "," << now->row);
 			CHECK(now->place == "bench");
