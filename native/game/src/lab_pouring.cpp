@@ -3662,7 +3662,9 @@ auto Lab::Impl::set_pours() -> void {
 		const CellId from = world().edges()[static_cast<size_t>(x.pour.index)].a;
 		if (g != nullptr && !x.inverted && x.pour_left_m3 >= 0.0) {
 			rate = x.tilt * g->pour_ml_s * 1e-6; // a script's pour: an amount at the vessel's rate, decanted
-			rate = std::min(rate, std::max(liquid_m3(x) - bed_keeps_m3(x), 0.0) / sim->step_seconds()); // (Stage 1167)
+			if (const double keeps = bed_keeps_m3(x); keeps > 0.0) { // (Stage 1167; with no bed all runs: a volume measured to the last left a speck)
+				rate = std::min(rate, std::max(liquid_m3(x) - keeps, 0.0) / sim->step_seconds());
+			}
 			rate = std::min(rate, x.pour_left_m3 / sim->step_seconds()); // its last step: exactly what is left
 			lands = rate > 0.0;
 		} else if (g != nullptr && !x.inverted && !may_run_over(x, *g)) {
