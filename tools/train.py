@@ -3293,9 +3293,25 @@ def stacked_doomed(which, tip, base, carried, now_of=None, ancestor=None, doomed
     return (doomed_of or doomed)(which, tip, base, carried)
 
 
-def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
+# (Stage 1150, docs/TDD_1150_MOVED_FAILED.md; Watch, 2026-12-24 08:50) a train main moved past whose early run had
+# already failed entries no record explains (Stage 1089's EARLY_FATAL) has failed: 692's train at 08:47 failed
+# chemsim_run, lab_tests.record.1 and lab_tests.table_set.2 (nine jobs red), main moved at 08:49, and moved_ends kept and
+# protected its set as "the set CI passed before main moved", 692 alone again, 1143 (main's mend) and 911 behind it. It
+# is settled as failed now (its culprit found as any failed train's), not kept nor protected. And a set kept with
+# nothing known (no pass, no failure) is protected once, not at each remake: Stage 1148 makes each protection dearer.
+# LAND_MOVED_FAILED=0: kept and protected each time, as before
+MOVED_FAILED = os.environ.get("LAND_MOVED_FAILED", "1")
+MOVED_PROTECTED = set()  # (lane, the set): protected once by moved_ends
+
+
+def moved_fatal(tip):
+    """(Stage 1150) The entries TIP's early run failed that no record explains (EARLY_FATAL): [] where none or off."""
+    return [] if MOVED_FAILED == "0" else list(EARLY_FATAL.get(tip) or ())
+
+
+def moved_ends(tip, why, url, ref, names, main_tip, cancel=None, keep=None, prove=None):
     """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
-    set kept as settle keeps it."""
+    set kept as settle keeps it. (Stage 1150) Protected once per set, not at each remake."""
     if run_of(url):
         (cancel or cancel_run)(url)
     log(f"the train {tip[:9]}: main moved past it before CI's verdict ({why}): "
@@ -3304,10 +3320,47 @@ def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
     lane_name, stacked = lane_of_ref(ref)
     if not stacked:
         try:
-            protect(lane_name, names, tip, main_tip)
-            proven_kept(lane_name, names)
+            key = (lane_name, tuple(sorted(names)))
+            if MOVED_FAILED == "0" or key not in MOVED_PROTECTED:
+                MOVED_PROTECTED.add(key)
+                (keep or protect)(lane_name, names, tip, main_tip)
+            else:
+                log(f"the train {tip[:9]}: its set protected once already, with no verdict: not again (Stage 1150)")
+            (prove or proven_kept)(lane_name, names)
         except OSError as e:
             log(f"the train {tip[:9]}: its set not kept ({e})")
+
+
+@beside
+def self_test_1150():
+    """(Stage 1150) An early run's fatal entries make a moved train failed; a set kept with nothing known is protected
+    once; off: as before."""
+    saved_f, saved_p = dict(EARLY_FATAL), set(MOVED_PROTECTED)
+    real_log = globals()["log"]
+    globals()["log"] = lambda *_: None
+    try:
+        EARLY_FATAL["T"] = ["chemsim_run"]
+        assert moved_fatal("T") == ["chemsim_run"] and moved_fatal("U") == []
+        kept, proved = [], []
+        keep = lambda *a: kept.append(a)
+        prove = lambda *a: proved.append(a)
+        for t in ("T1", "T2"):
+            moved_ends(t, "main moved", "", train_ref(0, "game"), ["stage-1", "stage-2"], "M", keep=keep, prove=prove)
+        assert len(kept) == 1 and len(proved) == 2, (kept, proved)
+        global MOVED_FAILED
+        saved, MOVED_FAILED = MOVED_FAILED, "0"
+        try:
+            assert moved_fatal("T") == []
+            moved_ends("T3", "main moved", "", train_ref(0, "game"), ["stage-1", "stage-2"], "M", keep=keep, prove=prove)
+            assert len(kept) == 2
+        finally:
+            MOVED_FAILED = saved
+    finally:
+        globals()["log"] = real_log
+        EARLY_FATAL.clear()
+        EARLY_FATAL.update(saved_f)
+        MOVED_PROTECTED.clear()
+        MOVED_PROTECTED.update(saved_p)
 
 
 def cancel_run(url):
@@ -3739,7 +3792,8 @@ def proven_taken(lane_name, entries, path=None):
     if not all(n in by for n in names):
         log(f"the {lane_name} lane's proven set ({', '.join(names)}) not all queued still: a train as the queue gives")
         return entries
-    log(f"the {lane_name} lane: {', '.join(names)}, the set CI passed before main moved, again alone (Stage 887)")
+    log(f"the {lane_name} lane: {', '.join(names)}, the set kept when main moved past it (passed, or no verdict yet), "
+        "again alone (Stage 887)")
     return [by[n] for n in names]
 
 
@@ -5121,6 +5175,13 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             + (f"{', '.join(rest)} made a train again without it" if rest else "nothing left: its run ended"))
         out_kept(ref, rest, tip, main_tip)  # (Stage 1132)
         return []
+    if state == "moved" and moved_fatal(tip):  # (Stage 1150) failed already: judged so, not kept
+        MOVED_WHY.pop(tip, None)
+        log(f"the train {tip[:9]}: main moved past it, but its early run had failed {', '.join(moved_fatal(tip)[:4])}, "
+            "which no record explains: settled as failed (Stage 1150)")
+        if run_of(url):
+            cancel_run(url)
+        state = "failed"
     if state == "moved":  # (Stage 1076) main moved past it before CI's verdict: made again now, not after the run
         moved_ends(tip, MOVED_WHY.pop(tip, "main moved"), url, ref, names, main_tip)
         return None
