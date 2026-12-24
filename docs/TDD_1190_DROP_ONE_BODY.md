@@ -36,6 +36,13 @@ the vessel's axis). But the plume's grid was laid from the liquid's level down (
 a stirred liquid its first frames stood a vortex's height over where the drop went in, in the liquid round the cone.
 And the plume was placed on the vessel's axis, whatever column the drop fell down.
 
+**Seen a lab step on.** The lab lets a drop go within its step, so the first frame that drew it falling found it up to
+1.4 frames on: 3 to 9 px lower and smeared by as much, at once (§3, the first runs after the body).
+
+**A lone drop drew no plume.** Stage 716 took a landing for drops' by whether its tap still dripped as it landed
+(`lab_pouring.cpp`, `landed_drops = drips_m3_s > 0`). One drop with its tap shut behind it, as a person who wants one
+drop does, landed as no drop's, and the screen noted no plume (the user's rule: the landing plume draws for every drop).
+
 **Its fading.** It already fades by the stir's blend time (`plume_kept`: the shorter of Stage 697's stirred time and
 the landing's own); §3 measures that it does.
 
@@ -52,6 +59,12 @@ the landing's own); §3 measures that it does.
   (`fall_layer`): so the pass meets it before the vessel it falls into, and sees that vessel through it. Under the rim
   it is drawn in front of the vessel's front wall, not bent by it (§20 `falling_drop`; seen straight on, a shift under
   a pixel).
+- **From rest where it hung.** The screen keeps the age at which it first drew each drop falling (`fall_first`, by its
+  vessel and the lab's second it left) and draws its fall from rest there, its age running faster by what it was then
+  so that it lands when the lab lands it (`falls_s`): at the first frame it is the ball that hung, in its place.
+- **A drop's landing by its arrival.** The lab counts what lands in each step by how it left (`Air::landed_drops_m3`,
+  `landed_else_m3`, from each `Aloft::drop`), and a landing is drops' when all of it left as drops, whatever the tap does
+  after; for the screen alone (derived, not saved or digested).
 - **Why no darkening.** The 3 times was for a drop on screen for a few frames. At its own absorbance a 1 M copper
   sulfate drop of 4.6 mm lets through some ... of red; a 0.2 M one ... (§3). Both are seen. A dilute or a clear drop is
   seen by what it bends, as a real one is.
@@ -71,7 +84,9 @@ the landing's own); §3 measures that it does.
 
 `native/tests/game/test_drop_body.cpp`, frames of 1/60 s; what is seen read by the truth's own pixel, with what the
 draw list lays over the pass laid over it as the screen does. The drop is found down the tip's column as rows darker
-than the same picture before the tap was opened; its colour is what each channel lets through at its darkest pixel.
+than the same picture before the tap was opened (each row the median of the column and the two beside it: the truth
+has lone specks, a caustic's, at a lens's edge); its colour is the median over its rows of what each channel lets
+through, its width across its middle row.
 
 (to be filled)
 
@@ -82,8 +97,17 @@ than the same picture before the tap was opened; its colour is what each channel
 | 1 | `drop as one body, person-paced: a copper sulfate drop into still water keeps its colour, size and place from the tip through the air into its plume (Stage 1190)` | built |
 | 2 | `drop as one body, person-paced: over stirred water the drop meets the stir's cone where it is, and its plume begins there and fades by the stir's blend time (Stage 1190)` | built |
 
-Stage 1087's `test_falling_drop.cpp` read the mask; it now reads the drop's body and that nothing is laid over the
-pass.
+| 3 | `drop as one body, person-paced: one copper sulfate drop, its tap shut as it lets go, lands as a drop and its plume is drawn (Stage 1190)` | built |
+
+Expectations the behaviour changed:
+
+- Stage 174's `stream: a dripping burette's drop hangs at its tip ...` held the falling drop at g t^2 / 2 under the tip by
+  the lab's age. It now holds it at the same law from the frame that first drew it, its age caught up by its landing
+  (the drop drawn from rest there, §2); its limit (1.5 px) unchanged.
+- Stage 174's same test and `a lip's ...` (`test_stream.cpp`) held that a drop in the air is no body of the pass; it now
+  is one exactly while the screen places it.
+- Stage 1087's `test_falling_drop.cpp` read the mask; it now reads the drop's body and that nothing is laid over the
+  pass.
 
 ## 5. Evidence
 
