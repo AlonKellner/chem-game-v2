@@ -57,6 +57,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1226.0 (2026-12-24, Stage 1226; of two remade sets, the older goes first)
+
+- `docs/TDD_1226_OLDER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Two trains made again, each over the
+  other's files, no longer hold each other: the older goes first and the younger waits for it.
+
 ## 0.1224.2 (2026-12-22, Stage 703; the walls' vapour step cheaper)
 
 - A dry wall knot above its air's dew point is passed without reading its saturation, and a wall's face is visited
