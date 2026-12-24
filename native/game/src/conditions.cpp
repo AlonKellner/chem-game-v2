@@ -757,7 +757,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
-	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill") {
+	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap") { // (Stage 1033) a tap in %, as its panel
 		return fmt("%.1f ", value) + unit(q);
 	}
 	if (q.measure == "purity") {
@@ -842,8 +842,9 @@ std::string shown(const Quantity &q, double value) {
 	if (q.measure == "mol" && !fixed(q.what)) {
 		return fmt("%.5f mol", value);
 	}
-	if (fixed(q.what)) {
-		return fmt("%.2f mL", value);
+	if (fixed(q.what)) { // (Stage 1158) in its own unit: a flame's load in umol, a head in mm, a share suspended in % (not all mL)
+		const std::string u = unit(q);
+		return fmt("%.2f", value) + (u.empty() ? "" : " " + u);
 	}
 	if (q.measure == "count") {
 		return grouped(value);
@@ -1161,7 +1162,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		}
 	}
 	if ((c.place && v.place != *c.place) || (c.on && (v.place != "on" || id_at(x.view, v.on) != *c.on)) || (c.under && (v.place != "under" || id_at(x.view, v.under) != *c.under)) ||
-		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
+		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.held_by && id_at(x.view, v.held_by) != *c.held_by) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
 	if (c.probe_in_flame) { // (Stage 1027)

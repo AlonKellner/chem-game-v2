@@ -497,6 +497,14 @@ def costs_of(path):
     return out
 
 
+def by_name(costs, ident):
+    """(Stage 1154, docs/TDD_1154_A_COST_IS_ITS_CASES.md) COSTS (ctest's file, by name) without the entries that are a case
+    (IDENT's case:ID): a case put in above moves their names, and the seconds of the case that held the name before were
+    taken for its own. An hour's column case at lab_tests.column_lab.2 had 300 s under the sanitizers for a short one's.
+    A case's own seconds are in the history, by its case (record_history); one with none is not measured."""
+    return {n: c for n, c in costs.items() if not ident.get(n, n).startswith("case:")}
+
+
 UNMEASURED_S = 5.0  # an entry no run has measured: a guess at its cost
 # (Stage 459, docs/TDD_459_TOOLS_TESTED.md) a branch that changed the tooling runs every entry of a tool's script,
 # whatever the budget: 66 entries, some 90 s of CPU, none over 30 s (2026-12-14). Stage 456's own gate failed on
@@ -692,12 +700,15 @@ def read_outside(name, impact_map, root=None):
 CASES = ("lab_tests.", "chem_tests.")
 
 
-def cover_pool(run, held, build):
+def cover_pool(run, held, build, failing=()):
     """The entries of RUN the cover chooses among (HELD: those its map holds). (Stage 889) In the release tree the C++ test
     cases alone: an experiment's record, a script, a tool's run judge what they print, not the lines they run (the map
-    holds them since Stage 772, and a branch's gate, Stage 870's, left them out). The sanitizers' tree: all it holds."""
+    holds them since Stage 772, and a branch's gate, Stage 870's, left them out). The sanitizers' tree: all it holds,
+    (Stage 1210) but for FAILING, those that failed there last: what the cover leaves out is not judged, and main went green
+    over a failure it had left out (residue_dries.3, 2026-12-24). The release tree's are not kept: a branch's gate starts from
+    main's state, and is not judged by what main fails."""
     asan = os.path.basename(build) == "build-asan"
-    return [n for n in run if n in held and (asan or n.startswith(CASES))]
+    return [n for n in run if n in held and (n not in failing if asan else n.startswith(CASES))]
 
 
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
@@ -721,8 +732,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         merged = {name: seed[i] for name, i in ident.items() if i in seed}
         if seeded:  # (Stage 678) then the runners' own, where this machine has measured none
             merged.update({name: theirs[i] for name, i in ident.items() if i in theirs})
-        merged.update(costs_of(shared_costs(spec)))
-        merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
+        merged.update(by_name(costs_of(shared_costs(spec)), ident))
+        merged.update(by_name(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))), ident))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
         merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})
         return floored(merged, ident, spec)  # (Stage 385) an entry cut at its limit: at least that long
@@ -860,7 +871,12 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
         cost_of = lambda n: quiet.get(n, UNMEASURED_S)
-        pool = cover_pool(run, held, build)
+        still = failing_of(os.path.basename(build))
+        failing = {n for n in run if ident.get(n, n) in still}
+        if failing:
+            print(f"gate_cache: {len(failing)} failed when last run, and run whatever the cover holds: {', '.join(sorted(failing)[:6])}"
+                  + (", ..." if len(failing) > 6 else ""), flush=True)
+        pool = cover_pool(run, held, build, failing)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
@@ -1279,6 +1295,8 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0
                   + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(timed_out(failed_times, limits).items())[:6]), flush=True)
         cut.update({ident.get(n, n): t for n, t in ended.items()})  # (Stage 958) it takes at least that long
         record_timeouts(os.path.basename(build), cut, {ident.get(n, n) for n in times})
+        failing = sorted({ident.get(n, n) for n in failed if n not in flaky})
+        record_failing(os.path.basename(build), failing, {ident.get(n, n) for n in ok})
         def changes(cache):
             for name in run:
                 if name in keys and name not in unended:
@@ -1286,7 +1304,7 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut)
+        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut, failing if run else ())
     return status
 
 
@@ -1341,6 +1359,33 @@ TIMEOUT_SHARE = 0.97  # (Stage 385) a failed entry that ran this share of its li
 def timed_out(failed_times, limits):
     """(Stage 385) Of the failed entries' seconds, those cut at their time limit (LIMITS: {entry: seconds})."""
     return {n: t for n, t in failed_times.items() if n in limits and t >= TIMEOUT_SHARE * limits[n]}
+
+
+def failing_path(kind):
+    return os.path.join(COSTS, kind + ".failing.json")
+
+
+def failing_of(kind):
+    """(Stage 1210) The entries (by case) that failed when last run in the sanitizers' tree and have not passed since."""
+    try:
+        return set(json.load(open(failing_path(kind))))
+    except (OSError, ValueError):
+        return set()
+
+
+def record_failing(kind, failed, passed):
+    """(Stage 1210) FAILED added to those of KIND that failed when last run, PASSED taken out: the sanitizers' tree alone."""
+    import fcntl
+    if kind != "build-asan" or not (set(failed) - failing_of(kind) or set(passed) & failing_of(kind)):
+        return
+    os.makedirs(COSTS, exist_ok=True)
+    with open(CACHE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        now = (failing_of(kind) - set(passed)) | set(failed)
+        tmp = f"{failing_path(kind)}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(sorted(now), f)
+        os.replace(tmp, failing_path(kind))
 
 
 def timeouts_path(kind):
@@ -1643,7 +1688,7 @@ def union(files):
     return len(added)
 
 
-def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None):
+def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, failing=()):
     """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
     seconds by case; the tree's measured costs of what ran. (Stage 346) FLAKY: failed, then passed when run once
     more: passed for the run's verdict (in "ok"), said apart ("flaky"), never cached as passed."""
@@ -1653,6 +1698,8 @@ def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None):
            "keys": {n: keys[n] for n in run if n in keys}, "times": {ident.get(n, n): t for n, t in times.items()},
            "costs": {n: list(entries[n]) for n in run if n in entries},
            "timeouts": dict(cut or {})}  # (Stage 385) by case: the seconds each was cut at
+    if failing:
+        out["failing"] = list(failing)  # (Stage 1210) by case: those that failed
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(out, f, indent=0, sort_keys=True)
@@ -1679,6 +1726,7 @@ def merge_state(files, plan_path=None, summary=None):
         update(lambda cache: [record(cache, entry_of(kind, n), r["keys"][n], n in kept) for n in r["ran"] if n in r["keys"]])
         record_history(kind, r["times"])
         record_timeouts(kind, r.get("timeouts") or {}, r["times"])  # (Stage 385)
+        record_failing(kind, r.get("failing") or [], r["times"])  # (Stage 1210)
         if r["costs"]:
             os.makedirs(COSTS, exist_ok=True)
             with open(CACHE + ".lock", "w") as lock:

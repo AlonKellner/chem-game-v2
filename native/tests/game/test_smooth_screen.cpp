@@ -1799,3 +1799,50 @@ TEST_CASE("smooth: a syringe standing in a bath, right-clicked and recorded, kee
 	CHECK(frames > 100);
 	CHECK(moved == 0);
 }
+
+// (Stage 1130, SM1: carbonate_curve 4, vinegar 9, titration 5 and 6) a tall thing's top over the top bar: hidden there while
+// the view is closer whether or not it is in hand (a burette let go over a flask showed its top over the bar while the hand
+// had it, and lost it at once when it landed), and drawn there at 1x whether a panel is open or not (Stage 679 cut it while
+// one was)
+TEST_CASE("smooth: a burette carried at a person's pace and let go over a flask keeps its top over the top bar as it was (Stage 1130)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/titration.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const lab::SmoothMeasure measure;
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	frames(10);
+	float x = 0, y = 0, fx = 0, fy = 0;
+	REQUIRE(ui->locate("item:burette", x, y)); // (titration 5: the burette over the flask)
+	REQUIRE(ui->locate("item:flask", fx, fy));
+	ui->pointer(x, y, true, 0); // (a click picks it up, a click puts it down: Stage 27)
+	ui->pointer(x, y, false, 0);
+	for (int k = 1; k <= 30; ++k) {
+		ui->pointer(x + (fx - x) * static_cast<float>(k) / 30.0f, y + (fy - y) * static_cast<float>(k) / 30.0f, false, 0);
+		frames(1);
+	}
+	ui->pointer(fx, fy, true, 0);
+	ui->pointer(fx, fy, false, 0);
+	// over the second after it is let go: no frame changes the top bar's tiles at once
+	int most = 0;
+	lab::SmoothPicture was(ui->optics());
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		lab::SmoothPicture now(ui->optics());
+		const lab::SmoothMove m = lab::smooth_move(was, now, measure, nullptr, lab::SmoothAbout::All);
+		int over = 0;
+		for (const lab::SmoothMove::Tile &t : m.moved_tiles) {
+			over += t.y < 64 ? t.samples : 0;
+		}
+		most = std::max(most, over);
+		was = std::move(now);
+	}
+	float bx = 0, by = 0;
+	REQUIRE(ui->locate("item:burette", bx, by));
+	MESSAGE("the burette from " << x << "," << y << " to " << bx << "," << by << "; of the top bar's tiles, moved at once in a frame at most: " << most << " samples");
+	CHECK(std::fabs(bx - fx) < 200.0f); // (it went over the flask)
+	CHECK(most == 0);
+}
