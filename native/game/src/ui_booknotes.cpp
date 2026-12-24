@@ -189,6 +189,10 @@ auto Ui::Impl::at_right_press(float x, float y) const -> bool {
 	return under_details_by_right(Drawer::Details) && std::fabs(x - right_x) <= 4.0f && std::fabs(y - right_y) <= 4.0f;
 }
 
+auto Ui::Impl::right_holds(float x, float y) const -> bool {
+	return drawer_shown(Drawer::Details) && panel_open(Drawer::Details).has(x, y) && !name_through(x, y, {}, false).empty();
+}
+
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
 	if (booknote_at(x, y)) {
 		return true;
@@ -231,9 +235,10 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 		const Rect open = panel_open(side.hover);
 		const Rect reach = left ? Rect{ 0.0f, open.y, open.x + open.w, open.h } : Rect{ open.x, open.y, 1920.0f - open.x, open.h };
 		if (!left && side.hover == Drawer::Details && details_by_right) { // (Stage 1028) opened by the right button
-			// (held while the pointer goes to them; once in them, as any hovered panel. Stage 1191: not at the point the right
-			// button opened them, within a press's own wobble: its release there the item's, as its press was)
-			details_by_right = !reach.has(x, y) || at_right_press(x, y);
+			// (held while the pointer goes to them; once on what they hold, as any hovered panel. Stage 1191: over what lies under
+			// them where they hold nothing, still held, so a press there is its own and shuts them (press); and at the point the
+			// right button opened them, within a press's own wobble: its release there the item's, as its press was)
+			details_by_right = !reach.has(x, y) || at_right_press(x, y) || !right_holds(x, y);
 			continue;
 		}
 		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y)) {

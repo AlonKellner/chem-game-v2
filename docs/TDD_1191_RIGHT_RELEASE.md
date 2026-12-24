@@ -13,15 +13,22 @@ the details' space (x 1511 became 13511). The recorder saw a press that moved an
 `name_at` also moved points under them into their space, while `locate` (`under_panel(x, y, false)`) found the bench
 there: a name not found back where it is.
 
-## Mend
+## Mend: Stage 1028's own rule, kept everywhere
 
-- The details the right button opened are not gone to by the pointer at the point that opened them, within a press's
-  own wobble (4 px, as a drag's): its release there is the item's (`right_x`, `right_y`, `at_right_press`), not moved
-  into the details' space (`to_panel(..., through_right)` for that point alone).
-- `name_at`, the recorder's namer, names what lies under them where they hold nothing at that point (`name_through`,
-  `to_panel(..., through_right)`), as a press there shuts them and goes on to it (`press`), and as `locate` finds it
-  there. Where they hold something, it is theirs, as before: a first version that passed them wholly named the bench
-  under their own rows and controls (`recorder.1`: 30 and 85 names not found back).
+Stage 1028 says the details the right button opens are held "until the pointer has been in them, or a press falls
+anywhere but on them", and that a press "anywhere else, even on what lies under them, shuts them and goes on to what is
+there". The code took the pointer's first point inside their rectangle as "in them", so a press under them never came.
+
+- The pointer has gone to them once it is over something they hold (`right_holds`: a name of theirs at that point), not
+  merely within their rectangle; and not at the point the right button opened them, within a press's own wobble
+  (4 px, as a drag's: `right_x`, `right_y`, `at_right_press`), so that press's release is the item's.
+- While they are held, a point under them where they hold nothing is the bench's (`to_panel(..., through_right)` in the
+  pointer), named so (`name_at` through `name_through`), and found so (`locate_screen`: covered only where they hold
+  something, `right_holds`).
+
+Versions that did less, each run against `recorder.1`: passing them wholly named the bench under their own rows (115
+names not found back); the release alone, with the rest as before, left 7 tutorials' clicks and drags that start under
+them, and 5 names (`locate` passing where `name_at` found their rows).
 
 ## Tests
 
