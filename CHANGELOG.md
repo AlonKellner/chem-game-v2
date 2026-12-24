@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1259; puzzles 11 and 12, a liquid gets full)
+
+- `docs/TDD_1259_A_LIQUID_GETS_FULL.md`. A new section: "Too much salt" (a cup that has had enough, and a second cup) and
+  "Two solids, two small cups" (full of one thing, a liquid still takes another). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1255; puzzle 7, the cloud that never settles)
 
 - `docs/TDD_1255_THE_CLOUD.md`. A cup of water clouded with fine clay that no wait clears: only paper does. The bench

@@ -21,6 +21,12 @@
 			"explain": ""
 		},
 		{
+			"id": "full",
+			"title": "A liquid gets full",
+			"summary": "A liquid gets full. Full of one thing, it still has room for another.",
+			"explain": ""
+		},
+		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
@@ -112,6 +118,28 @@
 			"kind": "R",
 			"section": "wait",
 			"bench": "puzzles/wrong_kept.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "too_much_salt",
+			"title": "Too much salt",
+			"summary": "Dissolve all of the salt.",
+			"kind": "I",
+			"section": "full",
+			"bench": "puzzles/too_much_salt.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "two_small_cups",
+			"title": "Two solids, two small cups",
+			"summary": "Dissolve both solids.",
+			"kind": "R",
+			"section": "full",
+			"bench": "puzzles/two_small_cups.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
