@@ -602,6 +602,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
 	}
+	impl->sound_opening = impl->default_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
 	if (!told.empty()) {
 		impl->message = told;
 	}

@@ -37,6 +37,28 @@ TEST_CASE("control: SIMC's tight tuning (tau_c = theta) has its source's margins
 	CHECK(lab::simc(ProcessModel{ 1.0, 0.0, 0.0, true }, 0.0, 1.0 / 30.0).kc == doctest::Approx(30.0));
 }
 
+// (Stage 1075; the limit written before its run) SIMC's integrating process is its first-order one with tau -> infinity
+// (Skogestad 2003, Table 1 note 2): a trial's lag past its own length tuned as the integrator of slope k / tau it tends
+// to, its gains the same to rounding at every speed, so a fit tipping from one to the other between two trials tunes the
+// same; a lag within the trial keeps its own span
+TEST_CASE("control: a lag longer than its trial is tuned as the integrating process it tends to, the same gains whichever it is fitted as (Stage 1075)") {
+	const double trial = 120.0;
+	for (const double theta : { 0.5, 2.0, 10.0 }) {
+		for (const double tau : { 150.0, 580.0, 5000.0 }) {
+			const ProcessModel lag{ 0.8, tau, theta, false }, ramp{ 0.8 / tau, 0.0, theta, true };
+			CHECK(lab::tuning_span(lag, trial) == trial);
+			CHECK(lab::tuning_span(ramp, trial) == trial);
+			for (const lab::Speed speed : { lab::Speed::Gentle, lab::Speed::Normal, lab::Speed::Fast }) {
+				const PiGains a = lab::simc(lag, lab::closed_loop_time(lag, speed, lab::tuning_span(lag, trial)), 1.0 / 30.0);
+				const PiGains b = lab::simc(ramp, lab::closed_loop_time(ramp, speed, lab::tuning_span(ramp, trial)), 1.0 / 30.0);
+				CHECK(a.kc == doctest::Approx(b.kc).epsilon(1e-9));
+				CHECK(a.ti == doctest::Approx(std::min(tau, b.ti)).epsilon(1e-9));
+			}
+		}
+	}
+	CHECK(lab::tuning_span(ProcessModel{ 1.0, 40.0, 1.0, false }, trial) == 40.0);
+}
+
 TEST_CASE("control: a step's response is fitted: a first-order process with a delay, and an integrating one (Stage 26)") {
 	std::vector<double> t, first, rising;
 	for (int i = 1; i <= 200; ++i) {

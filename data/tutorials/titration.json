@@ -170,8 +170,8 @@
 		{
 			"part": "Titrating",
 			"title": "Open the tap",
-			"text": "Right-click the burette, drag its tap fully open, and click 60x on the clock. Watch the flask's pH meter.",
-			"why": "The base neutralises the acid as it runs in: H2SO4 + 2 NaOH -> Na2SO4 + 2 H2O. The pH hardly moves while acid is left over, so the start can run fast.",
+			"text": "Right-click the burette, drag its tap fully open, and click 10x on the clock. Watch the flask's pH meter.",
+			"why": "The base neutralises the acid as it runs in: H2SO4 + 2 NaOH -> Na2SO4 + 2 H2O. The pH hardly moves while acid is left over, so the tap can stand open. Not 60x: a moment at 60x with the tap open is millilitres, past the end point before the tap is shut.",
 			"checks": [
 				{
 					"text": "the tap open",
@@ -193,7 +193,7 @@
 					"click": "cap:burette@1"
 				},
 				{
-					"click": "speed:60"
+					"click": "speed:10"
 				}
 			]
 		},
@@ -336,13 +336,13 @@
 	],
 	"results": [
 		{
-			"label": "the burette's reading (the truth)",
+			"label": "the burette's reading (now: the truth)",
 			"quantity": {
 				"item": "burette",
 				"what": "scale_ml"
 			},
 			"show": [
-				"start",
+				"recorded",
 				"now"
 			]
 		},
