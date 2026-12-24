@@ -1,0 +1,15 @@
+{
+	"format": "chem-hood/1",
+	"comment": "The hood and the room's vent (GAME_SPEC 13.25, Stage 1280). Every number here is OSHA's own, from 29 CFR 1910.1450 Appendix A, the National Research Council's recommendations: the room's rate from its C.4(f), the hood's face from its C.4(g), the hood a person is owed from its C.4(b). The room's size is not a number here: it is whatever air the bench itself holds (room.air_mol), and the vent is told as that air over an hour.",
+	"room": {
+		"changes_per_h": 6.0,
+		"changes_per_h_least": 4.0,
+		"changes_per_h_most": 12.0
+	},
+	"hood": {
+		"face_m_s": 0.4064,
+		"face_m_s_least": 0.3048,
+		"face_m_s_most": 0.508,
+		"space_per_person_m": 0.762
+	}
+}

@@ -20,6 +20,25 @@ its row here) or a choice of the game's design; `tools/check_sources.py` (the ct
 `data_sources` and `data_sources_self_test`) fails on a value with no entry, a named test or row
 that does not exist, and an entry that matches nothing.
 
+### A laboratory's air: the room's changes and the hood's face (Stage 1280)
+
+`data/hood.json`, gate test `measured: OSHA's laboratory air, the room's changes and the hood's face (Stage 1280)`
+(`native/tests/game/test_hood_law.cpp`). Every number is quoted from **29 CFR 1910.1450 Appendix A**, OSHA's
+non-mandatory "National Research Council Recommendations Concerning Chemical Hygiene in Laboratories"
+(`osha1990chemhygiene`; read 24 December 2026), a US government work and so in the public domain.
+
+| what | the document's own words | where | in `data/hood.json` |
+| --- | --- | --- | --- |
+| the room's air changes | "Rate: 4-12 room air changes/hour is normally adequate" | C.4(f) Performance | `room.changes_per_h_least` 4, `room.changes_per_h_most` 12, the lab's own rate 6 within them |
+| the hood's face | "hood face velocity should be adequate (typically 60-100 lfm)" | C.4(g) | `hood.face_m_s_least` 0.3048, `hood.face_m_s_most` 0.508, the hood's own 0.4064 (80 lfm) |
+| the hood a person is owed | "A laboratory hood with 2.5 linear feet of hood space per person" | C.4(b) Hoods | `hood.space_per_person_m` 0.762 |
+
+The room's **size** is no number of this file: the room is whatever air the bench itself holds (`room.air_mol`, 1000 mol
+by default, which is 24.0 m^3 at the room's own pressure and temperature), and the vent is told as a share of that air a
+second, so a bench of any size changes its air at the same rate. The test also crosses the face against a maker's hood:
+four feet of face with its sash eighteen inches up draws 590 to 775 cubic feet a minute at OSHA's own speeds, which is
+what such a hood is sold as.
+
 ## Verified species data (298.15 K, 1 bar)
 
 These rows are in `data/species.json` and used by the game. Sources:

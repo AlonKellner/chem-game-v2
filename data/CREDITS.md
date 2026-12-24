@@ -543,6 +543,9 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `species.json`: (Stage 827) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366, 3.19 and 0.93 kJ/mol; from tartrate at nought
 - `species.json`: (Stage 827) their differences: Goldberg, Kishore and Lennen 2002, Table 7.63, -147 and -218 J/(mol K); their level sets cream of tartar's dissolving to no change of heat capacity, its crystal's 206 J/(mol K) being Kopp's
 - `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, each gas's own page (reviewed 30 October 2019): its NIOSH REL's long-term value (TWA) and short-term value (ST), and its IDLH, in ppm by volume; chlorine is given a fifteen-minute ceiling and no mean, so that ceiling stands as both its limits
+- `hood.json`: OSHA 29 CFR 1910.1450 Appendix A, the National Research Council's recommendations, C.4(f) Performance: "Rate: 4-12 room air changes/hour is normally adequate"; the lab's room changes its air six times an hour, within that range and the rate a general teaching laboratory is designed to (its least and most are the range's own ends, which a bench may set within)
+- `hood.json`: OSHA 29 CFR 1910.1450 Appendix A C.4(g): "hood face velocity should be adequate (typically 60-100 lfm)", which is 0.3048 to 0.508 m/s; the hood draws at 80 lfm, 0.4064 m/s, the middle of it
+- `hood.json`: OSHA 29 CFR 1910.1450 Appendix A C.4(b) Hoods: "A laboratory hood with 2.5 linear feet of hood space per person should be provided for every 2 workers" -- 2.5 ft is 0.762 m, the hood a person at the bench is owed
 
 ## CC BY-NC 4.0
 
@@ -674,6 +677,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [brand2026stirbar] BRAND (2026). [PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing].
 - [brown1998structural] Brown, C. P.; Duda, R. O. (1998). A structural model for binaural sound synthesis. IEEE Transactions on Speech and Audio Processing 6(5), 476-488. https://doi.org/10.1109/89.709673
 - [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
+- [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15, 573. https://doi.org/10.6028/nbsscipaper.023
 - [bugajski1986magnesium] Bugajski; Gamsjäger (1986). Dissolution kinetics of MgO in aqueous, acidic media. Monatshefte für Chemie Chemical Monthly 117, 763-772. https://doi.org/10.1007/bf00810067
 - [burns1966persulfate] Burns (1966). [Thesis on the persulfate-iodide reaction]. Oregon State University.
 - [butt1996magnesium] Butt; et al. (1996). Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide. Journal of the American Ceramic Society 79, 1892-1898. https://doi.org/10.1111/j.1151-2916.1996.tb08010.x
@@ -721,6 +725,8 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [foote1915copper] Foote (1915). [Solubility of copper sulfate in sulfuric acid (1915, 1919)].
 - [fowkes1964attractive] Fowkes, F. M. (1964). Attractive forces at interfaces. Industrial & Engineering Chemistry 56, 40-52. https://doi.org/10.1021/ie50660a008
 - [fpe2016sucrose] Elsevier (2016). [Water activity of sucrose solutions at 298.15 K]. Fluid Phase Equilibria. https://doi.org/10.1016/j.fluid.2016.12.024
+- [freeman1967oxides] Freeman, E. S.; Rudloff, W. K. (1967). The catalytic activity of metal oxides on thermal decomposition reactions (AD0814879). IIT Research Institute. https://archive.org/details/DTIC_AD0814879
+- [freeman1968catalysis] Freeman, E. S.; Rudloff, W. K. (1968). The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions (AD0832051). IIT Research Institute. https://archive.org/details/DTIC_AD0832051
 - [fukuda2019hydroxide] Fukuda; Favergeon; Koga (2019). Universal Kinetic Description for Thermal Decomposition of Copper(II) Hydroxide over Different Water Vapor Pressures. The Journal of Physical Chemistry C 123, 20903-20915. https://doi.org/10.1021/acs.jpcc.9b04704
 - [fuller1966method] Fuller; Schettler; Giddings (1966). New method for prediction of binary gas-phase diffusion coefficients. Industrial & Engineering Chemistry 58, 18-27. https://doi.org/10.1021/ie50677a007
 - [galleguillos2003solubility] Galleguillos; Taboada; Graber (2003). Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K. Journal of Chemical & Engineering Data 48, 405-410. https://doi.org/10.1021/je020173z
@@ -731,6 +737,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [goldberg1985thermodynamics] Goldberg, R. N.; Parker, V. B. (1985). Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions. Journal of Research of the National Bureau of Standards 90, 341. https://doi.org/10.6028/jres.090.024
 - [goldberg2002thermodynamic] Goldberg; Kishore; Lennen (2002). Thermodynamic Quantities for the Ionization Reactions of Buffers. Journal of Physical and Chemical Reference Data 31, 231-370. https://doi.org/10.1063/1.1416902
 - [goldblatt1998manganese] Goldblatt, N. Z. (1998). The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts. Brunel University. http://bura.brunel.ac.uk/handle/2438/5260
+- [gottfried1932perchlorat] Gottfried, C.; Schusterius, C. (1932). Die Struktur von Kalium- und Ammoniumperchlorat. Zeitschrift für Kristallographie 84, 65-73. https://www.crystallography.net/cod/1010611.cif
 - [hagemann1999lead] Hagemann (1999). [Pitzer parameters and constants of lead(II) in salt solutions].
 - [hamer1970conductance] Hamer; DeWane (1970). Electrolytic conductance and the conductances of the halogen acids in water (NSRDS-NBS 33). https://nvlpubs.nist.gov
 - [hamer1972activity] Hamer; Wu (1972). Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C. Journal of Physical and Chemical Reference Data 1, 1047-1100. https://doi.org/10.1063/1.3253108
@@ -832,6 +839,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [okamoto2019membrane] Okamoto; Lienhard (2019). How RO membrane permeability and other performance factors affect process cost and energy use: a review. Desalination 470, 114064. https://doi.org/10.1016/j.desal.2019.07.004
 - [omega2026emissivity] Omega (2026). [Infrared thermometry emissivity table].
 - [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
+- [osha1990chemhygiene] Occupational Safety and Health Administration (1990). National Research Council Recommendations Concerning Chemical Hygiene in Laboratories (Non-Mandatory), 29 CFR 1910.1450 Appendix A. https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1450AppA (accessed 2026-12-24)
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
 - [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
 - [pitzer1973thermodynamics] Pitzer; Mayorga (1973). Thermodynamics of electrolytes. II. Activity and osmotic coefficients for strong electrolytes with one or both ions univalent. The Journal of Physical Chemistry 77, 2300-2308. https://doi.org/10.1021/j100638a009

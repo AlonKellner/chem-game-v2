@@ -304,6 +304,10 @@ configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_dat
 file(READ "${CHEM_DATA_DIR}/breath.json" CHEM_BREATH_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/breath.json")
 configure_file(game/breath_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/breath_data.hpp" @ONLY)
+# The hood's and the room's air (data/hood.json, GAME_SPEC §13.25, Stage 1280), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/hood.json" CHEM_HOOD_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/hood.json")
+configure_file(game/hood_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/hood_data.hpp" @ONLY)
 # The lights' colour names' areas (data/light_names.json, GAME_SPEC §13.18, Stage 1152), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/light_names.json" CHEM_LIGHT_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/light_names.json")

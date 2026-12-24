@@ -1,6 +1,34 @@
 {
 	"references": [
 		{
+			"id": "osha1990chemhygiene",
+			"type": "standard",
+			"title": "National Research Council Recommendations Concerning Chemical Hygiene in Laboratories (Non-Mandatory), 29 CFR 1910.1450 Appendix A",
+			"authority": "Occupational Safety and Health Administration",
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"URL": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1450AppA",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "its own text, read in full"
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			}
+		},
+		{
 			"id": "abdallah2026zinc",
 			"type": "article-journal",
 			"title": "Pyrrolysine as an ecologically friendly corrosion inhibitor for zinc in 1.0 M HCl solution: a blend of theoretical and experimental perspectives",
