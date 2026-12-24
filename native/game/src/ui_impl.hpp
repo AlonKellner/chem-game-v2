@@ -565,6 +565,8 @@ struct Ui::Impl {
 	// or open, how many of the lab's events it has heard
 	mutable std::map<std::string, double> sound_landings;
 	mutable std::map<std::string, bool> sound_shut;
+	mutable std::map<std::string, std::pair<double, double>> sound_gas;
+	float sound_opening = 1.0f; // (Stage 978) the experiment's opening view's zoom: where the ears stand at ears_m // (Stage 959) each vessel's pressure (kPa) and gas (mL), the frame before
 	mutable size_t sound_events = static_cast<size_t>(-1);
 	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
 	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
@@ -1112,8 +1114,13 @@ struct Ui::Impl {
 	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
 	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
 	static constexpr double FLAME_S = 0.25;
+	// (Stage 1014, SM1) and its drawn temperature, which its soot glows by, follows the lab's at no more than this a
+	// second of the screen's time (the view's clock jumps a whole step of the lab's at once; a kindling flame's gas heats
+	// by tens of kelvin from one step to the next)
+	static constexpr double FLAME_EASE_K = 1000.0;
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
+		double celsius = 0.0, screen_s = 0.0; // (Stage 1014) as drawn, and the screen's time it was last brought to
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
 		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut

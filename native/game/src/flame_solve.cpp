@@ -950,6 +950,7 @@ Stream spirit(const Data &d, double share) {
 	s.kelvin = f.boils_k;
 	const double vapour = 101325.0 * f.molar_mass * 1e-3 / (8.314462618 * f.boils_k); // kg/m^3
 	s.speed_m_s = std::max(share, 0.0) * d.wick_kg_s / (vapour * PI * s.bore_radius_m * s.bore_radius_m);
+	s.steady = d.spirit_steady; // (Stage 1014)
 	return s;
 }
 
