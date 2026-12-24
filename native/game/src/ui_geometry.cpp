@@ -1,6 +1,7 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/conditions.hpp"
 #include "lab/flame_field.hpp"
 
 namespace lab {
@@ -502,6 +503,16 @@ auto Ui::Impl::camera_read(int index) -> void {
 	st.coldest_c = thermal_celsius(st.last.coldest.signal, room_k, v.thermal.emissivity, reflected);
 	st.centre_c = thermal_celsius(st.last.centre.signal, room_k, v.thermal.emissivity, reflected);
 	st.span = thermal_span(v.thermal, st.coldest_c, st.hottest_c, st.span);
+}
+
+// (Stage 1027) the probe's place is a share of the burner's footprint, so the footprint in squares is rectangle enough
+bool probe_in_flame(const ItemView &viewer, const ItemView &burner) {
+	if (viewer.probe_on != burner.id || !burner.flame_shows()) {
+		return false;
+	}
+	const Rect r{ 0.0f, 0.0f, static_cast<float>(burner.w), static_cast<float>(burner.h) };
+	const Rect f = Ui::Impl::flame_rect(r, burner);
+	return f.h > 0.0f && f.has(static_cast<float>(viewer.probe_u) * r.w, static_cast<float>(viewer.probe_v) * r.h);
 }
 
 } // namespace lab

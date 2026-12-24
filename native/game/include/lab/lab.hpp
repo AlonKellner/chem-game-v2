@@ -444,7 +444,7 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
-	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g
+	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g; (Stage 959) a stopper's own mass
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
 	// is, its level as high as its liquid and this together would stand
 	double swell_ml = 0.0;
@@ -673,6 +673,9 @@ struct NoteEntry {
 	double value = 0.0;
 	std::string unit;
 	bool instrument = false;
+	// (Stage 1027, GAME_SPEC §13.2) an instrument that takes a sample (a balance, a spectrophotometer, a refractometer, a
+	// density meter): the item whose sample it read ("": none). No value: nothing takes one, or a save before the stage
+	std::optional<std::string> of{};
 	bool operator==(const NoteEntry &) const = default;
 };
 // A logger: a quantity recorded every `every_s` seconds, next once the clock reaches `next` ticks (Stage 115; a step

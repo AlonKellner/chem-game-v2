@@ -2,6 +2,7 @@
 #include "lab/hand_player.hpp"
 
 #include "lab/a11y.hpp"
+#include "lab/a11y_gaps.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -94,8 +95,7 @@ std::string HandPlayer::help() {
 
 // what a screen reader calls it: never its internal name
 std::string HandPlayer::called(const a11y::Element &e) const {
-	// (a label made of its name's parts is no label; a name of one word, "pause", is the word drawn on it)
-	const bool none = e.label.empty() || (e.role != a11y::Role::Grid && e.label != e.name && e.label == a11y::words_of(e.name));
+	const bool none = !a11y::named(e);
 	return std::string(a11y::role_name(e.role)) + (none ? " (no name)" : " \"" + e.label + "\"");
 }
 

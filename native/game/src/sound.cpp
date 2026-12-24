@@ -47,6 +47,8 @@ const Data &data() {
 			const auto &e = j.at("ears");
 			o.head_m = e.at("head_m").get<double>();
 			o.ears_m = e.at("ears_m").get<double>();
+			o.near_m = e.value("near_m", o.near_m); // (Stage 978)
+			o.far_m = e.value("far_m", o.far_m);
 			o.shadow_least = e.at("shadow").at("least").get<double>();
 			o.shadow_deg = e.at("shadow").at("deg").get<double>();
 			o.reverb_s = e.at("reverb").at("s").get<double>();
@@ -76,6 +78,15 @@ const Data &data() {
 		o.mode_gain = wall.at("gain").get<double>();
 		const auto &strike = j.at("strike");
 		o.strike_pa_s = strike.at("set_down_pa_s").get<double>();
+		if (strike.contains("stopper")) { // (Stage 959)
+			o.stopper_grip_m = strike.at("stopper").at("grip_m").get<double>();
+			o.release_share = strike.at("stopper").at("share").get<double>();
+			o.pull_m_s = strike.at("stopper").value("pull_m_s", o.pull_m_s); // (Stage 1011)
+		}
+		if (j.contains("limit")) { // (Stage 959)
+			o.limit_dbfs = j.at("limit").at("dbfs").get<double>();
+			o.limit_release_s = j.at("limit").at("release_s").get<double>();
+		}
 		o.set_down_cm = strike.value("set_down_cm", o.set_down_cm); // (Stage 956)
 		o.contact_wood_s = strike.at("contact_s").at("wood").get<double>();
 		o.contact_metal_s = strike.at("contact_s").at("metal").get<double>();
@@ -91,6 +102,7 @@ const Data &data() {
 		}
 		o.set_down_g = strike.at("set_down_g").get<double>();
 		o.tilt_rad = strike.at("tilt_rad").get<double>();
+		o.knock_cos = strike.value("knock_cos", o.knock_cos); // (Stage 980)
 		o.modes_kind = strike.at("modes_as").at("kind").get<std::string>();
 		o.modes_ml = strike.at("modes_as").at("ml").get<double>();
 		o.modes_n = strike.at("modes_as").at("n").get<int>();
@@ -225,6 +237,40 @@ double jet_bubbles_per_s(double ml_s, double m_s, double fall_m) {
 	return air / jet_bubble_m3();
 }
 
+double released_m3(double gas_m3, double p_pa, double room_pa) {
+	const Data &d = data();
+	if (!(gas_m3 > 0.0) || !(p_pa > room_pa) || !(room_pa > 0.0)) {
+		return 0.0;
+	}
+	return gas_m3 * (chem::portable::pow(p_pa / room_pa, 1.0 / d.gamma) - 1.0);
+}
+
+double stopper_out_s(double stopper_kg, double over_pa, double mouth_m) {
+	const Data &d = data();
+	const double force = over_pa * PI * mouth_m * mouth_m;
+	if (!(stopper_kg > 0.0) || !(force > 0.0)) {
+		return 0.0;
+	}
+	return std::sqrt(2.0 * d.stopper_grip_m * stopper_kg / force);
+}
+
+double pulled_s(double m3, double over_pa, double mouth_m) {
+	const Data &d = data();
+	const double dp = std::abs(over_pa);
+	if (!(m3 > 0.0) || !(dp > 0.0) || !(mouth_m > 0.0) || !(d.pull_m_s > 0.0)) {
+		return 0.0;
+	}
+	return std::sqrt(m3 / (PI * mouth_m * d.pull_m_s * std::sqrt(2.0 * dp / d.air_kg_m3)));
+}
+
+double release_pa(double m3, double seconds) {
+	const Data &d = data();
+	if (!(m3 > 0.0) || !(seconds > 0.0)) {
+		return 0.0;
+	}
+	return d.release_share * d.air_kg_m3 * m3 / (2.0 * d.listener_m * seconds * seconds);
+}
+
 double grain_pa_s(double grain_g, double m_s) {
 	const Data &d = data();
 	const double set_m_s = std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2);
@@ -232,6 +278,31 @@ double grain_pa_s(double grain_g, double m_s) {
 		return 0.0;
 	}
 	return d.strike_pa_s * (grain_g * m_s) / (d.set_down_g * set_m_s);
+}
+
+double tick_pa_s(double grain_g, double m_s, double glass_mm) {
+	const Data &d = data();
+	const double surface_kg_m2 = d.glass_kg_m3 * glass_mm * 1e-3;
+	if (!(grain_g > 0.0) || !(m_s > 0.0) || !(surface_kg_m2 > 0.0)) {
+		return 0.0;
+	}
+	return d.air_kg_m3 * grain_g * 1e-3 * m_s / (2.0 * PI * d.listener_m * surface_kg_m2);
+}
+
+double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s) {
+	const Data &d = data();
+	if (knock_s != nullptr) {
+		*knock_s = 0.0;
+	}
+	if (!(volume_m3 > 0.0) || !(m_s > 0.0) || !(contact_s > 0.0)) {
+		return 0.0;
+	}
+	const double a = chem::portable::cbrt(3.0 * volume_m3 / (4.0 * PI));
+	const double tau = std::max(contact_s, 2.0 * a / d.air_sound);
+	if (knock_s != nullptr) {
+		*knock_s = tau;
+	}
+	return d.air_kg_m3 * a * a * a * d.knock_cos * (PI * PI * m_s / (2.0 * tau * tau)) / (2.0 * d.listener_m * d.air_sound);
 }
 
 double splash_pa(double ml_s, double m_s, double rho) {
@@ -360,6 +431,7 @@ void Mixer::set_scene(const Scene &scene) {
 	}
 	strikes_due_.insert(strikes_due_.end(), scene.strikes.begin(), scene.strikes.end());
 	pops_due_.insert(pops_due_.end(), scene.pops.begin(), scene.pops.end());
+	releases_due_.insert(releases_due_.end(), scene.releases.begin(), scene.releases.end());
 }
 
 void Mixer::set_volume(double volume, bool mute) {
@@ -372,7 +444,7 @@ void Mixer::set_ears(const Ears &ears) {
 }
 
 bool Mixer::silent() const {
-	return reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && knocks_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -481,6 +553,10 @@ void Mixer::render(float *lr, int frames, int rate) {
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
 	const double gain_glide = 1.0 - chem::portable::exp(-dt / d.gain_glide_s);
 	const double splash_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.splash_hz * dt);
+	// (Stage 959) the limiter's ceiling as the soft clip's input, and its release a sample
+	const double limit_out = std::min(chem::portable::pow(10.0, d.limit_dbfs / 20.0), 0.999);
+	const double limit_in = 0.5 * chem::portable::log((1.0 + limit_out) / (1.0 - limit_out));
+	const double limit_up = 1.0 - chem::portable::exp(-dt / std::max(d.limit_release_s, 1e-4));
 	const double ear_glide = 1.0 - chem::portable::exp(-dt / d.glide_s); // (Stage 948) the ears' gains, delays and shadows
 	const double reverb_fall = chem::portable::pow(10.0, -3.0 * dt / std::max(d.reverb_s, 1e-3));
 	const double burble_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.burble_hz * dt);
@@ -508,6 +584,10 @@ void Mixer::render(float *lr, int frames, int rate) {
 			b.slot = slot;
 			blows_.push_back(b);
 			++t.voices;
+			if (k.knock_pa > 0.0 && k.knock_s > 0.0) { // (Stage 980) its own stop, straight to the ears
+				knocks_.push_back(Knock{ slot, k.knock_pa, 0.0, std::max(2.0, k.knock_s * rate) });
+				++t.voices;
+			}
 			break;
 		}
 	}
@@ -527,6 +607,24 @@ void Mixer::render(float *lr, int frames, int rate) {
 		}
 	}
 	pops_due_.clear();
+	// (Stage 959) a vessel's gas let out: one cycle of a sine into its sound
+	for (const Release &e : releases_due_) {
+		for (size_t slot = 0; slot < tracks_.size(); ++slot) {
+			if (!tracks_[slot].used || tracks_[slot].id != e.id || !(e.pa > 0.0) || !(e.seconds > 0.0)) {
+				continue;
+			}
+			Pulse p;
+			p.pa = e.pa;
+			p.length = std::max(2.0, e.seconds * rate);
+			p.step_re = chem::portable::cos(2.0 * PI / p.length);
+			p.step_im = chem::portable::sin(2.0 * PI / p.length);
+			p.slot = slot;
+			pulses_.push_back(p);
+			++tracks_[slot].voices;
+			break;
+		}
+	}
+	releases_due_.clear();
 	const auto quiet = [](const Source &s) {
 		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0 && s.grains_per_s == 0.0 && s.grains_ml_s == 0.0;
 	};
@@ -544,6 +642,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 				toward(t.now.grains_per_s, t.to.grains_per_s); // (Stage 956)
 				toward(t.now.grains_ml_s, t.to.grains_ml_s);
 				t.now.grain_pa_s = t.to.grain_pa_s;
+				t.now.grain_tick_pa_s = t.to.grain_tick_pa_s; // (Stage 965)
 				t.now.grain_weight = t.to.grain_weight;
 				t.now.grains_m_s = t.to.grains_m_s;
 				t.now.grains_kg_m3 = t.to.grains_kg_m3;
@@ -765,6 +864,9 @@ void Mixer::render(float *lr, int frames, int rate) {
 				}
 				count = std::max(mean + std::sqrt(mean) * z, 0.0);
 			}
+			// (Stage 965) and each its own tick, straight to the ears (not through its column): an impulse a sample, less
+			// their mean (a steady push on the glass is not heard: its pressure as the force's, but its steady part none)
+			t.pops += (count - mean) * t.now.grain_tick_pa_s * rate;
 			if (count > 0.0) {
 				const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
 				const double pa = count * t.now.grain_pa_s * rate * q / d.mode_q_dry;
@@ -798,6 +900,15 @@ void Mixer::render(float *lr, int frames, int rate) {
 		std::erase_if(bursts_, [&](const Burst &b) {
 			const bool done = b.at >= rate * 12.0 * std::max({ d.pop_s, d.crack_s, b.noise_s }); // (e^-12: 104 dB down)
 			tracks_[b.slot].voices -= done ? 1 : 0;
+			return done;
+		});
+		for (Knock &k : knocks_) { // (Stage 980)
+			tracks_[k.slot].pops += k.pa * chem::portable::cos(PI * (k.at + 0.5) / k.length);
+			k.at += 1.0;
+		}
+		std::erase_if(knocks_, [&](const Knock &k) {
+			const bool done = k.at >= k.length;
+			tracks_[k.slot].voices -= done ? 1 : 0;
 			return done;
 		});
 		for (Click &c : clicks_) {
@@ -923,7 +1034,18 @@ void Mixer::render(float *lr, int frames, int rate) {
 		if (std::abs(gain_to_ - gain_) < 1e-5) { // (100 dB down: no step heard)
 			gain_ = gain_to_;
 		}
-		const double scale = gain_ / d.full_scale_pa;
+		double scale = gain_ / d.full_scale_pa;
+		// (Stage 959) the limiter: what would come out past limit_dbfs brought down to it at once (the soft clip's own
+		// input for it, atanh), its gain back up over limit_release_s: the release first, the ceiling last (a sample is
+		// never past it)
+		const double most = std::max(std::abs(left), std::abs(right)) * scale;
+		if (limit_ < 1.0) {
+			limit_ = std::min(1.0, limit_ + (1.0 - limit_) * limit_up);
+		}
+		if (most * limit_ > limit_in) {
+			limit_ = limit_in / most;
+		}
+		scale *= limit_;
 		lr[2 * n] = gain_ == 0.0 || left == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(left * scale));
 		lr[2 * n + 1] = gain_ == 0.0 || right == 0.0 ? 0.0f : static_cast<float>(chem::portable::tanh(right * scale));
 	}
