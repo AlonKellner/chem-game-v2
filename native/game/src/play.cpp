@@ -169,8 +169,12 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 		return false;
 	}
 	if (what.rfind("item:", 0) == 0) {
+		const std::string before_move = ui.name_at(x0, y0); // PROBE779
+		float lx = 0, ly = 0;
+		const bool lok = ui.locate(what, lx, ly);
 		ui.pointer(x0, y0, false);
 		if (ui.name_at(x0, y0) != what) { // PROBE779
+			std::fprintf(stderr, "PROBE779   before the move named %s; locate %d %.3f,%.3f; after the move locate %d\n", before_move.c_str(), lok ? 1 : 0, lx, ly, ui.locate(what, lx, ly) ? 1 : 0);
 			float bx = 0, by = 0;
 			const bool b = ui.locate("booknote:storage", bx, by);
 			std::fprintf(stderr, "PROBE779 drag %s at %.1f,%.1f named %s; booknote:storage %d at %.1f,%.1f\n", what.c_str(), x0, y0, ui.name_at(x0, y0).c_str(), b ? 1 : 0, bx, by);
