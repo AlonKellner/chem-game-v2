@@ -745,7 +745,8 @@ static bool unmarked(const lab::glass::Vessel &g) { return !(g.marks_ml > 0.0) &
 static double least_ml(const lab::glass::Vessel &g) {
 	static const double off = [] {
 		double most = 0.0;
-		for (const json &k : json::parse(read("data/glassware.json")).at("kinds")) {
+		const json ware = json::parse(read("data/glassware.json")); // (named: a loop does not keep a temporary's own parts alive)
+		for (const json &k : ware.at("kinds")) {
 			most = std::max(most, k.value("marks_error", 0.0));
 		}
 		return most;
@@ -755,7 +756,8 @@ static double least_ml(const lab::glass::Vessel &g) {
 
 TEST_CASE("lab: every vessel with no mark holds what it is named by, to within what a mark may be off (Stage 1167)") {
 	int met = 0;
-	for (const json &k : json::parse(read("data/glassware.json")).at("kinds")) {
+	const json ware = json::parse(read("data/glassware.json"));
+	for (const json &k : ware.at("kinds")) {
 		for (const json &size : k.at("sizes")) {
 			const std::string kind = k.at("name").get<std::string>();
 			const lab::glass::Vessel *g = lab::glass::find(kind, size.at("ml").get<double>());
