@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1066; titration's free run stops at the end point, and free mode is checked)
-
-- `docs/TDD_1066_TITRATION_FREE.md`. titration's clock is set to 10x, not 60x, at "Open the tap", on its card
-  and in its play: at 60x a frame is 20 s of the lab's, some 10 mL with the tap open, and a free screen does not hold the
-  clock as a step passes, so the base ran past the end point.
-- ctest `lab_verify_free.ID` plays free every experiment with a tap and an answered report row.
-
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
@@ -43,6 +36,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.8 (2026-12-23, Stage 1066; titration's free run stops at the end point, and free mode is checked)
+
+- `docs/TDD_1066_TITRATION_FREE.md`. titration's clock is set to 10x, not 60x, at "Open the tap", on its card
+  and in its play: at 60x a frame is 20 s of the lab's, some 10 mL with the tap open, and a free screen does not hold the
+  clock as a step passes, so the base ran past the end point.
+- ctest `lab_verify_free.ID` plays free every experiment with a tap and an answered report row.
 
 ## 0.1107.7 (2026-12-24, Stage 1099; a train's merges skip a branch taken out of the queue since it boarded)
 
