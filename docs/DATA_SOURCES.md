@@ -4020,6 +4020,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 

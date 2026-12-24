@@ -50,5 +50,21 @@ more like water than it is.
 The yield's record fell from 99.186 to 79.196 with Stage 256 and to 75.6 since. Stage 256 set the fall down to the recipe it changed (its §2d) and found it in reach of the teaching labs' 76 to
 96 %. This stage changes one function and the yield is 96.16, so the acetone's trace was what held it at 75.6; what the recipe itself moved was not measured apart.
 
-**96 % is the model's, and no measurement judges it.** It stands at the top of the teaching labs' range (Stage 256's sources) where main's stood at the bottom, and their range has losses in the hand
-that the lab has not. The salt's fall in ethanol is Born's prediction from one solubility in water (docs/DATA_SOURCES.md, "Alum and the copper-ammonia salt").
+## 5. Is 96 % nearer the sources than 75.6 %? They do not say
+
+Asked by Watch. The preparations found with a yield, beside the lab's (all volumes together, what the salt can stay dissolved in, per gram of copper sulfate's pentahydrate):
+
+| Source | Pentahydrate, g | Ammonia + water + ethanol, mL | mL a gram | Ethanol, share of the volumes | Yield |
+|---|---|---|---|---|---|
+| Biltz and Hall 1909, §126 | 50 | 75 + 50 + 75 | 4.0 | 0.38 | "almost quantitative", said, not measured |
+| Gluon's blog | 25 | 40 + 25 + 38 | 4.1 | 0.37 | 76 %, measured, one preparation |
+| ChemistryStudent, Edexcel's practical | 1.5 | 2 + 4 + 6 | 8.0 | 0.50 | 81 %, a worked example's figures |
+| IGNOU's manual | not read | not read | | | 96 %, seen in a search's result alone |
+| Uttarakhand Open University, the lab's own recipe but its ammonia | 2.5 | 5 + 10 + 20 | 14 | 0.57 | left blank |
+| **The lab** | 2.5 | 10 + 10 + 20 | 16 | 0.50 | 75.6 % on main, 96.2 % here |
+
+- **No yield was found for the lab's own recipe.** It has twice to four times the liquor a gram, which leaves more of the salt in solution; it has more ethanol than two of them, which leaves less. The two do not
+  cancel to anything known: no solubility of the salt in water, ammonia and ethanol was found.
+- The lab loses nothing to a spatula, a filter paper or a beaker's wall, so its yield should stand at or above a careful preparation's of the same recipe. That favours the higher figure, and is no measurement.
+- What decides for this stage is not the yield. Main's figure came from 0.09 ug of acetone's vapour moving the liquor 11 units of dielectric constant off its measured curve, and no yield makes that right.
+- The salt's fall in ethanol stays Born's prediction from one solubility in water (docs/DATA_SOURCES.md, "Alum and the copper-ammonia salt"): weak, as it was.
