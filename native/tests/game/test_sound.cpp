@@ -1088,7 +1088,7 @@ TEST_CASE("sound: a head between the ears: a roar 2 m to the left comes to the r
 		e.left = { -0.0875, 0.1, 0.0 };
 		e.right = { 0.0875, 0.1, 0.0 };
 		m.set_ears(e);
-		m.set_scene(Scene{ { s }, {}, {} });
+		m.set_scene(Scene{ { s }, {}, {}, {} });
 		render(m, 0.5);
 		const std::vector<float> out = render(m, 1.0);
 		int best = 0;
