@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1243; the ledger says when nobody looks at the requests)
+
+- `docs/TDD_1243_ASKS_OPEN.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` has a row where requests
+  have stood open at the Inbox for twenty minutes.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

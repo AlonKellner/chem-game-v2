@@ -35,6 +35,7 @@ nothing). Kinds:
                   its process, for CONDUCTOR_ALIVE_S (Stage 1117: it says nothing while it makes a tip's records)
   lane_idle       (Stage 1117) branches a kind of lane could board, and none of its lanes carrying a train for LANE_IDLE_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
+  asks_open       (Stage 1243) requests the Inbox has not looked at in ASKS_OPEN_S (its wake has stopped)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
@@ -104,6 +105,7 @@ CONDUCTOR_S = 15 * MIN
 CONDUCTOR_ALIVE_S = HOUR     # (Stage 1117) of 12-22 to 12-24 its longest silence with its process alive was 57 min
 LANE_IDLE_S = 15 * MIN       # (Stage 1117)
 ALARM_OPEN_S = 30 * MIN
+ASKS_OPEN_S = 20 * MIN       # (Stage 1243) signed in a few minutes where the Inbox is awake
 REFUSED_MOST = 100
 BEHIND_S = 5 * MIN           # (Stage 1197) from the pushed commit's own time: a land under way queues it itself
 COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
@@ -125,7 +127,7 @@ GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
-              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
+              "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
@@ -550,6 +552,10 @@ def of_inbox(requests, alarms, queue, states, landed, now, own, refused={}):
 		if not key.startswith("_") and status.get(a.get("id")) == "open" and now - a.get("raised", now) > ALARM_OPEN_S:
 			out[f"alarm_open:{key}"] = error("alarm_open", a["raised"] + ALARM_OPEN_S, f"request {a['id']} unanswered: "
 			    f"{a.get('what', '')[:160]}")
+	late = sorted((e for e in requests if e.get("status") == "open" and now - e.get("at", now) > ASKS_OPEN_S), key=lambda e: e["at"])
+	if late:  # one row for them all: what stands still is the Inbox, not each request
+		out["asks_open:inbox"] = error("asks_open", late[0]["at"] + ASKS_OPEN_S, f"{len(late)} request{'s' * (len(late) > 1)} not looked at, "
+		    f"the oldest for {ago(now - late[0]['at'])}: " + ", ".join(f"{e['id']} ({'stage ' + str(e.get('stage')) if e.get('kind', 'signoff') == 'signoff' else 'a question'})" for e in late[:12]))
 	return out
 
 
@@ -732,7 +738,7 @@ def gather(now):
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
              "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
@@ -1112,7 +1118,7 @@ def self_test():
 	req = {"id": 5, "branch": "stage-4", "kind": "signoff", "status": "signed", "at": now - 3 * HOUR, "history": [{"at": now - 2 * HOUR}]}
 	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)
 	fires("signed_idle", I([req]), I([req], queue=[{"branch": "stage-4"}]), I([req], landed={"stage-4"}),
-	      I([req], states={"stage-4": {"train": "failed"}}), I([req, dict(req, id=6, status="open")]))
+	      I([req], states={"stage-4": {"train": "failed"}}), I([req, dict(req, id=6, status="open", at=now)]))
 	R = lambda why, ago_s: of_inbox([dict(req, history=[{"at": now - ago_s}])], {}, (), {}, (), now, own, {5: why} if why else {})
 	says_ = "land: stage-4 conflicts with main in tools/train.py: merge main, then make land again"
 	fires("signed_idle", R(says_, 10 * MIN), R("", 10 * MIN), R(says_, 2 * MIN))
@@ -1124,6 +1130,12 @@ def self_test():
 	al = {"_checked": 1, "out:x": {"id": 9, "raised": now - HOUR, "what": "ALARM"}}
 	ask = lambda s: {"id": 9, "branch": "main", "kind": "question", "status": s, "at": now}
 	fires("alarm_open", I([ask("open")], al), I([ask("answered")], al))
+	# (Stage 1243) 2026-12-24 18:22: eight requests open, the oldest for 28 min, the Inbox idle, nothing said
+	late = lambda n, ago_s, s="open", kind="signoff": {"id": n, "branch": f"stage-{n}", "stage": n, "kind": kind, "status": s, "at": now - ago_s}
+	fires("asks_open", I([late(8, 28 * MIN), late(9, 25 * MIN, kind="question"), late(10, 5 * MIN)]), I([late(8, 10 * MIN)]),
+	      I([late(8, HOUR, "escalated"), late(9, HOUR, "answered"), late(10, HOUR, "withdrawn")]))
+	said_ = I([late(8, 28 * MIN), late(9, 25 * MIN, kind="question"), late(10, 5 * MIN)])["asks_open:inbox"]["what"]
+	assert said_.startswith("2 requests") and "8 (stage 8), 9 (a question)" in said_, said_
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
