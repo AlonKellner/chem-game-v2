@@ -10,6 +10,8 @@
 #
 #   level commit: the fast tier (no entry over 10 s), at the commit gate's sampling (LAB_SPARSE=3)
 #   level full:   every release entry, at the merge gate's sampling (a land waits for it on the pre-land merge)
+#   level every:  (Stage 995, samples.yml) the entries that sample, at every sample (tools/ci/gate_env.sh): a level of its
+#                 own, so its passes, its measured seconds and its artifacts are never the other levels'
 #   state-run:    (Stage 192) a run whose gate state this one starts from (main.yml: the land's pre-land run, whose
 #                 cache main's runs cannot read: Actions' caches are a branch's own and main's)
 #   cache false:  every entry run, the result cache not read (verify-main.yml's weekly run)
@@ -81,7 +83,7 @@ env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
   GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
-  LAB_SPARSE: "3"
+  LAB_SPARSE: ${{ inputs.level == 'every' && '1' || '3' }}
   # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
   CHEM_PACE_CPU: "off"
   # (Stage 961, docs/TDD_961_FOUR_AT_ONCE.md) four entries at once on a runner's four cores, a tenth sooner than three; the
@@ -267,6 +269,7 @@ jobs:
           # (Stage 472) main's full gate leaves them too; verify-main's six-hourly run takes them alone
           if [ "${{ inputs.main-only }}" = leave ]; then leave="--leave tools/ci/main_only.txt"; fi
           if [ "${{ inputs.main-only }}" = only ]; then leave="--only tools/ci/main_only.txt"; fi
+          if [ "${{ inputs.level }}" = every ]; then leave="--only sampled"; fi  # (Stage 995)
           python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
           # (Stage 398) the cover chosen at the plan alone: the shards run the plan's entries
