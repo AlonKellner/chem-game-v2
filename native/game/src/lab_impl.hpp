@@ -1257,6 +1257,7 @@ struct Lab::Impl {
 	int held_in(int slot) const;
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
+	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	// a goal's terms, read: a quantity of what is handed in, compared
