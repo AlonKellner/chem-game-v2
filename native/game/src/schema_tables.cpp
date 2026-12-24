@@ -1315,6 +1315,26 @@ const Object &colour_names() {
 	return o;
 }
 
+// (Stage 1152, GAME_SPEC §13.18) the lights' colour names' areas (lab/colour_names.hpp, `light_name`)
+const Object &light_names() {
+	static const Object boundary{ .name = "a hue boundary",
+		.keys = {
+			K("name", STRING).req().d("the hue of the area counterclockwise of it about the illuminant"),
+			K("xy", ARRAY).req().el(ARRAY).d("its points from the central region out, each [x, y] of CIE 1931"),
+		} };
+	static const Object o{ .name = "the light names",
+		.keys = {
+			K("format", STRING).req().words({ "chem-light-names/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("illuminant", ARRAY).req().el(NUMBER).len(2).d("CIE illuminant C's x and y, the boundaries' centre"),
+			K("boundaries", ARRAY).req().el(OBJECT).of_(boundary).d("the 19 hues' boundaries"),
+			K("neutral", ARRAY).req().el(ARRAY).d("the area with no name, [x, y] points"),
+			K("pinks", ARRAY).req().el(ARRAY).d("the reddish hues of reduced saturation, [x, y] points"),
+		},
+		.doc = "chem-light-names/1 (GAME_SPEC §13.18; Stage 1152)" };
+	return o;
+}
+
 // (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
 const Object &times() {
 	static const Object time{ .name = "an experiment's time",
@@ -1730,6 +1750,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-smooth/1", [] { return &smooth(); } }, // (Stage 526)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
+		{ "chem-light-names/1", [] { return &light_names(); } }, // (Stage 1152)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },

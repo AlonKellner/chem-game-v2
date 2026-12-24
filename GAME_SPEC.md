@@ -9517,6 +9517,11 @@ comparison" (or Escape).
 first part: colour named, the drags' remaining twins and larger targets are later stages.) Whatever a pointer does on
 the screen, a keyboard and a screen reader do too, and from the same place: the screen's own names (§13.11, D18).
 
+- **A light's colour** (Stage 1152): a flame's colour is named by its light's chromaticity alone, K. L. Kelly's hue
+  names for lights (J. Res. NBS 31, 271, 1943; `data/light_names.json`): a light's brightness is no part of its name.
+  ISCC-NBS's names (Stage 273) are a surface's, and go by lightness.
+- **A burner not yet burning** (Stage 1152): a lit burner whose zone burned nothing over the lab's last step (the clock
+  stood since it was lit) says so in the readout, and no flame's temperature.
 - **The element tree** (`lab/a11y.hpp`, `Ui::elements`): every element on the screen now, in reading order, each with
   - its *name*, the one `Ui::locate` finds (`item:flask`, `menu:packs`, `square:12,7`...);
   - its *role* (button, toggle, tab, text field, slider, list row, item, grid cell, region), from its name's family;
