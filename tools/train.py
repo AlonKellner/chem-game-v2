@@ -136,11 +136,29 @@ def note_write(before, after):
 
 def enqueued(items, entry):
     """ITEMS with ENTRY in its place: a branch queued again keeps its place, at its new tip (and, Stage 371, its
-    priority, unless ENTRY gives one)."""
+    priority, unless ENTRY gives one). (Stage 1239) A "with" or "carries" ENTRY gives empty (a land without WITH=, CARRIES=)
+    takes the one before away; one it does not give at all (its sign-off, queueing it) is kept."""
     for i, it in enumerate(items):
         if it["branch"] == entry["branch"]:
-            return items[:i] + [{**it, **{k: v for k, v in entry.items() if k != "at" and not (k == "priority" and v is None)}}] + items[i + 1:]
-    return items + [{k: v for k, v in entry.items() if not (k == "priority" and v is None)}]
+            now = {**it, **{k: v for k, v in entry.items() if k != "at" and not (k == "priority" and v is None)}}
+            return items[:i] + [{k: v for k, v in now.items() if v or k not in ("with", "carries")}] + items[i + 1:]
+    return items + [{k: v for k, v in entry.items() if not (k == "priority" and v is None) and (v or k not in ("with", "carries"))}]
+
+
+# (Stage 1239, docs/TDD_1239_TIED_NO_MORE.md; Watch, 2026-12-24 18:05) make land on a branch again without WITH= is what the
+# conductor's own line asks for where its top is not queued, and it changed nothing: 1177 stayed tied to 890 from 17:33 on
+@beside
+def self_test_1239():
+    """(Stage 1239) A branch queued with a top, then again without one: tied no more, its place and priority kept; queued again
+    by its sign-off, which says nothing of a top: tied as before."""
+    e = {"branch": "stage-1", "tip": "a", "at": 1, "priority": 1, "with": "stage-9", "carries": ["7"]}
+    q = enqueued([], e)
+    assert q == [e] and enqueued([], {**e, "with": "", "carries": []}) == [{"branch": "stage-1", "tip": "a", "at": 1, "priority": 1}]
+    by_land = enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "priority": None, "with": "", "carries": []})
+    assert by_land == [{"branch": "stage-1", "tip": "b", "at": 1, "priority": 1}], by_land
+    signed = enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "priority": None})
+    assert signed == [{**e, "tip": "b"}], signed
+    assert enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "with": "stage-8"})[0]["with"] == "stage-8"
 
 
 # (Stage 371) Priorities, the user's (2026-12-09: "some PRs are more important than other and should go first on
@@ -593,8 +611,8 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
                                      "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
                                      **({"signoff": signoff} if signoff else {}),  # (Stage 1018) queued by it
-                                     **({"with": with_top} if with_top else {}),  # (Stage 1038) boards beside it alone
-                                     **({"carries": list(carries)} if carries else {})})  # (Stage 1142) named
+                                     **({"with": with_top} if with_top is not None else {}),  # (Stage 1038) boards beside it alone
+                                     **({"carries": list(carries)} if carries is not None else {})})  # (Stage 1142) named
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
@@ -4730,12 +4748,18 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
 EARLY_FATAL_ON = os.environ.get("LAND_EARLY_FATAL", "1")
 EARLY_FATAL = {}  # tip -> the entries its early run failed that no record explains
 EARLY_LOOK_S = float(os.environ.get("LAND_EARLY_LOOK_S", "120"))
-RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$)|pace_|shares_drift|times_)")
+# (Stage 1244, docs/TDD_1244_TIMES_ARE_MADE_AGAIN.md; Watch, 2026-12-24 18:27) lab_tests.times.* hold data/times.json, whose marked
+# rows the train makes again with the records (Stage 1082); SESSION_ENTRY's hold the sessions, which it plays again (Stage 277).
+# dd36b7bdf: 1167 and main had each changed the demo's time, the merge kept main's, and lab_tests.times.2 stopped the very
+# records that would have mended it. LAND_TIMES_MADE=0: they stop the records, as before
+RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$)|pace_|shares_drift|times_"
+                       + ("" if os.environ.get("LAND_TIMES_MADE", "1") == "0" else r"|lab_tests\.times\.") + ")")
 
 
 def early_fatal(names, known=None):
     """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN)."""
-    return sorted(n for n in names if not RECORDISH.match(n) and n not in (known or {}))
+    made = lambda n: RECORDISH.match(n) or (os.environ.get("LAND_TIMES_MADE", "1") != "0" and SESSION_ENTRY.match(n))
+    return sorted(n for n in names if not made(n) and n not in (known or {}))
 
 
 def failed_jobs(run, lookup=None):
@@ -8664,6 +8688,9 @@ def self_test_1089():
     import io
     assert early_fatal(["verify_golden.alum", "verify_golden.alum.2", "session_record", "pressure_session",
                         "pace_points", "shares_drift"]) == []
+    # (Stage 1244) dd36b7bdf's early run: the demo's time, which its records make again, is no reason to stop them; the schema is
+    assert early_fatal(["lab_tests.times.2", "lab_tests.demo_record.1", "verify_golden.demo"]) == []
+    assert early_fatal(["lab_tests.times.2", "lab_tests.schema.4", "lab_tests.timestep.1"]) == ["lab_tests.schema.4", "lab_tests.timestep.1"]
     assert early_fatal(["lab_tests.phase_family.1", "verify_golden.kc", "chem_tests.x.1"], {"chem_tests.x.1": {}}) == [
         "lab_tests.phase_family.1"]
     done, asked = threading.Event(), []

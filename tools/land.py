@@ -2111,6 +2111,8 @@ def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
     n = stage_of(b)
+    if n is None:  # (Stage 1236) no train can version it, and its merge would name no stage
+        raise SystemExit(f"land: {b} has no stage number in its name: git branch -m stage-N, push it, ask its sign-off and land")
     trees, primary = worktrees()
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         raise SystemExit("land: the branch's tree has changes not committed")
@@ -2193,8 +2195,8 @@ def land(args):
         carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
                               lane if lane in train.LANES else None, red=red, behind=behind,
-                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}),
-                              **({"carries": carries} if carries else {}))
+                              with_top=top if re.fullmatch(r"stage-\d+", top) and top != b else "",  # (Stage 1239: "": tied to none)
+                              carries=carries)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
