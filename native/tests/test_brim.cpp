@@ -275,3 +275,44 @@ TEST_CASE("brim: a boiling liquid's swell takes its room under the brim: what it
 	}
 	CHECK(fired);
 }
+
+TEST_CASE("drain: a solution poured off to its last is gone or still a solution: no quantum of an ion left beside a quantum of water (X3, X2; Stage 1252)") {
+	// 2 mmol of water with calcium chloride at 0.4 mol/kg, a drain whose step takes all but `left` quanta of it: each species
+	// is rounded down for itself, so a quantum of each ion stayed beside a quantum of water, an ionic strength of 222
+	const int64_t calcium = 4'851'133, water = 2'160'170'183;
+	int kept = 0, gone = 0;
+	for (const int64_t left : { 0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 1000, 100000 }) {
+		World::Builder b(builtin_species());
+		const CellId film = b.add_cell("film"), tray = b.add_cell("tray");
+		b.set_amount(film, builtin::water, Amount{ water }).set_amount(film, builtin::calcium_ion, Amount{ calcium }).set_amount(film, builtin::chloride_ion, Amount{ 2 * calcium }).set_temperature(film, 293.15);
+		b.set_amount(tray, builtin::nitrogen, mol(1.0)).set_temperature(tray, 293.15);
+		std::string why;
+		auto built = b.build(&why);
+		REQUIRE_MESSAGE(built.has_value(), why);
+		Simulation sim(std::move(*built), {});
+		World &w = sim.world();
+		EdgeId drain;
+		REQUIRE(w.connect_drain(film, tray, &drain) == Refusal::None);
+		const Thermal at = thermal_state(w.species(), w.snapshot_cell(film), &w.open_meta());
+		const double holds = fill_of(w.species(), w.snapshot_cell(film), at.temperature, &w.open_meta()).condensed;
+		REQUIRE(w.set_drain(drain, holds * (1.0 - static_cast<double>(left) / static_cast<double>(water)) / sim.step_seconds(), 1.0) == Refusal::None);
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(w.species(), trace, sim.equilibria());
+		CHECK_MESSAGE(v.empty(), "all but " << left << " quanta: " << (v.empty() ? "" : v[0]));
+		const CellState &after = w.snapshot_cell(film);
+		const int64_t stays = after.amount[static_cast<size_t>(builtin::water.index)];
+		if (stays == 0) {
+			++gone;
+			CHECK(after.amount[static_cast<size_t>(builtin::calcium_ion.index)] == 0);
+			CHECK(after.amount[static_cast<size_t>(builtin::chloride_ion.index)] == 0);
+		} else {
+			++kept;
+			CHECK(ionic_strength(w.species(), after) <= MOST_IONIC_STRENGTH);
+		}
+		if (left >= 1000) { // (what is worth a quantum's rounding is kept: 1,000 quanta are 2e-8 g)
+			CHECK(stays >= left / 2);
+		}
+	}
+	MESSAGE(gone << " gone whole, " << kept << " still a solution");
+	CHECK(kept >= 2);
+}

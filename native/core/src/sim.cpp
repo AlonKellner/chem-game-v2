@@ -8,6 +8,7 @@
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
+#include "excess.hpp"
 #include "rates.hpp"
 
 #include <algorithm>
@@ -2496,6 +2497,40 @@ void Simulation::held_up(CellId layer, std::span<const SpeciesAmount> amounts, d
 	fell_.push_back(row);
 }
 
+namespace {
+
+// (GAME_SPEC §6 Drains, X2, X3; Stage 1252) whether what stays of a cell's liquid is still a solution where the share
+// `runs` of it goes. Each species that runs is rounded down for itself, so up to a quantum of each ion too many stays:
+// nothing beside a film, but beside the last few quanta of its water an ionic strength of hundreds. Held to X3's own rule
+bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double runs) {
+	double liquid = 0.0, was_liquid = 0.0, charged = 0.0, was_charged = 0.0; // quanta; sum z^2 n
+	bool dissolved = false;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (cell.amount[s] <= 0 || def.wall || (def.phase != Phase::Liquid && def.phase != Phase::Aqueous)) {
+			continue;
+		}
+		const auto was = static_cast<double>(cell.amount[s]);
+		const auto stays = static_cast<double>(cell.amount[s] - static_cast<int64_t>(was * runs));
+		if (def.phase == Phase::Liquid) {
+			liquid += stays;
+			was_liquid += was;
+		} else {
+			const double z2 = static_cast<double>(def.charge) * static_cast<double>(def.charge);
+			charged += z2 * stays;
+			was_charged += z2 * was;
+			dissolved = dissolved || stays > 0.0;
+		}
+	}
+	if (!(liquid > 0.0)) {
+		return !dissolved;
+	}
+	const double per_kg = 0.5 * excess::SOLVENT_MOL_PER_UNIT;
+	return per_kg * charged / liquid <= std::max(per_kg * was_charged / was_liquid, MOST_IONIC_STRENGTH) * (1.0 + std::max(1e-6, 1.0 / liquid));
+}
+
+} // namespace
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2549,6 +2584,9 @@ void Simulation::drain_liquids() {
 				const double left = room - fraction * runs;
 				own = std::min(own, left >= rests ? 1.0 : left > 0.0 ? left / rests : 0.0);
 			}
+		}
+		if (fraction > 0.0 && fraction < 1.0 && !stays_a_solution(table, upper, fraction)) {
+			fraction = 1.0; // (Stage 1252) its last few quanta go with the rest
 		}
 		// of each solid: the liquid's share of what it carries, and what runs by itself (Stage 482: of what runs by itself
 		// as given, the top of a sediment)
