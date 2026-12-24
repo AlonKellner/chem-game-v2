@@ -41,6 +41,7 @@ Not found by this check, met by Stage 1039's player: a thing in the hand is told
 ## 4. The first gaps gone
 
 Section 3 is the list as first made, on Stage 1039. On the train of 2026-12-24 Stage 1047 (no record button under a
-report) had mended six of its entries, and the test said so: `record:*:amps` and `record:*:volts` in `galvanic_cell`,
-`record:*:celsius`, `record:*:kpa`, `record:*:ph` and `record:*:us_cm` in `calorimeter`. They are out of the lists. The
+report) had mended eleven of its entries, and the test said so: `record:*:amps` and `record:*:volts` in `galvanic_cell`,
+`record:*:celsius`, `record:*:kpa`, `record:*:ph` and `record:*:us_cm` in `calorimeter`, and those four and
+`record:*:scale_ml` in `titration`. They are out of the lists. The
 branch holds Stage 1047 for it.

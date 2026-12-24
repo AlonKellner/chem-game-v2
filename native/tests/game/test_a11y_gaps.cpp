@@ -114,11 +114,6 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 	held("titration", {
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
-		"no name: record:*:celsius",
-		"no name: record:*:kpa",
-		"no name: record:*:ph",
-		"no name: record:*:scale_ml",
-		"no name: record:*:us_cm",
 		"no name: report:#",
 		"not told: #-# nm",
 		"not told: #:#  HSO#-(aq) is used up in *",
