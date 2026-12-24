@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1120; what a control is for, told)
+
+- `docs/TDD_1120_TOLD_CONTROLS.md`. No behaviour of the lab changes and no record moves.
+- The element tree names a control by what it is for (Playtest's q991, q1013): a report's fields by question and unit, and
+  what the check says; jacks and clips by name, and the lead on them or in the hand; a monitor's port and sensor; record
+  buttons by their own word. The notebook and the notices are buttons. No record button while a hand carries the thing;
+  a multimeter on its mA input says that reading alone.
+
 ## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
 
 - `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.

@@ -9591,6 +9591,15 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
 
   A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
   where a colour comes or goes is a jump on a curve.
+- **What a control is for, in words** (Stage 1120, Playtest's q991 and q1013): an element's label names what it is for,
+  never its internal name. A report's field is told by its question and unit ("the cell's voltage, ..., in V"), its value
+  what is typed or chosen and, once checked, what the check says; a choice by its question and its own words; the check
+  button by what the report asks. A jack is told by its instrument and its name as the instrument reads it ("meter's mA
+  jack"), a clip by its electrode ("the zinc's clip"), each valued by the lead on it ("led to meter's com jack"), or a lead
+  begun there and in the hand; a monitor's two ends as its signal port and its sensor; a record button by its own word
+  ("+ T"), not by a row drawn over it. The notebook and the notices, pressed, are buttons. A button drawn and told does what
+  it says: no record button while a hand carries the thing (a press there puts it down). A multimeter read on its mA input
+  says that reading alone.
 - **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
   person's pace, with no pointer:
   - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);

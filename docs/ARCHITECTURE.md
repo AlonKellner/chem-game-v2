@@ -693,6 +693,9 @@ header. The clauses stage by stage follow, a section a layer.
   frame. Tests: `test_hand_player.cpp`, `test_hand.cpp`.
 - (Stage 1054, `docs/TDD_1054_WHAT_THE_TREE_DOES_NOT_TELL.md`) `a11y_gaps.hpp` (GAME_SPEC §13.18; D28): `gaps`, what is painted
   and the element tree does not tell; `painted_words`, `named`, which the text players read by too. Tests: `test_a11y_gaps.cpp`.
+- (Stage 1120, `docs/TDD_1120_TOLD_CONTROLS.md`) `src/ui_a11y.cpp` `elements_now`: a report's fields, jacks, clips, a monitor's
+  port and sensor and record buttons labelled by what they are for (GAME_SPEC §13.18); `Impl::report_says`, a field's check
+  in words, drawn and told alike. Tests: `test_told_controls.cpp`.
   (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`) `tools/beginner.py`: a model plays `chem_tool play` as a beginner, in a run of
   Claude Code apart from every session, its one tool the game's; by hand only.
 - (Stage 566, `docs/TDD_566_KEYS_WAIT_FASTER.md`) `src/verify.cpp` `play_by_keys`: a long wait's clock sped up by keys (`LONG_WAITS`, `clock_to`).
