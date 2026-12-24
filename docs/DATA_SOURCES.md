@@ -3420,6 +3420,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
   water-acetone is gated).
+- **Three liquids** (Stage 1135): Kohler's rule [@kohler1960ternary], read second-hand (Djordjević et al. 2013, J. Serb.
+  Chem. Soc. 78, 1079, eq. 15 [@djordjevic2013ternary]): a mixture's excess is each pair's at the pair's own fractions
+  times the square of the pair's share, summed. A model choice for a dielectric constant, no number of its own: the same
+  review reports it tried on permittivities (Sastry et al., organic liquids, none with water) and off by far more than the
+  measurements' own uncertainty. No measured mixture of water, ethanol and a third liquid was found that could be read
+  (Sorby et al. 1963 has glycerin's and propylene glycol's): **ungated** but for its ends, two liquids alone.
 - **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
   water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
   CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
@@ -4019,6 +4025,9 @@ lab blog):
   brochantite's composition (Stage 256's two solids).
 - **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
   damp cake). The model's: 79 %.
+  (Stage 1135) The model's: 96 %, once a trace of acetone's vapour no longer moves its liquor off the measured
+  dielectric constant. None of these is the lab's recipe (`docs/TDD_1135_THIRD_LIQUID.md` §5): Gluon's 76 % is one
+  measured preparation, CP12's 81 % a worked example, IGNOU's 96 % of a kind not known.
 - **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
   wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
 
@@ -5935,10 +5944,16 @@ taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is g
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
-**The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
-Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the
+**The listener's two ears** (Stage 948; Stage 1102, a head between them): two ears `head_m` 0.175 m apart, the
+diameter of Brown and Duda's sphere (radius 8.75 cm; Stage 948 had 0.15 m, the ears' openings across a head), at the cursor's place across the bench and its height, `ears_m` in front of the
 bench's placed layer. Each source is heard by each ear at its own distance (pressure as `listener_m` over it: the
-levels were made at 0.5 m), delayed by its distance over the speed of sound, the far ear shadowed by a sphere's head:
+levels were made at 0.5 m), delayed by its distance over the speed of sound; (Stage 1102) its path round the sphere where the head hides the
+source from the ear, along the tangent from the source and the arc beyond it, sqrt(D^2 - a^2) + a (phi - arccos(a / D))
+for a source D from the head's middle at angle phi from the ear's axis (R. S. Woodworth, *Experimental Psychology*, Holt,
+1938, as Brown and Duda give it: far off a / c (theta + sin theta)); with the shelves below, a low roar's lag
+between the ears comes near Kuhn's low-frequency limit for a sphere, 3 a / c sin theta (G. F. Kuhn, J. Acoust. Soc. Am.
+62 (1), 157–167, 1977): 37 samples at 48 kHz for a roar 2 m to one side, against Woodworth's 31.5 and Kuhn's 36.7.
+The far ear is shadowed by the sphere, its angle theta at the head's middle:
 C. P. Brown and R. O. Duda, *A structural model for binaural sound synthesis*, IEEE Transactions on Speech and Audio
 Processing 6 (5), 476–488, 1998: a one-pole, one-zero shelf (1 + alpha tau s) / (1 + tau s), tau = a / 2c, alpha(theta) =
 (1 + alpha_min / 2) + (1 - alpha_min / 2) cos(pi theta / theta_min), alpha_min 0.1 and theta_min 150 degrees (theirs).

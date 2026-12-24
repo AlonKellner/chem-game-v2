@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1132.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1142.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2039,6 +2039,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
+- **Reactions on an overlap** (Stage 1045; `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md`; the user, 2026-12-23: "the reactions are on that overlap, so a
+  non-diffused layer reacts slower than extremely diffused layers which are almost fully mixed"). Two layers that met at a sharp step hold their
+  dissolved reactants apart but for their front (§6). A rated reaction in solution, first order in each of two dissolved species, goes in each layer at
+  its own law's rate there times a share: the mean of the two concentrations' product over the product of their means. The profiles are the front's error
+  functions, each species at its own D, less what the reaction has used in place: what a closed batch of the two would have used by the same law after one
+  dose, the dose in each layer the one that sums to what the front has reacted there. The link keeps that alone, two numbers a reaction
+  (`Edge::front`), as old as its age and gone with it; the profiles are read at eight intervals that hold nothing. A layer with no front, or as wide as its
+  front is, has a share of 1. Two rated reactions that share a species in one front, and equilibria, go as in mixed layers.
 - **Surface law** (`"law": "surface"`): the reaction happens at the surface of one of its solids,
   `in`, a reactant (it dissolves) or a product (it grows). Two steps in series, each a rate per
   square metre of the solid's surface, in moles of the reaction (Stage 23):
@@ -3071,9 +3079,11 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - Molality is per kilogram of the liquids that dissolve: each liquid's moles weighted by its molar mass over water's
   (`SpeciesDef::solvent_weight`, water exactly 1, so water alone is unchanged to the bit), the same weight in its
   activity's `−φ n_particles / n_liquid` term.
-- The mixture's dielectric constant `ε` at 20 C: a pair's measured table where the liquids are water and one other
-  (`liquids.json` `pairs` `dielectric`, ethanol's Mohsen-Nia and Amiri's), read straight between its rows; else the
-  liquids' mole-fraction mean of their own (`dielectric`). Held at every temperature.
+- The mixture's dielectric constant `ε` at 20 C: the liquids' mole-fraction mean of their own (`dielectric`), and each
+  measured pair's deviation from its own two's mean (`liquids.json` `pairs` `dielectric`, ethanol and water's Mohsen-Nia
+  and Amiri's, read straight between its rows at the pair's own fraction) times the square of the pair's share of the
+  liquids (Kohler's rule, Stage 1135): two liquids alone read the table, and a trace of a third moves `ε` by a trace.
+  Held at every temperature.
 - Each ion's ln γ gains Born's `z² e² N_A / (8π ε0 R T0 r) (1/ε − 1/ε_w)`, `r` its Born radius (`solutions.json`
   `born`: Marcus's radius in water; the ions of a salt measured in water-ethanol fitted to it), T0 25 C as A_φ.
   Debye-Hückel's A and Pitzer's β stay water's (scaling A by ε^-3/2 over-corrected every salt measured).
@@ -9615,6 +9625,15 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
 
   A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
   where a colour comes or goes is a jump on a curve.
+- **What a control is for, in words** (Stage 1120, Playtest's q991 and q1013): an element's label names what it is for,
+  never its internal name. A report's field is told by its question and unit ("the cell's voltage, ..., in V"), its value
+  what is typed or chosen and, once checked, what the check says; a choice by its question and its own words; the check
+  button by what the report asks. A jack is told by its instrument and its name as the instrument reads it ("meter's mA
+  jack"), a clip by its electrode ("the zinc's clip"), each valued by the lead on it ("led to meter's com jack"), or a lead
+  begun there and in the hand; a monitor's two ends as its signal port and its sensor; a record button by its own word
+  ("+ T"), not by a row drawn over it. The notebook and the notices, pressed, are buttons. A button drawn and told does what
+  it says: no record button while a hand carries the thing (a press there puts it down). A multimeter read on its mA input
+  says that reading alone.
 - **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
   person's pace, with no pointer:
   - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);
@@ -10054,9 +10073,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   heard by two ears instead (below).
 - **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
   bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
-  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
-  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
-  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  0.175 m apart, a head between them (Stage 1102, `docs/TDD_1102_A_HEAD_BETWEEN.md`: a sphere of Brown and Duda's radius,
+  8.75 cm). Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear along its own path (pressure as 0.5 m over it), late by the path over the speed of sound: straight to an ear
+  that sees it, else along the head's tangent and round it (Woodworth's path); the far ear shadowed by the head
+  (Brown and Duda, its angle at the head's middle); the room's reverberation 0.6 s behind it all. Moving the cursor moves
   the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1). (Stage 978,
   `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) The 2 m is at the experiment's opening view; zoomed from it, the listener
   stands as a camera of a fixed angle stands to show what is shown, 2 m times the opening zoom over the zoom, between
@@ -10618,6 +10639,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
 | (Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p) | The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid) |
 | (Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer | Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies |
+| (Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer | What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off) |
+| (Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers | Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first |
 | (Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step | The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held) |
 | (Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail | The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held) |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
@@ -10760,3 +10783,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
+| (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |

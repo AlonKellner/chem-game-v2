@@ -3769,9 +3769,11 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 	// surface meets the old as at a sharp step
 	std::vector<EdgeId> links(n);
 	std::vector<double> was(n, 0.0);
+	std::vector<std::vector<chem::FrontUse>> used(n); // (Stage 1045)
 	for (size_t k = 0; k < n; ++k) {
 		links[k] = column_edge(layers[k], k == 0 ? t.cell : layers[k - 1]);
 		was[k] = links[k].index >= 0 ? world().edges()[static_cast<size_t>(links[k].index)].age : 0.0;
+		used[k] = links[k].index >= 0 ? world().edges()[static_cast<size_t>(links[k].index)].front : std::vector<chem::FrontUse>{};
 	}
 	for (size_t k = n - 1; k >= 1; --k) {
 		if (layered_cell(layers[k - 1])) {
@@ -3781,7 +3783,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 	for (size_t k = 0; k < n; ++k) {
 		const double now = k == 0 ? 0.0 : was[k - 1];
 		if (links[k].index >= 0 && now != was[k]) {
-			const Refusal set = world().set_age(links[k], now);
+			const Refusal set = world().set_age(links[k], now, k == 0 ? std::vector<chem::FrontUse>{} : used[k - 1]);
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
 	}
