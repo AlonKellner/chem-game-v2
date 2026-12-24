@@ -2,6 +2,7 @@
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
 #include "lab/conditions.hpp"
+#include "lab/hand.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 #include "pupil.hpp"
