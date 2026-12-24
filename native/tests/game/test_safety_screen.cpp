@@ -29,7 +29,7 @@ Bar painted(lab::Ui &ui, const std::string &name) {
 	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
 	const lab::DrawCommand *track = nullptr;
 	for (const lab::DrawCommand &c : ui.draw().commands) {
-		if (c.kind == lab::DrawCommand::Rect && y > c.y && y < c.y + c.h && x > c.x && x < c.x + c.w && (track == nullptr || c.w > track->w)) {
+		if (c.type == lab::DrawCommand::Rect && y > c.y && y < c.y + c.h && x > c.x && x < c.x + c.w && (track == nullptr || c.w > track->w)) {
 			track = &c;
 		}
 	}
@@ -38,7 +38,7 @@ Bar painted(lab::Ui &ui, const std::string &name) {
 	}
 	Bar out{ 0.0f, track->w, 0 };
 	for (const lab::DrawCommand &c : ui.draw().commands) { // the filled part: the same corner and height, painted over it
-		if (c.kind == lab::DrawCommand::Rect && c.x == doctest::Approx(track->x) && c.y == doctest::Approx(track->y) && c.h == doctest::Approx(track->h) &&
+		if (c.type == lab::DrawCommand::Rect && c.x == doctest::Approx(track->x) && c.y == doctest::Approx(track->y) && c.h == doctest::Approx(track->h) &&
 				c.w <= track->w + 0.5f && &c != track) {
 			out.wide = c.w;
 			out.colour = c.color;
