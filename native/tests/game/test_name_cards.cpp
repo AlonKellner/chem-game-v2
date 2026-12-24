@@ -556,8 +556,7 @@ TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and
 	out.push_back(hand.share("name:malachite"));
 	REQUIRE(hand.card("name:malachite") != nullptr);
 	CHECK_FALSE(hand.card("name:malachite")->open);
-	CHECK(out.back() > 0.0f);
-	CHECK(out.back() < 1.0f);
+	CHECK(out.back() == doctest::Approx(1.0f)); // (turned this frame: its fade from here, a little a frame after)
 	// fading out, it covers nothing: what the screen names at the pointer is not the card, and a press there is not the card's
 	const std::string under = hand.ui->name_at(hand.x, hand.y);
 	CHECK_MESSAGE(under.rfind("card:", 0) != 0, under);
