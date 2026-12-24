@@ -54,6 +54,13 @@ uint32_t through_code(const float *row, double chord_cm, uint32_t alpha) {
 	return flat_code(chem::optics::colour(t), alpha);
 }
 
+// (Stage 955) erfc, Abramowitz and Stegun's 7.1.26 (within 1.5e-7), as the per-pixel source's erfc_of
+double erfc_of(double x) {
+	const double a = std::abs(x), t = 1.0 / (1.0 + 0.3275911 * a);
+	const double e = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * chem::portable::exp(-a * a);
+	return x >= 0.0 ? e : 2.0 - e;
+}
+
 // a reflectance row's colour in the room's light (a sediment)
 uint32_t reflected_code(const float *row) {
 	chem::optics::Spectrum r{};
@@ -219,74 +226,82 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			break;
 		case OpticsBody::Cone: // a flame: its apex at the top's middle, its base the bottom
 			if (body.field != nullptr) {
-				// (Stage 313) a flame's field: the outline where its channel's column passes a sixth of its most (each
-				// row's reach across, linear between the grid's cells), its emitter's colour with its metals' light
-				using namespace flame_field;
-				const auto mean = [&](int x, int z) { return (*body.field)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
-				float most = 0.0f;
-				for (int z = 0; z < GRID_Z; ++z) {
-					for (int x = 0; x < GRID_X; ++x) {
-						most = std::max(most, mean(x, z));
+				// (Stage 648) its channel, and a flame's parts each as a body of it alone would be drawn
+				const auto channel_drawn = [&](int channel, const char *light, const std::array<double, 401> *glow_add) {
+					// (Stage 313) a flame's field: the outline where its channel's column passes a sixth of its most (each
+					// row's reach across, linear between the grid's cells), its emitter's colour with its metals' light
+					using namespace flame_field;
+					const auto mean = [&](int x, int z) { return (*body.field)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + channel)]; };
+					float most = 0.0f;
+					for (int z = 0; z < GRID_Z; ++z) {
+						for (int x = 0; x < GRID_X; ++x) {
+							most = std::max(most, mean(x, z));
+						}
 					}
-				}
-				// (Stage 314, GAME_SPEC §12.5 "A flame moves") at the frame's phase, as the pass draws it: its outline
-				// moves with its puffs, its level the mean's
-				Field at_phase_now;
-				const std::array<float, flame_field::GRID> *grid = body.field;
-				if (body.field_wave != nullptr && scene.phase >= 0.0f && body.field_hz > 0.0) {
-					Field f;
-					f.grid = *body.field;
-					f.wave = *body.field_wave;
-					at_phase_now = f.at_phase(scene.phase * body.field_hz, scene.phase_span * body.field_hz);
-					grid = &at_phase_now.grid;
-				}
-				const auto col = [&](int x, int z) { return (*grid)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
-				// (Stage 369) a cloud's grid spans its whole width, its rows at the square root of the height's share
-				const bool cloud = body.field_cloud;
-				std::vector<float> right, left;
-				// (Stage 425) a plume past the screen's top (a warm beaker's dense iodine) cut there: the row it crosses the
-				// top at, the rows over it left out
-				float was_y = 0.0f, was_reach = 0.0f;
-				bool any = false;
-				for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
-					int x = GRID_X - 1;
-					while (x >= 0 && col(x, z) < most / 6.0f) {
-						--x;
+					// (Stage 314, GAME_SPEC §12.5 "A flame moves") at the frame's phase, as the pass draws it: its outline
+					// moves with its puffs, its level the mean's
+					Field at_phase_now;
+					const std::array<float, flame_field::GRID> *grid = body.field;
+					if (body.field_wave != nullptr && scene.phase >= 0.0f && body.field_hz > 0.0) {
+						Field f;
+						f.grid = *body.field;
+						f.wave = *body.field_wave;
+						at_phase_now = f.at_phase(scene.phase * body.field_hz, scene.phase_span * body.field_hz);
+						grid = &at_phase_now.grid;
 					}
-					if (x < 0) {
-						continue;
-					}
-					const float past = x + 1 < GRID_X ? (col(x, z) - most / 6.0f) / std::max(col(x, z) - col(x + 1, z), 1e-12f) : 0.5f;
-					const float cell = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X;
-					const float u = (static_cast<float>(z) + 0.5f) / GRID_Z;
-					// (Stage 382: a cloud's rows the wider the higher)
-					const float row = cloud && body.field_foot < 1.0 ? static_cast<float>(body.field_foot + (1.0 - body.field_foot) * u * u) : 1.0f;
-					const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f * row;
-					float y = body.y + body.h - (cloud ? u * u : u) * body.h, at = reach;
-					const bool over = y < 0.0f;
-					if (over) {
-						if (!any || !(was_y > 0.0f)) {
+					const auto col = [&](int x, int z) { return (*grid)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + channel)]; };
+					// (Stage 369) a cloud's grid spans its whole width, its rows at the square root of the height's share
+					const bool cloud = body.field_cloud;
+					std::vector<float> right, left;
+					// (Stage 425) a plume past the screen's top (a warm beaker's dense iodine) cut there: the row it crosses the
+					// top at, the rows over it left out
+					float was_y = 0.0f, was_reach = 0.0f;
+					bool any = false;
+					for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
+						int x = GRID_X - 1;
+						while (x >= 0 && col(x, z) < most / 6.0f) {
+							--x;
+						}
+						if (x < 0) {
+							continue;
+						}
+						const float past = x + 1 < GRID_X ? (col(x, z) - most / 6.0f) / std::max(col(x, z) - col(x + 1, z), 1e-12f) : 0.5f;
+						const float cell = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X;
+						const float u = (static_cast<float>(z) + 0.5f) / GRID_Z;
+						// (Stage 382: a cloud's rows the wider the higher)
+						const float row = cloud && body.field_foot < 1.0 ? static_cast<float>(body.field_foot + (1.0 - body.field_foot) * u * u) : 1.0f;
+						const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f * row;
+						float y = body.y + body.h - (cloud ? u * u : u) * body.h, at = reach;
+						const bool over = y < 0.0f;
+						if (over) {
+							if (!any || !(was_y > 0.0f)) {
+								break;
+							}
+							at = was_reach + (reach - was_reach) * was_y / (was_y - y);
+							y = 0.0f;
+						}
+						right.insert(right.end(), { body.x + body.w * 0.5f + at, y });
+						left.insert(left.begin(), { body.x + body.w * 0.5f - at, y });
+						if (over) {
 							break;
 						}
-						at = was_reach + (reach - was_reach) * was_y / (was_y - y);
-						y = 0.0f;
+						any = true;
+						was_y = y;
+						was_reach = reach;
 					}
-					right.insert(right.end(), { body.x + body.w * 0.5f + at, y });
-					left.insert(left.begin(), { body.x + body.w * 0.5f - at, y });
-					if (over) {
-						break;
-					}
-					any = true;
-					was_y = y;
-					was_reach = reach;
+					right.insert(right.end(), left.begin(), left.end());
+					// (a cloud: a pale haze, the fog's white half seen through; Stage 382: a coloured gas's, what half its most
+					// column takes)
+					const bool tinted = cloud && body.field_absorb != nullptr && body.field_absorb->size() >= static_cast<size_t>(ROW);
+					poly(right, tinted ? through_code(body.field_absorb->data(), 0.5 * most * body.field_scale, 0xc0u)
+							   : cloud ? 0xeef2f670u
+									   : light_code(light, glow_add, channel == MANTLE ? 0xa0u : 0xffu));
+				};
+				channel_drawn(body.field_channel, body.light != nullptr ? body.light : body.thermal, body.glow_add);
+				for (int k = 0; k < body.field_part_count && k < optics_layout::FIELD_PARTS_MOST; ++k) {
+					const OpticsBody::FieldPart &part = body.field_parts[static_cast<size_t>(k)];
+					channel_drawn(part.channel, part.light != nullptr ? part.light : part.thermal, nullptr);
 				}
-				right.insert(right.end(), left.begin(), left.end());
-				// (a cloud: a pale haze, the fog's white half seen through; Stage 382: a coloured gas's, what half its most
-				// column takes)
-				const bool tinted = cloud && body.field_absorb != nullptr && body.field_absorb->size() >= static_cast<size_t>(ROW);
-				poly(right, tinted ? through_code(body.field_absorb->data(), 0.5 * most * body.field_scale, 0xc0u)
-						   : cloud ? 0xeef2f670u
-								   : light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
 				break;
 			}
 			poly({ body.x, body.y + body.h, body.x + body.w, body.y + body.h, body.x + body.w / 2, body.y }, light_code(body.light));
@@ -374,15 +389,16 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 					const float *row = row_of(static_cast<int>(e[0]), LIQUID_ROW);
 					// (Stage 455) its colour running on into its neighbours' (its profile about its middle), as the tracer reads
 					// it: in slices, each its blend at its own middle
-					const int slices = row != nullptr && (e[4] > 0.0f || e[5] > 0.0f) ? 8 : 1;
+					// (Stage 955) a front between two (a run below 0, its scale) by its error function about their boundary
+					const int slices = row != nullptr && (e[4] != 0.0f || e[5] != 0.0f) ? 8 : 1;
 					for (int k = 0; k < slices; ++k) {
 						const double slice_lo = lo + (hi - lo) * k / slices, slice_hi = lo + (hi - lo) * (k + 1) / slices, z = 0.5 * (slice_lo + slice_hi);
 						const float *seen = row;
 						const float alpha = z < e[3] ? e[4] : e[5];
-						if (slices > 1 && alpha > 0.0f) {
+						if (slices > 1 && alpha != 0.0f) {
 							const float *beside = z < e[3] ? e - BAND_STRIDE : e + BAND_STRIDE;
 							const float *other = row_of(static_cast<int>(beside[0]), LIQUID_ROW);
-							const double w = other != nullptr ? alpha * std::clamp((z - e[3]) / (beside[3] - e[3]), 0.0, 1.0) : 0.0;
+							const double w = other == nullptr ? 0.0 : alpha > 0.0f ? alpha * std::clamp((z - e[3]) / (beside[3] - e[3]), 0.0, 1.0) : 0.5 * erfc_of(std::abs(z - (z < e[3] ? e[1] : e[2])) / -alpha);
 							for (size_t i = 0; i < blend.size(); ++i) {
 								blend[i] = static_cast<float>((1.0 - w) * row[i] + w * (other != nullptr ? other[i] : row[i]));
 							}

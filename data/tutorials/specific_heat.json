@@ -281,7 +281,8 @@
 					"text": "its mass recorded",
 					"when": {
 						"item": "scale",
-						"recorded": "reads_g"
+						"recorded": "reads_g",
+						"recorded_of": "dish"
 					}
 				}
 			],
@@ -320,6 +321,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "dish",
 						"recorded_count": 2
 					}
 				}

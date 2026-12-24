@@ -140,6 +140,36 @@ double optics_point_drawn(const OpticsScene &scene, double x, double y, double n
 	return shader::point_light(shader::vec2(x, y), nm, seed);
 }
 
+int64_t optics_dropped(const OpticsScene &scene, int step, int *x, int *y) {
+	if (x != nullptr) {
+		*x = -1;
+	}
+	if (y != nullptr) {
+		*y = -1;
+	}
+	if (!shader::ready(scene)) {
+		return 0;
+	}
+	const shader::Use use(scene, true);
+	const int w = 1920, h = 1080; // (the screen, as check_O46 walks it)
+	step = std::max(step, 1);
+	int64_t count = 0;
+	for (int py = step / 2; py < h; py += step) {
+		for (int px = step / 2; px < w; px += step) {
+			shader::dropped_bodies = 0;
+			(void)shader::path_of(shader::vec2(px + 0.5, py + 0.5), 1.0);
+			if (shader::dropped_bodies > 0) {
+				if (count == 0 && x != nullptr && y != nullptr) {
+					*x = px;
+					*y = py;
+				}
+				++count;
+			}
+		}
+	}
+	return count;
+}
+
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]) {
 	key[0] = key[1] = key[2] = key[3] = 0.0;
 	if (!shader::ready(scene)) {
@@ -1276,8 +1306,14 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			if (glow < 0.0) {
 				glow = truth_image_glow(*shader::current, m.body, m.cross, m.cross_y, size, size, nm, l.solid); // a screen's: its image's (Stage 42)
 			}
+			double depth = per_cm * (m.bent ? chord : l.depth_cm + l.glowing) + shader::gas_depth(l, start, nm);
+			if (!m.bent && shader::flame_parted(l)) {
+				const shader::vec2 f = shader::flame_parts(l, glow, per_cm, nm); // (Stage 648: a flame's parts)
+				glow = f.x;
+				depth = f.y;
+			}
 			const shader::vec2 does = shader::body_does(l, shader::row_at(start + optics_layout::ROW, nm), shader::haze_colour(m.body, start, m.cross, m.cross_y, m.chord, nm), glow, shader::row_at(start + 2 * optics_layout::ROW, nm),
-					per_cm * (m.bent ? chord : l.depth_cm + l.glowing) + shader::gas_depth(l, start, nm), m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
+					depth, m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
 			b += a * does.y;
 			a *= does.x;
 		}
@@ -3394,7 +3430,15 @@ std::string check_O1(const OpticsScene &scene) {
 			const size_t own = static_cast<size_t>(static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + SET) * 4]) * ROWS_PER_SET + BANDS_ROW) * ROW;
 			const double right = scene.rows[own + ROW - 1];
 			std::vector<size_t> tables{ own };
-			if (right != 0.0) {
+			if (right < 0.0) {
+				// (Stage 716) its drops' plumes' grid's first set, under nought: a set there is, its grid's size a whole one
+				const double grid = -right;
+				const size_t head = static_cast<size_t>(static_cast<int>(grid) * ROWS_PER_SET + LIQUID_ROW) * ROW;
+				if (grid >= sets || grid != std::floor(grid) || !(scene.rows[head] >= 1.0 && scene.rows[head + 1] >= 1.0)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its plumes' grid is in no set there is (%g)", i, right);
+					return text;
+				}
+			} else if (right != 0.0) {
 				if (!(right > 0.0) || right >= sets || right != std::floor(right)) {
 					std::snprintf(text, sizeof text, "O1: body %d: its right side's bands are in no set there is (%g)", i, right);
 					return text;
@@ -3434,7 +3478,16 @@ std::string check_O1(const OpticsScene &scene) {
 					const auto runs = [&](double under_it, double over_it) {
 						return under_it >= 0.0 && under_it <= 1.0 && over_it >= 0.0 && over_it <= 1.0 && !(under_it > 0.0 && !beyond(k - 1, -1.0)) && !(over_it > 0.0 && !beyond(k + 1, 1.0));
 					};
-					if (!(middle >= from && middle <= to) || !runs(down, up) || !runs(scene.rows[e + BAND_INDEX_RUNS], scene.rows[e + BAND_INDEX_RUNS + 1])) { // (Stage 537: its index's too)
+					// (Stage 955) a colour's run below 0 a front's scale (-l, cm) at its boundary: the band's on its other side the same
+					// front, finite; read as no run of a share
+					const auto front = [&](double run, int at, size_t facing) {
+						return run < 0.0 && at >= 0 && at < bands && std::isfinite(run) && scene.rows[table + 1 + BAND_STRIDE * static_cast<size_t>(at) + facing] == run;
+					};
+					if ((down < 0.0 && !front(down, k - 1, 5)) || (up < 0.0 && !front(up, k + 1, 4))) {
+						std::snprintf(text, sizeof text, "O1: body %d: its band %d's front (%g under it, %g over it) is not its neighbour's", i, k, down, up);
+						return text;
+					}
+					if (!(middle >= from && middle <= to) || !runs(std::max(down, 0.0), std::max(up, 0.0)) || !runs(scene.rows[e + BAND_INDEX_RUNS], scene.rows[e + BAND_INDEX_RUNS + 1])) { // (Stage 537: its index's too)
 						std::snprintf(text, sizeof text, "O1: body %d: its band %d's middle %g is not within %g to %g, or it runs on by %g and %g", i, k, middle, from, to, down, up);
 						return text;
 					}
@@ -3573,6 +3626,17 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 				continue;
 			}
 			sum += glow * (1.0 + path);
+			// (Stage 648) a flame's parts: each one's light its own way, its most column times its scale
+			for (int k = 0; scene.table[(at + optics_layout::MORE) * 4 + 1] > 2.5f && k < static_cast<int>(scene.table[(at + optics_layout::FLAME_CYCLE) * 4 + 2] + 0.5f) && k < optics_layout::FIELD_PARTS_MOST; ++k) {
+				const int code = static_cast<int>(scene.table[(at + optics_layout::FLAME_PARTS) * 4 + static_cast<size_t>(2 * k)] + 0.5f);
+				const int start = static_cast<int>(scene.table[(at + optics_layout::MORE) * 4] + 0.5f), channel = code % optics_layout::FIELD_PART_SETS % 4;
+				double most_column = 0.0;
+				for (int c = 0; c < flame_field::GRID_X * flame_field::GRID_Z; ++c) {
+					most_column = std::max(most_column, static_cast<double>(scene.images[static_cast<size_t>(start + c) * 4 + static_cast<size_t>(channel)]));
+				}
+				const int part = code / optics_layout::FIELD_PART_SETS;
+				sum += shader::row_at(part * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::GLOW_ROW * optics_layout::ROW, nm) * (1.0 + most_column * static_cast<double>(scene.table[(at + optics_layout::FLAME_PARTS) * 4 + static_cast<size_t>(2 * k + 1)]));
+			}
 			// (Stage 313) and what it gives off by heat (the pass's heat_place, heat_read): no more than Planck's law at
 			// its one temperature, or its parts' hottest (1 - e^(-a L) no more than 1); nothing under 500 K
 			const int temps = shader::set_of(b) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::TEMPS_ROW * optics_layout::ROW;

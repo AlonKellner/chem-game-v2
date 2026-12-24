@@ -345,6 +345,10 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));
 	f.push_back(whole<Item>("landed", ITEM(landed)).since(47));
 	f.push_back(whole<Item>("stands_in", ITEM(stands_in)).since(71));
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") its mouth tied over with a membrane (data/walls.json's), and
+	// how far over the other's floor it stands: a lab with neither saves as before
+	f.push_back(text<Item>("membrane", ITEM(membrane)).when([](const Item &x) { return !x.membrane.empty(); }).since(900));
+	f.push_back(num<Item>("lift_cm", ITEM(lift_cm)).when([](const Item &x) { return x.lift_cm != 0.0; }).since(900));
 	// (Stage 423, GAME_SPEC §13 rack) what holds it and at which place: a lab with nothing held saves as before
 	f.push_back(tuple<Item>("held", { whole<Item>("by", ITEM(held_by)), whole<Item>("at", ITEM(held_at)) }).when([](const Item &x) { return x.held_by >= 0; }).since(423));
 	f.push_back(rings());
@@ -369,6 +373,12 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("boil_warned", ITEM(boil_warned)).when([](const Item &x) { return x.boil_warned; }).since(768).not_digested());
 	f.push_back(truth<Item>("boil_near", ITEM(boil_near)).when([](const Item &x) { return x.boil_near; }).since(768).not_digested());
 	f.push_back(truth<Item>("boiled_over", ITEM(boiled_over)).when([](const Item &x) { return x.boiled_over; }).since(768).not_digested());
+	// (Stage 881, GAME_SPEC §11 Foam) the foam its soap holds up on its boiling liquid (state: it collapses in its own
+	// time), and what it was warned of; a reading of its boiling, as its swell, not digested
+	f.push_back(num<Item>("foam", ITEM(foam)).when([](const Item &x) { return x.foam > 0.0; }).since(881).not_digested());
+	f.push_back(num<Item>("foam_swell", ITEM(foam_swell)).when([](const Item &x) { return x.foam_swell > 0.0; }).since(881).not_digested());
+	f.push_back(truth<Item>("foam_near", ITEM(foam_near)).when([](const Item &x) { return x.foam_near; }).since(881).not_digested());
+	f.push_back(truth<Item>("foamed_over", ITEM(foamed_over)).when([](const Item &x) { return x.foamed_over; }).since(881).not_digested());
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)
 	f.push_back(ref<Item>("stirs", ITEM(stirs)).since(32));
@@ -631,6 +641,8 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
+	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));
+	f.push_back(derived<Item>({ "boil_read_step", "floor_read", "boil_read" }, "(Stage 953) its floor and its boil as swell_liquids read them this step, for bump_liquids after it in the same step (a cache: read again where its step is not this one)"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -643,8 +655,10 @@ Record<Item> make_item_record() {
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
 	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share" },
 		"what a coat's foot does and what a drop of it is, worked out again at each step (Stage 264)"));
+	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
+	f.push_back(text<Item>("sampled_from", ITEM(sampled_from)).not_digested().since(1027));
 	return Record<Item>("item", std::move(f));
 }
 
@@ -779,6 +793,31 @@ Record<ControlSetting> make_control_record() {
 
 // ------------------------------------------------------------- the world (GAME_SPEC §4)
 
+// (Stage 882; Stage 900: a mouth's too) a membrane's own solutes, [species, reflection, permeability] each
+json solutes_json(const std::vector<chem::CellMeta::Divider::Solute> &solutes) {
+	json out = json::array();
+	for (const chem::CellMeta::Divider::Solute &x : solutes) {
+		out.push_back(json::array({ x.species, bits(x.reflection), bits(x.permeability) }));
+	}
+	return out;
+}
+
+bool solutes_from(const json &j, std::vector<chem::CellMeta::Divider::Solute> &solutes) {
+	if (!j.is_array()) {
+		return false;
+	}
+	solutes.clear();
+	for (const json &x : j) {
+		chem::CellMeta::Divider::Solute s;
+		if (!x.is_array() || x.size() != 3 || !x.at(0).is_number_integer() || x.at(0).get<int64_t>() < 0 || !from_bits(x.at(1), s.reflection) || !from_bits(x.at(2), s.permeability)) {
+			return false;
+		}
+		s.species = static_cast<int32_t>(x.at(0).get<int64_t>());
+		solutes.push_back(s);
+	}
+	return true;
+}
+
 #define META(m) [](auto &x) -> auto & { return x.meta.m; }, "meta." #m
 
 Record<SavedCell> make_cell_record() {
@@ -815,6 +854,27 @@ Record<SavedCell> make_cell_record() {
 			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.thickness > 0.0; })
 			.since(112)
 			.refused_as("the save holds a divider that is none"));
+	// (Stage 785) a membrane's own terms
+	f.push_back(tuple<C>("membrane", { num<C>("water_permeability", META(divider.water_permeability)), num<C>("holds_above_g", META(divider.holds_above_g)), num<C>("reflection", META(divider.reflection)) })
+			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.water_permeability > 0.0; })
+			.since(785)
+			.refused_as("the save holds a membrane that is none"));
+	// (Stage 882) a membrane's own solutes: [species, reflection, permeability] each, the species by its place (as amounts)
+	f.push_back(custom<C>(
+		"membrane_solutes", { "meta.divider.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.layer && c.meta.share > 0.0 && !c.meta.divider.solutes.empty(); },
+		[](const C &c, const Ctx &) { return solutes_json(c.meta.divider.solutes); }, [](const json &j, C &c, const Ctx &) { return solutes_from(j, c.meta.divider.solutes); }).since(882));
+	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a top's mouth set in another's liquid: the other's top, its
+	// height and area, its membrane's terms and own solutes (785's and 882's)
+	f.push_back(tuple<C>("mouth", { whole<C>("into", META(mouth.into)), num<C>("height", META(mouth.height)), num<C>("area", META(mouth.area)),
+									  num<C>("thickness", META(mouth.membrane.thickness)), num<C>("formation", META(mouth.membrane.formation)),
+									  num<C>("conductivity", META(mouth.membrane.conductivity)), num<C>("water_permeability", META(mouth.membrane.water_permeability)),
+									  num<C>("holds_above_g", META(mouth.membrane.holds_above_g)), num<C>("reflection", META(mouth.membrane.reflection)) })
+			.when([](const C &c) { return c.meta.mouth.into >= 0; })
+			.since(900)
+			.refused_as("the save holds a mouth that is none"));
+	f.push_back(custom<C>(
+		"mouth_solutes", { "meta.mouth.membrane.solutes" }, schema::ARRAY, [](const C &c) { return c.meta.mouth.into >= 0 && !c.meta.mouth.membrane.solutes.empty(); },
+		[](const C &c, const Ctx &) { return solutes_json(c.meta.mouth.membrane.solutes); }, [](const json &j, C &c, const Ctx &) { return solutes_from(j, c.meta.mouth.membrane.solutes); }).since(900));
 	{
 		Field<C> over = tuple<C>("over", { num<C>("over", META(over)), num<C>("cushion", META(cushion)) });
 		over.when([](const C &c) { return c.meta.layer && c.meta.pressed && (c.meta.over != 0.0 || c.meta.volume != 0.0 || c.meta.cushion != 0.0); }).since(88);
@@ -979,8 +1039,11 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(truth<E>("drain", EDGE(drain)).always().req());
 	f.push_back(truth<E>("column", EDGE(column)).since(47));
 	f.push_back(truth<E>("side", EDGE(side)).since(112));
+	// (Stage 909) a column's edge's always (its front's: nought a sharp step); one a save from before the stage holds
+	// none of is SETTLED, as its layers exchanged then
 	f.push_back(num<E>("age", EDGE(age))
-			.when([](const E &e) { return e.age > 0.0; })
+			.when([](const E &e) { return e.age > 0.0 || e.column; })
+			.absent([](E &e) { e.age = e.column ? chem::SETTLED : 0.0; })
 			.since(112)
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
@@ -1052,6 +1115,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(num<E>("soot", EDGE(soot)).when([](const E &e) { return e.soot > 0.0; }).since(538)); // (a wall in a flame, mol/s of carbon)
 	f.push_back(truth<E>("glass", EDGE(glass)).when([](const E &e) { return e.glass; }).since(591)); // (along one wall's glass: its split moved by it)
+	f.push_back(truth<E>("membrane", EDGE(membrane)).when([](const E &e) { return e.membrane; }).since(900)); // (Stage 900: a mouth's membrane between two vessels)
 	f.push_back(num<E>("burnt", EDGE(burnt)).when([](const E &e) { return e.burnt > 0.0; }).since(538)); // (a hot wall's soot burning off, a share a second)
 	f.push_back(conduit());
 	// (read only: a save from before Stage 89 kept a tube as Poiseuille's one number) its pieces again from the
@@ -1307,12 +1371,31 @@ Record<Notice> make_notice_record() {
 		text<Notice>("item", &Notice::item, "item").always().req(), text<Notice>("says", &Notice::says, "says").always().req(), ticks_beside<Notice>(&Notice::ticks, &Notice::step) });
 }
 
+// (Stage 1027) whose sample an entry read: written where it says (an empty name: nothing in the instrument)
+Field<NoteEntry> sample_of() {
+	Field<NoteEntry> f;
+	f.key = "of";
+	f.members = { "of" };
+	f.present = [](const NoteEntry &e) { return e.of.has_value(); };
+	f.shape.name = "of";
+	f.shape.types = schema::STRING;
+	f.put = [](const NoteEntry &e, const Ctx &) { return json(*e.of); };
+	f.get = [](const json &j, NoteEntry &e, const Ctx &) {
+		if (!j.is_string()) {
+			return false;
+		}
+		e.of = j.get<std::string>();
+		return true;
+	};
+	return f.since(1027);
+}
+
 Record<NoteEntry> make_page_record() {
 	using N = NoteEntry;
 	return unread<N>("notebook's page",
 		{ whole<N>("step", &N::step, "step").always().req(), text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(),
 			text<N>("what", IN(quantity.what)).always().req(), text<N>("measure", IN(quantity.measure)).always().req(), num<N>("value", &N::value, "value").always().req(),
-			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step) });
+			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step), sample_of() });
 }
 
 Record<NoteLogger> make_logger_record() {
@@ -1756,7 +1839,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "pair_taken", "pair_given" }, "(Stage 300, D32) the commands an ideal lab was given and its real lab gave it, counted from nought as a pair is made, copied or loaded: not state"));
 	f.push_back(derived<M>({ "ideal_refused" }, "(Stage 300) the ideal lab's reason for refusing the last command: for the screen, not state"));
 	f.push_back(custom<M>(
-		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g" }, schema::OBJECT | schema::ARRAY, nullptr,
+		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g", "untested" }, schema::OBJECT | schema::ARRAY, nullptr,
 		[](const M &m, const Ctx &ctx) { return m.notices_json(ctx.exact); },
 		[](const json &j, M &m, const Ctx &) {
 			std::string why;
@@ -1844,7 +1927,7 @@ Record<Lab::Impl> make_bench_record() {
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
 	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
-	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes" },
+	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes", "tested_salts" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));

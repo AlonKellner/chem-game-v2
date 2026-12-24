@@ -120,6 +120,11 @@ auto Ui::Impl::guided_signal_drop(const std::string &what, int target, float x, 
 			return true;
 		}
 	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == what && g.to.rfind("square:", 0) == 0 && target >= 0) {
+			return not_free(target);
+		}
+	}
 	return not_now();
 }
 
@@ -358,6 +363,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 		if (key == Ui::KeyEscape && making >= 0) {
 			making = -1; // a part in hand goes back in the cabinet
 			making_carried = false;
+			return;
+		}
+		if (key == Ui::KeyEscape && hovering_chips()) {
+			chips_shut = hover_to; // (Stage 738) the chips closed, still in hand: none again until the pointer leaves it
+			hover_to = -1;
 			return;
 		}
 		if (key == Ui::KeyEscape && carrying) {

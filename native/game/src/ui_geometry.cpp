@@ -1,6 +1,7 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/conditions.hpp"
 #include "lab/flame_field.hpp"
 
 namespace lab {
@@ -189,9 +190,9 @@ auto Ui::Impl::flame_px_m(const Rect &r, const ItemView &v) -> float {
 	return r.w / (v.spirit ? 40.0f : 56.0f) * GLASS_PX_PER_CM * 100.0f * static_cast<float>(flame_field::look(flame_kind(v)).drawn);
 }
 
-auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v, double gap_m) -> Rect {
+auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v, double gap_m, int over) -> Rect {
 	const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-	const flame_field::Box f = k != nullptr ? flame_field::box_at(*k, flame_param(v), gap_m) : flame_field::Box{}; // (Stage 559: its box alone, not its field)
+	const flame_field::Box f = k != nullptr ? flame_field::box_at(*k, flame_param(v), gap_m, over) : flame_field::Box{}; // (Stage 559: its box alone, not its field)
 	const float px = flame_px_m(r, v), wide = static_cast<float>(f.half_width_m) * px, high = static_cast<float>(f.height_m) * px;
 	const float base = v.spirit ? r.y - 4.0f * r.w / 40.0f : r.y; // (a spirit burner's wick's top, Stage 124)
 	return Rect{ r.cx() - wide, base - high, 2.0f * wide, high };
@@ -224,6 +225,9 @@ auto Ui::Impl::flame_gap_m(int i, const ItemView *as) const -> double {
 		}
 	}
 	const double per_m = flame_px_m(r, v);
+	// (Stage 648) what stands over a flame on the bench stands at its one gap, where the flame is solved (lab_tests hold
+	// every glass over every burner to it); a vessel coming down onto its tripod higher, the flame between its free one and
+	// that; lower (a lit burner carried under a glass) the bench's
 	return lowest > f.y && per_m > 0.0 ? std::round((base - lowest) / per_m * 2e4) / 2e4 : 0.0;
 }
 
@@ -276,9 +280,14 @@ auto Ui::Impl::flame_floor_item(int i, const ItemView *as) const -> int {
 	return floor;
 }
 
+auto Ui::Impl::flame_over(int i, const ItemView *as) const -> int {
+	const int j = flame_floor_item(i, as);
+	return j < 0 ? flame_field::FREE : view.items[static_cast<size_t>(j)].glassware == "crucible" ? flame_field::CRUCIBLE : flame_field::GAUZE;
+}
+
 auto Ui::Impl::flame_open(int i) const -> Rect {
 	const Rect r = drawn(i);
-	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)], flame_gap_m(i)); // (Stage 320: its field under its floor)
+	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)], flame_gap_m(i), flame_over(i)); // (Stage 320: its field under its floor)
 	const float base = f.y + f.h;
 	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
 		const ItemView &o = view.items[static_cast<size_t>(j)];
@@ -494,6 +503,16 @@ auto Ui::Impl::camera_read(int index) -> void {
 	st.coldest_c = thermal_celsius(st.last.coldest.signal, room_k, v.thermal.emissivity, reflected);
 	st.centre_c = thermal_celsius(st.last.centre.signal, room_k, v.thermal.emissivity, reflected);
 	st.span = thermal_span(v.thermal, st.coldest_c, st.hottest_c, st.span);
+}
+
+// (Stage 1027) the probe's place is a share of the burner's footprint, so the footprint in squares is rectangle enough
+bool probe_in_flame(const ItemView &viewer, const ItemView &burner) {
+	if (viewer.probe_on != burner.id || !burner.flame_shows()) {
+		return false;
+	}
+	const Rect r{ 0.0f, 0.0f, static_cast<float>(burner.w), static_cast<float>(burner.h) };
+	const Rect f = Ui::Impl::flame_rect(r, burner);
+	return f.h > 0.0f && f.has(static_cast<float>(viewer.probe_u) * r.w, static_cast<float>(viewer.probe_v) * r.h);
 }
 
 } // namespace lab

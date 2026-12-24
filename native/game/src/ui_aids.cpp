@@ -1,5 +1,6 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "chem/builtin_ids.hpp"
 
 namespace lab {
 
@@ -357,6 +358,7 @@ auto Ui::Impl::paint_reference() -> void {
 					: k.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", k.activation / 1000.0) + (table.has(k.driver) ? text_of(", order %.2g in ", k.driver_order) + chem::written(table.species(k.driver).formula) : std::string())
 					: k.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 87)
 					: k.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 108)
+					: k.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", k.activation / 1000.0) // (Stage 914)
 					: k.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
 																									   : std::string("runs when it is brought about");
 			text(x0 + 16, y, law, DIM, 12);

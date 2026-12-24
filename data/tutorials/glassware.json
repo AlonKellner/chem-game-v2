@@ -198,6 +198,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "receiver",
 						"recorded_count": 1
 					}
 				}
@@ -305,6 +306,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "receiver",
 						"recorded_count": 2
 					}
 				}
@@ -504,6 +506,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "receiver",
 						"recorded_count": 3
 					}
 				}
@@ -692,6 +695,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "receiver",
 						"recorded_count": 4
 					}
 				}
@@ -813,6 +817,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "receiver",
 						"recorded_count": 5
 					}
 				}
@@ -852,7 +857,8 @@
 					"text": "its density recorded",
 					"when": {
 						"item": "meter",
-						"recorded": "g_cm3"
+						"recorded": "g_cm3",
+						"recorded_of": "unknown"
 					}
 				}
 			],

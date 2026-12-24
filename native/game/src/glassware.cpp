@@ -488,6 +488,14 @@ void Vessel::make_paths() {
 	constexpr double least_cm = 0.3; // a vessel full to its brim keeps its gas a few mm under it
 	const double all = capacity(), r_mouth = mouth();
 	capacity_cached = all;
+	// (Stage 1110) the swell's slices, each asked as swell_walk asked it
+	swell_below.assign(SWELL_SLICES, 0.0);
+	swell_radius.assign(SWELL_SLICES, 0.0);
+	for (int i = 0; i < SWELL_SLICES; ++i) {
+		const double y0 = floor + (height - floor) * i / SWELL_SLICES, y1 = floor + (height - floor) * (i + 1) / SWELL_SLICES;
+		swell_below[static_cast<size_t>(i)] = volume_below(y1);
+		swell_radius[static_cast<size_t>(i)] = radius_inside(0.5 * (y0 + y1));
+	}
 	paths.assign(PATHS + 1, 0.0);
 	for (size_t k = 0; k <= PATHS; ++k) {
 		const double from = std::min(level(all * static_cast<double>(k) / PATHS), height);
@@ -1147,6 +1155,11 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	} else if (kind == "crucible") {
 		// (Stage 111) a porcelain crucible, wide form: a cone from its flat base to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { mm("base_mm") / 2.0, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
+	} else if (kind == "thistle_funnel") {
+		// (Stage 900) a thistle funnel stood stem up: its bell at its foot, open there (its floor a token lip, the membrane tied
+		// over its mouth), straight a little way and then a cone to its stem, the stem of a uniform bore to its open top
+		const double rs = mm("stem_diameter_mm") / 2.0, bell = mm("bell_mm");
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, 0.0, t }, { { R, 0.4 * bell }, 0.3, t }, { { rs, bell }, 0.3, std::min(t, 0.8 * rs) }, { { rs, H }, 0.0, std::min(t, 0.8 * rs) } };
 	} else if (kind == "test_tube" || kind == "ultracentrifuge_tube") { // (Stage 508) the latter small and thin
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };

@@ -106,6 +106,7 @@ const Object &sides() {
 			K("left", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the left side holds, from the top down"),
 			K("right", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the right side holds, from the top down"),
 			K("divider", BOOL).d("(Stage 112) a porous divider between them"),
+			K("membrane", STRING).d("(Stage 785) a membrane between them, by its name (data/walls.json's membranes): held apart, water crossing by its potential"),
 			K("held", BOOL).d("held apart (not one again once alike)"),
 		} };
 	return o;
@@ -172,6 +173,7 @@ const Object &item() {
 			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
 			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
 			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+			K("membrane", STRING).d("(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there"),
 		}) };
 	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
 	static const Object stopper{ .name = "a stopper",
@@ -219,6 +221,7 @@ const Object &item() {
 	static const Object led{ .name = "an LED" };
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
 	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
+	static const Object black_card{ .name = "a black card on a foot" }; // (Stage 945)
 	static const Object centrifuge{ .name = "a bench centrifuge" }; // (Stage 468)
 	static const Object ultracentrifuge{ .name = "a benchtop ultracentrifuge", .keys = { K("celsius", NUMBER).u("C").d("(Stage 508) its chamber's temperature, 0 to 40 (none: 20)") } };
 	static const Object analytical{ .name = "an analytical ultracentrifuge",
@@ -260,6 +263,7 @@ const Object &item() {
 			{ "led", &led },
 			{ "resistor", &resistor },
 			{ "rack", &rack },
+			{ "black_card", &black_card },
 			{ "centrifuge", &centrifuge },
 			{ "refractometer", &refractometer },
 			{ "density_meter", &density_meter },
@@ -505,6 +509,7 @@ const Object &command() {
 	static const Object load{ .name = "load", // (Stage 423)
 		.keys = {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
+			K("black_card", STRING).d("(Stage 945) or the black card: a tube stood before it, as in a rack"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open: an ultracentrifuge tube in a bucket of its rotor"),
 			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge, its lid open: a sector cell in a hole of its rotor"),
@@ -514,6 +519,7 @@ const Object &command() {
 	static const Object unload{ .name = "unload",
 		.keys = {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
+			K("black_card", STRING).d("(Stage 945) or the black card"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open"),
 			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge, its lid open"),
@@ -603,6 +609,7 @@ const Object &command() {
 		.keys = {
 			K("vessel", STRING).req().d("(Stage 112) the vessel"),
 			K("on", BOOL).d("set down or lifted"),
+			K("membrane", STRING).d("(Stage 785) a membrane in its place, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object hold{ .name = "hold",
 		.keys = {
@@ -660,7 +667,14 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
 			K("in", STRING).req().d("the vessel it stands in"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim)"),
 		} };
+	static const Object tie{ .name = "tie",
+		.keys = {
+			K("item", STRING).req().d("(Stage 900) the vessel a membrane is tied over the mouth of, before it is stood in another"),
+			K("membrane", STRING).req().d("the membrane, by its name (data/walls.json's membranes)"),
+		} };
+	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
 	static const Object lead{ .name = "lead",
 		.keys = {
 			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
@@ -872,6 +886,8 @@ const Object &command() {
 			{ "stir", &stir },
 			{ "shake", &shake },
 			{ "divider", &divider },
+			{ "tie", &tie },
+			{ "untie", &untie },
 			{ "hold", &hold },
 			{ "invert", &invert },
 			{ "unpour", &unpour },
@@ -1005,6 +1021,7 @@ const Object &condition() {
 			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
+			K("probe_in_flame", STRING).d("(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth"),
 			K("on", STRING).d("it sits on this"),
 			K("under", STRING).d("it is under this"),
 			K("drains_to", STRING).d("it drains to this"),
@@ -1012,6 +1029,7 @@ const Object &condition() {
 			K("recorded", STRING).d("this quantity of it is recorded"),
 			K("noted", STRING).d("(Stage 55) a label written in the notebook"),
 			K("recorded_count", INTEGER).d("at least this many records"),
+			K("recorded_of", STRING).d("(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it"),
 			K("noted_count", INTEGER).d("(Stage 56) at least this many numbers noted"),
 			K("noted_value", NUMBER).d("the number noted"),
 			K("submitted", BOOL).d("it is in the outbox"),
@@ -1149,9 +1167,10 @@ const Object &result() {
 			K("quantity", OBJECT).of_(result_quantity()).d("a quantity followed"),
 			K("item", STRING).d("a species' item"),
 			K("species", STRING).d("the species"),
-			K("show", ARRAY).el(STRING).words({ "start", "least", "most", "now", "g", "purity", "gas_share", "crystals" }).d("which figures"),
+			K("show", ARRAY).el(STRING).words({ "start", "least", "most", "now", "recorded", "g", "purity", "gas_share", "crystals" }).d("which figures"),
+			K("report", STRING).d("(Stage 1032) a report row's label: its truth shown"),
 		},
-		.doc = "a quantity's (quantity) or a species' (item, species) line" };
+		.doc = "a quantity's (quantity), a species' (item, species) or a report row's (report) line" };
 	return o;
 }
 

@@ -1,5 +1,6 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
@@ -274,6 +275,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 		}
 		// a pour running, stopping, and its vessel run dry (Stage 28)
+		if (!quiet) { // (a bench that opens past a range is told at its first reading)
+			past_tested(x, its);
+		}
 		if (x.kind == Kind::Vessel) {
 			double rate = 0.0;
 			if (x.pours_into >= 0 && x.pour.index >= 0) {
@@ -316,6 +320,53 @@ auto Lab::Impl::detect(bool quiet) -> void {
 	sim->clear_tally();
 }
 
+// (Stage 880, GAME_SPEC §13.4) a vessel past where a salt's dissolving was held to measurements: said once, a warning, and
+// nothing refused; said again only once it has been back within by a tenth of the molality, two degrees
+auto Lab::Impl::past_tested(const Item &x, const std::vector<CellId> &its) -> void {
+	const SpeciesTable &t = table();
+	const SpeciesId water = t.find("water");
+	if (water.index < 0) {
+		return;
+	}
+	for (const auto &[ri, salt] : tested_salts) { // (its dissolving: the salt out of its ions)
+		const Reaction &r = own_reactions[ri];
+		const SpeciesDef &def = t.species(SpeciesId{ salt });
+		const std::string key = x.id + "|" + std::string(def.id);
+		const auto told = std::find(untested.begin(), untested.end(), key);
+		const double slack = told != untested.end() ? 1.0 : 0.0;
+		bool hot = false, strong = false;
+		for (const CellId c : its) {
+			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
+			const double kg = grams(c, water) * 1e-3;
+			if (!(kg > 1e-6)) {
+				continue; // (dry: nothing dissolves)
+			}
+			// the salt itself, or every one of its ions dissolved past a trace
+			bool there = held[static_cast<size_t>(salt)] > 0;
+			if (!there) {
+				there = true;
+				for (const chem::Term &term : r.terms()) {
+					there = there && (term.species.index == salt || term.species == water || static_cast<double>(held[static_cast<size_t>(term.species.index)]) * MOL_PER_QUANTUM > 1e-6 * kg);
+				}
+			}
+			if (!there) {
+				continue;
+			}
+			const double celsius = kelvin(c) - 273.15;
+			hot = hot || (def.tested.most_c > def.tested.least_c && (celsius > def.tested.most_c - 2.0 * slack || celsius < def.tested.least_c + 2.0 * slack - 0.5));
+			strong = strong || (def.tested.ion >= 0 && static_cast<double>(held[static_cast<size_t>(def.tested.ion)]) * MOL_PER_QUANTUM > def.tested.most_molal * (1.0 - 0.1 * slack) * kg);
+		}
+		if (!hot && !strong) {
+			if (told != untested.end()) {
+				untested.erase(told);
+			}
+		} else if (told == untested.end()) {
+			untested.push_back(key);
+			note(Notice::Warning, x.id, x.id + ": how " + named(t, SpeciesId{ salt }) + " dissolves was tested only " + (hot ? text_of("from %g to %g \302\260C", def.tested.least_c, def.tested.most_c) : text_of("up to %g mol/kg of acid", def.tested.most_molal)) + "; here it may be wrong");
+		}
+	}
+}
+
 auto Lab::Impl::water_bits() const -> json {
 	json out = json::array();
 	for (const double g : water_g) {
@@ -335,7 +386,7 @@ auto Lab::Impl::notices_json(bool exact) const -> json {
 		return list;
 	}
 	return { { "list", list }, { "read", notices_read }, { "present", present }, { "running", running }, { "boiling", boiling }, { "full", full }, { "touched", touched },
-		{ "tray_g", bits(tray_g) }, { "tally", sim->tally_all() }, { "pressed", pressed }, { "flowing", flowing }, { "water_g", water_bits() } };
+		{ "tray_g", bits(tray_g) }, { "tally", sim->tally_all() }, { "pressed", pressed }, { "flowing", flowing }, { "water_g", water_bits() }, { "untested", untested } };
 }
 
 auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
@@ -355,6 +406,7 @@ auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 	touched = j.at("touched").get<std::vector<uint8_t>>();
 	pressed = j.value("pressed", std::vector<uint8_t>{});
 	flowing = j.value("flowing", std::vector<uint8_t>{});
+	untested = j.value("untested", std::vector<std::string>{}); // (Stage 880; an older save: told anew)
 	water_g.clear();
 	for (const json &w : j.value("water_g", json::array())) {
 		double g = 0.0;
@@ -620,8 +672,10 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	const auto now = [&] { return cost_clock != nullptr ? cost_clock() : 0.0; };
 	const double began = now();
 	step_began = static_cast<int64_t>(world().ticks()); // (Stage 822) where a failure's step began
+	set_ideals(); // (Stage 909) the knobs' ideal limits, before anything of the step moves (a pour's landing is the step's)
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
+	set_mouths(); // (Stage 900: a tied vessel's mouth in the liquid it stands in)
 	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)
 	set_stirring();
 	step_kinds(); // (Stage 56: a spectrophotometer's cell holder; Stage 184: each kind's entry's step)
@@ -680,6 +734,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning
+	follow_landings(); // (Stage 716) and what it was, for the screen's streak
 	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;

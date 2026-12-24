@@ -68,6 +68,6 @@
 	],
 	"results": [
 		{"label": "the cup (the truth)", "quantity": {"item": "cup", "what": "celsius"}, "show": ["start", "most"]},
-		{"label": "the water the reaction made (the truth: sodium sulfate in it, a mole for two of water)", "quantity": {"item": "cup", "what": "sodium_sulfate_aq", "measure": "mol"}, "show": ["now"]}
+		{"label": "the water the reaction made (the truth)", "report": "the water the reaction made"}
 	]
 }

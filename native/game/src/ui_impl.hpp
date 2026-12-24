@@ -6,6 +6,8 @@
 #include "lab/flame_field.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
+#include "lab/drop_plume.hpp"
+#include "lab/drop_plume_table.hpp"
 #include "chem/math.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
@@ -29,7 +31,6 @@
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
-#include "chem/builtin_ids.hpp"
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
@@ -118,7 +119,6 @@ constexpr Rect TRASH{ CABINET.x + 10, 934, 220, 136 }; // at the cabinet's foot 
 constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 64, 520, 1016 };
-constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
 constexpr Rect TUTOR{ READOUT.x, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
 // slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
@@ -565,6 +565,9 @@ struct Ui::Impl {
 	// or open, how many of the lab's events it has heard
 	mutable std::map<std::string, double> sound_landings;
 	mutable std::map<std::string, bool> sound_shut;
+	mutable std::map<std::string, std::pair<double, double>> sound_gas;
+	mutable std::map<std::string, bool> sound_screwed; // (Stage 1011) a vessel shut by a cap the frame before (no pull heard)
+	float sound_opening = 1.0f; // (Stage 978) the experiment's opening view's zoom: where the ears stand at ears_m // (Stage 959) each vessel's pressure (kPa) and gas (mL), the frame before
 	mutable size_t sound_events = static_cast<size_t>(-1);
 	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
 	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
@@ -572,6 +575,8 @@ struct Ui::Impl {
 	// ticks heard as it grows
 	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
+	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
+	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
@@ -987,6 +992,24 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: each drop that landed (the lab's
+		// count of what has landed grown while it dripped), the lab's second it landed at, its run (lab/drop_plume.hpp's
+		// nearest), its radius (cm) and time unit (s), and its own small variation (stretched up to a twentieth, leaning a
+		// little); the lab's count of all that has landed (under nought: none seen yet); the blend time it fades at (s; 0:
+		// none drawn); its source, and the mixes at PLUME_SHARES (the lab's, taken again each PLUME_MIX_S of the screen's
+		// clock while one is drawn; those taken before them, which they take over from over PLUME_MIX_S: SM1)
+		struct Plume {
+			double at = 0.0, a_cm = 0.0, unit_s = 0.0, stretch = 1.0, lean = 0.0;
+			// (SM1) its blending as far as the last step: the integral of dt / theta to `blended_at` (a blend time that
+			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
+			double blended = 0.0, blended_at = 0.0;
+			const lab::drop_plume::Run *run = nullptr;
+		};
+		std::vector<Plume> plumes;
+		double landed = -1.0, theta = 0.0, mixed_at = -1.0e9;
+		std::string from;
+		std::vector<LayerView> mixes, mixes_was;
+		bool streaks() const { return !plumes.empty(); }
 		// (Stage 764, SM1; the user, 2026-12-22: "never by mistake") its solids at its last step, and what it was then: what
 		// comes or goes of its solids at once is drawn coming or going as its liquid's layers are, and an emptied vessel
 		// (its liquid, or its solids, all gone at once) is drawn with what it last held going
@@ -1041,9 +1064,18 @@ struct Ui::Impl {
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
+		bool framed = false; // (Stage 933) noted last with a frame drawn before it: else nothing of it was seen, and nothing eases
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
+	// plume is gone once its blend keeps under PLUME_GONE of it; drawn on a grid PLUME_NX across and PLUME_NZ down
+	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
+	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
+	void note_plumes(const ItemView &v, Flowing &f);
+	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
+	// and as its run ends
+	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
 	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
 	static constexpr double TIP_TURN = 1.2, TIP_HEAD_CM = 0.3; // the turn its grains are seen to leave at (rad), how deep they run over the lip (cm)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
@@ -1073,6 +1105,7 @@ struct Ui::Impl {
 	struct FlameField { // (Stage 313) each lit burner's flame's field, at its parameter, and its hash
 		flame_field::Point param{ -1.0 };
 		double gap = -1.0; // (Stage 320) its floor's gap (0: none)
+		int over = flame_field::FREE; // (Stage 648) what stands over it
 		uint64_t hash = 0;
 		flame_field::Field field;
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
@@ -1082,8 +1115,13 @@ struct Ui::Impl {
 	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
 	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
 	static constexpr double FLAME_S = 0.25;
+	// (Stage 1014, SM1) and its drawn temperature, which its soot glows by, follows the lab's at no more than this a
+	// second of the screen's time (the view's clock jumps a whole step of the lab's at once; a kindling flame's gas heats
+	// by tens of kelvin from one step to the next)
+	static constexpr double FLAME_EASE_K = 1000.0;
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
+		double celsius = 0.0, screen_s = 0.0; // (Stage 1014) as drawn, and the screen's time it was last brought to
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
 		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
@@ -1253,6 +1291,7 @@ struct Ui::Impl {
 	// the vessel holds as its marks read it (ItemView::held_ml: its liquids over its bed, the bed's gaps and all).
 	bool bar_on = false;
 	float bar_x = 0, bar_y = 0; // the press on the screen
+	float pointer_screen_x = 0; // (Stage 738: the chips are pressed at the screen's point)
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
@@ -1536,6 +1575,28 @@ struct Ui::Impl {
 	// the pour panel
 	bool panel = false;
 	int from = -1, to = -1;
+	// (Stage 738, GAME_SPEC §13.3 "What the pair can do") something carried over a vessel it can do something with: the
+	// pair's chips shown beside it (`hover_to`), kept while the pointer is on them; a press on one pins them, as the right
+	// button does. A press on a chip that goes on at a rate (a pour) is a click where it is let go within CHIP_HOLD_S, all
+	// of it at once; held longer, a hand's pour into it, counted as it goes from `chip_from_ml`
+	int hover_to = -1;
+	int hover_at = -1; // (Stage 738) the element the hand is over, and since when (the screen's clock)
+	double hover_since = 0.0;
+	static constexpr double CHIPS_REST_S = 0.3;
+	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
+	std::string chip_held;
+	double chip_since = 0.0, chip_from_ml = -1.0;
+	static constexpr double CHIP_HOLD_S = 0.35;
+	bool hovering_chips() const { return !panel && hover_to >= 0 && hover_to != chips_shut && carrying && drag >= 0 && !pouring; } // (only while it is carried)
+	int pair_from() const { return panel ? from : hovering_chips() ? drag : -1; }
+	int pair_to() const { return panel ? to : hovering_chips() ? hover_to : -1; }
+	bool chips_shown() const { return panel || hovering_chips(); }
+	void chips_hover(float sx, float sy, float x, float y); // the screen's point, and the room's
+	void chips_rest_frame(); // shown once the hand has rested on the element
+	void pin_chips();
+	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one
+	void chip_let_go();
+	void chip_hold_frame();
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
@@ -2270,6 +2331,13 @@ struct Ui::Impl {
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
 		return false;
 	}
+	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
+	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
+	bool not_free(int target) {
+		const std::string there = target < static_cast<int>(view.items.size()) ? "\"" + id(target) + "\" stands there" : "something stands there";
+		message = there + ": set it on a free square. The tutorial asks: " + tutorial->view().text;
+		return false;
+	}
 	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
 	// (Stage 689, GAME_SPEC §13.2 "What is in the way") A command of the step's own the lab refused, and why: until the
 	// step passes, a gesture the step does not ask for is taken where, tried on a copy of the lab, that command is no
@@ -2373,8 +2441,9 @@ struct Ui::Impl {
 	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
 	static const char *flame_kind(const ItemView &v) { return v.spirit ? (v.make.empty() ? "spirit" : v.spirit_kind.c_str()) : v.make.empty() ? "bunsen" : v.make.c_str(); } // (Stage 565: a cartridge's own; Stage 587: a spirit burner's fuel's)
 	static flame_field::Point flame_param(const ItemView &v) { return v.spirit ? flame_field::Point(std::round(v.burning * 200.0) / 200.0) : flame_field::Point(v.make.empty() ? v.valve : v.flame_valve, v.air); }
-	// (Stage 320) under a floor `gap_m` over its bore (0: none): its field there, its box's top the floor
-	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0);
+	// (Stage 320) under what stands `gap_m` over its bore (0: nothing; Stage 648: `over` which, flame_field::Over): its
+	// field's box there
+	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0, int over = flame_field::GAUZE);
 	// (Stage 124) a spirit burner's cap over its collar
 	static Rect spirit_cap_rect(const Rect &r) {
 		const float k = r.w / 40.0f;
@@ -2394,6 +2463,9 @@ struct Ui::Impl {
 	double flame_over_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
 	int flame_floor_item(int i, const ItemView *as = nullptr) const;
+	// (Stage 648) what that is on the bench (flame_field::Over): a crucible in its triangle, or a vessel on a gauze (of its
+	// flame as drawn, where that is given)
+	int flame_over(int i, const ItemView *as = nullptr) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
@@ -2642,21 +2714,38 @@ struct Ui::Impl {
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
 	}
 	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
-	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }
-	static Rect pour_button() { return Rect{ PANEL.x + 30, PANEL.y + 118, 180, 36 }; }
+	// (Stage 738, GAME_SPEC §13.3 "What the pair can do") the pour menu as chips beside the placed element (`to`): the
+	// amount typed and the slider on top, then a chip for each of lab::actions' own, in its order, and "cancel"; the
+	// rects below are the chips' (w 0: none of that name)
+	// (the user's look, inbox request 354) held in space in a ring about it, the header over it; `zone` what keeps them
+	// (the element, its ring, its header, the ways between, a margin): panel_rect is the zone
+	struct ChipRing {
+		Rect target, head, zone;
+		std::vector<std::pair<std::string, Rect>> chips;
+	};
+	ChipRing chip_ring() const;
+	std::vector<std::string> chip_names() const;
+	std::string chip_words(const std::string &name) const;
+	bool chip_at(float x, float y) const; // on the header or a chip
+	Rect panel_rect() const;
+	std::vector<std::pair<std::string, Rect>> chips() const;
+	Rect chip_rect(std::string_view name) const;
+	bool has_chip(std::string_view name) const { return chip_rect(name).w > 0.0f; }
+	Rect pour_slider() const;
+	Rect pour_button() const { return chip_rect("pour"); }
 	// the same amount as a trickle (Stage 47): laid on the liquid there as a layer of its own, not stirred in
-	static Rect gentle_button() { return Rect{ PANEL.x + 230, PANEL.y + 118, 180, 36 }; }
-	static Rect cancel_button() { return Rect{ PANEL.x + PANEL.w - 126, PANEL.y + PANEL.h - 50, 96, 36 }; }
+	Rect gentle_button() const { return chip_rect("gentle"); }
+	Rect cancel_button() const { return chip_rect("cancel"); }
 	// upside down over it, with a cap: a placed pour (Stage 27)
-	static Rect invert_button() { return Rect{ PANEL.x + 30, PANEL.y + PANEL.h - 50, 240, 36 }; }
-	// into a volumetric flask: up to its mark (Stage 52), beside the pours
-	static Rect mark_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 168, 120, 34 }; }
-	// (Stage 71) stood in it, upright on its floor: a tube in a bath, under the mark's place
-	static Rect stand_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 210, 120, 34 }; }
+	Rect invert_button() const { return chip_rect("invert"); }
+	// into a volumetric flask: up to its mark (Stage 52)
+	Rect mark_button() const { return chip_rect("mark"); }
+	// (Stage 71) stood in it, upright on its floor: a tube in a bath
+	Rect stand_button() const { return chip_rect("stand"); }
 	// (Stage 79) a syringe over a vessel: its nozzle on the vessel's mouth, or tubed to another syringe's nozzle
-	static Rect join_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 250, 120, 34 }; }
+	Rect join_button() const { return has_chip("tube") ? chip_rect("tube") : chip_rect("attach"); }
 	// (Stage 110) a salt bridge laid from the one into the other: two vessels of liquid
-	static Rect bridge_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 290, 120, 34 }; }
+	Rect bridge_button() const { return chip_rect("bridge"); }
 	bool could_bridge() const;
 	// (Stage 110) a press on a multimeter's jack, or on an electrode while a lead is begun: true where it was one
 	bool press_lead(float x, float y);
@@ -2667,7 +2756,7 @@ struct Ui::Impl {
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
 	// the amount typed (Stage 50): its field, top right of the menu; what it is of (mL of the liquid, else g of the solid)
-	static Rect amount_field() { return Rect{ PANEL.x + PANEL.w - 160, PANEL.y + 14, 130, 34 }; }
+	Rect amount_field() const { const Rect p = chip_ring().head; return Rect{ p.x + p.w - 140, p.y + 8, 128, 30 }; }
 	// a typed amount is mL where what is in hand holds a liquid; grams where it holds solids that its liquid does not
 	// outweigh in volume: a damp powder or a drained filter cake is tipped by its mass, not poured (Stage 138)
 	bool amount_in_ml() const {
@@ -2977,7 +3066,8 @@ struct Ui::Impl {
 		if (!m.empty() && m.find_first_not_of("0123456789") == std::string::npos) {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "count" ? "particles" : m == "size" ? "size" : "purity";
+		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m;
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);

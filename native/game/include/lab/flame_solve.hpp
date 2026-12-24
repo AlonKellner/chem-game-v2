@@ -108,6 +108,12 @@ struct Data {
 	}
 	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
 	double wick_kg_s = 0.0, wick_radius = 0.0;
+	// (Stage 1014) a spirit burner's: its flame solved with its flicker damped away (a wick's small flame in still air
+	// stands still), its domain its own least height (its soot ends inside it). What was read for them, apart from the
+	// rest: a spirit burner's rungs alone are keyed by it
+	bool spirit_steady = false;
+	double spirit_least_high = 0.0; // bore radii (0: `least_high`)
+	std::vector<std::pair<std::string, std::string>> spirit_reads;
 	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
 	double gravity = 0.0; // (Stage 481) m/s^2: data_of gives chem::STANDARD_GRAVITY (Stage 420: one constant, written once)
 };
@@ -151,10 +157,62 @@ Stream soot_check(const Data &d, double gas_ml_s);
 // flame's light faded to nothing within its quench layer of the wall; its box's top the floor. (Stage 635) Its rows
 // shared over `threads`: the same bits at any count
 Rung solve(const Data &d, const Stream &s, double param, double floor_m = 0.0, int threads = 1);
+// (Stage 648, GAME_SPEC §12.5 "What a flame meets") what stands over a burner on the bench: a vessel on a tripod's wire
+// gauze, or a crucible in its pipeclay triangle; either's bottom the bench's one gap over its mouth (FREE: nothing)
+enum Over : int { FREE = -1, GAUZE = 0, CRUCIBLE = 1, OVERS = 2 };
+
+// (Stage 648) a plain-woven wire gauze: its mesh's pitch and its wire's diameter (m), and the pressure it takes (Azizi
+// 2019, Chem. Eng. Sci. 207:464, eq. 2, 3, 5, 12): K = (1 - a^2) / a^2 x (A Re^-P + B) of half the gas's density times
+// its speed squared, `a` its open area ((M - b) / M)^2, Re its wire's Reynolds number at the speed coming to it
+struct Gauze {
+	double mesh_m = 0.0, wire_m = 0.0; // (none: no gauze)
+	double a = 0.0, p = 0.0, b = 0.0; // A, P, B
+	// its K at a speed (m/s) through a gas of a kinematic viscosity (m^2/s)
+	double loss(double speed_m_s, double nu_m2_s) const;
+};
+// (Stage 648) what stands over a flame on the bench: its bottom `gap_m` over the bore (0: nothing), `half_m` from the
+// axis (0: wider than the flame spreads, Stage 320's floor), from there up; a gauze at its bottom beside it. Its domain:
+// open at its top `top_m` over the bore (at least `over` bore radii over the body's bottom), as wide as the floor's
+// (`floor_across`), or, without a gauze, `side` bore radii past the body's side (its gas passing up beside it)
+struct Body {
+	double gap_m = 0.0, half_m = 0.0;
+	Gauze gauze;
+	double top_m = 0.0, side = 8.0, over = 6.0;
+	// (Stage 648, inbox question 116) its shape as drawn: its half width at its rim (none: its bottom's), its rim that
+	// high over its bottom (none: past the domain's top); a frustum between, solid, open air over its rim
+	double rim_m = 0.0, tall_m = 0.0;
+	double half_at(double over_bottom_m) const; // (its half width that high over its bottom: 0 under it and over its rim)
+};
+Rung solve(const Data &d, const Stream &s, double param, const Body &body, int threads = 1);
+// (Stage 648) what stands over a burner on the bench (data/flame.json "field" "bench"): each of Over's bottom's half width
+// and gauze, and its domain's
+struct Bench {
+	std::array<double, OVERS> half_m{}, rim_m{}, tall_m{};
+	std::array<Gauze, OVERS> gauze{};
+	double above_m = 0.0, side = 8.0, over = 6.0;
+	// (Stage 648) a flame whose free tip passes the bench's gap by less than this meets what stands there by its tip
+	// alone: what is solved under it is eased in over this reach (read by the lab alone, no rung's key)
+	double tip_m = 0.0;
+	int overs = 0; // (how many are solved: none, a gauze's, a crucible's too)
+	// a rung's body under `o`, its bottom at its burner's gap: none (its gap 0) where its free box (`free_height_m` high,
+	// as solved) is short of it; its domain's top `above_m` over its bottom at most, its free box's top at least.
+	// (inbox question 116) `open`: its domain open to its free box's top (a rung whose light reached `above_m`'s cap)
+	Body body(int o, double gap_m, double free_height_m, bool open = false) const;
+	// (inbox question 116) whether a rung solved under BODY reached its domain's top: its box that high (its light cut
+	// there), so it is solved again `open`
+	static bool capped(const Body &body, double box_height_m);
+};
+Bench bench_of(const std::string &flame_json);
 
 // (Stage 320) what of a flame's light lives at a distance from a cold wall (m): nothing at it, all of it from its quench
 // layer on (half of methane in air's quenching distance), smoothly between
 double quench_share(const Data &d, double from_wall_m);
+// Abel's projection of an axisymmetric cell field (Nr x Nz cells of h, cell (i, j) at f[i * Nz + j]): the column through
+// each cell's x, both halves of each line of sight. (Stage 648, inbox question 116) Where `solid` marks a body's cells and
+// a line of sight meets one, its near half alone, the body's cells none of it: what is behind a body is hidden by it.
+// `through`: both halves still, the body's cells none of it (its hot gas: it bends the wall's light, seen past or through
+// what stands over it, on all of its way)
+std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid = nullptr, bool through = false);
 // methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
 // (data/flame.json "field"), nought past the rich limit
 double flame_speed(const Data &d, double phi);
