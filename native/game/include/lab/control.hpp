@@ -36,6 +36,11 @@ bool fit_process(const std::vector<double> &t, const std::vector<double> &r, Pro
 // integrating one.
 enum class Speed : int { Gentle = 0, Normal = 1, Fast = 2 };
 double closed_loop_time(const ProcessModel &m, Speed speed, double span);
+// (Stage 1075) that span, from what its trial saw: an integrating process's the trial's length; a first-order one's its
+// tau, but no longer than the trial (a lag the trial saw only rising is the integrating process it tends to: SIMC's
+// integrator is its first-order process with tau -> infinity, Skogestad 2003 Table 1 note 2), so a process fitted either
+// way at the edge between them is tuned the same
+double tuning_span(const ProcessModel &m, double trial_s);
 
 // SIMC's PI gains for a closed loop of time `tau_c`: Kc = tau / (K (tau_c +
 // theta)), Ti = min(tau, 4 (tau_c + theta)); for an integrating process Kc = 1
