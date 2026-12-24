@@ -7827,9 +7827,10 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   c1; a reaction (chosen with `notebook:calc:prev`, `:next`): a mass for each term, each reactant's extent, the limiting
   one, what each term uses or makes, and from what was got of its first product, the yield. `notebook:calc:note`
   writes its main result in the notebook under its label (M, n, m, V1, theoretical, yield).
-- **The reference** (`notebook:ref:<elements|species|reactions|solubility>`), from the simulation's own tables: the
-  periodic table's first four periods with the elements the tables hold lit and their weights; every species' formula,
-  phase, molar mass, ΔfH, S°, Cp; every reaction's equation and law; copper sulfate's solubility every ten degrees from
+- **The reference** (`notebook:ref:<elements|compendium|reactions|solubility>`), from the simulation's own tables: the
+  periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
+  compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
+  equation and law; copper sulfate's solubility every ten degrees from
   0 to 90 C, the model's own equilibrium.
 - A tutorial's check `calculated` (§13.2): the calculator shows a result of that kind.
 - **The planner** (Stage 60, `lab/planner.hpp`; `docs/TDD_60_PLANNER.md`), the panel's fourth tab
