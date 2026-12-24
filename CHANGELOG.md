@@ -86,6 +86,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1278.6 (2026-12-24, Stage 1253; puzzles 6, 8 and 10, wait or stop it on the paper)
+
+- `docs/TDD_1253_WAIT_OR_THE_PAPER.md`. Three puzzles in a new section: "Wait before you pour" (chalk waited for, then
+  poured off gently), "The swap" (salt and chalk each filtered out of the wrong liquid and swapped) and "The wrong one
+  kept" (oil takes the iodine and leaves the salt). Puzzle 7 needs a bench that starts cloudy: next stage. No record
+  moves.
+
 ## 0.1278.5 (2026-12-24, Stage 1241; a pixel's history halved at its tile's turn to a slight move)
 
 - `docs/TDD_1241_TURN_HALVES.md`. kept.1 on Stage 946: a kept pixel, idle while its tile waited for a liquid's slight

@@ -15,6 +15,12 @@
 			"explain": ""
 		},
 		{
+			"id": "wait",
+			"title": "Wait, or stop it on the paper",
+			"summary": "What sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
+			"explain": ""
+		},
+		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
@@ -62,6 +68,39 @@
 			"kind": "I",
 			"section": "water_takes",
 			"bench": "puzzles/nothing_takes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "wait_pour",
+			"title": "Wait before you pour",
+			"summary": "All of the chalk, with no salt left in it.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/wait_pour.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "swap",
+			"title": "The swap",
+			"summary": "Dissolve both.",
+			"kind": "T",
+			"section": "wait",
+			"bench": "puzzles/swap.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "wrong_kept",
+			"title": "The wrong one kept",
+			"summary": "Dry salt with no iodine in it.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/wrong_kept.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

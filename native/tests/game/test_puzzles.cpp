@@ -80,8 +80,9 @@ TEST_CASE("puzzles: the game's catalogue opens: every puzzle of a kind in one of
 	CHECK(list[0].id == "pour_apart");
 	CHECK(list[0].kind == "I");
 	CHECK(list[1].kind == "R");
+	const std::vector<lab::SectionView> sections = ui->sections(); // (by value: one copy, its begin and end)
 	for (const lab::PuzzleView &p : list) {
-		CHECK(std::any_of(ui->sections().begin(), ui->sections().end(), [&](const lab::SectionView &s) { return s.id == p.section; }));
+		CHECK(std::any_of(sections.begin(), sections.end(), [&](const lab::SectionView &s) { return s.id == p.section; }));
 		CHECK_FALSE(p.solved);
 	}
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["pour_apart"]})", why));
@@ -196,9 +197,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 		p.frames(10);
 	};
 	click("menu:experiments");
-	REQUIRE(p.drawn("puzzles (5)"));
+	REQUIRE(p.drawn("puzzles (8)"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of 5 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of 8 solved; next: Three liquids, three cups"));
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -236,7 +237,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of 5 solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of 8 solved; next: One cup short"));
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -335,4 +336,88 @@ TEST_CASE("puzzles: 5, what nothing takes: the salt into the water, the chalk in
 	must(*sand, stir("acid"));
 	must(*sand, wait_s(600));
 	CHECK(grams_in(*sand, "acid", "quartz") > 0.99); // into nothing
+}
+
+// (Stage 1253) puzzles 6, 8 and 10 (7 waits: a pour carries no suspended clay), wait or stop it on the paper: each its walkthrough's way and its tempting way, as
+// R11 ran them
+namespace {
+nlohmann::json attach(const char *item, const char *to) {
+	return nlohmann::json{ { "do", "attach" }, { "item", item }, { "to", to } };
+}
+nlohmann::json stir_off(const char *vessel) {
+	return nlohmann::json{ { "do", "stir" }, { "vessel", vessel }, { "on", false } };
+}
+} // namespace
+
+TEST_CASE("puzzles: 6, wait before you pour: stirred, then waited for and poured gently, the chalk is kept clean; poured at once it goes over (Stage 1253)") {
+	const auto play = [](double wait) {
+		auto l = bench_of("data/puzzles/wait_pour.json");
+		must(*l, pour("jug", "pile"));
+		must(*l, stir("pile"));
+		must(*l, wait_s(300));
+		must(*l, stir_off("pile"));
+		if (wait > 0) {
+			must(*l, wait_s(wait));
+		}
+		// poured by hand for two seconds, as R11 a23 poured it (B): held over the cup, tipped, set upright
+		must(*l, nlohmann::json{ { "do", "hold" }, { "item", "pile" }, { "over", "empty" } });
+		must(*l, nlohmann::json{ { "do", "pour" }, { "from", "pile" }, { "rate", 1 } });
+		must(*l, wait_s(2));
+		must(*l, nlohmann::json{ { "do", "pour" }, { "from", "pile" }, { "rate", 0 } });
+		must(*l, nlohmann::json{ { "do", "unpour" }, { "item", "pile" } });
+		must(*l, wait_s(2));
+		return l;
+	};
+	auto good = play(120);
+	CHECK(all_met(*good));
+	auto bad = play(0);
+	MESSAGE("poured at once: " << grams_in(*bad, "empty", "calcium_carbonate") << " g of chalk went over");
+	CHECK(grams_in(*bad, "pile", "calcium_carbonate") < 0.1); // (the walkthrough: 0.98 g of it goes over)
+	CHECK_FALSE(bad->view().goals[0].met);
+}
+
+TEST_CASE("puzzles: 8, the swap: both filtered, then the salt into the water and the chalk into the acid: both gone; stirred in their own liquids, neither goes (Stage 1253)") {
+	auto good = bench_of("data/puzzles/swap.json");
+	must(*good, attach("funnel_a", "flask_a"));
+	must(*good, attach("funnel_b", "flask_b"));
+	must(*good, pour("salt_in_acid", "funnel_a"));
+	must(*good, tip("salt_in_acid", "funnel_a", "sodium_chloride"));
+	must(*good, pour("chalk_in_water", "funnel_b"));
+	must(*good, tip("chalk_in_water", "funnel_b", "calcium_carbonate"));
+	must(*good, wait_s(600));
+	must(*good, nlohmann::json{ { "do", "detach" }, { "item", "funnel_a" } });
+	must(*good, nlohmann::json{ { "do", "detach" }, { "item", "funnel_b" } });
+	must(*good, tip("funnel_a", "flask_b", "sodium_chloride"));
+	must(*good, tip("funnel_b", "flask_a", "calcium_carbonate"));
+	must(*good, stir("flask_a"));
+	must(*good, stir("flask_b"));
+	must(*good, wait_s(600));
+	CHECK(all_met(*good));
+	auto bad = bench_of("data/puzzles/swap.json");
+	must(*bad, stir("salt_in_acid"));
+	must(*bad, stir("chalk_in_water"));
+	must(*bad, wait_s(600));
+	CHECK(grams_in(*bad, "salt_in_acid", "sodium_chloride") > 2.0);
+	CHECK(grams_in(*bad, "chalk_in_water", "calcium_carbonate") > 0.9);
+}
+
+TEST_CASE("puzzles: 10, the wrong one kept: the powder in oil, filtered: the salt stays on the paper, clean; in water, the iodine stays and the salt goes through (Stage 1253)") {
+	const auto play = [](const char *liquid, const char *jar) {
+		auto l = bench_of("data/puzzles/wrong_kept.json");
+		must(*l, attach("funnel", "flask"));
+		must(*l, stir(liquid));
+		must(*l, tip(jar, liquid, "sodium_chloride"));
+		must(*l, tip(jar, liquid, "iodine"));
+		must(*l, wait_s(600));
+		must(*l, pour(liquid, "funnel"));
+		must(*l, tip(liquid, "funnel", std::string(liquid) == "oil" ? "sodium_chloride" : "iodine")); // what stayed solid
+		must(*l, wait_s(120));
+		return l;
+	};
+	auto good = play("oil", "jar_2");
+	CHECK(all_met(*good));
+	auto bad = play("water", "jar_1");
+	MESSAGE("by water: " << grams_in(*bad, "funnel", "sodium_chloride") << " g of salt and " << grams_in(*bad, "funnel", "iodine") << " g of iodine on the paper");
+	CHECK(grams_in(*bad, "funnel", "sodium_chloride") < 0.5);
+	CHECK_FALSE(bad->view().goals[0].met);
 }
