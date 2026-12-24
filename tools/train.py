@@ -2976,6 +2976,31 @@ def doomed(which, tip, main_tip, carried, now_of=None, over=None, gone_of=None):
     return why
 
 
+# (Stage 1108; Watch, 2026-12-24 02:56) the stacked train e96250876 (1066, 944, 880, 978) was gated on cebfd40d3, the
+# train below it, which had landed; 800 then landed on the game-2 lane (e253081c5), and the two together left some 100
+# records to make again: its run could pass only for a tip that could not land as it was. Stage 1076's check was given
+# to the lane's first train alone. A stacked one asks it too, once the train below is in main (main at it or past it):
+# main moved past that, it ends before CI's verdict and its branches are made again. LAND_STACKED_MOVED=0: as before
+STACKED_MOVED = os.environ.get("LAND_STACKED_MOVED", "1")
+
+
+def stacked_doomed(which, tip, base, carried, now_of=None, ancestor=None, doomed_of=None):
+    """(Stage 1108) doomed for a stacked train (TIP made on the train BASE): None until BASE is in main, and while main
+    is at it; then doomed's answer over main as it is."""
+    if STACKED_MOVED == "0" or not base:
+        return None
+    try:
+        now = (now_of or (lambda: L.out("rev-parse", L.MAIN)))()
+    except Exception:
+        return None
+    if not now or now == base:
+        return None
+    ancestor = ancestor or (lambda a, b: L.git("merge-base", "--is-ancestor", a, b, check=False).returncode == 0)
+    if not ancestor(base, now):  # (the train below not landed, or landed as another commit: settled as before)
+        return None
+    return (doomed_of or doomed)(which, tip, base, carried)
+
+
 def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
     """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
     set kept as settle keeps it."""
@@ -3071,7 +3096,7 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
                 box["moved"] = why
         return "moved" in box
     stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set()) or bool(
-        names and len(carried_out(names)) == len(names)) or gone()
+        names and (carried_out(names) if OUT_ENDS != "0" else len(carried_out(names)) == len(names))) or gone()
     state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
     if state == "stopped" and "moved" in box:
         MOVED_WHY[tip] = box["moved"]
@@ -3856,8 +3881,24 @@ def failed_jobs(run, lookup=None):
     return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure")
 
 
+# (Stage 1090; Watch, 2026-12-23 23:50) a train one of whose branches was taken out (train.py out, a land of its own)
+# ends at the conductor's next look: its records stop (looked at with its early run), its CI wait stops, and settle
+# makes it again without it (Stage 1035). Until now only a train whose every branch was out ended before its push to
+# main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
+# LAND_OUT_ENDS=0: only where every branch is out, as before
+OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+LET_GO = []  # (Stage 1090) the threads letting a stacked train being made go (self-tests join them)
+
+
+def remade_from(entries, which, items=None):
+    """(Stage 1090) A failed train's branches made again (halved, its culprit left out): those still queued at the tip
+    that rode (still_queued); one taken out or queued again at another tip meanwhile waits for its own round.
+    LAND_OUT_ENDS=0: all of them, as before."""
+    return entries if OUT_ENDS == "0" else still_queued(entries, which, items)
+
+
 def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=None, failures_of=None, known_of=None,
-                      look_s=None):
+                      look_s=None, names=(), out_of=None):
     """(Stage 1089) While DONE is not set: TIP's early run looked at every LOOK_S; once a job has failed, its entries
     read; one no record explains stops SCRATCH's records (L.STOPS) and is kept in EARLY_FATAL. Ends with the run."""
     state_of, failed_of = state_of or L.ci_state, failed_of or failed_jobs
@@ -3865,8 +3906,16 @@ def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=Non
     known_of = known_of or (lambda: main_known(main_tip) or {})
     look_s = EARLY_LOOK_S if look_s is None else look_s
     seen = 0
+    out_of = out_of or carried_out
     while not done.wait(look_s):
         try:
+            out = out_of(list(names)) if names and OUT_ENDS != "0" else []
+            if out:  # (Stage 1090) a branch taken out: its records stop, settle makes it again without it
+                e = L.STOPS.get(scratch)
+                if e is not None:
+                    e.set()
+                log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue: its records stop (Stage 1090)")
+                return
             state, url = state_of(tip)
             run = run_of(url)
             if not run:
@@ -3905,7 +3954,8 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
                 pushed.append(tip)
                 if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
                     L.STOPS[scratch] = threading.Event()
-                    threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True).start()
+                    threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True,
+                                     kwargs={"names": [e["branch"] for e, _ in carried]}).start()
     try:
         tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
                                         **({"carry": carry} if carry else {}))
@@ -3945,8 +3995,10 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     names = [e["branch"] for e, _ in carried]
     log(f"the train {tip[:9]} on " + (f"main's {base[:9]}" if on is None else f"the train {on[:9]} (stacked)")
         + f": {', '.join(names)}")
-    for e, _ in carried:
-        outcome(e["branch"], "on its way", train_with=names)
+    out = set(carried_out(names)) if OUT_ENDS != "0" else set()  # (Stage 1090) taken out while it was made: kept so
+    for e, _ in carried:                                             # (4733d31cc wrote over 951's and 1061's at 23:48)
+        if e["branch"] not in out:
+            outcome(e["branch"], "on its way", train_with=names)
     return tip, carried
 
 
@@ -4082,8 +4134,9 @@ def conduct_once(entries, which="game"):
     gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which),
                                      moved=lambda: doomed(which, tip, main_tip, carried)), None, None  # (Stage 1076)
 
-    def gated(made2):
-        return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
+    def gated(made2, base=tip):  # (Stage 1108) its own moved check, once the train below is main
+        return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which),
+                                           moved=lambda: stacked_doomed(which, made2[0], base, made2[1])))
     while gating.alive():
         gating.wait(STACK_POLL_S)
         if making is not None and not making.alive():
@@ -4102,6 +4155,22 @@ def conduct_once(entries, which="game"):
     if stacked and state != "ok":
         unstacked(stacked[0], stacked[1], stacked[2], f"the train {tip[:9]} failed")
         stacked = None
+    if making is not None and (state != "ok" or local != "ok") and OUT_ENDS != "0":
+        # (Stage 1090; Watch, 2026-12-24 00:05) a train being made on one that failed is let go now, not after the
+        # failed one is made again (halved, bisected: a whole train's round, its early run running all the while):
+        # its records stopped (Stage 1089's STOPS), its branches queued again as they were
+        e = L.STOPS.get(scratch_dir(1, which))
+        if e is not None:
+            e.set()
+        let_go, why = making, f"the train {tip[:9]} failed"  # (on a thread: the failed train settles at once, Stage 630)
+
+        def go():
+            let_go.wait()
+            if let_go.result:
+                unmade(let_go.result, why)
+        LET_GO.append(threading.Thread(target=go, daemon=True))
+        LET_GO[-1].start()
+        making = None
     landed = settle(tip, main_tip, carried, names, local, state, url, train_ref(0, which))
     if making is not None:  # (Stage 630) still made when the train below settled: gated once made, and only then
         making.wait()
@@ -4769,8 +4838,12 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                            f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
         log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
         failed_run_ends(tip, url, local)  # (Stage 1067)
-        return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
-    first = [e for e, _ in carried][:halves(len(carried))]
+        others_now = remade_from([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])  # (Stage 1090)
+        return conduct_once(others_now, lane_of_ref(ref)[0]) if others_now else []
+    rest = remade_from([e for e, _ in carried], lane_of_ref(ref)[0])  # (Stage 1090)
+    if not rest:
+        return []
+    first = rest[:halves(len(rest))]
     log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
     failed_run_ends(tip, url, local)  # (Stage 1067)
     return conduct_once(first, lane_of_ref(ref)[0])
@@ -6105,7 +6178,9 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1067()
+    self_test_1108()
     self_test_1089()
+    self_test_1090()
     self_test_1093()
     self_test_1092()
     self_test_1103()
@@ -7548,6 +7623,72 @@ def self_test_1076():
     assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
 
 
+def self_test_1108():
+    """(Stage 1108) A stacked train asks doomed only once the train below is main's and main moved past it."""
+    asked = []
+    d = lambda w, t, m, c: asked.append((w, t, m)) or "both changed alum"
+    assert stacked_doomed("game", "S", "B", [], lambda: "B", lambda a, b: True, d) is None, "main at the train below"
+    assert stacked_doomed("game", "S", "B", [], lambda: "M0", lambda a, b: False, d) is None, "the train below not in"
+    assert stacked_doomed("game", "S", "B", [], lambda: "M1", lambda a, b: (a, b) == ("B", "M1"), d) == "both changed alum"
+    assert asked == [("game", "S", "B")], asked
+    global STACKED_MOVED
+    was, STACKED_MOVED = STACKED_MOVED, "0"
+    try:
+        assert stacked_doomed("game", "S", "B", [], lambda: "M1", lambda a, b: True, d) is None
+    finally:
+        STACKED_MOVED = was
+
+
+def self_test_1090():
+    """(Stage 1090) A branch taken out stops a train's records at the next look, and its CI wait."""
+    import contextlib
+    import io
+    done = threading.Event()
+    L.STOPS["scr2"] = threading.Event()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("V" * 40, "M", "scr2", done, state_of=lambda t: 1 / 0, look_s=0.001,
+                              names=["stage-1", "stage-2"], out_of=lambda names: ["stage-2"])
+        assert L.stopped("scr2")
+    finally:
+        L.STOPS.pop("scr2", None)
+    saved = carried_out
+    globals()["carried_out"] = lambda names: ["stage-2"]
+    seen = []
+
+    def ci(tip, entries, stop=None, ref=None):
+        seen.append(stop())
+        return "stopped", ""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = gates("s", "W", [{"branch": "stage-1"}, {"branch": "stage-2"}], local_tier=lambda s, t: ("ok", "log"),
+                        ci=ci, ref=train_ref(1, "game"))
+    finally:
+        globals()["carried_out"] = saved
+    assert seen == [True] and got[1] == "stopped", (seen, got)
+    # a failed train made again (halved, its culprit out): only the branches still queued at the tip that rode
+    items = [{"branch": "stage-1", "tip": "a"}, {"branch": "stage-3", "tip": "new"}]
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = remade_from([{"branch": "stage-1", "tip": "a"}, {"branch": "stage-2", "tip": "b"}, {"branch": "stage-3", "tip": "c"}],
+                          "game", items)
+    assert [e["branch"] for e in got] == ["stage-1"], got
+    # prepare: a branch taken out while the train was made keeps its "stopped" (settle then makes it again without it)
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir, saved_make, saved_out = L.cache_dir, make_train, carried_out
+        L.cache_dir = lambda: d
+        globals()["make_train"] = lambda entries, base, scratch, **k: ("T" * 40, [(e, "c") for e in entries], [])
+        globals()["carried_out"] = lambda names: ["stage-2"]
+        try:
+            L.save_state("stage-2", {"train": "stopped", "train_hint": OUT_HINT + "Flow: x"})
+            with contextlib.redirect_stdout(io.StringIO()):
+                prepare([{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "b" * 40}], "M" * 40, d)
+            assert L.load_state("stage-2")["train"] == "stopped" and L.load_state("stage-1")["train"] == "on its way"
+        finally:
+            L.cache_dir = saved_dir
+            globals()["make_train"], globals()["carried_out"] = saved_make, saved_out
+
+
 def self_test_1089():
     """(Stage 1089) An early run's failure no record explains stops the records; a golden's, a session's or main's
     known failure does not; nothing read before a job has failed; the fanned runs not started once stopped."""
@@ -8745,6 +8886,8 @@ def self_test_630():
                 assert got == ["stage-1", "stage-3"], (got, order, said)
                 assert order == ["B made from", "A settled on m", "B made", "B gated", "B settled on A"], order
             else:
+                for t in LET_GO:  # (Stage 1090: let go on a thread once made)
+                    t.join(10)
                 assert got == [] and order == ["B made from", "A settled on m", "B made"], order    # B never gated
                 assert ("stage-3", "queued") in said and cancelled == ["B" * 40], (said, cancelled)
             EARLY.pop("B" * 40, None)

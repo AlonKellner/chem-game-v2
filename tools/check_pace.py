@@ -213,6 +213,45 @@ def judged(runs, record, rules, cpu='on'):
 	return second, misses(second, record, rules)
 
 
+# (Stage 1109) one build's instructions are not one number: `pace mountain` on main's f294065b4 read work_most 1.234 to 1.261
+# of its record in six runs, its limit 1.25. What the machine adds to a run whose steps are its own is never negative, so a
+# figure over its limit by no more than NEAR is played again, RUNS_MOST runs in all, and the least is held. The limit stands
+NEAR = 0.05
+RUNS_MOST = 3
+
+
+def near(run, record, rules):
+	"""(Stage 1109) Whether RUN is over RECORD's instructions at a cap, and nowhere by more than NEAR past the limit."""
+	if record.get('points') and run.get('points') != record['points']:
+		return False  # (played from other points: not compared at all)
+	over = [run_[key] / (rec[key] * (1.0 + rules.get('work_over', 0.25))) for run_, rec in ((run, record), (run.get('x100') or {}, record.get('x100') or {}))
+		if counted(run_, rec) for key in WORK]
+	return max(over, default=0.0) > 1.0 and max(over) <= 1.0 + NEAR
+
+
+def least(run, again, record, rules):
+	"""(Stage 1109) RUN with each figure over RECORD's limit the fewer of its own and AGAIN's, a run of the same build: the same
+	steps, else RUN as it is. A figure within its limit stays the first run's: more runs lower no ceiling (Flow)."""
+	caps = [(run, again)] + ([(run['x100'], again.get('x100') or {})] if again and run.get('x100') else [])
+	if not again or again.get('ended', 'complete') != run.get('ended', 'complete') or any(a.get(k) != b.get(k) for a, b in caps for k in STEPS) \
+			or not all(counted(a, b) for a, b in caps):
+		return run
+	most = 1.0 + rules.get('work_over', 0.25)
+	fewer = lambda a, b, rec: {**a, **{k: min(a[k], b[k]) for k in WORK if counted(a, rec) and a[k] > rec[k] * most}}
+	return {**fewer(run, again, record), **({'x100': fewer(run['x100'], again['x100'], record.get('x100') or {})} if run.get('x100') else {})}
+
+
+def played_least(run, record, rules, again, name):
+	"""(Stage 1109) RUN, played again (AGAIN(), a run or None) while it is `near`: the least of RUNS_MOST at most, said."""
+	first, times = run, 1
+	while times < RUNS_MOST and near(run, record, rules):
+		run, times = least(run, again(), record, rules), times + 1
+	if times > 1:
+		ratio = lambda r: max(r_[k] / b[k] for r_, b in ((r, record), (r.get('x100') or {}, record.get('x100') or {})) if counted(r_, b) for k in WORK)
+		print(f"check_pace: {name}: {ratio(first):.3f} of its record, just over: played {times} times, the least {ratio(run):.3f}")
+	return run
+
+
 def part_record(record, k):
 	"""(Stage 299) The record a part is held to: its own steps (the record's "parts"), the whole's CPU floor."""
 	parts = record.get('parts') or []
@@ -503,11 +542,12 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	return record_parts(paths, why, owed, beside, recut) if paths else 0
 
 
-def record(survey_paths, update=False, beside=None):
+def record(survey_paths, update=False, beside=None, again=None):
 	"""data/pace.json's experiments from the surveys; (Stage 359) UPDATE: those surveyed alone, the others kept.
 	(Stage 974) BESIDE: main's tip's survey of those over their records (a train's, tools/train.py main_floors): one
 	over its record where main's is as dear (873's main_own, the record's own margin) is main's own: said, its old
-	ceiling kept (lowered_row's), not refused; one worse than main's by more than the margin refused as before."""
+	ceiling kept (lowered_row's), not refused; one worse than main's by more than the margin refused as before.
+	(Stage 1109) AGAIN(id): the same build's run once more, for one just over (played_least)."""
 	surveys = [json.load(open(p)) for p in survey_paths]
 	experiments, refused = recorded(surveys)
 	if refused:
@@ -519,6 +559,8 @@ def record(survey_paths, update=False, beside=None):
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
 		if row.get('parts') and i in experiments:
 			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
+	for i in experiments if again else ():  # (Stage 1109)
+		experiments[i] = played_least(experiments[i], pace.get('experiments', {}).get(i) or {}, pace.get('rules', {}), lambda: again(i), i)
 	mains = recorded([json.load(open(beside))])[0] if beside else {}
 	margin = pace.get('rules', {}).get('work_over', 0.25)
 	own = {i for i, row in experiments.items() if i in mains and main_own(row, mains[i], pace.get('experiments', {}).get(i) or {}, margin)}
@@ -650,6 +692,9 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 				unrated.append(i)
 				figures[i] = counts
 				continue
+		else:
+			run = played_least(run, rec, pace['rules'], lambda: (runs or played)(tool, [i], 1).get(i), i)  # (Stage 1109)
+			counts = figures_row(run)
 		figures[i] = {**counts,
 			'of_record': round(max([run[k] / rec[k] for k in WORK] + [run['x100'][k] / rec['x100'][k] for k in WORK
 				if run.get('x100', {}).get(k) and rec.get('x100', {}).get(k)]), 3)}
@@ -998,6 +1043,40 @@ def self_test():
 			if got != want or (kept is not None and after['work_all'] != kept) or (("main's own: b: work_all 1.60" in said.getvalue()) != (what == 'main as dear')):
 				print(f'check_pace --self-test: a floor beside main\'s: {what}: {got}, {after}, {said.getvalue()!r}')
 				bad += 1
+		# (Stage 1109) just over the limit (1250): the least of three runs held; dear in every run, or far over in the first
+		# (played once): refused; a run of other steps is not this build's; a floor's survey the same
+		six = {**good, 'work_most': 100}
+		for what, works, want, runs_want in (('noise', (1261, 1239), 0, 2), ('noise twice', (1261, 1260, 1234), 0, 3), ('dear', (1261, 1260, 1262), 1, 3),
+				('far over', (1400, 1000), 1, 1), ('under', (1240, 1000), 0, 1), ('no second run', (1261, None, None), 1, 3), ('other steps', (1261, -1000, -1000), 1, 3)):
+			def one(k):
+				w_ = works[min(k, len(works) - 1)]
+				return None if w_ is None else {**six, 'work_all': abs(w_), 'all_steps': six['all_steps'] + (w_ < 0)}
+			ran = []
+			def runs_(t, i, j):
+				ran.append(i)
+				return {'e': one(len(ran) - 1)}
+			for how in ('hold', 'record'):
+				ran.clear()
+				json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+				with contextlib.redirect_stdout(io.StringIO()) as said:
+					if how == 'hold':
+						got = hold('t', ['e'], runs=runs_)
+					else:
+						json.dump([{**runs_('t', ['e'], 1)['e'], 'id': 'e', 'samples': 5, 'worst': 9.0}], open(survey, 'w'))
+						got = record([survey], update=True, again=lambda i: (lambda g: g and {**g, 'samples': 5})(runs_('t', [i], 1)['e']))
+				if got != want or len(ran) != runs_want or ('just over: played' in said.getvalue()) != (runs_want > 1):
+					print(f'check_pace --self-test: just over its limit, {how}: {what}: {got} after {len(ran)} runs, {said.getvalue()!r}')
+					bad += 1
+		# (its other figure, within its limit, is lower in the second run: the ceiling is the first run's)
+		json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+		first = {**good, 'id': 'e', 'samples': 5, 'worst': 9.0, 'work_all': 1261, 'work_most': 98}
+		json.dump([first], open(survey, 'w'))
+		with contextlib.redirect_stdout(io.StringIO()):
+			got = record([survey], update=True, again=lambda i: {**first, 'work_all': 1239, 'work_most': 90})
+		after = json.load(open(PACE))['experiments']['e']
+		if got != 0 or (after['work_all'], after['work_most']) != (1000, 98):
+			print(f'check_pace --self-test: played again, no ceiling lowered by it: {got}, {after}')
+			bad += 1
 		# (Stage 969) other points than the record's, with and without `owed`: named, not held, not "ok", and failing;
 		# an owed one not told it is no longer dearer
 		json.dump({'rules': r9, 'experiments': {'p': {**w, 'points': 'abc'}, 'q': {**w, 'points': 'abc', 'owed': {'why': 'since Stage 1', **w}}, 'e': dict(w)}}, open(PACE, 'w'))
@@ -1097,7 +1176,7 @@ if __name__ == '__main__':
 		if '--beside' in a:  # (Stage 974) main's tip's survey of the experiments over their records
 			k = a.index('--beside')
 			beside, a = a[k + 1], a[:k] + a[k + 2:]
-		sys.exit(record(a[1:], update=True, beside=beside))
+		sys.exit(record(a[1:], update=True, beside=beside, again=lambda i: played('native/build-core/chem_tool', [i], 1).get(i)))
 	if len(a) >= 2 and a[0] == '--make-parts':
 		beside = None
 		if '--beside' in a:  # (Stage 873) main's tip's parts (--parts-figures' JSON)
