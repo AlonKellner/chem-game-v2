@@ -60,6 +60,18 @@
   coincidence), its pressure as the blow's force, rho0 J / (2 pi r m''). 2 g of salt-sized grains tipped into a dry
   beaker -54 dBFS (it was -95), a fine powder -76: the inbox's request 633 (a dry tip known wrong in 956).
 
+## Unreleased (2026-12-22, Stage 721; a heavy gas poured, and spread over the bench)
+
+- `docs/TDD_721_POURED_GAS.md` (GAME_SPEC §4 a vessel's mouth, §12.5 A mouth's gas, §18 SM1; plumes P2, the inbox's q223
+  and the user's answer to its second question).
+  - **A heavy gas pours out of a tipped vessel** (carbon dioxide from a beaker tipped over another): its mouth exchanges
+    with the room as a tilted opening does, Linden's doorway at its side. Upright it keeps its gas as before.
+  - **A wet vessel's own gases leave as from a dry one** (the user, 2026-12-22: "narrow the wet vessel rule as
+    recommended"): hydrogen over water is gone in seconds, not minutes; the water's own vapour and the vessel's air
+    still leave as before (a hot beaker's air is not swapped for the room's). Fizzing flasks' records move.
+  - **Seen**: the poured gas falls from the lip into what it is poured into; a heavy gas that reaches the bench spreads
+    over it as a gravity current (Britter's), and the room's draughts mix it away.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

@@ -2325,38 +2325,119 @@ auto Lab::Impl::set_exchanges() -> void {
 			}
 		}
 		const bool wet = liquid > 0.0;
+		std::array<int32_t, 4> vapours{ -1, -1, -1, -1 };
+		size_t vapours_n = 0;
+		bool many = false; // (more of them than an edge names: all held to diffusion, as before)
 		for (size_t k = over.amount.first(); wet && k < over.amount.size(); k = over.amount.after(k)) {
-			const SpeciesId of = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
-			const bool lies = of.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(of.index)] > 0; });
+			// (Stage 721) its liquids' own vapours: a gas whose liquid lies there, or its dissolved form (ammonia over its
+			// solution: held at the solution's equilibrium as water's vapour is at its liquid's)
+			const bool gas = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas;
+			const SpeciesId of = gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{}, solute = gas ? table().dissolved_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
+			const auto there = [&](SpeciesId in) { return in.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(in.index)] > 0; }); };
+			const bool lies = there(of) || (wet && there(solute));
 			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
+			if (lies && over.amount[k] > 0) { // (Stage 721) its liquids' own vapours
+				many = many || vapours_n == vapours.size();
+				if (!many) {
+					vapours[vapours_n++] = static_cast<int32_t>(k);
+				}
+			}
 		}
 		const double dry = !wet ? 1.0 : MOUTH_SPECK * vapour > liquid ? 1.0 - liquid / (MOUTH_SPECK * vapour) : 0.0; // 1: none, or next to none
-		const double inside = dry > 0.0 ? gas_density(x.cell) : 0.0, outside = gas_density(air);
+		const double whole = gas_density(x.cell), inside = dry > 0.0 ? whole : 0.0, outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
-		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
-		if (bore_mm > 0.0) {
-			const double bore = walls::exchange_flow(1e-3 * bore_mm, 1e-3 * bore_length_mm, inside, outside);
-			if (bore < flow) {
-				flow = bore;
-				width = 1e-3 * bore_mm;
+		// what crosses each way by buoyancy with its gas as dense as `rho` (m^3/s): (Stage 721) at its turn, a vessel tipped
+		// pouring its heavy gas out over its lip, the room's air in over the other; through a stopper's bore, or a lid's
+		// gap, the smaller of the two; less what a net outflow through it leaves of that (Cooper's), the gas its last step
+		// drove out by volume
+		const auto through = [&](double rho) {
+			double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow_turned(width, 0.0, rho, outside, turn_of(x)) : 0.0;
+			if (bore_mm > 0.0) {
+				const double bore = walls::exchange_flow(1e-3 * bore_mm, 1e-3 * bore_length_mm, rho, outside);
+				if (bore < flow) {
+					flow = bore;
+					width = 1e-3 * bore_mm;
+				}
+			}
+			if (flow > 0.0 && whole > 0.0) {
+				const StepFlows &flows = sim->flows();
+				const size_t slot = static_cast<size_t>(x.mouth.index) * PROCESSES + static_cast<size_t>(Process::Settle);
+				if (slot < flows.grams.size() && sim->flows_seconds() > 0.0) {
+					const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
+					const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
+					flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / whole, width, std::min(rho, outside), std::max(rho, outside));
+				}
+			}
+			return flow;
+		};
+		double flow = inside > 0.0 ? through(inside) * dry : 0.0;
+		// (Stage 721, the user 2026-12-22: the 2026-12-01 rule narrowed) a wet vessel's own gases beyond the room's air
+		// cross by buoyancy, its air and its liquids' own vapours as before: the exchange the weight of its gas less those
+		// vapours drives, at the room's temperature, carries those gases (as many as an edge names, those most beyond the
+		// room's: more than twice its share of them), and the room's air comes in for them by bulk flow; its warm air is
+		// not swapped for the room's (a trace of a gas, as the room's air has or a little more, moved the whole exchange
+		// by the root of the weight it made, and with it the warm vessel's air: copper_cycle's beaker 18 C colder)
+		std::array<int32_t, 4> buoyant_own{ -1, -1, -1, -1 };
+		double share = 1.0;
+		if (wet && dry < 1.0 && !many) {
+			std::array<double, 4> beyond{};
+			const CellState &room_gas = world().snapshot_cell(air);
+			const auto gas_of = [&](const CellState &st) {
+				double n = 0.0;
+				for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
+					n += table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(st.amount[k]) : 0.0;
+				}
+				return n;
+			};
+			const double n_in = gas_of(over), n_room = gas_of(room_gas);
+			for (size_t k = over.amount.first(); n_in > 0.0 && n_room > 0.0 && k < over.amount.size(); k = over.amount.after(k)) {
+				const SpeciesId id{ static_cast<int32_t>(k) };
+				if (table().species(id).phase != Phase::Gas || std::find(vapours.begin(), vapours.end(), id.index) != vapours.end()) {
+					continue;
+				}
+				const double x_in = static_cast<double>(over.amount[k]) / n_in, x_room = static_cast<double>(room_gas.amount[k]) / n_room;
+				if (!(x_in > 2.0 * x_room + 1e-6)) {
+					continue;
+				}
+				// (the most beyond the room's, as many as an edge names)
+				size_t at = buoyant_own.size();
+				for (size_t i = 0; i < buoyant_own.size(); ++i) {
+					if (buoyant_own[i] < 0 || x_in - x_room > beyond[i]) {
+						at = i;
+						break;
+					}
+				}
+				for (size_t i = buoyant_own.size() - 1; at < buoyant_own.size() && i > at; --i) {
+					buoyant_own[i] = buoyant_own[i - 1];
+					beyond[i] = beyond[i - 1];
+				}
+				if (at < buoyant_own.size()) {
+					buoyant_own[at] = id.index;
+					beyond[at] = x_in - x_room;
+				}
+			}
+			const double without = buoyant_own[0] >= 0 ? gas_density_without(x.cell, vapours, kelvin(air)) : 0.0;
+			const double foreign = without > 0.0 ? (1.0 - dry) * through(without) : 0.0;
+			if (foreign > 0.0) {
+				share = flow / (flow + foreign);
+				flow += foreign;
+			} else {
+				buoyant_own = { -1, -1, -1, -1 };
 			}
 		}
-		// what a net outflow through it leaves of that (Cooper's): the gas its last step drove out, by volume
-		if (flow > 0.0 && inside > 0.0) {
-			const StepFlows &flows = sim->flows();
-			const size_t slot = static_cast<size_t>(x.mouth.index) * PROCESSES + static_cast<size_t>(Process::Settle);
-			if (slot < flows.grams.size() && sim->flows_seconds() > 0.0) {
-				const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
-				const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
-				flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / inside, width, inside, outside);
-			}
-		}
-		flow *= dry;
 		// (Stage 130) a drained cake on its suction flask: the pump draws the room's air through it, and the air leaves its
 		// pores at their liquid's saturation (a cake's pores meet it closely, as a vessel's open mouth does not): through
 		// its mouth, room air in and the cake's gas out at that rate
 		if (wet) {
-			flow += suction_air(x, *g);
+			const double suction = suction_air(x, *g);
+			if (suction > 0.0 && share < 1.0) {
+				share = (share * flow + suction) / (flow + suction);
+			}
+			flow += suction;
+		}
+		const Edge &now_e = world().edges()[static_cast<size_t>(x.mouth.index)];
+		if (now_e.buoyant != buoyant_own || std::fabs(now_e.damped_share - share) > 1e-3 * share) {
+			world().set_damped(x.mouth, buoyant_own, share);
 		}
 		const double was = world().edges()[static_cast<size_t>(x.mouth.index)].convection;
 		if (std::fabs(flow - was) > 1e-3 * std::max(flow, was)) {
@@ -2399,6 +2480,22 @@ auto Lab::Impl::gas_density(CellId cell) const -> double {
 	}
 	const double t = kelvin(cell);
 	return n > 0.0 && t > 0.0 ? world().room_pressure() * (kg / n) / (GAS_CONSTANT * t) : 0.0; // (Stage 101: at the room's)
+}
+
+// (Stage 721) its gas's density less some of its species (a wet vessel's liquids' vapours), at a temperature
+auto Lab::Impl::gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const -> double {
+	const CellState &st = world().snapshot_cell(cell);
+	double n = 0.0, kg = 0.0;
+	for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas || std::find(without.begin(), without.end(), id.index) != without.end()) {
+			continue;
+		}
+		const double mol = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM;
+		n += mol;
+		kg += mol * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
+	}
+	return n > 0.0 && kelvin > 0.0 ? world().room_pressure() * (kg / n) / (GAS_CONSTANT * kelvin) : 0.0;
 }
 
 auto Lab::Impl::lowest_cell(const Item &v) const -> CellId {

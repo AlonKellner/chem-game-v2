@@ -9,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <vector>
 
@@ -309,4 +310,66 @@ TEST_CASE("exchange: magnesium hot under an open mouth burns the oxygen the mout
 		CHECK(std::fabs(share - 1.0) < 0.015);
 	}
 	crossing(2.0, 60.0); // (steps that bring many times what it holds: E1 alone)
+}
+
+TEST_CASE("exchange: an edge's buoyant gases cross at all of its buoyant exchange, every other gas at its share alone, and a bad damping is refused (Stage 721)") {
+	// a flask of carbon dioxide and steam open to a room of air by buoyancy alone, the carbon dioxide named buoyant (a
+	// wet vessel's own gas, the room's air without it): steam damped to a tenth crosses about a tenth as fast as
+	// undamped, the carbon dioxide no slower
+	constexpr double Q = 2e-5; // m^3/s
+	const auto crossed = [&](double share) { // moles of steam and of carbon dioxide out of the flask in a second
+		World::Builder b(builtin_species());
+		const CellId flask = b.add_rigid_cell("flask", 250e-6), air = b.add_cell("air"), room = b.add_reservoir("room", 293.15);
+		const EdgeId mouth = b.add_edge(flask, air, PHASES_GAS);
+		b.add_edge(flask, room, PHASES_NONE, 1000.0);
+		b.add_edge(air, room, PHASES_NONE, 1000.0);
+		const double gas = fills(250e-6, 293.15);
+		b.set_amount(flask, builtin::carbon_dioxide, mol(0.98 * gas)).set_amount(flask, builtin::steam, mol(0.02 * gas)).set_temperature(flask, 293.15);
+		b.set_amount(air, builtin::nitrogen, mol(790.0)).set_amount(air, builtin::oxygen, mol(210.0)).set_temperature(air, 293.15);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		REQUIRE(world->set_convection(mouth, Q) == Refusal::None);
+		REQUIRE(world->set_damped(mouth, { builtin::carbon_dioxide.index, -1, -1, -1 }, share) == Refusal::None); // (at all of it)
+		CHECK(world->edges()[static_cast<size_t>(mouth.index)].convection_of(builtin::steam) == doctest::Approx(Q * share));
+		CHECK(world->edges()[static_cast<size_t>(mouth.index)].convection_of(builtin::carbon_dioxide) == doctest::Approx(Q));
+		CHECK(world->edges()[static_cast<size_t>(mouth.index)].convection_of(builtin::nitrogen) == doctest::Approx(Q * share));
+		const int64_t steam0 = world->snapshot_cell(flask).amount[static_cast<size_t>(builtin::steam.index)];
+		const int64_t n0 = world->snapshot_cell(flask).amount[static_cast<size_t>(builtin::carbon_dioxide.index)];
+		Simulation sim(std::move(*world), {});
+		sim.set_step_seconds(1.0 / 60.0);
+		for (int k = 0; k < 60; ++k) {
+			sim.step();
+		}
+		return std::array<double, 2>{ static_cast<double>(steam0 - sim.world().snapshot_cell(flask).amount[static_cast<size_t>(builtin::steam.index)]),
+			static_cast<double>(n0 - sim.world().snapshot_cell(flask).amount[static_cast<size_t>(builtin::carbon_dioxide.index)]) };
+	};
+	const std::array<double, 2> all = crossed(1.0), tenth = crossed(0.1);
+	MESSAGE("steam out: " << all[0] << " undamped, " << tenth[0] << " at a tenth; carbon dioxide out " << all[1] << ", " << tenth[1]);
+	REQUIRE(all[0] > 0.0);
+	// (a tenth of the rate, as the cell's gas relaxes: within a few per cent of a tenth of what crossed; the carbon
+	// dioxide none the slower)
+	CHECK(tenth[0] / all[0] > 0.08);
+	CHECK(tenth[0] / all[0] < 0.15);
+	CHECK(tenth[1] >= 0.98 * all[1]);
+	// refused: a share outside 0 to 1, a species not in the table, mid-step's own refusal aside
+	World::Builder b(builtin_species());
+	const CellId a = b.add_cell("a"), c = b.add_cell("c");
+	const EdgeId mouth = b.add_edge(a, c, PHASES_GAS);
+	auto world = b.build();
+	REQUIRE(world.has_value());
+	CHECK(world->set_damped(mouth, { builtin::steam.index, -1, -1, -1 }, 1.5) == Refusal::BadValue);
+	CHECK(world->set_damped(mouth, { builtin::steam.index, -1, -1, -1 }, -0.1) == Refusal::BadValue);
+	CHECK(world->set_damped(mouth, { 1 << 30, -1, -1, -1 }, 0.5) == Refusal::BadValue);
+	CHECK(world->set_damped(mouth, { -2, -1, -1, -1 }, 0.5) == Refusal::BadValue);
+	CHECK(world->set_damped(EdgeId{}, { -1, -1, -1, -1 }, 0.5) == Refusal::UnknownEdge);
+	CHECK(world->set_damped(mouth, { -1, -1, -1, -1 }, 1.0) == Refusal::None);
+}
+
+TEST_CASE("exchange: a gas's dissolved form is its own atoms in solution, held as its liquid's vapour at a wet vessel's mouth (Stage 721)") {
+	const SpeciesTable &t = builtin_species();
+	CHECK(t.dissolved_of(builtin::ammonia).index == builtin::ammonia_aq.index);
+	CHECK(t.dissolved_of(builtin::carbon_dioxide).index == builtin::carbon_dioxide_aq.index);
+	CHECK(t.dissolved_of(builtin::hydrogen).index < 0);
+	CHECK(t.dissolved_of(builtin::water).index < 0); // (a liquid: none)
 }

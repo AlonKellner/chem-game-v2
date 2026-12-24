@@ -377,6 +377,8 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
   36 % hydrogen over a gram of water sends 1 mL/s, where dry it sends 42 mL/s (Epstein's exchange) and empties in about
   two seconds, as it should. A gas made in a liquid (magnesium in acid, a carbonate in acid) is wet. P3 looks at it with
   the layers (a kernel change: records move, ASan before its land).
+  **Done in Stage 721** (P2; the user, 2026-12-22: "narrow the wet vessel rule as recommended"): a wet vessel's other
+  gases cross its mouth by buoyancy, its liquids' own vapours keep to diffusion (`Edge::damped`). P3 keeps the layers.
 
 ## 7. What every stage keeps
 
