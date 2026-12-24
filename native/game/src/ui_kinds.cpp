@@ -746,7 +746,7 @@ void readout_water_tap(Ui::Impl &, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	const double ml_s = v.cap * instruments::water_tap().full_ml_s;
 	row(v.cap > 0.0 ? text_of("open: %.0f mL a second", ml_s) : std::string("shut"), INK, 18);
-	row(v.runs_into.empty() ? std::string("nothing open stands under its spout: its water would be on the floor") : "over " + v.runs_into, v.runs_into.empty() && v.cap > 0.0 ? WARN : DIM, 15);
+	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs onto the floor" : "nothing open stands under its spout: its water would run onto the floor") : "over " + v.runs_into, v.runs_into.empty() && v.cap > 0.0 ? WARN : DIM, 15);
 	row("the water main: pure water, and it does not run out", DIM, 15);
 }
 
