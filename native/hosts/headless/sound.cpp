@@ -188,6 +188,8 @@ int sound(int argc, char **argv) {
 				s.id = k.value("id", "vessel");
 				s.pa_s = k.value("pa_s", 0.0);
 				s.contact_s = k.value("contact_s", 5e-4);
+				s.knock_pa = k.value("knock_pa", 0.0); // (Stage 980)
+				s.knock_s = k.value("knock_s", 0.0);
 				for (size_t i = 0; i < s.weight.size() && i < k.value("weight", json::array()).size(); ++i) {
 					s.weight[i] = k.at("weight")[i].get<double>();
 				}
