@@ -2,7 +2,7 @@
 
 ## 1. The flaw
 
-Main's sanitizers stopped at 23 entries (verify-main at ce5ae3df6, 2026-12-24): "a cell changed within a step and its temperature was not derived again". The assertion is
+Main's sanitizers stopped at 173 entries (verify-main at ce5ae3df6, 2026-12-24; 23 when it was first read), every one at this assertion: "a cell changed within a step and its temperature was not derived again". The assertion is
 Stage 1016's, in debug builds alone, so no gate or train had met it. It asked whether the cell's revision was the one its temperature was derived at. A revision moves with
 any write of a cell, and `set_head` (a column weighed as the step goes) is one; `thermal_state` reads no head. The check asked too much.
 
@@ -29,3 +29,5 @@ temperature comes from still stops there; one that does not passes. Debug builds
 
 ## 5. Under the sanitizers
 
+33 entries, to their ends, all pass (https://github.com/AlonKellner/chem-game-v2/actions/runs/51489766900): the 23 first named by Watch and `test_electrolysis`'s, `supply_lab.21`, `circuit_lab.9`,
+`verify_keys.electroplating`, `verify_golden.ammine` and `verify_golden.alum.person` (28 min) among them. The other 150 of main's 173 were not run here: main's own run takes them after the land.
