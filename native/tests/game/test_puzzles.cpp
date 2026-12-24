@@ -49,10 +49,12 @@ bool all_met(const lab::Lab &l) {
 					said += " " + c.species + " " + std::to_string(c.g) + " g (" + std::to_string(c.mol) + " mol)";
 				}
 			}
-			MESSAGE(it.id << ":" << said);
+			const std::string line = it.id + ":" + said;
+			MESSAGE(line.c_str());
 		}
 		for (const lab::Goal &x : g) {
-			MESSAGE(x.id + (x.met ? std::string(" met") : std::string(" not met")));
+			const std::string said = x.id + (x.met ? " met" : " not met");
+			MESSAGE(said.c_str());
 		}
 	}
 	return met;
