@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1014; a spirit flame calm in still air)
-
-- `docs/TDD_1014_A_STILL_SPIRIT_FLAME.md` (the user's look at Stage 783; T-BURN; GAME_SPEC §12.5). A spirit burner's
-  flame is solved steady (it flickered at 12 Hz with nothing in the room to cause it) in a box its soot ends in (it was
-  cut flat above the default wick); its drawn temperature eases in at kindling by the screen's time (two SM1 rows when a
-  match was struck on the bench). The Bunsen's flames unchanged.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -28,6 +21,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1088.13 (2026-12-23, Stage 1014; a spirit flame calm in still air)
+
+- `docs/TDD_1014_A_STILL_SPIRIT_FLAME.md` (the user's look at Stage 783; T-BURN; GAME_SPEC §12.5). A spirit burner's
+  flame is solved steady (it flickered at 12 Hz with nothing in the room to cause it) in a box its soot ends in (it was
+  cut flat above the default wick); its drawn temperature eases in at kindling by the screen's time (two SM1 rows when a
+  match was struck on the bench). The Bunsen's flames unchanged.
 
 ## 0.1088.12 (2026-12-23, Stage 1047; the screen tells the truth)
 
