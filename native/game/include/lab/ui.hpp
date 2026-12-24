@@ -75,6 +75,21 @@ struct FallingDrop {
 // what it is spelled from changes (a test's: a frame with nothing changed in Supplies spells none)
 unsigned long long supply_keys_spelled();
 
+// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) a section of the puzzles' journey, and a puzzle as the list has it
+struct SectionView {
+	std::string id, title, summary, explain;
+	bool operator==(const SectionView &) const = default;
+};
+struct PuzzleView {
+	std::string id, title, summary;
+	std::string kind; // "I" introduction, "R" riddle, "T" test, "S" show-off
+	std::string section; // its section's id
+	std::vector<std::string> hints; // (session Puzzle's help layer)
+	std::string explain; // its optional walk-through
+	bool solved = false; // chem-progress/1 holds it
+	bool operator==(const PuzzleView &) const = default;
+};
+
 class Ui {
 public:
 	// a bench, or (Stage 71) a lab's save (chem-save/2 or an older /1, the debug panel's export) as it was saved
@@ -295,6 +310,12 @@ public:
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue (data/puzzles.json, chem-experiments/1
+	// with "sections"): every entry a puzzle with its kind and a section the catalogue has; each opened here as an
+	// experiment is, and the catalogue refused whole where one is not. Their own list (the inbox's answer to q1084)
+	bool puzzles(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	std::vector<SectionView> sections() const;
+	std::vector<PuzzleView> puzzle_list() const; // each puzzle in the journey's order, solved where chem-progress/1 has it
 	// (Stage 223, GAME_SPEC §13.7 How far to trust it) an experiment's trust page (lab/trust.hpp), from the data the
 	// catalogue's reader gave beside it (simplifications.json, sources.json, instruments.json); none, with why, where it
 	// has no such experiment or the reader had no simplifications.json. A row of the experiments' list has its button
@@ -324,6 +345,9 @@ public:
 	// and the keyboard see it (its name, Ui::locate's; its role, label, value, state, actions, rectangle and group), in
 	// reading order. The screen is painted for it (its labels are what is drawn).
 	std::vector<a11y::Element> elements();
+	// (Stage 1151) the open panel over a thing of the room ("notices", "notebook", ...), which is then not in the tree: a
+	// press there is the panel's; "" where nothing lies over it
+	std::string covered(std::string_view name) const;
 	// the keyboard's focus: an element's name ("" none; a bench's square "square:c,r"), set as Tab would (an element a
 	// screen reader's focus moved to), and what to say of where it moved, once ("" nothing new)
 	void focus(std::string_view name);

@@ -7,6 +7,7 @@
 		"breakup": 0.5,
 		"cohesive_um": 20,
 		"cohesive_um_of": { "polypropylene": 0, "polyethylene": 0, "polystyrene": 0, "nylon_66": 0, "pmma": 0, "pet": 0 },
+		"charged": { "kaolinite": { "critical_mol_m3": 0.6, "valence": 3.8, "slope": 4.4 } },
 		"spread": 0.5
 	},
 	"drag": {

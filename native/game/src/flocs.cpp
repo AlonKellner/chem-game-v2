@@ -32,6 +32,9 @@ const Constants &constants() {
 		for (const auto &[solid, um] : f.at("cohesive_um_of").items()) {
 			o.cohesive_of.emplace(solid, um.get<double>() * 1e-6);
 		}
+		for (const auto &[solid, own] : f.at("charged").items()) {
+			o.charged.emplace(solid, Constants::Charged{ own.at("critical_mol_m3").get<double>(), own.at("valence").get<double>(), own.at("slope").get<double>() });
+		}
 		o.spread = f.at("spread").get<double>();
 		o.c1 = j.at("drag").at("c1").get<double>();
 		o.c2 = j.at("drag").at("c2").get<double>();
@@ -73,6 +76,19 @@ double sticks(double grain_m) { return stuck(grain_m, constants().cohesive_m); }
 double sticks(std::string_view solid, double grain_m) {
 	const auto own = constants().cohesive_of.find(solid);
 	return own == constants().cohesive_of.end() ? stuck(grain_m, constants().cohesive_m) : own->second > 0.0 ? stuck(grain_m, own->second) : 0.0;
+}
+
+const Constants::Charged *charged(std::string_view solid) {
+	const auto own = constants().charged.find(solid);
+	return own == constants().charged.end() ? nullptr : &own->second;
+}
+
+double screening(const Constants::Charged &c, int32_t z, double mol_m3) {
+	return z > 0 && mol_m3 > 0.0 ? mol_m3 / c.critical_mol_m3 * pm::pow(static_cast<double>(z), c.valence) : 0.0;
+}
+
+double attachment(const Constants::Charged &c, double screened) {
+	return screened >= 1.0 ? 1.0 : screened > 0.0 ? pm::pow(screened, c.slope) : 0.0;
 }
 
 double cap_m(double shear_s, double grain_m, double grains_share) {
@@ -142,7 +158,7 @@ double grown_m(double floc_m, double seconds, const Suspension &s) {
 	const double grains_share = s.grains_m3 * PI / 6.0 * s.grain_m * s.grain_m * s.grain_m;
 	const double most = cap_m(s.shear_s, s.grain_m, grains_share);
 	double d = std::min(std::max(floc_m, s.grain_m), most); // (past its cap the shear breaks it at once)
-	const double stick = sticks(s.grain_m);
+	const double stick = sticks(s.grain_m) * s.attaches;
 	if (!(seconds > 0.0) || !(s.grains_m3 > 0.0) || !(stick > 0.0) || !(d < most)) {
 		return d;
 	}

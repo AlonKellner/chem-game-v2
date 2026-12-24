@@ -19,6 +19,7 @@ What is fitted here (each documented in docs/DATA_SOURCES.md):
 """
 import json
 import math
+import os
 import sys
 
 # ---- measured tables (docs/DATA_SOURCES.md, "Other liquids (Stage 108)")
@@ -310,12 +311,15 @@ def main():
         solutions = json.loads(subprocess.run(["git", "show", "709dd1a:data/solutions.json"], capture_output=True, text=True, check=True).stdout)
         water = {"id": "water",
                  "note": "viscosity: water's at 0.5 MPa (the liquid to 150 C), mPa s, by rising temperature, read between points in "
-                         "its logarithm, held beyond the ends. solvent: saturated liquid water's properties by temperature (Lienhard, "
-                         "A Heat Transfer Textbook 6.00, Table A.3: rho kg/m3, cp J/kg K, k W/m K, alpha and nu m2/s, Pr, beta 1/K), "
+                         "its logarithm, held beyond the ends. solvent: saturated liquid water's properties by temperature (by "
+                         "the IAPWS releases, tools/water_air.py: rho kg/m3, cp J/kg K, k W/m K, alpha and nu m2/s, Pr, beta 1/K), "
                          "read between rows, held beyond the ends: its density, for what floats on what (a column's layers, GAME_SPEC "
                          "§6), its conduction, and boiling's bubbles (§11)."}
         for key in ("density", "compressibility", "viscosity", "solvent"):
             water[key] = solutions[key]
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import water_air
+        water["solvent"] = water_air.rows()  # (Stage 675)
         doc = {
             "format": "chem-liquids/1",
             "note": "Each liquid's own properties (GAME_SPEC §10, Stage 108): pairs, two liquids that mix otherwise than ideally (NRTL: ln gamma of each from tau_ab, tau_ba and alpha, held at every temperature; a pair not listed mixes ideally; splits: they separate where they meet). Liquids: its density at 1 atm in Kell's form (t in C; "

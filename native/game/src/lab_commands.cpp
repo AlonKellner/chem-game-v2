@@ -2084,25 +2084,34 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
 		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
+		const bool all = c.value("all", false);
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			const double left = wanted - ran, keeps = bed_keeps_m3(y), there = liquid_m3(y) - keeps; // (Stage 1167: what its bed keeps does not run)
+			// (Stage 693) "all" is all there is at its last steps, not what was there at the start: a liquor that gained (a
+			// salt dissolving, a vapour taken up) while it ran out goes with the rest. Its last is all there is then, given at
+			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after. Its last step is
+			// given a whole step's volume, not the volume measured before it: the drain takes what is there when it runs,
+			// so no hair of a solution is left in the emptied glass (a nanogram cell its equilibria then solve every step)
+			const double keeps = bed_keeps_m3(y), there = liquid_m3(y) - keeps; // (Stage 1167: what its bed keeps does not run)
+			const double step = full_rate * sim->step_seconds();
+			const bool last = all && wanted - ran <= step;
+			const double left = last ? std::max(there, step) : wanted - ran;
 			if (!(left > wanted * 1e-9) || there <= (keeps > 0.0 ? volume * 1e-9 : 0.0)) {
 				break;
 			}
 			// (Stage 1167: a bed that dissolves under its liquid gives up a trace more each step: a hand is done at the last drop)
 			const bool last_drop = keeps > 0.0 && there <= lip_drop_m3(y);
 			y.pour_left_m3 = left;
-			ran += std::min({ full_rate * sim->step_seconds(), left, there });
+			ran += std::min({ step, left, there });
 			if (!step_once(why)) {
 				return false;
 			}
 			if (after_step != nullptr) {
 				(*after_step)(); // (Stage 527)
 			}
-			if (last_drop) {
-				break;
+			if (last_drop || (last && there <= step)) {
+				break; // its last, all of it, given in one step; or its last drop
 			}
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
@@ -2642,8 +2651,11 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 				return false;
 			}
 			EdgeId joint;
-			world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &joint);
-			world().set_conduit(joint, nozzle_alone(*syringe_of(x)), 1); // (Stage 79, 89: its nozzle, at its foot, in the vessel's neck)
+			// (Stage 79, 89: its nozzle, at its foot, in the vessel's neck; Stage 780: its pinhole, made with it)
+			if (world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), nozzle_alone(*syringe_of(x), x), 1, &joint) != Refusal::None) {
+				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
+				return false;
+			}
 			if (world().disconnect(v.mouth) != Refusal::None) {
 				world().disconnect(joint);
 				why = refuse("not_room_s_pressure_yet", "\"{id}\" is not at the room's pressure yet", { { "id", v.id } });
@@ -3381,12 +3393,18 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			why = refuse("refused_2", "{value}{id}\"", { { "value", text_of("slot %.0f holds \"", slot) }, { "id", items[static_cast<size_t>(held_in(slot))].id } });
 			return false;
 		}
-	} else { // the first free slot without a goal, else the first free one
+		if (const int g = goal_in(slot); g >= 0 && !goals[static_cast<size_t>(g)].item.empty()) { // (Stage 1169)
+			why = refuse("slot_goal_judged_on_bench", "slot {slot} shows a goal judged on the bench's \"{id}\": nothing is handed in there",
+				{ { "slot", std::to_string(slot) }, { "id", goals[static_cast<size_t>(g)].item } });
+			return false;
+		}
+	} else { // the first free slot without a goal, else the first free one (never one whose goal is a bench vessel's)
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
 			slot = held_in(k) < 0 && goal_in(k) < 0 ? k : 0;
 		}
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
-			slot = held_in(k) < 0 ? k : 0;
+			const int g = goal_in(k);
+			slot = held_in(k) < 0 && (g < 0 || goals[static_cast<size_t>(g)].item.empty()) ? k : 0;
 		}
 		if (slot == 0) {
 			why = refuse("outbox_full_every_slot_holds_something", "the outbox is full: every slot holds something");
@@ -3613,13 +3631,14 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	if (!ran && before) {
 		// (Stage 196) what is of the lab object and not of what it holds goes on with it: whether it checks, its journal
 		// (the refusal and what follows recorded, D5), the step's length, the guide's limits, the cost's clock
-		const bool checking = impl_->check;
+		const bool checking = impl_->check, unchecked = impl_->unchecked; // (Stage 1155: and whether it never checks)
 		Journal *journal = impl_->journal;
 		const int64_t step_ticks = impl_->sim->step_ticks();
 		const chem::Simulation::GuideLimits limits = impl_->sim->guide_limits();
 		double (*cost_clock)() = impl_->cost_clock;
 		impl_ = std::move(before->impl_);
 		impl_->check = checking;
+		impl_->unchecked = unchecked;
 		impl_->journal = journal;
 		impl_->sim->set_step_ticks(step_ticks);
 		impl_->sim->set_guide_limits(limits);

@@ -46,6 +46,7 @@ std::unique_ptr<Lab> Lab::Impl::make_ideal(const json &how, std::string &why) co
 		i.sim->set_step_ticks(sim->step_ticks()); // (a slowed clock's steps, as this lab's)
 	}
 	i.check = check;
+	i.unchecked = unchecked; // (Stage 1155: a shadow as its lab)
 	if (how.contains("preset") && !i.cmd_preset(json{ { "id", how.at("preset") }, { "on", false } }, why)) {
 		return nullptr;
 	}
