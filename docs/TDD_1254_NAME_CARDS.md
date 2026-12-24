@@ -61,6 +61,10 @@ This machine's slots were full throughout (other sessions' pace holds and builds
 | [51664793201](https://github.com/AlonKellner/chem-game-v2/actions/runs/51664793201) | the branch's commit gate on 3a4213830 (the fast tier and the long entries the change reaches, on its merge with main) | ok |
 | [51665010122](https://github.com/AlonKellner/chem-game-v2/actions/runs/51665010122) | after `{element:<symbol>}` and the clock kept while a name is rested on: `test_name_cards`, `test_text_spans`, `test_names`, `test_tutorial`, `test_times`, `test_booknotes` | all green |
 | [51667787125](https://github.com/AlonKellner/chem-game-v2/actions/runs/51667787125) | fizz verified again on that tip, four modes | the same: 109, 109, 109, 114 s |
+| [51672286926](https://github.com/AlonKellner/chem-game-v2/actions/runs/51672286926) | Screen's review (b75720e3b): `test_name_cards`, `test_ui`, `test_booknotes`, `test_tutorial`, `test_text_spans`, `test_a11y` | the build failed: the tests called `Ui::locate_screen`, private (now `Ui::locate`, which goes through it) |
+| [51673544230](https://github.com/AlonKellner/chem-game-v2/actions/runs/51673544230) | the same six on 181065190 | `test_ui` 55, `test_booknotes` 11, `test_tutorial` 13, `test_a11y` 12 green; `test_text_spans` 1 failed (a `show_text` name kept in the painted names until the next picture) and `test_name_cards` 1 (its card shut a frame late, for the same reason) |
+| [51676111722](https://github.com/AlonKellner/chem-game-v2/actions/runs/51676111722) | the same six on bba51ee37 (`show_text`'s names read where they lie now) | all green but one check of `test_name_cards` (a card turned this frame is at its whole share: its fade starts the next) |
+| [51678233778](https://github.com/AlonKellner/chem-game-v2/actions/runs/51678233778) | `test_name_cards`, `test_text_spans` on 242997a07 | 11 cases (2523 assertions) and 5 cases (4403), green |
 
 What the first person-paced runs found and changed: the names' Tab stop sorted by where the names lie came after other
 groups, whose focus shut the details (and the names with them), so Tab never reached one: the names' group now sorts
