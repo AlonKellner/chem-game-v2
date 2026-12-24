@@ -60,10 +60,10 @@ struct DrawList {
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
 
-// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen places it
-// (Stage 1190: the pass draws it, the body that hung; nothing is laid over the pass): a capsule `r` about the way from
-// its tail (where it was a frame's lab time ago) to its head, in screen pixels, `rgba` what its liquid lets through of
-// white over its width at its own absorbance (its alpha the darkening), or a clear liquid's (`lens`)
+// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen masks what
+// is behind it: a capsule `r` about the way from its tail (where it was a frame's lab time ago) to its head, in screen
+// pixels, `rgba` what it lets through of white at DROP seen times its absorbance (its alpha the darkening), or a clear
+// liquid's (`lens`): a dark rim about a bright middle
 struct FallingDrop {
 	std::string id; // "<vessel>~drop<n>"
 	float x = 0.0f, y = 0.0f, tail_x = 0.0f, tail_y = 0.0f, r = 0.0f;

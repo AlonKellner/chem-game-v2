@@ -863,6 +863,7 @@ struct Ui::Impl {
 	std::vector<FallingDrop> falls;
 	double fall_clock = -1.0, fall_exposure = 0.0;
 	uint64_t fall_frame = ~0ull;
+	void paint_falls();
 	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
 	// host carries left as it was
 	bool compose_now = false;
@@ -1027,7 +1028,6 @@ struct Ui::Impl {
 		// clock while one is drawn; those taken before them, which they take over from over PLUME_MIX_S: SM1)
 		struct Plume {
 			double at = 0.0, a_cm = 0.0, unit_s = 0.0, stretch = 1.0, lean = 0.0;
-			double x_cm = 0.0; // (Stage 1190) where it landed, across its vessel from its axis (a tip's own column)
 			// (SM1) its blending as far as the last step: the integral of dt / theta to `blended_at` (a blend time that
 			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
 			double blended = 0.0, blended_at = 0.0;
@@ -1108,7 +1108,7 @@ struct Ui::Impl {
 	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
 	void note_plumes(const ItemView &v, Flowing &f);
 	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
-	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it
+	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
 	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)

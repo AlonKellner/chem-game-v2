@@ -489,7 +489,6 @@ struct ItemView {
 	struct Plume {
 		int nx = 0, nz = 0;
 		double left_cm = 0.0, cell_cm = 0.0, cell_h_cm = 0.0, half_cm = 0.0;
-		double top_cm = 0.0; // (Stage 1190) how far under the level its grid begins: where its drops met a stirred surface
 		std::vector<float> columns;
 		std::vector<LayerView> mixes;
 	};

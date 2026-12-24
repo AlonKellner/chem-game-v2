@@ -2594,7 +2594,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					head[1] = static_cast<float>(v.plume.nz);
 					head[2] = static_cast<float>(v.plume.left_cm);
 					head[3] = static_cast<float>(v.plume.cell_cm);
-					head[4] = static_cast<float>(drawn(l.liquid_level - v.plume.top_cm)); // (Stage 1190: a stirred one's from its cone)
+					head[4] = static_cast<float>(drawn(l.liquid_level));
 					head[5] = static_cast<float>(v.plume.cell_h_cm);
 					head[6] = static_cast<float>(v.plume.half_cm);
 					for (size_t k = 0; k < knots.size(); ++k) {
