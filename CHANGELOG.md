@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1227; a goal's progress)
-
-- `docs/TDD_1227_GOAL_PROGRESS.md`. Each goal carries its progress, 0 to 1, for the screen's bars (R-UI-4, the lab's
-  half): each term from where it was first read to its value, the least of them; a held goal's half its time; 1 only
-  when met. The save keeps where each term began (its JSON Schema holds goals as an object: no golden moves). No record
-  moves (goals are not digested).
-
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
@@ -68,6 +61,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1251.2 (2026-12-24, Stage 1227; a goal's progress)
+
+- `docs/TDD_1227_GOAL_PROGRESS.md`. Each goal carries its progress, 0 to 1, for the screen's bars (R-UI-4, the lab's
+  half): each term from where it was first read to its value, the least of them; a held goal's half its time; 1 only
+  when met. The save keeps where each term began (its JSON Schema holds goals as an object: no golden moves). No record
+  moves (goals are not digested).
 
 ## 0.1251.1 (2026-12-24, Stage 1235; frames over 120 Hz: band corrections traced on motion, open)
 
