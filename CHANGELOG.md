@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1100; O9 at a liquid surface's edge)
-
-- `docs/TDD_1100_O9_MENISCUS.md`. The pass's tracer only (the truth's rays unchanged): no record moves.
-- A ray leaving a liquid surface's edge starts from its own side of the edge's bracket, so the pass's rays at grazing
-  turns go the truth's way. O9 excuses a ray whose passing and chords are magnified past any tracer only as far as the
-  truth's own ray moves a millionth of a pixel aside (Stage 530's rule for its landing; the user's q1062), and counts
-  such rays.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -58,6 +50,14 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1212.2 (2026-12-24, Stage 1100; O9 at a liquid surface's edge)
+
+- `docs/TDD_1100_O9_MENISCUS.md`. The pass's tracer only (the truth's rays unchanged): no record moves.
+- A ray leaving a liquid surface's edge starts from its own side of the edge's bracket, so the pass's rays at grazing
+  turns go the truth's way. O9 excuses a ray whose passing and chords are magnified past any tracer only as far as the
+  truth's own ray moves a millionth of a pixel aside (Stage 530's rule for its landing; the user's q1062), and counts
+  such rays.
 
 ## 0.1212.1 (2026-12-24, Stage 1152; a flame's colour is named as a light's, a burner not yet burning says so)
 
