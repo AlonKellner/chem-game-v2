@@ -1,5 +1,6 @@
 // The game played by text (Stage 686, GAME_SPEC §13.21, §18 D35; lab/text_player.hpp)
 #include "lab/a11y.hpp"
+#include "lab/hand.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/text_player.hpp"
 #include "lab/tutorial.hpp"
@@ -7,6 +8,10 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <sstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -146,8 +151,8 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	CHECK(has(took(*t, "right item:burette"), "+ panel:amount"));
 	CHECK(has(took(*t, "type 55"), "55 mL"));
 	CHECK(has(took(*t, "click panel:pour"), "the burette filled\", row: done"));
-	took(*t, "right item:burette");
-	CHECK(has(took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
+	const std::string right = took(*t, "right item:burette"); // (Stage 1028: the right button opens its details itself)
+	CHECK(has(right + took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
 	CHECK(!has(t->look(), "item: tap"));
 	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 12")); // (Stage 697: its titration one step more, "Stirred")
 }
@@ -177,8 +182,8 @@ TEST_CASE("text player: no button of the pour menu or of a chosen item in the el
 	CHECK(undrawn(t->ui()) == "");
 	took(*t, "type 55");
 	took(*t, "click panel:pour");
-	took(*t, "right item:burette");
-	const std::string chosen = took(*t, "hover booknote:details"); // (Stage 679: its controls behind the booknote)
+	const std::string right = took(*t, "right item:burette"); // (Stage 1028: the right button opens its details itself)
+	const std::string chosen = right + took(*t, "hover booknote:details"); // (Stage 679: its controls behind the booknote)
 	CHECK(has(chosen, "cap:burette@0"));
 	CHECK(!has(chosen, "stir:burette")); // (it lay under the word "tap")
 	CHECK(!has(chosen, "divider:burette"));
@@ -245,4 +250,204 @@ TEST_CASE("text player: a gesture whose change is only drawn is not said to chan
 	CHECK(!has(clipped, "Nothing on the screen changed"));
 	took(*t, "click jack:meter.v");
 	CHECK(has(took(*t, "click clip:copper"), "Step 3 of 5")); // (the first lead was on)
+}
+
+TEST_CASE("text player: hold keeps the button down: what is in hand pours by hand while it is held, the longer the more, and a click pours none so; a hold with no time is refused (Stage 1201)") {
+	const auto poured = [](const std::string &line) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format":"chem-bench/2","seed":1,"grid":[56,30],"room":{"celsius":20,"air_mol":1000},"items":[
+			{"id":"full","kind":"vessel","glassware":"beaker","volume_ml":250,"wall":"glass","wall_g":80,"at":[14,22],"celsius":20,"contents":{"water":{"g":200}}},
+			{"id":"empty","kind":"vessel","glassware":"beaker","volume_ml":250,"wall":"glass","wall_g":80,"at":[30,22]}]})",
+				why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		lab::TextPlayer t(std::move(ui), {}, "test");
+		took(t, "click item:full");
+		took(t, line);
+		took(t, "wait 3"); // (it turns back upright, and what fell lands)
+		for (const lab::ItemView &v : t.ui().lab().view().items) {
+			if (v.id == "empty") {
+				return v.liquid_ml;
+			}
+		}
+		return -1.0;
+	};
+	// (a second is spent in turning it until its liquid is at its lip)
+	const double shorter = poured("hold item:empty 2.5"), longer = poured("hold item:empty 3.5");
+	INFO("held 2.5 s " << shorter << " mL, 3.5 s " << longer << " mL");
+	CHECK(shorter > 0.0);
+	CHECK(longer > shorter + 5.0);
+	CHECK(poured("click item:empty") == 0.0);
+	auto t = played("fizz");
+	for (const char *line : { "hold item:jar", "hold item:jar 0", "hold item:jar long", "hold item:jar 61", "hold" }) {
+		CHECK_MESSAGE(has(t->act(line), "Say it as: hold NAME SECONDS"), line);
+	}
+	CHECK(has(t->act("hold item:nothing 2"), "There is no \"item:nothing\""));
+	CHECK(t->actions() == 0);
+}
+
+TEST_CASE("text player: what an open panel lies over is not told as there to press, and a press on it says what covers it (D35) (Stage 1151)") {
+	auto t = played("galvanic_cell");
+	CHECK(has(t->look(), "\nitem:meter "));
+	took(*t, "click notices");
+	const std::string look = t->look(); // (the notices are open over the meter; the zinc stands beside them)
+	CHECK(!has(look, "\nitem:meter "));
+	CHECK(!has(look, "\njack:meter.com"));
+	CHECK(has(look, "\nitem:zinc "));
+	CHECK(has(look, "\nsquare:"));
+	const int before = t->actions();
+	const std::string said = t->act("right item:meter");
+	CHECK_MESSAGE(has(said, "\"item:meter\" is under the open notices"), said);
+	CHECK(t->actions() == before); // (nothing was pressed)
+	took(*t, "click notices:close");
+	CHECK(has(t->look(), "\nitem:meter "));
+	const std::string chosen = took(*t, "right item:meter"); // (the press meets the meter now: its controls come up, Stage 1028)
+	CHECK_MESSAGE(has(chosen, "record:meter:volts"), chosen);
+}
+
+namespace {
+
+// a person at the screen, frame by frame at 60 a second: the pointer moved as a hand moves it (lab/hand.hpp), a button held
+// some six frames, a key every fifth of a second; every place asked of Ui::locate as it is then
+struct Person {
+	lab::Ui &ui;
+	lab::hand::Point at{ 700.0f, 1000.0f };
+	uint32_t nth = 0;
+
+	void frames(int n) {
+		for (int i = 0; i < n; ++i) {
+			ui.frame(lab::hand::FRAME_S);
+		}
+	}
+	void press_at(float x, float y) {
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui.pointer(p.x, p.y, false);
+			frames(1);
+			at = p;
+		}
+		frames(8);
+		ui.pointer(at.x, at.y, true);
+		frames(6);
+		ui.pointer(at.x, at.y, false);
+		frames(20);
+	}
+	void press(const std::string &name) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+		press_at(x, y);
+	}
+	void key(lab::Ui::Key k) {
+		ui.key(k);
+		frames(12);
+	}
+	const lab::a11y::Element *find(const std::string &name) {
+		tree = ui.elements();
+		const auto it = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.name == name; });
+		return it == tree.end() ? nullptr : &*it;
+	}
+	bool held(const std::string &name) {
+		const lab::a11y::Element *e = find(name);
+		return e != nullptr && (e->state & lab::a11y::Held) != 0;
+	}
+	// by the keys alone: Tab to the bench's grid, the arrows towards the square (col, row), across and then up or down, and
+	// Tab through what stands there; whether the focus came to `name`, and the squares it stood on that a panel covers
+	bool reaches(const std::string &name, int col, int row, int &covered) {
+		const auto on_square = [&]() { return ui.focused().rfind("square:", 0) == 0; };
+		for (int i = 0; i < 80 && !on_square(); ++i) {
+			key(lab::Ui::KeyTab);
+		}
+		REQUIRE(on_square());
+		bool met = false;
+		walked.clear();
+		const auto stood = [&]() {
+			met = met || ui.focused() == name || ui.focus_means() == name;
+			walked += ui.focused() + " ";
+			covered += on_square() && !ui.covered(ui.focused()).empty() ? 1 : 0;
+		};
+		const auto where = [&](bool across) {
+			const std::string s = ui.focused();
+			return std::atoi(s.c_str() + (across ? 7 : s.find(',') + 1));
+		};
+		stood();
+		for (const bool across : { true, false }) {
+			const int to = across ? col : row;
+			for (int i = 0; i < 60 && where(across) != to; ++i) {
+				const std::string was = ui.focused();
+				key(across ? (where(true) < to ? lab::Ui::KeyRight : lab::Ui::KeyLeft) : (where(false) < to ? lab::Ui::KeyDown : lab::Ui::KeyUp));
+				stood();
+				if (ui.focused() == was) {
+					break; // (nowhere further that way)
+				}
+			}
+		}
+		for (int i = 0; i < 40; ++i) { // (what stands on the square, then on round the screen)
+			key(lab::Ui::KeyTab);
+			stood();
+		}
+		return met;
+	}
+
+	std::vector<lab::a11y::Element> tree{};
+	std::string walked{};
+};
+
+} // namespace
+
+TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under the open notices: the keys pass it by, a click there meets the panel, the text player names the panel; the notices shut, the keys and a click reach it again (D28, D35) (Stage 1151)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format":"chem-bench/2","seed":1,"grid":[56,30],"room":{"celsius":20,"air_mol":1000},"items":[
+		{"id":"beaker","kind":"vessel","glassware":"beaker","volume_ml":250,"wall":"glass","wall_g":80,"at":[8,22]},
+		{"id":"flask","kind":"vessel","glassware":"conical_flask","volume_ml":250,"wall":"glass","wall_g":100,"at":[20,22]},
+		{"id":"stopper","kind":"stopper","at":[30,27],"wall":"latex","wall_g":8,"hold_n":30,"loss":0.1}]})",
+			why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::TextPlayer t(std::move(ui), {}, "test");
+	Person p{ t.ui() };
+	p.frames(30);
+	if (p.find("view:whole") != nullptr) {
+		p.press("view:whole"); // (all the bench: the view stands still as the focus moves over it)
+	}
+	// the flask carried to where the notices open, and stoppered there
+	p.press("item:flask");
+	REQUIRE(p.held("item:flask"));
+	p.press_at(1500.0f, 560.0f);
+	REQUIRE_FALSE(p.held("item:flask"));
+	p.press("item:stopper");
+	REQUIRE(p.held("item:stopper"));
+	p.press("item:flask");
+	const lab::a11y::Element *s = p.find("item:stopper");
+	REQUIRE(s != nullptr);
+	REQUIRE_FALSE(p.held("item:stopper"));
+	const lab::a11y::Element stopper = *s;
+	const float x = stopper.x + stopper.w / 2, y = stopper.y + stopper.h / 2;
+	float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f; // the squares, by two of them
+	REQUIRE(t.ui().locate("square:20,12", x0, y0));
+	REQUIRE(t.ui().locate("square:21,13", x1, y1));
+	const int col = 20 + static_cast<int>(std::lround((x - x0) / (x1 - x0))), row = 12 + static_cast<int>(std::lround((y - y0) / (y1 - y0)));
+	INFO("the stopper at " << x << "," << y << ", square " << col << "," << row);
+	int covered = 0;
+	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
+	CHECK(covered == 0);
+
+	p.press("notices");
+	REQUIRE(p.find("notices:close") != nullptr);
+	float now_x = 0.0f, now_y = 0.0f;
+	REQUIRE(t.ui().locate("item:stopper", now_x, now_y));
+	INFO("with the notices open it is at " << now_x << "," << now_y);
+	REQUIRE(t.ui().covered("item:stopper") == "notices");
+	CHECK(p.find("item:stopper") == nullptr);
+	CHECK_MESSAGE(!p.reaches("item:stopper", col, row, covered), p.walked);
+	CHECK(covered == 0);
+	p.press_at(now_x, now_y);
+	CHECK(p.find("notices:close") != nullptr); // (the panel's, and it stays)
+	CHECK_FALSE(p.held("item:stopper"));
+	const std::string said = t.act("click item:stopper");
+	CHECK_MESSAGE(has(said, "\"item:stopper\" is under the open notices"), said);
+
+	p.press("notices:close");
+	CHECK(p.find("notices:close") == nullptr);
+	CHECK(t.ui().covered("item:stopper").empty());
+	CHECK(p.find("item:stopper") != nullptr);
+	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
+	p.press("item:stopper");
+	CHECK(p.held("item:stopper"));
 }

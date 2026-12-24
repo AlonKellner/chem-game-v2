@@ -685,6 +685,17 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 		set_why(why, "reaction " + name + " does not balance in every element and in charge");
 		return std::nullopt;
 	}
+	if (kinetics.law == Kinetics::Law::Scale) { // (Stage 1168) a solid turned into another round it
+		const bool solids = table.has(kinetics.in) && table.has(kinetics.driver) && table.species(kinetics.in).phase == Phase::Solid && table.species(kinetics.driver).phase == Phase::Solid;
+		bool to = false;
+		for (const Term &t : terms) {
+			to = to || (t.species == kinetics.driver && t.nu > 0);
+		}
+		if (!solids || !to || !(table.species(kinetics.in).molar_volume > 0.0) || !(kinetics.film > 0.0) || !std::isfinite(kinetics.film)) {
+			set_why(why, "reaction " + name + ": a scale's law goes from a solid of known density to the solid that coats it, with a positive film");
+			return std::nullopt;
+		}
+	}
 	if (kinetics.law == Kinetics::Law::Autocatalytic) { // (Stage 914) one of its solids turned into another
 		bool from = false, to = false;
 		for (const Term &t : terms) {
@@ -697,7 +708,27 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 			return std::nullopt;
 		}
 	}
-	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic) {
+	if (kinetics.share_order != 0.0) { // (Stage 1037) its own share, exact over a step only where the solids' moles hold
+		int64_t solids = 0;
+		for (const Term &t : terms) {
+			solids += table.species(t.species).phase == Phase::Solid ? t.nu : 0;
+		}
+		if (kinetics.law != Kinetics::Law::FirstOrder || !(kinetics.share_order > 0.0) || !std::isfinite(kinetics.share_order) || solids != 0) {
+			set_why(why, "reaction " + name + ": a share's order is positive, a first-order law's, where as many moles of solid are made as go");
+			return std::nullopt;
+		}
+	}
+	if (kinetics.law == Kinetics::Law::FirstOrder && (table.has(kinetics.driver) || kinetics.catalyst_full != 0.0)) { // (Stage 911) its catalyst
+		bool changed = !table.has(kinetics.driver) || table.species(kinetics.driver).phase != Phase::Solid;
+		for (const Term &t : terms) {
+			changed = changed || t.species == kinetics.driver;
+		}
+		if (changed || !(kinetics.catalyst_full > 0.0 && kinetics.catalyst_full <= 1.0) || !(kinetics.driver_order > 0.0) || !std::isfinite(kinetics.driver_order)) {
+			set_why(why, "reaction " + name + ": a catalyst is a solid the reaction does not change, with a positive order and a full share up to one");
+			return std::nullopt;
+		}
+	}
+	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic || kinetics.law == Kinetics::Law::Scale) {
 		bool is_reactant = false;
 		for (const Term &t : terms) {
 			is_reactant = is_reactant || (t.species == kinetics.in && t.nu < 0);

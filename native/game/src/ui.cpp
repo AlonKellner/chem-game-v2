@@ -669,6 +669,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.hand_py = viewed ? layout_y(m.vw, Impl::VIEW_ROOM, y) : y;
 	}
 	[&] {
+		if (m.mini_press(x, y, down)) {
+			return; // (Stage 1124: the question of the window minimised takes every press while it stands, and records none)
+		}
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
@@ -732,6 +735,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		const float screen_x = x; // (Stage 738: the chips are the screen's)
+		// (Stage 779, inbox request 673: the cards, their bars and a burner's knobs are the screen's, unzoomed; a zoomed view's
+		// pointer, taken for the room's layout, missed them all in the game, whose experiments open zoomed to fit)
+		m.screen_px = screen_x;
+		m.screen_py = screen_y;
 		const bool of_room = m.room_at(x, y);
 		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
@@ -882,7 +889,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
 						m.choose_only(m.drag);
 					}
-					m.carrying = true;
+					// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is chosen, never picked up: it stays where it stands
+					m.carrying = !m.view.items[static_cast<size_t>(m.drag)].clamped;
+					m.drag = m.carrying ? m.drag : -1;
 				}
 			} else if (m.marquee) {
 				if (std::fabs(x - m.press_x) > 3 || std::fabs(y - m.press_y) > 3) {
@@ -1326,6 +1335,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_menu();
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
+		m.paint_minimised(); // (Stage 1124)
 		m.paint_preparing(); // (Stage 197)
 		m.paint_focus(); // (Stage 262)
 		return;
@@ -1347,6 +1357,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
 }
@@ -1600,6 +1611,13 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 				return false;
 			}
 		}
+		// (Stage 1174, §13.7 Puzzles) a puzzle's kind, section, hints and walk-through (the schema checked their forms)
+		x.kind = e.value("kind", "");
+		x.section = e.value("section", "");
+		x.explain = e.value("explain", "");
+		for (const json &h : e.value("hints", json::array())) {
+			x.hints.push_back(h.get<std::string>());
+		}
 		// each is opened now: a catalogue with one that cannot be is refused whole
 		if (!x.scene.empty()) {
 			out.push_back(std::move(x));
@@ -1633,6 +1651,63 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 	return true;
 }
 
+// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue: its own list, every entry a puzzle of a
+// kind in one of its sections, each opened as an experiment is
+bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	Impl &m = *impl_;
+	const json doc = json::parse(catalogue_json, nullptr, false);
+	if (doc.is_discarded() || !doc.is_object() || doc.value("format", "") != "chem-experiments/1" || !doc.contains("experiments") ||
+			!doc.at("experiments").is_array() || doc.at("experiments").empty() || !doc.contains("sections")) {
+		why = "puzzles: not a chem-experiments/1 catalogue with its sections and a list of puzzles";
+		return false;
+	}
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "puzzles: " + why;
+		return false;
+	}
+	std::vector<SectionView> sections;
+	for (const json &s : doc.at("sections")) {
+		SectionView v{ s.at("id").get<std::string>(), s.at("title").get<std::string>(), s.value("summary", ""), s.value("explain", "") };
+		if (std::any_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == v.id; })) {
+			why = "puzzles: two sections are named " + v.id;
+			return false;
+		}
+		sections.push_back(std::move(v));
+	}
+	std::vector<Impl::Experiment> out;
+	if (!m.parse_catalogue(doc, false, read, out, why)) {
+		why = "puzzles: " + why;
+		return false;
+	}
+	for (const Impl::Experiment &x : out) {
+		if (x.kind.empty() || std::none_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == x.section; })) {
+			why = "puzzles: puzzle " + x.id + " has a \"kind\" and a \"section\" the catalogue has";
+			return false;
+		}
+	}
+	for (Impl::Experiment &x : out) {
+		x.puzzle = true; // (Stage 1180)
+	}
+	m.puzzles = std::move(out);
+	m.sections = std::move(sections);
+	m.join_catalogue(); // (Stage 1180) the list's: in their own, after the experiments
+	return true;
+}
+
+std::vector<SectionView> Ui::sections() const {
+	return impl_->sections;
+}
+
+std::vector<PuzzleView> Ui::puzzle_list() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	std::vector<PuzzleView> out;
+	for (const Impl::Experiment &x : impl_->puzzles) {
+		out.push_back(PuzzleView{ x.id, x.title, x.summary, x.kind, x.section, x.hints, x.explain, impl_->done.count(x.id) > 0 });
+	}
+	return out;
+}
+
 // (Stage 220) the game's catalogue and then the author's, but for an authored entry the game's names already
 void Ui::Impl::join_catalogue() {
 	catalogue = builtin;
@@ -1644,6 +1719,7 @@ void Ui::Impl::join_catalogue() {
 	for (const auto &[name, levels] : packed) { // (Stage 245) then each pack's, in its name's order
 		catalogue.insert(catalogue.end(), levels.begin(), levels.end());
 	}
+	catalogue.insert(catalogue.end(), puzzles.begin(), puzzles.end()); // (Stage 1180) the puzzles' own list
 	set_menu(false);
 	shown_k = shown_now();
 }
@@ -1935,6 +2011,20 @@ void Ui::key(Key key, uint32_t codepoint) {
 		reset_view();
 		return;
 	}
+	if (impl_->mini_asking) { // (Stage 1124) its question by keys: Y, N, and the space bar for its box
+		Impl &m = *impl_;
+		if (codepoint == ' ') {
+			m.mini_never = !m.mini_never;
+		} else if (codepoint == 'y' || codepoint == 'Y' || codepoint == 'n' || codepoint == 'N') {
+			const bool yes = codepoint == 'y' || codepoint == 'Y';
+			if (m.mini_never) {
+				m.pref_minimised = yes ? "pause" : "run";
+				m.settings_changed = true;
+			}
+			m.mini_asking = false;
+		}
+		return;
+	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
 	}
@@ -2179,8 +2269,8 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
-		if (impl_->under_panel(x, y)) {
-			return false; // (Stage 679) under an open panel, or a booknote: not on the screen
+		if (impl_->under_panel(x, y, false)) {
+			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2360,6 +2450,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
+		covers(READOUT);
+		return centre(READOUT);
+	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
 		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
@@ -2406,8 +2500,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
 	}
+	if (what == "minimised:yes" || what == "minimised:no" || what == "minimised:never") { // (Stage 1124)
+		return m.mini_asking && centre(what == "minimised:never" ? Impl::mini_box() : Impl::mini_button(what == "minimised:yes"));
+	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
+		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && centre(Impl::puzzles_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;

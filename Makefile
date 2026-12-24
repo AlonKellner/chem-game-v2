@@ -175,6 +175,12 @@ compile-cost: native
 .PHONY: sleep-cost
 sleep-cost: native
 	@python3 -I tools/sleep_cost.py --godot $(GODOT)
+# (Stage 1193, GAME_SPEC §13.23) the game minimised, hidden (Cmd+H) and put behind another app in a window on macOS, what
+# its host made of each held (tools/minimise_probe.py: two time-limited silent runs, a minute; System Events moves it).
+# A ONE-OFF, never a gate's or the train's: its windows come to the front (the user, 2026-12-24); test_sleep.cpp holds it
+.PHONY: minimise-probe
+minimise-probe: native
+	@python3 -I tools/slots.py run --slots 2 --kind gpu --name minimise-probe -- python3 -I tools/minimise_probe.py $(GODOT)
 census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,) $(if $(filter 1,$(CLOSE)),--close,) $(if $(filter 1,$(PACED)),--paced,)
 pass-times: native
@@ -470,7 +476,8 @@ land:
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
-# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]; (Stage 1224) one
+# the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
 	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
@@ -879,8 +886,8 @@ pace-parts: core
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name "pace-hold$(ONLY_KEY)" --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
-		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
+		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
 		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))

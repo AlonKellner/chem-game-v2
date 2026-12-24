@@ -36,6 +36,87 @@ bool Ui::sleeping() const {
 	return impl_->sleep_state != Impl::Sleep::Awake;
 }
 
+// (Stage 1124, §13.23) the window minimised: asleep unless the player said it runs on; shown again, woken where minimising
+// put it to sleep, and (the setting "ask") asked whether it should pause when minimised, the answer kept where the box is
+// ticked
+void Ui::minimised(bool on) {
+	Impl &m = *impl_;
+	if (on) {
+		if (m.pref_minimised != "run" && m.sleep_state == Impl::Sleep::Awake) {
+			m.fall_asleep();
+			m.mini_slept = true;
+		}
+		return;
+	}
+	if (m.mini_slept) {
+		m.mini_slept = false;
+		sleep(false);
+		if (m.pref_minimised == "ask") {
+			m.mini_asking = true;
+			m.mini_never = false;
+		}
+	}
+}
+
+void Ui::window(bool minimised_mode, bool drawn) {
+	const bool out = minimised_mode || !drawn; // (Stage 1193: hidden is minimised)
+	if (out != impl_->window_out) {
+		impl_->window_out = out;
+		minimised(out);
+	}
+}
+
+bool Ui::asking_minimised() const {
+	return impl_->mini_asking;
+}
+
+auto Ui::Impl::mini_press(float x, float y, bool pressed) -> bool {
+	if (!mini_asking && !(mini_release && !pressed)) {
+		return false;
+	}
+	mini_release = false; // (the press that answered it: its release is the question's too)
+	if (pressed && !down && mini_asking) {
+		if (mini_box().has(x, y)) {
+			mini_never = !mini_never;
+		}
+		for (const bool yes : { true, false }) {
+			if (mini_button(yes).has(x, y)) {
+				if (mini_never) {
+					pref_minimised = yes ? "pause" : "run";
+					settings_changed = true;
+				}
+				mini_asking = false;
+				mini_release = true;
+			}
+		}
+	}
+	down = pressed;
+	px = x;
+	py = y;
+	return true;
+}
+
+auto Ui::Impl::paint_minimised() -> void {
+	if (!mini_asking) {
+		return;
+	}
+	rect_fill(Rect{ 0, 0, 1920, 1080 }, rgba(0, 0, 0, 120));
+	const Rect c = mini_card();
+	rect_fill(c, PANEL_FILL);
+	outline(c, GUIDE, 2);
+	text(c.x + 40, c.y + 50, "The game paused while it was minimised.", INK, 22);
+	text(c.x + 40, c.y + 84, "Should the game pause when minimised?", INK, 22);
+	button(mini_button(true), "Yes", false, 20);
+	button(mini_button(false), "No", false, 20);
+	const Rect b = mini_box();
+	rect_fill(b, BACKGROUND);
+	outline(b, mini_never ? GUIDE : GRID, mini_never ? 3 : 1);
+	if (mini_never) {
+		text(b.x + 7, b.y + 23, "x", INK, 20);
+	}
+	text(b.x + 44, b.y + 22, "Don't ask again (settings: \"when minimised\")", INK, 17);
+}
+
 auto Ui::Impl::fall_asleep() -> void {
 	if (sleep_state == Sleep::Awake) {
 		sleep_state = Sleep::Dozing;

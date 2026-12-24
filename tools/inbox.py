@@ -132,6 +132,15 @@ def context(cwd=None):
     }
 
 
+def unnumbered(branch, kind="signoff"):
+    """(Stage 1236, docs/TDD_1236_A_BRANCH_WITH_A_NUMBER.md) Why a sign-off is not asked from BRANCH: its name has no number,
+    and the stage's number is read from it by the request, the sign-off's commit and the train ("" where it may be asked)."""
+    if kind != "signoff" or re.search(r"\d", branch or ""):
+        return ""
+    return (f"the branch {branch or '(none: a detached head)'} has no stage number in its name: its sign-off would be \"Stage None\"'s "
+            "and its train could not version it. git branch -m stage-N, push it, then ask")
+
+
 def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, now=None):
     """A request put in the inbox: its id. One open request a branch and kind: asking again replaces the open one (its id
     kept). (Stage 609) A question is asked anew each time: a session may have more than one, and none replaces its
@@ -637,6 +646,9 @@ def self_test():
         s = io.StringIO()
         assert wait(q2, poll_s=0, out=s) == 0 and "answered by the user: keep it" in s.getvalue(), s.getvalue()
         assert "QUESTION" in brief(load(q2)) and "QUESTION" not in brief(load(s8))
+        # (Stage 1236) a sign-off is asked from a branch with a number; a question from any
+        assert "stage-N" in unnumbered("stage-recfix") and "detached" in unnumbered("") and "detached" in unnumbered(None)
+        assert unnumbered("stage-1191") == "" and unnumbered("stage-recfix", "question") == ""
         try:
             ask("x", kind="chat", cwd=repo)
             raise AssertionError("an unknown kind taken")
@@ -715,6 +727,10 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        why = unnumbered(git("symbolic-ref", "--short", "-q", "HEAD"), args.kind)
+        if why:  # (Stage 1236)
+            print(f"inbox: not asked: {why}", file=sys.stderr)
+            return 1
         if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import ask_complete

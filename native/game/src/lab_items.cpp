@@ -42,6 +42,15 @@ auto Lab::Impl::tables_key() const -> std::string {
 		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
 			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
 		}
+		if (k.film > 0.0) { // (Stage 1168: a scale's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.film));
+		}
+		if (k.catalyst_full > 0.0) { // (Stage 911: a catalysed law's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.catalyst_full));
+		}
+		if (k.share_order > 0.0) { // (Stage 1037)
+			put_u64(out, std::bit_cast<uint64_t>(k.share_order));
+		}
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}
@@ -205,10 +214,15 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			continue;
 		}
 		EdgeId joined;
-		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, &joined, e.conductance);
+		// (Stage 780) with its conduit and feet, as the template's: a syringe's nozzle and pinhole are no gas path
+		const uint8_t foot = static_cast<uint8_t>((e.port_a == 0.0 ? 1u : 0u) | (e.port_b == 0.0 ? 2u : 0u));
+		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, e.conduit, foot, &joined, e.conductance);
 		if (r != Refusal::None) {
 			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", sup.id } });
 			return -1;
+		}
+		if (e.conduit.count > 0) {
+			w.set_ports(joined, e.port_a, e.port_b); // (where its conduit meets each vessel, as the template's)
 		}
 		if (e.drain) {
 			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
@@ -484,8 +498,8 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
-auto Lab::Impl::goal_met(const Goal &g) const -> bool {
-	const int i = held_in(g.slot);
+auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	if (i < 0 || g.terms.empty()) {
 		return false;
 	}
@@ -498,8 +512,20 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return true;
 }
 
+auto Lab::Impl::goal_met(const Goal &g) const -> bool {
+	if (!goal_holds(g)) {
+		return false;
+	}
+	// (Stage 1169) held this long without a break, on the lab's clock (the clock's speed does not change it)
+	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
+		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
+			const bool holds = goal_holds(g);
+			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
+		}
 		const bool now = goal_met(g);
 		if (now != g.met) {
 			g.met = now;

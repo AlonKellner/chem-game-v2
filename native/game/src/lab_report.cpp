@@ -71,7 +71,15 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	const double f = 1.0 - chem::portable::exp(-a / rt);
 	const double rate_constant = k.prefactor * chem::portable::exp(-k.activation / rt);
 	if (k.law == Kinetics::Law::FirstOrder) {
-		const double tau = 1.0 / (rate_constant * f);
+		const double helped = chem::catalysis(table, state, reaction); // (Stage 911)
+		if (!(helped > 0.0)) {
+			return "waits for its catalyst: " + chem::written(table.species(k.driver).formula);
+		}
+		const double thinned = k.share_order > 0.0 ? chem::portable::pow(chem::own_share(table, state, reaction), k.share_order) : 1.0; // (Stage 1037)
+		if (!(thinned > 0.0)) {
+			return "all gone";
+		}
+		const double tau = 1.0 / (rate_constant * f * helped * thinned);
 		if (tau > 60.0 && k.activation > 0.0) {
 			const double ln = chem::portable::log(k.prefactor * 60.0);
 			return ln > 0.0 ? text_of("too cold: %.3g mol/s at %.0f C", rate, kelvin - 273.15) + text_of(", fast from about %.0f C", k.activation / (GAS_CONSTANT * ln) - 273.15)
@@ -81,6 +89,9 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	}
 	if (k.law == Kinetics::Law::Autocatalytic) { // (Stage 914) from a clean start to half of it: ln((a + 1/2) / (a/2)) / ((1 + a) k)
 		return text_of("speeds up as it goes: half of it goes in %.3g s from its start", chem::portable::log((k.nuclei_share + 0.5) / (0.5 * k.nuclei_share)) / ((1.0 + k.nuclei_share) * rate_constant * f));
+	}
+	if (k.law == Kinetics::Law::Scale) { // (Stage 1168) how deep a clean metal turns in an hour
+		return text_of("through its own coat: %.3g um of it turns in the first hour, slower after", std::sqrt(rate_constant * f * 3600.0) * 1e6);
 	}
 	if (k.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases: how fast, at its temperature
 		const Thermal held = thermal_state(table, state, &world.meta(cell)); // (Stage 101: at its pressure, as the simulation's)

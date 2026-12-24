@@ -473,6 +473,12 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) the list shows the puzzles, in the journey's order, not the experiments; its
+	// button where the list's title was, with any puzzles
+	bool menu_puzzles = false;
+	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
+	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
 	// others' replays (kept in the settings)
@@ -570,6 +576,16 @@ struct Ui::Impl {
 	enum class Sleep { Awake, Dozing, Asleep } sleep_state = Sleep::Awake;
 	double sleep_veil = 0.0;
 	bool woke_down = false;
+	// (Stage 1124) when the window is minimised: "ask" (asleep, asked when it is shown again), "pause" (asleep), "run";
+	// the question's card, its "don't ask again" box, the press that answered it; whether minimising put it to sleep
+	std::string pref_minimised = "ask";
+	bool window_out = false; // (Stage 1193) the host's window out of sight, as Ui::window last said
+	bool mini_asking = false, mini_never = false, mini_release = false, mini_slept = false;
+	static Rect mini_card() { return Rect{ 560, 380, 800, 270 }; }
+	static Rect mini_button(bool yes) { return Rect{ mini_card().x + (yes ? 140.0f : 420.0f), mini_card().y + 120, 240, 50 }; }
+	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
+	bool mini_press(float x, float y, bool pressed);
+	void paint_minimised();
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();
@@ -910,7 +926,7 @@ struct Ui::Impl {
 	void booknotes_hover(float x, float y); // with every point the pointer is at, on the screen
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
-	bool under_panel(float x, float y) const; // a point of the screen within an open panel, or on a booknote
+	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
@@ -1025,6 +1041,12 @@ struct Ui::Impl {
 			const lab::drop_plume::Run *run = nullptr;
 		};
 		std::vector<Plume> plumes;
+		// (Stage 1162, SM1) the solids a drop makes where it lands (the iron(III) chloride's hydroxide in water), which the
+		// lab's one cell has at once: drawn coming as the vessel blends the drop, as its plume goes (0.05^(t / theta) of it
+		// yet to come after t s of the lab's time). `cloud`: each solid as shown at `cloud_at` (its ml, mass, moles, grains
+		// and their size), going to the lab's; `cloud_theta` the blend time (0: none held back)
+		std::vector<SubstanceView> cloud;
+		double cloud_at = 0.0, cloud_theta = 0.0;
 		double landed = -1.0, theta = 0.0, mixed_at = -1.0e9;
 		std::string from;
 		std::vector<LayerView> mixes, mixes_was;
@@ -1092,6 +1114,7 @@ struct Ui::Impl {
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
 	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
 	void note_plumes(const ItemView &v, Flowing &f);
+	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
 	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
@@ -1507,6 +1530,10 @@ struct Ui::Impl {
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
 	float axis_off(int index) const;
+	// (Stage 1139) the one rule of what goes from one place to another (a hand's landing, Stage 547; a rotor's way, Stage
+	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
+	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
+	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
@@ -1556,6 +1583,7 @@ struct Ui::Impl {
 		bool in = true;
 		double since = -1.0e9;
 		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		float from_off = 0.0f; // (Stage 1139) its axis off the layout's whole pixel as it went: none from a hand
 		std::string holder; // the centrifuge
 	};
 	std::map<std::string, Rotoring> rotoring; // by the item
@@ -1572,7 +1600,9 @@ struct Ui::Impl {
 	void rotoring_follow();
 	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
 	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
-	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	// a tube on its way in or out: where it is seen and on which layer; (Stage 1139) `off`: its axis off the layout's whole
+	// pixel, eased from where it went to where it comes by its way's own clock
+	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow
@@ -1644,7 +1674,14 @@ struct Ui::Impl {
 		std::string pack;
 		nlohmann::json entry;
 		std::string bench_file;
+		// (Stage 1174, GAME_SPEC §13.7 Puzzles) a puzzle's kind ("I", "R", "T", "S"), section, hints and walk-through
+		std::string kind, section;
+		std::vector<std::string> hints;
+		std::string explain;
+		bool puzzle = false; // (Stage 1180) of the puzzles' catalogue: listed in their own list, not the experiments'
 	};
+	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
+	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
@@ -1818,6 +1855,7 @@ struct Ui::Impl {
 	std::string a11y_group(std::string_view name, const Rect &r) const;
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string covered_by(std::string_view name, float x, float y) const; // (Stage 1151)
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
 	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
 	double kb_plunge_ml = 0.0;
@@ -2347,11 +2385,19 @@ struct Ui::Impl {
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
+	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
+	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
+			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
+		}
 		return false;
 	}
+	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
+	// refusal says so") said by every refusal about a burner and a vessel
+	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
 	bool not_free(int target) {
