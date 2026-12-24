@@ -48,8 +48,9 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 // bins and the slopes the pass reads between them), those that overlap merged, at most `most`, the brightest; the
 // pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed. (Stage 498)
 // While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
-// is straight between them, and a band's middle is its mean.
-std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
+// is straight between them, and a band's middle is its mean. (Stage 1222) Twelve by default: their 24 cuts the pass's
+// most (potassium's four runs, split, at the feed's depth).
+std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 12);
 // how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL: Stage 1222, a
 // 4 mm loop's 10 uL)
 double fade_s();

@@ -155,32 +155,66 @@ Seen:
 ### 2.1 The brightness and the salt load (§1.3, §1.4)
 
 - **Planck × W** (`lab::flame`, `taken().per_mol`): sodium's lines at a loop's drop at the burner's 2200 K, each line
-  B_λ(T) × Δλ_D √π τ₀ `kept`(τ₀) (τ₀ from Stage 1195's depth), over the room's white at 560 nm (D65 at
-  `ROOM_WHITE_CD_M2`, 100 cd/m²; the design's tables used 159 cd/m²). It replaces `per_mol` (1.2e8, set by eye). Every
-  element's light stays `brightness()` times it, so the bands keep their share of sodium's light (`band_light`, still
-  calibrated: no absolute band radiance is in the sources).
-- **The depth stays potassium's measured colour.** The design (§1.4) planned the depth from first principles (f, the
-  Doppler width, the feed's column). Built, the feed's column is told against the depth the measured colour asks for:
-  `free_share()` 0.0037 (Jenway's 4 mL/min, Harvey's 5 %, 6 L/min of air, 0.1 M, 2173 K, the bench bore's 13 mm). Free
-  and neutral atoms are some 0.1 to 0.5 of a feed's potassium in such a flame (ionisation, KOH), so this is 30 to 100
-  times too few. The likeliest cause is the path: Meyerriecks and Kosanke's flame was an atomic-absorption burner's slot,
-  up to 10 cm long, against 13 mm here. Using the feed as the depth would move every salt's colour off Stage 1195's
-  held references, so it stays a check (§20 `flame_salt_brightness`).
-- **A loop's 10 µL** (`drop_ml` 0.01, Albers and Fletcher). The depth is scaled per drop, so no colour moves with it.
-  The flame's load halves (0.1 M: 1 µmol); the tutorials' checks (0.3 and 0.05 µmol) still hold.
+  B_λ(T) × Δλ_D √π τ₀ `kept`(τ₀, a), over the room's white at 560 nm (D65 at `ROOM_WHITE_CD_M2`, 100 cd/m²; the
+  design's tables used 159 cd/m²). It replaces `per_mol` (1.2e8, set by eye). Every element's light stays
+  `brightness()` times it, so the bands keep their share of sodium's light (`band_light`, still calibrated: no absolute
+  band radiance is in the sources).
+- **The depth is the feed's** (inbox request 1217, the user's (1)). First built, the depth stayed Stage 1195's fit to
+  potassium's measured colour, 0.0037 of the feed's atoms, and potassium did not show (§2.4). Now every line's τ₀ is
+  0.02654 f N / (√π Δν_D), N the feed's column: Jenway's 4 mL/min of 0.1 M, Harvey's 5 % reaching, 6 L/min of air at
+  20 °C, all free and neutral at the burner's temperature, through the bench bore's 13 mm (3.5e14 atoms/cm² at 2200 K;
+  potassium's 766.5 nm line τ₀ 2,812, held by hand to 3e-5). No salt's colour sets it.
+- **Voigt wings** (`kept(τ, a)`): so deep a line grows as the root of its atoms only through its collisional wings.
+  van Trigt, Hollander and Alkemade's measured a' (read in full): sodium 0.41 at 2389 K, potassium 0.78 and lithium 0.29
+  at 1964 K, as T to the −1.2; the other metals take sodium's (§20). The curve of growth is tabled at 14 dampings (0,
+  then 1/16 to 4 by √2), each in ln τ a tenth apart, made at first use; read between dampings in log-log (W goes as √a
+  deep). Sodium's drop: 7.697 W/m²/sr against 7.691 by hand (each D line's Voigt integral, the test's own), 0.08 %.
+  The open factor of 2 (Hofmann and Kohn's cross sections, quoted only) would make sodium 1.41 and potassium 1.27 times
+  as bright (§20 `flame_test_drop`).
+- **A loop's 10 µL** (`drop_ml` 0.01, Albers and Fletcher). The flame's load halves (0.1 M: 1 µmol); the tutorials'
+  checks (0.3 and 0.05 µmol) still hold. The chloride's reference is a loop of 0.2 M: 4 µmol.
 - **The shape**: the glow is the light where the mantle's column is thickest. `ui_compose` divides it by that path
   (the mantle part's scale times the field's largest mantle column), so each pixel's light is the glow times its column
   over the most, at any zoom. A single column, not the four planned (§1.4, §1.7): linear in the column (a thin edge's
   lines are not taken back the less), declared in §20. No new shader cost.
-- **Readings** (`test_flame_brightness.cpp`, on GitHub's runners): sodium's drop 0.33701 W/m²/sr, against 0.33699 by
-  hand (the D lines; the weak ones 1.3e-5 of it). 1.76 room whites (176 cd/m²), the design's 2.3 at 159 cd/m². The
-  brightest pixel of a sodium flame's own light 1.546, its glow at the middle 1.568 (limit 25 %).
+- **Readings** (`test_flame_brightness.cpp`, on GitHub's runners): sodium's drop 40.3 room whites (4,030 cd/m²; at
+  1195's depth 1.76). The brightest pixel of a sodium flame's own light 33.6, its glow at the middle 34.1 (limit 25 %).
 - **Known wrong, a limit set beforehand that failed**: "at least half a sodium flame's pixels within the display". It
-  read 281 of 2632. In a lit room a sodium flame is 1.5 times a white page at its middle, its red some 3, so its core
+  read 281 of 2632 at 1195's depth, 0 at the feed's. In a lit room a sodium flame is 1.5 times a white page at its middle, its red some 3, so its core
   is scaled pixel by pixel to the display's brightest and drawn flat. The cause: physical radiance past the display's white,
   with no roll-off yet. It is printed and not held (WARN, KNOWN WRONG), its limit kept as written: inbox request 1193,
   the user's C. The soft highlight roll-off for emitted light is a stage of its own, built with the Bezold-Brücke rule
   (both after the spectrum in the display transform), so the records move once.
+
+### 2.1.1 Every salt against its Stage 1195 limits
+
+On GitHub's runners (`test_flame_colours.cpp`), u'v' from each reference, at 1195's tip and now (the depth the feed's,
+Voigt wings). Limits as 1195 set them: a salt's light within 0.02, drawn on dark within 0.03.
+
+| Salt | 1195's tip | Now | Drawn, 1195 → now | Held |
+|---|---|---|---|---|
+| sodium | 0.0068 | 0.0069 | 0.0011 → 0.0012 | yes |
+| lithium | 0.0005 | 0.0066 | 0.023 → 0.024 | yes |
+| calcium | 0.0226 | 0.0239 | 0.0001 → 0.0030 | past its listed 0.023: awaiting the user |
+| strontium | 0.0163 | 0.0239 | 0 → 0 | past 0.02: awaiting the user |
+| barium | 0.0059 | 0.0160 | 0 → 0 | yes |
+| copper | 0.0204 | 0.0204 | 0.0130 → 0.0130 | yes (known wrong at 1195, listed 0.021) |
+| potassium, both pairs | under 0.002 (fitted) | 0.073 ((0.581, 0.194) in x, y) | — | known wrong, request 1217 |
+| potassium, 766.5 : 769.9 | 1.14 | 1.38 (100 : 78 within a fifth) | — | yes |
+| potassium shows (off the plain flame) | 0.0076 | 0.0160 (floor 0.005) | — | yes |
+
+### 2.1.2 Known wrong, awaiting the user
+
+Each warned (WARN, its limit as written), none folded into an earlier mark. With the user's word already: potassium's
+colour (request 1217) and sodium's pixels within the display (request 1193).
+
+| Check | Before (1195's depth) | Now | Limit |
+|---|---|---|---|
+| calcium's light from its reference (`test_flame_colours.cpp`) | 0.0226 | 0.0239 | 0.023 (known wrong, listed) |
+| strontium's light from its reference (same) | 0.0163 | 0.0239 | 0.02 |
+| strontium's bands' share of its light (`test_flame.cpp`, Stage 1195's pin) | 0.99 | 0.976 | 0.99 ± 0.5 % |
+| sodium's drop, room whites (`test_flame_brightness.cpp`) | 1.76 | 40.3 | under 10 |
+| Stage 82's sodium pixel shown, its red (`test_flame.cpp`, two drops) | 1.0 | 0.965 | 1 ± 1 % |
 
 ### 2.2 The eye adapts to the room's light alone
 

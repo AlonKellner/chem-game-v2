@@ -125,13 +125,13 @@ TEST_CASE("flame: its glow keeps each line's light and its centre, as a multiple
 	for (int k = 0; k < 401; ++k) {
 		light += g[static_cast<size_t>(k)] * room[static_cast<size_t>(k)] / room[180]; // back to the room's white at 560 nm
 	}
-	// (Stage 1222) all of it: Planck's law times its lines' widths, 0.337 W/m2/sr (test_flame_brightness.cpp's by hand),
-	// over the room's white at 560 nm (D65 at 100 cd/m2)
+	// (Stage 1222) all of it: Planck's law times its lines' widths (Voigt lines at the feed's depth), 7.691 W/m2/sr
+	// (test_flame_brightness.cpp's by hand), over the room's white at 560 nm (D65 at 100 cd/m2)
 	double lum = 0.0;
 	for (size_t k = 0; k < room.size(); ++k) {
 		lum += room[k] * chem::optics::ybar()[k];
 	}
-	CHECK(light * room[180] * 100.0 / 683.002 / lum == doctest::Approx(0.33699).epsilon(0.001));
+	CHECK(light * room[180] * 100.0 / 683.002 / lum == doctest::Approx(7.6908).epsilon(0.001));
 	// the D lines' light centred where they are (most of it in them): between 588.995 and 589.592
 	double d = 0.0, dm = 0.0;
 	for (int k = 208; k <= 210; ++k) {
@@ -595,7 +595,7 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 			const double mol = std::exp(std::round(std::log(whole) / 0.05 - step) * 0.05);
 			const std::array<double, 401> g = lab::flame::glow({ { el, mol } }, 2200.15);
 			const std::vector<std::pair<double, double>> cut = lab::flame::spikes({ { el, mol } }, 2200.15);
-			CHECK(cut.size() <= 8);
+			CHECK(cut.size() <= 12);
 			lab::OpticsBody cone;
 			cone.shape = lab::OpticsBody::Cone;
 			cone.x = 400.0f;
@@ -632,7 +632,7 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 			}
 		}
 		MESSAGE(el << ": a pixel beside its neighbours " << grain << " at most, beside the truth " << off);
-		CHECK(grain < (el[0] == 'K' ? 1.5 : 4.5)); // (0.8 and 3.2, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band)
+		CHECK(grain < (el[0] == 'K' ? 1.5 : 4.5)); // (0.8 and 3.2, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band; Stage 1222, potassium at the feed's depth: 50 with its 693 and 580 nm lines left to the points, 1.49 with them cut)
 		CHECK(off < 4.0);
 	}
 	// every metal's cuts, alone and together: each pair of some width (one of none drew black pixels on the GPU, its line's
@@ -640,7 +640,7 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 	for (const std::vector<std::pair<std::string, double>> &held : std::vector<std::vector<std::pair<std::string, double>>>{ { { "K", 2e-6 } }, { { "Na", 2e-6 } }, { { "Li", 2e-6 } }, { { "Ca", 2e-6 } }, { { "Sr", 2e-6 } }, { { "Ba", 2e-6 } }, { { "Cu", 2e-6 } },
 				 { { "Na", 1e-7 }, { "K", 2e-6 }, { "Li", 1e-6 } }, { { "Li", 1e-6 }, { "Na", 1e-6 }, { "K", 1e-6 }, { "Ca", 1e-6 }, { "Sr", 1e-6 }, { "Ba", 1e-6 } } }) {
 		const auto cuts = lab::flame::spikes(held, 2200.15);
-		CHECK(cuts.size() <= 8);
+		CHECK(cuts.size() <= 12);
 		for (const auto &[from, to] : cuts) {
 			CHECK(to - from >= 1.0);
 			CHECK((from >= 380.0 && to <= 780.0));

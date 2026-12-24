@@ -673,9 +673,10 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 		for (const Part &p : made) {
 			const double k = std::floor(p.nm);
 			// (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them, but one
-			// the eye takes a fiftieth of its colour from: potassium's violet, 1e-4 of its light and a tenth of what is seen;
-			// left to the points it was a grain over its flame, Stage 498)
-			if (p.fwhm > 0.0 || !(p.share > 1e-3 || seen(p) > 0.02 * all) || k < 381.0 || k + 2.0 > 780.0) {
+			// the eye takes a thousandth of its colour from: potassium's violet, 1e-4 of its light and a tenth of what is seen;
+			// left to the points it was a grain over its flame, Stage 498; Stage 1222: at the feed's depth its red pairs so
+			// taken back that its 693 and 580 nm lines are a hundredth of what is seen, a grain of 24 left to the points)
+			if (p.fwhm > 0.0 || !(p.share > 1e-3 || seen(p) > 1e-3 * all) || k < 381.0 || k + 2.0 > 780.0) {
 				continue;
 			}
 			runs.push_back(Run{ k - 1.0, k + 2.0, light * p.share });
