@@ -347,6 +347,7 @@
 		{"id": "sulfur_dioxide", "formula": "SO2", "phase": "g", "thermo": {"hf_kj": -296.81, "cp": 39.842, "s0": 248.223}, "air_diffusion": {"cm2_s": 0.12526, "exponent": 1.75}},
 		{"id": "sulfur_dioxide_aq", "formula": "SO2", "phase": "aq", "basis": {"SO3-2": 1, "H+1": 2}, "volume_cm3": 38.5, "thermo": {"hf_kj": -323.78, "cp": 195.0, "s0": 159.48}},
 		{"id": "bisulfite_ion", "formula": "HSO3-1", "phase": "aq", "ions": {"HSO3-1": 1}, "basis": {"SO3-2": 1, "H+1": 1}, "volume_cm3": 33.3, "thermo": {"hf_kj": -627.41, "cp": 214.35, "s0": 134.17}},
-		{"id": "sulfite_ion", "formula": "SO3-2", "phase": "aq", "ions": {"SO3-2": 1}, "volume_cm3": -3.1, "thermo": {"hf_kj": -631.06, "cp": 168.7, "s0": -15.4}}
+		{"id": "sulfite_ion", "formula": "SO3-2", "phase": "aq", "ions": {"SO3-2": 1}, "volume_cm3": -3.1, "thermo": {"hf_kj": -631.06, "cp": 168.7, "s0": -15.4}},
+		{"id": "aluminium_sulfate", "formula": "Al2(SO4)3", "phase": "s", "density": 2.857, "thermo": {"hf_kj": -3440.84, "cp": 259.41, "s0": 239.3}}
 	]
 }

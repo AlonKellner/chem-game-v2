@@ -1047,6 +1047,32 @@ Record<chem::Edge> make_edge_record() {
 			.since(112)
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
+	// (Stage 1045) what has reacted in its front: [species, species, upper, lower] each, the species by their places (as amounts)
+	f.push_back(custom<E>(
+		"front", { "front" }, schema::ARRAY, [](const E &e) { return !e.front.empty(); },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const chem::FrontUse &u : e.front) {
+				out.push_back(json::array({ u.a.index, u.b.index, bits(u.upper), bits(u.lower) }));
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			e.front.clear();
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &x : j) {
+				chem::FrontUse u;
+				if (!x.is_array() || x.size() != 4 || !x[0].is_number_integer() || !x[1].is_number_integer() || x[0].get<int64_t>() < 0 || x[1].get<int64_t>() < 0 || !from_bits(x[2], u.upper) || !from_bits(x[3], u.lower) || !(u.upper >= 0.0) || !(u.lower >= 0.0)) {
+					return false;
+				}
+				u.a = chem::SpeciesId{ x[0].get<int32_t>() };
+				u.b = chem::SpeciesId{ x[1].get<int32_t>() };
+				e.front.push_back(u);
+			}
+			return true;
+		}).since(1045));
 	f.push_back(truth<E>("frozen", EDGE(frozen)).since(61));
 	f.push_back(whole<E>("off", EDGE(off)).when([](const E &e) { return e.off != 0; }).since(266)); // (Stage 266, as a cell's)
 	f.push_back(whole<E>("exhaust", EDGE(exhaust)).when([](const E &e) { return e.exhaust >= 0; }).since(302)); // (Stage 302: a burner's, H10 off)
