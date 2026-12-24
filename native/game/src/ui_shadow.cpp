@@ -34,7 +34,7 @@ auto Ui::Impl::swap_face() -> void {
 	swap(phase_was, f.phase_was);
 	swap(composed_at, f.composed_at);
 	swap(falls, f.falls);
-	swap(landings, f.landings);
+	swap(splashes_due, f.splashes_due);
 	swap(splashes, f.splashes);
 	swap(flat_composed, f.flat_composed);
 	swap(flat_bodies, f.flat_bodies);

@@ -1594,7 +1594,7 @@ auto Ui::Impl::compose() -> void {
 	if (records_falls) {
 		falls.clear();
 		splashes.clear();
-		for (Landing &l : landings) {
+		for (SplashDue &l : splashes_due) {
 			l.aloft = false;
 		}
 		if (fall_frame != frames_made) {
@@ -3317,13 +3317,13 @@ auto Ui::Impl::compose() -> void {
 				const ItemView &onto = view.items[static_cast<size_t>(into)];
 				if (records_falls && onto.kind == "vessel" && onto.liquid_ml > 0.5) {
 					const double left = seconds_of_ticks(view.ticks) - a.began_s;
-					auto l = std::find_if(landings.begin(), landings.end(), [&](const Landing &m) { return m.from == v.id && std::fabs(m.left - left) < 1.0e-6; });
-					if (l == landings.end()) {
-						landings.push_back(Landing{});
-						l = landings.end() - 1;
+					auto l = std::find_if(splashes_due.begin(), splashes_due.end(), [&](const SplashDue &m) { return m.from == v.id && std::fabs(m.left - left) < 1.0e-6; });
+					if (l == splashes_due.end()) {
+						splashes_due.push_back(SplashDue{});
+						l = splashes_due.end() - 1;
 					}
 					const FallingDrop colour = fall_of(v, its, id, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.0 * whole);
-					*l = Landing{ v.id, onto.id, left, a.falls_s, 2.0 * whole, 100.0 * contents::GRAVITY * a.falls_s, v.capillary_cm > 0.0 ? v.capillary_cm : 0.27, column_of(axis_x) - to_r.cx(), colour.rgba, colour.lens, true };
+					*l = SplashDue{ v.id, onto.id, left, a.falls_s, 2.0 * whole, 100.0 * contents::GRAVITY * a.falls_s, v.capillary_cm > 0.0 ? v.capillary_cm : 0.27, column_of(axis_x) - to_r.cx(), colour.rgba, colour.lens, true };
 				}
 				if (!lip) {
 					// a tip's: what hung, falling from where it hung
@@ -3477,7 +3477,7 @@ auto Ui::Impl::compose() -> void {
 	// opens in less than two)
 	if (records_falls) {
 		const double now = seconds_of_ticks(view.ticks), at = now + ahead;
-		std::erase_if(landings, [&](const Landing &l) {
+		std::erase_if(splashes_due, [&](const SplashDue &l) {
 			if (now < l.left) {
 				return true; // (the clock set back: a load, a reset)
 			}
