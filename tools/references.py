@@ -58,6 +58,14 @@ def key_of(entry):
     return entry["data"][0]
 
 
+def fields(pattern):
+    """(Stage 1184) The data a pattern names, its {a,b} written out: "x/{a,b}/c" is x/a/c and x/b/c."""
+    m = re.search(r"\{([^{}]*)\}", pattern)
+    if not m:
+        return {pattern}
+    return {f for one in m[1].split(",") for f in fields(pattern[:m.start()] + one + pattern[m.end():])}
+
+
 def cited_in_text(roots=CITED_IN, root=ROOT):
     """{id: [where]} for each `[@id]` under ROOTS."""
     got = {}
@@ -133,7 +141,7 @@ def in_grace(now=None):
     return now < datetime.datetime.fromisoformat(GRACE_UNTIL.replace("Z", "+00:00"))
 
 
-def problems(refs, sources, todo, text_cites, main_todo=None, warned=None, grace=False):
+def problems(refs, sources, todo, text_cites, main_todo=None, warned=None, grace=False, main_cited=()):
     """Every rule's failures ([] when all hold). An entry with no refs and not on the todo list goes to WARNED instead
     while GRACE holds (the stages made before this check: they cite after it, by GRACE_UNTIL)."""
     said = []
@@ -176,20 +184,44 @@ def problems(refs, sources, todo, text_cites, main_todo=None, warned=None, grace
         said.append(f"todo: {k} is no entry of sources.json")
     if main_todo is not None:
         grew = sorted(todo_keys - set(main_todo))
+        since = [k for k in grew if fields(k) & set(main_cited)]  # (Stage 1184) its data cited on main: this branch is behind
+        if since and warned is not None:
+            warned.append(f"todo: {since[0]}{' and more' if len(since) > 1 else ''}: cited on main since; merge main in")
+            grew = [k for k in grew if k not in since]
         if grew:
             said.append(f"todo: {len(grew)} not on main's list ({grew[0]} ...): the list only shrinks; cite the entry's works")
     return said
 
 
-def main_todo():
-    """Main's todo list's keys, or None where git cannot say (no main, or main has none yet)."""
-    r = subprocess.run(["git", "show", "origin/main:data/references_todo.json"], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode != 0:
-        return None
+def of_main(path):
+    """Main's PATH read as JSON, or None where git cannot say."""
+    r = subprocess.run(["git", "show", f"origin/main:{path}"], cwd=ROOT, capture_output=True, text=True)
     try:
-        return json.loads(r.stdout).get("entries", [])
+        return json.loads(r.stdout) if r.returncode == 0 else None
     except ValueError:
         return None
+
+
+def main_todo():
+    """Main's todo list's keys, or None where git cannot say (no main, or main has none yet)."""
+    kept = of_main("data/references_todo.json")
+    return None if kept is None else kept.get("entries", [])
+
+
+def behind_main(ref=None):
+    """(Stage 1184) Whether this tree may be behind main: not on a train (land/..., main merged into it), nor where git
+    says main is in it. A runner's checkout has no history to say: behind, and the train's gate holds it after."""
+    if (ref if ref is not None else os.environ.get("GITHUB_REF_NAME", "")).startswith(("land/", "main")):
+        return False
+    return subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"], cwd=ROOT, capture_output=True).returncode != 0
+
+
+def main_cited():
+    """(Stage 1184) The data main's entries with refs name, where this tree may be behind main; else none. (By its fields
+    and not by its key: a stage that cites an entry may change what it covers, as 1096 did.)"""
+    if not behind_main():
+        return set()
+    return {f for e in (of_main("data/sources.json") or {}).get("entries", []) if "refs" in e for d in e["data"] for f in fields(d)}
 
 
 def cited_refs(sources, refs, text_cites=None):
@@ -296,6 +328,15 @@ def self_test():
     fires("todo: a.json/x has refs now", t={"entries": ["b.json/z", "a.json/x"]})
     fires("todo: q.json/q is no entry", t={"entries": ["b.json/z", "q.json/q"]})
     fires("the list only shrinks", m=[])
+    behind = []  # (Stage 1184) b.json/z, on this branch's list, cited on main since it was made
+    assert problems(refs, sources, todo, {}, [], behind, main_cited={"b.json/z"}) == [], "a branch behind main is not failed"
+    assert behind == ["todo: b.json/z: cited on main since; merge main in"], behind
+    assert fields("x/{a,b}/{c,d}") == {"x/a/c", "x/a/d", "x/b/c", "x/b/d"} and fields("x/y") == {"x/y"}
+    wide = {"licences": sources["licences"], "entries": sources["entries"][:2] + [{"data": ["b.json/{y,z}"], "licence": "facts"}]}
+    assert problems(refs, wide, {"entries": ["b.json/{y,z}"]}, {}, [], [], main_cited={"b.json/z"}) == [], "main cites part of it"
+    assert problems(refs, sources, todo, {}, [], [], main_cited={"q.json/q"}), "a key main has not cited: still fails"
+    assert problems(refs, sources, todo, {}, [], []), "on a train (main_cited none): still fails"
+    assert not behind_main("land/train-2") and not behind_main("main"), "a train has main in it: held in full"
     for bad, what in (({"DOI": "doi:10.1/x"}, "malformed"), ({"type": "blog"}, "type 'blog'"), ({"title": ""}, "no title"),
                       ({"issued": {}}, "no year"), ({"author": []}, "no author"), ({"id": "Wagman82"}, "id 'Wagman82'"),
                       ({"custom": {"access": "somehow"}}, "custom.access"), ({"URL": "", "container-title": ""}, "not findable"),
@@ -351,9 +392,10 @@ def main(argv):
         print(len(todo.get("entries", [])))
         return 0
     warned = []
-    said = problems(refs, sources, todo, cited_in_text(), main_todo(), warned, grace=in_grace())
+    said = problems(refs, sources, todo, cited_in_text(), main_todo(), warned, grace=in_grace(), main_cited=main_cited())
     for w in warned:
         print(f"WARNING references: {w}")
+    warned = [w for w in warned if not w.startswith("todo:")]
     if warned:
         print(f"WARNING references: {len(warned)} entries without refs, warned until {GRACE_UNTIL}; they fail after it")
     for s in said:

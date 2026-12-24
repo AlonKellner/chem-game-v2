@@ -1162,7 +1162,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		}
 	}
 	if ((c.place && v.place != *c.place) || (c.on && (v.place != "on" || id_at(x.view, v.on) != *c.on)) || (c.under && (v.place != "under" || id_at(x.view, v.under) != *c.under)) ||
-		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
+		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.held_by && id_at(x.view, v.held_by) != *c.held_by) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
 	if (c.probe_in_flame) { // (Stage 1027)

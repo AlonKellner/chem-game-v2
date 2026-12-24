@@ -137,6 +137,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		}
 		char tested[120];
 		std::snprintf(tested, sizeof tested, "TestedRange{ %.17g, %.17g, %d, %.17g }", row.tested.least_c, row.tested.most_c, static_cast<int>(row.tested.ion), row.tested.most_molal); // (Stage 880)
+		cpp << " } }, { {"; // (Stage 780) a gas's own viscosity
+		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_GAS_VISCOSITY); ++i) {
+			char point[80];
+			const chem::ViscosityPoint v = i < row.viscosity.size() ? row.viscosity[i] : chem::ViscosityPoint{};
+			std::snprintf(point, sizeof point, "%sViscosityPoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.pascal_seconds);
+			cpp << point;
+		}
 		cpp << " } }, " << tested << " },\n";
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
@@ -340,7 +347,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 ? ", false" : "");
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 ? ", false" : "");
 		if (row.kinetics.nuclei_share > 0.0) {
 			char seed[40];
 			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);
@@ -350,6 +357,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			char full[40];
 			std::snprintf(full, sizeof full, ", 0.0, %.17g", row.kinetics.catalyst_full);
 			cpp << full;
+		}
+		if (row.kinetics.share_order > 0.0) { // (Stage 1037)
+			char share[64];
+			std::snprintf(share, sizeof share, "%s, %.17g", row.kinetics.catalyst_full > 0.0 ? "" : ", 0.0, 0.0", row.kinetics.share_order);
+			cpp << share;
 		}
 		cpp << " } },\n";
 	}
