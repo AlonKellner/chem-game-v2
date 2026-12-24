@@ -58,6 +58,74 @@ GAME_SPEC §11 A falling drop seen; docs/TDD_1087_EVERY_LANDING_DRAWN.md.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1129.4 (2026-12-24, Stage 1125; one maintenance of the shared git repository at a time)
+
+- `docs/TDD_1125_ONE_GIT_UPKEEP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's refresh starts git's maintenance where it is due (`tools/git_upkeep.py`), one at a time and in the machine's
+  slots, in place of git's automatic one, which ran 110 at once and starved this Mac.
+
+## 0.1129.3 (2026-12-24, Stage 1118; a branch's pace can be held in its gate, off for now)
+
+- `docs/TDD_1118_PACE_IN_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate.yml`'s `pace` job counts a branch's short experiments on an ARM runner, main's own beside them; `CI_PACE_ARM=1` turns it on.
+
+## 0.1129.2 (2026-12-24, Stage 1113; a remote check of nearly every test samples as the gates do)
+
+- `docs/TDD_1113_WHOLE_CHECKS_SAMPLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check` of over 1000 entries takes a third of their samples and says so; SPARSE=1 or THOROUGH=1: every one.
+
+## 0.1129.1 (2026-12-24, Stage 1126; a stage queued with a top that has landed boards)
+
+- `docs/TDD_1126_A_TOP_THAT_LANDED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stage queued to board beside another boards once that one is on main, and its hold is said by the queue and the ledger.
+
+## 0.1129.0 (2026-12-24, Stage 1129; main's own holds after a land go ahead in the slots, as the train's records do)
+
+- `docs/TDD_1129_MAIN_HOLDS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- main's holds after a land wait first in the Mac's slots (SLOTS_TRAIN), so the branches' own holds find main's figures
+  beside them (69 minutes' wait at 05:36 on 12-24).
+
+## 0.1128.0 (2026-12-24, Stage 1128; a recheck's failure names the entries that failed, not the first four run)
+
+- `docs/TDD_1128_FAILED_NAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's recheck, and a direct land refused by it, name the entries that failed (ctest's own list).
+
+## 0.1123.0 (2026-12-24, Stage 1123; a train.py stage's self-test sits beside its code, run by a registry, not a shared list)
+
+- `docs/TDD_1123_TESTS_BESIDE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/train.py`: a stage's self-test is marked `@beside` where its code is, and `--self-test` runs them all; no stage
+  adds to the list of calls, so two tooling stages no longer conflict with main over it.
+
+## 0.1122.1 (2026-12-24, Stage 1110; a boiling vessel's swell read from a table made with its glass)
+
+- `docs/TDD_1110_SWELL_SLICES_TABLED.md`. No behaviour of the lab moves: every digest as it was.
+- Stage 768's walk up a boiling vessel asked its glass for each of 64 slices' volume and radius at every step; they are
+  made once, at build time. Mountain's busiest window 16 % cheaper (1.24 of its record to 1.04), boiling's 12 %.
+
+## 0.1122.0 (2026-12-24, Stage 1122; while a remade set is made again, no other lane boards a branch over it)
+
+- `docs/TDD_1122_REMADE_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train made again because main moved goes first: until it lands (90 minutes at most), the other lanes and the direct
+  lands board only branches apart from it (LAND_REMADE_FIRST=0: as before).
+
+## 0.1119.9 (2026-12-24, Stage 1116; a queued tip whose branch moved on by its empty sign-off commit alone is asked and carried at that commit)
+
+- `docs/TDD_1116_SIGNED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
+- A signed stage whose sign-off commit was pushed after the inbox queued it no longer waits for its owner's land: the
+  queue takes the pushed head where it changes no file, and its gate is asked there (713 refusals tonight).
+
+## 0.1119.8 (2026-12-24, Stage 1111; GAME_SPEC §20 written again when simplifications merge from both sides)
+
+- `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A merge that takes `data/simplifications.json` from both sides marks GAME_SPEC.md, and the train (or `make budgets`)
+  writes §20 again on the merged data: the two can no longer take the rows in different orders (train a394b34df).
+
+## 0.1119.7 (2026-12-24, Stage 1108; a stacked train main moved past ends before CI's verdict, as the lane's own train does)
+
+- `docs/TDD_1108_STACKED_MOVED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train whose train below has landed, and which main then moved past with records to make again (another
+  lane's land), is made again at once rather than after its full CI (e96250876 tonight, ended by hand).
+
 ## 0.1119.6 (2026-12-24, Stage 1109; a pace just over its limit is played again, and the least held)
 
 - `docs/TDD_1109_THE_LEAST_OF_THREE.md`. Tooling only: no behaviour of the lab, no record and no limit moves.
