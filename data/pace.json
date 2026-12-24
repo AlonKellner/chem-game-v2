@@ -68,7 +68,7 @@
 						"work_all": 27730172727,
 						"work_most": 3620509272
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				},
 				{
 					"all_steps": 4080,
@@ -83,7 +83,7 @@
 						"work_all": 13720184453,
 						"work_most": 294619533
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				},
 				{
 					"all_steps": 3840,
@@ -98,7 +98,7 @@
 						"work_all": 11612324434,
 						"work_most": 191199595
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				},
 				{
 					"all_steps": 5781,
@@ -113,7 +113,7 @@
 						"work_all": 35014767385,
 						"work_most": 4440928730
 					},
-					"points": "a3eec116e511708ac0db454460109928c3f6"
+					"points": "cf6aa6c121dbd8434cf0138a1b2baefecd2e"
 				}
 			]
 		},
@@ -169,17 +169,18 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 84.3,
-			"work_all": 10572947613,
-			"work_most": 662373830,
+			"worst": 100.0,
+			"work_all": 16350649116,
+			"work_most": 1030922035,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 200.5,
-				"work_all": 2685089508,
-				"work_most": 297466288
-			}
+				"worst": 226.2,
+				"work_all": 4011730693,
+				"work_most": 426015010
+			},
+			"work_why": "Stage 909: battery at about 1.54x, its left side two layers where one before Stage 704 (the user, 2026-12-23, inbox request 624)"
 		},
 		"beer": {
 			"all_steps": 630,
@@ -225,13 +226,8 @@
 				"most_steps": 17,
 				"samples": 9,
 				"worst": 2461.8,
-				"work_all": 270266580,
-				"work_most": 37790520
-			},
-			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 1526486388,
-				"work_most": 252324208
+				"work_all": 266161636,
+				"work_most": 37004324
 			}
 		},
 		"boiling_point": {
@@ -1390,46 +1386,46 @@
 					"all_steps": 2392,
 					"most_steps": 107,
 					"samples": 36,
-					"work_all": 24576564111,
-					"work_most": 1025393580,
+					"work_all": 24259355881,
+					"work_most": 1010339431,
 					"x100": {
 						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 36,
-						"work_all": 5641512074,
-						"work_most": 687320054
+						"work_all": 5562233272,
+						"work_most": 675851478
 					},
-					"points": "1cba3f4db521f38bf0e9f3e5"
+					"points": "292c5b34c160580302e780ce"
 				},
 				{
 					"all_steps": 2235,
 					"most_steps": 63,
 					"samples": 36,
-					"work_all": 21302424586,
-					"work_most": 628304487,
+					"work_all": 21292579798,
+					"work_most": 626501536,
 					"x100": {
 						"all_steps": 442,
 						"most_steps": 20,
 						"samples": 36,
-						"work_all": 3596999633,
-						"work_most": 157451865
+						"work_all": 3592837113,
+						"work_most": 156149182
 					},
-					"points": "1cba3f4db521f38bf0e9f3e5"
+					"points": "292c5b34c160580302e780ce"
 				},
 				{
 					"all_steps": 2484,
 					"most_steps": 63,
 					"samples": 40,
-					"work_all": 24680229995,
-					"work_most": 726147872,
+					"work_all": 24567374855,
+					"work_most": 725640050,
 					"x100": {
 						"all_steps": 546,
 						"most_steps": 33,
 						"samples": 40,
-						"work_all": 4570719608,
-						"work_most": 262616684
+						"work_all": 4547619586,
+						"work_most": 261467904
 					},
-					"points": "1cba3f4db521f38bf0e9f3e5"
+					"points": "292c5b34c160580302e780ce"
 				}
 			]
 		},
@@ -1622,14 +1618,14 @@
 			"all_steps": 355,
 			"most_steps": 83,
 			"samples": 5,
-			"worst": 73.9,
+			"worst": 71.1,
 			"work_all": 3917668046,
 			"work_most": 993235093,
 			"x100": {
 				"all_steps": 208,
 				"most_steps": 76,
 				"samples": 5,
-				"worst": 88.6,
+				"worst": 88.7,
 				"work_all": 2070422111,
 				"work_most": 781580270
 			}
@@ -1638,16 +1634,16 @@
 			"all_steps": 1037,
 			"most_steps": 105,
 			"samples": 15,
-			"worst": 188.4,
+			"worst": 157.0,
 			"work_all": 5882932453,
-			"work_most": 561466777,
+			"work_most": 556578789,
 			"x100": {
 				"all_steps": 337,
 				"most_steps": 77,
 				"samples": 15,
-				"worst": 281.4,
+				"worst": 232.5,
 				"work_all": 1705790099,
-				"work_most": 406388455
+				"work_most": 402931201
 			}
 		},
 		"titration_curve": {
