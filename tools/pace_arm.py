@@ -4,7 +4,7 @@ GitHub's ARM runner (gate.yml's `pace` job; Stage 997's counts and ratios).
 
   pace_arm.py due MAIN        go=true/false (GITHUB_OUTPUT): whether what HEAD changes since MAIN can move a count
                               (tools/land.py pace_moved, as the Mac's hold at a land)
-  pace_arm.py hold MAIN       the branch's experiments held; where some are dearer than their record, main itself is built
+  pace_arm.py hold MAIN [ID...]  the branch's experiments held; where some are dearer than their record, main itself is built
                               on this same runner, those alone counted, and the branch's held again beside them (Stage
                               1074): as dear as main is main's own. Exits 1 where the branch is dearer than that
   pace_arm.py --self-test
@@ -28,6 +28,22 @@ def run(argv, env=None):
     return got.returncode, got.stdout
 
 
+def owned(moved, base, land=None, shorts=None):
+    """(Stage 1161) The short experiments that MOVED (the files that can move a count) are the own files of, by the Mac's
+    rule (tools/land.py pace_owned, Stage 1153): None where any of them is not an experiment's own (every one held)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    if land is None:
+        import land
+    got = land.pace_owned(moved, land.git_json("HEAD"), land.git_json(base))
+    if got is None:
+        return None
+    if shorts is None:
+        import check_pace
+        with open(os.path.join(ROOT, "data", "pace.json")) as f:
+            shorts = check_pace.shorts(json.load(f)["experiments"])
+    return [i for i in shorts if i in got[0]]
+
+
 def due(main):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import land
@@ -36,8 +52,12 @@ def due(main):
     files = subprocess.run(["git", "diff", "--name-only", base, "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     moved = land.pace_moved(files)
     print("pace_arm: " + (f"{len(moved)} files can move a count: {', '.join(moved[:5])}" if moved else "nothing changed can move a count: not counted"))
+    ids = owned(moved, base) if moved else None
+    if ids is not None:
+        print("pace_arm: they are experiments' own files alone: " + (f"held: {' '.join(ids)}" if ids else "no short experiment's: not counted"))
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as f:
-        f.write(f"go={'true' if moved else 'false'}\n")
+        f.write(f"go={'true' if moved and ids != [] else 'false'}\n")
+        f.write(f"only={' '.join(ids or [])}\n")
     return 0
 
 
@@ -51,11 +71,11 @@ def figures_of(text):
     return json.loads(m[1]) if m else {}
 
 
-def hold(main, run=run, keep=None):
-    """0 where the branch's experiments hold, or are no dearer than main's own (KEEP: this build's tool put aside)."""
+def hold(main, only=(), run=run, keep=None):
+    """0 where the branch's experiments (ONLY those; none named: every one) hold, or are no dearer than main's own (KEEP: this build's tool put aside)."""
     check = [sys.executable, "-I", "tools/check_pace.py", "--hold"]
     tool = f"{BUILD}/chem_tool"
-    rc, said = run([*check, tool, "--arm"])
+    rc, said = run([*check, tool, *only, "--arm"])
     ids = dearer_of(said)
     if rc == 0 or not ids:
         return rc  # (it held; or what failed is no count: a record to be made again, which main cannot excuse)
@@ -126,6 +146,21 @@ def self_test():
                     assert sum(a[:2] == ["git", "checkout"] for a, _ in asked) == 2, (what, asked)
         finally:
             ROOT = kept_root
+    with contextlib.redirect_stdout(io.StringIO()):  # (Stage 1161) the first count is of those named alone
+        r, asked = fake((0, "ok"))
+        assert hold("main", ["alum"], run=r, keep=lambda: None) == 0 and asked[0][0][-2:] == ["alum", "--arm"], asked
+        hold("main", run=(got := fake((0, "ok")))[0], keep=lambda: None)
+        assert got[1][0][0][-2:] == [f"{BUILD}/chem_tool", "--arm"], got[1]
+
+    class Land:  # (tools/land.py's rule is its own self-test's; here what is made of its answer)
+        git_json = staticmethod(lambda rev: rev)
+        answer = None
+        pace_owned = staticmethod(lambda files, tip, base: Land.answer)
+    assert owned(["native/core/x.cpp"], "b", Land, ["alum", "ksp"]) is None
+    Land.answer = ({"alum", "a_long_one"}, [])
+    assert owned(["data/tutorials/alum.json"], "b", Land, ["alum", "ksp"]) == ["alum"]
+    Land.answer = (set(), ["data/sessions/pressure.json"])
+    assert owned(["data/sessions/pressure.json"], "b", Land, ["alum", "ksp"]) == []
     print("pace_arm: self-test ok")
     return 0
 
@@ -136,7 +171,7 @@ if __name__ == "__main__":
         sys.exit(self_test())
     if len(a) == 2 and a[0] == "due":
         sys.exit(due(a[1]))
-    if len(a) == 2 and a[0] == "hold":
-        sys.exit(hold(a[1]))
+    if len(a) >= 2 and a[0] == "hold":
+        sys.exit(hold(a[1], a[2:]))
     print(__doc__)
     sys.exit(2)
