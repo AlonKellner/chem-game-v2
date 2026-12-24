@@ -1,0 +1,6 @@
+#pragma once
+
+namespace lab::drops {
+// data/splash.json (GAME_SPEC §11 A splash; Stage 1186), embedded by the build
+inline constexpr const char *SPLASH_JSON = R"splash(@CHEM_SPLASH_JSON@)splash";
+}

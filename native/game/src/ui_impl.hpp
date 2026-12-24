@@ -864,6 +864,18 @@ struct Ui::Impl {
 	double fall_clock = -1.0, fall_exposure = 0.0;
 	uint64_t fall_frame = ~0ull;
 	void paint_falls();
+	// (Stage 1186) the drops seen on their way, each until its splash is over: whose it is and when it left (the lab's
+	// second), how long it falls, what it brings and where; and the splashes as compose() last placed them
+	struct Landing {
+		std::string from, into;
+		double left = 0.0, falls = 0.0, across_cm = 0.0, cm_s = 0.0, capillary_cm = 0.0;
+		float aside = 0.0f; // its column, of its vessel's middle
+		uint32_t rgba = 0;
+		bool lens = false, aloft = true;
+	};
+	std::vector<Landing> landings;
+	std::vector<DropSplash> splashes;
+	void paint_splashes();
 	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
 	// host carries left as it was
 	bool compose_now = false;
@@ -2108,6 +2120,8 @@ struct Ui::Impl {
 		float phase_was = -1.0f;
 		View composed_at = view_whole(VIEW_ROOM);
 		std::vector<FallingDrop> falls;
+		std::vector<Landing> landings;
+		std::vector<DropSplash> splashes;
 		uint64_t flat_composed = ~0ull;
 		std::vector<OpticsBody> flat_bodies;
 		std::map<std::string, ViewerState> viewers;

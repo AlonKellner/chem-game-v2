@@ -454,6 +454,7 @@ auto Ui::Impl::paint() -> void {
 	}
 	paint_room_overlays();
 	paint_falls(); // (Stage 1087: over the vessels and the air, under the panels)
+	paint_splashes(); // (Stage 1186)
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
 	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
@@ -496,6 +497,55 @@ auto Ui::Impl::paint_falls() -> void {
 		const uint32_t one = (d.rgba & 0xffffff00u) | static_cast<uint32_t>(std::lround(255.0 * (1.0 - std::sqrt(1.0 - dark))));
 		capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, one);
 		capsule(d.x, d.y, 0.5f * (d.x + d.tail_x), 0.5f * (d.y + d.tail_y), d.r, one);
+	}
+}
+
+// (Stage 1186, GAME_SPEC §11 A splash) Each splash over its surface, in its drop's mask's colours (a coloured liquid's
+// filter, a clear one's a lens: a dark rim about a bright middle): the crater under the surface, a half ellipse, its
+// inside bright as the air in it is; the ring's two crests; the jet, a cone with its drop on top. (No polygon of a
+// falling drop's mask's eighteen points.)
+auto Ui::Impl::paint_splashes() -> void {
+	std::vector<float> xy;
+	for (const DropSplash &d : splashes) {
+		const auto faded = [&](uint32_t color) {
+			return (color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<double>(color & 0xffu) * d.seen));
+		};
+		const uint32_t skin = faded(d.lens ? rgba(20, 32, 48, 110) : d.rgba), air = faded(rgba(255, 255, 255, d.lens ? 130 : 150));
+		const auto bowl = [&](float half, float depth, uint32_t color) {
+			constexpr int ARC = 12;
+			xy.clear();
+			for (int k = 0; k <= ARC; ++k) {
+				const double a = PI * static_cast<double>(k) / ARC;
+				xy.push_back(d.x + half * static_cast<float>(chem::portable::cos(a)));
+				xy.push_back(d.y + depth * static_cast<float>(chem::portable::sin(a)));
+			}
+			polygon(xy.data(), xy.size(), color);
+		};
+		if (d.depth > 0.4f) {
+			bowl(d.half, d.depth, skin);
+			bowl(0.7f * d.half, 0.7f * d.depth, air);
+		}
+		if (d.rise > 0.3f) {
+			const float foot = std::max(0.35f * d.drop, 1.0f);
+			for (int side = -1; side <= 1; side += 2) {
+				const float at = d.x + static_cast<float>(side) * d.ring;
+				polygon({ at - foot, d.y, at, d.y - d.rise, at + foot, d.y }, skin);
+				polygon({ at - foot, d.y + 1.0f, at + foot, d.y + 1.0f, at, d.y - 0.4f * d.rise }, air);
+			}
+		}
+		if (d.jet > 0.4f) {
+			const float foot = std::max(0.6f * d.drop, 1.2f), neck = std::max(0.16f * d.drop, 0.6f), top = d.y - d.jet;
+			polygon({ d.x - foot, d.y, d.x - neck, d.y - 0.45f * d.jet, d.x - neck, top, d.x + neck, top, d.x + neck, d.y - 0.45f * d.jet, d.x + foot, d.y }, skin);
+			const float r = std::min(std::max(0.28f * d.drop, 0.9f), d.jet);
+			xy.clear();
+			for (int k = 0; k < 10; ++k) {
+				const double a = 2.0 * PI * k / 10.0;
+				xy.push_back(d.x + r * static_cast<float>(chem::portable::cos(a)));
+				xy.push_back(top + r * static_cast<float>(chem::portable::sin(a)));
+			}
+			polygon(xy.data(), xy.size(), skin);
+			polygon({ d.x - 0.5f * neck, top, d.x + 0.5f * neck, top, d.x, d.y - 0.4f * d.jet }, air);
+		}
 	}
 }
 

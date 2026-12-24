@@ -25,6 +25,17 @@
 			"error": "A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear"
 		},
 		{
+			"id": "drop_splash",
+			"about": "picture",
+			"touches": [
+				"glassware:burette",
+				"glassware:pipette",
+				"glassware:separating_funnel"
+			],
+			"text": "A drop's splash (Stage 1186, §11): a flat drawing over the picture, not a surface solved: the crater from equations held to experiments at far larger impacts than a burette's drop, closing as it opened; a Worthington jet's height in proportion to Froude's number under the measurements' Fr 75; a ring of two crests; no crown, no trapped bubble, no droplets thrown; twice the law's size, to be seen; the surface under it stays flat",
+			"error": "A splash looks twice its size; its depth and its jet may be out by about half; a drop near a bubble's trapping makes no fast thin jet and no bubble"
+		},
+		{
 			"id": "picture_liquids_that",
 			"about": "picture",
 			"touches": [

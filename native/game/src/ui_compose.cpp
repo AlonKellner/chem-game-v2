@@ -1593,6 +1593,10 @@ auto Ui::Impl::compose() -> void {
 	const bool records_falls = capture_only.empty(); // (not while a supply's picture is composed alone)
 	if (records_falls) {
 		falls.clear();
+		splashes.clear();
+		for (Landing &l : landings) {
+			l.aloft = false;
+		}
 		if (fall_frame != frames_made) {
 			const double now = seconds_of_ticks(view.ticks) + ahead_s();
 			fall_exposure = fall_clock >= 0.0 ? std::clamp(now - fall_clock, 0.0, 1.0 / 30.0) : 0.0;
@@ -3309,6 +3313,18 @@ auto Ui::Impl::compose() -> void {
 				const auto row_of = [&](double z) { return exit_row + static_cast<float>((exit_z - z) * ppc); };
 				const auto column_of = [&](double x) { return static_cast<float>(BENCH.x + x * ppc); };
 				const LayerView *its = made_of(a);
+				// (Stage 1186) its splash to come, where it will land: kept while it is in the air, onto a liquid
+				const ItemView &onto = view.items[static_cast<size_t>(into)];
+				if (records_falls && onto.kind == "vessel" && onto.liquid_ml > 0.5) {
+					const double left = seconds_of_ticks(view.ticks) - a.began_s;
+					auto l = std::find_if(landings.begin(), landings.end(), [&](const Landing &m) { return m.from == v.id && std::fabs(m.left - left) < 1.0e-6; });
+					if (l == landings.end()) {
+						landings.push_back(Landing{});
+						l = landings.end() - 1;
+					}
+					const FallingDrop colour = fall_of(v, its, id, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.0 * whole);
+					*l = Landing{ v.id, onto.id, left, a.falls_s, 2.0 * whole, 100.0 * contents::GRAVITY * a.falls_s, v.capillary_cm > 0.0 ? v.capillary_cm : 0.27, column_of(axis_x) - to_r.cx(), colour.rgba, colour.lens, true };
+				}
 				if (!lip) {
 					// a tip's: what hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
@@ -3455,6 +3471,55 @@ auto Ui::Impl::compose() -> void {
 			}
 			k = first; // (those are drawn)
 		}
+	}
+	// (Stage 1186, GAME_SPEC §11 A splash) each drop gone from the air whose fall is over: the liquid has taken it, and
+	// its splash is drawn on the surface by the time since, the first frame's no younger than half a frame's (its crater
+	// opens in less than two)
+	if (records_falls) {
+		const double now = seconds_of_ticks(view.ticks), at = now + ahead;
+		std::erase_if(landings, [&](const Landing &l) {
+			if (now < l.left) {
+				return true; // (the clock set back: a load, a reset)
+			}
+			if (l.aloft) {
+				return false;
+			}
+			const int into = item_index(l.into);
+			const double age = at - (l.left + l.falls);
+			if (into < 0 || now < l.left + l.falls - 1.0 / 30.0 || age >= drops::splash_seconds()) {
+				return true;
+			}
+			const ItemView &t = view.items[static_cast<size_t>(into)];
+			const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml);
+			if (g == nullptr || hidden(into)) {
+				return true;
+			}
+			const Rect r = seen(into);
+			const float y = lands_at(into, r), px = static_cast<float>(r.w / (2.0 * g->widest())); // (its glass's pixels a cm)
+			const drops::Splash s = drops::splash(l.across_cm, l.cm_s, l.capillary_cm, std::max(age, 1.0 / 120.0));
+			const double cm = static_cast<double>(px);
+			DropSplash d;
+			d.id = text_of("%.6f", l.left);
+			d.id = l.from + "~" + d.id;
+			d.into = l.into;
+			d.x = r.cx() + l.aside;
+			d.y = y;
+			// (no deeper than its liquid, no wider than its glass)
+			const float deep = std::max(r.y + r.h - static_cast<float>(g->floor) * px - y, 0.0f);
+			const float wide = std::max(static_cast<float>(g->radius_inside((r.y + r.h - y) / px)) * px - std::fabs(l.aside), 0.0f);
+			d.depth = std::min(static_cast<float>(s.depth * cm), deep);
+			d.half = std::min(static_cast<float>(s.half * cm), wide);
+			d.jet = static_cast<float>(s.jet * cm);
+			d.ring = std::min(static_cast<float>(s.ring * cm), wide);
+			d.rise = static_cast<float>(s.rise * cm);
+			d.drop = static_cast<float>(s.drop * cm);
+			d.rgba = l.rgba;
+			d.lens = l.lens;
+			d.seen = s.seen;
+			d.age_s = std::max(age, 0.0);
+			splashes.push_back(std::move(d));
+			return false;
+		});
 	}
 	// (Stage 264, GAME_SPEC §11 Over the brim; §12) What ran over a vessel's brim, as a lip's liquid goes (the user,
 	// 2026-12-07): on the screen's right, from under its surface over the brim's top and down its outside's contour to

@@ -225,6 +225,6 @@ first (run 51510564852: the ball is there, no mask).
 |---|---|---|
 | 1 | (d) the fall | built |
 | 2 | (b) light drops | next |
-| 3 | (d) the splash | next |
+| 3 | (d) the splash | built (TDD 1186) |
 | 4 | (e) streams | next |
 | 5 | (c) the bead | next |

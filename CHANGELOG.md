@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1186; a drop's splash)
+
+- `docs/TDD_1186_A_DROPS_SPLASH.md`. The screen only: no record moves.
+- A drop that lands on a liquid makes a splash on its surface, from the frame the liquid takes it, for 0.18 s: a small
+  crater, a ring running out and a little Worthington jet, in the drop's colour (a clear one's a lens). Fitted shapes
+  by the drop's Froude and Weber numbers, drawn at twice their size (declared).
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

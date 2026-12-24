@@ -1353,6 +1353,7 @@ void Ui::Impl::draw_lab() {
 	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
 		m.room_paint = 2;
 		m.paint_falls();
+		m.paint_splashes();
 		m.room_paint = 0;
 	}
 	m.paint_minimised(); // (Stage 1124)
@@ -1368,6 +1369,19 @@ std::vector<FallingDrop> Ui::falling_drops() const {
 			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
 			d.x = m.sx(d.x), d.y = m.sy(d.y), d.tail_x = m.sx(d.tail_x), d.tail_y = m.sy(d.tail_y);
 			d.r *= k;
+		}
+	}
+	return out;
+}
+
+std::vector<DropSplash> Ui::splashes() const {
+	const Impl &m = *impl_;
+	std::vector<DropSplash> out = m.splashes;
+	for (DropSplash &d : out) {
+		if (m.in_view(d.x, d.y)) {
+			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
+			d.x = m.sx(d.x), d.y = m.sy(d.y);
+			d.depth *= k, d.half *= k, d.jet *= k, d.ring *= k, d.rise *= k, d.drop *= k;
 		}
 	}
 	return out;

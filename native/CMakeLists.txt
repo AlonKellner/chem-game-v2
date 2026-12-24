@@ -251,6 +251,10 @@ configure_file(game/surface_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/surface
 file(READ "${CHEM_DATA_DIR}/drops.json" CHEM_DROPS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/drops.json")
 configure_file(game/drops_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/drops_data.hpp" @ONLY)
+# A drop's splash's shapes (data/splash.json, GAME_SPEC §11 A splash, Stage 1186), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/splash.json" CHEM_SPLASH_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/splash.json")
+configure_file(game/splash_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/splash_data.hpp" @ONLY)
 # A vessel's wall as rings (data/walls.json, GAME_SPEC §6, Stage 53), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/walls.json" CHEM_WALLS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/walls.json")
