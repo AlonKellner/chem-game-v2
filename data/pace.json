@@ -359,36 +359,36 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 4856,
+			"all_steps": 7841,
 			"most_steps": 655,
-			"samples": 15,
-			"worst": 65.3,
-			"work_all": 11355842004,
-			"work_most": 1348463403,
+			"samples": 20,
+			"worst": 62.5,
 			"x100": {
-				"all_steps": 4451,
+				"all_steps": 7436,
 				"most_steps": 655,
-				"samples": 15,
-				"worst": 67.0,
+				"samples": 20,
+				"worst": 72.8,
 				"work_all": 9790257964,
 				"work_most": 1287778976
-			}
+			},
+			"work_all": 11355842004,
+			"work_most": 1348463403
 		},
 		"combustion_ideal": {
-			"all_steps": 2716,
+			"all_steps": 3264,
 			"most_steps": 655,
-			"samples": 6,
-			"worst": 33.0,
-			"work_all": 11004507017,
-			"work_most": 2468312434,
+			"samples": 7,
+			"worst": 41.5,
 			"x100": {
-				"all_steps": 2618,
+				"all_steps": 3164,
 				"most_steps": 655,
-				"samples": 6,
-				"worst": 32.9,
+				"samples": 7,
+				"worst": 39.6,
 				"work_all": 10191570011,
 				"work_most": 2372895600
-			}
+			},
+			"work_all": 11004507017,
+			"work_most": 2468312434
 		},
 		"conductivity": {
 			"all_steps": 974,
