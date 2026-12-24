@@ -24,6 +24,12 @@ int main(void) {
 		fprintf(stderr, "unexpected build name: %s\n", cg_build_name());
 		return 1;
 	}
+	/* (Stage 1240) a string's width in the bundled font: its characters' advances, the bold face wider */
+	if (!(cg_text_width("AV", 12.0f, 0) == cg_text_width("A", 12.0f, 0) + cg_text_width("V", 12.0f, 0) && cg_text_width("AV", 12.0f, 1) > cg_text_width("AV", 12.0f, 0) &&
+				cg_text_width(NULL, 12.0f, 0) == 0.0)) {
+		fprintf(stderr, "cg_text_width is not the sum of the advances\n");
+		return 1;
+	}
 	if (cg_last_error()[0] != '\0') {
 		fprintf(stderr, "an error before any call failed\n");
 		return 1;

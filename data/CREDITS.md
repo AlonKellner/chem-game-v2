@@ -634,6 +634,12 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - `optics/permanganate.csv`: McBeath, Wilkinson and Graham 2020 (Chemosphere 251, 126626), the accepted manuscript's figure of the direct method's spectra (its chart data: nine standards 0.63 to 63.3 uM KMnO4, pH 7.2 phosphate, 1 cm, 450 to 600 nm at 0.5 nm), each half-nanometre fitted against concentration, the three about each whole nanometre averaged: 3269 at 525 nm (the paper's calibration line 3340); design: held at 450 nm's below it, to nought from 600 to 640 nm
 - `optics/triiodide.csv`, `optics/iodine_aq.csv`: Pursell and Pursell 2016 (J. Phys. Chem. A 120, 2144), Supporting Information Figure 1 read off its vector drawing: triiodide 380 to 480 nm (Chia 1958's 5990 at 400.6 nm and Pai, Li and Stephens 2024's 2376 at 430 within 3 %), iodine 380 to 650 nm (its Table S1's 725 at 459 and 491 at 500); design: triiodide's tail past 480 nm an exponential to the SI's 225 at 500 nm, nought past 650; iodine's past 650 nm falling as from 600 to 650
 
+## SIL Open Font License 1.1
+
+A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the game, its licence beside it (data/fonts/OFL.txt), its name unchanged, never sold by itself; its metrics read from it.
+
+- `font_metrics.json`: (Stage 1240) the screen's font's metrics: each face's units per em (head), ascender and descender (hhea), its .notdef's advance and each character's advance (hmtx through cmap), read by tools/font_metrics.py from Open Sans 3.003's static TTFs (data/fonts/OpenSans-SemiBold.ttf, OpenSans-Bold.ttf); ctest font_metrics_source holds the file to the fonts, and the Godot gate the widths to the host's within a pixel
+
 ## References
 
 (Written from `references.json`: each work a data/sources.json entry cites by id.)
@@ -673,6 +679,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [brand2026stirbar] BRAND (2026). [PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing].
 - [brown1998structural] Brown, C. P.; Duda, R. O. (1998). A structural model for binaural sound synthesis. IEEE Transactions on Speech and Audio Processing 6(5), 476-488. https://doi.org/10.1109/89.709673
 - [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
+- [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15, 573. https://doi.org/10.6028/nbsscipaper.023
 - [bugajski1986magnesium] Bugajski; Gamsjäger (1986). Dissolution kinetics of MgO in aqueous, acidic media. Monatshefte für Chemie Chemical Monthly 117, 763-772. https://doi.org/10.1007/bf00810067
 - [burns1966persulfate] Burns (1966). [Thesis on the persulfate-iodide reaction]. Oregon State University.
 - [butt1996magnesium] Butt; et al. (1996). Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide. Journal of the American Ceramic Society 79, 1892-1898. https://doi.org/10.1111/j.1151-2916.1996.tb08010.x
@@ -720,6 +727,8 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [foote1915copper] Foote (1915). [Solubility of copper sulfate in sulfuric acid (1915, 1919)].
 - [fowkes1964attractive] Fowkes, F. M. (1964). Attractive forces at interfaces. Industrial & Engineering Chemistry 56, 40-52. https://doi.org/10.1021/ie50660a008
 - [fpe2016sucrose] Elsevier (2016). [Water activity of sucrose solutions at 298.15 K]. Fluid Phase Equilibria. https://doi.org/10.1016/j.fluid.2016.12.024
+- [freeman1967oxides] Freeman, E. S.; Rudloff, W. K. (1967). The catalytic activity of metal oxides on thermal decomposition reactions (AD0814879). IIT Research Institute. https://archive.org/details/DTIC_AD0814879
+- [freeman1968catalysis] Freeman, E. S.; Rudloff, W. K. (1968). The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions (AD0832051). IIT Research Institute. https://archive.org/details/DTIC_AD0832051
 - [fukuda2019hydroxide] Fukuda; Favergeon; Koga (2019). Universal Kinetic Description for Thermal Decomposition of Copper(II) Hydroxide over Different Water Vapor Pressures. The Journal of Physical Chemistry C 123, 20903-20915. https://doi.org/10.1021/acs.jpcc.9b04704
 - [fuller1966method] Fuller; Schettler; Giddings (1966). New method for prediction of binary gas-phase diffusion coefficients. Industrial & Engineering Chemistry 58, 18-27. https://doi.org/10.1021/ie50677a007
 - [galleguillos2003solubility] Galleguillos; Taboada; Graber (2003). Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K. Journal of Chemical & Engineering Data 48, 405-410. https://doi.org/10.1021/je020173z
@@ -730,6 +739,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [goldberg1985thermodynamics] Goldberg, R. N.; Parker, V. B. (1985). Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions. Journal of Research of the National Bureau of Standards 90, 341. https://doi.org/10.6028/jres.090.024
 - [goldberg2002thermodynamic] Goldberg; Kishore; Lennen (2002). Thermodynamic Quantities for the Ionization Reactions of Buffers. Journal of Physical and Chemical Reference Data 31, 231-370. https://doi.org/10.1063/1.1416902
 - [goldblatt1998manganese] Goldblatt, N. Z. (1998). The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts. Brunel University. http://bura.brunel.ac.uk/handle/2438/5260
+- [gottfried1932perchlorat] Gottfried, C.; Schusterius, C. (1932). Die Struktur von Kalium- und Ammoniumperchlorat. Zeitschrift für Kristallographie 84, 65-73. https://www.crystallography.net/cod/1010611.cif
 - [hagemann1999lead] Hagemann (1999). [Pitzer parameters and constants of lead(II) in salt solutions].
 - [hamer1970conductance] Hamer; DeWane (1970). Electrolytic conductance and the conductances of the halogen acids in water (NSRDS-NBS 33). https://nvlpubs.nist.gov
 - [hamer1972activity] Hamer; Wu (1972). Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C. Journal of Physical and Chemical Reference Data 1, 1047-1100. https://doi.org/10.1063/1.3253108
@@ -825,6 +835,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [oiml2004d28] International Organization of Legal Metrology (2004). Conventional value of the result of weighing in air (OIML D 28) (OIML D 28).
 - [okamoto2019membrane] Okamoto; Lienhard (2019). How RO membrane permeability and other performance factors affect process cost and energy use: a review. Desalination 470, 114064. https://doi.org/10.1016/j.desal.2019.07.004
 - [omega2026emissivity] Omega (2026). [Infrared thermometry emissivity table].
+- [opensans2023] The Open Sans Project Authors (Google Fonts) (2023). Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf). (version 3.003). https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf (accessed 2026-12-24)
 - [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
 - [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
