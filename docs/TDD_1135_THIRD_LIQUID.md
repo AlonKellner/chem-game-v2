@@ -66,5 +66,5 @@ Asked by Watch. The preparations found with a yield, beside the lab's (all volum
 - **No yield was found for the lab's own recipe.** It has twice to four times the liquor a gram, which leaves more of the salt in solution; it has more ethanol than two of them, which leaves less. The two do not
   cancel to anything known: no solubility of the salt in water, ammonia and ethanol was found.
 - The lab loses nothing to a spatula, a filter paper or a beaker's wall, so its yield should stand at or above a careful preparation's of the same recipe. That favours the higher figure, and is no measurement.
-- What decides for this stage is not the yield. Main's figure came from 0.09 ug of acetone's vapour moving the liquor 11 units of dielectric constant off its measured curve, and no yield makes that right.
+- What decides for this stage is not the yield. Main's figure came from 0.09 ug of acetone's vapour moving the liquor 9.8 units of dielectric constant off its measured curve (67.2 for 57.4, at the beaker's x(ethanol) 0.233), and no yield makes that right.
 - The salt's fall in ethanol stays Born's prediction from one solubility in water (docs/DATA_SOURCES.md, "Alum and the copper-ammonia salt"): weak, as it was.
