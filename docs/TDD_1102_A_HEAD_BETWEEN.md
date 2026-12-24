@@ -32,7 +32,13 @@ Duda note of their shelf. Stage 948's straight ears gave 24.5 for the path alone
 
 ## Heard
 
-SAMPLES
+`~/Library/Caches/chem-game-v2/evidence/sound/head1102/` (`chem_tool sound`, a Bunsen wide open at the bench, the cursor
+swept across it in 10 s; each before, Stage 948's ears, and after, this stage's head):
+
+| Sample | The listener | What to hear |
+| --- | --- | --- |
+| `near_0.5m_{before_948,after_1102}.wav` | 0.5 m in front of the bench, the roar passing from far right to far left | the head: the far ear darker and later as the roar is to one side |
+| `bench_2m_{before_948,after_1102}.wav` | 2 m in front (the game's), the cursor past both ends of the bench | the game as it is: little changes, the bench spanning some 25 degrees from there |
 
 ## Left over
 
