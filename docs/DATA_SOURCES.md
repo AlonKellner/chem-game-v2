@@ -6031,3 +6031,27 @@ area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) t
 little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
 zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
 bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
+
+## Nickel sulfate's water (Stage 1196)
+
+NiSO₄·6H₂O loses its water in three steps, 6 → 4 → 1 → 0, as copper sulfate's. **The rates are an estimate, not a measured rate** (inbox q1120, q1121): no source
+that could be read gives a whole rate for one sample. Tests: `native/tests/test_nickel_dries.cpp`; `docs/TDD_1196_HYDRATES_LOSE_WATER.md`.
+
+- **Heats**: NBS 1982 (Wagman et al.), p. 2-167, read on the scanned page: NiSO₄·4H₂O(cr) −2104.1 kJ/mol, NiSO₄(cr) −872.91. The anhydrous salt's Cp 99.08 (Weller 1965)
+  and S° 101.3 J/(mol K) (Stuve, Ferrante and Ko 1978) as Archer 1999 (JPCRD 28, 1485), section 12, gives them, in place of NBS's 138 (of 1863) and 92 (an estimate).
+- **The tetrahydrate's entropy**, 207.6 J/(mol K), **calibrated** to the steam over it and the hexahydrate, log₁₀(p/Torr) = 9.34 − 2478 K/T, 313.15 to 327.15 K
+  (Köhler and Zäske 1964, as Archer's section 15 gives it).
+- **The monohydrate's heat is an estimate**: −1188.9 kJ/mol, the anhydrous salt's and the mean of what the first water adds in magnesium's (−317.2), zinc's (−321.69), copper's (−314.47),
+  manganese's (−311.25) and iron(II)'s (−315.29) sulfate, all NBS 1982 (pp. 2-139 to 2-263, read on the scanned pages): a standard deviation of 4 kJ/mol. Its entropy 134.6 likewise (Mg 34.8,
+  Zn 28.0, Cu 37); its Cp by copper's first water, 34; the tetrahydrate's Cp, 250, between its neighbours'.
+- **Densities**: the monohydrate 3.357 g/cm³, the synthetic crystal's cell (Handbook of Mineralogy, dwornikite); the anhydrous salt 4.01, Dimaras 1957's cell (COD 2310561); the
+  tetrahydrate 2.35 **estimated**, its molar volume between its neighbours'.
+- **Where each step peaks** (measured): DTG of powder at 5 °C/min, 134, 178 and 345 °C (Nandi, Deshpande and Kher 1979, as Manomenova, Rudneva and Voloshin 2016,
+  Russ. Chem. Rev. 85, 585, give it; they note that its atmosphere is not stated). Each prefactor is the first-order peak condition's.
+- **The energies**: the first 15 ± 2 kcal/mol (62.76 kJ/mol), of powder in vacuum at 35 to 50 °C (Thomas and Renshaw 1969, in the same review), measured there for the loss of
+  five waters. The others 117.0 and 179.0 kJ/mol, Tomaszewicz and Kotfica 2004, seen only as Hayat's thesis (PUC-Rio 2025, p. 66) quotes them, for "the respective stages": that these are
+  the dehydrations in order is **an assumption**. Near its peak a rate hardly depends on its energy; at room temperature it does.
+- **No independent check**: Hayat's own run contradicts itself (its curve loses 48 % of the mass by 190 °C, its table 35.7 % by 300; all the water is 41.1 %) and is not used.
+- **To replace when read**: Nandi 1979 (Thermochim. Acta 32, 143), Tomaszewicz and Kotfica 2004 (J. Therm. Anal. Calorim. 77, 25).
+- **Not modelled**: the solids taking water up from moist air; the dihydrate Koga and Tanaka 1994 (J. Phys. Chem. 98, 10521) found between the tetrahydrate and the monohydrate; the crystal wetting its own
+  surface as it dries; the oxide and sulfur trioxide it gives from some 700 °C.
