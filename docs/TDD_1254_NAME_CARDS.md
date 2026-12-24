@@ -57,6 +57,9 @@ This machine's slots were full throughout (other sessions' pace holds and builds
 | [51658517732](https://github.com/AlonKellner/chem-game-v2/actions/runs/51658517732) | `chem_tool verify fizz --catalogue data/experiments.json --modes strict,person,free,keys`, the marks on and taken off (sed) | the same both ways: strict 109 s, person 109 s, free 109 s, keys 114 s |
 | [51661229781](https://github.com/AlonKellner/chem-game-v2/actions/runs/51661229781) | the same verify after the names' Tab stop moved next to the tutorial's card; lab_tests by file: `test_a11y`, `_colour`, `_gaps`, `_twins`, `test_booknotes`, `test_right_controls`, `test_tutorial`, `test_ui` (55 cases), `test_text_spans`, `test_names`, `test_times`, `test_told_controls`, `test_screen_truth` | fizz the same (109, 109, 109, 114 s); every file green but `test_name_cards`' rest count (it counted from the glide's end, the pointer on the word some frames before) |
 | [51664270534](https://github.com/AlonKellner/chem-game-v2/actions/runs/51664270534) | `test_name_cards.cpp` | 9 cases, 1759 assertions, green |
+| [51664793201](https://github.com/AlonKellner/chem-game-v2/actions/runs/51664793201) | the branch's commit gate on 3a4213830 (the fast tier and the long entries the change reaches, on its merge with main) | ok |
+| [51665010122](https://github.com/AlonKellner/chem-game-v2/actions/runs/51665010122) | after `{element:<symbol>}` and the clock kept while a name is rested on: `test_name_cards`, `test_text_spans`, `test_names`, `test_tutorial`, `test_times`, `test_booknotes` | all green |
+| [51667787125](https://github.com/AlonKellner/chem-game-v2/actions/runs/51667787125) | fizz verified again on that tip, four modes | the same: 109, 109, 109, 114 s |
 
 What the first person-paced runs found and changed: the names' Tab stop sorted by where the names lie came after other
 groups, whose focus shut the details (and the names with them), so Tab never reached one: the names' group now sorts
