@@ -92,6 +92,11 @@ struct LayerView {
 	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
 	bool apart = false;
+	// (Stage 955, GAME_SPEC §6, §12.1) and where it meets it miscibly, the front between them (Stage 909: held on their
+	// column's link): its half-width sqrt(D age), mm, D what is dissolved in the two's by its moles at the vessel's
+	// temperature (as `across_mm`'s, Stage 112), the age the link's; 0: a sharp step (no link, a settled one, a boundary
+	// of liquids that do not mix, the lowest layer)
+	double front_mm = 0.0;
 };
 
 // (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) a drop's shares of the mixes its plume is drawn by: a quarter
@@ -628,6 +633,11 @@ struct Notice {
 std::vector<std::string> command_names();
 const char *level_name(Notice::Level level); // "detail", "event", "warning", "danger"
 bool level_of(std::string_view name, Notice::Level &level);
+// (Stage 1029, GAME_SPEC §13 Notices) a notice told again of one item at one level in the same words, its figures aside (a
+// beaker bumping time after time), folds into the one before: the latest, its words followed by how often (" (180 times)").
+// `notice_kind`: its words with each figure as '#' and that count left off; `notice_times`: how often it has been told
+std::string notice_kind(std::string_view says);
+int notice_times(std::string_view says);
 
 // A goal (GAME_SPEC §13.5): what should be handed in to a slot of the outbox,
 // as terms on what is there; met while a slot holds an item and every term

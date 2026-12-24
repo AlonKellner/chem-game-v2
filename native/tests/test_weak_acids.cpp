@@ -284,3 +284,88 @@ TEST_CASE("acidity: carbon dioxide and ammonia trade with the gas over their sol
 	under.put(carbon_dioxide_aq, 0.01);
 	CHECK(mol_of(testing::settled(under.state, 298.15), carbon_dioxide) == 0.0);
 }
+
+TEST_CASE("measured: sulfur dioxide's Henry's constant and sulfurous acid's two constants are Goldberg and Parker's at 25 C, and carried by their heat capacities to 90 C as their model; the dissolved species' volumes OBIGT's (Stage 800)") {
+	using namespace builtin;
+	// Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 9 at 298.15 K: (D) SO2(g) = SO2(aq), dG -0.51 +- 0.10 kJ,
+	// dH -26.97 +- 0.30, dCp 155 +- 10 (K 1.23 +- 0.05 mol/kg/bar); (A) SO2(aq) + H2O(l) = H+ + HSO3-, 10.60 +- 0.10,
+	// -17.80 +- 0.40, -272 +- 10 (pKa 1.86); (B) HSO3- = H+ + SO3 2-, 40.94 +- 0.20, -3.65 +- 0.10, -262 +- 14 (pKa 7.17)
+	const double rt10 = GAS_CONSTANT * 298.15 * std::log(10.0) / 1000.0; // kJ/mol a unit of log10 K
+	const std::initializer_list<std::pair<SpeciesId, int>> henry = { { sulfur_dioxide, -1 }, { sulfur_dioxide_aq, 1 } };
+	const std::initializer_list<std::pair<SpeciesId, int>> first = { { sulfur_dioxide_aq, -1 }, { water, -1 }, { bisulfite_ion, 1 }, { hydrogen_ion, 1 } };
+	const std::initializer_list<std::pair<SpeciesId, int>> second = { { bisulfite_ion, -1 }, { sulfite_ion, 1 }, { hydrogen_ion, 1 } };
+	const double k_henry = std::pow(10.0, log_k(henry, 298.15)), pka1 = -log_k(first, 298.15), pka2 = -log_k(second, 298.15);
+	MESSAGE("SO2: Henry's K " << k_henry << " mol/kg/bar (1.23 +- 0.05); pKa1 " << pka1 << " (1.86); pKa2 " << pka2 << " (7.17)");
+	CHECK(std::abs(k_henry - 1.23) < 0.05);
+	CHECK(std::abs(pka1 - 10.60 / rt10) < 0.10 / rt10);
+	CHECK(std::abs(pka2 - 40.94 / rt10) < 0.20 / rt10);
+	CHECK(std::abs(pka1 - 1.86) < 0.02);
+	CHECK(std::abs(pka2 - 7.17) < 0.04);
+	CHECK(std::abs(reaction_heat(henry) - -26.97e3) < 300.0);
+	CHECK(std::abs(reaction_heat(first) - -17.80e3) < 400.0);
+	CHECK(std::abs(reaction_heat(second) - -3.65e3) < 100.0);
+	const auto heat_capacity = [](std::initializer_list<std::pair<SpeciesId, int>> terms) {
+		double cp = 0.0;
+		for (const auto &[s, nu] : terms) {
+			cp += nu * builtin_species().species(s).cp;
+		}
+		return cp;
+	};
+	CHECK(std::abs(heat_capacity(henry) - 155.0) < 10.0);
+	CHECK(std::abs(heat_capacity(first) - -272.0) < 10.0); // (water's Cp the table's 75.375, theirs 75.300)
+	CHECK(std::abs(heat_capacity(second) - -262.0) < 14.0);
+	// Table 10's Gibbs energies of formation from the rows' enthalpies and entropies, on the elements' (CODATA's, as
+	// theirs) and an ion's electrons' conventional half of H2's entropy a unit of charge: within their uncertainties
+	const SpeciesTable &t = builtin_species();
+	const double s_s = t.species(sulfur).s0, s_o = t.species(oxygen).s0 / 2.0, s_h2 = t.species(hydrogen).s0;
+	const struct {
+		SpeciesId id;
+		double elements, g_kj, within;
+	} rows[] = {
+		{ sulfur_dioxide, s_s + 2 * s_o, -300.09, 0.21 },
+		{ sulfur_dioxide_aq, s_s + 2 * s_o, -300.60, 0.23 },
+		{ bisulfite_ion, s_h2 / 2 + s_s + 3 * s_o + s_h2 / 2, -527.14, 0.25 },
+		{ sulfite_ion, s_s + 3 * s_o + s_h2, -486.20, 0.33 },
+	};
+	for (const auto &row : rows) {
+		const SpeciesDef &d = t.species(row.id);
+		CAPTURE(d.id);
+		CHECK(std::abs((d.hf - 298.15 * (d.s0 - row.elements)) / 1000.0 - row.g_kj) < row.within);
+	}
+	// OBIGT's volumes at 25 C (Shock, Helgeson and Sverjensky 1989; Shock and Helgeson 1988; Shock et al. 1997),
+	// conventional (H+ nought)
+	CHECK(t.species(sulfur_dioxide_aq).molar_volume == doctest::Approx(38.5e-6).epsilon(1e-9));
+	CHECK(t.species(bisulfite_ion).molar_volume == doctest::Approx(33.3e-6).epsilon(1e-9));
+	CHECK(t.species(sulfite_ion).molar_volume == doctest::Approx(-3.1e-6).epsilon(1e-9));
+	// their temperature form, R ln K = -dG/298.15 + dH (1/298.15 - 1/T) + dCp ((298.15/T) - 1 + ln(T/298.15)) +
+	// (298.15/2) (d dCp/dT) ((T/298.15) - (298.15/T) - 2 ln(T/298.15)): with dCp constant, as their own model holds it
+	// (their section 11), the rows' constant heat capacities give it to 0.005 from 5 to 90 C; the slope of dCp they add
+	// to reach 373 K, an estimate (1.7, -2.7 and -0.035 J/mol/K^2), moves it by up to 0.054 at 90 C (GAME_SPEC §20
+	// sulfur_dioxide_species)
+	const auto theirs = [](double g, double h, double cp, double slope, double kelvin) {
+		const double r = 298.15 / kelvin, x = kelvin / 298.15;
+		return (-g * 1e3 / 298.15 + h * 1e3 * (1.0 / 298.15 - 1.0 / kelvin) + cp * (r - 1.0 + std::log(x)) + 298.15 / 2.0 * slope * (x - r - 2.0 * std::log(x))) / (GAS_CONSTANT * std::log(10.0));
+	};
+	for (const double celsius : { 5.0, 50.0, 90.0 }) {
+		const double kelvin = celsius + 273.15;
+		CAPTURE(celsius);
+		CHECK(std::abs(log_k(henry, kelvin) - theirs(-0.51, -26.97, 155.0, 0.0, kelvin)) < 0.005);
+		CHECK(std::abs(log_k(first, kelvin) - theirs(10.60, -17.80, -272.0, 0.0, kelvin)) < 0.005);
+		CHECK(std::abs(log_k(second, kelvin) - theirs(40.94, -3.65, -262.0, 0.0, kelvin)) < 0.005);
+		CHECK(std::abs(log_k(henry, kelvin) - theirs(-0.51, -26.97, 155.0, -0.035, kelvin)) < 0.06);
+		CHECK(std::abs(log_k(first, kelvin) - theirs(10.60, -17.80, -272.0, 1.7, kelvin)) < 0.06);
+		CHECK(std::abs(log_k(second, kelvin) - theirs(40.94, -3.65, -262.0, -2.7, kelvin)) < 0.06);
+	}
+	// the equilibria run: 0.01 mol/kg sulfur dioxide two-thirds dissociated, pH 2.17 by the ideal closed form; sodium
+	// sulfite 0.01 mol/kg basic, pOH (pKw - pKa2 + 2) / 2, pH 9.59 ideal, its ions' activity (the sulfite's charge two,
+	// some 0.03 mol/kg of ionic strength) lowering it by some 0.15
+	const double ka1 = std::pow(10.0, -pka1);
+	const double ideal_acid = -std::log10(0.5 * (-ka1 + std::sqrt(ka1 * ka1 + 4.0 * ka1 * 0.01)));
+	const double acid = ph_of(Cell().put(sulfur_dioxide_aq, 0.01));
+	const double ideal_base = 14.0 - 0.5 * (14.0 - pka2 + 2.0);
+	const double base = ph_of(Cell().put(sodium_ion, 0.02).put(sulfite_ion, 0.01));
+	MESSAGE("0.01 mol/kg SO2(aq): pH " << acid << " (ideal " << ideal_acid << "); 0.01 mol/kg Na2SO3: pH " << base << " (ideal " << ideal_base << ")");
+	CHECK(std::abs(acid - ideal_acid) < 0.05);
+	CHECK(base < ideal_base);
+	CHECK(base > ideal_base - 0.2);
+}
