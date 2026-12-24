@@ -1199,6 +1199,52 @@ TEST_CASE("sound: two ears a head apart: a source to the left is louder and soon
 	CHECK(20.0 * std::log10(near[0] / far[0]) == doctest::Approx(6.0).epsilon(0.25)); // (1 / r, the reverberation's share aside)
 }
 
+TEST_CASE("sound: a head between the ears: a roar 2 m to the left comes to the right ear round the head, between Woodworth's 0.66 ms and Kuhn's 0.77 ms after the left; ahead, to both at once (Stage 1102)") {
+	// (GAME_SPEC §13.22) the head a sphere of Brown and Duda's radius, 8.75 cm, its middle the ears'; the lag found as the
+	// peak of the two ears' cross-correlation
+	const auto lag = [](double x, double z) {
+		Mixer m;
+		Source s;
+		s.id = "burner";
+		s.flame_w = 950.0;
+		s.flame_air = 1.0;
+		s.roar_hz = 300.0;
+		s.at = { x, 0.1, z };
+		Ears e;
+		e.on = true;
+		e.left = { -0.0875, 0.1, 0.0 };
+		e.right = { 0.0875, 0.1, 0.0 };
+		m.set_ears(e);
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		render(m, 0.5);
+		const std::vector<float> out = render(m, 1.0);
+		int best = 0;
+		double most = -1.0;
+		for (int k = -60; k <= 60; ++k) { // (the right ear's lag behind the left, in samples)
+			double sum = 0.0;
+			const size_t n = out.size() / 2;
+			for (size_t i = 60; i + 60 < n; ++i) {
+				sum += static_cast<double>(out[2 * i]) * out[2 * static_cast<size_t>(static_cast<long>(i) + k) + 1];
+			}
+			if (sum > most) {
+				most = sum;
+				best = k;
+			}
+		}
+		return best;
+	};
+	const double woodworth = 0.0875 / 343.0 * (3.141592653589793 / 2.0 + 1.0) * RATE; // (a / c (theta + sin theta), far off: 31.5 samples)
+	const int left = lag(-2.0, 0.0), right = lag(2.0, 0.0), ahead = lag(0.0, 2.0);
+	MESSAGE("lag 2 m left " << left << " samples, right " << right << ", ahead " << ahead << "; Woodworth's far off " << woodworth << ", Kuhn's low-pitch " << 3.0 * 0.0875 / 343.0 * RATE << ", the ears straight 0.175 m apart " << 0.175 / 343.0 * RATE);
+	// between a sphere's two limits: Woodworth's at high pitches (the path round the head) and Kuhn's at low ones, 3 a / c
+	// sin theta (J. Acoust. Soc. Am. 62 (1977) 157): the path, and the shelves' own delays (tau (1 - alpha) each ear)
+	const double kuhn = 3.0 * 0.0875 / 343.0 * RATE;
+	CHECK(left >= std::floor(woodworth));
+	CHECK(left <= std::ceil(kuhn) + 1);
+	CHECK(right == -left);
+	CHECK(ahead == 0);
+}
+
 TEST_CASE("sound: a heap tipped out is heard as it lands: its grains rattling an empty beaker's glass by their momentum (a fine powder all but silent, coarse grains louder by their mass), or splashing into its water; silent while it falls and after (Stage 956)") {
 	const auto tipped = [](const std::string &particles, const std::string &into) {
 		std::string why;

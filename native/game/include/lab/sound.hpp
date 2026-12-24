@@ -32,12 +32,13 @@ struct Data {
 	// (Stage 948) two ears: head_m apart, ears_m in front of the bench at the cursor (each source's level as listener_m
 	// over its distance to each ear, its delay its distance over the speed of sound), the far ear shadowed by a sphere
 	// (Brown and Duda 1998: its high shelf least shadow_least, at shadow_deg from the ear's axis); the room's
-	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it
+	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it. (Stage 1102) head_m the head's
+	// diameter too: a sphere between the ears, a far ear's path round it
 	// (Stage 978; the inbox's q670 A, request 672) ears_m at the experiment's opening view; zoomed from it, as a camera of
 	// a fixed angle would stand to show what is shown (ears_m times the opening zoom over the zoom), between near_m and far_m
 	double near_m = 0.5, far_m = 4.0;
 	double knock_cos = 0.57735; // (Stage 980) a knock's direction to the listener: every direction's rms cosine
-	double head_m = 0.15, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
+	double head_m = 0.175, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
