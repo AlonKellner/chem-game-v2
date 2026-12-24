@@ -809,7 +809,8 @@ state is given no cell's record of reads one atmosphere, the open cell of a room
   `at_k` (steam's 373.15 K), so its G, H and S stay exactly one function (T1 holds without a tolerance); and at the
   standard pressure, 1 bar, not the gas's own (simplifications, §20). Steam's alone has one (Harvey and Lemmon 2004):
   pure water boils at 100.02 °C at 101.325 kPa (100.44 °C as an ideal gas), its latent heat at 100 °C 40.66 kJ/mol (the
-  steam tables' 40.65; 40.87 before).
+  steam tables' 40.65; 40.87 before). The lab's boil (§11: its onset, its subcooling) reads the same saturation; a
+  tutorial asks that a vessel boils by `boiling` (the lab's own), not by a temperature water at 1 atm never passes.
 - **Pressure modes.** An *isobaric* cell (open to the room, or bounded by a slack membrane) stores
   enthalpy and sits at the pressure of what it is open to. A *rigid sealed* cell stores internal
   energy at fixed volume; its pressure is derived from the equation of state.
