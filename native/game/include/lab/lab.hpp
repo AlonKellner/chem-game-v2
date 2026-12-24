@@ -971,6 +971,10 @@ public:
 
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
+	// (Stage 1155) never checked, whatever set_checking asks: a lab that plays again steps already checked as they were
+	// first played (a walk's screen put back and played on, lab/smooth_screen.hpp). Its state is the same checked or not
+	// (GAME_SPEC §18 D1), so only the checks' cost goes. Not state: a copy, a save and a lab loaded from one check.
+	void set_unchecked(bool on);
 	bool failed() const;
 	// (Stage 822) What stopped the lab (JSON: invariant, message, violation, step, ticks, and cell, cell_name, vessel
 	// where known), "" while it runs: kept in a resume point, logged by the host.

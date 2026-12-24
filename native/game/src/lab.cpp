@@ -1199,9 +1199,17 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 }
 
 void Lab::set_checking(bool on) {
-	impl_->check = on && checks_allowed();
+	impl_->check = on && checks_allowed() && !impl_->unchecked;
 	if (impl_->shadow.lab) {
 		impl_->shadow.lab->set_checking(on); // (Stage 300) a pair's, both
+	}
+}
+
+void Lab::set_unchecked(bool on) {
+	impl_->unchecked = on;
+	impl_->check = impl_->check && !on;
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_unchecked(on); // (a pair's, both)
 	}
 }
 
