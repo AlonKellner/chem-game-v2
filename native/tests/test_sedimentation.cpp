@@ -695,3 +695,26 @@ TEST_CASE("sedimentation: ethanol in a full column of two strengths comes to its
 		at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
 	}
 }
+
+TEST_CASE("TMP1041 a salt spun a day in a rotor's field, its ends") {
+
+	const double omega2 = 1.755e5, g = omega2 * 0.12;
+	for (const double grad : { 0.0, omega2 }) {
+		Spun u = tube({ Pour{ 8.0, 0.008 } });
+		REQUIRE(u.sim->world().set_field(u.top, g, grad) == Refusal::None);
+		run(u, 24, 3600.0);
+		const double h = u.sim->layer_thickness(u.top);
+		std::string line;
+		for (const double f : { 0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 1.0 }) {
+			line += " " + std::to_string(f) + ":" + std::to_string((u.sim->profile(u.top, builtin::sodium_ion, f * h) - 1.0) * 1e4);
+		}
+		MESSAGE("gradient " << grad << " h " << h << " (p - 1) * 1e4:" << line);
+		REQUIRE(u.sim->world().set_field(u.top, STANDARD_GRAVITY, 0.0) == Refusal::None);
+		run(u, 1, 60.0);
+		line.clear();
+		for (const double f : { 0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 1.0 }) {
+			line += " " + std::to_string(f) + ":" + std::to_string((u.sim->profile(u.top, builtin::sodium_ion, f * h) - 1.0) * 1e4);
+		}
+		MESSAGE("  stopped a minute:" << line);
+	}
+}

@@ -1,0 +1,16 @@
+{
+ "branch": "stage-1041",
+ "build": [
+  "chem_tests",
+  "lab_tests"
+ ],
+ "command": "native/build-core/chem_tests -tc=\"TMP1041*\" -s 2>&1 | grep \"MESSAGE\\|ERROR\\|stopped\" ; native/build-core/lab_tests -tc=\"*followed strictly out of the rotor*\" -s 2>&1 | grep \"MESSAGE\\|ERROR\\|test cases\"",
+ "kind": "cmd",
+ "made": 1798078696,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tests -tc=\"TMP1041*\" -s 2>&1 | grep \"MESSAGE\\|ERROR\\|stopped\" ; native/build-core/lab_tests -tc=\"",
+ "worktree": "stage-1041"
+}

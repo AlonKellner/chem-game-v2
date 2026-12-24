@@ -201,6 +201,17 @@ TEST_CASE("draw: a salt solution spun for a day is graded: a pipette at its foot
 		const lab::ItemView p = item(*drawn, "pipette");
 		share[static_cast<size_t>(k)] = ion(p, "sodium") / mol(p, "water");
 	}
+	for (const double mm : { 0.0, 3.0, 6.0, 10.0, 15.0, 20.0, 30.0, 45.0, 60.0, 80.0, 100.0, 1000.0 }) { // TMP1041
+		auto drawn = l->copy();
+		ok(*drawn, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "salt" }, { "at_mm", mm } });
+		const lab::ItemView p = item(*drawn, "pipette");
+		MESSAGE("TMP1041 at " << mm << " mm: " << (ion(p, "sodium") / mol(p, "water") / mean - 1.0) << " sodium " << ion(p, "sodium") << " water " << mol(p, "water"));
+	}
+	{ // TMP1041: the original, not a copy
+		ok(*l, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "salt" }, { "at_mm", 0.0 } });
+		const lab::ItemView p = item(*l, "pipette");
+		MESSAGE("TMP1041 original at its foot: " << (ion(p, "sodium") / mol(p, "water") / mean - 1.0));
+	}
 	MESSAGE("salt a mole of water: at its foot " << share[0] << ", at its top " << share[1] << ", through it " << mean);
 	// (a day is some half of its slowest mode's time, h^2 / (pi^2 D): its ends a tenth of a per cent from its mean)
 	CHECK(share[0] > mean * (1.0 + 5e-4));
