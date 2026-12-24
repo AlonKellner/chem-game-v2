@@ -42,6 +42,19 @@ has a bed.
 
 ## 4. Records
 
-Any experiment that pours off a bed may move; each is listed here with its readings before the ask.
+Against main at `a023798f0`: 81 readings of five experiments beyond their resolution, each a lesson that pours a liquid off a solid; 12 more of a beaker
+that was dry and now keeps a drop. What a player notices: a beaker poured onto a filter keeps a little liquid with its solid, until the solid is
+tipped after it.
+
+| experiment | the most moved | from | to |
+|---|---|---|---|
+| alum | water melted in the bath, step 19 | 437.42 g | 437.81 g; its last two warnings 11 s later |
+| separate | water in the funnel, step 5 | 37.75 g | 37.55 g |
+| copper_cycle | water in the funnel, step 10 | 39.67 g | 39.49 g; 0.054 g stays in the beaker |
+| gravimetric | water in the crucible, step 12 | 20.69 g | 20.62 g; 0.070 g stays in the beaker |
+| ammine | water melted in the bath, step 27 | 163.16 g | 163.19 g |
+
+`sulfate` moves within its resolution (0.04 of it); `iodine_clock`, `quota` and `yield` not at all. (`iodine_clock` had moved 0.7 °C while a pour with no
+bed left a speck behind: section 3's fault, mended.)
 
 **demo**: 42 commands for 38, its last seven new, so its record is another play's and is not compared reading for reading; up to step 35 it is as it was.
