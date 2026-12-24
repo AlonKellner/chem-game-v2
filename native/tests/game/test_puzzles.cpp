@@ -2,6 +2,7 @@
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
 #include "lab/conditions.hpp"
+#include "lab/glassware.hpp"
 #include "lab/hand.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
@@ -306,13 +307,16 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		float bx = 0.0f, by = 0.0f;
 		REQUIRE(ui->locate("pourbar", bx, by));
 		const float foot = by + 150.0f;
-		// the line on the bar: what is left with the oil gone, the water (by the bar's scale, a 250 mL beaker's 300 px)
+		// the line on the bar: what is left with the oil gone, the water (by the bar's scale: the 250 mL beaker's capacity to
+		// its brim, 300 px)
+		const lab::glass::Vessel *glass = lab::glass::find("beaker", 250);
+		REQUIRE(glass != nullptr);
 		const lab::LabView held = ui->lab().view();
 		const lab::ItemView *v = lab::item_of(held, "layers");
 		REQUIRE(v != nullptr);
 		REQUIRE(v->layers.size() == 2);
 		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
-		const float line = foot - static_cast<float>(under / 250.0 * 300.0);
+		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
 		go(at.x, line - aim);
 		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
 			ui->pointer(at.x, at.y, true);
