@@ -225,6 +225,10 @@
           "description": "(Stage 560) one of its liquids is drops in another",
           "type": "boolean"
         },
+        "boiling": {
+          "description": "(Stage 1042) it boils: its floor at its boiling point, its bubbles rising",
+          "type": "boolean"
+        },
         "turning": {
           "description": "(Stage 522) its liquid turns: stirred, or not yet at rest since",
           "type": "boolean"

@@ -100,6 +100,18 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
   rounding, and stopped. Now it draws until the cell is full (within its eight rounds): each round closes all but some
   hundredths of the rest.
 
+- **The lab's own saturation pressure** (`bubbles::saturation_pressure`, the boil's onset, the subcooling, the room's
+  humidity) took steam as ideal: it put the boil at 100.44 °C while the kernel's flask held at 100.02, so every boiling
+  vessel read 0.4 K subcooled and its bubbles collapsed (boiling: "they climb" never passed). It now takes steam's
+  residual Gibbs energy as the kernel does (`real_gibbs_of`): one boiling point.
+
+- **"The water boils: above 100 °C"** (vacuum step 4, vapour step 3): with the kernel's 0.4 K gone, a boiling flask
+  holds at 99.99 °C (100.02 less its last tenth of a percent of air), as water at 1 atm does (99.97 °C, ITS-90), and the
+  check passed only once the flask boiled dry (99.7 of its 100 g), its stopper then popped and the flask open (vacuum:
+  never below 10 kPa; vapour: no slope, its heat of vaporisation nought). The step meant the water boils: a condition on
+  that, `"boiling": true` (the lab's own: its floor at its boiling point, bubbles), takes its place. No threshold moved;
+  boiling_point's targets (99.5, 100.5, 101.2 °C) stand (the inbox's answer B).
+
 ## Open
 
 - **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
