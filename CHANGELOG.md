@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1171; the puzzles' help)
+
+- `docs/TDD_1171_PUZZLE_HELP.md`. No behaviour of the lab changes and no record moves.
+- A puzzle's hints are asked for one at a time, its walk-through after a question; a section's summary comes up when its
+  puzzles are all solved, and the puzzles' list offers it again. Puzzle 1 has guided steps.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
