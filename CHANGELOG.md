@@ -5,6 +5,12 @@
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
   Krause from 0 to 40 °C. Nothing is oxidised by it yet.
 
+## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
+
+- `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's release failure is no longer passed as main's known failure because main's asan run failed the same name:
+  each tree's failures are held to that tree's known ones (182 asan-only known failures tonight).
+
 ## Unreleased (2026-12-23, Stage 980; the glass strikes on the physical scale)
 
 - `docs/TDD_980_STRIKES_PHYSICAL.md`. The sound alone changed: no record moves.
@@ -49,6 +55,194 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1129.15 (2026-12-24, Stage 1085; no black bar at the jump back to the whole bench)
+
+- `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md` (Watch, the Inbox; SM1). No record moves.
+- As the view starts to move, the pixels it had not traced yet are no longer folded into the room's picture at 1×: at the
+  first jump from a zoomed view back to the whole bench they showed, for a frame, as a black bar over it.
+
+## 0.1129.14 (2026-12-24, Stage 1104; the text players say no more than they know)
+
+- `docs/TDD_1104_NO_MORE_THAN_IT_KNOWS.md`. No behaviour of the lab and no record moves.
+- After a gesture with nothing to tell, the text players say that nothing that can be told changed, in place of "Nothing on
+  the screen changed"; the player by hand says that a place is a thing's middle.
+
+## 0.1129.13 (2026-12-24, Stage 1094; battery's pace record as Stage 909 recorded it)
+
+- `data/pace.json`: battery's entry as Stage 909 recorded it, approved in inbox request 624: 16.35 G instructions, 4.01 G at 100×. 909's train merge had taken main's side, a record from before Stage 704 (10.57 G), so main read battery 1.63× dear. Main stands at 1.05× of the restored record. The bisect, with Stage 704's 3.11× and 909's halving: docs/TDD_1094_BATTERY_RECORD.md.
+
+## 0.1129.12 (2026-12-23, Stage 1077; a layered vessel boils by each layer's own temperature and depth)
+
+- `docs/TDD_1077_LAYERS_BOIL.md` (GAME_SPEC §11 "A layered vessel"; the user's bug "Two layers, burner lit, no bubbles";
+  Sep's Stage 1051 test its fail-first).
+- A vessel of two or more layers boils from its floor by its lowest layer's temperature and water activity, under the
+  whole column's depth; its bubbles rise through the layers above, each layer's own temperature their subcooling there.
+  A vessel of one layer is drawn as before, to the bit. No record moves.
+
+## 0.1129.11 (2026-12-23, Stage 1070; a coat's change traced again as far as it is drawn)
+
+- `docs/TDD_1070_COAT_CHANGE_AS_DRAWN.md`. `coat::changed` tells the heights to a changed ring's neighbours' far ends
+  and middles (as `coat_face` and `coat::heights` draw it), so a ray kept through a change of dew is traced again.
+  No record moves.
+
+## 0.1129.10 (2026-12-23, Stage 944; a heated liquor dries to its salts: anhydrous aluminium sulfate and burnt alum come out of a solution)
+
+- `docs/TDD_944_RESIDUE_DRIES.md`. Alum's liquor heated in a crucible kept liquid water at 447 C: no solid in the tables
+  took its aluminium, and past an ionic strength of 20 water leaves only as ions crystallize.
+- New: anhydrous Al2(SO4)3(s) (NBS 1982; density from COD 1545122) and two rated crystallizations out of solution,
+  `aluminium_sulfate_crystallization` and `burnt_alum_crystallization`, their rates estimated (KHSO4's).
+- Declared: its heat of solution by the tables' ions, 0.34 % from NBS's (`aluminium_sulfate_heat_of_solution`).
+- A liquor of potassium and acid alone still keeps its water at the edge (ROADMAP T-CORE-PSC).
+
+## 0.1129.9 (2026-12-24, Stage 1121; citations batch 3: the 40 entries added since 1040 cited before its grace ends)
+
+- `docs/TDD_1121_CITATIONS_BATCH_3.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 40 entries from Stages 827, 800, 880 and six others cited (31 cite works, 9 none); 32 works added (262); no entry
+  warns, so nothing fails on 12-26 01:00 UTC; 564 left to migrate.
+
+## 0.1129.8 (2026-12-24, Stage 1101; a debug check of the kept temperatures asks for the temperature, not for a revision)
+
+- `docs/TDD_1101_THE_KEPT_TEMPERATURE.md`. No behaviour of the lab and no record moves: the check is in debug builds alone.
+- Stage 1016's assertion stopped main's sanitizers at 173 entries. No temperature was stale: a layer's weighed head marks its cell as
+  written, and no temperature is derived from a head. It now derives the temperature again there and compares the two exactly.
+
+## 0.1129.7 (2026-12-24, Stage 1105; notices counted by how often they were told)
+
+- `docs/TDD_1105_NOTICES_COUNTED_BY_THEIR_TIMES.md`. Tests only: no behaviour of the lab and no record moves. Main's
+  `controller.4` after Stage 1029: a second tuning's notice folds into the first, so tests count `lab::notice_times`,
+  not lines (the controller's, and the warnings of ideal volumes, instant reactions and volumes mixing).
+
+## 0.1129.6 (2026-12-23, Stage 1071; a node with no slope is closed alone, and Newton goes on)
+
+- `docs/TDD_1071_A_FLAT_NODE_ALONE.md`. Main's pace hold failed on `syringes` at 100x: one step's pressures, a hose giving all it holds to both its syringes,
+  were left to the nested solve after nine vain stages. 283.5 to 202.2 M instructions in its dearest minute; no limit raised. One record made again (`thermometer_ideal`), within its resolution.
+
+## 0.1129.5 (2026-12-23, Stage 1027; a reading's check names its sample)
+
+- `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`. A tutorial's check ticked on a reading of the wrong cuvette (the last step's,
+  still in the spectrophotometer). A condition's `recorded_of` names the sample; the tutorials whose cards ask for one
+  name it. `flames` step 3 passed with the probe on the burner's body, and step 4 then refused the sodium:
+  `probe_in_flame` asks for the probe in the flame.
+
+## 0.1129.4 (2026-12-24, Stage 1125; one maintenance of the shared git repository at a time)
+
+- `docs/TDD_1125_ONE_GIT_UPKEEP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A land's refresh starts git's maintenance where it is due (`tools/git_upkeep.py`), one at a time and in the machine's
+  slots, in place of git's automatic one, which ran 110 at once and starved this Mac.
+
+## 0.1129.3 (2026-12-24, Stage 1118; a branch's pace can be held in its gate, off for now)
+
+- `docs/TDD_1118_PACE_IN_THE_GATE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate.yml`'s `pace` job counts a branch's short experiments on an ARM runner, main's own beside them; `CI_PACE_ARM=1` turns it on.
+
+## 0.1129.2 (2026-12-24, Stage 1113; a remote check of nearly every test samples as the gates do)
+
+- `docs/TDD_1113_WHOLE_CHECKS_SAMPLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make remote-check` of over 1000 entries takes a third of their samples and says so; SPARSE=1 or THOROUGH=1: every one.
+
+## 0.1129.1 (2026-12-24, Stage 1126; a stage queued with a top that has landed boards)
+
+- `docs/TDD_1126_A_TOP_THAT_LANDED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stage queued to board beside another boards once that one is on main, and its hold is said by the queue and the ledger.
+
+## 0.1129.0 (2026-12-24, Stage 1129; main's own holds after a land go ahead in the slots, as the train's records do)
+
+- `docs/TDD_1129_MAIN_HOLDS_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- main's holds after a land wait first in the Mac's slots (SLOTS_TRAIN), so the branches' own holds find main's figures
+  beside them (69 minutes' wait at 05:36 on 12-24).
+
+## 0.1128.0 (2026-12-24, Stage 1128; a recheck's failure names the entries that failed, not the first four run)
+
+- `docs/TDD_1128_FAILED_NAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's recheck, and a direct land refused by it, name the entries that failed (ctest's own list).
+
+## 0.1123.0 (2026-12-24, Stage 1123; a train.py stage's self-test sits beside its code, run by a registry, not a shared list)
+
+- `docs/TDD_1123_TESTS_BESIDE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/train.py`: a stage's self-test is marked `@beside` where its code is, and `--self-test` runs them all; no stage
+  adds to the list of calls, so two tooling stages no longer conflict with main over it.
+
+## 0.1122.1 (2026-12-24, Stage 1110; a boiling vessel's swell read from a table made with its glass)
+
+- `docs/TDD_1110_SWELL_SLICES_TABLED.md`. No behaviour of the lab moves: every digest as it was.
+- Stage 768's walk up a boiling vessel asked its glass for each of 64 slices' volume and radius at every step; they are
+  made once, at build time. Mountain's busiest window 16 % cheaper (1.24 of its record to 1.04), boiling's 12 %.
+
+## 0.1122.0 (2026-12-24, Stage 1122; while a remade set is made again, no other lane boards a branch over it)
+
+- `docs/TDD_1122_REMADE_FIRST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train made again because main moved goes first: until it lands (90 minutes at most), the other lanes and the direct
+  lands board only branches apart from it (LAND_REMADE_FIRST=0: as before).
+
+## 0.1119.9 (2026-12-24, Stage 1116; a queued tip whose branch moved on by its empty sign-off commit alone is asked and carried at that commit)
+
+- `docs/TDD_1116_SIGNED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
+- A signed stage whose sign-off commit was pushed after the inbox queued it no longer waits for its owner's land: the
+  queue takes the pushed head where it changes no file, and its gate is asked there (713 refusals tonight).
+
+## 0.1119.8 (2026-12-24, Stage 1111; GAME_SPEC §20 written again when simplifications merge from both sides)
+
+- `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A merge that takes `data/simplifications.json` from both sides marks GAME_SPEC.md, and the train (or `make budgets`)
+  writes §20 again on the merged data: the two can no longer take the rows in different orders (train a394b34df).
+
+## 0.1119.7 (2026-12-24, Stage 1108; a stacked train main moved past ends before CI's verdict, as the lane's own train does)
+
+- `docs/TDD_1108_STACKED_MOVED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A stacked train whose train below has landed, and which main then moved past with records to make again (another
+  lane's land), is made again at once rather than after its full CI (e96250876 tonight, ended by hand).
+
+## 0.1119.6 (2026-12-24, Stage 1109; a pace just over its limit is played again, and the least held)
+
+- `docs/TDD_1109_THE_LEAST_OF_THREE.md`. Tooling only: no behaviour of the lab, no record and no limit moves.
+- An experiment's count of instructions differs by some 2 % from run to run of one build. One found over its limit by no
+  more than 5 % is played again, three runs at most, and the least is held to the same limit.
+
+## 0.1119.5 (2026-12-23, Stage 1090; a train one of whose branches was taken out ends at the conductor's next look)
+
+- `docs/TDD_1090_OUT_ENDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue while its train is made or gated stops that train's records and its CI wait at once:
+  the rest are made a train again without it (4733d31cc was pushed to CI with two branches already out). A train
+  halved or made again without its culprit takes only the branches still queued at the tip that rode.
+
+## 0.1119.4 (2026-12-23, Stage 1089; a train whose early run fails an entry no record explains stops its records and is judged at once)
+
+- `docs/TDD_1089_EARLY_FATAL.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's records, times and paces stop where its early CI run has already failed a test no record explains:
+  it is judged on that run at once, not after its records and a second CI round (a995738ba, 951's phase_family.1).
+
+## 0.1119.3 (2026-12-24, Stage 1093; a train's sessions re-recorded the same commit nothing; a lane's SystemExit is said)
+
+- `docs/TDD_1093_SESSIONS_SAME.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose merge marks the sessions, played again to the same records, no longer fails on an empty commit. That
+  failure made the game lane remake the same train every 18 s from 00:37, unsaid.
+- A lane's round ended by SystemExit is logged and counted like any other error (Stage 318).
+
+## 0.1119.2 (2026-12-24, Stage 1103; a branch whose own gate failed on a pace ceiling does not board on 'records')
+
+- `docs/TDD_1103_CEILINGS_NOT_RECORDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A golden record's failure that is a pace ceiling (check_pace's "the record's N and a M% margin") keeps its branch out
+  rather than boarding on 'records': the train cannot make a ceiling, and its full gate would fail on it (1026 tonight).
+
+## 0.1119.1 (2026-12-24, Stage 1092; pace_points counts with the golden records at a branch's own gate)
+
+- `docs/TDD_1092_PACE_POINTS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose own gate fails on pace_points alone, or with golden records alone, boards on 'records': its parted
+  experiments are made on the train's tip, parts and all, and checked there (four stages out of the queue tonight).
+
+## 0.1119.0 (2026-12-24, Stage 1119; a train self-test never touches the conductor's real scratches)
+
+- `docs/TDD_1119_SELF_TEST_SCRATCHES.md`. Tooling only: no behaviour of the lab and no record moves.
+- `train.py --self-test` of a tooling branch checked its own HEAD out in the conductor's `train-tools-3`, under a running
+  recheck: 1099's trains were rechecked on other trees. Its conductor case lands nothing alone now, and a self-test's
+  scratches are in a temporary folder.
+
+## 0.1117.0 (2026-12-24, Stage 1117; a train lane standing idle is an error; a conductor at work in silence is not down)
+
+- `docs/TDD_1117_AN_IDLE_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` tells a kind of lane with branches ready and no train for 15 minutes, and tells the conductor down only
+  when its process is gone, or after an hour of silence.
 
 ## 0.1114.0 (2026-12-24, Stage 1114; the nightly impact map gives way to trains)
 

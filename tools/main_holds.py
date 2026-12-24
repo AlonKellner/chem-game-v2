@@ -249,7 +249,7 @@ def run_holds(sha, run=None, tell=None, changed=None, log=print, tree=None):
         def run(argv):
             with open(path("holds.log"), "a") as f:
                 at = f.tell()
-                rc = subprocess.run(argv, cwd=tree, stdout=f, stderr=subprocess.STDOUT).returncode
+                rc = subprocess.run(argv, cwd=tree, env=held_env(), stdout=f, stderr=subprocess.STDOUT).returncode
             with open(path("holds.log"), "rb") as f:
                 f.seek(at)
                 return rc, f.read().decode("utf-8", "replace")
@@ -279,8 +279,23 @@ def status():
     return 0
 
 
+# (Stage 1129, docs/TDD_1129_MAIN_HOLDS_FIRST.md) main's own holds after a land take the slots ahead of other waiting
+# runs, as the train's records steps do (SLOTS_TRAIN, Stage 981): each branch's land holds its pace beside main's own
+# figures (Stage 1074), and where main's are not counted yet main's slow counts against the branch. At 05:36 on 12-24
+# main's hold had waited 69 minutes behind 20 others; meanwhile 1080's and 1075's lands, riding a game train of ten,
+# failed on main's known syringes and took themselves out, which would have voided that train (Stage 1035). In the 12
+# hours to 05:45, pace holds used 50 of the Mac's 110 slot-hours and waited 17 hours. MAIN_HOLDS_FIRST=0: as before
+FIRST = os.environ.get("MAIN_HOLDS_FIRST", "1")
+
+
+def held_env():
+    """(Stage 1129) The environment main's holds run in: the train's place in the slots' queue."""
+    return dict(os.environ, **({"SLOTS_TRAIN": "1"} if FIRST == "1" else {}))
+
+
 def self_test():
     import tempfile
+    assert held_env().get("SLOTS_TRAIN") == "1"  # (Stage 1129)
     d = tempfile.mkdtemp(prefix="main_holds.")
     os.environ["MAIN_HOLDS_DIR"] = d
     told, ran = [], []

@@ -663,3 +663,42 @@ TEST_CASE("closure: in a room at 70 kPa, hands jerked at random on three syringe
 		CHECK(sim.closure_misses() == 0);
 	}
 }
+
+// (Stage 1071) A hose's gas over the pressure of both its syringes gives all it holds either way: what it leaves over
+// is the same at any pressure of its own. Newton had no slope there, the plungers' moves taken on by degrees none
+// either, and the nested solve was left to find it, at thirteen times the evaluations, in whatever step a hair's difference took
+// there (`syringes` at 100x, by a picometre of a wall's length). So hairs are tried: none of them comes to it.
+TEST_CASE("closure: two syringes of air on a hose, one pushed in, at steps growing from a hundredth of a second to one: no push a hair off another is left to the nested solve (Stage 1071)") {
+	uint64_t nested = 0, loaded = 0, misses = 0;
+	int left = 0, pushes = 0;
+	for (int k = 0; k < 40; ++k) {
+		World::Builder b(builtin_species());
+		const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
+		const CellId room = b.add_reservoir("room", T0);
+		const Syringe one = add_vessel(b, mains, room, 50.0, 0.0, 0.5, "one"), two = add_vessel(b, mains, room, 50.0, 0.0, 0.5, "two"), hose = add_vessel(b, mains, room, 3.77, 0.0, 0.05, "hose");
+		const EdgeId in = b.add_edge(one.cell, hose.cell, FLUIDS, 0.0), out = b.add_edge(hose.cell, two.cell, FLUIDS, 0.0);
+		Simulation sim = build(b);
+		Conduit half; // a nozzle and half the hose
+		half.pieces[0] = Piece{ 2e-3, 10e-3 };
+		half.pieces[1] = Piece{ 4e-3, 150e-3 };
+		half.count = 2;
+		REQUIRE(sim.world().set_conduit(in, half) == Refusal::None);
+		REQUIRE(sim.world().set_conduit(out, half) == Refusal::None);
+		REQUIRE(sim.world().set_piston(one.cell, plunger(one.work, 20.0 + 1e-3 * k)) == Refusal::None);
+		REQUIRE(sim.world().set_piston(two.cell, plunger(two.work)) == Refusal::None);
+		sim.set_checking(false);
+		for (int i = 0; i < 16; ++i) {
+			sim.set_step_seconds(std::min(0.01 * std::pow(2.0, i), 1.0));
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(sim.world().species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "push " << k << ", step " << i << ": " << v[0]);
+		}
+		CHECK(ml_of(sim, one) == doctest::Approx(20.0 + 1e-3 * k).epsilon(1e-6));
+		CHECK(ml_of(sim, one) + ml_of(sim, two) == doctest::Approx(100.0).epsilon(0.03));
+		nested += sim.closure_nested(), loaded += sim.closure_loaded(), misses += sim.closure_misses();
+		left += sim.closure_nested() > 0 ? 1 : 0, ++pushes;
+	}
+	MESSAGE(left << " of " << pushes << " pushes left to the nested solve (" << nested << " solves), " << loaded << " solves by degrees");
+	CHECK(nested == 0);
+	CHECK(misses == 0);
+}

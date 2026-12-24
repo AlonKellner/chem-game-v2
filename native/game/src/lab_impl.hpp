@@ -589,6 +589,8 @@ struct Item : Air {
 	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
 	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
 	int landed_from = -1;
+	// (Stage 1027) a refractometer's or a density meter's: the vessel its sample was last drawn from ("": none)
+	std::string sampled_from;
 	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
 	double landed_m_s = 0.0;
 	bool landed_drops = false;
