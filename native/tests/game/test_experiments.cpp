@@ -1916,7 +1916,7 @@ TEST_CASE("probe1042 vacuum") { // PROBE1042 (to be removed)
 	std::string why;
 	int played = 0;
 	const auto say = [&](const char *when, int step) {
-		const ItemView f = p.item("flask");
+		const lab::ItemView f = p.item("flask");
 		MESSAGE(when << " step " << step << " flask " << f.celsius << " C " << f.pressure_kpa << " kPa sealed " << f.sealed << " stopper " << p.item("stopper").place << " water " << p.grams("flask", "water") << " steam " << p.grams("flask", "steam") << " nitrogen " << p.grams("flask", "nitrogen") << " oxygen " << p.grams("flask", "oxygen"));
 	};
 	lab::follow_through(p, 7200, why, &played, [&](int step, const std::string &) { say("passed", step); },
