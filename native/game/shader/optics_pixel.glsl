@@ -8457,11 +8457,14 @@ void corner_step(vec2 corner) {
 		if (was.w != key.y) {
 			corner_put(at + 2, vec4(was.x, was.y, key.x, key.y));
 		}
-		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass
+		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass, a row and a
+		// quarter of its ray's own spread left between, as a pixel's kept beams leave (Stage 1213: what lies on a row is read a
+		// row beside it; by 0.05 px, a corner kept where the pixels it serves are traced again)
 		if (passed.z == content.x) {
 			return;
 		}
-		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
+		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
+		if (passed.z == content.y && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
