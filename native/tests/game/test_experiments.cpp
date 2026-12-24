@@ -1922,7 +1922,7 @@ TEST_CASE("probe1042 vacuum") { // PROBE1042 (to be removed)
 	lab::follow_through(p, 7200, why, &played, [&](int step, const std::string &) { say("passed", step); },
 			[&](const lab::Lab &, int step, const std::string &, int what) {
 				static int n = 0;
-				if (++n % 200 == 0) {
+				if (++n % 20 == 0) {
 					say("waiting", step);
 				}
 				(void)what;

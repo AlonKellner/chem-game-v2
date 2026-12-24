@@ -4161,7 +4161,8 @@ void Simulation::probe1042_fill(CellId cell, bool drawn, double excess, double g
 	}
 	if (world_.step() / 300 != last) {
 		last = world_.step() / 300;
-		std::fprintf(stderr, "PROBE1042 step %lld cell %d water %lld steam %.0f n2 %.0f | since: expels %lld n2 out %lld steam out %lld; draws %lld n2 in %lld, under-full by %.3g of its gas a draw\n", static_cast<long long>(world_.step()), cell.index,
+		std::fprintf(stderr, "PROBE1042 step %lld T %.4f C pressure %.6g", static_cast<long long>(world_.step()), thermal(cell).temperature - 273.15, world_.room_pressure());
+		std::fprintf(stderr, " cell %d water %lld steam %.0f n2 %.0f | since: expels %lld n2 out %lld steam out %lld; draws %lld n2 in %lld, under-full by %.3g of its gas a draw\n", static_cast<long long>(world_.step()), cell.index,
 				static_cast<long long>(x.amount[static_cast<size_t>(water.index)]), st, n2, expels, out_n2, out_steam, draws, in_n2, draws > 0 ? drawn_excess / static_cast<double>(draws) : 0.0);
 		out_n2 = in_n2 = draws = expels = out_steam = 0;
 		drawn_excess = 0.0;
