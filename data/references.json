@@ -1330,6 +1330,44 @@
 			"volume": "47"
 		},
 		{
+			"id": "connelly2005red",
+			"type": "book",
+			"title": "Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005 (the Red Book)",
+			"editor": [
+				{
+					"family": "Connelly",
+					"given": "N. G."
+				},
+				{
+					"family": "Damhus",
+					"given": "T."
+				},
+				{
+					"family": "Hartshorn",
+					"given": "R. M."
+				},
+				{
+					"family": "Hutton",
+					"given": "A. T."
+				}
+			],
+			"publisher": "RSC Publishing",
+			"publisher-place": "Cambridge",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"ISBN": "0-85404-438-8",
+			"URL": "https://iupac.org/what-we-do/books/redbook/",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "coolprop2026thermophysical",
 			"type": "software",
 			"title": "CoolProp",
@@ -3160,6 +3198,25 @@
 			},
 			"custom": {
 				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iupac2025goldbook",
+			"type": "book",
+			"title": "Compendium of Chemical Terminology (the Gold Book), 5th ed., online version 5.0.0",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"DOI": "10.1351/goldbook",
+			"note": "terms: Brønsted acid (10.1351/goldbook.B00744), Brønsted base (10.1351/goldbook.B00745), conjugate acid-base pair, ion, cation, anion, chemical element",
+			"custom": {
+				"access": "open copy",
 				"licence": "facts"
 			}
 		},
