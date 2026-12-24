@@ -1006,6 +1006,7 @@ struct Lab::Impl {
 	// (Stage 525) which of own_reactions are a change of phase of one species to one gas (a liquid's, a dissolved gas's):
 	// what a puddle's surface is asked of
 	std::vector<size_t> phase_changes;
+	std::vector<std::pair<size_t, int32_t>> tested_salts; // (Stage 880) and which put a salt together out of its ions whose row says where that was tested
 	void take_reactions(std::vector<Reaction> reactions); // own_reactions, and those
 	mutable std::shared_ptr<const std::vector<LabView::LawView>> laws_view; // the view's list, kept while what it says stands:
 	mutable std::string laws_view_of; // own_laws as it was made of, and K1
@@ -1181,6 +1182,7 @@ struct Lab::Impl {
 	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item
 	std::vector<uint8_t> pressed, flowing; // per item (Stage 28): a sealed vessel near what gives way; a pour running
+	std::vector<std::string> untested; // (Stage 880) "vessel|salt": told that it is past the range its dissolving was tested in
 	std::vector<double> water_g; // per item (Stage 28): its liquid water at the last reading
 	std::vector<uint8_t> touched; // per item: matter moved in or out by hand since the last reading
 	double tray_g = 0.0; // what the tray held at the last reading
@@ -1870,6 +1872,7 @@ struct Lab::Impl {
 	void detect(bool quiet);
 
 	json water_bits() const;
+	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)
 	json notices_json(bool exact) const;
 	bool notices_from(const json &j, std::string &why);
 	std::vector<int64_t> restored_tally; // put back once the simulation is made

@@ -184,6 +184,12 @@ TEST_CASE("salt family: a \"dissolves\" that cannot be is refused with its reaso
 		{ "cp that is not above nought", changed([](json &r) { r["dissolves"]["cp"] = 0; }) },
 		{ "is not the table's ions", changed([](json &r) { r["formula"] = "CuO"; r["form"] = "packs"; }) },
 		{ "under nought", changed([](json &r) { r["dissolves"]["kj"] = 500; }) },
+		// (Stage 880) where it was tested
+		{ "is a solid's with a \"dissolves\"", changed([](json &r) { r.erase("dissolves"); r["tested"] = { { "celsius", json::array({ 0, 50 }) } }; }) },
+		{ "is not [from, to]", changed([](json &r) { r["tested"] = { { "celsius", json::array({ 50, 0 }) } }; }) },
+		{ "an ion and the most molality of it", changed([](json &r) { r["tested"] = { { "ion", "hydrogen_ion" } }; }) },
+		{ "no dissolved species of the table", changed([](json &r) { r["tested"] = { { "ion", "kryptonite" }, { "molality", 0.5 } }; }) },
+		{ "not one of its (celsius, ion, molality)", changed([](json &r) { r["tested"] = { { "colour", 1 } }; }) },
 	};
 	for (const auto &c : refused) {
 		std::string why;
