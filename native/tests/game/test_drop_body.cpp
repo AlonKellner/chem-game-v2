@@ -388,6 +388,17 @@ Handovers follow(Drip &d, const std::string &shots, int plume_frames) {
 				d.p.click("cap:" + d.burette + "@0"); // (one drop: its tap shut once it has let go)
 			}
 			++out.frames_aloft;
+			if (std::getenv("DROP_TRACE") != nullptr) { // (where the screen places it, where the pass has its body, what is seen at its middle)
+				for (const lab::FallingDrop &fd : d.p.ui->falling_drops()) {
+					const int b = lab::optics_body(s, fd.id);
+					float rect[4] = { 0, 0, 0, 0 };
+					if (b >= 0) {
+						std::copy_n(&s.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4], 4, rect);
+					}
+					const Rgb at = b >= 0 ? seen(s, {}, static_cast<int>(rect[0] + 0.5f * rect[2]), static_cast<int>(rect[1] + 0.5f * rect[3])) : Rgb{};
+					std::fprintf(stderr, "drop body:   %s placed y %.1f..%.1f r %.1f; body %d rect %.1f %.1f %.1f %.1f; seen at its middle %.3f %.3f %.3f; found %d rows %.0f..%.0f\n", fd.id.c_str(), fd.y, fd.tail_y, fd.r, b, rect[0], rect[1], rect[2], rect[3], at[0], at[1], at[2], aloft.any ? 1 : 0, aloft.top, aloft.bottom);
+				}
+			}
 			out.fell_last = was_aloft.any && aloft.any ? aloft.middle - was_aloft.middle : 0.0f;
 			was_aloft = aloft;
 			strip.add(d);
