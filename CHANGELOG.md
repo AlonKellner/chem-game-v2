@@ -37,6 +37,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1107.7 (2026-12-24, Stage 1099; a train's merges skip a branch taken out of the queue since it boarded)
+
+- `docs/TDD_1099_SKIP_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue after its train boarded it is no longer merged and recorded for a train that 1035
+  then ends; the train is made without it (951 at 00:22, 830 at 01:47 tonight).
+
 ## 0.1107.6 (2026-12-24, Stage 1098; the sessions' results merged as their records, never a conflict)
 
 - `docs/TDD_1098_SESSION_RESULTS_MERGED.md`. Tooling only: no behaviour of the lab and no record moves.
