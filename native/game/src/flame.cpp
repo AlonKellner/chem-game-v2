@@ -62,17 +62,21 @@ double kept(double tau) {
 	static const std::array<double, N> table = [] {
 		std::array<double, N> t{};
 		constexpr double SQRT_PI = 1.7724538509055160273;
+		// the profile's one grid for every depth, out to where tau exp(-x^2) is below 1e-17 at the deepest: the
+		// trapezoid's sum of a smooth even function decaying so is exact to far below the table's step
+		constexpr int STEPS = 147;
+		constexpr double H = 0.05;
+		std::array<double, STEPS + 1> profile{};
+		for (int k = 0; k <= STEPS; ++k) {
+			profile[static_cast<size_t>(k)] = chem::portable::exp(-(H * k) * (H * k));
+		}
 		for (int i = 0; i < N; ++i) {
-			const double u = FROM + STEP * i, tau = chem::portable::exp(u);
-			const double top = std::sqrt(std::max(u, 0.0) + 40.0);
-			constexpr int STEPS = 1000;
-			const double h = top / STEPS;
+			const double tau = chem::portable::exp(FROM + STEP * i);
 			double sum = 0.0;
 			for (int k = 0; k <= STEPS; ++k) {
-				const double x = h * k;
-				sum += (k == 0 || k == STEPS ? 0.5 : 1.0) * -chem::portable::expm1(-tau * chem::portable::exp(-x * x));
+				sum += (k == 0 || k == STEPS ? 0.5 : 1.0) * -chem::portable::expm1(-tau * profile[static_cast<size_t>(k)]);
 			}
-			t[static_cast<size_t>(i)] = 2.0 / SQRT_PI * sum * h / tau;
+			t[static_cast<size_t>(i)] = 2.0 / SQRT_PI * sum * H / tau;
 		}
 		return t;
 	}();
