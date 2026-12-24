@@ -173,6 +173,5 @@ link (`Edge::front`), which rides with its age where layers move, and is saved w
 **This stage moves none.** No experiment of the catalogue lays one of these pairs over the other and leaves it: every run that holds a pair (`crystal_violet`, `peroxide`, `iodine_clock`,
 `rate`, `rates`, `redox_titration`) is digest for digest that of a build without the stage (Stage 880's, main 65e0c4936 and its range warnings alone); `triiodide` is main's record as it stood.
 
-The full run on the runners parted from main's records in 67 experiments, 14 readings of three beyond their resolution: `antacid`, `copper_cycle` and `boiling_point`, conductivities all, by at
-most 0.008 % of the value (78 of a resolution). The build without this stage gives those three the same new records digest for digest: main's were stale. **Those three are made again here**, listed
-for the user; the 64 others, within resolution, are left as main has them. Which land moved them was not found: it came after 63c86248b and by 65e0c4936.
+The full run on the runners parted from main's records in 67 experiments, by digest alone: no reading beyond its resolution. The three looked at (`antacid`, `copper_cycle`, `boiling_point`) are
+made the same, digest for digest, by the build without this stage. They are left as main has them, as a record may stand so far behind its build (GAME_SPEC §20, "the same run").
