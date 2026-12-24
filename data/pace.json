@@ -298,14 +298,14 @@
 			"all_steps": 369,
 			"most_steps": 127,
 			"samples": 3,
-			"worst": 94.1,
+			"worst": 83.1,
 			"work_all": 2936096769,
 			"work_most": 1170708561,
 			"x100": {
-				"all_steps": 260,
+				"all_steps": 256,
 				"most_steps": 88,
 				"samples": 3,
-				"worst": 99.3,
+				"worst": 111.0,
 				"work_all": 1991253612,
 				"work_most": 816408680
 			}
@@ -778,14 +778,14 @@
 			"all_steps": 4424,
 			"most_steps": 288,
 			"samples": 62,
-			"worst": 155.5,
+			"worst": 125.5,
 			"work_all": 16732170224,
 			"work_most": 892931953,
 			"x100": {
 				"all_steps": 1428,
 				"most_steps": 288,
 				"samples": 62,
-				"worst": 149.5,
+				"worst": 109.2,
 				"work_all": 4402621642,
 				"work_most": 800130851
 			}
@@ -931,14 +931,14 @@
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 558.9,
+			"worst": 372.3,
 			"work_all": 589344844,
 			"work_most": 214962671,
 			"x100": {
 				"all_steps": 81,
 				"most_steps": 33,
 				"samples": 3,
-				"worst": 982.4,
+				"worst": 470.5,
 				"work_all": 256674231,
 				"work_most": 109904625
 			}
@@ -979,14 +979,14 @@
 			"all_steps": 1262,
 			"most_steps": 452,
 			"samples": 6,
-			"worst": 43.2,
+			"worst": 41.6,
 			"work_all": 6064393183,
 			"work_most": 2184355394,
 			"x100": {
 				"all_steps": 1156,
 				"most_steps": 452,
 				"samples": 6,
-				"worst": 50.0,
+				"worst": 42.0,
 				"work_all": 5129404205,
 				"work_most": 2072976983
 			}
@@ -1075,14 +1075,14 @@
 			"all_steps": 508,
 			"most_steps": 65,
 			"samples": 8,
-			"worst": 100.3,
+			"worst": 106.1,
 			"work_all": 6437218563,
 			"work_most": 924175989,
 			"x100": {
 				"all_steps": 186,
 				"most_steps": 34,
 				"samples": 8,
-				"worst": 271.6,
+				"worst": 221.7,
 				"work_all": 1891566477,
 				"work_most": 352418568
 			}
@@ -1322,14 +1322,14 @@
 			"all_steps": 414,
 			"most_steps": 91,
 			"samples": 5,
-			"worst": 113.4,
-			"work_all": 2591666207,
+			"worst": 108.2,
+			"work_all": 2568631195,
 			"work_most": 811643963,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
 				"samples": 5,
-				"worst": 112.7,
+				"worst": 138.1,
 				"work_all": 1804970375,
 				"work_most": 679684171
 			}
@@ -1586,16 +1586,16 @@
 			"all_steps": 317,
 			"most_steps": 65,
 			"samples": 5,
-			"worst": 90.2,
-			"work_all": 4359934441,
-			"work_most": 1045303784,
+			"worst": 119.6,
+			"work_all": 4241628086,
+			"work_most": 904166190,
 			"x100": {
 				"all_steps": 62,
 				"most_steps": 14,
 				"samples": 5,
-				"worst": 300.2,
-				"work_all": 909284676,
-				"work_most": 204090308
+				"worst": 387.4,
+				"work_all": 877665816,
+				"work_most": 199983315
 			}
 		},
 		"thermometer": {
@@ -1666,14 +1666,14 @@
 			"all_steps": 629,
 			"most_steps": 279,
 			"samples": 3,
-			"worst": 34.0,
+			"worst": 35.2,
 			"work_all": 4924752707,
 			"work_most": 2266143512,
 			"x100": {
 				"all_steps": 579,
 				"most_steps": 279,
 				"samples": 3,
-				"worst": 35.2,
+				"worst": 38.8,
 				"work_all": 4456433291,
 				"work_most": 2150238805
 			},
