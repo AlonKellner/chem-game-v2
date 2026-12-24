@@ -36,6 +36,14 @@ set on its square, was refused with no word of how a vessel is heated (one playe
 All four fail on main (run 51424349108): no slider and no lock on the screen after the right-click; the chosen answer
 not `On`; "\"burner\" takes nothing" and no more.
 
+## 3a. After the sign-off: what the train found (2026-12-24)
+
+| Found | What it was | What changes |
+|---|---|---|
+| `verify_golden.spectra` strict, step 6 "Not now" | the viewer's details, opened by the right button at step 5, lay over the mercury lamp; the strict player's pointer jumped onto the lamp inside them and pressed the panel | the strict player (`lab::tap`): a hand comes to an item first, and where it finds itself in a panel it leaves the panels and comes back (as its valves already did); no gesture added |
+| with Stage 1054, `a11y_gaps.3` (galvanic_cell) | the details the right button opens drew rows the element tree did not tell (the multimeter's leads and ranges, the world's totals) | the tree tells every row the details read: one region, `readout:rows`, its value the rows in order, located at the details' region; the gaps it mends in the other tutorials' lists taken out (they only fall) |
+| `booknotes.7` (Stage 679's test: "the debug view keeps the details open") | it said: after `tap item:burner` and the pointer moved away, the burner's valve is not on the screen. 1028's design holds the right button's details open until the pointer has been in them or a press falls elsewhere, so the pointer moved away leaves them open | it says now: after the tap and the pointer away, the valve is on the screen (held); a press elsewhere shuts them; then the debug view keeps them open, as before. What the test is about (the debug view) is unchanged |
+
 ## 4. Left for the next stage
 
 The "screen tells the truth" stage (Playtest rounds 3 and 4): a taken square in a strict place step answers "Not now"
