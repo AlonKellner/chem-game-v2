@@ -1021,27 +1021,25 @@ auto Lab::Impl::set_mouths() -> void {
 
 auto Lab::Impl::open_mouth(Item &x) -> void {
 	if (const glass::Vessel *jar = chamber_of(x); jar != nullptr) { // (Stage 101) its stopcock, open
-		EdgeId cock;
-		if (world().connect(x.cell, air, PHASES_GAS, &cock) == Refusal::None) {
-			if (world().set_conduit(cock, stopcock_of(*jar), 0) == Refusal::None) {
-				x.mouth = cock;
-				return;
-			}
-			world().disconnect(cock);
+		EdgeId cock; // (Stage 780: made with its conduit, never a gas path)
+		if (world().connect(x.cell, air, PHASES_GAS, stopcock_of(*jar), 0, &cock) == Refusal::None) {
+			x.mouth = cock;
 		}
 		return;
 	}
 	const glass::Vessel *g = syringe_of(x);
 	if (g != nullptr && x.stands_in >= 0 && x.place == Place::In) {
 		const Item &o = items[static_cast<size_t>(x.stands_in)];
-		EdgeId dip;
-		if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &dip) == Refusal::None) {
-			if (world().set_conduit(dip, nozzle_alone(*g), 3) == Refusal::None) { // (its foot, on the other's floor)
-				x.mouth = dip;
-				return;
-			}
-			world().disconnect(dip);
+		EdgeId dip; // (its foot, on the other's floor; Stage 780: made with its conduit, never a gas path)
+		if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), nozzle_alone(*g, x), 3, &dip) == Refusal::None) {
+			x.mouth = dip;
+			return;
 		}
+	}
+	if (g != nullptr && !x.pinhole.empty()) { // (Stage 780) through its pinhole, made with it: a weighted syringe stays at its own pressure
+		EdgeId hole;
+		x.mouth = world().connect(x.cell, gas_around(x), PHASES_GAS, nozzle_alone(*g, x), 1, &hole) == Refusal::None ? hole : EdgeId{};
+		return;
 	}
 	world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
 }
@@ -2550,7 +2548,21 @@ auto Lab::Impl::square_free(const std::string &circuit, int col, int row, int ex
 }
 
 auto Lab::Impl::note(Notice::Level level, const std::string &about, const std::string &says) -> void {
-	notices.push_back(Notice{ static_cast<int64_t>(world().step()), world().ticks(), level, about, says });
+	// (Stage 1029, GAME_SPEC §13 Notices) told again of one item at one level in the same words, its figures aside: the one
+	// before folds into it, which comes last, as new (a notice part hears it), its words followed by how often. A beaker
+	// boiled dry bumping two hundred times is one line, not two hundred pushing the others out of sight
+	int times = 1;
+	const std::string kind = notice_kind(says);
+	for (size_t k = notices.size(); k-- > 0;) {
+		const Notice &n = notices[k];
+		if (n.item == about && n.level == level && notice_kind(n.says) == kind) {
+			times = notice_times(n.says) + 1;
+			notices.erase(notices.begin() + static_cast<std::ptrdiff_t>(k));
+			notices_read = notices_read > k ? notices_read - 1 : notices_read;
+			break;
+		}
+	}
+	notices.push_back(Notice{ static_cast<int64_t>(world().step()), world().ticks(), level, about, times > 1 ? says + " (" + std::to_string(times) + " times)" : says });
 	if (notices.size() > MAX_NOTICES) {
 		const size_t drop = notices.size() - MAX_NOTICES / 2;
 		notices.erase(notices.begin(), notices.begin() + static_cast<std::ptrdiff_t>(drop));

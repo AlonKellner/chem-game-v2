@@ -44,17 +44,17 @@
 				{"label": "into the flask's glass", "truth": "0"},
 				{"label": "out of the flame unburned", "truth": "0"}
 			],
-			"why": "The flame's gases (and the air they draw in) rise past the flask's floor and carry most of its heat into the room. Its light carries some fifth of it away; the glass takes a little, and a little of the ethanol leaves the flame unburned. And the water's vapour leaves as steam, not the table's liquid water: 10 % of the table's value never could be had."
+			"why": "The flame's gases (and the air they draw in) rise past the flask; it takes some half of the flame's heat from them, and they carry about a quarter of it on into the room. Its light carries some fifth of it away; the glass takes a little, and a little of the ethanol leaves the flame unburned. And the water's vapour leaves as steam, not the table's liquid water: 10 % of the table's value never could be had."
 		}
 	],
 	"steps": [
 		{
 			"part": "Weighing",
 			"title": "The burner on the balance",
-			"text": "Drag the spirit burner onto the balance's pan. Right-click the balance and record what it reads.",
+			"text": "Pick up the spirit burner and click the balance's pan. Right-click the balance and record what it reads.",
 			"checks": [
 				{"text": "the burner on the balance", "when": {"item": "scale", "under": "lamp"}},
-				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "lamp"}}
 			],
 			"play": [
 				{"drag": ["item:lamp", "item:scale"]},
@@ -64,7 +64,7 @@
 		},
 		{
 			"title": "Back to the bench",
-			"text": "Drag the burner off the balance, back to the bench.",
+			"text": "Pick up the burner and click a free square of the bench, off the balance.",
 			"checks": [
 				{"text": "the burner off the balance", "when": {"item": "scale", "place": "bench"}}
 			],
@@ -75,7 +75,7 @@
 		{
 			"part": "Heating",
 			"title": "The flask over the burner",
-			"text": "Drag the flask of water onto the burner: it stands over it on a gauze, the wick 25 mm under its floor.",
+			"text": "Pick up the flask of water and click the burner: it stands over it on a gauze, the wick 51 mm under its floor.",
 			"checks": [
 				{"text": "the flask over the burner", "when": {"item": "lamp", "under": "flask"}}
 			],
@@ -151,7 +151,7 @@
 		{
 			"part": "Weighing again",
 			"title": "The burner out",
-			"text": "Drag the burner out from under the flask, onto the bench.",
+			"text": "Pick up the burner from under the flask and click a free square of the bench.",
 			"checks": [
 				{"text": "the burner on the bench", "when": {"item": "lamp", "place": "bench"}}
 			],
@@ -161,10 +161,10 @@
 		},
 		{
 			"title": "Weigh it again",
-			"text": "Drag the burner onto the balance and record what it reads now: the ethanol it burned is what it lost.",
+			"text": "Pick up the burner, click the balance and record what it reads now: the ethanol it burned is what it lost.",
 			"checks": [
 				{"text": "the burner on the balance", "when": {"item": "scale", "under": "lamp"}},
-				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_count": 2}}
+				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "lamp", "recorded_count": 2}}
 			],
 			"play": [
 				{"drag": ["item:lamp", "item:scale"]},

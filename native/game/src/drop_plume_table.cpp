@@ -4,6 +4,7 @@
 #include "chem/math.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
 
@@ -73,20 +74,26 @@ const Run &nearest(double reynolds, double ring, double floor_radii) {
 	if (all.empty()) {
 		return none; // (no table built: no plume)
 	}
+	// (Stage 1146) a buoyant Reynolds number under nought: a lighter drop's, taken among the runs under nought alone, by
+	// its size
+	const bool light = reynolds < 0.0;
 	// each axis's span of its logs (one where the runs have one value)
 	double lo[3] = { 1e300, 1e300, 1e300 }, hi[3] = { -1e300, -1e300, -1e300 };
 	for (const Run &r : all) {
-		const double v[3] = { pm::log(r.reynolds), pm::log(r.ring), pm::log(r.floor_radii) };
+		const double v[3] = { pm::log(std::fabs(r.reynolds)), pm::log(r.ring), pm::log(r.floor_radii) };
 		for (int k = 0; k < 3; ++k) {
 			lo[k] = std::min(lo[k], v[k]);
 			hi[k] = std::max(hi[k], v[k]);
 		}
 	}
-	const double want[3] = { pm::log(std::max(reynolds, 1e-9)), pm::log(std::max(ring, 1e-9)), pm::log(std::max(floor_radii, 1e-9)) };
+	const double want[3] = { pm::log(std::max(std::fabs(reynolds), 1e-9)), pm::log(std::max(ring, 1e-9)), pm::log(std::max(floor_radii, 1e-9)) };
 	size_t best = 0;
 	double best_d = 1e300;
 	for (size_t i = 0; i < all.size(); ++i) {
-		const double v[3] = { pm::log(all[i].reynolds), pm::log(all[i].ring), pm::log(all[i].floor_radii) };
+		if ((all[i].reynolds < 0.0) != light) {
+			continue;
+		}
+		const double v[3] = { pm::log(std::fabs(all[i].reynolds)), pm::log(all[i].ring), pm::log(all[i].floor_radii) };
 		double d = 0.0;
 		for (int k = 0; k < 3; ++k) {
 			const double span = hi[k] > lo[k] ? hi[k] - lo[k] : 1.0;

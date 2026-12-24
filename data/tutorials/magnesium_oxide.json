@@ -54,7 +54,7 @@
 		{
 			"part": "Weighing",
 			"title": "The lid on the crucible",
-			"text": "Drag the lid onto the crucible.",
+			"text": "Pick up the lid and click the crucible.",
 			"checks": [
 				{
 					"text": "the lid on the crucible",
@@ -75,7 +75,7 @@
 		},
 		{
 			"title": "Weighed empty",
-			"text": "Drag the crucible, lid and all, onto the balance. Right-click the balance and record what it reads.",
+			"text": "Pick up the crucible, lid and all, and click the balance. Right-click the balance and record what it reads.",
 			"checks": [
 				{
 					"text": "the crucible on the balance",
@@ -88,7 +88,8 @@
 					"text": "its mass recorded",
 					"when": {
 						"item": "scale",
-						"recorded": "reads_g"
+						"recorded": "reads_g",
+						"recorded_of": "crucible"
 					}
 				}
 			],
@@ -109,7 +110,7 @@
 		},
 		{
 			"title": "The lid off",
-			"text": "Take the lid off: drag it to the bench.",
+			"text": "Take the lid off: pick it up and click a free square of the bench.",
 			"checks": [
 				{
 					"text": "the lid on the bench",
@@ -130,7 +131,7 @@
 		},
 		{
 			"title": "The ribbon in",
-			"text": "Drag the ribbon's dish onto the crucible and tip the ribbon in.",
+			"text": "Pick up the ribbon's dish, right-click the crucible and tip the ribbon in.",
 			"checks": [
 				{
 					"text": "the ribbon in the crucible",
@@ -169,6 +170,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "crucible",
 						"recorded_count": 2
 					}
 				}
@@ -191,7 +193,7 @@
 		{
 			"part": "Burning",
 			"title": "Over the burner",
-			"text": "Drag the crucible back to the bench, the burner under it (it stands in a pipeclay triangle), and open the valve fully.",
+			"text": "Pick up the crucible and click a free square of the bench (it stands in a pipeclay triangle). Then pick up the burner and click the crucible, so it stands under it, and open the valve fully.",
 			"checks": [
 				{
 					"text": "the burner under the crucible, open",
@@ -348,7 +350,7 @@
 		{
 			"part": "Water",
 			"title": "Off the heat",
-			"text": "Close the burner's valve and drag the burner away.",
+			"text": "Close the burner's valve, then pick the burner up and click a free square of the bench.",
 			"checks": [
 				{
 					"text": "the burner closed and away",
@@ -398,7 +400,7 @@
 		},
 		{
 			"title": "A few drops of water",
-			"text": "Take the lid off, drag the water onto the crucible, type 1 and click \"pour\": any nitride left turns to the hydroxide, smelling of ammonia.",
+			"text": "Take the lid off (pick it up, click a free square), pick up the water, right-click the crucible, type 1 and click \"pour\": any nitride left turns to the hydroxide, smelling of ammonia.",
 			"checks": [
 				{
 					"text": "water in the crucible",
@@ -507,7 +509,7 @@
 		},
 		{
 			"title": "Off the heat again",
-			"text": "Close the valve and drag the burner away; wait until the crucible has cooled.",
+			"text": "Close the valve, pick the burner up and click a free square of the bench; wait until the crucible has cooled.",
 			"checks": [
 				{
 					"text": "the burner closed and away",
@@ -558,7 +560,7 @@
 		{
 			"part": "Weighing again",
 			"title": "Weighed with the oxide",
-			"text": "Slow the clock to its own pace. Drag the crucible, lid and all, onto the balance and record what it reads.",
+			"text": "Slow the clock to its own pace. Pick up the crucible, lid and all, click the balance and record what it reads.",
 			"checks": [
 				{
 					"text": "the crucible on the balance",
@@ -572,6 +574,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "crucible",
 						"recorded_count": 3
 					}
 				}
