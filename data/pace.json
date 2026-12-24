@@ -1237,16 +1237,17 @@
 			"most_steps": 63,
 			"samples": 43,
 			"worst": 347.8,
-			"work_all": 6449799715,
-			"work_most": 163973488,
+			"work_all": 8495999098,
+			"work_most": 228272676,
 			"x100": {
 				"all_steps": 276,
 				"most_steps": 12,
 				"samples": 43,
 				"worst": 1630.1,
-				"work_all": 822909558,
+				"work_all": 1124398552,
 				"work_most": 30688852
-			}
+			},
+			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
 		"seed": {
 			"all_steps": 1818,
@@ -1302,15 +1303,16 @@
 			"samples": 10,
 			"worst": 157.5,
 			"work_all": 5092089309,
-			"work_most": 538673870,
+			"work_most": 700888699,
 			"x100": {
 				"all_steps": 249,
 				"most_steps": 38,
 				"samples": 10,
 				"worst": 321.7,
 				"work_all": 1735460747,
-				"work_most": 264360360
-			}
+				"work_most": 366019983
+			},
+			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
 		"siphon": {
 			"all_steps": 414,
@@ -1494,15 +1496,16 @@
 			"samples": 28,
 			"worst": 235.2,
 			"work_all": 9427740464,
-			"work_most": 364734234,
+			"work_most": 514485870,
 			"x100": {
 				"all_steps": 328,
 				"most_steps": 13,
 				"samples": 28,
 				"worst": 857.8,
-				"work_all": 1550261699,
-				"work_most": 65754854
-			}
+				"work_all": 1963726099,
+				"work_most": 91142283
+			},
+			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
 		"standard": {
 			"all_steps": 882,

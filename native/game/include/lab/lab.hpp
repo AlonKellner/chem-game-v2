@@ -657,6 +657,10 @@ constexpr int TRASH_MOST = 64;
 struct GoalTerm {
 	Quantity quantity; // no item: whatever is handed in to the slot
 	Comparison comparison; // never "reaches": a goal is a state, not an event
+	// (Stage 1227, GAME_SPEC §13.5 "A goal's progress") its quantity where it was first read, what its progress is
+	// measured from (history: saved)
+	bool started = false;
+	double from = 0.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
@@ -672,6 +676,10 @@ struct Goal {
 	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
 	double for_s = 0.0;
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
+	// (Stage 1227, GAME_SPEC §13.5 "A goal's progress"; R-UI-4, the inbox's q1084 4(a): the lab computes it, the screen
+	// draws it) how near it is, 0 to 1: 1 only when met; each term's way from where it was first read to its value, the
+	// least of them; a held goal's half its terms', half its time held (derived each step from the terms' readings)
+	double progress = 0.0;
 	bool operator==(const Goal &) const = default;
 };
 
