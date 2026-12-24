@@ -198,7 +198,7 @@ TEST_CASE("label types: on a crowded bench no two labels lie on each other (Stag
 TEST_CASE("label types: a secret vessel shows its given label's text and no substance (Stage 1245)") {
 	json salt = cup("cup", 20, json::array({ label("given", "unknown A") }));
 	salt["contents"]["sodium_chloride"] = { { "g", 10 } };
-	auto ui = screen(bench({ salt }, nullptr, true));
+	auto ui = screen(bench(json::array({ salt }), nullptr, true));
 	frames(*ui, 3);
 	CHECK(worn(*ui)["label:cup:given"].value == "given label: \"unknown A\"");
 	for (const lab::a11y::Element &e : ui->elements()) {
