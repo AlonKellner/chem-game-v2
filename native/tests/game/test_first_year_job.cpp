@@ -30,3 +30,26 @@ TEST_CASE("experiment job: followed with its own gestures, free, it completes (S
 	pupil::follow_through(p, 3600);
 	completed(p);
 }
+
+TEST_CASE("experiment job: at step 13 a reading of the cuvette still in the well does not tick it, one of its own does (Stage 1027)") {
+	Pupil p("data/benches/job.json", "data/tutorials/job.json");
+	p.last_step = 11;
+	pupil::follow_through(p, 3600);
+	REQUIRE(p.tutorial().step == 12);
+	p.click("item:spec");
+	p.click("record:spec:absorbance"); // (the last step's cuvette is still in)
+	p.ui->frame(1.0 / 60.0);
+	REQUIRE(p.ui->lab().view().notebook.back().of == std::optional<std::string>("m1"));
+	REQUIRE(p.tutorial().checks.size() == 3);
+	CHECK_FALSE(p.tutorial().checks[2].done);
+	const std::vector<lab::TutorialGesture> gestures = p.ui->tutorial()->gestures();
+	for (const lab::TutorialGesture &g : gestures) {
+		if (g.what == "record:spec:absorbance") {
+			CHECK(p.tutorial().step == 12); // (all done but the reading of its own)
+		}
+		p.play(g);
+	}
+	p.ui->frame(1.0 / 60.0);
+	CHECK(p.ui->lab().view().notebook.back().of == std::optional<std::string>("m2"));
+	CHECK(p.tutorial().step == 13);
+}

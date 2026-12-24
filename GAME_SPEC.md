@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1129.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1129.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8007,6 +8007,14 @@ gestures, and a run with a tutorial is the same lab as one without.
   - The notebook (Stage 54): a quantity of an item being logged (`logging`), or recorded at least
     once (`recorded`; Stage 55: at least `recorded_count` times); a number written under a label
     (`noted`, and `noted_value`: that number; Stage 55; `noted_count`: at least so many, Stage 56).
+    (Stage 1027) A check whose card asks for a reading of a sample names it (`recorded_of`, an item): of
+    `recorded`'s entries, and of `recorded_count`, only those read of its sample count: the vessel on the balance's pan
+    or in the spectrophotometer's well, or the one a refractometer's or a density meter's sample was drawn from, as the
+    entry was made. An entry holds it (`of`, saved, not digested; empty: nothing in the instrument). An entry that says
+    none (a save before Stage 1027) counts for any sample. With no `recorded_of`, every entry counts, as before.
+  - The spectral viewer's probe: on an item (`probe_on`; Stage 85); (Stage 1027) in a burner's flame (`probe_in_flame`:
+    the probe on that burner within its flame's box, over its mouth, the flame showing; a probe on the burner's body is
+    not in the flame).
   - The planner (Stage 60): `calculated` "plan", while it shows a route worked out.
   - Predictions (Stage 55): at least so many of the report's predictions made (`predicted`).
   - The calculator (Stage 58): it shows a result of that kind (`calculated`: mass, moles, solution, dilution,
