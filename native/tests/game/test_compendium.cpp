@@ -35,6 +35,8 @@ struct Hand {
 	float x = 960.0f, y = 300.0f;
 	bool held = false;
 	std::vector<lab::Ui::NameCardView> cards;
+	std::string watched; // a card whose share each frame records, from the first
+	std::vector<float> shares;
 	// a bench opened in the free lab (no tutorial): the fizz bench's flask of acid and jar of malachite
 	explicit Hand(const std::string &bench = "data/benches/fizz.json") {
 		std::string why;
@@ -47,6 +49,10 @@ struct Hand {
 		ui->frame(1.0 / 60.0);
 		ui->draw();
 		cards = ui->name_cards();
+		if (!watched.empty()) {
+			const lab::Ui::NameCardView *c = card(watched);
+			shares.push_back(c == nullptr ? 0.0f : c->share);
+		}
 	}
 	void glide(float tx, float ty, double seconds) {
 		const float ax = x, ay = y;
@@ -242,7 +248,8 @@ TEST_CASE("compendium: the labels' gate: every substance's labels follow from th
 		}
 	};
 	for (const char *catalogue : { "data/experiments.json", "data/puzzles.json" }) {
-		for (const nlohmann::json &e : nlohmann::json::parse(pupil::read(catalogue)).at("experiments")) {
+		const nlohmann::json list = nlohmann::json::parse(pupil::read(catalogue)); // (named: a range over a temporary's member dangles)
+		for (const nlohmann::json &e : list.at("experiments")) {
 			if (e.contains("bench") && e.at("bench").is_string() && e.at("bench").get<std::string>().ends_with(".json")) {
 				walk(walk, nlohmann::json::parse(pupil::read("data/" + e.at("bench").get<std::string>())));
 			}
@@ -327,10 +334,15 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	hand.press("notebook");
 	hand.pause(0.3);
 	REQUIRE_MESSAGE(hand.seen("compendium:malachite", px, py), "malachite's row in the list");
-	CHECK(hand.drawn("Compendium: substances you have met (1)"));
+	// (the jar's air is met with it, as its readout tells it: its gases' rows too)
+	MESSAGE("met by the jar: " << nlohmann::json(met).dump());
+	CHECK(hand.drawn("Compendium: substances you have met (" + std::to_string(hand.ui->compendium_rows().size()) + ")"));
+	CHECK(hand.ui->compendium_rows().size() == met.size());
 	CHECK(hand.drawn("malachite"));
 	CHECK(hand.drawn("copper(II) carbonate hydroxide"));
-	CHECK(hand.rows_seen() == std::vector<std::string>{ "malachite" });
+	const std::vector<std::string> rows = hand.rows_seen();
+	CHECK(std::find(rows.begin(), rows.end(), "malachite") != rows.end());
+	CHECK(std::find(rows.begin(), rows.end(), "sulfuric_acid_aq") == rows.end());
 	// its name is a name of the screen: resting on it opens its card, beside the notebook, over none of it
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE(hand.seen("name:malachite", nx, ny));
@@ -432,10 +444,12 @@ TEST_CASE("compendium: at a person's pace, the wheel scrolls the rows from where
 			ys.push_back(py);
 		}
 	}
-	hand.pause(0.6);
 	float px = 0.0f, py = 0.0f;
-	REQUIRE(hand.seen("compendium:" + watched, px, py));
-	ys.push_back(py);
+	for (int k = 0; k < 36; ++k) { // (it settles, still watched each frame)
+		hand.frame();
+		REQUIRE(hand.seen("compendium:" + watched, px, py));
+		ys.push_back(py);
+	}
 	CHECK(py == doctest::Approx(start - 3.0f * 44.0f)); // (three rows)
 	int moving = 0;
 	for (size_t k = 1; k < ys.size(); ++k) {
@@ -470,12 +484,11 @@ TEST_CASE("compendium: at a person's pace, a press on a row pins its substance's
 	const std::vector<std::string> seen = hand.rows_seen();
 	REQUIRE(seen.size() > 3);
 	const std::string pick = seen[2];
+	hand.watched = "name:" + pick; // (its share from before the hand comes to the row)
 	hand.press("compendium:" + pick);
-	std::vector<float> shares;
-	for (int k = 0; k < 15; ++k) {
-		hand.frame();
-		shares.push_back(hand.card("name:" + pick) == nullptr ? 0.0f : hand.card("name:" + pick)->share);
-	}
+	hand.pause(0.25);
+	const std::vector<float> shares = hand.shares;
+	hand.watched.clear();
 	const lab::Ui::NameCardView *c = hand.card("name:" + pick);
 	REQUIRE_MESSAGE(c != nullptr, "no card for " << pick);
 	CHECK(c->pinned);
