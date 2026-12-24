@@ -565,6 +565,7 @@ public:
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	bool right_details_held(float &x, float &y) const; // (Stage 1191) the details the right button opened, still held: a point on what they hold
 	// (Stage 290) where a name lies in the screen's layout as at 1x, whether or not the view shows it (the bench's past
 	// the view among them): the way from one name to another, as the arrows take it (a play's "arrows_to")
 	bool place_of(std::string_view what, float &x, float &y) const;
@@ -586,7 +587,6 @@ public:
 private:
 	explicit Ui(std::unique_ptr<Impl> impl);
 	bool locate_screen(std::string_view what, float &x, float &y) const; // (Stage 301) locate's, on the screen (a half's)
-	bool right_details_held(float &x, float &y) const; // (Stage 1191) the details the right button opened, still held: a point on what they hold
 	std::unique_ptr<Impl> impl_;
 };
 
