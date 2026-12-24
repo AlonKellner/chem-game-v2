@@ -693,7 +693,71 @@ RECORDS_OF = {}  # tip -> the experiments its own gate's 'records' verdict named
 RECORDS_LEFT_KEEP = os.environ.get("LAND_RECORDS_LEFT_KEEP", "1")
 
 
-def own_gate(tip, api=None, now=None, failures=None, known=None):
+# (Stage 1092; Watch, 2026-12-24 00:15) pace_points counts with the golden records: a branch that merged main where both
+# sides changed alum or solubility keeps its golden files and takes main's data/pace.json for them, marked for the train
+# to make again (merge_records, Stage 1008), and `check_pace.py --points` fails its gate until then. Of tonight's 35 own
+# gates that failed, pace_points was in 10, alone in 4 (675, 802-b, 648, 693): each out of the queue for work the train
+# does anyway. Boarded, its parted experiments are marked and made on the train's tip, parts and all (records_remade),
+# and its full gate checks them with pace_points. LAND_RECORDS_PACE=0: golden records alone board, as before
+RECORDS_PACE = os.environ.get("LAND_RECORDS_PACE", "1")
+PACE_POINTS = "pace_points"
+
+
+def parted_ids(tip, show=None):
+    """(Stage 1092) The experiments TIP's bench/verify/parts.json plays in parts (more than one): [] where unread."""
+    show = show or (lambda rev, f: L.git("show", f"{rev}:{f}", check=False).stdout)
+    try:
+        return sorted(i for i, n in json.loads(show(tip, "bench/verify/parts.json") or "{}").items() if n > 1)
+    except (ValueError, AttributeError, TypeError):
+        return []
+
+
+def records_failed(entries, tip, show=None):
+    """(Stage 757) The experiments of ENTRIES (a gate's failures) where every one is a golden record's check: their
+    ids, else []. (Stage 1092) pace_points among them too: the parted experiments with them (made again, parts and
+    all), where TIP's parts can be read."""
+    pace = RECORDS_PACE != "0" and PACE_POINTS in entries
+    golden = [n for n in entries if n != PACE_POINTS] if pace else list(entries)
+    ids = moved_ids(golden) if golden else []
+    if golden and not ids:
+        return []
+    if not pace:
+        return ids
+    parted = parted_ids(tip, show)
+    return list(dict.fromkeys(ids + parted)) if parted else []
+
+
+# (Stage 1103; Watch, 2026-12-24 02:05) 1026's own gate failed on verify_golden.metal_unknown alone, its steps over their
+# ceilings ("!! most_steps 96, the record's 67 and a 10% margin"; 70 against 17 at 100x's cap), and boarded on 'records'
+# (Stage 757): the train makes the golden record again but not data/pace.json's ceilings, which a slower pace needs the
+# user's word to raise, so its full gate would fail on it, and the train with it. A gate that would board on 'records'
+# has its failed shards' logs read (a few a night: about 100 KB each) for check_pace's ceiling line; one there stays
+# 'failed'. Logs not read (GitHub silent): 'records', as before. LAND_RECORDS_CEILING=0: not read, as before
+RECORDS_CEILING = os.environ.get("LAND_RECORDS_CEILING", "1")
+CEILING = re.compile(r"!! .*the record's .*\bmargin\b")
+
+
+def ceilings_hit(url, jobs=None, log_of=None):
+    """(Stage 1103) Whether a failed shard of run URL said a pace ceiling (check_pace.py's '!! most_steps 96, the
+    record's 67 and a 10% margin'): None where its logs could not be read."""
+    run = run_of(url or "")
+    if not run or RECORDS_CEILING == "0":
+        return False
+    r = os.environ.get("GITHUB_REPOSITORY") or ci.repo()
+    try:
+        if jobs is None:
+            jobs = json.loads(ci.gh("api", f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")).get("jobs", [])
+        log_of = log_of or (lambda j: ci.gh("api", "--allow-escape-sequences", f"repos/{r}/actions/jobs/{j}/logs"))
+        for j in jobs:
+            if j.get("conclusion") == "failure" and ci.job_kind(j.get("name", "")) == "shard-linux":
+                if any(CEILING.search(line) for line in (log_of(j["id"]) or "").splitlines()):
+                    return True
+    except (ci.Offline, OSError, ValueError, KeyError, RuntimeError, TypeError):
+        return None
+    return False
+
+
+def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
     answering, or not asked)."""
@@ -719,13 +783,16 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
             got_f = (failures or ci.run_failures)(run_of(url or ""))
             entries = {n for vs in got_f.get("entries", {}).values() for n in vs}
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
-            if forgiven(entries, got_f.get("only_tests"), known if known is not None else main_known()):
+            if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
-            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and moved_ids(sorted(entries)):
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_failed(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
-                v = "records"
-                RECORDS_OF[tip] = moved_ids(sorted(entries))  # (Stage 1036)
+                if (ceilings or ceilings_hit)(url):  # (Stage 1103) a pace ceiling: no record the train can make
+                    note += " (over a pace ceiling: needs the user's word, not a record made again)"
+                else:
+                    v = "records"
+                    RECORDS_OF[tip] = records_failed(sorted(entries), tip)  # (Stage 1036)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -1582,6 +1649,16 @@ class LeftSaid(list):
             pass
 
 
+# (Stage 1093; Watch, 2026-12-24 00:45) a merge that marks the sessions, played again on the merged build to the very
+# records the merge made, had nothing to commit: `git commit` failed, L.git raised SystemExit, which a thread ends on
+# without a word (threading's excepthook), and the conductor made the same train again every 18 s (00:37 to 00:46,
+# stage-911 first: the game lane stood). Committed only where they changed; and a lane's round met by SystemExit is
+# an error like any other (Stage 318: said, and the second running stops its train)
+def sessions_changed(scratch):
+    """(Stage 1093) Whether the index differs from HEAD (the sessions re-recorded and added)."""
+    return L.git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0
+
+
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     if not per_entry:  # (Stage 873) a new train: main's parts measured again on its own tip
         L.PARTS_BESIDE.pop(scratch, None)
@@ -1637,8 +1714,9 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                     left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
                     continue
                 L.git("add", "bench/sessions", cwd=scratch)
-                L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
-                      "measured result main's or the branch's)", cwd=scratch)
+                if sessions_changed(scratch):  # (Stage 1093) the same records: nothing to commit
+                    L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
+                          "measured result main's or the branch's)", cwd=scratch)
             # (Stage 358) the shader's budgets both sides changed (tools/merge_budget.sh): written again on the merged
             # source and committed; where they cannot be written, left out as a conflict in them
             if os.path.exists(budgets) and os.path.getsize(budgets) > 0:
@@ -2378,14 +2456,34 @@ def known_said(n, info):
             + (f"; landed since it last passed: Stages {', '.join(stages)}" if stages else "") + ")")
 
 
+# (Stage 1106; Watch, 2026-12-24 02:38) main's verify-main (asan, 51475195433) stopped 173 entries on one Debug-only
+# assertion, and all were main's known failures (182 of 183 in asan's tree); forgiven compared names alone, so a train
+# whose RELEASE gate failed only on those names would have been let past them, though main passes each in release: the
+# train's own failure. A failure in a tree is forgiven only by main's known failure in that tree (ci.known_failures'
+# "tree"); one said by hand, or a gate's failure whose tree is not known, by the name as before. LAND_KNOWN_TREES=0:
+# by name alone, as before
+KNOWN_TREES = os.environ.get("LAND_KNOWN_TREES", "1")
+
+
+def known_in(n, tree, known):
+    """(Stage 1106) Whether N failing in TREE is main's known failure there (not expired)."""
+    info = known.get(n)
+    if not info or info.get("expired"):
+        return False
+    t = info.get("tree")
+    return KNOWN_TREES == "0" or not t or not tree or t == tree
+
+
 def forgiven(entries, only_tests, known):
     """(Stage 337) A gate's failures ENTRIES when every one is main's (KNOWN, none expired) and nothing but entries
-    failed (ONLY_TESTS): what to say of them; else None (the train's own failure)."""
+    failed (ONLY_TESTS): what to say of them; else None (the train's own failure). (Stage 1106) ENTRIES {tree: [name]}:
+    each known in its own tree; a set of names: by name."""
     if LAND_KNOWN == "0" or not only_tests or not entries or not known:
         return None
-    if any(n not in known or known[n].get("expired") for n in entries):
+    pairs = [(t, n) for t, ns in entries.items() for n in ns] if isinstance(entries, dict) else [(None, n) for n in entries]
+    if not pairs or any(not known_in(n, t, known) for t, n in pairs):
         return None
-    return "; ".join(known_said(n, known[n]) for n in sorted(entries))
+    return "; ".join(known_said(n, known[n]) for n in sorted({n for _, n in pairs}))
 
 
 def results_path(tip):
@@ -2412,7 +2510,11 @@ def local_forgiven(logf, tip, known=None):
     entries, only = local_failures(logf, results_path(tip))
     if not only:
         return None
-    note = forgiven(entries, only, known if known is not None else main_known())
+    try:  # (Stage 1106) by tree: the local gate's are release's (core)
+        by_tree, _ = ci.results_failed([json.load(open(results_path(tip)))])
+    except (OSError, ValueError):
+        by_tree = {"core": sorted(entries)}
+    note = forgiven(by_tree or {"core": sorted(entries)}, only, known if known is not None else main_known())
     if note:
         log(f"{tip[:9]}: the local gate failed only on main's known failures, passed past them: {note}")
         FORGIVEN[tip] = note
@@ -2769,8 +2871,7 @@ def ci_forgiven(tip, url, failures=None, known=None):
         UNREAD.add(tip)
         return None
     UNREAD.discard(tip)
-    entries = {n for v in got.get("entries", {}).values() for n in v}
-    note = forgiven(entries, got.get("only_tests"), known if known is not None else main_known())
+    note = forgiven(got.get("entries", {}), got.get("only_tests"), known if known is not None else main_known())  # (Stage 1106: by tree)
     if note:
         log(f"{tip[:9]}: CI's full gate failed only on main's known failures, passed past them: {note}")
         FORGIVEN[tip] = note
@@ -5044,7 +5145,8 @@ def lane_trains(which, entries, errors, stops):
     try:
         (globals()["conduct_once"])(entries, which)
         errors[which] = ""
-    except Exception as err:  # (Stage 318) once, the train again; the same twice running, its branches told
+    except (Exception, SystemExit) as err:  # (Stage 318) once, the train again; the same twice running, told
+        # (Stage 1093) SystemExit too: L.git's, else the thread ends unsaid and the round comes round again
         import traceback
         said = f"{type(err).__name__}: {err}"
         log(f"the conductor met an error on the train of {', '.join(e['branch'] for e in entries)}: {said}\n"
@@ -6009,6 +6111,10 @@ def self_tests():
     self_test_1067()
     self_test_1089()
     self_test_1090()
+    self_test_1093()
+    self_test_1092()
+    self_test_1103()
+    self_test_1106()
     self_test_1084()
     self_test_1078()
     self_test_1076()
@@ -7526,6 +7632,78 @@ def self_test_1089():
     assert "U" * 40 not in EARLY_FATAL
 
 
+def self_test_1093():
+    """(Stage 1093) The sessions committed only where they changed; a SystemExit in a lane's round is said."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        run = lambda *a: subprocess.run(["git", *a], cwd=d, capture_output=True, check=True)
+        run("init", "-q"); run("config", "user.email", "t@t"); run("config", "user.name", "t")
+        os.makedirs(os.path.join(d, "bench", "sessions"))
+        open(os.path.join(d, "bench", "sessions", "demo.jsonl"), "w").write("1\n")
+        run("add", "-A"); run("commit", "-qm", "x")
+        open(os.path.join(d, "bench", "sessions", "demo.jsonl"), "w").write("1\n")
+        run("add", "bench/sessions")
+        assert not sessions_changed(d)
+        open(os.path.join(d, "bench", "sessions", "demo.jsonl"), "w").write("2\n")
+        run("add", "bench/sessions")
+        assert sessions_changed(d)
+    said, errors = [], {}
+    real = globals()["conduct_once"], globals()["log"], STOP_RETRY_S
+    try:
+        globals()["conduct_once"] = lambda entries, which: (_ for _ in ()).throw(SystemExit("land: git commit: nothing"))
+        globals()["log"] = lambda m: said.append(m)
+        globals()["STOP_RETRY_S"] = 0
+        lane_trains("game", [{"branch": "stage-x", "stage": "x", "tip": "HEAD"}], errors, [])
+    finally:
+        globals()["conduct_once"], globals()["log"], globals()["STOP_RETRY_S"] = real
+    assert any("met an error" in m and "SystemExit" in m for m in said), said
+    assert errors["game"] == "SystemExit: land: git commit: nothing", errors
+
+
+def self_test_1103():
+    """(Stage 1103) A failed shard's log with a pace ceiling: hit; a golden reading's alone, or the logs unread: not."""
+    jobs = [{"id": 1, "name": "gate (commit) / shard-linux (2)", "conclusion": "failure"},
+            {"id": 2, "name": "gate (commit) / verdict", "conclusion": "failure"}]
+    url = "https://github.com/o/r/actions/runs/51/job/7"
+    ceiling = "2026-12-23T22:49:33.788Z   !! at 100x's cap: most_steps 70, the record's 17 and a 10% margin\n"
+    assert ceilings_hit(url, jobs, lambda j: {1: "x\n" + ceiling, 2: ""}[j]) is True
+    assert ceilings_hit(url, jobs, lambda j: "!! verify: alum: a reading moved\n") is False
+    assert ceilings_hit(url, [{**jobs[1], "id": 1}], lambda j: ceiling) is False  # (the verdict job's alone: not a shard)
+    def silent(j):
+        raise ci.Offline("no answer")
+    assert ceilings_hit(url, jobs, silent) is None
+    assert ceilings_hit("", jobs, lambda j: ceiling) is False
+
+
+def self_test_1092():
+    """(Stage 1092) pace_points alone, or with golden records, boards on 'records' with the parted experiments marked;
+    beside another entry, or with no parts to read, it does not."""
+    show = lambda rev, f: '{"alum": 4, "solubility": 2, "kc": 1}'
+    assert records_failed(["pace_points"], "T", show) == ["alum", "solubility"]
+    assert records_failed(["pace_points", "verify_golden.kc", "verify_golden.alum.2"], "T", show) == ["kc", "alum", "solubility"]
+    assert records_failed(["pace_points", "changelog_form"], "T", show) == []
+    assert records_failed(["pace_points"], "T", lambda rev, f: "") == []
+    assert records_failed(["verify_golden.kc"], "T", show) == ["kc"]
+    assert records_failed(["changelog_form"], "T", show) == []
+
+
+
+
+
+def self_test_1106():
+    """(Stage 1106) Known in asan alone, failed in release: not forgiven; known in release, or said by hand: forgiven."""
+    known = {"ui.3": {"tree": "asan", "workflow": "verify-main.yml", "since": "s" * 40},
+             "k.1": {"tree": "core", "workflow": "main.yml", "since": "s" * 40},
+             "h.1": {"since": "s" * 40, "by_hand": "Watch"}}
+    assert forgiven({"core": ["ui.3"]}, True, known) is None
+    assert forgiven({"core": ["k.1", "ui.3"]}, True, known) is None
+    assert forgiven({"asan": ["ui.3"]}, True, known)
+    assert forgiven({"core": ["k.1"]}, True, known) and forgiven({"core": ["h.1"]}, True, known)
+    assert forgiven({"core": ["k.1"], "asan": ["ui.3"]}, True, known)
+    assert forgiven(["ui.3"], True, known), "names alone: as before"
+    assert forgiven({"core": []}, True, known) is None
+
+
 def self_test_1084():
     """(Stage 1084) No scratch at a tooling train's tip: listed from a tree of its own, removed after; none where it
     cannot be made; a scratch at the tip still used first."""
@@ -8854,8 +9032,12 @@ def self_test_447():
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
-            got = own_gate("t4", api=lambda p: {}, failures=golden, known={})
+            got = own_gate("t4", api=lambda p: {}, failures=golden, known={}, ceilings=lambda u: False)
             assert got[0] == "records", ("(Stage 757) golden records alone board", got)
+            got = own_gate("t7", api=lambda p: {}, failures=golden, known={}, ceilings=lambda u: True)
+            assert got[0] == "failed" and "pace ceiling" in got[3], ("(Stage 1103) over a ceiling: out", got)
+            got = own_gate("t8", api=lambda p: {}, failures=golden, known={}, ceilings=lambda u: None)
+            assert got[0] == "records", ("(Stage 1103) logs unread: as before", got)
             mixed = lambda run: {"entries": {"shard": ["verify_golden.charles", "lab_tests.y.2"]}, "only_tests": True}
             assert own_gate("t5", api=lambda p: {}, failures=mixed, known={})[0] == "failed"
             built = lambda run: {"entries": {"shard": ["verify_golden.charles"]}, "only_tests": False}
