@@ -1222,6 +1222,23 @@
             "$ref": "#/$defs/deposit_of_what_lies"
           }
         },
+        "shown_lift": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "shown_strata": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/deposit_of_what_lies"
+          }
+        },
         "tipped": {
           "type": "array",
           "items": {
