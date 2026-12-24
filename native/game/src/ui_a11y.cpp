@@ -4,6 +4,10 @@
 // does not reach (the list over the lab, the closing question over everything), left out.
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
+#include "lab/colour.hpp"
+#include "lab/colour_names.hpp"
+#include "lab/flame.hpp"
+#include "chem/optics.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -418,6 +422,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				}
 			} else {
 				e.value = headline(v);
+			}
+			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
+				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
+				// flame, named from its light's chromaticity: their glow (as drawn, Stage 82) brought to a lightness of 70
+				const std::array<double, flame::NM> g = flame::glow(v.flame_load, v.flame_c + 273.15);
+				chem::optics::Spectrum s{};
+				std::copy(g.begin(), g.end(), s.begin());
+				chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
+				if (xyz.y > 0.0) {
+					const double k = 0.4075 / xyz.y; // (Y of L* 70)
+					xyz = { xyz.x * k, xyz.y * k, xyz.z * k };
+					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + colour_name(to_lab(xyz)).name;
+				}
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)

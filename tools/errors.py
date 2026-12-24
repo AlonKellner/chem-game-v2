@@ -27,6 +27,7 @@ nothing). Kinds:
   hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
                   conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
+                  (SIGNED_REFUSED_S where its own land did not queue it, with why: Stage 1083)
   land_stalled    branches queued and none that changes the game landed for STALL_S
   land_held       a train that passed held before its land for another lane's (Stage 892) longer than PASSED_HELD_S
   conductor_down  branches queued and the conductor's log still for CONDUCTOR_S
@@ -89,6 +90,7 @@ FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
 LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
 HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
+SIGNED_REFUSED_S = 5 * MIN   # (Stage 1083) a signed stage whose own land did not queue it: why is in queued/ID.log
 SIGNED_OLD_S = 24 * HOUR
 OUT_OLD_S = 72 * HOUR
 STALL_S = 2 * HOUR
@@ -420,20 +422,40 @@ def of_main_fails(rows, closed):
 	return out
 
 
-def of_inbox(requests, alarms, queue, states, landed, now, own):
+def land_refused(text):
+	"""(Stage 1083) Why a sign-off's own land did not queue its stage (TEXT: inbox/queued/ID.log), or '': its last line."""
+	last = (text.strip().splitlines() or [""])[-1]
+	return last if re.search(r"conflicts with|make land again|refused|!! ", last) else ""
+
+
+def queued_logs(folder, ids):
+	"""(Stage 1083) {id: why its land refused} of the requests IDS whose log in FOLDER says so."""
+	out = {}
+	for i in ids:
+		try:
+			with open(os.path.join(folder, f"{i}.log"), errors="replace") as f:
+				out[i] = land_refused(f.read())
+		except OSError:
+			pass
+	return {i: why for i, why in out.items() if why}
+
+
+def of_inbox(requests, alarms, queue, states, landed, now, own, refused={}):
 	"""The inbox's requests and the alarms that hold: a signed stage going nowhere, an alarm not answered."""
 	out, queued, signed = {}, {e.get("branch") for e in queue}, {}
 	for e in requests:
 		b = e.get("branch")
-		if e.get("kind", "signoff") == "signoff" and re.match(r"stage-\d+$", b or ""):
+		if e.get("kind", "signoff") == "signoff" and re.match(r"stage-\d+(-[a-z0-9]+)*$", b or ""):
 			if b not in signed or e["id"] > signed[b]["id"]:
 				signed[b] = e
 	for b, e in signed.items():
 		at = (e.get("history") or [{}])[-1].get("at", e.get("at", 0))
+		why = refused.get(e["id"], "")
+		wait = SIGNED_REFUSED_S if why else SIGNED_IDLE_S
 		if e.get("status") == "signed" and b not in queued and b not in landed and not (states.get(b) or {}).get("train") \
-				and SIGNED_IDLE_S < now - at < SIGNED_OLD_S:
-			out[f"signed_idle:{b}"] = error("signed_idle", at + SIGNED_IDLE_S, f"{b} signed {ago(now - at)} ago (request "
-			    f"{e['id']}), neither queued nor landed", own(b))
+				and wait < now - at < SIGNED_OLD_S:
+			out[f"signed_idle:{b}"] = error("signed_idle", at + wait, f"{b} signed {ago(now - at)} ago (request "
+			    f"{e['id']}), neither queued nor landed" + (f": its land did not queue it: {why[:200]}" if why else ""), own(b))
 	status = {e["id"]: e.get("status") for e in requests}
 	for key, a in alarms.items():
 		if not key.startswith("_") and status.get(a.get("id")) == "open" and now - a.get("raised", now) > ALARM_OPEN_S:
@@ -595,7 +617,8 @@ def gather(now):
 	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
 	fails = os.path.join(d, "main_fails.jsonl")
 	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
-	source("inbox", None, lambda: of_inbox(inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed, now, own))
+	source("inbox", None, lambda: of_inbox(asked := inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed,
+	       now, own, queued_logs(os.path.join(d, "queued"), [e["id"] for e in asked if e.get("status") == "signed"])))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
@@ -943,6 +966,14 @@ def self_test():
 	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)
 	fires("signed_idle", I([req]), I([req], queue=[{"branch": "stage-4"}]), I([req], landed={"stage-4"}),
 	      I([req], states={"stage-4": {"train": "failed"}}), I([req, dict(req, id=6, status="open")]))
+	R = lambda why, ago_s: of_inbox([dict(req, history=[{"at": now - ago_s}])], {}, (), {}, (), now, own, {5: why} if why else {})
+	says_ = "land: stage-4 conflicts with main in tools/train.py: merge main, then make land again"
+	fires("signed_idle", R(says_, 10 * MIN), R("", 10 * MIN), R(says_, 2 * MIN))
+	assert says_ in R(says_, 10 * MIN)["signed_idle:stage-4"]["what"]
+	assert land_refused("a\n" + says_ + "\n") == says_ and not land_refused("")
+	assert not land_refused(says_ + "\nland: stage-4 at abc queued, 3 in the queue")
+	fires("signed_idle", I([dict(req, branch="stage-4-alone")]), I([dict(req, branch="stage-4-alone")], queue=[{"branch": "stage-4-alone"}]),
+	      I([dict(req, branch="main")]))
 	al = {"_checked": 1, "out:x": {"id": 9, "raised": now - HOUR, "what": "ALARM"}}
 	ask = lambda s: {"id": 9, "branch": "main", "kind": "question", "status": s, "at": now}
 	fires("alarm_open", I([ask("open")], al), I([ask("answered")], al))

@@ -216,3 +216,25 @@ TEST_CASE("text player: a thing put down and refused in the same words again is 
 	CHECK(has(took(*t, "click item:base"), "[in your hand]"));
 	CHECK(has(took(*t, "click square:20,20"), "The screen still says: Not now."));
 }
+
+TEST_CASE("text player: a plunger set by the tutorial's own name, plunger:co2@65, as henry's play says it (Stage 1025)") {
+	// (Playtest, through the inbox, 2026-12-23) henry's step 7 wants the CO2's plunger at 65 mL; by squares it reached 57
+	// or 86 mL, and plunger:co2@65, the name the tutorial's own play uses, was refused: no text player could finish henry
+	auto t = played("henry");
+	CHECK(has(t->act("help"), "drag plunger:co2 to plunger:co2@65"));
+	CHECK(has(t->look(), "plunger:co2, slider: 20 mL (drag plunger:co2 to plunger:co2@65 sets it at 65 mL)"));
+	CHECK(has(t->act("drag plunger:nothing to plunger:nothing@65"), "There is no"));
+	// (step 1 holds the bench still while strict: the tutorial's strict off, free; a plunger is pushed only locked, as
+	// henry's own steps 3 and 7 do it: a free one floats back on its gas)
+	for (const char *line : { "click booknote:details", "click tutorial:strict", "click item:co2", "click lock:co2", "click item:co2" }) {
+		took(*t, line);
+	}
+	const std::string said = took(*t, "drag plunger:co2 to plunger:co2@65");
+	INFO(said);
+	const std::string look = t->look();
+	const size_t at = look.find("plunger:co2, slider: ");
+	REQUIRE(at != std::string::npos);
+	const double ml = std::stod(look.substr(at + 21));
+	CHECK(ml >= 61.0); // (its graduation's few mL either side: the gas pushes on the plunger as it is let go)
+	CHECK(ml <= 69.0);
+}

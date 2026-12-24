@@ -629,8 +629,7 @@
 				"what": "kpa"
 			},
 			"show": [
-				"start",
-				"most"
+				"recorded"
 			]
 		},
 		{
@@ -640,8 +639,7 @@
 				"what": "kpa"
 			},
 			"show": [
-				"start",
-				"most"
+				"recorded"
 			]
 		}
 	],

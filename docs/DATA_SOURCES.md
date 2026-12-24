@@ -5600,8 +5600,71 @@ Inert on a bench: no reaction is listed for it. Its true solubility in water (so
 and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
 density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S used.
 
-## Bromine and chlorine water (Stage 898)
+## Sulfur and sulfur dioxide (Stage 800)
 
+Rhombic (alpha) sulfur, sulfur dioxide gas, and the sulfur(IV) species of its solution, SO2(aq), HSO3- and SO3 2-: the
+first of three stages for the thiosulfate and acid experiment (sodium thiosulfate in acid gives sulfur's cloud and
+sulfur dioxide). Nothing on a bench uses them yet. Read 2026-12-22.
+
+**Thermochemistry: Goldberg and Parker 1985** (R. N. Goldberg and V. B. Parker, Thermodynamics of solution of SO2(g)
+in water and of aqueous sulfur dioxide solutions, J. Res. NBS 90, 341-358, nvlpubs.nist.gov, a scan read page by
+page), Table 10, 298.15 K and 1 bar, the ions on the convention H+ = 0, one consistent set with CODATA's auxiliary
+values (their S(cr) and SO2(g) rows CODATA's own selections):
+
+| Species | ΔfH° kJ/mol | ΔfG° kJ/mol (theirs) | S° J/(mol K) | Cp° J/(mol K) | The table's Cp | V° cm³/mol (OBIGT) |
+|---|---|---|---|---|---|---|
+| S(cr, rhombic) `sulfur` | 0 | 0 | 32.054 ± 0.050 | 22.686 ± 0.050 | 22.686 | — |
+| SO2(g) `sulfur_dioxide` | −296.81 ± 0.20 | −300.09 ± 0.21 | 248.223 ± 0.05 | 39.842 ± 0.020 | 39.842 | — |
+| SO2(aq) `sulfur_dioxide_aq` | −323.78 ± 0.32 | −300.60 ± 0.23 | 159.48 ± 0.75 | 195 ± 10 | 195 | 38.5 |
+| HSO3⁻ `bisulfite_ion` | −627.41 ± 0.32 | −527.14 ± 0.25 | 134.17 ± 0.65 | −2 ± 10 | 214.35 | 33.3 |
+| SO3²⁻ `sulfite_ion` | −631.06 ± 0.40 | −486.20 ± 0.33 | −15.40 ± 0.80 | −264 ± 10 | 168.7 | −3.1 |
+
+- The table stores ΔfH°, S° and Cp°; ΔfG° follows from them and the elements' entropies (the table's S, O2 and H2, an
+  ion's electrons half of H2's a unit of charge): each within 0.01 kJ/mol of theirs.
+- **The ions' heat capacities on the model's footing** (Stage 64): Cp − 216.35 z, so HSO3⁻ −2 + 216.35 = 214.35 and
+  SO3²⁻ −264 + 432.7 = 168.7; every reaction's ΔCp is theirs (water's Cp the table's 75.375 against their 75.300).
+- **Volumes: OBIGT** (the CHNOSZ package's inorganic_aq.csv, fetched 2026-12-22), V at 25 °C: SO2 38.5 (Shock, Helgeson
+  and Sverjensky 1989), HSO3⁻ 33.3 (Shock and Helgeson 1988), SO3²⁻ −3.1 cm³/mol (Shock, Sassani, Willis and
+  Sverjensky 1997), conventional (H⁺ nought, Stage 427). OBIGT's own heat capacities (SO2 148.4, HSO3⁻ −5.9, SO3²⁻
+  −282.4 J/(mol K)) are HKF estimates; Goldberg and Parker's, fitted to measured heats and constants from 278 to
+  393 K, are taken.
+
+**The equilibria** (`reactions.json`): SO2(g) → SO2(aq) (Henry's law), SO2(aq) + H2O(l) → HSO3⁻ + H⁺, and HSO3⁻ + OH⁻ →
+SO3²⁻ + H2O(l) (written with the hydroxide, as a weak acid's step near pH 7 is, Stage 64), each a fast equilibrium at
+the constant its species' rows give (GAME_SPEC principle 3: no constant in the reaction). Against Goldberg and
+Parker's Table 9 at 298.15 K:
+
+| Process | The table's | Theirs |
+|---|---|---|
+| SO2(g) = SO2(aq) | K 1.229 mol/(kg bar); ΔH −26.97 kJ; ΔCp 155.2 | 1.23 ± 0.05 (ΔG −0.51 ± 0.10); −26.97 ± 0.30; 155 ± 10 |
+| SO2(aq) + H2O = H⁺ + HSO3⁻ | pKa1 1.857; ΔH −17.80; ΔCp −272.4 | ΔG 10.60 ± 0.10 (pKa 1.857 ± 0.018); −17.80 ± 0.40; −272 ± 10 |
+| HSO3⁻ = H⁺ + SO3²⁻ | pKa2 7.173; ΔH −3.65; ΔCp −262.0 | ΔG 40.94 ± 0.20 (pKa 7.172 ± 0.035); −3.65 ± 0.10; −262 ± 14 |
+
+Carried to 5, 50 and 90 °C by the rows' constant heat capacities, each constant is within 0.005 in log K of their own
+temperature form with ΔCp constant (their model's, section 11); the slope of ΔCp they add to reach 373 K, an estimate
+(1.7, −2.7 and −0.035 J/(mol K²)), would move pKa1 and pKa2 by 0.035 and 0.053 at 90 °C, left out (GAME_SPEC §20).
+
+**Sulfur, the solid**: the Handbook of Mineralogy (Anthony, Bideaux, Bladh and Nichols, Mineralogical Society of
+America, handbookofmineralogy.org), sulfur: D(meas.) 2.07 g/cm³ (D(calc.) 2.076); biaxial (+), n_α 1.9579, n_β 2.0377,
+n_γ 2.2452 (Na), the grains' index their mean, 2.080 (Stage 457's rule); colour sulfur-yellow, streak white.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Density | 2.07 g/cm³ | the Handbook of Mineralogy, D(meas.) | measured |
+| Grains' index | 2.080 | the Handbook of Mineralogy, (n_α + n_β + n_γ) / 3 | measured |
+| Colour | reflectance 0.85, less a band at 430 nm (60 nm, −0.8): sRGB about 240, 236, 105 | a pale sulfur-yellow placed by eye; no measured reflectance read | design |
+
+**Sulfur dioxide in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), Table 2: 94 ± 13 Torr cm²/s at
+296 K, the mean of Andrew 1955's and Fish and Durham 1971's measurements (0.1237 cm²/s at 1 atm), carried to 298.15 K
+by Fuller, Schettler and Giddings's power 1.75: 0.12526 cm²/s.
+
+Left out (GAME_SPEC §20 `sulfur_dioxide_species`, `sulfur_unchanged`): the pyrosulfite ion S2O5²⁻ (Goldberg and Parker's
+process C, K about 0.03: under one per cent of the sulfur(IV) at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at
+1 mol/kg); air's slow oxidation of sulfite to
+sulfate; the dissolved species' diffusion coefficients and Born radii (none read: they do not move by diffusion, and
+take the default radius); sulfur's change to its monoclinic form at 95.3 °C, its melting at 115 °C, and its burning.
+
+## Bromine and chlorine water (Stage 898)
 - **Every species' enthalpy and entropy**: the NBS tables (Wagman et al. 1982), read off the scan: Cl2(g), Cl2(ao), ClO⁻ p. 2-47, HClO p. 2-48, Br⁻, Br2(g), Br2(ao), Br3⁻, BrO⁻
   p. 2-50, HBrO p. 2-51. One set: each constant (Henry's, the hydrolyses, the acids', tribromide's, the displacements') follows from it.
 - Br5⁻, pentabromide: NBS p. 2-50, −142.3 kJ and 316.7 J/mol/K; its heat capacity, volume and colour tribromide's and bromine's added, estimated.
@@ -5613,6 +5676,92 @@ density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S u
 - **Checks**: chlorine's solubility, IUPAC Solubility Data Series 12 (1983), p. 333 (recommended, ±2 %) and pp. 342-343 (Whitney and Vivian 1941);
   bromine in KBr, Seidell 1919, p. 159 (Boericke 1905, Worley 1905). The NBS set may rest partly on such work: not shown independent.
 
+## Lead chloride, silver iodate and cream of tartar (Stage 827)
+
+Three sparingly soluble salts, each by Stage 539's short row, and the dissolved species they need. Read 2026-12-22.
+Strontium sulfate and carbonate (Stage 539) and gypsum (Stage 76) were in the table already.
+
+**The solids**
+
+| Salt | log K, 25 °C | ΔH, kJ/mol | Density, g/cm³ | Source |
+|---|---|---|---|---|
+| PbCl2 (`lead_ii_chloride`, cotunnite) | −4.77 | 23.392 | 5.914 | Hagemann 1999, as Moog 2022 gives it (§3.3.1); the heat the NBS tables' (p. 2-119: −359.41 kJ/mol, Pb²⁺ −1.7); COD 1530320 |
+| AgIO3 (`silver_iodate`) | −7.505 | 55.67 | 5.891 | IUPAC Solubility Data Series 44, pp. 166–167: 3.105 × 10⁻⁸ mol²/dm⁶ recommended (30 measurements), by water's 0.99705 kg/dm³; COD 1509389 (Masse and Guitel 1980) |
+| KHC4H4O6 (`potassium_hydrogen_tartrate`) | −3.277, calibrated | 44.3, calibrated | 1.984 (HSDB, 18 °C) | Noyes and Clement 1894's 0.654 g in 100 g of solution at 25 °C (Seidell 1919, *Solubilities*, 2nd ed., p. 564) |
+
+- **Others' for AgIO3**: the NBS tables' rows give −7.48 and 55.2 kJ. Its heat capacity is theirs, 102.93 J/(mol K), p. 2-161.
+- **Cream of tartar's constant** is the ion product of K⁺ and HC4H4O6⁻ in that solution, with the acid's two steps settled in it
+  (35 % of the hydrogen tartrate stands as tartaric acid or tartrate) and Debye and Hückel's law. No pH was used.
+- **Its heat** is the one slope of three series from 0 to 100 °C, each with a level of its own: Alluard 1865 (45.8 alone), Blarez
+  1891 (44.3), Roelofsen 1894 (38.8), all in Seidell. They scatter by a third in level. No change of heat capacity.
+- Cotunnite's grains' index: 2.199, 2.217, 2.260, their mean 2.225 (the Handbook of Mineralogy). The other two have none read.
+
+**Lead(II) in chloride**: one set, fitted together, so taken whole. H. C. Moog, *Thermodynamic Database for Pb and its compounds*,
+THEREDA Journal 2022-02-01 (tubaf.qucosa.de, qucosa:105466), Tables 2-1 and 2-2, after Hagemann 1999: solubilities in NaCl, KCl, MgCl2
+and CaCl2 with spectra, 25 °C.
+
+| Pb²⁺ + n Cl⁻ | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| log K | 1.481 | 2.225 | 1.811 | 0.041 |
+| ΔH, kJ/mol (`minteq.v4.dat`, NIST SRD 46) | 8.7 | 12 | 4 | 14.7695 |
+
+- **Pitzer's pairs** (β⁽⁰⁾, β⁽¹⁾, C^φ): Pb²⁺–Cl⁻ 0.3159, 1.6141, −0.00024 (calcium's); PbCl⁺–Cl⁻ 0.3008, −0.9916; PbCl3⁻ with Na⁺ −0.0822,
+  K⁺ −0.1589, −0.9885, Mg²⁺ 0.3242, −0.2030, Ca²⁺ 0.1908, 0.5348; PbCl4²⁻ with Na⁺ −0.0683, 2.104, K⁺ −0.2844, 1.476, Mg²⁺ 0.3513, 4.702,
+  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out: Moog 2022, p. 4; searched for
+  since and none found that could be read, `docs/TDD_939_LEAD_IN_ACID_PARKED.md`). His terms for
+  dissolved PbCl2 with K⁺, Mg²⁺ and Ca²⁺ are left out: the model holds a neutral solute ideal.
+- **Tried first and dropped**: `minteq.v4.dat`'s constants (1.55, 2.2, 1.8, 1.46; cotunnite −4.78) with no pairs. In hydrochloric acid
+  the complexes' activity by Debye and Hückel's law alone took up lead chloride without limit: 15 mmol/kg at 1 N against 4.4 measured.
+- A complex's heat capacity and volume are the sum of its parts', as Stage 81's.
+- **PbOH⁺**: log K −7.597 (`minteq.v4.dat`: -7.597), 53.92 kJ/mol (ThermoChimie, PHREEQC's `sit.dat`).
+- **Pb²⁺, IO3⁻**: the NBS tables, pp. 2-119 and 2-52: −1.7 kJ/mol, 10.5 J/(mol K); −221.3, 118.4. OBIGT's Cp −12.7 and −16.2 cal/(mol K)
+  (on the model's footing, less 216.35 z J/(mol K)) and V −15.6 and 25.9 cm³/mol (Shock and Helgeson 1988).
+
+**Tartaric acid**: Goldberg, Kishore and Lennen 2002 (*J. Phys. Chem. Ref. Data* 31, 231), Table 7.63, L-tartaric acid: pK 3.036 and 4.366,
+ΔH 3.19 and 0.93 kJ/mol, ΔCp −147 and −218 J/(mol K). Tartrate's own enthalpy and entropy are nought (design, as EDTA's); the three
+forms' level of heat capacity gives cream of tartar's dissolving no change of it.
+
+**Diffusion** (Vanýsek, as aqion.de gives it): Pb²⁺ 0.945, tartrate 0.794 × 10⁻⁹ m²/s; hydrogen tartrate and tartaric acid as
+tartrate (stand-ins). Iodate's was not read.
+
+**The gates** (`native/tests/test_salts_on_demand.cpp`), at the sources' own conditions:
+
+| Check | At | The game | Measured |
+|---|---|---|---|
+| PbCl2 in water, mmol in 100 g | 0, 15, 25, 35, 45 °C | 2.12, 3.14, 3.94, 4.83, 5.76 | 2.421, 3.272, 3.903, 4.767, 5.644 |
+| | 55, 65, 80, 95 °C | 6.70, 7.59, 8.74, 9.53 | 6.573, 7.651, 9.439, 11.394 (Lichty 1903); 95 °C known wrong, not held |
+| PbCl2 in HCl, 25.2 °C, mmol/kg (theirs a litre) | 0, 0.0151, 0.0452 N | 39.6, 34.4, 26.2 | 38.8, 33.75, 25.46 |
+| | 0.185, 0.514 N | 11.5, 6.90 | 10.25, 5.37 (von Ende 1901) |
+| | 1.03, 2.05, 3.09, 5 N: **known wrong, not held** | 6.7, 12.9, 33.9, 242 | 4.41, 5.18, 7.78, 19.38 |
+
+Lichty's and von Ende's are as Seidell 1919, pp. 353-354, gives them; neither set anything here. Silver iodate is within 5 % of the
+IUPAC series' recommended solubilities from 10 to 45 °C; tartaric acid's pKs within 0.015 of Bates and Canham's from 0 to 50 °C;
+cream of tartar within 15 % of the older series' spread, and 22 % under the one point at 80 °C (3.42 against 4.4 %: known wrong, not held).
+
+**Strong acid is wrong, and not mended.** No published pair of H⁺ with PbCl3⁻ or PbCl4²⁻ has been found. A shift of the pair was
+tried once against von Ende's points outside the tables, and dropped with its script: nothing is fitted to a check (inbox request
+425). The mend is a measured pair at its own conditions (roadmap).
+
+Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
+
+(Stage 880) Each salt's `tested` is where the tests above hold it, and the lab warns past it: lead chloride 0 to 80 °C and up to
+0.5 mol/kg of hydrogen ion, silver iodate 10 to 45 °C, cream of tartar 0 to 50 °C.
+
+## Cream of tartar crystallising (Stage 951)
+`potassium_hydrogen_tartrate_crystallization`, a surface law in place of Stage 539's fast precipitation. Read 2026-12-23.
+| Quantity | Value | Source | Confidence |
+|---|---|---|---|
+| A first crystal | 0.0202 per kg of water per second × exp(−4.01 / ln²(Q/K)) | V. Gerbaud, thesis, INP Toulouse 1996 (hal.science, tel-04287755), Table 4.4: eight induction times, 68 to 320 min at S 1.92 to 1.64; 11.5 °C, 12 % alcohol, 150 mL, 1200 rpm, no seeds | **low**: a factor of 10 or more |
+| Growth at the surface | 3.105e8 mol/m²/s, 58.79 kJ/mol, in series with transport | the pentahydrate's (Stage 23), **assumed**: no rate of its own could be read | **low** |
+- **The fit**: Gerbaud's Eq. 1.94 without its factor S': ln t = −ln(K V) + B/ln²S', B 1.002, K 17.8 m⁻³ s⁻¹, each time within
+  21 %. S' is his supersaturation with no pair of K⁺ and HC4H4O6⁻, as the lab has none; ln(Q/K) is 2 ln S', so the barrier is 4 B. A litre of
+  his solution holds 0.88 kg of water. A rate at which crystals are **seen**, not a count of nuclei: they must grow first.
+- **His own constants are not used**: 5.7 mJ/m² and 7.6 m⁻³ s⁻¹ give 4 to 8 times his own times, and he rejects the model they come from.
+- **KNOWN WRONG**: Bajul, Gerbaud et al., *J. Cryst. Growth* 472, 54 (2017), Table 6 (100 mL, 12.5 % alcohol, 6.3 to 9 °C, 500 rpm): the law gives 40
+  to 160 times their times; a fit with the pair counted gives 11 to 18. The limit, set before it was computed, was 3. Not blended, not fitted to.
+- **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
+- **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
+  plain water was found.
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -5737,8 +5886,19 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
 
-## A black card (Stage 945)
+## Copper oxide and hydrogen (Stage 914)
 
+CuO(s) + H2(g) -> Cu(s) + H2O(g). Bond and Clark, *Reduction of Cupric Oxide by Hydrogen. I. Fundamental Kinetics*, ORNL-2815 (1960),
+osti.gov 4188430, read 2026-12-23: a gram of oxide in 2 L/min of hydrogen on a thermobalance. The law is their eq. 3; eq. 4 prints its integral
+without the constant that their appendix (eq. 14) has. Test: `measured: copper oxide is reduced by hydrogen at Bond and Clark's
+constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.cpp`).
+
+- Taken: the crushed reagent-grade wire's four constants (Table 4). The oxide from copper nitrate went 1.5 to 3.2 times as fast, that
+  from the hydroxide (190 °C alone) 0.6 times.
+- Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
+- Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
+  powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
+## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
 Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014): total (diffuse and specular)
@@ -5747,7 +5907,6 @@ enamels (Valspar's and Rust-Oleum's) read 4.5 to 5 % from 400 to 700 nm, about 3
 taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is given). The same figure's black
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
-
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
 **The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
 Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the
@@ -5763,3 +5922,23 @@ so its middle some 4.5 m from a bench at its wall; no source of a room's depth w
 Schroeder's four parallel combs and two all-passes a channel, each comb falling 60 dB in `reverb_s` 0.6 s, the most
 ANSI/ASA S12.60-2010 Part 1 allows a core learning space under 283 m3 (a teaching laboratory's own was not found);
 `reverb_wet` 0.12 of the ears' sound sent into it is by ear.
+**A vessel's knock as it is set down** (Stage 980): M. A. Koss and R. J. Alfredson, "Transient sound radiated by
+spheres undergoing an elastic collision", J. Sound Vib. 27 (1), 59-75 (1973), and A. Akay, "A review of impact
+noise", J. Acoust. Soc. Am. 64 (4), 977-987 (1978): a rigid sphere of radius a stopped radiates its acceleration noise,
+a dipole whose far field is p = rho0 a^3 cos(theta) U''(t) / (2 r c) (measured against spheres' collisions there). A
+vessel as a sphere of its nominal volume, set down from 1 cm (0.443 m/s), stopped by a half sine of force over its
+contact (0.5 ms on wood, Stage 745): U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2); cos(theta) every
+direction's rms (1/sqrt 3); the contact no shorter than 2a/c, past which (ka over 1) a sphere's radiation no longer
+grows as the law's. An empty 250 mL beaker (a 3.9 cm sphere) 1.06 Pa at 0.5 m. Its ring after it: four CC0 recordings
+of glass set down on a table (Freesound 218333, 71236, 133893, 382647; analysis only, never shipped), their clean
+(unclipped) events' ring 10 to 40 ms after the onset -7 to -23 dB under the onset's peak, -13 the median.
+
+**A grain's tick on glass** (Stage 965): L. Cremer, M. Heckl and B. A. T. Petersson, *Structure-Borne Sound* (3rd ed.,
+Springer 2005), the sound a point force radiates from an infinite thin plate under its coincidence frequency: power
+rho0 F^2 / (2 pi c m''^2), independent of frequency, so the pressure follows the force, p = rho0 F / (2 pi r m'') (one
+side). A grain's blow of momentum J, its contact (Hertz) a few microseconds, so in the hearing's band an impulse of
+area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) times its floor's thickness (the view's
+`floor_mm`). Coincidence for 2 mm borosilicate glass some 5.8 kHz: above it a plate radiates more, left out (the tick a
+little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
+zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
+bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
