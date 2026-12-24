@@ -68,6 +68,17 @@ struct Blind {
 		return {};
 	}
 	std::string to(const std::string &words) { return say("move " + place(words)); }
+	// (Stage 779) the clock's menu opened, as a hand does: the pointer on the clock's pill (where the bar's controls are)
+	std::string menu() {
+		for (const lab::a11y::Element &e : t->ui().elements()) {
+			if (e.name == "booknote:clock") {
+				char line[64];
+				std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
+				return say(line);
+			}
+		}
+		return {}; // (none on this layer: the experiments' list)
+	}
 	std::string click(const std::string &words, bool right = false) {
 		const std::string there = to(words);
 		CHECK_MESSAGE(has(there, "over "), there);
@@ -134,9 +145,13 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 	const auto pointed = [&](int least) {
 		int told = 0;
 		std::string other;
+		b.menu(); // (Stage 779: the bar's controls in the clock's menu, which a hand opens first)
 		for (const lab::a11y::Element &e : b.t->ui().elements()) {
 			if ((e.role != lab::a11y::Role::Button && e.role != lab::a11y::Role::Item && e.role != lab::a11y::Role::Row) || e.actions.empty() || e.label == lab::a11y::words_of(e.name) || told >= 30) {
 				continue;
+			}
+			if (e.group == "top") {
+				b.menu(); // (a hand goes back by the pill to what is in its menu: the menu shuts when it leaves)
 			}
 			char line[64];
 			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
@@ -150,6 +165,7 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 		CHECK_MESSAGE(other == "", other);
 	};
 	pointed(8);
+	CHECK(b.menu() != "");
 	const std::string list = b.click("\"experiments: ");
 	CHECK_MESSAGE(has(list, "+ "), list);
 	pointed(20);
@@ -160,5 +176,6 @@ TEST_CASE("hand player: a thing with nothing to call it is told as one, and the 
 	const std::vector<lab::a11y::Element> tree = b.t->ui().elements();
 	CHECK(leaked("button item:jar", tree) == "item:jar");
 	CHECK(leaked(b.t->look(), tree) == "");
+	CHECK(b.menu() != ""); // (Stage 779: pause in the clock's menu)
 	CHECK(has(b.t->look(), "button \"pause\"")); // (one word is a label, drawn as it is)
 }
