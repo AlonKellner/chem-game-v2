@@ -1129,6 +1129,25 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 	}
 }
 
+cg_status cg_ui_puzzles(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || catalogue_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_puzzles: null argument");
+	}
+	try {
+		std::string why;
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		return ui->ui->puzzles(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user, const char *id, const char *modes) {
 	if (catalogue_json == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_verify: null catalogue");

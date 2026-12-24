@@ -544,6 +544,11 @@ CG_API cg_status cg_ui_capture_picture(cg_ui *ui, const char *supply);
  * screen. */
 typedef const char *(*cg_read_file)(void *user, const char *path);
 CG_API cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
+/* (Stage 1174, 1180; GAME_SPEC §13.7 Puzzles) The puzzles' catalogue (data/puzzles.json: chem-experiments/1 with its
+ * "sections", every entry a puzzle with its "kind" and "section"), read as cg_ui_experiments reads one. The list's
+ * "puzzles" button shows them in their own list, in the journey's order: the next marked, each solved a quiet mark
+ * (kept in cg_ui_progress). CG_ERR_INVALID_ARGUMENT, with the reason, for one refused; nothing is taken. */
+CG_API cg_status cg_ui_puzzles(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 /* (Stage 199, GAME_SPEC §13.7, Verified by playing) The catalogue's experiments verified by playing them: the
  * catalogue opened whole, then the experiment `id` (NULL: every one) checked, opened and its tutorial played to its
  * end in each of `modes` ("strict,person,free"; (Stage 288) "keys" too; NULL: the first three), files inlined or read by `read` as

@@ -300,6 +300,10 @@ configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_dat
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
 configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_data.hpp" @ONLY)
+# The lights' colour names' areas (data/light_names.json, GAME_SPEC §13.18, Stage 1152), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/light_names.json" CHEM_LIGHT_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/light_names.json")
+configure_file(game/light_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/light_names_data.hpp" @ONLY)
 # The colour names' reference colours (data/colour_names.json, GAME_SPEC §13.18, Stage 273; tools/colour_names.py), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
@@ -1166,6 +1170,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
+    endforeach()
+    # (Stage 675) water's and air's property rows are what the IAPWS releases, Lemmon and Jacobsen and NASA Glenn make
+    add_test(NAME water_air_rows COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/water_air.py)
+    add_test(NAME water_air_rows_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/water_air.py --self-test)
+    foreach(t water_air_rows water_air_rows_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/water_air.py" "reads:data/liquids.json" "reads:data/walls.json")
     endforeach()
     # (Stage 785) every knob's code and id its own, and knobs.hpp's (the inbox's request 405)
     add_test(NAME knob_codes COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/knob_codes.py)

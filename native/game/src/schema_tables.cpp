@@ -1228,11 +1228,23 @@ const Object &experiments() {
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("from", OBJECT).of_(level_ref()).d("(Stage 236) a copy's: the level it was made from"),
+			K("kind", STRING).words({ "I", "R", "T", "S" }).d("(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off"),
+			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
+			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
+			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+		} };
+	static const Object section{ .name = "a section of the puzzles",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("title", STRING).req().d("its title: its lesson"),
+			K("summary", STRING).d("the short summary at its end"),
+			K("explain", STRING).d("the longer explanation, if wanted"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {
 			K("format", STRING).req().words({ "chem-experiments/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
+			K("sections", ARRAY).el(OBJECT).of_(section).d("(Stage 1174) the puzzles' sections, in the journey's order"),
 			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
 			K("models", ARRAY).el(STRING).d("(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path"),
 		},
@@ -1325,6 +1337,26 @@ const Object &colour_names() {
 			K("blocks", ARRAY).req().el(OBJECT).of_(block).d("the 267 Level 3 blocks"),
 		},
 		.doc = "chem-colour-names/1 (GAME_SPEC §13.18; Stage 273)" };
+	return o;
+}
+
+// (Stage 1152, GAME_SPEC §13.18) the lights' colour names' areas (lab/colour_names.hpp, `light_name`)
+const Object &light_names() {
+	static const Object boundary{ .name = "a hue boundary",
+		.keys = {
+			K("name", STRING).req().d("the hue of the area counterclockwise of it about the illuminant"),
+			K("xy", ARRAY).req().el(ARRAY).d("its points from the central region out, each [x, y] of CIE 1931"),
+		} };
+	static const Object o{ .name = "the light names",
+		.keys = {
+			K("format", STRING).req().words({ "chem-light-names/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("illuminant", ARRAY).req().el(NUMBER).len(2).d("CIE illuminant C's x and y, the boundaries' centre"),
+			K("boundaries", ARRAY).req().el(OBJECT).of_(boundary).d("the 19 hues' boundaries"),
+			K("neutral", ARRAY).req().el(ARRAY).d("the area with no name, [x, y] points"),
+			K("pinks", ARRAY).req().el(ARRAY).d("the reddish hues of reduced saturation, [x, y] points"),
+		},
+		.doc = "chem-light-names/1 (GAME_SPEC §13.18; Stage 1152)" };
 	return o;
 }
 
@@ -1744,6 +1776,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-smooth/1", [] { return &smooth(); } }, // (Stage 526)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
+		{ "chem-light-names/1", [] { return &light_names(); } }, // (Stage 1152)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },

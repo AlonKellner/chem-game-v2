@@ -7,6 +7,9 @@ auto Ui::Impl::menu_filter() -> void {
 	menu_shown.clear();
 	std::vector<int> ranks(catalogue.size(), -1);
 	for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
+		if (catalogue[static_cast<size_t>(k)].puzzle != menu_puzzles) {
+			continue; // (Stage 1180) the puzzles in their own list, the experiments in theirs
+		}
 		ranks[static_cast<size_t>(k)] = lab::search::rank(menu_query, catalogue[static_cast<size_t>(k)].words);
 		if (ranks[static_cast<size_t>(k)] >= 0) {
 			menu_shown.push_back(k);
@@ -29,11 +32,30 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
+	// (Stage 1180) it opens on the list of what is shown: a puzzle's, the puzzles'
+	menu_puzzles = shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].puzzle;
 	menu_filter();
 	if (open) {
 		search_focus = 0; // (the keys are the list's field's while it is open)
-		menu_from = std::clamp(shown_k - MENU_ROWS / 2, 0, menu_most_from());
+		const auto at = std::find(menu_shown.begin(), menu_shown.end(), shown_k); // (Stage 1180: its row in its own list)
+		menu_from = std::clamp((at == menu_shown.end() ? 0 : static_cast<int>(at - menu_shown.begin())) - MENU_ROWS / 2, 0, menu_most_from());
 	}
+}
+
+// (Stage 1180, GAME_SPEC §13.7 Puzzles) the next puzzle: the first in the journey's order not solved (all open: it is
+// marked, not the only one)
+auto Ui::Impl::next_puzzle() const -> int {
+	for (size_t k = 0; k < catalogue.size(); ++k) {
+		if (catalogue[k].puzzle && done.count(catalogue[k].id) == 0) {
+			return static_cast<int>(k);
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::section_of(const std::string &id) const -> const SectionView * {
+	const auto s = std::find_if(sections.begin(), sections.end(), [&](const SectionView &v) { return v.id == id; });
+	return s == sections.end() ? nullptr : &*s;
 }
 
 auto Ui::Impl::menu_row(int j) const -> std::optional<Rect> {
@@ -205,6 +227,12 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (replays_press(x, y)) {
 		return true; // (Stage 200)
 	}
+	if (!puzzles.empty() && !menu_models && puzzles_button().has(x, y)) { // (Stage 1207: not under the models' panel)
+		menu_puzzles = !menu_puzzles; // (Stage 1180) the puzzles' own list, or the experiments'
+		menu_query.clear();
+		menu_filter();
+		return true;
+	}
 	const Rect t = menu_track();
 	if (menu_most_from() > 0 && Rect{ t.x - 6, t.y, t.w + 12, t.h }.has(x, y)) {
 		menu_scrolling = true; // its bar, held (Stage 78)
@@ -314,7 +342,12 @@ auto Ui::Impl::paint_menu() -> void {
 		paint_replays();
 		return;
 	}
-	text(r.x + 20, r.y + 34, "Experiments", INK, 20); // (Stage 220: shorter, for authoring's button; Stage 238: for the settings')
+	if (puzzles.empty()) {
+		text(r.x + 20, r.y + 34, "Experiments", INK, 20); // (Stage 220: shorter, for authoring's button; Stage 238: for the settings')
+	} else {
+		// (Stage 1180) where the title was: the puzzles' own list, or back to the experiments'
+		button(puzzles_button(), menu_puzzles ? "experiments" : text_of("puzzles (%.0f)", static_cast<double>(puzzles.size())), menu_puzzles, 16);
+	}
 	button(author_new_button(), "author a new bench", false, 16); // (Stage 220)
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;
@@ -322,15 +355,22 @@ auto Ui::Impl::paint_menu() -> void {
 		lessons += e.tutorial.empty() ? 0 : 1;
 		finished += !e.tutorial.empty() && done.count(e.id) != 0 ? 1 : 0;
 	}
-	const int next = next_lesson();
-	text(r.x + 20, r.y + 60,
-		text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
+	const int next = menu_puzzles ? next_puzzle() : next_lesson();
+	if (menu_puzzles) { // (Stage 1180) the puzzles solved, and the next
+		const int solved = static_cast<int>(std::count_if(puzzles.begin(), puzzles.end(), [&](const Experiment &e) { return done.count(e.id) != 0; }));
+		text(r.x + 20, r.y + 60,
+			text_of("Puzzles: %.0f of %.0f solved", solved, static_cast<double>(puzzles.size())) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
+	} else {
+		text(r.x + 20, r.y + 60,
+			text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
+	}
 	// the search field (Stage 78), typed into while the list is open
 	const Rect f = menu_field();
 	rect_fill(f, BACKGROUND);
 	outline(f, GUIDE, 2);
 	text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
-	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), static_cast<double>(catalogue.size()));
+	const auto listed = static_cast<double>(menu_puzzles ? puzzles.size() : catalogue.size() - puzzles.size()); // (Stage 1180: its own list's)
+	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), listed);
 	text(f.x + f.w - 90, f.y + 24, count, DIM, 15);
 	if (menu_shown.empty()) {
 		text(r.x + 24, r.y + MENU_TOP + 34, "no experiments match \"" + menu_query + "\" (Escape clears the search)", DIM, 18);
@@ -360,7 +400,19 @@ auto Ui::Impl::paint_menu() -> void {
 		} else if (!e.pack.empty()) {
 			text(row.x + row.w - 270, row.y + 26, "pack: " + (e.pack.size() > 14 ? e.pack.substr(0, 13) + "~" : e.pack), GUIDE, 14); // (Stage 245)
 		}
-		if (done.count(e.id) != 0) {
+		if (e.puzzle) {
+			// (Stage 1180) its kind, and its section's title (its lesson)
+			static const std::map<std::string, std::string> KIND{ { "I", "introduction" }, { "R", "riddle" }, { "T", "test" }, { "S", "show-off" } };
+			const auto kind = KIND.find(e.kind);
+			text(row.x + row.w - 270, row.y + 26, kind == KIND.end() ? e.kind : kind->second, GUIDE, 15); // (where "yours" is)
+			const SectionView *s = section_of(e.section);
+			if (s && experiment_minutes.count(e.id) == 0) { // (where its minutes are)
+				text(row.x + row.w - 470, row.y + 60, s->title.size() > 56 ? s->title.substr(0, 55) + "~" : s->title, DIM, 13);
+			}
+		}
+		if (e.puzzle && done.count(e.id) != 0) {
+			text(row.x + row.w - 72, row.y + 26, "solved", DIM, 15); // (Stage 1180) a quiet mark: open still
+		} else if (done.count(e.id) != 0) {
 			text(row.x + row.w - 64, row.y + 26, "done", GOOD, 16);
 		} else if (k == next) {
 			outline(row, GUIDE, 2);

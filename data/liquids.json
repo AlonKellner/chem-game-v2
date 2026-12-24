@@ -6,7 +6,7 @@
 			"id": "water",
 			"dispersion_mn_m": 21.8,
 			"dielectric": 79.99,
-			"note": "viscosity: water's at 0.5 MPa (the liquid to 150 C), mPa s, by rising temperature, read between points in its logarithm, held beyond the ends. solvent: saturated liquid water's properties by temperature (Lienhard, A Heat Transfer Textbook 6.00, Table A.3: rho kg/m3, cp J/kg K, k W/m K, alpha and nu m2/s, Pr, beta 1/K), read between rows, held beyond the ends: its density, for what floats on what (a column's layers, GAME_SPEC §6), its conduction, and boiling's bubbles (§11).",
+			"note": "viscosity: water's at 0.5 MPa (the liquid to 150 C), mPa s, by rising temperature, read between points in its logarithm, held beyond the ends. solvent: saturated liquid water's properties by temperature (by the IAPWS releases, tools/water_air.py: rho kg/m3, cp J/kg K, k W/m K, alpha and nu m2/s, Pr, beta 1/K), read between rows, held beyond the ends: its density, for what floats on what (a column's layers, GAME_SPEC §6), its conduction, and boiling's bubbles (§11).",
 			"density": {"note": "the solvent's density at 1 atm (Stage 67: what a liquid's and a solute's volume grow by with temperature), kg/m^3: (a0 + a1 t + ... + a5 t^5) / (1 + b t), t in C, its range in C; beyond it, its value and slope at the end", "source": "Kell, J. Chem. Eng. Data 20 (1975) 97, eq. 16: air-free water, 0 to 150 C", "numerator": [999.83952, 16.945176, -0.0079870401, -4.6170461e-05, 1.0556302e-07, -2.8054253e-10], "b": 0.01687985, "celsius": [0, 150]},
 			"compressibility": {"note": "the solvent's isothermal compressibility at 1 atm (Stage 88: what a sealed cell's liquids give to its pressure, GAME_SPEC §6), 1/kPa as the source prints it: (a0 + a1 t + ... + a5 t^5) / (1 + b t), t in C, its range in C; beyond it, its value and slope at the end", "source": "Kell, J. Chem. Eng. Data 20 (1975) 97, as Jones and Harris reprint it (J. Res. NIST 97 (1992) 335, eq. 2): air-free water, 0 to 100 C", "numerator_per_kpa": [5.088496e-07, 6.163813e-09, 1.459187e-11, 2.008438e-13, -5.847727e-16, 4.10411e-18], "b": 0.01967348, "celsius": [0, 100]},
 			"viscosity": [
@@ -29,21 +29,21 @@
 				{"celsius": 150, "mpa_s": 0.18262}
 			],
 			"solvent": [
-				{"celsius": 0.01, "rho": 999.8, "cp": 4220, "k": 0.561, "alpha": 1.33e-07, "nu": 1.791e-06, "pr": 13.47, "beta": -6.8e-05},
-				{"celsius": 2, "rho": 999.9, "cp": 4214, "k": 0.5645, "alpha": 1.34e-07, "nu": 1.682e-06, "pr": 12.55, "beta": -3.55e-05},
-				{"celsius": 7, "rho": 999.9, "cp": 4201, "k": 0.574, "alpha": 1.366e-07, "nu": 1.434e-06, "pr": 10.63, "beta": 4.36e-05},
-				{"celsius": 12, "rho": 999.5, "cp": 4193, "k": 0.5835, "alpha": 1.392e-07, "nu": 1.24e-06, "pr": 8.91, "beta": 0.000112},
-				{"celsius": 17, "rho": 998.8, "cp": 4187, "k": 0.5927, "alpha": 1.417e-07, "nu": 1.085e-06, "pr": 7.66, "beta": 0.000172},
-				{"celsius": 22, "rho": 997.8, "cp": 4183, "k": 0.6017, "alpha": 1.442e-07, "nu": 9.6e-07, "pr": 6.66, "beta": 0.000226},
-				{"celsius": 27, "rho": 996.5, "cp": 4181, "k": 0.6103, "alpha": 1.465e-07, "nu": 8.568e-07, "pr": 5.85, "beta": 0.000275},
-				{"celsius": 32, "rho": 995.0, "cp": 4180, "k": 0.6184, "alpha": 1.487e-07, "nu": 7.708e-07, "pr": 5.18, "beta": 0.000319},
-				{"celsius": 37, "rho": 993.3, "cp": 4179, "k": 0.626, "alpha": 1.508e-07, "nu": 6.982e-07, "pr": 4.63, "beta": 0.000361},
-				{"celsius": 47, "rho": 989.3, "cp": 4181, "k": 0.6396, "alpha": 1.546e-07, "nu": 5.832e-07, "pr": 3.77, "beta": 0.000436},
-				{"celsius": 67, "rho": 979.5, "cp": 4189, "k": 0.6605, "alpha": 1.61e-07, "nu": 4.308e-07, "pr": 2.68, "beta": 0.000565},
-				{"celsius": 87, "rho": 967.4, "cp": 4202, "k": 0.6737, "alpha": 1.657e-07, "nu": 3.371e-07, "pr": 2.03, "beta": 0.000679},
-				{"celsius": 100.0, "rho": 958.3, "cp": 4216, "k": 0.6791, "alpha": 1.681e-07, "nu": 2.94e-07, "pr": 1.75, "beta": 0.000751},
-				{"celsius": 127, "rho": 937.5, "cp": 4256, "k": 0.6836, "alpha": 1.713e-07, "nu": 2.332e-07, "pr": 1.36, "beta": 0.000895},
-				{"celsius": 147, "rho": 919.9, "cp": 4299, "k": 0.6825, "alpha": 1.726e-07, "nu": 2.03e-07, "pr": 1.18, "beta": 0.001008}
+				{"celsius": 0.01, "rho": 999.8, "cp": 4220, "k": 0.5556, "alpha": 1.317e-07, "nu": 1.792e-06, "pr": 13.61, "beta": -6.79e-05},
+				{"celsius": 2, "rho": 999.9, "cp": 4213, "k": 0.5606, "alpha": 1.331e-07, "nu": 1.674e-06, "pr": 12.58, "beta": -3.27e-05},
+				{"celsius": 7, "rho": 999.9, "cp": 4201, "k": 0.5722, "alpha": 1.362e-07, "nu": 1.427e-06, "pr": 10.48, "beta": 4.6e-05},
+				{"celsius": 12, "rho": 999.5, "cp": 4193, "k": 0.5828, "alpha": 1.391e-07, "nu": 1.235e-06, "pr": 8.878, "beta": 0.000114},
+				{"celsius": 17, "rho": 998.7, "cp": 4187, "k": 0.5925, "alpha": 1.417e-07, "nu": 1.081e-06, "pr": 7.632, "beta": 0.000174},
+				{"celsius": 22, "rho": 997.7, "cp": 4184, "k": 0.6014, "alpha": 1.441e-07, "nu": 9.566e-07, "pr": 6.639, "beta": 0.000227},
+				{"celsius": 27, "rho": 996.5, "cp": 4181, "k": 0.6097, "alpha": 1.463e-07, "nu": 8.539e-07, "pr": 5.836, "beta": 0.000276},
+				{"celsius": 32, "rho": 995, "cp": 4180, "k": 0.6173, "alpha": 1.484e-07, "nu": 7.683e-07, "pr": 5.176, "beta": 0.00032},
+				{"celsius": 37, "rho": 993.3, "cp": 4179, "k": 0.6244, "alpha": 1.504e-07, "nu": 6.96e-07, "pr": 4.626, "beta": 0.000361},
+				{"celsius": 47, "rho": 989.3, "cp": 4179, "k": 0.6371, "alpha": 1.541e-07, "nu": 5.814e-07, "pr": 3.773, "beta": 0.000436},
+				{"celsius": 67, "rho": 979.4, "cp": 4186, "k": 0.6573, "alpha": 1.603e-07, "nu": 4.296e-07, "pr": 2.68, "beta": 0.000566},
+				{"celsius": 87, "rho": 967.3, "cp": 4202, "k": 0.6712, "alpha": 1.651e-07, "nu": 3.363e-07, "pr": 2.036, "beta": 0.000681},
+				{"celsius": 100.0, "rho": 958.4, "cp": 4217, "k": 0.6772, "alpha": 1.676e-07, "nu": 2.938e-07, "pr": 1.753, "beta": 0.000751},
+				{"celsius": 127, "rho": 937.4, "cp": 4259, "k": 0.6829, "alpha": 1.71e-07, "nu": 2.329e-07, "pr": 1.362, "beta": 0.000896},
+				{"celsius": 147, "rho": 919.8, "cp": 4303, "k": 0.6816, "alpha": 1.722e-07, "nu": 2.029e-07, "pr": 1.178, "beta": 0.00101}
 			]
 		},
 		{
