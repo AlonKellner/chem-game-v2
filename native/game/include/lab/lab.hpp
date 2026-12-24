@@ -779,6 +779,8 @@ struct LabView {
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	// (Stage 1170, R-LESSON-2) its vessels are secret now: the limit holds and its goals have not been met
 	bool secret = false;
+	// (Stage 1246) the latch: a secret bench once solved
+	bool solved = false;
 	// (Stage 214; Stage 1170: none while secret) whether the screen offers the debug panel
 	bool debug_allowed() const { return limits.debug && !secret; }
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off

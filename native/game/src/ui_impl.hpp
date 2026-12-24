@@ -1912,12 +1912,20 @@ struct Ui::Impl {
 	double focus_changed_at = -1.0e9;
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
 	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
+	struct ChipRing {
+		Rect target, head, zone;
+		std::vector<std::pair<std::string, Rect>> chips;
+	};
+	ChipRing ring_about(const Rect &target, const std::vector<std::pair<std::string, float>> &chips, float head_w, float head_h) const;
 	struct HudLabel {
 		std::string name, item, text; // name: "label:<item>:<type>", with ":2" for a second of its type
 		int type = 0; // lab::labels::TYPES'
 		bool met = false, gone = false; // gone: no longer worn, fading where it was
 		float w = 0.0f, h = 0.0f, dx = 0.0f, dy = 0.0f, ax = 0.0f, ay = 0.0f, alpha = 0.0f, tick = 0.0f;
 		bool ringed = false; // the pair's ring of chips lies over it
+		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
+		std::string goal, held;
+		bool answered = false, right = false;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};
 	std::vector<HudLabel> hud_labels;
@@ -1927,6 +1935,29 @@ struct Ui::Impl {
 	void paint_labels();
 	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
 	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
+	// (Stage 1246) a focused label's ring of actions: the label's name, the chip pressed to be read ("counts",
+	// "progress"), how far it has faded in; a closed one fades out where it was
+	struct LabelRing {
+		std::string label, read;
+		float alpha = 0.0f;
+		bool open = true;
+		ChipRing last; // as last laid out, what a closed one fades as
+	};
+	std::vector<LabelRing> label_rings;
+	std::string relabel_at; // the own label edited from its ring: the field stands there
+	const LabelRing *open_ring() const;
+	void close_ring();
+	ChipRing label_chip_ring(const HudLabel &l) const;
+	std::vector<std::string> ring_names(const HudLabel &l) const; // "label:...:<action>"
+	std::string ring_words(const HudLabel &l, const std::string &action) const, ring_value(const HudLabel &l, const std::string &action) const;
+	std::vector<std::string> ring_lines(const HudLabel &l, const std::string &read) const; // the box over the ring
+	std::optional<Rect> ring_chip(std::string_view name) const; // one of the open ring's
+	bool label_at(float x, float y) const; // on the open ring
+	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
+	void label_leave(float x, float y); // the pointer out of both: closed
+	void paint_label_ring();
+	std::string held_words(const ItemView &v, bool grams) const; // what a vessel holds, as the readout tells it
+	static std::vector<std::string> held_lines(const ItemView &v);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
@@ -2812,10 +2843,6 @@ struct Ui::Impl {
 	// rects below are the chips' (w 0: none of that name)
 	// (the user's look, inbox request 354) held in space in a ring about it, the header over it; `zone` what keeps them
 	// (the element, its ring, its header, the ways between, a margin): panel_rect is the zone
-	struct ChipRing {
-		Rect target, head, zone;
-		std::vector<std::pair<std::string, Rect>> chips;
-	};
 	ChipRing chip_ring() const;
 	std::vector<std::string> chip_names() const;
 	std::string chip_words(const std::string &name) const;
