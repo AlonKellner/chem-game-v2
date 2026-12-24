@@ -405,10 +405,12 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
-# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh)
+# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
+# (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
 budgets:
-	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && \
+		python3 -I tools/credits.py --write && tools/merge_budget.sh --clear
 # (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
 # records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
 .PHONY: remake
