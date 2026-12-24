@@ -183,6 +183,43 @@ What they showed (one run each):
 
 ## 7. Open for the user
 
-- The splash's shapes: fitted and hand-shaped (cheap, declared) or a two-phase solve (a new solver).
-- The falling drop darkened past what its liquid absorbs, so that it is seen: how much.
-- A clear liquid's drop, splash and stream: refraction only, or a faint declared tint.
+- (Answered, q980: measured shapes, declared, cheap.) The splash's shapes: fitted and hand-shaped or a two-phase solve.
+- (Answered, q980: 3 times, a knob, judged at the look.) The falling drop darkened past what its liquid absorbs.
+- (Answered, q980: refraction only, and only for clear liquids.) A clear liquid's drop, splash and stream.
+
+## 8. Built: (d) the fall
+
+**Timing.** No new timing and no kernel change. Since Stage 174 the lab keeps what has left a tip or a lip in the air
+(`ItemView::aloft`, each drop with `began_s` and `falls_s`) and adds it to the liquid at the step its fall is over. The
+screen places each drop by that account at the frame's clock (Stage 208), its foot no lower than the surface. So the
+drop is gone from the air, and from the screen, in the step the liquid takes it.
+
+**What is drawn.** In place of the pass's ball (a body moving through the air), a mask in the draw list over the pass
+(`Ui::Impl::paint_falls`, placed by `compose()`): a capsule from where the drop was a frame's lab time before (at most
+1/30 s) to where it is, its radius the drop's (at least 1.5 px of the room). A lip's is as long as what stood out over
+the lip and rounds off as before. A coloured liquid's (what was in the drop, `made`) lets through, per sRGB channel,
+what `fall_absorbance_times` = 3 (`data/drops.json`) times its absorbance over the drop's width does, laid as two
+polygons so that its head is darker than its tail. A clear liquid's (darkening under 4 %) is a lens: a dark rim and a
+bright middle. A liquid metal's is a dark silver. What hangs at a tip, what stands out over a lip and a raised foot's
+drops are bodies of the pass as before.
+
+**Refraction.** Not a true offset of what is behind: that would be a new read in the pass. The lens is the cheap
+equivalent (declared, §20 `falling_drop`).
+
+**Cost.** The pass, its shader and its budgets: unchanged (no line of the shader). One body of the pass fewer for each
+drop in the air. The draw list gains two polygons of 18 points a drop, at most 6 drops a vessel.
+
+**Limits.** The mask lies over whatever is in front of the drop (a vessel in hand passing before it). The walk of SM1
+reads the pass's scene, so it does not see the mask; the mask's own smoothness is held by the fall's test (its foot
+never back up).
+
+**Tests** (`native/tests/game/test_falling_drop.cpp`; the Stage 174 and 208 tests that read the ball now read the mask,
+`Ui::falling_drops`).
+
+| phase | what | state |
+|---|---|---|
+| 1 | (d) the fall | built |
+| 2 | (b) light drops | next |
+| 3 | (d) the splash | next |
+| 4 | (e) streams | next |
+| 5 | (c) the bead | next |

@@ -3570,6 +3570,13 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   hang from; the neck its drop leaves by is the liquid's own, its capillary length `sqrt(γ / ρg)` (water 2.7 mm),
   and the drop that rim gives by the same law is 0.07 mL of water. That rim is chosen, not measured: no source
   was read for a drop leaving a beaker's lip.
+- **A falling drop seen** (Stage 1087; the user: "I can't see the drops as they are falling and reaching the
+  surface"). A drop in the air from a tip or a lip is no body of the optical pass: the screen lays a mask over what is
+  there, the vessel and the air alike, a capsule along its path from where it was a frame's lab time before to where
+  it is (by the lab's own account of its fall, so that its foot meets the surface drawn under it as the lab lands it;
+  gone in the frame the liquid takes it). A coloured liquid's lets through what 3 times its absorbance over its width
+  does (declared, to be seen; §20); a clear one's is a lens, a dark rim about a bright middle; a liquid metal's a dark
+  silver. Read by nothing: no state, no instrument.
 - **Dripping, or a stream.** A tip of inside diameter D and outside D_o lets its liquid go as drops until the liquid
   leaves faster than its own free end is drawn back: at the Weber number `ρ V² D / γ = 4 (Bo_o / Bo) [1 + K Bo_o Bo −
   sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2γ)` (Clanet and Lasheras; `K = 0.37`): `4 D_o / D` for a fine

@@ -474,7 +474,6 @@ auto Ui::Impl::paint_falls() -> void {
 		ux /= length;
 		uy /= length;
 		constexpr int ARC = 8;
-		constexpr double PI = 3.14159265358979323846;
 		xy.clear();
 		for (int end = 0; end < 2; ++end) {
 			for (int k = 0; k <= ARC; ++k) {
