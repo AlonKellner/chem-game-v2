@@ -287,8 +287,9 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 		if (onto_cup) {
 			REQUIRE(ui->locate("item:cup_a", tx, ty));
 		} else {
-			for (int r = 30; r <= 40 && sc < 0; r += 2) {
-				for (int c = 10; c <= 40 && sc < 0; c += 2) {
+			std::string seen;
+			for (int r = 40; r >= 2 && sc < 0; r -= 2) { // (from the front of the bench back)
+				for (int c = 2; c <= 60 && sc < 0; c += 2) {
 					const std::string sq = "square:" + std::to_string(c) + "," + std::to_string(r);
 					float x = 0.0f, y = 0.0f;
 					if (ui->locate(sq, x, y) && ui->name_at(x, y) == sq && std::abs(x - ax) > 200.0f) {
@@ -299,7 +300,11 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 					}
 				}
 			}
-			REQUIRE(sc >= 0);
+			{
+				float x = 0.0f, y = 0.0f;
+				seen = std::string("square:20,20 ") + (ui->locate("square:20,20", x, y) ? "at " + std::to_string(x) + "," + std::to_string(y) + " named " + ui->name_at(x, y) : "not located");
+			}
+			REQUIRE_MESSAGE(sc >= 0, seen);
 		}
 		const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
 		go(ax, ay, false);
