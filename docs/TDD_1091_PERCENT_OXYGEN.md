@@ -78,3 +78,13 @@ keys' player pressed the valve's arrow a stop at a time toward 0.25; at the firs
 were all met and its wait begun, and its next press was refused ("Not now: wait for the lab"). A person stops there, as
 the pointer's one drag ends on its value: the keys' player's slider now stops where the step's asks are met and its lab
 waits (`Pupil::keys`, native/game/src/verify.cpp). No card changed; the game's refusal is as before.
+
+## After Stage 1037 (potassium chlorate alone)
+
+Stage 1037 added chlorate's uncatalysed path, 2 KClO3 -> KCl + KClO4 + O2, which runs beside the catalysed one at the
+crucible's heat. The report's truths counted only chloride and chlorate: they now count the perchlorate too, every
+potassium and every oxygen kept (the chlorate taken, 122.548 × (KCl + KClO3 + KClO4) mol; the oxygen lost, 47.997 × KCl
+− 15.999 × KClO4 mol). A formula's accounting made whole, no value moved toward an answer. On main with 1037 (run
+51583230133): the oxygen lost 0.5283 g against its truth 0.52889 (was 0.5315 against 0.53214); the percent 38.90 against
+39.17 (its tolerance 0.43, set before the first run); the crucible 635.8 °C (was 635.9). The perchlorate left behind is
+the low result a real lab sees where chlorate does not all come apart; it is not decomposed further (Stage 1037's).
