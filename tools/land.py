@@ -1623,7 +1623,8 @@ def main_played(ids, base=None, tree=None, run=None):
                 return None
 
             def run(argv):
-                env = {k: v for k, v in os.environ.items() if k not in ("PACE_BESIDE", "PACE_DEARER")}
+                # (ahead of other waiting runs, as main's own holds: Stage 1129; the train it may ride goes on meanwhile)
+                env = {k: v for k, v in main_holds.held_env().items() if k not in ("PACE_BESIDE", "PACE_DEARER")}
                 return subprocess.run(argv, cwd=tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
         print(f"land: {', '.join(ids)} played on main's {base[:9]}, which this branch has merged: main's own, or the branch's?",
               flush=True)
