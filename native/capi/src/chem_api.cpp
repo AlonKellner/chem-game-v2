@@ -1347,6 +1347,12 @@ void cg_ui_minimised(cg_ui *ui, int32_t on) {
 	}
 }
 
+void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn) {
+	if (ui != nullptr) {
+		ui->ui->window(minimised != 0, drawn != 0); // (Stage 1193)
+	}
+}
+
 int cg_ui_asking_minimised(cg_ui *ui) {
 	return ui != nullptr && ui->ui->asking_minimised() ? 1 : 0;
 }

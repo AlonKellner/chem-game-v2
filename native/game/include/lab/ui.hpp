@@ -362,6 +362,10 @@ public:
 	// setting says ("ask": asleep, and asked once it is shown again whether it should pause when minimised)
 	void minimised(bool on);
 	bool asking_minimised() const;
+	// (Stage 1193) the host's window as it is: minimised (its mode), and whether it can be drawn (on macOS, Cmd+H hides it
+	// and a window covered whole is not drawn, its mode as it was). Out of sight, either way, is minimised; in sight behind
+	// another app (only its focus gone), it runs on
+	void window(bool minimised_mode, bool drawn);
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1193; hidden is minimised, GAME_SPEC §13.23)
+
+- `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`. The user: "I minimise but nothing pops up." On macOS a window minimised by its
+  button was asked of as Stage 1124 meant; one hidden (Cmd+H) was not seen at all: its mode stays as it was. The Godot
+  host now takes a window it cannot draw as minimised: hidden, the game pauses and asks once shown again; behind
+  another app, still drawn, it runs on. `make minimise-probe` holds the three on macOS, in windows.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.

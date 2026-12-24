@@ -10136,6 +10136,9 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
   setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
   recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
+  (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`; the user: "I minimise but nothing pops up") Hidden is minimised
+  too: on macOS Cmd+H leaves the window's mode as it was and only stops it being drawn, as a window covered whole or on
+  another desktop is; the host takes a window it cannot draw as minimised. A window shown behind another app's runs on.
 
 ## 14. C API and hosts
 

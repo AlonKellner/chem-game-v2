@@ -992,6 +992,7 @@ header. The clauses stage by stage follow, a section a layer.
   `ui_impl.hpp`: `pref_minimised`, `mini_asking`, `mini_never`, `mini_release`, `mini_slept`, `mini_card`, `mini_button`,
   `mini_box`, `mini_press`, `paint_minimised` (`ui_sleep.cpp`); the names `minimised:yes`, `minimised:no`,
   `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
+- (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
@@ -1039,6 +1040,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
 - (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`) `cg_ui_minimised`, `cg_ui_asking_minimised`: a window minimised, as the player's setting says.
+- (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `cg_ui_window`: the host's window as it is (its mode minimised, drawn), the screen deciding (`Ui::window`).
 
 ## `native/hosts/headless/`
 
@@ -1194,6 +1196,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
   sleeps; Stage 1124: as the player's setting says, `cg_ui_minimised`), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
+- (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `chem_lab.cpp`: `rest` gives the window's mode and
+  `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
+  `tools/minimise_probe.py`, `make minimise-probe`).
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
