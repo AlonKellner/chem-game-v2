@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1161; the gate's pace job on GitHub counts only the experiments a branch changed)
+
+- `docs/TDD_1161_ARM_PACE_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where a branch changes experiments' own files alone, `tools/pace_arm.py` holds those experiments, as a land on the Mac does since Stage 1153.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
