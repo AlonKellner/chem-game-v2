@@ -64,6 +64,7 @@ make pass-ab BASE=main          # (Stage 242) the per-pixel source against BASE'
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost
 make verify-check               # each experiment's strict run against its golden record, by its readings (make verify-record re-records; Stage 597: a reading moved beyond its resolution is recorded and listed for the user, make approvals; ctest verify_golden.*, the long tier)
+                                # (Stage 1066) free mode: ctest lab_verify_free.ID, every experiment with a tap (a burette or a separating funnel) and a report row the pupil answers, played with the clock not held as a step passes; lab_verify_free_fires: titration with its clock at 60x again fails it (chem_tool verify ID --modes free)
 make times-check                # each experiment's person run's time against data/times.json (make times-record writes it again; verify_golden.* holds it too)
 make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change: Stage 597, recorded and listed for the user, make approvals)
 make estimates-record           # (Stage 519) each estimator's hold-out kept (bench/estimates/holdout.json; chem_tool estimate prints it); ctest estimates_holdout holds every method to a tenth over it, APPROVED=1 where one got worse
@@ -86,7 +87,7 @@ make smell-gallery              # (Stage 603) the blind gallery of a smell's fin
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait COMMIT=1 && make land in the background: its verdict, signed its commit made (Stage 864; Stage 1018: the inbox's sign-off queues the tip asked itself, no worktree touched, the session's land then finding it queued); make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
-make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
+make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (one just over is played again, the least of three: Stage 1109; the Mac; about a minute; held where a change moved the game or its data; Stage 776: on main after the land, by tools/main_holds.py, an ALARM to the inbox on failure; LAND_PACE=1: at make land too)
 make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix']  # (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
@@ -94,6 +95,9 @@ make records                    # (Stage 416) a behaviour stage's records in one
 - Native tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`); names end with their stage, `(Stage N)`. Each `chem_tests` source file is a ctest entry and each `lab_tests` test case one (`lab_tests.<file>.<n>`; a `// ctest: parts N` or `// ctest: threads N` line before a case splits its loop or gives it threads), run side by side; a test that holds many pixels to the brute-force truth leans on the reference's own threads (`LAB_THREADS`) and, under the sanitizers, samples sparsely (`sparse()`, `tests/support/sparse.hpp`): `docs/WORKFLOW.md`. A simulation several cases start from is played once, by a ctest fixture (`// ctest: fixture setup NAME` before the case that plays it, `// ctest: fixture NAME` before those that read it; `tests/support/fixtures.hpp`; the demo's: `test_demo_record.cpp`). The sanitizer build's labs check no invariant (`LAB_CHECK=0`: the release build checks every one on the same steps; `chem_tests` keeps them under the sanitizers). The result cache and the build cache are shared by every worktree (`~/Library/Caches/chem-game-v2/`; Stage 68).
 - **One full gate at a time on the machine** (`tools/gate_queue.sh`, `docs/WORKFLOW.md`): `make gates` and `gates-full` take a ticket in a queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked; `make gate`, `quick` and `check` run at once, niced (Stage 118). `GATE_QUEUE=0`: beside the others. ctest `gate_queue`.
 - **Fetched data is documented and held to its source**: any data fetched from outside and used to change or fix the code (a measured or fitted value, a constant, a calibration) is documented in full (`docs/DATA_SOURCES.md`: the source, what was read, the fit, the confidence) and has a gate test that runs the model at the source's own conditions and checks what the source measured (the measured kinetics: `native/tests/test_measured.cpp`), so a change to the data or to the code that reads it fails the gate. Every number in `data/` has an entry in `data/sources.json` (measured with its tests and doc rows, calibrated with why, estimated with its method and error, or design; one entry a value; but for a design, the `licence` its source is used under, Stage 510); ctest `data_sources` fails on one without, so new data cannot enter undocumented or untested.
+- **Works are cited by id** (Stage 1040): a new `data/sources.json` entry carries `"refs": [ids]` from the start, the
+  works it names in `data/references.json` (`"refs": []` where it names none); `tools/references.py cite KEY IDS` adds
+  them. Entries from stages made before 1040 warn, naming their stage, until 2026-12-26 01:00 UTC, and fail after it.
 
 ## The three build trees
 
@@ -177,13 +181,16 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   added at one place: main's first (a table's order is its ids, and main's are given out already). What both sides
   changed unlike: git's markers, as before. On the merges of the last 30 stages it agreed with the hand resolution
   51 times in 51, 16 of them merges git's line merge could not make.
-- **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
+- **A session's record** (`bench/sessions/*.jsonl`, and since Stage 1098 its `*.results.txt`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
 - (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
   `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
   merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
   stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
   train, 12-07 to 12-09).
+- (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
+  `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
+  `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
