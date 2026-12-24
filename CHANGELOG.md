@@ -68,6 +68,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1273.0 (2026-12-24, Stage 1273; a branch is left out of the queue only at the tip it boarded with)
+
+- `docs/TDD_1273_LEFT_OUT_AT_ITS_TIP.md`. Tooling only: no behaviour of the lab and no record moves. A branch mended and queued again while the
+  train that left it out was being made stays queued; a branch made on one left out is not carried without it.
+
 ## 0.1270.0 (2026-12-24, Stage 1270; a train's search checks what failed, and ends where a branch was taken out)
 
 - `docs/TDD_1270_THE_SEARCH_CHECKS_WHAT_FAILED.md`. Tooling only: no behaviour of the lab and no record moves. The conductor's search for the

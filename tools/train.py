@@ -555,6 +555,42 @@ def dequeued(items, branches):
     return [it for it in items if it["branch"] not in branches]
 
 
+def dequeued_at(items, entries):
+    """(Stage 1273) (ITEMS without ENTRIES at the tips they boarded with, the branches queued since at another tip: those
+    stay, with their state). On 2026-12-24 at 22:26 a train that had left out 693, 1228 and 1232 at 21:51 ended, and dropped
+    them by name, though each had been mended and queued again meanwhile."""
+    tips = {e["branch"]: e["tip"] for e in entries}
+    newer = {it["branch"] for it in items if it["branch"] in tips and it["tip"] != tips[it["branch"]]}
+    return [it for it in items if it["branch"] not in tips or it["branch"] in newer], newer
+
+
+def on_one_left(e, left, under=None, holds=None):
+    """(Stage 1273) The branch of LEFT [(entry, why, what)] that E is made on, at a tip E does not hold whole; or None. E
+    would land that stage's older half under its own name: 701 rode on 2026-12-24 with 693 as it had been the day before,
+    after 693 itself was left out. One that holds the left tip whole goes on (Stage 1060)."""
+    holds = holds or (lambda top, base: L.git("merge-base", "--is-ancestor", base, top, check=False).returncode == 0)
+    for x, _, _ in left:
+        try:
+            if made_on(x, e, under) and not holds(e["tip"], x["tip"]):
+                return x["branch"]
+        except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as err:
+            log(f"{e['branch']}: whether it is made on {x['branch']} not read ({type(err).__name__}: {str(err)[:80]})")
+    return None
+
+
+@beside
+def self_test_1273():
+    """(Stage 1273) A branch left out is dropped at the tip it boarded with alone; one made on a branch left out waits."""
+    e = lambda n, tip: {"branch": f"stage-{n}", "stage": n, "tip": tip}
+    items = [e(693, "new"), e(1228, "old"), e(5, "a")]
+    assert dequeued_at(items, [e(693, "old"), e(1228, "old"), e(7, "x")]) == ([items[0], items[2]], {"stage-693"})
+    under = lambda o: {"stage-701": {"693", "701"}, "stage-9": {"9"}}[o["branch"]]
+    left = [(e(1228, "t"), "conflict", []), (e(693, "new"), "version", [])]
+    assert on_one_left(e(701, "x"), left, under, lambda top, base: False) == "stage-693"
+    assert on_one_left(e(701, "x"), left, under, lambda top, base: True) is None, "held whole: carried"
+    assert on_one_left(e(9, "x"), left, under, lambda top, base: False) is None and on_one_left(e(701, "x"), [], under) is None
+
+
 def queued_again(items, carried):
     """(Stage 355) The branches a train carried that were queued again at another tip while it ran: {branch: tip}."""
     now = {it["branch"]: it["tip"] for it in items}
@@ -2188,6 +2224,10 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
         b, n = e["branch"], e["stage"]
         if out_since_boarded(b):  # (Stage 1099)
             log(f"{b}: taken out of the queue since it boarded: not merged, the train made without it")
+            continue
+        base = on_one_left(e, left)  # (Stage 1273)
+        if base:
+            log(f"{b}: made on {base}, left out of this train, and does not hold its tip whole: not merged, queued still")
             continue
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
         mark = os.path.join(git_dir, "golden_rerecord")
@@ -4896,7 +4936,12 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
             pass
         elif keep:
             log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
+    with Queue() as q:  # (Stage 1273) one mended and queued again since: its new tip stays, and its state
+        q.items, newer = dequeued_at(q.items, [e for e, _, _ in left])
     for e, why, what in left:
+        if e["branch"] in newer:
+            log(f"{e['branch']}: {why} at {e['tip'][:9]}: left out; queued again since at another tip: that one stays queued")
+            continue
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": records_hint(what),
                 "build": "the merged build its records are made on failed (train_files: its last lines): merge main "
@@ -4908,8 +4953,6 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
         # knows no other outcome by that name, and would wait on
         outcome(e["branch"], "failed" if why == "build" else why, train_files=what, train_hint=hint)
         log(f"{e['branch']}: {why} ({', '.join(what)[:200]}): left out")
-    with Queue() as q:
-        q.items = dequeued(q.items, {e["branch"] for e, _, _ in left})
     if not carried:
         return None
     names = [e["branch"] for e, _ in carried]
