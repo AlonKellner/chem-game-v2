@@ -13,10 +13,14 @@ taller to make it work, that's fine by me."
   over a boundary poured out: its `held_ml` less each upper layer's solution and solids. Any vessel, any layers
   (immiscible or a miscible front alike), no special case.
 - `bar_stops`: those boundaries are stops, so the arrow keys step onto them too.
-- `bar_target`: after the marks' lock (Stage 381, unchanged), a boundary locks the target from further (a mark the pointer is nearer to keeps it): within `LAYER_SNAP_PX` (24 px) of it and within half the way to the next boundary or either end of the bar
-  (nothing left, what it holds), so a thin layer's two boundaries each keep their own side.
-- The bars stay as tall as before: in puzzle 1 the oil's layer is about 36 px of the 250 mL beaker's 300 px bar,
-  and the boundary locks from 18 px under or over it.
+- `bar_target`: after the marks' lock (Stage 381, unchanged), a boundary locks the target from further (a mark the pointer is nearer to keeps it): within `LAYER_SNAP_PX` (24 px) of it, within half the way to the next boundary (so a thin layer's two
+  boundaries each keep their own side), and up to either end of the bar (nothing left, what it holds: past the bar's
+  end, all of it or none is chosen anyway).
+- A mark within `SNAP_PX` (6 px) of a boundary is one with it and gives way to it: in puzzle 1 the cup's 50 mL mark
+  stood 1.3 px from the water's line and took the target, leaving a mL of oil (found by a probe of `bar_target`).
+- The bars stay as tall as before: in puzzle 1 the oil's layer is 27 px of the bar (the beaker's print is drawn
+  smaller than 300 px a capacity), so half of it (13 px) was too short a reach for a hand 14 px off; up to the end
+  it locks from 24 px.
 - The pour is as it was: it runs to the target and dies away as ever. Only the target is rounded.
 
 ## Tests

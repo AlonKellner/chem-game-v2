@@ -1527,18 +1527,30 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	for (const double at : stops) {
 		ys.push_back(y_on(at));
 	}
+	// (Stage 1232) a mark within a mark's lock of a boundary between layers is one with the boundary: it gives way to it
+	const std::vector<double> layers = bar_layers();
+	const auto beside_boundary = [&](double at, float at_y) {
+		for (const double b : layers) {
+			if (b > 0.0 && b < most && std::fabs(b - at) > 1e-9 && std::fabs(y_on(b) - at_y) <= SNAP_PX) {
+				return true;
+			}
+		}
+		return false;
+	};
 	float nearest = SNAP_PX + 1.0f;
 	for (size_t k = 0; k < stops.size(); ++k) {
 		const float off = std::fabs(y - ys[k]);
+		if (beside_boundary(stops[k], ys[k])) {
+			continue;
+		}
 		if (off <= lock_px(ys, k) && off < nearest) {
 			nearest = off;
 			ml = stops[k];
 		}
 	}
-	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, and within half the way to the
-	// next boundary or either end (a thin layer's two boundaries each keep their side of it); a mark the pointer is nearer
-	// to keeps it
-	const std::vector<double> layers = bar_layers();
+	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, within half the way to the
+	// next boundary (a thin layer's two boundaries each keep their side of it), and up to either end (all of it, or none,
+	// is chosen past the bar's end); a mark the pointer is nearer to keeps it
 	std::vector<float> ends{ y_on(0.0), y_on(most) };
 	for (const double at : layers) {
 		ends.push_back(y_on(at));
@@ -1552,18 +1564,13 @@ auto Ui::Impl::bar_target(float y) const -> double {
 		float reach = LAYER_SNAP_PX;
 		for (size_t j = 0; j < ends.size(); ++j) {
 			if (j != k + 2 && std::fabs(ends[j] - at) >= 1.0f) {
-				reach = std::min(reach, std::fabs(ends[j] - at) / 2.0f);
+				reach = std::min(reach, std::fabs(ends[j] - at) / (j < 2 ? 1.0f : 2.0f));
 			}
 		}
 		if (off <= reach && off < closest) {
 			closest = off;
 			ml = layers[k];
 		}
-	}
-	{ // PROBE1232
-		std::string ls;
-		for (size_t k = 0; k < layers.size(); ++k) ls += std::to_string(layers[k]) + "@" + std::to_string(ends[k + 2]) + " ";
-		std::fprintf(stderr, "PROBE1232 y %.2f by_into %d most %.3f nearest %.2f closest %.2f ml %.3f ends0 %.2f ends1 %.2f layers %s\n", y, by_into ? 1 : 0, most, nearest, closest, ml, ends[0], ends[1], ls.c_str());
 	}
 	return ml;
 }

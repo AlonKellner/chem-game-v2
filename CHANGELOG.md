@@ -4,7 +4,8 @@
 
 - `docs/TDD_1232_POUR_TO_THE_LINE.md`. The user (2026-12-24): pouring exactly to the line should be trivial. A vessel
   in hand that stands in layers has a stop at each boundary between them on its pour bar, locking from 24 px (half
-  the way to the next boundary or end at most) unless the pointer is nearer a mark. Puzzle 1's oil goes over with no water from a hand
+  the way to the next boundary at most, up to an end) unless the pointer is nearer a mark; a mark beside a boundary
+  gives way to it. Puzzle 1's oil goes over with no water from a hand
   14 px off the line. The pour stays physical; no record moves (the screen's target only).
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
