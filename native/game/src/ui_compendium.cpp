@@ -165,10 +165,10 @@ auto Ui::Impl::comp_scroll() const -> float {
 	return std::clamp(comp_from + (comp_to - comp_from) * t, 0.0f, most);
 }
 
-auto Ui::Impl::comp_scroll_by(float px) -> void {
+auto Ui::Impl::comp_scroll_by(float by) -> void {
 	const float now = comp_scroll();
 	comp_from = now;
-	comp_to = std::clamp(std::clamp(comp_to, 0.0f, comp_most()) + px, 0.0f, comp_most());
+	comp_to = std::clamp(std::clamp(comp_to, 0.0f, comp_most()) + by, 0.0f, comp_most());
 	comp_since = a11y_clock;
 }
 

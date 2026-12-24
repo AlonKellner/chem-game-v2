@@ -1026,7 +1026,7 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>"
 	float comp_scroll() const; // the scroll shown now
 	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
-	void comp_scroll_by(float px);
+	void comp_scroll_by(float by);
 	void comp_changed(); // the rows changed (a search, a chip): back to the top
 	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
 	float comp_shown(const Rect &r) const; // how much of it shows: 1 within the list, fading to 0 COMP_FADE_PX past its edge
