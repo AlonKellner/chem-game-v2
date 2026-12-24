@@ -32,6 +32,13 @@ std::string name_words(const SubstanceName &name);
 bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why);
 
 struct ItemView;
+struct SubstanceView;
+
+// A content's rows in a readout, none over READOUT_CHARS: its names, its formula and phase, its grams, and its grains where
+// it has them ("table salt (sodium chloride), NaCl(s)  3.0000 g"); a long one's names first, the rest under them.
+inline constexpr size_t READOUT_CHARS = 52;
+std::vector<std::string> content_rows(const SubstanceView &s);
+
 // The label a vessel nobody labelled is given: what it holds where that is one substance, dry, pure or dissolved in water
 // ("table salt (sodium chloride, NaCl)", "... in water"); "" for a mixture, for one empty of all but gas, and for one with
 // a written label. Only where a vessel's contents are told anyway: by instruments they are for the student to find out.

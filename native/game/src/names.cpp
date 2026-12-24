@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <unordered_map>
 
 namespace lab {
@@ -89,6 +90,40 @@ bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<
 	}
 	text = out + text.substr(at);
 	return true;
+}
+
+std::vector<std::string> content_rows(const SubstanceView &s) {
+	char grams[64], grains[96] = "";
+	std::snprintf(grams, sizeof grams, "  %.4f g", s.g);
+	if (s.particles > 0) {
+		std::snprintf(grains, sizeof grains, "  %.0f particles, %.0f um", static_cast<double>(s.particles), s.size_um);
+	}
+	const std::string what = s.formula + "(" + (s.phase == 'a' ? std::string("aq") : std::string(1, s.phase)) + ")" + grams;
+	const SubstanceName *name = name_of(s.species);
+	std::vector<std::string> rows;
+	std::string row; // (each part goes on the row it fits, else on one of its own)
+	const auto add = [&](const std::string &part, const char *between) {
+		if (!row.empty() && row.size() + std::string_view(between).size() + part.size() > READOUT_CHARS) {
+			rows.push_back(row);
+			row = "  " + part;
+		} else {
+			row += (row.empty() ? "" : between) + part;
+		}
+	};
+	if (name != nullptr) {
+		if (name->everyday.empty()) {
+			add(name->scientific + ",", "");
+		} else {
+			add(name->everyday, "");
+			add("(" + name->scientific + "),", " ");
+		}
+	}
+	add(what, " ");
+	if (grains[0] != '\0') {
+		add(std::string(grains + 2), "  ");
+	}
+	rows.push_back(row);
+	return rows;
 }
 
 std::string made_label(const ItemView &item) {

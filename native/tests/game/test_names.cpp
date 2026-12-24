@@ -11,6 +11,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 using lab::name_of;
 using lab::SubstanceName;
@@ -116,4 +117,31 @@ TEST_CASE("names: a vessel nobody labelled is labelled by its one substance; a m
 	CHECK(lab::made_label(jar) == "water (H2O)");
 	jar.label = "A";
 	CHECK(lab::made_label(jar).empty());
+}
+
+TEST_CASE("names: a content's rows hold its names, formula, grams and grains, none wider than the readout, whatever the species (Stage 1163)") {
+	lab::SubstanceView s;
+	s.species = "sodium_chloride";
+	s.formula = "NaCl";
+	s.g = 3.0;
+	CHECK(lab::content_rows(s) == std::vector<std::string>{ "table salt (sodium chloride), NaCl(s)  3.0000 g" });
+	for (const chem::SpeciesDef &d : lab::builtin_table().all_species()) {
+		CAPTURE(std::string(d.id));
+		s.species = d.id;
+		s.formula = d.formula;
+		s.phase = 's';
+		s.g = 1234.5678;
+		s.particles = 1000000;
+		s.size_um = 1234.0;
+		std::string all;
+		for (const std::string &row : lab::content_rows(s)) {
+			CAPTURE(row);
+			CHECK(row.size() <= lab::READOUT_CHARS);
+			all += row + " ";
+		}
+		REQUIRE(name_of(d.id) != nullptr);
+		CHECK(all.find(name_of(d.id)->scientific) != std::string::npos);
+		CHECK(all.find(s.formula + "(s)  1234.5678 g") != std::string::npos);
+		CHECK(all.find("1000000 particles, 1234 um") != std::string::npos);
+	}
 }

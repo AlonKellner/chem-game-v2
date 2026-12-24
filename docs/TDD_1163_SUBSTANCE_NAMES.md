@@ -41,6 +41,8 @@ species of the lab yet (system 14, Chem's).
 `native/tests/game/test_names.cpp`: every species named and every name's species there; no species in two rows, no everyday
 name of two substances; a jar found by each of its names; a lesson's `{name:...}` in full once and short after, an unknown one
 refused; the made label for one substance, a solution, a mixture, an empty and a labelled vessel.
+Every species' row held to the readout's 52 characters, on more rows where its names are long: on one row 82 of the 349 ran
+past the panel, the demo's alum the furthest (80 characters).
 
 The names are the author's of this stage, from the walkthroughs' table and IUPAC's rules; they are words, not measured data.
 
