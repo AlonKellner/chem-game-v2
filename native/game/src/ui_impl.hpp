@@ -2772,10 +2772,18 @@ struct Ui::Impl {
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
 	// health and what the room's air is worth, each full at 1 and empty at 0
-	// (Stage 1220) the person's two bars, in the top bar's one free place: the recorder's buttons end at 1432 and the
-	// lights' begin at 1550 (the clock's text and "keeping" stand at 1120 and 1220, the notebook's button to 1110)
+	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is
+	// where (Ui::locate) and the names it tells all follow it, so a stage that lays the screen out again moves them by
+	// changing it alone. Today the top bar's one free place: the recorder's buttons end at 1432 and the lights' begin at
+	// 1550 (the clock's text and "keeping" stand at 1120 and 1220, the notebook's button to 1110). Interim, by the
+	// inbox's q1260 and Screen's word: their labelled pair goes in a pill left of the clock once Stage 779 takes the top
+	// bar away, by giving this rect the pill's place (220 px wide and the words fit beside the bars).
 	static Rect safety_rect() { return Rect{ 1436, 6, 110, 52 }; }
-	static Rect safety_bar(bool room) { return Rect{ 1436, room ? 32.0f : 10.0f, 110, 18 }; }
+	static Rect safety_bar(bool room) {
+		const Rect r = safety_rect();
+		return Rect{ r.x, r.y + (room ? 26.0f : 4.0f), r.w, 18 };
+	}
+	static bool safety_wide() { return safety_rect().w >= 200.0f; } // room for the words beside the bars, not in them
 	void paint_safety();
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
 	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it

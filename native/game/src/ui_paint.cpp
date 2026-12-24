@@ -742,7 +742,12 @@ auto Ui::Impl::paint_safety() -> void {
 		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
 		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
 		outline(r, DIM, 1);
-		text(r.x + 4, r.y + r.h - 5, label, INK, 11); // whose bar it is, in the bar (the tree says it in words: ui_a11y)
+		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
+		if (safety_wide()) {
+			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
+		} else {
+			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
+		}
 	};
 	bar(false, view.lungs, "you");
 	bar(true, view.room_air, "air");
