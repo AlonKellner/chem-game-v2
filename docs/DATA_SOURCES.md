@@ -512,6 +512,31 @@ Water held from boiling in its bulk, and its burst (GAME_SPEC §11 Bumping), `da
   (Huber et al., IAPWS 2011, *J. Phys. Chem. Ref. Data* 41 (2012) 033102), ρ = 958.4 kg/m³ and c = 4216 J/kg·K (IAPWS-95,
   NIST Chemistry WebBook): 1.68e-7 m²/s.
 
+## Foam (Stage 881)
+
+How much foam a soap holds up on a boiling liquid (GAME_SPEC §11 Foam), `data/boiling.json`'s `foam`, read 2026-12-23.
+Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every step past them is a row of
+`data/simplifications.json` (`foam_from_a_lifetime`).
+
+- **The foam's half-life**, **half_life_s = 360**: Thakore, Ren, Voytek, Wang, Wang and Polsky, "High Temperature
+  Stability of Aqueous Foams for Potential Application in Enhanced Geothermal System (EGS)", *Proc. 46th Workshop on
+  Geothermal Reservoir Engineering*, Stanford, 15–17 February 2021, SGP-TR-218
+  (pangea.stanford.edu/ERE/db/GeoConf/papers/SGW/2021/Thakore.pdf). A nitrogen foam of 1 wt% sodium dodecyl sulfate (35
+  mM, past its CMC) injected into a sapphire-windowed cell in an oil bath and filmed: the time its height takes to fall
+  to half, the mean of three runs. Their Fig. 4A (100 °C, 100 psi, their lowest pressure), the bar read off the plot
+  against its axis: **6.0 min**, ± 0.25 min (their error bars some 5 %). At 200, 300 and 400 psi it reads 9.0, 10.5 and
+  15 min (the higher the pressure, the longer it stands). The game's lifetime is the half-life over ln 2, 519 s: a first
+  order collapse.
+- **Its gas share**, **gas_share = 0.95**: the same foams' quality (the gas's share of the volume injected).
+- **Bikerman's foaminess** (Bikerman, *Trans. Faraday Soc.* 34, 1938, 634; *Foams*, Springer, 1973): the most foam a
+  steady flow of gas holds up is Σ = V/Q. With a first order collapse, V/Q at its steady state is the lifetime itself, so
+  Σ is not a number of its own. A foam column's (Çavdar, Karakashev, Donchev, Yotova and Ozdemir, "Ion-specific effects on
+  the bubble coalescence in aqueous medium", *Physicochem. Probl. Miner. Process.* 61(3), 2025, 204586, a KRÜSS DFA100,
+  40 mm, air at 0.2 L/min for 60 s) was read: its SDS is 0.05 mM and less (a frother's range, under its CMC by a hundred
+  and more), so it gates nothing here.
+- **The soap's CMC** is Stage 605's (Sodium dodecyl sulfate, below): Flockhart's 15 to 40 °C, its parabola carried to
+  100 °C (20 mM; a 2026 fit to measurements to 80 °C, Lee and Kim, arXiv 2610.00532, a preprint, gives 15 mM there).
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart
@@ -5588,6 +5613,93 @@ density to these (`test_sources.cpp`), and its fit at 298.15 K to the Cp and S u
 - **Checks**: chlorine's solubility, IUPAC Solubility Data Series 12 (1983), p. 333 (recommended, ±2 %) and pp. 342-343 (Whitney and Vivian 1941);
   bromine in KBr, Seidell 1919, p. 159 (Boericke 1905, Worley 1905). The NBS set may rest partly on such work: not shown independent.
 
+## Lead chloride, silver iodate and cream of tartar (Stage 827)
+
+Three sparingly soluble salts, each by Stage 539's short row, and the dissolved species they need. Read 2026-12-22.
+Strontium sulfate and carbonate (Stage 539) and gypsum (Stage 76) were in the table already.
+
+**The solids**
+
+| Salt | log K, 25 °C | ΔH, kJ/mol | Density, g/cm³ | Source |
+|---|---|---|---|---|
+| PbCl2 (`lead_ii_chloride`, cotunnite) | −4.77 | 23.392 | 5.914 | Hagemann 1999, as Moog 2022 gives it (§3.3.1); the heat the NBS tables' (p. 2-119: −359.41 kJ/mol, Pb²⁺ −1.7); COD 1530320 |
+| AgIO3 (`silver_iodate`) | −7.505 | 55.67 | 5.891 | IUPAC Solubility Data Series 44, pp. 166–167: 3.105 × 10⁻⁸ mol²/dm⁶ recommended (30 measurements), by water's 0.99705 kg/dm³; COD 1509389 (Masse and Guitel 1980) |
+| KHC4H4O6 (`potassium_hydrogen_tartrate`) | −3.277, calibrated | 44.3, calibrated | 1.984 (HSDB, 18 °C) | Noyes and Clement 1894's 0.654 g in 100 g of solution at 25 °C (Seidell 1919, *Solubilities*, 2nd ed., p. 564) |
+
+- **Others' for AgIO3**: the NBS tables' rows give −7.48 and 55.2 kJ. Its heat capacity is theirs, 102.93 J/(mol K), p. 2-161.
+- **Cream of tartar's constant** is the ion product of K⁺ and HC4H4O6⁻ in that solution, with the acid's two steps settled in it
+  (35 % of the hydrogen tartrate stands as tartaric acid or tartrate) and Debye and Hückel's law. No pH was used.
+- **Its heat** is the one slope of three series from 0 to 100 °C, each with a level of its own: Alluard 1865 (45.8 alone), Blarez
+  1891 (44.3), Roelofsen 1894 (38.8), all in Seidell. They scatter by a third in level. No change of heat capacity.
+- Cotunnite's grains' index: 2.199, 2.217, 2.260, their mean 2.225 (the Handbook of Mineralogy). The other two have none read.
+
+**Lead(II) in chloride**: one set, fitted together, so taken whole. H. C. Moog, *Thermodynamic Database for Pb and its compounds*,
+THEREDA Journal 2022-02-01 (tubaf.qucosa.de, qucosa:105466), Tables 2-1 and 2-2, after Hagemann 1999: solubilities in NaCl, KCl, MgCl2
+and CaCl2 with spectra, 25 °C.
+
+| Pb²⁺ + n Cl⁻ | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| log K | 1.481 | 2.225 | 1.811 | 0.041 |
+| ΔH, kJ/mol (`minteq.v4.dat`, NIST SRD 46) | 8.7 | 12 | 4 | 14.7695 |
+
+- **Pitzer's pairs** (β⁽⁰⁾, β⁽¹⁾, C^φ): Pb²⁺–Cl⁻ 0.3159, 1.6141, −0.00024 (calcium's); PbCl⁺–Cl⁻ 0.3008, −0.9916; PbCl3⁻ with Na⁺ −0.0822,
+  K⁺ −0.1589, −0.9885, Mg²⁺ 0.3242, −0.2030, Ca²⁺ 0.1908, 0.5348; PbCl4²⁻ with Na⁺ −0.0683, 2.104, K⁺ −0.2844, 1.476, Mg²⁺ 0.3513, 4.702,
+  0.03452, Ca²⁺ 0.1465, 5.458, 0.03544. **Hydrogen's are sodium's, a stand-in** (his model leaves strong acid out: Moog 2022, p. 4; searched for
+  since and none found that could be read, `docs/TDD_939_LEAD_IN_ACID_PARKED.md`). His terms for
+  dissolved PbCl2 with K⁺, Mg²⁺ and Ca²⁺ are left out: the model holds a neutral solute ideal.
+- **Tried first and dropped**: `minteq.v4.dat`'s constants (1.55, 2.2, 1.8, 1.46; cotunnite −4.78) with no pairs. In hydrochloric acid
+  the complexes' activity by Debye and Hückel's law alone took up lead chloride without limit: 15 mmol/kg at 1 N against 4.4 measured.
+- A complex's heat capacity and volume are the sum of its parts', as Stage 81's.
+- **PbOH⁺**: log K −7.597 (`minteq.v4.dat`: -7.597), 53.92 kJ/mol (ThermoChimie, PHREEQC's `sit.dat`).
+- **Pb²⁺, IO3⁻**: the NBS tables, pp. 2-119 and 2-52: −1.7 kJ/mol, 10.5 J/(mol K); −221.3, 118.4. OBIGT's Cp −12.7 and −16.2 cal/(mol K)
+  (on the model's footing, less 216.35 z J/(mol K)) and V −15.6 and 25.9 cm³/mol (Shock and Helgeson 1988).
+
+**Tartaric acid**: Goldberg, Kishore and Lennen 2002 (*J. Phys. Chem. Ref. Data* 31, 231), Table 7.63, L-tartaric acid: pK 3.036 and 4.366,
+ΔH 3.19 and 0.93 kJ/mol, ΔCp −147 and −218 J/(mol K). Tartrate's own enthalpy and entropy are nought (design, as EDTA's); the three
+forms' level of heat capacity gives cream of tartar's dissolving no change of it.
+
+**Diffusion** (Vanýsek, as aqion.de gives it): Pb²⁺ 0.945, tartrate 0.794 × 10⁻⁹ m²/s; hydrogen tartrate and tartaric acid as
+tartrate (stand-ins). Iodate's was not read.
+
+**The gates** (`native/tests/test_salts_on_demand.cpp`), at the sources' own conditions:
+
+| Check | At | The game | Measured |
+|---|---|---|---|
+| PbCl2 in water, mmol in 100 g | 0, 15, 25, 35, 45 °C | 2.12, 3.14, 3.94, 4.83, 5.76 | 2.421, 3.272, 3.903, 4.767, 5.644 |
+| | 55, 65, 80, 95 °C | 6.70, 7.59, 8.74, 9.53 | 6.573, 7.651, 9.439, 11.394 (Lichty 1903); 95 °C known wrong, not held |
+| PbCl2 in HCl, 25.2 °C, mmol/kg (theirs a litre) | 0, 0.0151, 0.0452 N | 39.6, 34.4, 26.2 | 38.8, 33.75, 25.46 |
+| | 0.185, 0.514 N | 11.5, 6.90 | 10.25, 5.37 (von Ende 1901) |
+| | 1.03, 2.05, 3.09, 5 N: **known wrong, not held** | 6.7, 12.9, 33.9, 242 | 4.41, 5.18, 7.78, 19.38 |
+
+Lichty's and von Ende's are as Seidell 1919, pp. 353-354, gives them; neither set anything here. Silver iodate is within 5 % of the
+IUPAC series' recommended solubilities from 10 to 45 °C; tartaric acid's pKs within 0.015 of Bates and Canham's from 0 to 50 °C;
+cream of tartar within 15 % of the older series' spread, and 22 % under the one point at 80 °C (3.42 against 4.4 %: known wrong, not held).
+
+**Strong acid is wrong, and not mended.** No published pair of H⁺ with PbCl3⁻ or PbCl4²⁻ has been found. A shift of the pair was
+tried once against von Ende's points outside the tables, and dropped with its script: nothing is fitted to a check (inbox request
+425). The mend is a measured pair at its own conditions (roadmap).
+
+Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
+
+## Cream of tartar crystallising (Stage 951)
+
+`potassium_hydrogen_tartrate_crystallization`, a surface law in place of Stage 539's fast precipitation. Read 2026-12-23.
+
+| Quantity | Value | Source | Confidence |
+|---|---|---|---|
+| A first crystal | 0.0202 per kg of water per second × exp(−4.01 / ln²(Q/K)) | V. Gerbaud, thesis, INP Toulouse 1996 (hal.science, tel-04287755), Table 4.4: eight induction times, 68 to 320 min at S 1.92 to 1.64; 11.5 °C, 12 % alcohol, 150 mL, 1200 rpm, no seeds | **low**: a factor of 10 or more |
+| Growth at the surface | 3.105e8 mol/m²/s, 58.79 kJ/mol, in series with transport | the pentahydrate's (Stage 23), **assumed**: no rate of its own could be read | **low** |
+
+- **The fit**: Gerbaud's Eq. 1.94 without its factor S': ln t = −ln(K V) + B/ln²S', B 1.002, K 17.8 m⁻³ s⁻¹, each time within
+  21 %. S' is his supersaturation with no pair of K⁺ and HC4H4O6⁻, as the lab has none; ln(Q/K) is 2 ln S', so the barrier is 4 B. A litre of
+  his solution holds 0.88 kg of water. A rate at which crystals are **seen**, not a count of nuclei: they must grow first.
+- **His own constants are not used**: 5.7 mJ/m² and 7.6 m⁻³ s⁻¹ give 4 to 8 times his own times, and he rejects the model they come from.
+- **KNOWN WRONG**: Bajul, Gerbaud et al., *J. Cryst. Growth* 472, 54 (2017), Table 6 (100 mL, 12.5 % alcohol, 6.3 to 9 °C, 500 rpm): the law gives 40
+  to 160 times their times; a fit with the pair counted gives 11 to 18. The limit, set before it was computed, was 3. Not blended, not fitted to.
+- **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
+- **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
+  plain water was found.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -5712,8 +5824,19 @@ only, never shipped or committed): 250 Hz on top, 500 Hz 5 dB, 1 kHz 11 dB, 2–
 Kilham's law (J. Acoust. Soc. Am. 35 (5), May 1963: a premixed flame's power rho U^4 D^2 / c (S_L / U)^2, its peak at a
 constant Strouhal number f D / S_L), the reference the lab's Bunsen wide open, 950.6 W (docs/TDD_842_BURNERS_ROAR.md).
 
-## A black card (Stage 945)
+## Copper oxide and hydrogen (Stage 914)
 
+CuO(s) + H2(g) -> Cu(s) + H2O(g). Bond and Clark, *Reduction of Cupric Oxide by Hydrogen. I. Fundamental Kinetics*, ORNL-2815 (1960),
+osti.gov 4188430, read 2026-12-23: a gram of oxide in 2 L/min of hydrogen on a thermobalance. The law is their eq. 3; eq. 4 prints its integral
+without the constant that their appendix (eq. 14) has. Test: `measured: copper oxide is reduced by hydrogen at Bond and Clark's
+constants, 112 to 216 C (Stage 914)` (`native/tests/test_copper_oxide_reduction.cpp`).
+
+- Taken: the crushed reagent-grade wire's four constants (Table 4). The oxide from copper nitrate went 1.5 to 3.2 times as fast, that
+  from the hydroxide (190 °C alone) 0.6 times.
+- Second-hand: "only slightly affected" by hydrogen's pressure from 200 to 700 mm Hg (p. 14, of an earlier study): no order is taken.
+- Not used: Materials 2024, 17, 1613 (its Arrhenius plot does not follow from its own isotherms); Metals 2022, 12, 413 (copper
+  powder with 2 % oxide). Pease and Taylor (JACS 43, 2179, 1921) and Kim and others (JACS 125, 10684, 2003): the waits before it starts.
+## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
 Reflectivity of Various Black Materials" (arXiv 1407.8265; Proc. SPIE 9147, 2014): total (diffuse and specular)
@@ -5722,7 +5845,6 @@ enamels (Valspar's and Rust-Oleum's) read 4.5 to 5 % from 400 to 700 nm, about 3
 taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is given). The same figure's black
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
-
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
 **The listener's two ears** (Stage 948): two ears `head_m` 0.15 m apart (the ears' openings across a head; Brown and
 Duda's sphere has radius 8.75 cm), at the cursor's place across the bench and its height, `ears_m` in front of the

@@ -56,6 +56,8 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double LN10 = 2.302585092994046;
 constexpr double REPOSE = 0.7; // a heap's slope: tan 35 degrees, a dry powder's angle of repose
 constexpr double PACKING = 0.5; // how much of a heap is solid
+constexpr double FOAM_BUBBLE_CM = 0.05; // (Stage 881) a foam's bubbles' radius, cm: a millimetre across (a design: opaque in a few millimetres whatever it is)
+constexpr double FOAM_WIDE_PX = 1.0e6; // (Stage 881) a foam's plume's half width: past every pixel
 // (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
 // (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
 double bulky(const lab::ItemView &v) {
@@ -142,9 +144,17 @@ bool bands_alike(const float *was, const float *now, const std::vector<float> &r
 			return false;
 		}
 		for (int j = 4; j < BAND_STRIDE; ++j) {
-			const double moved = std::abs(static_cast<double>(b[j]) - static_cast<double>(a[j]));
+			double moved = std::abs(static_cast<double>(b[j]) - static_cast<double>(a[j]));
 			if (moved == 0.0) {
 				continue;
+			}
+			if (j < BAND_INDEX_RUNS && (a[j] < 0.0f || b[j] < 0.0f)) {
+				// (Stage 955) a front's scale (below 0): what its share moves at any height, 0.5 erfc(x / l) moving by at most a
+				// quarter of l's change by its own; a front come or gone is no likeness
+				if (!(a[j] < 0.0f && b[j] < 0.0f)) {
+					return false;
+				}
+				moved = 0.25 * moved / std::max(std::abs(static_cast<double>(a[j])), std::abs(static_cast<double>(b[j])));
 			}
 			const int other = j % 2 == 0 ? k - 1 : k + 1; // (its run down, its run up)
 			const size_t row = static_cast<size_t>((j < BAND_INDEX_RUNS ? LIQUID_ROW : LIQUID_INDEX_ROW) * ROW), all = static_cast<size_t>(ROWS_PER_SET * ROW);
@@ -2227,6 +2237,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
 				}
 			}
+			double foam_foot_cm = -1.0; // (Stage 881) its foam's foot, cm over its floor (-1: none)
 			if (made != nullptr) {
 				// What lies in it (Stage 30; lab/contents.hpp), in its own frame: its liquid's level in the room and
 				// the vortex hanging from it, its sediment's flat section and pile. What is stirred up is in the
@@ -2313,6 +2324,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							band_of.clear();
 							std::vector<bool> joined(layers, false), even(layers, false); // (a band's colour may run on into the band's under it)
 							std::vector<double> middles;
+							std::vector<double> fronts(layers, 0.0); // (Stage 955) the front under each band, its half-width, mm (0: a step)
 							double below = 0.0, under = -1e9, bottom = 0.0; // the layers' liquid under the layer, and its bottom level; its band's
 							for (size_t k = 0; k < layers; ++k) {
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
@@ -2349,6 +2361,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 									table[1 + BAND_STRIDE * band] = static_cast<float>(band_set);
 									table[2 + BAND_STRIDE * band] = static_cast<float>(under);
 									joined[band] = joins;
+									fronts[band] = joins ? layer.front_mm : 0.0;
 								}
 								const size_t band = middles.size() - 1;
 								band_of.push_back(band);
@@ -2392,6 +2405,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 									table[its_runs] = static_cast<float>(alpha(fit_down, norm_down));
 									table[its_runs + 1] = static_cast<float>(alpha(fit_up, norm_up));
 								}
+							}
+							// (Stage 955, GAME_SPEC §12.1 "A front drawn") a front between two bands (Stage 909: held on their link) is drawn as
+							// its profile: each band's colour runs on into the other's by 0.5 erfc(|z - boundary| / l) about it, l = 2
+							// sqrt(D age) (the gradient across's, Stage 112), in place of the linear runs on that side. Its half-width is held
+							// to an eighth of the thinner band's thickness (a band's middle then takes under a quarter of a percent of its
+							// neighbour's, where the run on one side gives way to the other's), and l to 2 % (its pixels' histories kept while
+							// it spreads slowly). A run below 0 is such a front's -l, cm.
+							for (size_t k = 1; k < bands; ++k) {
+								const double boundary = table[2 + BAND_STRIDE * k];
+								const double thinner = 2.0 * std::min(middles[k] - boundary, boundary - middles[k - 1]);
+								const double half = std::min(fronts[k] * 0.1, thinner / 8.0);
+								if (!joined[k] || !(fronts[k] > 0.0) || !(half > 0.0)) {
+									continue;
+								}
+								const float spread = static_cast<float>(std::exp(std::round(std::log(2.0 * half) / 0.02) * 0.02));
+								table[5 + BAND_STRIDE * k] = -spread;
+								table[6 + BAND_STRIDE * (k - 1)] = -spread;
 							}
 						};
 					std::vector<float> table;
@@ -2767,6 +2797,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					rows[temps + TEMPS_HOTTEST] = static_cast<float>(hottest);
 					rows[temps + TEMPS_HOTTEST + 1] = static_cast<float>(signature / weights);
 				}
+				// (Stage 881, GAME_SPEC §11 Foam) a soap's foam: the top of its swollen contents as deep as its foam, from its foot
+				// (cm over its floor) up
+				if (v.foam_ml > 0.0 && l.liquid) {
+					// (the level its contents would stand at without it, found as its surface is: it lies on what is under it)
+					const contents::Lying unfoamed = contents::lying(*made, lie[3], std::max(std::max(v.condensed_ml - v.over_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml - v.foam_ml, 0.0), sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+					foam_foot_cm = std::max(drawn(unfoamed.liquid_level) - v.floor_mm / 10.0, 0.0);
+				}
 			}
 			const double aspect = static_cast<double>(body.h) / body.w;
 			const double d_cm = made ? 2.0 * made->widest() : std::cbrt(4.0 * (v.volume_ml > 0.0 ? v.volume_ml : 1.0) / (PI * aspect));
@@ -2932,7 +2969,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// boiling's bubbles (Stage 45): steam's from the floor up to where they end, a reaction's gas's all the way
 			// up; each a haze, white, of their extinction times 1 - g (they scatter mostly forward). Quantised (steps of 3 % in extinction, a twentieth in the exponent, a hundredth
 			// of a millimetre in height), so a pixel keeps its history while a boil stands still (GAME_SPEC §12.2)
-			if (!body.flipped && (v.bubble_extinction > 0.0 || v.gas_extinction > 0.0 || v.plume_extinction > 0.0)) {
+			if (!body.flipped && (v.bubble_extinction > 0.0 || v.gas_extinction > 0.0 || v.plume_extinction > 0.0 || foam_foot_cm >= 0.0)) {
 				// what they turn back at each wavelength: their albedo, as the optics has them
 				const chem::optics::Spectrum &albedo = *chem::optics::scatterer("bubbles")->albedo;
 				float *bubble_row = &rows[static_cast<size_t>((set * ROWS_PER_SET + BUBBLE_ROW) * ROW)];
@@ -2963,6 +3000,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + GAS_DRAWN, 1, std::round(v.gas_radius_cm * 1e4) / 1e4);
 				put(at + GAS_DRAWN, 2, std::round(v.gas_rise_cm_s * 1e3) / 1e3);
 				put(at + GAS_DRAWN, 3, v.plume_extinction > 0.0 && body.plume_x > 0.0f ? fine(v.plume_number) : 0.0);
+				if (foam_foot_cm >= 0.0) {
+					// (Stage 881, GAME_SPEC §11 Foam) a soap's foam as a plume as wide as everything, from its foot up through its
+					// surface: its bubbles' haze, white, their extinction the scatterer's efficiency over their cross-sections, 3
+					// times its gas share over 4 radii (its bubbles a millimetre across: opaque in a few, whatever their size)
+					const double foam_cm = chem::optics::scatterer("bubbles")->efficiency * 3.0 * bubbles::foam_gas_share() / (4.0 * FOAM_BUBBLE_CM);
+					put(at + 8, 0, steps(foam_cm * back));
+					put(at + 8, 1, 0.0);
+					put(at + 8, 2, FOAM_WIDE_PX);
+					put(at + 8, 3, std::round(foam_foot_cm * 1000.0) / 1000.0);
+				}
 			}
 			if (at_rest > 0.0) {
 				// at rest: a heap at its angle of repose, a cone until it reaches the wall; (Stage 316) a sludge level, a
