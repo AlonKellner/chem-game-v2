@@ -2,6 +2,7 @@
 """The game played by text, one shell call at a time (Stage 686; docs/WORKFLOW.md "Playing by text").
 
     python3 -I tools/play.py open fizz              begin (its screen, and the commands)
+    python3 -I tools/play.py open fizz --hand       begin, played by gestures at places of the screen (Stage 1039)
     python3 -I tools/play.py do 'click item:jar'    one line or several, each answered
     python3 -I tools/play.py close                  end it: the report and the journal's place
 
@@ -233,6 +234,7 @@ def main(argv):
     p.add_argument("words", nargs="*")
     p.add_argument("--name", default="")
     p.add_argument("--actions", type=int, default=0, help="the lines that act it takes at most")
+    p.add_argument("--hand", action="store_true", help="played by gestures at places of the screen, no names (Stage 1039)")
     p.add_argument("--self-test", action="store_true")
     a = p.parse_args(argv)
     if a.self_test:
@@ -240,7 +242,7 @@ def main(argv):
     name = a.name or re.sub(r"[^A-Za-z0-9_-]", "-", os.path.basename(HERE))[:40]  # (a worktree's own play)
     if a.verb == "open" and len(a.words) == 1:
         d = place(name)
-        command = [binary(), "play", a.words[0], "--framed", "--journal", os.path.join(d, "journal.jsonl"), "--report", os.path.join(d, "report.json")]
+        command = [binary(), "play", a.words[0], "--framed", "--journal", os.path.join(d, "journal.jsonl"), "--report", os.path.join(d, "report.json")] + (["--hand"] if a.hand else [])
         print(begin(name, command + (["--actions", str(a.actions)] if a.actions > 0 else [])), end="")
     elif a.verb == "do" and a.words:
         for line in a.words:

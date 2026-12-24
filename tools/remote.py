@@ -17,6 +17,8 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       own commit gate on its pushed tip is waited for and said, and nothing more is run: CI's gate on every push runs
       the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
       REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
+      (Stage 1113) A check of over 1000 entries takes a third of their samples, as the gates do, unless --sparse or
+      REMOTE_THOROUGH=1 says otherwise.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] [--again WHY] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
@@ -1011,6 +1013,27 @@ def sparse_of(r):
     return int(r.get("sparse") or (3 if r.get("asan") else 1))
 
 
+# (Stage 1113, docs/TDD_1113_WHOLE_CHECKS_SAMPLE.md) a check of nearly every test takes the gates' sampling: seven of them
+# on 2026-12-23 took 30.8 runner-hours at every sample, and none passed. The daily run looks between (samples.yml, Stage 995)
+WHOLE_ENTRIES = 1000
+WHOLE_SPARSE = 3
+
+
+def whole_sparse(r, entries):
+    """(Stage 1113) The sampling a check of ENTRIES entries takes where the request asked none: the gates', where they are
+    over WHOLE_ENTRIES; None: as sparse_of says (SPARSE=n, THOROUGH=1, the sanitizers' own, a narrower check)."""
+    return WHOLE_SPARSE if entries > WHOLE_ENTRIES and not (r.get("sparse") or r.get("thorough") or r.get("asan")) else None
+
+
+def plan_sampled(path, sparse):
+    """(Stage 1113) The sampling the build chose, kept in its plan for the shards: a request says what was asked alone."""
+    with open(path) as f:
+        plan = json.load(f)
+    plan["remote_sparse"] = sparse
+    with open(path, "w") as f:
+        json.dump(plan, f)
+
+
 def make_vars(r):
     return f"GATE_SPARSE={sparse_of(r)}" + (f" ASAN_SPARSE={sparse_of(r)} ASAN_MOST_S=0 ASAN_OWN_MOST_S=0" if r.get("asan") else "")
 
@@ -1116,9 +1139,16 @@ def runner_build(os_):
             print(f"remote: {len(share)} entries on {os_}", flush=True)
             with open(os.path.join(ROOT, ".ci", "share.txt"), "w") as f:
                 f.write(entries_regex(share) if share else "^$")
+            chosen = whole_sparse(r, len(share))
+            if chosen:
+                r["sparse"] = chosen
+                print(f"remote: over {WHOLE_ENTRIES} entries: a third of their samples, as the gates "
+                      f"(LAB_SPARSE={chosen}); SPARSE=1 or THOROUGH=1 takes every sample", flush=True)
             run = "asan-run" if tree == "asan" else "core-run"
             rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex @.ci/share.txt --plan-out .ci/plan.json "
                     f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
+            if rc == 0 and chosen:
+                plan_sampled(os.path.join(ROOT, ".ci", "plan.json"), chosen)
     else:
         targets = r.get("build") or ["chem_tool"]
         if targets != ["none"]:
@@ -1190,7 +1220,7 @@ def gate_share(os_, build, out, leave=None, only=None):
 # smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
 # run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
 # clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
-TOGETHER_WALK = 2
+TOGETHER_WALK = 4  # (Stage 973; two since 732) smooth walks at once on a runner, a thread each: 29 % less than two with two each
 TOGETHER_MOST = 8
 
 
@@ -1209,6 +1239,8 @@ def runner_shard(os_, index):
     os.makedirs(out, exist_ok=True)
     log = os.path.join(out, f"{os_}-{index}.log")
     t0 = time.time()
+    if plan.get("remote_sparse"):
+        r["sparse"] = plan["remote_sparse"]  # (Stage 1113)
     status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
     tree = tree_of(r)
     build = f"native/build-{tree}"
@@ -1227,6 +1259,8 @@ def runner_shard(os_, index):
         status["unit"], status["count"] = "items", len(items)
         k = together_of(r)
         status["together"] = k
+        if k == TOGETHER_WALK and r.get("together") is None:
+            env.setdefault("LAB_THREADS", "1")  # (Stage 973: starting a second thread for each few samples cost more than it gave)
 
         def one(i, item):
             d = os.path.join(out, out_name(item))
@@ -1305,6 +1339,21 @@ def runner_collect(d):
 
 
 # ---------------------------------------------------------------- the self-test (ctest remote_self_test)
+
+def self_test_1113():
+    """(Stage 1113) A check of nearly every test samples as the gates; one that asks its sampling, or is narrow, as before."""
+    import tempfile
+    assert whole_sparse({}, WHOLE_ENTRIES + 1) == WHOLE_SPARSE and whole_sparse({}, WHOLE_ENTRIES) is None
+    for asked in ({"sparse": 1}, {"thorough": True}, {"asan": True}):
+        assert whole_sparse(asked, 5000) is None, asked
+    assert sparse_of({"thorough": True}) == 1 and sparse_of({"sparse": whole_sparse({}, 5000)}) == 3
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "plan.json")
+        with open(path, "w") as f:
+            json.dump({"shards": [["a"]]}, f)
+        plan_sampled(path, 3)
+        assert json.load(open(path)) == {"shards": [["a"]], "remote_sparse": 3}
+
 
 def self_test_417():
     """(Stage 417) An unfiltered check is the branch's gate: waited for and said; nothing to wait for, said."""
@@ -1560,6 +1609,7 @@ def self_test():
             raise RuntimeError("HTTP 502")
         assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
     self_test_417()
+    self_test_1113()
     self_test_723()
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
@@ -1735,6 +1785,8 @@ def main(argv):
             if unfiltered(o) and THOROUGH != "1":
                 return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
+            if THOROUGH == "1":
+                req["thorough"] = True  # (Stage 1113)
             reuse = gate_reuse(o)
             if reuse:  # (Stage 789)
                 req["reuse"] = reuse
