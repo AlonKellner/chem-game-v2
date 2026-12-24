@@ -13,12 +13,12 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1782.0,
+			"screen_s": 1783.2,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 652.0,
+			"screen_s": 654.5,
 			"reading_s": 588.0,
 			"minutes": 21
 		},
@@ -35,7 +35,7 @@
 		"battery": {
 			"screen_s": 678.1,
 			"reading_s": 193.0,
-			"minutes": 14
+			"minutes": 15
 		},
 		"beer": {
 			"screen_s": 138.0,
@@ -48,7 +48,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 293.3,
+			"screen_s": 292.1,
 			"reading_s": 161.5,
 			"minutes": 8
 		},
@@ -88,7 +88,7 @@
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 122.3,
+			"screen_s": 123.5,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -118,7 +118,7 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 180.3,
+			"screen_s": 179.1,
 			"reading_s": 718.5,
 			"minutes": 15
 		},
@@ -138,7 +138,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1541.7,
+			"screen_s": 1543.0,
 			"reading_s": 181.0,
 			"minutes": 29
 		},
@@ -179,7 +179,7 @@
 		},
 		"flames": {
 			"screen_s": 325.2,
-			"reading_s": 658.0,
+			"reading_s": 660.0,
 			"minutes": 16
 		},
 		"freezing_ideal": {
@@ -203,7 +203,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 453.9,
+			"screen_s": 452.7,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -228,7 +228,7 @@
 			"minutes": 6
 		},
 		"hydrogen_volume": {
-			"screen_s": 3437.4,
+			"screen_s": 3438.7,
 			"reading_s": 126.5,
 			"minutes": 59
 		},
@@ -408,9 +408,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6308.7,
+			"screen_s": 6303.7,
 			"reading_s": 381.5,
-			"minutes": 112
+			"minutes": 111
 		},
 		"solution_heat": {
 			"screen_s": 93.4,
@@ -463,12 +463,12 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 129.6,
+			"screen_s": 130.8,
 			"reading_s": 121.0,
 			"minutes": 4
 		},
 		"thermometer_ideal": {
-			"screen_s": 39.9,
+			"screen_s": 41.2,
 			"reading_s": 123.5,
 			"minutes": 3
 		},
