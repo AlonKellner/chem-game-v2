@@ -1,0 +1,34 @@
+// Text in runs on the screen (Stage 1240, GAME_SPEC §13.24 Text in runs): Ui::show_text's block, painted a Text command
+// a run at its measured x, its face in the command's w; its hover runs' boxes are names (ui.cpp's locate_area,
+// ui_names.cpp's names_now).
+#include "ui_impl.hpp"
+
+namespace lab {
+
+void Ui::show_text(std::vector<text::Run> runs, float x, float y, float size, float width) {
+	Impl::ShownText &t = impl_->shown_text;
+	t.laid = text::lay_block(runs, x, y, size, width);
+	t.runs = std::move(runs);
+	t.x = x;
+	t.y = y;
+	t.size = size;
+	t.width = width;
+}
+
+auto Ui::Impl::text_in(float x, float y, const std::string &s, uint32_t color, float size, text::Face face) -> void {
+	const size_t was = list.commands.size();
+	text(x, y, s, color, size);
+	if (list.commands.size() > was) {
+		list.commands.back().w = static_cast<float>(face); // (§13.24: a Text command's w its face; the screen's own text 0)
+	}
+}
+
+auto Ui::Impl::paint_shown_text() -> void {
+	for (const text::Laid &l : shown_text.laid) {
+		if (!l.run.text.empty()) {
+			text_in(l.at.x, l.at.y, l.run.text, l.run.color, l.at.size, l.run.face);
+		}
+	}
+}
+
+} // namespace lab
