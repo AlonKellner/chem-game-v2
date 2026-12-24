@@ -1,5 +1,4 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include <cmath>
 #include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
@@ -2285,7 +2284,7 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 					float sx = area.x + area.w * static_cast<float>(i) / 8.0f, sy = area.y + area.h * static_cast<float>(j) / 8.0f;
 					const bool in = Impl::in_view(sx, sy);
 					impl_->to_screen(sx, sy);
-					const float off = std::hypot(sx - x, sy - y);
+					const float off = (sx - x) * (sx - x) + (sy - y) * (sy - y); // (squared: only compared)
 					if (off >= best || (in && !Impl::in_view(sx, sy)) || impl_->under_panel(sx, sy, false) || impl_->right_holds(sx, sy) || impl_->name_at(sx, sy, {}) != what) {
 						continue;
 					}
