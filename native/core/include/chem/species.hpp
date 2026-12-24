@@ -421,7 +421,7 @@ struct RateOrder {
 };
 inline constexpr int32_t MAX_ORDERS = 4;
 struct Kinetics {
-	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas, Autocatalytic };
+	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas, Autocatalytic, Scale };
 	Law law = Law::None;
 	SpeciesId in;
 	double prefactor = 0.0; // FirstOrder: 1/s. Surface: mol/m^2/s
@@ -450,6 +450,9 @@ struct Kinetics {
 	// FirstOrder (Stage 911): a solid catalyst, its `driver`: k goes with the driver's share of the moles of the solids that
 	// react, to `driver_order`, up to `catalyst_full`, past which more does no more; with none of it nothing goes
 	double catalyst_full = 0.0;
+	// Scale (Stage 1168): `in`, a metal, under a coat of `driver`, its oxide: the depth of metal turned, squared, grows by
+	// k t (prefactor m^2/s), through a skin of `film` metres of metal turned before it was heated
+	double film = 0.0;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {

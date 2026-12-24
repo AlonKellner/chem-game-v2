@@ -685,6 +685,17 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 		set_why(why, "reaction " + name + " does not balance in every element and in charge");
 		return std::nullopt;
 	}
+	if (kinetics.law == Kinetics::Law::Scale) { // (Stage 1168) a solid turned into another round it
+		const bool solids = table.has(kinetics.in) && table.has(kinetics.driver) && table.species(kinetics.in).phase == Phase::Solid && table.species(kinetics.driver).phase == Phase::Solid;
+		bool to = false;
+		for (const Term &t : terms) {
+			to = to || (t.species == kinetics.driver && t.nu > 0);
+		}
+		if (!solids || !to || !(table.species(kinetics.in).molar_volume > 0.0) || !(kinetics.film > 0.0) || !std::isfinite(kinetics.film)) {
+			set_why(why, "reaction " + name + ": a scale's law goes from a solid of known density to the solid that coats it, with a positive film");
+			return std::nullopt;
+		}
+	}
 	if (kinetics.law == Kinetics::Law::Autocatalytic) { // (Stage 914) one of its solids turned into another
 		bool from = false, to = false;
 		for (const Term &t : terms) {
@@ -707,7 +718,7 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 			return std::nullopt;
 		}
 	}
-	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic) {
+	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic || kinetics.law == Kinetics::Law::Scale) {
 		bool is_reactant = false;
 		for (const Term &t : terms) {
 			is_reactant = is_reactant || (t.species == kinetics.in && t.nu < 0);

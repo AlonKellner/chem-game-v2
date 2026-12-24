@@ -4283,6 +4283,21 @@ none. Class: design.
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
 
+## Copper burning black (Stage 1168)
+
+`data/reactions.json` `copper_oxidation`, 2 Cu + O2 -> 2 CuO by the scale's law (GAME_SPEC §7). Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| Activation energy | 95 kJ/mol | Zhu, Mimura, Lim, Isshiki and Jiang (2006), Metall. Mater. Trans. A 37A, 1231, figure 3, 99.99 % copper, 600 to 900 °C, 0.1 MPa of oxygen | measured |
+| Parabolic constant's prefactor | 3.9e-4 g²/(cm⁴ s); as a depth of metal, 7.66e-9 m²/s | through that figure's points at 600, 700, 800 and 900 °C, each within 40 % | calibrated |
+| The skin before heating | 3 nm of metal | — | design |
+
+**Their printed prefactor is not used.** The figure prints 1.93e-3 for this line, five times its own points; the points agree with their
+figure 2 and with Wang and Cho (2009, ISIJ Int. 49, 1926, figure 5: 1.25e-10, 6.1e-10 and 2.33e-9 g²/(cm⁴ s) at 500, 600 and 700 °C in 0.2 atm of
+oxygen, read off the graph), and the line drawn through them meets its neighbours, which the printed one does not. The oxygen's pressure does not
+matter from 0.1 to 1 atm (Wang and Cho). Not used: a fifth work's cubic law and full CuO (Salas and others), against the thin CuO layers the rest find.
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;

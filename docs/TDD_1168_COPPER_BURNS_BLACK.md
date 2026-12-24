@@ -1,0 +1,28 @@
+# TDD 1168: copper burns black
+
+T-PUZ-10 (the puzzles' track; puzzles 63 and 77): copper dust heated in air stayed copper, 10 min at 823 C.
+
+## 1. The law
+
+`Kinetics::Law::Scale` (`rate_scale.cpp`): a metal's grains under a coat of their own oxide, by Wagner's parabolic law on a sphere (Ginstling and
+Brounshtein), exact over a step. How thick the coat is, is read from how much oxide is with the metal, so a cell keeps nothing new and a save is as it was.
+Any metal with a measured parabolic constant can take it.
+
+## 2. One oxide, not two
+
+A real coat is red Cu2O under a thin black skin of CuO. The lab colours a solid by what it is made of all through, so a true Cu2O would look red where the
+eye sees black, and the powder's end in air is CuO. So the oxygen is taken at the measured rate and all of it makes CuO: half the metal the real coat uses
+(GAME_SPEC §20 `copper_scale_black`). No substance is added.
+
+## 3. Held to
+
+`docs/DATA_SOURCES.md` "Copper burning black (Stage 1168)": Zhu and others' points and Wang and Cho's, 500 to 900 C, the limit 1.6 times either way, set
+before the first run. Zhu's printed prefactor contradicts their own points and is not used.
+
+## 4. Tests
+
+`native/tests/test_copper_scale.cpp`: the constants at the sources' temperatures; fine powder and a thick piece; long and short steps; nitrogen; the cold.
+
+## 5. Records
+
+Every experiment that holds copper in air meets the law, cold: each one's record is checked before the ask.
