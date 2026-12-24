@@ -57,6 +57,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	walls_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
+	dry_gases_.clear();
 	boils_.clear();
 	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
@@ -160,6 +161,20 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			}
 		}
 		if (!dry_rated_.empty()) {
+			// (Stage 830) and the dissolved gases none of these names (oxygen): their own exchange with the gas, after the solver's own
+			for (size_t e = 0; e < equilibria_.size(); ++e) {
+				const std::span<const Term> terms = equilibria_[e].terms();
+				if (terms.size() != 2) {
+					continue;
+				}
+				const bool first = table.species(terms[0].species).phase == Phase::Aqueous;
+				const Term &dissolved = terms[first ? 0 : 1], &gas = terms[first ? 1 : 0];
+				if (table.species(dissolved.species).phase == Phase::Aqueous && table.species(gas.species).phase == Phase::Gas &&
+						std::none_of(dry.begin(), dry.end(), [&](const Reaction &r) { return r.nu(dissolved.species) != 0; })) {
+					dry_gases_.emplace_back(dry.size() + dry_gases_.size(), e);
+					dry_slot_.push_back(reactions_.size() + e);
+				}
+			}
 			dry_solver_ = EquilibriumSolver(std::move(dry));
 		}
 	}
@@ -3599,8 +3614,31 @@ bool Simulation::project(CellId cell) {
 				if (!at_edge()) {
 					return false;
 				}
-				const Settling settling = dry_solver_.settle(table, state, &m);
-				return settling.solved && settling.moved && take(settling, as_dry);
+				// (Stage 830) a dissolved gas that no crystal takes goes out of the film first, or nothing could crystallize to its last (to
+				// the dry solver what cannot leave keeps its liquid): what liquid is left takes up its own of it in the solve that follows
+				std::optional<CellState> degassed;
+				std::vector<std::pair<size_t, int64_t>> out;
+				for (const auto &[place, e] : dry_gases_) {
+					const std::span<const Term> terms = equilibria_[e].terms();
+					const Term &dissolved = terms[table.species(terms[0].species).phase == Phase::Aqueous ? 0 : 1];
+					const int64_t extent = -state.amount[static_cast<size_t>(dissolved.species.index)] / dissolved.nu;
+					if (extent == 0) {
+						continue;
+					}
+					if (!degassed) {
+						degassed = state;
+					}
+					for (const Term &t : terms) {
+						degassed->amount[static_cast<size_t>(t.species.index)] += t.nu * extent;
+					}
+					out.emplace_back(place, extent);
+				}
+				Settling settling = dry_solver_.settle(table, degassed ? *degassed : state, &m);
+				if (!settling.solved || !settling.moved) {
+					return false;
+				}
+				settling.extents.insert(settling.extents.end(), out.begin(), out.end());
+				return take(settling, as_dry);
 			};
 			moved = dry();
 			bool answered = true;

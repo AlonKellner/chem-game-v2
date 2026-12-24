@@ -99,3 +99,11 @@ diffusion control. It finds no speeding by salt from 0.0035 to 3.5 % NaCl.
 - **`divider` costs 1.27 of its record** (2026-12-23): 5.13 G instructions under this stage, 5.54 G with it, the same 349 steps, 8 % dearer each; accepted as owed
   (inbox question 879), Speed's to mend. `vapour` at 100x reads 92.8 M, over its 90.5 M until Stage 998 lands: this stage lands after it.
   On the train of Stages 909 and 998 (87b195dad): `divider` 1.07 of its new record, `vapour` 1.09, neither owed any more.
+
+## A drying film and the gas dissolved in it (2026-12-24, on main with Stage 944)
+
+Its land's gate found it (`residue_dries.3`): a gram of alum and 15 mg of its acid liquor, heated dry, kept 11 ug of liquid at 270 C with 334 solves given up; main dries it in half a minute.
+
+- **The cause**: a film at the edge of the activity model's range is crystallized by a solve of the crystallizations alone, with no gas in it (Stages 256 and 562). That solve may take the liquid to nothing only where all that is dissolved can leave by a reaction it has. Some 20 quanta (2e-11 mol) of dissolved oxygen could not, so it was never tried.
+- **The mend** (`sim.cpp`, `dry_gases_`): a dissolved gas that no crystallization names goes back to its gas before that solve, both taken as one move, and the liquid left dissolves its own of it in the solve that follows. Tried first and left: the exchange given to that solve itself, where 258 of 959 solves came to no rest.
+- **Held by** `invariant: a film dries out whether or not the air over it holds a gas that dissolves in it, and no solve of it is given up (Stage 830)`: in nitrogen, air and oxygen, with 0.7, 1 and 1.3 times the liquor.

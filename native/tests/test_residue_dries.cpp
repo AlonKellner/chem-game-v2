@@ -36,7 +36,7 @@ struct Held {
 };
 
 // one open cell holding `held`, in `air` mol of dry air, tied to a bath at `bath_k` by `watts_per_k`
-Simulation residue(std::initializer_list<Held> held, double start_k, double bath_k, double watts_per_k, double air) {
+Simulation residue(std::initializer_list<Held> held, double start_k, double bath_k, double watts_per_k, double air, double oxygen_share = 0.21) {
 	using namespace builtin;
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("crucible");
@@ -48,7 +48,10 @@ Simulation residue(std::initializer_list<Held> held, double start_k, double bath
 			b.set_particles(cell, h.species, h.grains);
 		}
 	}
-	b.set_amount(cell, nitrogen, Amount{ q944(0.79 * air) }).set_amount(cell, oxygen, Amount{ q944(0.21 * air) });
+	b.set_amount(cell, nitrogen, Amount{ q944((1.0 - oxygen_share) * air) });
+	if (oxygen_share > 0.0) {
+		b.set_amount(cell, oxygen, Amount{ q944(oxygen_share * air) });
+	}
 	b.set_temperature(cell, start_k);
 	std::string why;
 	auto world = b.build(&why);
@@ -153,4 +156,28 @@ TEST_CASE("a gram of alum and 15 mg of its acid liquor heated to 447 C dry: the 
 	// (part 1) before, the liquor's aluminium beyond its potassium had no solid to come out as, and kept its water at the edge
 	CHECK(water_g(sim) == 0.0);
 	CHECK(mol_of(sim.world().snapshot_cell(CellId{ 0 }), aluminium_ion) == 0.0);
+}
+
+TEST_CASE("invariant: a film dries out whether or not the air over it holds a gas that dissolves in it, and no solve of it is given up (Stage 830)") {
+	// a trace of oxygen in the film (some 20 quanta) has no crystal to go into: before, the dry solve held its liquid for it,
+	// and alum's last liquor stood at the edge at 270 C, 334 solves of it given up. Alum and its acid liquor, as above, by
+	// three amounts of the liquor
+	using namespace builtin;
+	for (const double air_oxygen : { 0.0, 0.21, 1.0 }) {
+		for (const double times : { 0.7, 1.0, 1.3 }) {
+			CAPTURE(air_oxygen);
+			CAPTURE(times);
+			const double lw = times * 0.013e-3 / 0.018015, m = times * 0.3 * 0.013e-3;
+			Simulation sim = residue({ { potassium_alum, 1.0 / 474.39, 1000 }, { water, lw }, { potassium_ion, m }, { aluminium_ion, m }, { sulfate_ion, 2.0 * m }, { hydrogen_ion, 0.5e-6 },
+											 { hydrogen_sulfate_ion, 0.5e-6 } },
+					293.15, 720.15, 0.02, 0.5, air_oxygen);
+			sim.set_step_seconds(1.0);
+			for (int step = 1; step <= 120; ++step) {
+				sim.step();
+			}
+			CHECK(water_g(sim) == 0.0);
+			CHECK(sim.world().snapshot_cell(CellId{ 0 }).amount[static_cast<size_t>(builtin::oxygen_aq.index)] == 0);
+			CHECK(sim.unsolved() == 0);
+		}
+	}
 }
