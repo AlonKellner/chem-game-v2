@@ -62,6 +62,17 @@ struct DrawList {
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
 
+// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen masks what
+// is behind it: a capsule `r` about the way from its tail (where it was a frame's lab time ago) to its head, in screen
+// pixels, `rgba` what it lets through of white at DROP seen times its absorbance (its alpha the darkening), or a clear
+// liquid's (`lens`): a dark rim about a bright middle
+struct FallingDrop {
+	std::string id; // "<vessel>~drop<n>"
+	float x = 0.0f, y = 0.0f, tail_x = 0.0f, tail_y = 0.0f, r = 0.0f;
+	uint32_t rgba = 0;
+	bool lens = false;
+};
+
 // (Stage 528) how many supplies' pictures' keys have been spelled out since the program began: a supply's is kept until
 // what it is spelled from changes (a test's: a frame with nothing changed in Supplies spells none)
 unsigned long long supply_keys_spelled();
@@ -201,6 +212,8 @@ public:
 	// What to paint now: the commands under the optical pass, the pass itself
 	// (what is in the vessels and the balloons, from optics()), the commands over it.
 	const DrawList &draw();
+	// (Stage 1087) the drops in the air as the last scene made has them, placed by the view now
+	std::vector<FallingDrop> falling_drops() const;
 	// What the optical pass shows now (GAME_SPEC §12).
 	const OpticsScene &optics();
 	// (Stage 621) What the optical pass would show at the view now: optics() while the view rests; while it moves the scene
@@ -313,6 +326,9 @@ public:
 	// and the keyboard see it (its name, Ui::locate's; its role, label, value, state, actions, rectangle and group), in
 	// reading order. The screen is painted for it (its labels are what is drawn).
 	std::vector<a11y::Element> elements();
+	// (Stage 1151) the open panel over a thing of the room ("notices", "notebook", ...), which is then not in the tree: a
+	// press there is the panel's; "" where nothing lies over it
+	std::string covered(std::string_view name) const;
 	// the keyboard's focus: an element's name ("" none; a bench's square "square:c,r"), set as Tab would (an element a
 	// screen reader's focus moved to), and what to say of where it moved, once ("" nothing new)
 	void focus(std::string_view name);
@@ -347,6 +363,10 @@ public:
 	void sleep(bool on);
 	bool asleep() const;
 	bool sleeping() const; // dozing or asleep
+	// (Stage 1124, §13.23) the host's window minimised (on) or shown again (off): asleep or running on as the player's
+	// setting says ("ask": asleep, and asked once it is shown again whether it should pause when minimised)
+	void minimised(bool on);
+	bool asking_minimised() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

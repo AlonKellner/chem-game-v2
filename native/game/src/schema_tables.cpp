@@ -315,6 +315,8 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in"),
+			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
 }
@@ -1025,6 +1027,7 @@ const Object &condition() {
 			K("on", STRING).d("it sits on this"),
 			K("under", STRING).d("it is under this"),
 			K("drains_to", STRING).d("it drains to this"),
+			K("held_by", STRING).d("(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge"),
 			K("logging", STRING).d("(Stage 54) this quantity of it is logged"),
 			K("recorded", STRING).d("this quantity of it is recorded"),
 			K("noted", STRING).d("(Stage 55) a label written in the notebook"),
@@ -1709,6 +1712,7 @@ const Object &settings() {
 			K("speak", BOOL).d("(Stage 262) the game reads aloud where the keyboard's focus comes, through the platform's text-to-speech"),
 			K("volume", NUMBER).d("(Stage 715) the sound's volume, 0 to 1 (its gain the square)"),
 			K("mute", BOOL).d("(Stage 715) the sound muted (M on the keyboard)"),
+			K("minimised", STRING).words({ "ask", "pause", "run" }).d("(Stage 1124) the game when its window is minimised: asked (paused, then asked once shown again), paused, running on"),
 			K("sleep_min", NUMBER).d("(Stage 1079) the minutes with no input before the game sleeps (0: never; Z on the keyboard: now)"),
 			K("gas_aid", BOOL).d("(Stage 706) an aid: each gas an open mouth sends tinted, by a colour named as an aid's, not its own"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),

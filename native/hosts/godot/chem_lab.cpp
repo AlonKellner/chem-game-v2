@@ -1213,7 +1213,7 @@ bool ChemLab::rest() {
 	const bool minimised = ds != nullptr && ds->get_name() != "headless" && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
 	if (minimised != minimised_) {
 		minimised_ = minimised;
-		cg_ui_sleep(ui_, minimised ? 1 : 0);
+		cg_ui_minimised(ui_, minimised ? 1 : 0); // (Stage 1124: asleep or running on, as the player's setting says)
 	}
 	const bool asleep = cg_ui_asleep(ui_) != 0;
 	if (asleep != resting_) {

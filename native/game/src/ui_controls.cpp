@@ -1015,6 +1015,17 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 	const bool shown_ideal = showing_ideal();
 	refresh(); // (Stage 301: a pair made, or ended, by it: its faces)
 	message = ideal_shown ? ideal_says : real_says;
+	// (Stage 1028, Playtest: a vessel set on the square a burner stands on: "\"burner\" stands there", and no more) a
+	// burner in the way says how a vessel is heated
+	if (!ok && message.size() > 13 && message.compare(message.size() - 13, 13, " stands there") == 0) {
+		const std::string named = message.substr(1, message.size() - 15); // ("\"<name>\" stands there")
+		for (const ItemView &b : view.items) {
+			if (b.kind == "burner" && b.id == named) {
+				message += ". " + HEAT_HOW;
+				break;
+			}
+		}
+	}
 	if (faced) {
 		other_face.message = ideal_shown ? real_says : ideal_says;
 	}

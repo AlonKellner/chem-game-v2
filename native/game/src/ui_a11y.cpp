@@ -28,7 +28,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -103,7 +103,7 @@ bool control_of(std::string_view name, std::string_view id) {
 } // namespace
 
 auto Ui::Impl::a11y_layer() const -> int {
-	if (!keep_question.empty()) {
+	if (!keep_question.empty() || mini_asking) {
 		return QuestionLayer;
 	}
 	if (side_by) {
@@ -119,7 +119,7 @@ auto Ui::Impl::a11y_layer() const -> int {
 auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
-	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard",
+	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
@@ -237,7 +237,24 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (debug_shown()) {
 		out.emplace_back("debug", DEBUG);
 	}
+	if (drawer_shown(Drawer::Menu)) {
+		out.emplace_back("menu", panel_open(Drawer::Menu)); // (Stage 779, Playtest's word on 1151) the clock's menu, while open
+	}
 	return out;
+}
+
+// (Stage 1151) the open panel that lies over a thing of the room whose middle is at (x, y) on the screen; "" where none
+// does. The bench's grid stays (the squares beside the panel are pressed), and what is in hand is over the panels
+auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std::string {
+	if (!room_name(name) || name == "square:" || (carrying && drag >= 0 && name == "item:" + id(drag))) {
+		return {};
+	}
+	for (const auto &[region, at] : a11y_regions()) {
+		if (region != "panel" && at.has(x, y)) { // (the pour's chips stand about the thing they are of)
+			return region;
+		}
+	}
+	return {};
 }
 
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
@@ -384,8 +401,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
-		const bool covered = std::any_of(regions.begin(), regions.end(), [&](const auto &g) { return g.second.has(r.cx(), r.cy()) && g.first != e.group; });
-		if (covered) {
+		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
 		}
 		e.x = r.x;
@@ -592,6 +608,33 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.w = r.w;
 			e.h = r.h;
 			e.label = a11y::words_of(view.items[static_cast<size_t>(i)].id) + "'s card";
+			e.value = std::move(rows);
+			out.push_back(std::move(e));
+		}
+	}
+	// (Stage 1028, D28) what the details read, every row of it painted (the right button opens them: who reads the screen
+	// needs what they say, not their first line alone): one region, its value the rows in order
+	if (layer == LabLayer) {
+		std::string rows;
+		for (const DrawCommand &c : drawn.commands) {
+			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y)) {
+				continue;
+			}
+			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+			if (!t.empty()) {
+				rows += (rows.empty() ? "" : "; ") + t;
+			}
+		}
+		if (!rows.empty()) {
+			a11y::Element e;
+			e.name = "readout:rows";
+			e.role = a11y::Role::Region;
+			e.group = "readout";
+			e.x = READOUT.x;
+			e.y = READOUT.y;
+			e.w = READOUT.w;
+			e.h = READOUT.h;
+			e.label = "what the details read";
 			e.value = std::move(rows);
 			out.push_back(std::move(e));
 		}
@@ -1111,19 +1154,24 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		}
 		return -1;
 	};
+	const auto square_covered = [&](const std::string &name) { // (Stage 1151) under an open panel: a press there is the panel's
+		Rect r;
+		return starts(name, "square:") && kb_rect(name, r) && !covered_by(name, r.cx(), r.cy()).empty();
+	};
 	const auto enter_stop = [&](int k) {
 		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 		std::string target = e.name;
 		if (a11y_grid(e.group)) {
 			const auto kept = kb_in_group.find(e.group);
 			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
-			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group) { // (still there: not taken up, nor moved)
+			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group && !square_covered(kept->second)) { // (still there: not taken up, nor moved)
 				target = kept->second;
 			} else if (e.group == "bench") {
 				target = "square:0,0";
 				for (const ItemView &v : view.items) {
-					if (v.place == "bench" && v.col >= 0) {
-						target = "square:" + std::to_string(v.col) + "," + std::to_string(v.row); // (the first item set out)
+					const std::string its = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+					if (v.place == "bench" && v.col >= 0 && !square_covered(its)) {
+						target = its; // (the first item set out)
 						break;
 					}
 				}
@@ -1269,9 +1317,21 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		for (const a11y::Element &g : tree) {
 			grid = g.role == a11y::Role::Grid && g.group == "bench" ? &g : grid;
 		}
-		c = std::clamp(c + dx, 0, std::max(0, grid->cols - 1));
-		r = std::clamp(r + dy, 0, std::max(0, grid->rows - 1));
-		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		// (Stage 1151) the squares under an open panel are passed over; with none past it that way, the focus stays
+		const auto named = [](int col, int row) { return "square:" + std::to_string(col) + "," + std::to_string(row); };
+		const auto on_grid = [&](int col, int row) { return col >= 0 && row >= 0 && col < grid->cols && row < grid->rows; };
+		int nc = c + dx, nr = r + dy;
+		while ((dx != 0 || dy != 0) && on_grid(nc, nr) && square_covered(named(nc, nr))) {
+			nc += dx;
+			nr += dy;
+		}
+		if (on_grid(nc, nr)) {
+			c = nc;
+			r = nr;
+		}
+		c = std::clamp(c, 0, std::max(0, grid->cols - 1));
+		r = std::clamp(r, 0, std::max(0, grid->rows - 1));
+		kb_move_to(ui, tree, named(c, r));
 		return true;
 	}
 	if (starts(e.name, "plunger:")) {
@@ -1397,6 +1457,11 @@ std::string Ui::take_spoken() {
 	std::string out;
 	out.swap(impl_->spoken);
 	return out;
+}
+
+std::string Ui::covered(std::string_view name) const {
+	float x = 0.0f, y = 0.0f;
+	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 
 std::vector<a11y::Element> Ui::elements() {

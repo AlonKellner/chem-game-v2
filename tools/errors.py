@@ -24,6 +24,7 @@ nothing). Kinds:
                   and a later row opens it again, with the owner it had
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
+  queued_behind   (Stage 1197) a branch queued at a commit its owner has pushed past, by BEHIND_S: the train takes the older
   hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
                   conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
@@ -104,6 +105,7 @@ CONDUCTOR_ALIVE_S = HOUR     # (Stage 1117) of 12-22 to 12-24 its longest silenc
 LANE_IDLE_S = 15 * MIN       # (Stage 1117)
 ALARM_OPEN_S = 30 * MIN
 REFUSED_MOST = 100
+BEHIND_S = 5 * MIN           # (Stage 1197) from the pushed commit's own time: a land under way queues it itself
 COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
 LOCAL_HUNG_S = 30 * MIN
 OVERRUN_S = 15 * MIN          # (Stage 943) past its estimate by so much, and
@@ -381,17 +383,19 @@ def of_cycles(cycles, queue, own):
 	        for ring, why in cycles}
 
 
-def idle_lanes(queue, states, kind_of, riding, since, now):
+def idle_lanes(queue, states, kind_of, riding, since, now, boards=lambda kind, entries: entries):
 	"""(Stage 1117) {kind: [branches]} of the lanes' kinds with branches ready (queued, not held behind another, on no train)
-	and no train, and {kind: when it was first seen so}. RIDING {lane: the branches of its train}; SINCE the last look's."""
+	and no train, and {kind: when it was first seen so}. RIDING {lane: the branches of its train}; SINCE the last look's.
+	(Stage 1133) BOARDS: those of a kind's entries its lane may board now; one held for a set made again is not ready."""
 	on = {b for bs in riding.values() for b in bs}
 	busy = {lane.rsplit("-", 1)[0] if lane[-1:].isdigit() else lane for lane, bs in riding.items() if bs}
 	ready = {}
 	for e in queue:
 		b = e["branch"]
 		if b not in on and not (states.get(b) or {}).get("train_held"):
-			ready.setdefault(kind_of(e), []).append(b)
-	ready = {k: bs for k, bs in ready.items() if k not in busy}
+			ready.setdefault(kind_of(e), []).append(e)
+	ready = {k: [e["branch"] for e in boards(k, es)] for k, es in ready.items() if k not in busy}
+	ready = {k: bs for k, bs in ready.items() if bs}
 	return ready, {k: since.get(k, now) for k in ready}
 
 
@@ -406,7 +410,12 @@ def lanes_now(d, queue, states, now):
 	import train
 	riding = {w: train.lane_elsewhere(w) or [] for w in train.LANES}
 	path = os.path.join(d, "lanes_idle.json")
-	ready, since = idle_lanes(queue, states, train.lane_of_entry, riding, load(path, {}), now)
+	names = {e["branch"] for e in queue}
+
+	def boards(kind, entries):  # (Stage 1133) as the conductor asks it (Stage 1122), its words kept out of the ledger's
+		with contextlib.redirect_stdout(io.StringIO()):
+			return train.remade_apart(kind, entries, names)
+	ready, since = idle_lanes(queue, states, train.lane_of_entry, riding, load(path, {}), now, boards)
 	with open(path + f".{os.getpid()}", "w") as f:
 		json.dump(since, f)
 	os.replace(path + f".{os.getpid()}", path)
@@ -456,6 +465,32 @@ def of_land(queue, states, news, log_at, now, own, passed_held=(), alive=False):
 		if log_at and now - log_at > most:
 			out["conductor_down"] = error("conductor_down", log_at + most, f"{len(queue)} branches queued and the "
 			    f"conductor has written nothing for {ago(now - log_at)}" + (", its process alive" if alive else ", no process of it"))
+	return out
+
+
+def of_behind(pushed, now, own):
+	"""(Stage 1197) PUSHED [(branch, queued tip, origin's tip, its time, [the subjects past the queued tip])]: a queued branch
+	whose newer commits its train will not take."""
+	return {f"queued_behind:{b}:{tip[:9]}": error("queued_behind", at + BEHIND_S, f"{b} is queued at {tip[:9]}, and its branch is at "
+	        f"{head[:9]} ({len(more)} on: {'; '.join(more)[:160]}): its train takes the older one: make land again", own(b))
+	        for b, tip, head, at, more in pushed if now - at > BEHIND_S}
+
+
+def pushed_past(queue, git=None):
+	"""(Stage 1197) of_behind's rows of the QUEUE, by this repository's origin/ refs: a tip that is not an ancestor of its
+	branch's (made anew, or not fetched yet), or whose files are the same (a sign-off's empty commit), is none."""
+	here = os.path.dirname(os.path.abspath(__file__))
+	git = git or (lambda *a: subprocess.run(["git", *a], cwd=here, capture_output=True, text=True))
+	out = []
+	for e in queue:
+		b, tip = e.get("branch"), e.get("tip")
+		head = git("rev-parse", "--verify", "-q", f"refs/remotes/origin/{b}").stdout.strip()
+		if not tip or not head or head == tip or git("merge-base", "--is-ancestor", tip, head).returncode:
+			continue
+		if git("diff", "--quiet", tip, head).returncode == 0:
+			continue
+		more = git("log", "--first-parent", "--format=%s", f"{tip}..{head}").stdout.splitlines()
+		out.append((b, tip, head, float(git("log", "-1", "--format=%ct", head).stdout), more))
 	return out
 
 
@@ -683,6 +718,7 @@ def gather(now):
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held, conductor_alive(d)))
 	source("lanes", None, lambda: lanes_now(d, queue, states, now))
 	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
+	source("behind", None, lambda: of_behind(pushed_past(queue), now, own))
 	fails = os.path.join(d, "main_fails.jsonl")
 	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
 	source("inbox", None, lambda: of_inbox(asked := inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed,
@@ -696,7 +732,7 @@ def gather(now):
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
+             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
              "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
@@ -1018,6 +1054,28 @@ def self_test():
 	Q3 = [{"branch": "stage-3", "at": now}]
 	fires("held_in_queue", L(Q3, under(HOUR)), L(Q3, under(600)), L(Q3, under(HOUR, "made on Stage 2, not landed: waits for it")),
 	      L([], under(HOUR)), L(Q3, {"stage-3": {"train": "queued", "train_at": now - 3 * HOUR}}))
+	fires("queued_behind", of_behind([("stage-3", "a" * 40, "b" * 40, now - HOUR, ["its sessions made again"])], now, own),
+	      of_behind([("stage-3", "a" * 40, "b" * 40, now - 60, ["its sessions made again"])], now, own))
+	with tempfile.TemporaryDirectory() as r:  # (Stage 1197) by a repository's own refs
+		g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a],
+		                              cwd=r, capture_output=True, text=True)
+		g("init", "-q")
+		tips = {}
+		for name in ("old", "signed", "more"):
+			if name == "more":
+				with open(os.path.join(r, "f"), "w") as f:
+					f.write("x")
+				g("add", "f")
+			g("commit", "-q", "--allow-empty", "-m", name)
+			tips[name] = g("rev-parse", "HEAD").stdout.strip()
+
+		def at(head, tip):
+			g("update-ref", "refs/remotes/origin/stage-3", tips[head])
+			return pushed_past([{"branch": "stage-3", "tip": tips[tip]}], g)
+		assert [x[4] for x in at("more", "old")] == [["more", "signed"]], at("more", "old")
+		assert at("signed", "old") == [], "an empty commit: the same files"
+		assert at("more", "more") == [] and at("old", "more") == [], "at its branch's tip, or not yet fetched"
+		assert pushed_past([{"branch": "stage-4", "tip": tips["old"]}], g) == [], "no such branch on origin"
 	fires("out_of_queue", L(states=st), L([{"branch": "stage-3", "at": now}], st), L(states={"stage-3": {"train": "landed", "train_at": now}}))
 	fires("land_stalled", L(q, news=[game(3), tool]), L(q, news=[game(1), tool]), L((), news=[game(9)]))
 	# (Stage 964) one passed and held 40 minutes, one 5, one held 40 whose hold has ended
@@ -1048,6 +1106,9 @@ def self_test():
 	      idle({"game": ["stage-1"]}), idle({}, since={}), idle({}, since={"game": now - 5 * MIN}), idle({}, queue=[]),
 	      idle({}, {"stage-1": {"train_held": "behind"}, "stage-2": {"train_held": "behind"}}))
 	assert idle_lanes(Q2, {}, kind_, {"game-2": ["stage-1"]}, {"game": 5}, now) == ({"tools": ["stage-3"]}, {"tools": now})
+	# (Stage 1133) 2026-12-24 06:42: the tools lanes held for the game lane's set made again: no error; one it leaves: ready
+	held = lambda left: idle_lanes(Q2, {}, kind_, {"game": ["stage-1"]}, {"tools": 5}, now, lambda k, es: [e for e in es if e["branch"] in left])
+	assert held([]) == ({}, {}) and held(["stage-3"]) == ({"tools": ["stage-3"]}, {"tools": 5}), held([])
 	req = {"id": 5, "branch": "stage-4", "kind": "signoff", "status": "signed", "at": now - 3 * HOUR, "history": [{"at": now - 2 * HOUR}]}
 	I = lambda reqs, alarms={}, queue=(), states={}, landed=(): of_inbox(reqs, alarms, queue, states, landed, now, own)
 	fires("signed_idle", I([req]), I([req], queue=[{"branch": "stage-4"}]), I([req], landed={"stage-4"}),

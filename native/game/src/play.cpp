@@ -137,6 +137,17 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 		missed = what;
 		return false;
 	}
+	if (what.rfind("item:", 0) == 0) {
+		// (Stage 1028) a hand comes to it first: where it finds itself in a panel there (the details the right button
+		// opened for what was chosen before, open while the pointer is in them), it leaves the panels, as a hand does, and
+		// comes back to it, shut
+		ui.pointer(x, y, false);
+		if (!ui.locate(what, x, y) && !off_panels(ui, what, false)) {
+			missed = what;
+			return false;
+		}
+		ui.locate(what, x, y);
+	}
 	const int mods = what.rfind("item:", 0) == 0 ? Ui::ModRight : 0; // an item is chosen by the right button (Stage 27)
 	ui.pointer(x, y, false, mods);
 	ui.pointer(x, y, true, mods);

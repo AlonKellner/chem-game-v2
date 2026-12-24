@@ -669,6 +669,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.hand_py = viewed ? layout_y(m.vw, Impl::VIEW_ROOM, y) : y;
 	}
 	[&] {
+		if (m.mini_press(x, y, down)) {
+			return; // (Stage 1124: the question of the window minimised takes every press while it stands, and records none)
+		}
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
@@ -1335,6 +1338,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_menu();
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
+		m.paint_minimised(); // (Stage 1124)
 		m.paint_preparing(); // (Stage 197)
 		m.paint_focus(); // (Stage 262)
 		return;
@@ -1351,8 +1355,27 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
+	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
+		m.room_paint = 2;
+		m.paint_falls();
+		m.room_paint = 0;
+	}
+	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
+}
+
+std::vector<FallingDrop> Ui::falling_drops() const {
+	const Impl &m = *impl_;
+	std::vector<FallingDrop> out = m.falls;
+	for (FallingDrop &d : out) {
+		if (m.in_view(d.x, d.y)) {
+			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
+			d.x = m.sx(d.x), d.y = m.sy(d.y), d.tail_x = m.sx(d.tail_x), d.tail_y = m.sy(d.tail_y);
+			d.r *= k;
+		}
+	}
+	return out;
 }
 
 const OpticsScene &Ui::optics() {
@@ -1926,6 +1949,20 @@ void Ui::key(Key key, uint32_t codepoint) {
 		reset_view();
 		return;
 	}
+	if (impl_->mini_asking) { // (Stage 1124) its question by keys: Y, N, and the space bar for its box
+		Impl &m = *impl_;
+		if (codepoint == ' ') {
+			m.mini_never = !m.mini_never;
+		} else if (codepoint == 'y' || codepoint == 'Y' || codepoint == 'n' || codepoint == 'N') {
+			const bool yes = codepoint == 'y' || codepoint == 'Y';
+			if (m.mini_never) {
+				m.pref_minimised = yes ? "pause" : "run";
+				m.settings_changed = true;
+			}
+			m.mini_asking = false;
+		}
+		return;
+	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
 	}
@@ -2170,8 +2207,8 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
-		if (impl_->under_panel(x, y)) {
-			return false; // (Stage 679) under an open panel, or a booknote: not on the screen
+		if (impl_->under_panel(x, y, false)) {
+			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2360,6 +2397,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
+		covers(READOUT);
+		return centre(READOUT);
+	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
 		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
@@ -2406,6 +2447,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "minimised:yes" || what == "minimised:no" || what == "minimised:never") { // (Stage 1124)
+		return m.mini_asking && centre(what == "minimised:never" ? Impl::mini_box() : Impl::mini_button(what == "minimised:yes"));
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());

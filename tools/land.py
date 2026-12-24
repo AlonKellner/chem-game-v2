@@ -1187,8 +1187,9 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
-        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
+        ran = {i: got for i, got in fanned(ids, one, scratch=scratch).items() if got is not None}
+        done = {i: ran.get(i, (0, "")) for i in ids}  # (Stage 1089: stopped, not run; Stage 1194: it has no copy to read)
+        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ran if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
         if text != kept:
@@ -1687,8 +1688,97 @@ def pace_unrated(pace=None, arm=None, uncounted=mac_uncounted):
     return sorted(i for i in check_pace.shorts((pace or read("data/pace.json"))["experiments"]) if not ratios.get(i) and i not in none)
 
 
+# (Stage 1153, docs/TDD_1153_PACE_OWNED.md; the inbox's answer to q1071, the edge agreed with Gate, 2026-12-24) a branch
+# whose pace-moving files are its experiments' own (data/benches/X.json, data/tutorials/X.json, an id's entry in
+# data/experiments.json) holds only the experiments that own them: `chem_tool pace ID` (pace.cpp) reads that id's entry,
+# its bench and its tutorial, beside the shared data. In the 24 h to 10:00 on 12-24 the lands' holds took 48 slot-hours;
+# 1080 (its bench drop_plumes and experiments.json) held all 88 short experiments for 57 minutes on 5 slots. A bench
+# or a session no experiment owns holds nothing, said. Anything else (native/, the shared data, data/plays) holds every
+# one, as before; main's own hold after a land still counts every one. LAND_PACE_OWNED=0: every one, as before
+PACE_OWNED = os.environ.get("LAND_PACE_OWNED", "1")
+OWNED_FILE = re.compile(r"^data/(benches|tutorials|sessions)/[^/]+\.json$")
+EXPERIMENTS = "data/experiments.json"
+
+
+def pace_owned(files, at_tip, at_base):
+    """(Stage 1153) The experiments FILES (the branch's pace-moving ones) are the own files of: (ids, files no experiment
+    owns), or None where any is not an experiment's own (every one held). AT_TIP(path), AT_BASE(path): that file parsed
+    at the branch's tip and at its merge base with main (None where absent or not parsed). No worktree is read: the
+    gate's ARM job may call it too."""
+    if PACE_OWNED == "0" or not files or not all(OWNED_FILE.match(f) or f == EXPERIMENTS for f in files):
+        return None
+    tip = at_tip(EXPERIMENTS)
+    if not isinstance(tip, dict) or not isinstance(tip.get("experiments"), list):
+        return None
+    owners = {}
+    for e in tip["experiments"]:
+        for k in ("bench", "tutorial"):
+            if e.get(k):
+                owners.setdefault(os.path.normpath(os.path.join("data", e[k])), set()).add(e["id"])
+        if e.get("tutorial"):
+            t = at_tip(os.path.normpath(os.path.join("data", e["tutorial"])))
+            if isinstance(t, dict) and t.get("bench"):
+                path = os.path.normpath(os.path.join("data", os.path.dirname(e["tutorial"]), t["bench"]))
+                owners.setdefault(path, set()).add(e["id"])
+    ids, unowned = set(), []
+    for f in files:
+        if f == EXPERIMENTS:
+            base = at_base(EXPERIMENTS)
+            if not isinstance(base, dict) or not isinstance(base.get("experiments"), list):
+                return None
+            if {k: v for k, v in base.items() if k != "experiments"} != {k: v for k, v in tip.items() if k != "experiments"}:
+                return None
+            was = {e.get("id"): e for e in base["experiments"]}
+            now = {e.get("id"): e for e in tip["experiments"]}
+            ids |= {i for i in set(was) | set(now) if was.get(i) != now.get(i)}
+        elif f in owners:
+            ids |= owners[f]
+        else:
+            unowned.append(f)
+    return ids, unowned
+
+
+def git_json(rev):
+    """(Stage 1153) A reader of REV's files, parsed: None where absent or not JSON."""
+    def read(path):
+        got = git("show", f"{rev}:{path}", check=False)
+        try:
+            return json.loads(got.stdout) if got.returncode == 0 else None
+        except ValueError:
+            return None
+    return read
+
+
+def self_test_1153():
+    """(Stage 1153) Owned files hold their owners alone; every owner of a shared bench; an experiments.json entry its id;
+    anything else, or experiments.json changed outside its entries, None; an unowned bench nothing, named."""
+    exps = {"format": 1, "experiments": [{"id": "demo", "bench": "benches/lab.json", "tutorial": "tutorials/demo.json"},
+                                         {"id": "free_lab", "bench": "benches/lab.json", "tutorial": "tutorials/free.json"},
+                                         {"id": "alum", "bench": "benches/alum.json", "tutorial": "tutorials/alum.json"}]}
+    files = {EXPERIMENTS: exps, "data/tutorials/alum.json": {"bench": "../benches/alum_t.json"}}
+    tip, base = files.get, {EXPERIMENTS: exps}.get
+    assert pace_owned(["data/tutorials/alum.json"], tip, base) == ({"alum"}, [])
+    assert pace_owned(["data/benches/alum_t.json"], tip, base) == ({"alum"}, []), "the tutorial's own bench"
+    assert pace_owned(["data/benches/lab.json"], tip, base) == ({"demo", "free_lab"}, []), "every owner"
+    assert pace_owned(["data/benches/osmosis.json", "data/sessions/pressure.json"], tip, base) == (
+        set(), ["data/benches/osmosis.json", "data/sessions/pressure.json"])
+    assert pace_owned(["data/species.json"], tip, base) is None
+    assert pace_owned(["data/tutorials/alum.json", "native/game/src/kc.cpp"], tip, base) is None
+    assert pace_owned(["data/plays/zoom_back.json"], tip, base) is None
+    added = dict(exps, experiments=exps["experiments"] + [{"id": "new", "bench": "benches/new.json"}])
+    assert pace_owned([EXPERIMENTS], {EXPERIMENTS: added}.get, base) == ({"new"}, [])
+    assert pace_owned([EXPERIMENTS], {EXPERIMENTS: dict(exps, format=2)}.get, base) is None, "outside its entries"
+    assert pace_owned([EXPERIMENTS], tip, lambda p: None) is None, "the base not read"
+    global PACE_OWNED
+    saved, PACE_OWNED = PACE_OWNED, "0"
+    try:
+        assert pace_owned(["data/tutorials/alum.json"], tip, base) is None
+    finally:
+        PACE_OWNED = saved
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
-              played=main_played):
+              played=main_played, owned_of=None, shorts_of=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
@@ -1701,9 +1791,27 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
         print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
     only = []
+    # (Stage 1153) its experiments' own files alone: those experiments alone (never an empty ONLY=: the whole catalogue)
+    got = (owned_of or (lambda fs: pace_owned(fs, git_json("HEAD"), lambda f: git_json(out("merge-base", "HEAD", "main"))(f))))(
+        pace_moved(files))
+    owned = None
+    if got is not None:
+        ids, unowned = got
+        if unowned:
+            print(f"land: the pace: {', '.join(unowned)}: no experiment's own (data/experiments.json): none held for it")
+        if shorts_of is None:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import check_pace
+            shorts_of = lambda: check_pace.shorts(json.load(open(os.path.join(ROOT, "data", "pace.json")))["experiments"])
+        owned = [i for i in shorts_of() if i in ids]
+        if not owned:
+            print("land: the pace: its files are no short experiment's own: nothing to hold (Stage 1153)")
+            return True
+        print(f"land: the pace: its files are {', '.join(owned)}'s own alone: those held (Stage 1153)", flush=True)
+        only = owned
     if os.environ.get("LAND_PACE") is None and LAND_PACE_BRANCH == "0":  # (Stage 1118)
         passed, said = arm()
-        only = unrated() if passed else []
+        only = ([i for i in unrated() if owned is None or i in owned] if passed else (owned or []))
         print(f"land: the pace: {said}" + ("" if passed else ": held on this Mac")
               + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
@@ -2357,6 +2465,11 @@ def self_test_1082():
         doc = json.load(open(os.path.join(d, "data/times.json")))
         assert code == 0 and doc["experiments"] == {"a": {"m": 2}, "b": {"m": 2}, "c": {"m": 2}}, (code, doc)
         assert said == "time a\ntime b\ntime c\n", said
+        real, globals()["stopped"] = stopped, lambda scratch: True  # (Stage 1194) stopped before one began: nothing read
+        try:
+            assert timed_fanned(d, ["a", "b", "c"], run, "chem_tool") == (0, "")
+        finally:
+            globals()["stopped"] = real
 
 
 def self_test_1059():
@@ -2569,6 +2682,7 @@ def self_test(args):
     self_test_1023()
     self_test_1059()
     self_test_1082()
+    self_test_1153()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()

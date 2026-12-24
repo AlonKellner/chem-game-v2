@@ -229,6 +229,9 @@ TEST_CASE("booknotes: the debug view keeps the details open, its panel beside th
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner", "square:20,27", missed), missed);
 	REQUIRE_MESSAGE(lab::tap(*ui, "item:burner", missed), missed);
 	away(*ui);
+	CHECK(seen(*ui, "valve:burner@0")); // (Stage 1028) the right button's details held open while the pointer has not been in them
+	ui->pointer(960.0f, 200.0f, true); // a press elsewhere shuts them
+	ui->pointer(960.0f, 200.0f, false);
 	CHECK_FALSE(seen(*ui, "valve:burner@0"));
 	press(*ui, "debug");
 	away(*ui);
