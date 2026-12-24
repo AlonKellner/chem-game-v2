@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1235; frames over 120 Hz: band corrections traced on motion, open)
-
-- `docs/TDD_1235_CORRECTIONS_ON_MOTION.md`. Docs only: no behaviour of the lab and no record moves. Syringes' and
-  siphon's frames over 8.3 ms measured pass by pass: the band corrections traced apart while their liquid moves (up to
-  6 ms a frame, in step with their jobs); open, with the likely fixes.
-
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
@@ -67,6 +61,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1251.1 (2026-12-24, Stage 1235; frames over 120 Hz: band corrections traced on motion, open)
+
+- `docs/TDD_1235_CORRECTIONS_ON_MOTION.md`. Docs only: no behaviour of the lab and no record moves. Syringes' and
+  siphon's frames over 8.3 ms measured pass by pass: the band corrections traced apart while their liquid moves (up to
+  6 ms a frame, in step with their jobs); open, with the likely fixes.
 
 ## 0.1251.0 (2026-12-24, Stage 1251; main's known failures raise no row for a branch or a train)
 
