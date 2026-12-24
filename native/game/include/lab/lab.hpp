@@ -478,6 +478,9 @@ struct ItemView {
 	// weight in the liquid it lands in (g (rho_drop - rho) / rho, m/s^2: under nought it rises), that liquid's kinematic
 	// viscosity (m^2/s) and its depth under where it lands (cm)
 	bool landed_drops = false;
+	// (Stage 1146) whether the two liquids do not mix (the kernel's: taken together they stand as two): no plume, a bead's
+	// stage's to draw
+	bool landed_apart = false;
 	double landed_drop_ml = 0.0, landed_m_s = 0.0, landed_g = 0.0, landed_nu = 0.0, liquid_cm = 0.0;
 	// and the plumes as the screen draws them (the lab's view leaves it empty): each band's column along a line of sight
 	// (cm) on a grid across the vessel and down its liquid ([z][x][band], `nx` across from `left_cm` of its axis, `nz`

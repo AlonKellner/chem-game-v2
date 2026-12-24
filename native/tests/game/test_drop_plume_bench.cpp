@@ -167,6 +167,10 @@ TEST_CASE("drop plumes' bench, person-paced: ethanol dripped from a burette into
 	}
 	REQUIRE(p.item("for_ethanol").landed_ml > 0.0);
 	p.click("cap:burette_ethanol@0"); // (one drop: what follows is its own plume)
+	const auto &f = p.item("for_ethanol");
+	CHECK(f.landed_g < 0.0);
+	CHECK_FALSE(f.landed_apart);
+	MESSAGE("its drop " << f.landed_drop_ml << " mL at " << f.landed_m_s << " m/s, g' " << f.landed_g << " m/s^2, nu " << f.landed_nu << " m^2/s, into " << f.liquid_cm << " cm of water");
 	std::vector<double> deep;
 	for (int k = 0; k < 150; ++k) {
 		p.ui->frame(frame);

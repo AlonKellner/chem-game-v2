@@ -2657,7 +2657,8 @@ own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near
 `data/drop_plume.json`; the solver in `native/game/src/drop_plume_solve.cpp` (run at build time by `chem_plumegen`,
 `native/datagen/plumegen.cpp`); gates in `native/tests/game/test_drop_plume.cpp`; `docs/TDD_716_STREAK.md` §5. What
 lands in a liquid is solved, not drawn: about its axis, a drop sinking as the vortex ring its landing makes, its
-liquid a share weighing by its density's excess. Its runs are design (`drop_plume.json`'s `solve` and its three
+liquid a share weighing by its density's excess, or (Stage 1146) by its shortfall: the same buoyant Reynolds
+numbers under nought, a lighter drop. Its runs are design (`drop_plume.json`'s `solve` and its three
 lists); two numbers are measured.
 
 **Water's viscosity (measured).** 1.0e-6 m^2/s near 20 C: the IAPWS formulation's 1.002 mPa s over 998 kg/m^3. The
