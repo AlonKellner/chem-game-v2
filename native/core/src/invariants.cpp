@@ -1165,6 +1165,21 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const Thermal t = thermal_state(table, cell, meta_of(trace, c));
 		if (!t.defined) {
+			{ // PROBE838 (to be removed)
+				const CellMeta *m = meta_of(trace, c);
+				std::fprintf(stderr, "PROBE838 T3 step %lld cell %lld energy %lld before %lld sealed %d rigid %d layer %d pressed %d volume %g room %g over %g cushion %g\n", static_cast<long long>(trace.step), static_cast<long long>(c), static_cast<long long>(cell.energy),
+						static_cast<long long>(trace.before.cells[static_cast<size_t>(c)].energy), m ? m->sealed : -1, m ? m->rigid : -1, m ? m->layer : -1, m ? m->pressed : -1, m ? m->volume : 0.0, m ? m->room : 0.0, m ? m->over : 0.0, m ? m->cushion : 0.0);
+				for (size_t sp = cell.amount.first(); sp < cell.amount.size(); sp = cell.amount.after(sp)) {
+					if (cell.amount[sp] != 0) {
+						std::fprintf(stderr, "PROBE838   %.*s %lld (before %lld)\n", static_cast<int>(table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.size()), table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.data(), static_cast<long long>(cell.amount[sp]), static_cast<long long>(trace.before.cells[static_cast<size_t>(c)].amount[sp]));
+					}
+				}
+				for (const LedgerEntry &entry : trace.ledger) {
+					if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && (trace.edges[static_cast<size_t>(entry.edge.index)].a.index == c || trace.edges[static_cast<size_t>(entry.edge.index)].b.index == c)) {
+						std::fprintf(stderr, "PROBE838   ledger edge %d from %d energy %lld first %lld\n", entry.edge.index, entry.from.index, static_cast<long long>(entry.energy.quanta), entry.delta.empty() ? 0LL : static_cast<long long>(entry.delta[0].amount.quanta));
+					}
+				}
+			}
 			out.push_back(text("T3: step %lld: cell %lld has no temperature (a species without thermodynamic data, or no heat capacity, or sealed with no room for its gas)",
 					static_cast<long long>(trace.step), static_cast<long long>(c)));
 		} else if (!(t.temperature > 0.0)) {
