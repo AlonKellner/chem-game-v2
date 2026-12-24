@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1251; main's known failures raise no row for a branch or a train)
-
-- `docs/TDD_1251_KNOWN_TO_THE_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed
-  gate or train where all that failed is main's known failure or what the train makes again.
-
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
@@ -66,6 +61,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1251.0 (2026-12-24, Stage 1251; main's known failures raise no row for a branch or a train)
+
+- `docs/TDD_1251_KNOWN_TO_THE_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed
+  gate or train where all that failed is main's known failure or what the train makes again.
 
 ## 0.1244.0 (2026-12-24, Stage 1244; a time the train makes again does not stop its records)
 
