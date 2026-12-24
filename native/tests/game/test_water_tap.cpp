@@ -98,13 +98,17 @@ TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fil
 	CHECK(item(*l, "waste").liquid_ml + item(*l, "dish").liquid_ml == doctest::Approx(750.0).epsilon(0.02));
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 5})"); // 500 mL into a beaker of 250
+	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
+	must(*l, R"({"do": "wait", "seconds": 20})"); // (what was in the air comes down, what ran over runs off)
 	double floor_ml = 0.0;
 	for (const lab::LabView::PuddleView &p : l->view().puddles) {
 		floor_ml += p.made.liquid_ml;
 	}
 	const lab::ItemView full = item(*l, "dish");
-	CHECK(full.liquid_ml > 0.98 * full.volume_ml); // full to its brim (its own volume, over the 250 mL of its name),
-	CHECK(full.liquid_ml < 1.02 * full.volume_ml); // and no more than its brim holds up
+	// full to its brim (its own volume, over the 250 mL of its name), and over it no more than water stands: twice its
+	// capillary length, 5.4 mm, over a mouth 7 cm across
+	CHECK(full.liquid_ml - full.liquid_over_ml == doctest::Approx(full.volume_ml).epsilon(0.01));
+	CHECK(full.liquid_over_ml < 21.0);
 	CHECK(full.liquid_ml + floor_ml == doctest::Approx(500.0).epsilon(0.03)); // the rest is on the floor
 }
 
