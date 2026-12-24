@@ -74,10 +74,13 @@ TEST_CASE("boilover: a test tube two thirds full of water boiled on a full flame
 			over_s = 0.5 * s;
 		}
 	}
-	const lab::ItemView v = item(*l, "it");
-	MESSAGE("boiled over at " << over_s << " s, its swell at most " << most_swell << " mL, held " << v.liquid_ml << " mL");
 	CHECK(said(*l, "it", "boils over once it boils", lab::Notice::Warning));
 	REQUIRE(over_s > 0.0);
+	// (what is left is read a second after the overflow is said: at that moment itself the level falls 1 mL each half
+	// second, and the reading was of the moment, not of what boils over; the user's choice, 2026-12-24, question 1235)
+	REQUIRE(l->advance(60, why));
+	const lab::ItemView v = item(*l, "it");
+	MESSAGE("boiled over at " << over_s << " s, its swell at most " << most_swell << " mL, held " << v.liquid_ml << " mL a second later");
 	CHECK(v.liquid_ml < 12.0);
 	CHECK(l->view().conserved);
 }
