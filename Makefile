@@ -470,7 +470,8 @@ land:
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
-# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]; (Stage 1224) one
+# the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
 	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
