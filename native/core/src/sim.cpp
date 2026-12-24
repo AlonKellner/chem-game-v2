@@ -6448,6 +6448,14 @@ void Simulation::run_processes() {
 			if (!x.amount.any() || world_.meta(CellId{ c }).reservoir) {
 				return -1.0;
 			}
+			double gas = 0.0, all = 0.0;
+			for (size_t sp = x.amount.first(); sp < x.amount.size(); sp = x.amount.after(sp)) {
+				all += static_cast<double>(x.amount[sp]);
+				gas += world_.species().species(SpeciesId{ static_cast<int32_t>(sp) }).phase == Phase::Gas ? static_cast<double>(x.amount[sp]) : 0.0;
+			}
+			if (!(gas >= 0.99 * all)) {
+				return -1.0;
+			}
 			const Thermal t = thermal_state(world_.species(), x, &world_.meta(CellId{ c }));
 			p = t.pressure;
 			return t.defined ? t.temperature : -1.0;
@@ -6466,7 +6474,7 @@ void Simulation::run_processes() {
 			++probe838_part;
 			for (int32_t c = 0; c < world_.cell_count() && probe838_said < 40; ++c) {
 				const double was = probe838_before[static_cast<size_t>(c)], now = probe838_t(c, p);
-				if (was > 0.0 && now > was + 2.0 && p < 50e3) {
+				if (was > 0.0 && now > was + 5.0 && p < 50e3) {
 					++probe838_said;
 					std::fprintf(stderr, "PROBE838 step %lld part %d cell %d %.2f -> %.2f K at %.0f Pa energy %lld\n", static_cast<long long>(world_.step()), probe838_part, c, was, now, p, static_cast<long long>(world_.snapshot_cell(CellId{ c }).energy));
 				}
