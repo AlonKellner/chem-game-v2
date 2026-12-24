@@ -1124,6 +1124,7 @@ struct Lab::Impl {
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();
+	bool unchecked = false; // (Stage 1155) set_unchecked's: no check, whatever is asked
 	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
 	// passes around the core's step and its checks of a trace have taken. Not state.
 	const std::function<void()> *after_step = nullptr; // (Stage 527; while Lab::command runs one that steps: not state)
@@ -1796,6 +1797,7 @@ struct Lab::Impl {
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
 	void set_spirits();
+	double plume_cp() const; // air's heat capacity, the table's, J/(mol K): what a spirit burner's plume entrains
 	// (Stage 514, lab_burner.cpp) each Bunsen's gas and its flame's conductances for the step: what stands over it, its
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
@@ -1815,6 +1817,7 @@ struct Lab::Impl {
 	CellId flame_cell(const Item &x) const;
 	// what it heats, in kelvin: the vessel's floor over it, or where its wall holds no heat (H2 off) its contents
 	double heated_k(const Item &x) const;
+	double reached_m2(const flame::Flame &f, const Item &v) const; // (Stage 1096: any burner's)
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;

@@ -501,9 +501,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air.phases = PHASES_GAS;
 				air.exchange = s.air_exchange;
 				item.spirit.air = b.add_edge_as(air);
-				// the plume's heat: the air it entrains at air's heat capacity, the table's
-				const double air_cp = 0.79 * table.species(builtin::nitrogen).cp + 0.21 * table.species(builtin::oxygen).cp;
-				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * air_cp);
+				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * impl->plume_cp());
 				item.spirit.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 				b.add_edge(item.spirit.wick, item.cell, PHASES_GAS, s.wick_w_k); // its vapour into the zone; the zone's heat boils it
 				// (Stage 483) its zone and its wick's top are what its fuel passes through, the wick fed its step's fuel at
@@ -1215,9 +1213,17 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 }
 
 void Lab::set_checking(bool on) {
-	impl_->check = on && checks_allowed();
+	impl_->check = on && checks_allowed() && !impl_->unchecked;
 	if (impl_->shadow.lab) {
 		impl_->shadow.lab->set_checking(on); // (Stage 300) a pair's, both
+	}
+}
+
+void Lab::set_unchecked(bool on) {
+	impl_->unchecked = on;
+	impl_->check = impl_->check && !on;
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_unchecked(on); // (a pair's, both)
 	}
 }
 

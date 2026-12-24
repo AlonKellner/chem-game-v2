@@ -4570,6 +4570,10 @@
           "description": "it drains to this",
           "type": "string"
         },
+        "held_by": {
+          "description": "(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge",
+          "type": "string"
+        },
         "logging": {
           "description": "(Stage 54) this quantity of it is logged",
           "type": "string"

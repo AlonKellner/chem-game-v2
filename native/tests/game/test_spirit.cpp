@@ -1,6 +1,6 @@
 // A spirit burner (GAME_SPEC §13, The spirit burner; §7, Burning in a flame; Stage 124): its bottle feeds its wick at
 // Spalding's rate while it is lit, its zone burns the fuel's vapour by the gas law in air it draws by diffusion, its
-// plume and its light carry heat away and a vessel over it takes Sibulkin's. Every lit step checked (every invariant).
+// plume and its light carry heat away and a vessel over it takes its burnt gas's heat. Every lit step checked (every invariant).
 #include "lab/flame.hpp"
 #include "lab/lab.hpp"
 #include "lab/walls.hpp"
@@ -127,7 +127,7 @@ TEST_CASE("spirit burner: weighed before and after, its loss is the fuel it burn
 	CHECK(full - after == doctest::Approx(fuel - fuel_g(*l)).epsilon(0.02));
 }
 
-TEST_CASE("spirit burner: under a flask of water, it warms the water by Sibulkin's heat, and a save made mid-burn goes on exactly (Stage 124)") {
+TEST_CASE("spirit burner: under a flask of water, it warms the water by its burnt gas's heat, and a save made mid-burn goes on exactly (Stage 124)") {
 	auto l = open(bench());
 	must(*l, R"({"do": "heat", "burner": "lamp", "vessel": "flask"})");
 	const double fuel = fuel_g(*l), cold = item(*l, "flask").celsius;
@@ -241,18 +241,17 @@ TEST_CASE("spirit burner: a step's light is its radiant fraction of the burning 
 	CHECK(most < 1.1);
 }
 
-TEST_CASE("measured: Sibulkin's laminar stagnation point, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, is a spirit burner's heat to what stands over it (Stage 124)") {
+TEST_CASE("measured: Sibulkin's laminar stagnation point, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, is a spirit burner's heat to what stands over it (Stage 1096)") {
 	// (Remie, TU Eindhoven thesis 2007, section 1.3.1: Sibulkin 1952's form; air's properties at the film's temperature,
-	// the game's own; the buoyant speed over the gap)
+	// the game's own; U and d the burnt gas's speed and breadth, the factor the Bunsen's)
 	const lab::flame::Spirit &s = lab::flame::spirit();
 	CHECK(s.sibulkin == doctest::Approx(0.763));
-	const double flame = 1700.0, floor = 330.0;
-	const double film = 0.5 * (flame + floor), rho = 101325.0 * 0.028964 / (8.314462618 * film);
+	const double mol_s = lab::flame::wick_kg_s(s) / 0.046068, floor = 330.0;
+	const lab::flame::Flame f = lab::flame::burnt(s, mol_s, 1235.5e3, s.radiant_fraction, 293.15);
+	const double film = 0.5 * (f.kelvin + floor), rho = 101325.0 * 0.028964 / (8.314462618 * film);
 	const lab::walls::Air a = lab::walls::air_at(film);
-	const double u = std::sqrt(2.0 * 9.80665 * s.gap * (flame - 293.15) / 293.15), beta = u / s.flame_diameter;
-	const double h = 0.763 * std::sqrt(beta * rho * rho * a.nu) * std::pow(a.pr, -0.6) * a.k / (rho * a.alpha);
-	const double expected = h * 3.14159265358979323846 * s.flame_diameter * s.flame_diameter;
-	MESSAGE("h " << h << " W/m^2 K; " << expected << " W/K");
-	CHECK(lab::flame::to_floor_w_k(s, flame, floor) == doctest::Approx(expected).epsilon(1e-12));
-	CHECK(lab::flame::to_floor_w_k(s, floor, floor) == 0.0);
+	const double h = 0.763 * std::sqrt(f.speed / f.across * rho * rho * a.nu) * std::pow(a.pr, -0.6) * a.k / (rho * a.alpha);
+	MESSAGE("its burnt gas " << f.speed << " m/s, " << 1e3 * f.across << " mm across, " << f.kelvin << " K; h " << h << " W/m^2 K times " << lab::flame::bunsen().over_laminar);
+	CHECK(lab::flame::stagnation_w_m2_k(f, floor) == doctest::Approx(lab::flame::bunsen().over_laminar * h).epsilon(1e-12));
+	CHECK(s.gap == doctest::Approx(0.05105)); // (the bench's, as drawn: Stage 648)
 }
