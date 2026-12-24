@@ -19,7 +19,7 @@ TEST_CASE("layers dry: the user's two-layer beaker boiled dry on a full burner l
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(text.str(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	double hot_from = -1.0, share = 1.0;
-	for (int f = 0; f < 60 * 60 * 8 && !(hot_from >= 0.0 && ui->lab().view().sim_time - hot_from >= 60.0); ++f) {
+	for (int f = 0; f < 60 * 60 * 8 && !(hot_from >= 0.0 && static_cast<double>(ui->lab().view().ticks) / 6.0e7 - hot_from >= 60.0); ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::LabView view = ui->lab().view();
 		for (const lab::ItemView &i : view.items) {
