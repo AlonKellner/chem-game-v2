@@ -290,6 +290,9 @@ TEST_CASE("booknotes: a supply vessel's tile is a light card with a tube in its 
 			ui->frame(1.0 / 60.0);
 		}
 		REQUIRE_MESSAGE(reach::locate(*ui, name, x, y), name);
+		for (int k = 0; k < 20; ++k) {
+			ui->frame(1.0 / 60.0); // (Stage 1183) its panel come in, the other of its side gone (a third of a second)
+		}
 		const lab::DrawList &d = ui->draw();
 		for (const lab::DrawCommand &c : d.commands) {
 			const bool in = x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;

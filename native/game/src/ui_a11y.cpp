@@ -1014,6 +1014,9 @@ auto Ui::Impl::focused_element(const std::vector<a11y::Element> &tree) const -> 
 
 auto Ui::Impl::say_settled(double seconds) -> void {
 	focus_follow(); // (Stage 679) a choice made since the frame before: its outline's fade from then
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit, Drawer::Menu }) {
+		(void)panel_share(d); // (Stage 1183) a panel opened or shut since the frame before: its fade from then
+	}
 	a11y_clock += seconds > 0.0 ? seconds : 0.0;
 	if (!kb_shown || kb_focus.empty()) {
 		return;
