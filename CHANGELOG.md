@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1279; an outlet's air cell made at a step's boundary)
+
+- `docs/TDD_1279_AIR_AT_THE_BOUNDARY.md`. After a command's transfers, a vessel that would first let something fall lets
+  nothing leave in that step; its air cell is made, and what it owed leaves, at the next step's boundary. Puzzle 10's funnel
+  on its flask no longer makes the world refuse its topology mid-step (Flow's find).
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
