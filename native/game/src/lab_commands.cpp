@@ -1962,8 +1962,9 @@ bool Lab::Impl::cmd_unpour(const json &c, std::string &why) {
 
 // `cap` (GAME_SPEC §13)
 bool Lab::Impl::cmd_cap(const json &c, std::string &why) {
-	int thing = -1;
-	if (!item(c, "item", Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
+	int thing = c.contains("item") && c.at("item").is_string() ? find(c.at("item").get<std::string>()) : -1;
+	const bool tap = thing >= 0 && items[static_cast<size_t>(thing)].kind == Kind::WaterTap; // (Stage 1164) its handle
+	if (!item(c, "item", tap ? Kind::WaterTap : Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
 		return false;
 	}
 	const double to = number(c, "to", -1.0);

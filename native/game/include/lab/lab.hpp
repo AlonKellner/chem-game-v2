@@ -122,6 +122,7 @@ struct ItemView {
 	int pours_into = -1;
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
+	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
