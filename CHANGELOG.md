@@ -16,6 +16,9 @@
 - A bead band is a Gaussian at its isopycnic height in its cell (`Simulation::band`); readings, samples and the picture
   read every profile by height, through the vessel's own shape (a round foot or a sector holds less low down). CC1 never fires. Reactions in an ordered layer are still solved at its mean (§20, Chem's
   Stage 1045).
+- A tube taken out of a rotor leaves its link to the chamber (or its windage's from the mains) at once, not at the next
+  step: a spun tube of one cell held it on its own cell, which the screen took for a coolant's and drew as a condenser, so
+  a strict tutorial's dip (isopycnic, ethanol_rises) missed the tube while its clock stood for the dip.
 
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
