@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1220",
+ "kind": "check",
+ "ltc": "recorder*",
+ "made": 1798153747,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=recorder*",
+ "worktree": "mishap-18"
+}
