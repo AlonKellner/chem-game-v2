@@ -9239,6 +9239,12 @@ be edited): a level edited is another challenge (T-COM-1).
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed).
+- **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
+  counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
+  refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
+  "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
+  exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
+  of copies, or on a thing on a square, is refused.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the

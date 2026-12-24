@@ -1050,6 +1050,7 @@ struct Lab::Impl {
 		json alone; // the bench of it alone its template is made of (what a save keeps)
 		std::shared_ptr<const Pattern> made;
 		int copies = 0;
+		int stock = -1; // (Stage 1206, GAME_SPEC §13.10) how many copies the bench gives (-1: no end)
 	};
 	std::vector<Supply> supplies;
 	// (Stage 198, GAME_SPEC §13, A bench written back) the bench the lab was opened from (null: loaded from a save), and

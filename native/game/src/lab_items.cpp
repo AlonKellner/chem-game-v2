@@ -122,6 +122,10 @@ auto Lab::Impl::to_storage(Item &x) -> void {
 
 auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	Supply &sup = supplies[s];
+	if (sup.stock >= 0 && sup.copies >= sup.stock) { // (Stage 1206, GAME_SPEC §13.10) the bench gave all it gives
+		why = refuse("supply_none_left", "none of \"{id}\" is left: the bench gives {n}", { { "id", sup.id }, { "n", std::to_string(sup.stock) } });
+		return -1;
+	}
 	if (!boundary(why)) {
 		return -1;
 	}
