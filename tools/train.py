@@ -1657,6 +1657,17 @@ class LeftSaid(list):
 def sessions_changed(scratch):
     """(Stage 1093) Whether the index differs from HEAD (the sessions re-recorded and added)."""
     return L.git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0
+# (Stage 1099; Watch, 2026-12-24 01:50) a branch taken out of the queue (train.py out, Stage 987) after its train boarded
+# it was merged all the same, and its records made: 951 at 00:22 (a halved train made from the failed one's list), 830
+# at 01:47 (a stacked train boarded at 01:44, its merges not begun); each such train ended at its verdict (Stage 1035),
+# its merges and records for nothing. Each merge asks first, by 1035's state: one taken out since is not merged, the
+# train made of the rest. LAND_SKIP_OUT=0: merged as boarded, as before
+SKIP_OUT = os.environ.get("LAND_SKIP_OUT", "1")
+
+
+def out_since_boarded(b, state_of=None):
+    """(Stage 1099) Whether branch B was taken out of the queue since it boarded (carried_out's state)."""
+    return SKIP_OUT != "0" and bool(carried_out([b], state_of))
 
 
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
@@ -1679,6 +1690,9 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     gateless = tier and gateless_tier(entries, main_tip)  # (Stage 845)
     for e in entries:
         b, n = e["branch"], e["stage"]
+        if out_since_boarded(b):  # (Stage 1099)
+            log(f"{b}: taken out of the queue since it boarded: not merged, the train made without it")
+            continue
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
         mark = os.path.join(git_dir, "golden_rerecord")
         if os.path.exists(mark):
@@ -1722,7 +1736,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             if os.path.exists(budgets) and os.path.getsize(budgets) > 0:
                 files = open(budgets).read().split()
                 os.unlink(budgets)
-                why = budgets_rewritten(scratch, n)
+                why = budgets_rewritten(scratch, n, writers_of(files))
                 if why:
                     sh("reset", "--hard", "-q", cwd=scratch)
                     left.append((e, "conflict", files + [why]))
@@ -2300,7 +2314,20 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     return top, []
 
 
-BUDGET_WRITERS = (("tools/check_shader_budget.py", "--write"), ("tools/pass_compile.py", "--write"))
+# (Stage 1097) each file written from source, by its writer; only the marked files' writers run (Flow: a credits-only
+# merge runs no glslang)
+BUDGET_WRITER_OF = {"tools/shader_budget.json": ("tools/check_shader_budget.py", "--write"),
+                    "tools/pass_budget.json": ("tools/pass_compile.py", "--write"),
+                    "data/CREDITS.md": ("tools/credits.py", "--write")}
+BUDGET_WRITERS = tuple(dict.fromkeys(BUDGET_WRITER_OF.values()))
+BUDGET_FILES = tuple(BUDGET_WRITER_OF)
+
+
+def writers_of(files):
+    """The writers of the marked FILES, each once, in BUDGET_WRITER_OF's order (an unknown file: all of them)."""
+    if any(f not in BUDGET_WRITER_OF for f in files):
+        return BUDGET_WRITERS
+    return tuple(dict.fromkeys(w for f, w in BUDGET_WRITER_OF.items() if f in files))
 
 
 def budgets_rewritten(scratch, n, writers=BUDGET_WRITERS):
@@ -2310,9 +2337,10 @@ def budgets_rewritten(scratch, n, writers=BUDGET_WRITERS):
         r = subprocess.run([sys.executable, "-I", *w], cwd=scratch, capture_output=True, text=True)
         if r.returncode != 0:
             return f"{w[0]} --write failed: {(r.stderr or r.stdout).strip()[-200:]}"
-    L.git("add", "tools/shader_budget.json", "tools/pass_budget.json", cwd=scratch)
+    L.git("add", *[f for f in BUDGET_FILES if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
     if L.git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
-        L.git("commit", "-q", "-m", f"Stage {n}: the shader's budgets written again on the merged source", cwd=scratch)
+        L.git("commit", "-q", "-m", f"Stage {n}: the files written from source (budgets, credits) written again on the "
+              "merged source", cwd=scratch)
     return ""
 
 
@@ -6115,6 +6143,7 @@ def self_tests():
     self_test_1092()
     self_test_1103()
     self_test_1106()
+    self_test_1099()
     self_test_1084()
     self_test_1078()
     self_test_1076()
@@ -7704,6 +7733,15 @@ def self_test_1106():
     assert forgiven({"core": []}, True, known) is None
 
 
+def self_test_1099():
+    """(Stage 1099) A branch taken out since it boarded is not merged; one queued again, or never out, is."""
+    states = {"stage-1": {"train": "stopped", "train_hint": f"{OUT_HINT}Chem: 693 first; queued again by its land"},
+              "stage-2": {"train": "queued"}, "stage-3": {"train": "stopped", "train_hint": "the conductor stopped"}}
+    assert out_since_boarded("stage-1", states.get)
+    assert not out_since_boarded("stage-2", states.get) and not out_since_boarded("stage-3", states.get)
+    assert not out_since_boarded("stage-4", states.get)
+
+
 def self_test_1084():
     """(Stage 1084) No scratch at a tooling train's tip: listed from a tree of its own, removed after; none where it
     cannot be made; a scratch at the tip still used first."""
@@ -8395,9 +8433,19 @@ def self_test_358():
         try:
             writers = (("tools/w.py", "shader_budget.json"), ("tools/w.py", "pass_budget.json"))
             assert budgets_rewritten(d, 7, writers) == ""
-            assert g("log", "-1", "--format=%s") == "Stage 7: the shader's budgets written again on the merged source"
+            assert g("log", "-1", "--format=%s") == ("Stage 7: the files written from source (budgets, credits) written again "
+                                                     "on the merged source")
+            assert writers_of(["data/CREDITS.md"]) == (("tools/credits.py", "--write"),)
+            assert writers_of(["tools/pass_budget.json", "data/CREDITS.md"]) == (("tools/pass_compile.py", "--write"),
+                                                                                 ("tools/credits.py", "--write"))
+            assert writers_of(["tools/new.json"]) == BUDGET_WRITERS
+            # (Stage 1097) the credits among them: written on the merged data and committed with the budgets
+            open(os.path.join(d, "tools", "c.py"), "w").write(
+                "import os\nos.makedirs('data', exist_ok=True)\nopen('data/CREDITS.md', 'w').write('# merged\\n')\n")
+            assert budgets_rewritten(d, 8, writers + (("tools/c.py",),)) == ""
+            assert g("show", "--format=", "--name-only", "HEAD").split() == ["data/CREDITS.md"], g("show", "--name-only", "HEAD")
             assert "merged" in open(os.path.join(d, "tools", "pass_budget.json")).read()
-            assert budgets_rewritten(d, 7, writers) == "" and g("rev-list", "--count", "HEAD") == "2"  # (nothing new: no commit)
+            assert budgets_rewritten(d, 7, writers) == "" and g("rev-list", "--count", "HEAD") == "3"  # (nothing new: no commit)
             why = budgets_rewritten(d, 7, (("tools/bad.py",),))
             assert "tools/bad.py --write failed" in why and "no glslang" in why, why
         finally:
