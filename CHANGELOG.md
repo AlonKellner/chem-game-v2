@@ -51,6 +51,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1184.3 (2026-12-24, Stage 1162; two bugs on the plume bench)
+
+- `docs/TDD_1162_PLUME_BENCH_BUGS.md`. The screen alone changed: no behaviour of the lab and no record moves.
+- A reset leaves no vessel drawn with the last run's colour (the permanganate and the indicator stayed pink).
+- What a drop precipitates (iron(III) chloride's hydroxide in water) comes in as the drop is blended, so its plume is
+  seen, and grains that grow no longer brighten the cloud for a moment.
+
 ## 0.1184.2 (2026-12-24, Stage 1135; a trace of a third liquid moves nothing by more than a trace)
 
 - `docs/TDD_1135_THIRD_LIQUID.md`; GAME_SPEC §10 "Salts in mixed solvents". Found by Pack.

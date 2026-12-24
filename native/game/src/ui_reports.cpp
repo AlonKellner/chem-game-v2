@@ -609,6 +609,9 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
+	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
+	flowing.clear();
+	other_face.flowing.clear();
 	refresh();
 	show_as_made(); // (Stage 302)
 	choose_only(-1);
