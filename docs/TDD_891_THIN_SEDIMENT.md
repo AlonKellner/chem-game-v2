@@ -76,6 +76,11 @@ heap's height goes evenly to its ends; at most three times the clock's share in 
 third (`px` thrice). Stage 650's test (`test_float.cpp`) also holds each heap's height (its bulk's cube root) to a tenth
 of its whole a picture, a limit set before the numbers: 0.019 for both now (97 pictures, 33 before).
 
+Its first form eased the lab's own lift (`Item::lift`), and the gate's records moved (freezing_point 161 readings, by
+23.9 of a resolution; freezing_ideal 64): since Stage 766 what lies on the floor for its heat reads that lift
+(`yet_to_rise`). The lab's lift is as it was; the drawing has its own (`Item::shown`, not saved), made with it, a third of
+its share a picture, going on after the lab's has risen; `yet_to_rise(..., drawn)` reads it for the picture alone.
+
 ## 5. Phases
 
 | Phase | What | State |

@@ -593,18 +593,22 @@ struct Item : Air {
 		std::vector<Stratum> strata;
 		uint64_t stamp = 0;
 		double shown_s = 0.0;
-		// how far it has risen, 0 to 1, by the clock
-		double through() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
-		// (Stage 891) the share of it drawn risen: t^3 / (t^3 + (1 - t)^3) of the way through, so that what it leaves on its
-		// floor and what it heaps where it floats, each as high as the cube root of its bulk, go no faster at their ends than
-		// in their middle (a share by the clock left the last 27th of the freezing bath's ice on its floor a cone 1.3 cm high,
-		// gone in one picture); at most three times the clock's share in its middle, its share a picture a third
-		double rose() const {
-			const double t = through(), a = t * t * t, b = (1.0 - t) * (1.0 - t) * (1.0 - t);
+		// how far it has risen, 0 to 1
+		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
+		bool running() const { return rose() < 1.0; }
+		// (Stage 891) drawn (`shown`): the share of it drawn risen, t^3 / (t^3 + (1 - t)^3) of its way through, so that what it
+		// leaves on its floor and what it heaps where it floats, each as high as the cube root of its bulk, go no faster at
+		// their ends than in their middle (by the clock's share, the last 27th of the freezing bath's ice on its floor was a
+		// cone 1.3 cm high gone in one picture)
+		double drawn() const {
+			const double t = rose(), a = t * t * t, b = (1.0 - t) * (1.0 - t) * (1.0 - t);
 			return a + b > 0.0 ? a / (a + b) : 1.0;
 		}
-		bool running() const { return through() < 1.0; }
 	} lift;
+	// (Stage 891) the lift as it is drawn: the lab's own (`lift`: what lies on its floor for its heat, Stage 766) as it rises by
+	// the clock, unchanged; this one a third of its share a picture (its drawn share goes at most three times its way's in its
+	// middle), going on after the lab's has risen until it has; not saved (a lab loaded draws what it holds as it lies)
+	Lift shown;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
@@ -2181,7 +2185,7 @@ struct Lab::Impl {
 	// (Stage 650) of a solid of which `off_m3` is off its floor, what of that has not yet risen to where it floats, m^3:
 	// where its floor's strata held it as they lay, all of it but the share risen (what was held up in its liquid rises
 	// with what lay: one rise time); before the lab has followed it off its floor, all of it
-	double yet_to_rise(const Item &x, std::string_view species, double off_m3) const;
+	double yet_to_rise(const Item &x, std::string_view species, double off_m3, bool drawn = false) const;
 	// (Stage 485, GAME_SPEC §6 Floating and banding) each solid's volume that rests on the floor or falls to it, m^3, by
 	// species id (a lump too): not what floats in its layer's liquid, nor what lies on a denser liquid under it
 	// (`off_m3` in all; `rising_m3` what of it, or over it, floats)
