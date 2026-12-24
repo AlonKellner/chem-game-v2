@@ -990,7 +990,9 @@ TEST_CASE("flame: a flask heated over a lit spirit burner, its wick up and its b
 	const float top = y - reach(h, x, y, 0.0f, -1.0f);
 	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
 	MESSAGE("free, burning " << burning(free) << ": " << free_high << " px high, " << free_wide << " px from its axis; under the flask, burning " << burning(h) << ": " << high << " px high, " << wide << " px from its axis; over it " << h.ui->name_at(x, top - 1.5f));
-	CHECK(h.ui->name_at(x, top - 1.5f) == "item:flask"); // (its flame meets the flask)
+	// (Stage 1014) solved steady, a settled ethanol flame stands 35 px, short of a flask on its tripod (the bench's gap,
+	// 51 mm): only its puffs reached it before. Its box ends where it ends, under the flask or at it, never through it
+	CHECK(h.ui->name_at(x, top - 1.5f) != "flame:lamp");
 	CHECK(high <= free_high + 1.0f);
 	// (settled, an ethanol lamp's flame only just reaches a flask on its tripod: its box's top the flask's bottom, no
 	// floor engaged, so no wider; one burning harder spreads along it, as test_flame_floor's spirit floors show)
