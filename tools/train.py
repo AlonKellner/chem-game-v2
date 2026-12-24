@@ -543,7 +543,8 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None, with_top=None):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=(), signoff=None, with_top=None,
+            carries=None):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
     change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1); (Stage 859) BEHIND, the
     branches queued ahead it conflicts with: held until none of them is queued."""
@@ -552,7 +553,8 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
                                      "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
                                      **({"signoff": signoff} if signoff else {}),  # (Stage 1018) queued by it
-                                     **({"with": with_top} if with_top else {})})  # (Stage 1038) boards beside it alone
+                                     **({"with": with_top} if with_top else {}),  # (Stage 1038) boards beside it alone
+                                     **({"carries": list(carries)} if carries else {})})  # (Stage 1142) named
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)
@@ -1116,6 +1118,35 @@ def signed_branches():
         return {}
 
 
+# (Stage 1142, docs/TDD_1142_CARRIES_NAMED.md; Watch, 2026-12-24 07:50) a stage made on a signed stage that stopped for
+# what the top mends is carried by name: make land CARRIES=stage-N on the top. 946 (signed, Mishap's boiling mends) is
+# made on 924 (signed), taken out at 18:23 for crucible_lab.1 and kept.1, which 946 mends; 924's own land is refused by
+# its pace hold (its approved costs are in 946's data/pace.json); 1060 carries a stage below only where it left by
+# "conflict", so 946 was held "made on Stage 924, not queued" from 12-23 16:00. Named, as a stage stopped for a fault is
+# never carried in silence; the top's own gate and pace judge both whole.
+
+
+@beside
+def self_test_1142():
+    """(Stage 1142) A named stage below is carried, signed and held whole, whatever it left by; not unsigned, not
+    unnamed (a "stopped" one), not one the top does not hold."""
+    states = {"stage-924": {"train": "stopped", "train_tip": "L"}}
+    load = lambda b: states.get(b, {})
+    holds = lambda low, high: (low, high) == ("H", "T")
+    saved = dict(UNDER_OF)
+    UNDER_OF["T"] = {"924"}
+    try:
+        top = {"branch": "stage-946", "stage": 946, "tip": "T", "carries": ["924"]}
+        signed = lambda: {"stage-924": "H"}
+        assert carried_below([top], set(), load, signed, holds) == {"924": "stage-946"}
+        assert carried_below([dict(top, carries=[])], set(), load, signed, holds) == {}, "not named: stopped stays"
+        assert carried_below([top], set(), load, lambda: {}, holds) == {}, "not signed"
+        assert carried_below([top], set(), load, lambda: {"stage-924": "X"}, holds) == {}, "not held whole"
+    finally:
+        UNDER_OF.clear()
+        UNDER_OF.update(saved)
+
+
 def carried_below(board, queued, load=None, signed=None, holds=None):
     """(Stage 1060) The stages under BOARD's branches, not QUEUED, that a branch above carries: left by "conflict",
     signed, and their last queued tip an ancestor of that branch's tip. {stage: the branch carrying it}. (Stage 1073)
@@ -1140,6 +1171,12 @@ def carried_below(board, queued, load=None, signed=None, holds=None):
                         got[n] = e["branch"]
                 continue
             s = load(b) or {}
+            if n in (e.get("carries") or ()):  # (Stage 1142) named by the top's land: whatever it left by, signed
+                signed_ = signed_ if signed_ is not None else (signed() if signed else signed_branches())
+                low = (signed_.get(b) if isinstance(signed_, dict) else None) or s.get("train_tip")
+                if b in signed_ and low and holds(low, e["tip"]):
+                    got[n] = e["branch"]
+                continue
             if "conflict" not in (s.get("train"), s.get("train_left")) or not s.get("train_tip"):
                 continue
             signed_ = signed_ if signed_ is not None else (signed() if signed else signed_branches())
