@@ -69,6 +69,12 @@ void boil_and_turn_off(const Glass &g, double valve) {
 		const lab::ItemView v = item(*l, "it");
 		hottest = std::max(hottest, v.wall_c.empty() ? 0.0 : v.wall_c[0]);
 		most = std::max(most, v.strain);
+		if (std::string(g.kind) == "test_tube" && (s % 20 == 19 || (s >= 115 && s <= 135))) {
+			std::string walls, prof;
+			for (double c : v.wall_c) walls += std::to_string(c).substr(0, 6) + " ";
+			for (size_t k = 0; k < v.wall_profile.size(); k += 4) prof += std::to_string(v.wall_profile[k].first).substr(0, 4) + ":" + std::to_string(v.wall_profile[k].second).substr(0, 5) + " ";
+			MESSAGE("PROBE7 v" << valve << " step " << s + 1 << ": strain " << v.strain << " walls " << walls << " floor_c " << v.floor_c << " bulk " << v.celsius << " | " << prof);
+		}
 	}
 	const lab::ItemView v = item(*l, "it");
 	MESSAGE(g.kind << " at " << valve << ": its floor's glass at most " << hottest << " C, its strain at most " << most << "; " << v.liquid_ml << " mL left");
