@@ -998,6 +998,9 @@ public:
 	bool rang() const;
 	// What is where, measured, as plain data.
 	LabView view() const;
+	// (Stage 891) The same, a look that is no picture (a guided wait's check whether it has settled, many a frame): what is
+	// drawn by the picture (a floating heap's rise, Item::shown) is not drawn on by it.
+	LabView glance() const;
 	// (Stage 716, GAME_SPEC §11 What comes in) What the liquid a stream from `from` brings and the liquid of `into` it lands
 	// in (its top's) make together at each share of the stream's in it (0 to 1, of the volume), each mix taken to its
 	// balance by the kernel's own solve (Stage 161's speciation) at `into`'s temperature: the screen's streak, a drop's

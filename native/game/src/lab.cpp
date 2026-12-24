@@ -1302,6 +1302,13 @@ int64_t Lab::ticks() const {
 	return impl_->world().ticks();
 }
 
+LabView Lab::glance() const {
+	impl_->glancing = true;
+	LabView v = view();
+	impl_->glancing = false;
+	return v;
+}
+
 LabView Lab::view() const {
 	const Impl &m = *impl_;
 	const SpeciesTable &table = m.table();

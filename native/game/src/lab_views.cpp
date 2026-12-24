@@ -489,8 +489,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
 	// (Stage 650, GAME_SPEC §11 What floats) rising from its floor: its floor's strata as they lay when it came off them, each
 	// solid in them less the share of it that left the floor as far as it has risen
-	const bool lifting = item.afloat.m3 > 0.0 && item.lift.running();
-	const std::vector<Item::Stratum> &lies = lifting ? item.lift.strata : item.strata;
+	shown_on(item); // (Stage 891: the drawn lift on, a picture at a time)
+	const bool lifting = item.afloat.m3 > 0.0 && item.shown.running(); // (Stage 891: as it is drawn)
+	const std::vector<Item::Stratum> &lies = lifting ? item.shown.strata : item.strata;
 	std::vector<std::pair<std::string, double>> stays; // (each solid's share of it its floor keeps, drawn)
 	if (lifting) {
 		const auto total = [](const std::vector<Item::Stratum> &of, const std::string &species) {
@@ -506,7 +507,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			for (const Item::Stratum::Solid &in : s.solids) {
 				if (std::none_of(stays.begin(), stays.end(), [&](const auto &e) { return e.first == in.species; })) {
 					const double was = total(lies, in.species), left = was > 0.0 ? std::clamp(1.0 - total(item.strata, in.species) / was, 0.0, 1.0) : 0.0;
-					stays.emplace_back(in.species, 1.0 - item.lift.rose() * left);
+					stays.emplace_back(in.species, 1.0 - item.shown.drawn() * left);
 				}
 			}
 		}

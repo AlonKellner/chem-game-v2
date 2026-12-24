@@ -230,7 +230,7 @@ void Ui::Impl::step_batch() {
 		b.steps += l.step() - before;
 		b.stopped = b.ok && l.rang();
 		if (b.guided && b.ok && !b.stopped) {
-			LabView now = l.view();
+			LabView now = l.glance(); // (Stage 891: a check, no picture: what is drawn by pictures is not drawn on)
 			const size_t own = now.items.size();
 			now = composed(std::move(now), b.query, b.only, b.tab);
 			TutorialScreen screen = b.screen;
