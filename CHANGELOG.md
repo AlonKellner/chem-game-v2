@@ -10,6 +10,8 @@
   they fill again over ten minutes. The room's bar is its air now, each gas's share of its own long-term limit, summed.
   The bench says so as each bar passes half of itself and a fifth. The knob `safety.air` (W5) off: nobody breathes.
   Nothing stops yet: the stop, its bench reset, the fume hood and the room's vent are the next stage (q1171).
+- The room's bar is read from the air itself whenever it is shown, never kept, so a bench saved while its air is foul
+  opens with it where it was; only the lungs' own worth is a person's history and saved. The knob reaches both bars.
 
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
