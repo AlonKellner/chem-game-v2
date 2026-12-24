@@ -32,11 +32,13 @@ struct Data {
 	// (Stage 948) two ears: head_m apart, ears_m in front of the bench at the cursor (each source's level as listener_m
 	// over its distance to each ear, its delay its distance over the speed of sound), the far ear shadowed by a sphere
 	// (Brown and Duda 1998: its high shelf least shadow_least, at shadow_deg from the ear's axis); the room's
-	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it
+	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it. (Stage 1102) head_m the head's
+	// diameter too: a sphere between the ears, a far ear's path round it
 	// (Stage 978; the inbox's q670 A, request 672) ears_m at the experiment's opening view; zoomed from it, as a camera of
 	// a fixed angle would stand to show what is shown (ears_m times the opening zoom over the zoom), between near_m and far_m
 	double near_m = 0.5, far_m = 4.0;
-	double head_m = 0.15, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
+	double knock_cos = 0.57735; // (Stage 980) a knock's direction to the listener: every direction's rms cosine
+	double head_m = 0.175, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
@@ -65,6 +67,7 @@ struct Data {
 	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
 	// share of a release's physical pressure heard (the inbox's question 634)
 	double stopper_grip_m = 0.015, release_share = 1.0;
+	double pull_m_s = 0.2; // (Stage 1011) a hand's pull on a stopper (a design number)
 	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
 	// limit_dbfs, back up over limit_release_s
 	double limit_dbfs = -1.0, limit_release_s = 0.08;
@@ -176,6 +179,11 @@ double grain_pa_s(double grain_g, double m_s);
 // Cremer and Heckl, Structure-Borne Sound): in the hearing's band, so short a contact (under a sample: a grain's some
 // microseconds) is the impulse rho0 J / (2 pi r m''), J the blow's momentum (g m/s), whatever the contact's time
 double tick_pa_s(double grain_g, double m_s, double glass_mm);
+// (Stage 980) a body stopped from m_s over contact_s heard at listener_m by its acceleration noise: a rigid sphere of its
+// volume, the dipole's far field rho0 a^3 cos(theta) U''(t) / (2 r c) (Koss and Alfredson 1973), its stop a half sine of
+// force (U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2)), cos(theta) knock_cos (every direction's rms); its time
+// no shorter than the sphere's own 2a/c (past ka of 1 its radiation no longer grows). Returns its peak, and its time.
+double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);
@@ -213,6 +221,10 @@ struct Release {
 double released_m3(double gas_m3, double p_pa, double room_pa);
 double stopper_out_s(double stopper_kg, double over_pa, double mouth_m);
 double release_pa(double m3, double seconds);
+// (Stage 1011) a stopper pulled out by hand: the air its neck lets in as it clears, through the gap it opens at pull_m_s
+// round the mouth's rim, driven by the pressure under it (over_pa below the room's, or above): m3 = pi r v sqrt(2 dP /
+// rho0) t^2 gives the time it takes (s)
+double pulled_s(double m3, double over_pa, double mouth_m);
 
 // (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
 // its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)
@@ -243,6 +255,8 @@ double burble_pa(double per_s, double radius_m, double rise_m, double rho);
 struct Strike {
 	std::string id;
 	double pa_s = 0.0, contact_s = 5e-4;
+	// (Stage 980) the vessel's own stop, heard straight (its acceleration noise): its peak at listener_m (Pa) and its time
+	double knock_pa = 0.0, knock_s = 0.0;
 	std::array<double, 6> weight{};
 };
 
@@ -322,6 +336,10 @@ private:
 		int until_tune = 0;
 		int n = 0, attack = 1; // its samples made, and its swell's
 	};
+	struct Knock { // (Stage 980) a vessel stopped: half a cosine's cycle over its stop (no mean), straight to the ears
+		size_t slot = 0;
+		double pa = 0.0, at = 0.0, length = 0.0;
+	};
 	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
 		double pa = 0.0;
 		size_t slot = 0;
@@ -363,6 +381,7 @@ private:
 	double reverb_peak_ = 0.0; // its loudest lately, falling as it should: none, its state set to exact zero
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
+	std::vector<Knock> knocks_; // (Stage 980)
 	std::vector<Burst> bursts_;
 	std::vector<Pop> pops_due_;
 	std::vector<Release> releases_due_; // (Stage 959)

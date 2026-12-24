@@ -129,7 +129,7 @@
 		},
 		"dilution": {
 			"screen_s": 43.0,
-			"reading_s": 118.0,
+			"reading_s": 127.5,
 			"minutes": 3
 		},
 		"divider": {
@@ -473,8 +473,8 @@
 			"minutes": 3
 		},
 		"titration": {
-			"screen_s": 92.8,
-			"reading_s": 189.5,
+			"screen_s": 111.6,
+			"reading_s": 200.0,
 			"minutes": 5
 		},
 		"titration_curve": {

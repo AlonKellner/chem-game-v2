@@ -2,6 +2,7 @@
 #include "lab/hand_player.hpp"
 
 #include "lab/a11y.hpp"
+#include "lab/a11y_gaps.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -69,14 +70,14 @@ Seen seen_of(const a11y::Element &e) {
 
 std::string place_of(const a11y::Element &e) {
 	const Seen s = seen_of(e);
-	return text(", at %.0f,%.0f", s.x, s.y) + text(", %.0f by %.0f", s.w, s.h);
+	return text(", middle at %.0f,%.0f", s.x, s.y) + text(", size %.0f by %.0f", s.w, s.h);
 }
 
 } // namespace
 
 std::string HandPlayer::help() {
 	return "You have a mouse and a keyboard, and a voice that tells what is on the screen. The screen is 1920 across and 1080 down;\n"
-		   "0,0 is its top left. Each thing is told with the place of its middle and its size.\n"
+		   "0,0 is its top left. Each thing is told with the place of its middle, where you point at it, and its size.\n"
 		   "screen                  everything on the screen\n"
 		   "screen X,Y,W,H          what is in one part of it: from X,Y, W across and H down\n"
 		   "here                    what is under the pointer\n"
@@ -94,8 +95,7 @@ std::string HandPlayer::help() {
 
 // what a screen reader calls it: never its internal name
 std::string HandPlayer::called(const a11y::Element &e) const {
-	// (a label made of its name's parts is no label; a name of one word, "pause", is the word drawn on it)
-	const bool none = e.label.empty() || (e.role != a11y::Role::Grid && e.label != e.name && e.label == a11y::words_of(e.name));
+	const bool none = !a11y::named(e);
 	return std::string(a11y::role_name(e.role)) + (none ? " (no name)" : " \"" + e.label + "\"");
 }
 
