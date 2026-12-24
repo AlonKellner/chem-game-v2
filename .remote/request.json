@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1220",
+ "kind": "check",
+ "made": 1798136125,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.(safety|safety_screen|exposure)\\.",
+ "version": 1,
+ "what": "check regex=^lab_tests\\.(safety|safety_screen|exposure)\\.",
+ "worktree": "mishap-18"
+}
