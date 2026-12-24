@@ -254,6 +254,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add(l.run.hover); // (Stage 1240, §13.25) Ui::show_text's hover runs
 		}
 	}
+	for (const NameSpot &s : names_shown()) {
+		add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+	}
 	return out;
 }
 
@@ -265,6 +268,9 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 		if (booknote_rect(d).has(x, y)) {
 			return std::string("booknote:") + booknote_name(d);
 		}
+	}
+	if (std::string card; begun.empty() && name_card_at(x, y, card)) {
+		return card; // (Stage 1254, §13.26) a name's card, over everything: a name in it, or the card
 	}
 	to_panel(x, y);
 	const bool point = starts(begun, "probe:");
