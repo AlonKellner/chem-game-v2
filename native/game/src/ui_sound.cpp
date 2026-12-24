@@ -502,8 +502,13 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa * d.crack_tick, d.crack_click_s });
 		}
 	}
+	// (Stage 1182; the user, 2026-12-24: "Slowdown or speedup don't affect sound, but they should") its events as often as
+	// the clock makes them: at 10x ten times as many bubbles, in slow motion fewer, each at its own pitch; past
+	// events_speed_most as at it (the user's choice, q1104: B, with A's slow motion; Stage 1189)
+	const double events_x = std::min(clock_speed(), sound::data().events_speed_most);
 	for (size_t i = 0; i < count; ++i) {
 		if (sounds[i] != 0) {
+			each[i].events_x = events_x;
 			out.sources.push_back(std::move(each[i]));
 		}
 	}
