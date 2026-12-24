@@ -110,6 +110,16 @@ none cracked, none warned.
 
 ## Records
 
+(2026-12-24, on main f52a465f5, then main 90f5422d7 merged: Stage 1045's digests only) every record made again on
+GitHub's runners (`make verify-record`, run 51540512634). Against main's own records (Watch's comparison), 946's moves
+beyond their resolution are its flame's on the walls, listed for the user since its sign-off (request 676; below):
+vacuum (the flask's water at step 15, 95.64 to 97.41 g, 176 of its resolution), vapour (97.89 to 99.21 g, 132), quota
+(the beaker at step 10, 41.0 to 49.4 C, 84) and alum (the bath's ice at step 19, 22.7 to 9.9 g, 1284); titration 1.16
+(its end point's pH 8.669 to 8.681). What its records showed against its own earlier ones besides (titration's 7.04 to
+8.68, extraction's and triiodide's) are main's stages since (Stage 1066's clock), within their resolution against main.
+The sessions made again on this Mac after Stage 944. The pace records the merges of main had dropped put back
+(antacid, magnesium_oxide, quota, yield; Stage 1144 mends the merge).
+
 `make records` (2026-12-23, digests on GitHub's runners, on Stage 924's tip; times and sessions here). Every experiment
 completes; no report's answer moved beyond its resolution. Golden records made again with readings beyond their
 resolution, listed for the user (`make approvals`): alum, boiling, boiling_point, carbonate, copper_cycle, demo, dumas,

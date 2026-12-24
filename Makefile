@@ -171,6 +171,10 @@ compile-cost: native
 #   make census [ONLY=capillary,lechatelier] [CENSUS_S=120] [READ=1]
 # (Stage 537) CLOSE=1: each experiment's busiest vessel seen 2.4 and 6 times closer after a person's first minute
 .PHONY: census
+# (Stage 1079) the game asleep against awake: CPU, frames, and a key's waking (a window, silent, alone on the GPU)
+.PHONY: sleep-cost
+sleep-cost: native
+	@python3 -I tools/sleep_cost.py --godot $(GODOT)
 census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,) $(if $(filter 1,$(CLOSE)),--close,) $(if $(filter 1,$(PACED)),--paced,)
 pass-times: native
@@ -405,10 +409,12 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
-# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh)
+# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
+# (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
 budgets:
-	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && \
+		python3 -I tools/credits.py --write && python3 -I tools/simplifications.py --write && tools/merge_budget.sh --clear
 # (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
 # records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
 .PHONY: remake
@@ -460,7 +466,7 @@ pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
 	@python3 -I tools/records_scope.py check
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) LAND_CARRIES=$(CARRIES) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)

@@ -47,6 +47,10 @@
           "description": "(Stage 715) the sound muted (M on the keyboard)",
           "type": "boolean"
         },
+        "sleep_min": {
+          "description": "(Stage 1079) the minutes with no input before the game sleeps (0: never; Z on the keyboard: now)",
+          "type": "number"
+        },
         "gas_aid": {
           "description": "(Stage 706) an aid: each gas an open mouth sends tinted, by a colour named as an aid's, not its own",
           "type": "boolean"

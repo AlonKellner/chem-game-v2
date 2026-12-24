@@ -62,8 +62,23 @@ auto Lab::Impl::given(const SpeciesTable &table, const std::vector<Reaction> &r,
 auto Lab::Impl::take_reactions(std::vector<Reaction> reactions) -> void {
 	own_reactions = std::move(reactions);
 	phase_changes.clear();
+	tested_salts.clear();
 	for (size_t ri = 0; ri < own_reactions.size(); ++ri) {
 		const std::span<const Term> terms = own_reactions[ri].terms();
+		// (Stage 880) a salt out of its ions, its dissolving tested over a range: one such solid, the rest dissolved or the liquid
+		int32_t salt = -1;
+		bool others = true;
+		for (const Term &term : terms) {
+			const SpeciesDef &def = own_table->species(term.species);
+			if (def.phase == Phase::Solid && def.tested.any() && salt < 0) {
+				salt = term.species.index;
+			} else {
+				others = others && (def.phase == Phase::Aqueous || def.phase == Phase::Liquid);
+			}
+		}
+		if (salt >= 0 && others) {
+			tested_salts.emplace_back(ri, salt);
+		}
 		if (terms.size() != 2) {
 			continue;
 		}
