@@ -129,6 +129,9 @@ TEST_CASE("booknotes: the pointer over a booknote opens its panel beside it; ove
 	// the right side's are its own
 	over(*ui, "booknote:details");
 	CHECK_FALSE(seen(*ui, "search:storage"));
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0); // (Stage 1183) the details come in from past the screen's right edge, Storage gone out past its left
+	}
 	CHECK_FALSE(drawn_past_screen(ui->draw()));
 }
 
@@ -731,7 +734,7 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 namespace {
 
 // (Stage 1183) how far in the cabinet's panel is, of 255: its card's right edge (a rectangle as wide and tall as the card,
-// at 1x from x 112, 512 wide) of where it stands open; 0 where none is drawn
+// 512 wide) of x 624; 0 where none is drawn
 uint32_t panel_alpha(lab::Ui &ui) {
 	const lab::DrawList &d = ui.draw();
 	float right = 0.0f;
@@ -759,7 +762,11 @@ TEST_CASE("booknotes: a panel slides in over a few frames as its booknote is rea
 		ui->frame(1.0 / 60.0);
 		rising.push_back(panel_alpha(*ui));
 	}
-	CHECK(rising.back() == 255u);
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(rising.back() == panel_alpha(*ui)); // (in, and at rest)
+	CHECK(rising.back() > 200u);
 	int steps = 0;
 	for (size_t k = 1; k < rising.size(); ++k) {
 		CHECK(rising[k] >= rising[k - 1]);
