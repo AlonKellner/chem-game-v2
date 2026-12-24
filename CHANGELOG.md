@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1142.2 (2026-12-24, Stage 1133; a lane held for a set made again is no error)
+
+- `docs/TDD_1133_HELD_IS_NOT_IDLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- The errors' ledger no longer calls a lane idle that the conductor holds for another lane's set made again, and one test's
+  message no longer hangs where passing checks are printed.
+
 ## 0.1142.1 (2026-12-24, Stage 1120; what a control is for, told)
 
 - `docs/TDD_1120_TOLD_CONTROLS.md`. No behaviour of the lab changes and no record moves.
