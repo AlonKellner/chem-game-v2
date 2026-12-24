@@ -240,6 +240,20 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	return out;
 }
 
+// (Stage 1151) the open panel that lies over a thing of the room whose middle is at (x, y) on the screen; "" where none
+// does. The bench's grid stays (the squares beside the panel are pressed), and what is in hand is over the panels
+auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std::string {
+	if (!room_name(name) || name == "square:" || (carrying && drag >= 0 && name == "item:" + id(drag))) {
+		return {};
+	}
+	for (const auto &[region, at] : a11y_regions()) {
+		if (region != "panel" && at.has(x, y)) { // (the pour's chips stand about the thing they are of)
+			return region;
+		}
+	}
+	return {};
+}
+
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
 	if (layer_of(name) == ListLayer) {
 		if (starts(name, "experiment:") || (starts(name, "menu:author:") && name != "menu:author:new") || starts(name, "trust:")) {
@@ -384,8 +398,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
-		const bool covered = std::any_of(regions.begin(), regions.end(), [&](const auto &g) { return g.second.has(r.cx(), r.cy()) && g.first != e.group; });
-		if (covered) {
+		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
 		}
 		e.x = r.x;
@@ -425,15 +438,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
-				// flame, named from its light's chromaticity: their glow (as drawn, Stage 82) brought to a lightness of 70
+				// flame, named from their glow (as drawn, Stage 82) as a light is (Stage 1152)
 				const std::array<double, flame::NM> g = flame::glow(v.flame_load, v.flame_c + 273.15);
 				chem::optics::Spectrum s{};
 				std::copy(g.begin(), g.end(), s.begin());
-				chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
+				const chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
 				if (xyz.y > 0.0) {
-					const double k = 0.4075 / xyz.y; // (Y of L* 70)
-					xyz = { xyz.x * k, xyz.y * k, xyz.z * k };
-					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + colour_name(to_lab(xyz)).name;
+					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + light_name(xyz);
 				}
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
@@ -1106,19 +1117,24 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		}
 		return -1;
 	};
+	const auto square_covered = [&](const std::string &name) { // (Stage 1151) under an open panel: a press there is the panel's
+		Rect r;
+		return starts(name, "square:") && kb_rect(name, r) && !covered_by(name, r.cx(), r.cy()).empty();
+	};
 	const auto enter_stop = [&](int k) {
 		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 		std::string target = e.name;
 		if (a11y_grid(e.group)) {
 			const auto kept = kb_in_group.find(e.group);
 			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
-			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group) { // (still there: not taken up, nor moved)
+			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group && !square_covered(kept->second)) { // (still there: not taken up, nor moved)
 				target = kept->second;
 			} else if (e.group == "bench") {
 				target = "square:0,0";
 				for (const ItemView &v : view.items) {
-					if (v.place == "bench" && v.col >= 0) {
-						target = "square:" + std::to_string(v.col) + "," + std::to_string(v.row); // (the first item set out)
+					const std::string its = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+					if (v.place == "bench" && v.col >= 0 && !square_covered(its)) {
+						target = its; // (the first item set out)
 						break;
 					}
 				}
@@ -1264,9 +1280,21 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		for (const a11y::Element &g : tree) {
 			grid = g.role == a11y::Role::Grid && g.group == "bench" ? &g : grid;
 		}
-		c = std::clamp(c + dx, 0, std::max(0, grid->cols - 1));
-		r = std::clamp(r + dy, 0, std::max(0, grid->rows - 1));
-		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		// (Stage 1151) the squares under an open panel are passed over; with none past it that way, the focus stays
+		const auto named = [](int col, int row) { return "square:" + std::to_string(col) + "," + std::to_string(row); };
+		const auto on_grid = [&](int col, int row) { return col >= 0 && row >= 0 && col < grid->cols && row < grid->rows; };
+		int nc = c + dx, nr = r + dy;
+		while ((dx != 0 || dy != 0) && on_grid(nc, nr) && square_covered(named(nc, nr))) {
+			nc += dx;
+			nr += dy;
+		}
+		if (on_grid(nc, nr)) {
+			c = nc;
+			r = nr;
+		}
+		c = std::clamp(c, 0, std::max(0, grid->cols - 1));
+		r = std::clamp(r, 0, std::max(0, grid->rows - 1));
+		kb_move_to(ui, tree, named(c, r));
 		return true;
 	}
 	if (starts(e.name, "plunger:")) {
@@ -1392,6 +1420,11 @@ std::string Ui::take_spoken() {
 	std::string out;
 	out.swap(impl_->spoken);
 	return out;
+}
+
+std::string Ui::covered(std::string_view name) const {
+	float x = 0.0f, y = 0.0f;
+	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 
 std::vector<a11y::Element> Ui::elements() {

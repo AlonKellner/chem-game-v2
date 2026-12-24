@@ -30,6 +30,13 @@ struct Constants {
 	double breakup = 0.5; // past it, the cap goes as the shear to minus this
 	double cohesive_m = 20e-6; // grains finer than this stick when they meet; a grain this size sticks half the time
 	std::map<std::string, double, std::less<>> cohesive_of; // (Stage 522) m: a solid's own, where it has one (0: its grains never stick, their surfaces holding them apart)
+	// (Stage 1166) what a solid's own surface charge holds apart in a liquid of few salts: how much of a counter-ion of one
+	// charge lets every meeting stick (its critical coagulation concentration), how much less a more charged one takes
+	// (as z^-valence), and how fast the sticking falls under it (as the concentration to `slope`)
+	struct Charged {
+		double critical_mol_m3 = 0.0, valence = 0.0, slope = 0.0;
+	};
+	std::map<std::string, Charged, std::less<>> charged; // a solid not in it sticks as its size says, whatever is dissolved
 	double spread = 0.5; // the share of a floc's fall that one floc falls past another of its suspension at
 	double c1 = 18.0, c2 = 1.0; // Ferguson and Church's drag: Stokes' 18, a natural grain's drag coefficient past it
 	double hindered = 4.65; // Richardson and Zaki's exponent at a small Reynolds number: (1 - phi)^n of a free fall
@@ -53,6 +60,15 @@ double sticks(double grain_m);
 // (Stage 522) of a solid's grains: by its own cohesive size where it has one (data/flocs.json `cohesive_um_of`; 0: none stick)
 double sticks(std::string_view solid, double grain_m);
 
+// (Stage 1166) a solid whose surface charge holds its grains apart (data/flocs.json `charged`), or none
+const Constants::Charged *charged(std::string_view solid);
+// what one kind of dissolved ion of charge `z` (over 0) at `mol_m3` counts for against its critical concentration: the
+// sum of these over the ions is what `attachment` reads (1: the critical concentration)
+double screening(const Constants::Charged &c, int32_t z, double mol_m3);
+// the share of meetings of its cohesive grains that hold: all of them from the critical concentration up, under it
+// screened^slope (the inverse of the stability ratio W, whose logarithm falls straight with the concentration's)
+double attachment(const Constants::Charged &c, double screened);
+
 // the most a floc grows to: the shear's cap (cap_m up to cap_shear_s, then as G^-breakup), and where the flocs, each
 // holding the liquid of its whole size, fill the liquid (its grains' volume share `grains_share`, Kranenburg's
 // phi (d / d0)^(3 - D) at 1)
@@ -69,6 +85,7 @@ struct Suspension {
 	double grains_m3 = 0.0; // grains a cubic metre of the liquid, held up
 	double liquid_kg_m3 = 1000.0, viscosity = 1.0016e-3, kelvin = 293.15;
 	double shear_s = 0.0; // its mean velocity gradient, 1/s (a stirred liquid's sqrt(P / (mu V)))
+	double attaches = 1.0; // (Stage 1166) the share of its cohesive grains' meetings that hold in this liquid (`attachment`)
 	double field = chem::STANDARD_GRAVITY; // (Stage 468) the acceleration it settles in, m/s^2 (a column's field, §6)
 };
 // a floc `floc_m` across after `seconds` in it: grown by Smoluchowski's three rates (Brownian 8 kT / 3 mu, the shear's

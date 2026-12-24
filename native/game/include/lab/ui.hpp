@@ -324,6 +324,9 @@ public:
 	// and the keyboard see it (its name, Ui::locate's; its role, label, value, state, actions, rectangle and group), in
 	// reading order. The screen is painted for it (its labels are what is drawn).
 	std::vector<a11y::Element> elements();
+	// (Stage 1151) the open panel over a thing of the room ("notices", "notebook", ...), which is then not in the tree: a
+	// press there is the panel's; "" where nothing lies over it
+	std::string covered(std::string_view name) const;
 	// the keyboard's focus: an element's name ("" none; a bench's square "square:c,r"), set as Tab would (an element a
 	// screen reader's focus moved to), and what to say of where it moved, once ("" nothing new)
 	void focus(std::string_view name);
