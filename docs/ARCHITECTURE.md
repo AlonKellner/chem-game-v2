@@ -1707,6 +1707,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 486, `docs/TDD_486_JOBS_A_RUNNER_RAN.md`) `tools/ci.py ran` (a job a runner ran); `jobs_of` counts only those,
   kept as `ci_usage/<id>.v2.json`.
 - (Stage 526) `smooth.json` (chem-smooth/1): what is declared to change at once, each by the cause the game knows it by, with what and why (GAME_SPEC §12.8): `room_lights`, `displays`.
+- (Stage 944, `docs/TDD_944_RESIDUE_DRIES.md`) `species.json` `aluminium_sulfate`; `reactions.json` `aluminium_sulfate_crystallization`, `burnt_alum_crystallization`; `tests/test_residue_dries.cpp`.
 
 ## `tools/smell/`
 
