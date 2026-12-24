@@ -23,11 +23,18 @@ TEST_CASE("exposure: the room asks for 1 at its full light, and as it is dimmed 
 		CHECK(lab::optics_exposure_target(level) == doctest::Approx(by_hand).epsilon(1e-5));
 	}
 	CHECK(lab::optics_exposure_target(0.01) == doctest::Approx(0.142).epsilon(0.005));
-	// the dimmer the room, the dimmer its picture, never brighter than at full
+	// the dimmer the room, never the brighter its picture: the same down to 10^-0.1 of its full light (79 %, where eq. 4's
+	// threshold leaves Weber's law: the eye makes up all of it), dimmer below
 	double last = 1.0;
 	for (double level = 0.99; level >= 0.01; level *= 0.9) {
-		CHECK(lab::optics_exposure_target(level) < last);
-		last = lab::optics_exposure_target(level);
+		const double now = lab::optics_exposure_target(level);
+		CHECK(now <= last + 1e-12);
+		if (level < 0.79) {
+			CHECK(now < last);
+		} else {
+			CHECK(now == doctest::Approx(1.0));
+		}
+		last = now;
 	}
 	// a flame or a lamp in view, however bright, closes it no more: the eye adapts to the room's light alone
 }
