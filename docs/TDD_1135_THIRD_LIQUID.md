@@ -28,3 +28,27 @@ outside the uncertainty of measured permittivities of organic mixtures. It is th
 - `invariant: a trace of a third liquid leaves a salted mixture's activities as they were`: one quantum of acetone, five mixtures, each ln a within 1e-9. It failed before the mend.
 - `invariant: salt in three liquids keeps Gibbs and Duhem`: sum n d ln a = 0 to 1e-5 of its terms, so the slopes are the formula's own.
 - Stage 130's, unchanged: the measured table read back, the salts' solubilities, two liquids' Gibbs and Duhem.
+
+## 4. What it moves
+
+Eight experiments hold ethanol or acetone; their records were made again on GitHub's runners (113,487 readings of 101 experiments compared with main's). One moves beyond its instruments:
+**`ammine`**, 540 readings. The other seven move by 0.13 of a resolution at most (`alum`), five of them by none that can be told.
+
+The flaw was in that experiment for all to see since Stage 256 (2026-12-07), which set a bottle of acetone on its bench. Some of its vapour reaches the beaker: 9.4e-8 g of acetone when the 20 mL
+of ethanol goes in (step 7), beside 16.3 g of ethanol and 21.0 g of water. That was a third liquid, so the whole beaker left the measured curve, and the salt stood in a solvent that the mean makes
+more like water than it is.
+
+| `ammine` | Before Stage 256 | Main | This stage |
+|---|---|---|---|
+| Crystals in the beaker, step 9, g | | 1.937 | 2.372 |
+| Copper ammine left dissolved there, g | | 0.271 | 0.044 |
+| The salt collected, g | 2.440 | 1.860 | 2.366 |
+| The percent yield | 99.19 | 75.61 | 96.16 |
+| Copper in the salt, % | | 25.86 | 25.86 |
+| Copper in the flask, mol/L | | 0.011248 | 0.011249 |
+
+The yield's record fell from 99.186 to 79.196 with Stage 256 and to 75.6 since. Stage 256 set the fall down to the recipe it changed (its §2d) and found it in reach of the teaching labs' 76 to
+96 %. This stage changes one function and the yield is 96.16, so the acetone's trace was what held it at 75.6; what the recipe itself moved was not measured apart.
+
+**96 % is the model's, and no measurement judges it.** It stands at the top of the teaching labs' range (Stage 256's sources) where main's stood at the bottom, and their range has losses in the hand
+that the lab has not. The salt's fall in ethanol is Born's prediction from one solubility in water (docs/DATA_SOURCES.md, "Alum and the copper-ammonia salt").
