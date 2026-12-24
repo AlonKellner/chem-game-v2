@@ -271,7 +271,7 @@ double celsius(pupil::Pupil &p, const std::string &id) {
 
 } // namespace
 
-TEST_CASE("recorder: an item chosen by a click where the details shown before lay over it is recorded as that click, and found where it is (seed, gesture 8: item:stirred; Stage 1028 left it out) (Stage 1185)") {
+TEST_CASE("recorder: an item chosen by a click where the details shown before lay over it is recorded as that click, and found where it is (seed, gesture 8: item:stirred; Stage 1028 left it out) (Stage 1191)") {
 	Tutorial seed;
 	for (const Tutorial &tu : tutorials()) {
 		seed = tu.id == "seed" ? tu : seed;
