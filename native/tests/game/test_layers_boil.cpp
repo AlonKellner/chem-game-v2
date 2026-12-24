@@ -61,6 +61,16 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 	// a person's: the burner from the cabinet put under the beaker, and opened full
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1.0})", why), why);
+	// (Stage 1156) a person's clock: 60x while the lower layer warms, 1x from 90 C on, for its boiling at a person's pace
+	// (6,000 frames of warming at 1x took main's ASan run past its time; its frames are held all the same)
+	const auto press = [&](const char *control) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(control, x, y), control);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+	};
+	press("speed:60");
+	bool slowed = false;
 
 	namespace L = lab::optics_layout;
 	struct Frame {
@@ -89,6 +99,10 @@ TEST_CASE("layers boil: the two-layer beaker on a lit burner at a person's pace 
 	for (int f = 0; f < MOST_FRAMES; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::LabView view = ui->lab().view();
+		if (!slowed && item_of(view, "beaker").layers.size() > 0 && item_of(view, "beaker").layers.back().celsius >= 90.0) {
+			press("speed:1"); // (the next frame at 1x)
+			slowed = true;
+		}
 		const lab::ItemView b = item_of(view, "beaker");
 		Frame now;
 		now.layers = static_cast<int>(b.layers.size());
