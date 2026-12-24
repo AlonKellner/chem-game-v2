@@ -389,11 +389,13 @@ layer since), stays its closed form's, as `let_go` keeps it: thin, it sees neith
 
 ## Pace (the coordinator: back within the records' 1.25 margin, the physics as it is)
 
-`make pace-hold` first put 45 of 88 experiments dearer; at the branch's tip after this work 3 (the hold played each three
-times, on this Mac): `spin_law`'s dearest sample 1.38 of its record (at 100x 1.37), `settle_or_spin` 1.32 (at 100x 1.40),
-`sedimentation_velocity` 1.30; every one's whole run within its margin (settle_or_spin 5.95 G against its record's 5.09
-and main's 5.30; spin_law 11.30 against 9.43; sedimentation_velocity 7.90 against 6.45), and `magnesium_oxide` Wall's
-known. What was cut, none of it a different number but by rounding:
+`make pace-hold` first put 45 of 88 experiments dearer; after this work 3 (main merged to Stage 1236, the hold playing
+each three times on this Mac), each by its rotor: `spin_law`'s dearest sample 1.41 of its record (at 100x 1.39, its whole
+run at 100x 1.27), `settle_or_spin` 1.30 (at 100x 1.39), `sedimentation_velocity` 1.39 (its whole run 1.32, at 100x
+1.37); `magnesium_oxide` is Wall's known. Against main's own tip measured here (f7e9d9974), work_all and work_most in G
+instructions: settle_or_spin 5.95 and 0.71 against 5.18 and 0.557; spin_law 11.30 and 0.50 against 9.64 and 0.375;
+sedimentation_velocity 8.49 and 0.228 against 7.10 and 0.182 (main's own rose from 6.73 since the stage's base).
+What was cut, none of it a different number but by rounding:
 
 - the weak form's matrices (mass, K0, K1, K2 and its basis at its points) made once for a fixed sixteen-panel quadrature
   and the most modes a fit can reach, kept while the section and the basis stand; a linear species' K and its factored

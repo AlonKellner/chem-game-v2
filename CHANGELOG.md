@@ -23,6 +23,11 @@
   has it (an even column: +4.8e-4).
 - The rotor's early form takes its field at the layer's middle by height, not by volume: a sector's one cell's front
   left its meniscus 0.4 % fast (haemoglobin's s read 4.042 S against its own 4.024).
+- A rotor's profiles step at its pace: the weak form's matrices made once for a fixed quadrature and kept while the
+  section stands (a linear species' factored system by its exact key), the slopes d ln a / d ln c kept in two parts
+  joined at the head, the ideal exponents kept in a field of one; a layer whose species are all on modes reads no
+  exponent for its shapes. The rotor experiments' dearest samples still cost 1.30 to 1.41 of their records (the
+  TDD's "Pace").
 - A tube taken out of a rotor leaves its link to the chamber (or its windage's from the mains) at once, not at the next
   step: a spun tube of one cell held it on its own cell, which the screen took for a coolant's and drew as a condenser, so
   a strict tutorial's dip (isopycnic, ethanol_rises) missed the tube while its clock stood for the dip.
