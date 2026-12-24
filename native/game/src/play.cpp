@@ -174,6 +174,15 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 			float bx = 0, by = 0;
 			const bool b = ui.locate("booknote:storage", bx, by);
 			std::fprintf(stderr, "PROBE779 drag %s at %.1f,%.1f named %s; booknote:storage %d at %.1f,%.1f\n", what.c_str(), x0, y0, ui.name_at(x0, y0).c_str(), b ? 1 : 0, bx, by);
+			std::string place;
+			for (const ItemView &v : ui.lab().view().items) {
+				if ("item:" + v.id == what) {
+					place = v.place + " col " + std::to_string(v.col) + " row " + std::to_string(v.row) + " in " + v.stands_in;
+				}
+			}
+			float ox = 0, oy = 0, sx = 0, sy = 0;
+			const bool o = ui.locate("outbox", ox, oy), sl = ui.locate("slot:1", sx, sy);
+			std::fprintf(stderr, "PROBE779   place %s; outbox %d %.1f,%.1f; slot:1 %d %.1f,%.1f\n", place.c_str(), o ? 1 : 0, ox, oy, sl ? 1 : 0, sx, sy);
 		}
 		ui.pointer(x0, y0, true);
 		ui.pointer(x0, y0, false);
