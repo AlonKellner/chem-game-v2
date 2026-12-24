@@ -8512,6 +8512,11 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A colour by name** (Stage 1223, `docs/TDD_1223_COLOUR_BY_NAME.md`; puzzle system 2, the puzzles' "colour by
+  name"). A quantity `"colour"` whose measure is one of ISCC-NBS's 29 names, as the readout spells them (Stage 273:
+  "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
+  liquid. A goal's term asks it with `at_least 1` (is) or `below 1` (is not); its slot says "is purplish blue" or "is not
+  yellowish pink", and with a vessel in it, the colour it is now. Another name is refused, naming the 29.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen

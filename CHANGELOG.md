@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1223; a goal by a colour's name)
+
+- `docs/TDD_1223_COLOUR_BY_NAME.md`. A quantity `"colour"` measured by an ISCC-NBS name ("blue"): 1 where daylight
+  through a vessel's liquid is named so (as the readout names it), 0 where not. Goals ask it ("is purplish blue", "is not
+  yellowish pink" on the slot), and so may monitors and conditions (puzzle system 2). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
