@@ -74,7 +74,9 @@ struct Blind {
 			if (e.name == "booknote:clock") {
 				char line[64];
 				std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
-				return say(line);
+				const std::string out = say(line);
+				say("wait 0.5"); // (a person rests on it: the menu opens once the pointer has stayed there)
+				return out;
 			}
 		}
 		return {}; // (none on this layer: the experiments' list)

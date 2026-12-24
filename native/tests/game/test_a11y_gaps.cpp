@@ -150,7 +150,6 @@ TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) 
 		"no name: panel:slider@#",
 		"no name: report:#",
 		"no name: tubing:bridge",
-		"not told: *  # C",
 		"not told: Everything was made and handed in. What was",
 		"not told: Experiment: a galvanic cell",
 		"not told: Only what the step asks is taken",
