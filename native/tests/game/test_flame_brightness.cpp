@@ -54,17 +54,39 @@ double luminance_of(const std::array<double, lab::flame::NM> &g) {
 	return y * 683.002 / lab::ROOM_WHITE_CD_M2;
 }
 
-// a Doppler line's equivalent width over its own width at a depth tau at its centre, by its own integral (the test's,
-// not the game's table): the integral of 1 - exp(-tau exp(-x^2)) over all x
-double width_over_doppler(double tau) {
-	const int n = 4000;
-	const double top = std::sqrt(std::log(std::max(tau, 1.0)) + 40.0), h = top / n;
+// (Stage 1222) a Voigt line's equivalent width over its Doppler 1/e width at a depth tau at its centre (its Doppler
+// profile's) and a damping a, by its own integrals (the test's, not the game's tables): the integral over all x of
+// 1 - exp(-tau H(a, x)), H(a, x) = a / pi of the integral of exp(-y^2) / ((x - y)^2 + a^2) over y; past x = 30 the
+// Lorentz wing a / (sqrt(pi) x^2), whose integral has a closed form
+double width_over_doppler(double tau, double a) {
+	const double sqrt_pi = std::sqrt(3.14159265358979323846);
+	const auto voigt = [&](double x) {
+		if (!(a > 0.0)) {
+			return std::exp(-x * x);
+		}
+		const int n = 4000;
+		const double h = 16.0 / n;
+		double s = 0.0;
+		for (int i = 0; i <= n; ++i) {
+			const double y = -8.0 + h * i;
+			s += (i == 0 || i == n ? 0.5 : 1.0) * std::exp(-y * y) / ((x - y) * (x - y) + a * a);
+		}
+		return a / 3.14159265358979323846 * s * h;
+	};
+	const int n = 3000;
+	const double top = 30.0, h = top / n;
 	double s = 0.0;
 	for (int i = 0; i <= n; ++i) {
-		const double x = h * i;
-		s += (i == 0 || i == n ? 0.5 : 1.0) * -std::expm1(-tau * std::exp(-x * x));
+		s += (i == 0 || i == n ? 0.5 : 1.0) * -std::expm1(-tau * voigt(h * i));
 	}
-	return 2.0 * s * h;
+	s *= h;
+	if (a > 0.0) {
+		// past 30: 1 - exp(-c / x^2), c = tau a / sqrt(pi), its integral from 30 to infinity: x (1 - e^(-c/x^2)) + sqrt(pi c)
+		// erfc(sqrt(c) / x), evaluated at 30 (the first term's limit at infinity nought)
+		const double c = tau * a / sqrt_pi;
+		s += -top * -std::expm1(-c / (top * top)) + sqrt_pi * std::sqrt(c) * std::erf(std::sqrt(c) / top);
+	}
+	return 2.0 * s;
 }
 
 // a flame as Stage 1195's test shoots it: the flames bench, the burner wide open, a drop of `from` in its flame, the view
@@ -130,12 +152,13 @@ TEST_CASE("brightness: a flame's lines are Planck's law at its temperature times
 	const double T = 1927.0 + 273.15;
 	const double mol = 0.1 * lab::flame::drop_ml() * 1e-3; // a loop's drop of 0.1 M
 	const std::array<double, lab::flame::NM> g = lab::flame::glow({ { "Na", mol } }, T);
-	// sodium's D lines by hand: Planck's law, a Doppler width at the flame's temperature, its depth the game's
+	// sodium's D lines by hand: Planck's law, a Doppler width at the flame's temperature, its depth and damping the game's
+	// (each held by hand below)
 	double by_hand = 0.0;
 	for (const double nm : { 588.995, 589.592 }) {
 		const double tau = lab::flame::optical_depth("Na", nm, T, mol);
 		const double doppler = nm * std::sqrt(2.0 * K_B * T / (22.99 * AMU)) / C;
-		by_hand += chem::optics::planck(nm, T) * doppler * width_over_doppler(tau);
+		by_hand += chem::optics::planck(nm, T) * doppler * width_over_doppler(tau, lab::flame::damping_of("Na", nm, T));
 	}
 	double weak = 0.0; // what its other lines add (by the game's shares), under a hundredth
 	for (const lab::flame::Part &p : lab::flame::parts("Na", T, 0.0, mol)) {
@@ -151,12 +174,25 @@ TEST_CASE("brightness: a flame's lines are Planck's law at its temperature times
 	CHECK(luminance_of(g) < 10.0);
 }
 
-TEST_CASE("measured: a loop carries 10 uL of its solution; the feed's atoms against those the measured colour asks for, the free share under one (Stage 1222)") {
+TEST_CASE("measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's bore, its damping van Trigt's (Stage 1222)") {
 	CHECK(lab::flame::drop_ml() == doctest::Approx(0.01));
-	const double share = lab::flame::free_share();
-	MESSAGE("the flame's free atoms, a share of the feed's: " << share);
-	CHECK(share > 0.0);
-	CHECK(share <= 1.0);
+	// by hand: Jenway's PFP7 takes 4 mL/min of 0.1 M into 6 L/min of air (20 C), Harvey's 5 % of it reaching the flame;
+	// at 2200 K its atoms' density, through the bore's 13 mm, their column; potassium's 766.5 nm line (A 3.87e7 /s, g_k 4,
+	// g_i 2; f = 1.4992 lambda^2 g_k A / g_i, lambda in cm) at its centre 0.02654 f N / (sqrt(pi) its Doppler 1/e width)
+	const double T = 2200.15;
+	const double n = 4.0e-3 * 0.05 / 6.0 * 0.1 * 6.02214076e23 * 1e-3 * 293.15 / T; // atoms / cm^3
+	const double column = n * 1.3; // atoms / cm^2
+	const double lam = 766.491e-7, f = 1.4992 * lam * lam * 4.0 * 3.87e7 / 2.0;
+	const double width_hz = std::sqrt(2.0 * K_B * T / (39.098 * AMU)) * 100.0 / lam;
+	const double tau = 0.02654 * f * column / (std::sqrt(3.14159265358979323846) * width_hz);
+	MESSAGE("potassium's 766.5 nm at a loop's drop: depth " << lab::flame::optical_depth("K", 766.491, T) << ", by hand " << tau << " (" << column << " atoms/cm2)");
+	CHECK(lab::flame::optical_depth("K", 766.491, T) == doctest::Approx(tau).epsilon(0.02));
+	// van Trigt, Hollander and Alkemade (1965), Table 2: a' 0.41 for sodium (air-acetylene, 2389 K), 0.78 for potassium
+	// and 0.29 for lithium (CO-air, 1964 K); as T to the -1.2
+	CHECK(lab::flame::damping_of("Na", 588.995, 2389.15) == doctest::Approx(0.41));
+	CHECK(lab::flame::damping_of("K", 766.491, 1964.15) == doctest::Approx(0.78));
+	CHECK(lab::flame::damping_of("Li", 670.78, 1964.15) == doctest::Approx(0.29));
+	CHECK(lab::flame::damping_of("K", 766.491, 2200.15) == doctest::Approx(0.78 * std::pow(2200.15 / 1964.15, -1.2)));
 }
 
 TEST_CASE("brightness: a salt's flame at its middle is as bright as its glow there, and falls from it; most of a sodium flame within the display (Stage 1222)") {

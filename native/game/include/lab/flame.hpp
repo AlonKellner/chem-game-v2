@@ -54,11 +54,12 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 // 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
-// (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines) at the flame's middle, `mol` of
-// the element in the flame (negative: a loop's drop of 0.1 M); and the free atoms the measured colour's depth asks for,
-// a share of a flame photometer's feed's (data/flame.json's "feed": a check on the depth, not a factor)
+// (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
+// flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
+// (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
+// Lorentz half width over its Doppler 1/e width (data/flame.json's "damping")
 double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
-double free_share();
+double damping_of(const std::string &element, double nm, double kelvin);
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
 // "spirit")
