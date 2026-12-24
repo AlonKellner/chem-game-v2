@@ -1,6 +1,7 @@
 // The puzzles (GAME_SPEC §13.7 Puzzles; puzzle system 1, Stage 1174): their own catalogue, in sections, each puzzle's
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
+#include "lab/a11y.hpp"
 #include "lab/conditions.hpp"
 #include "lab/hand.hpp"
 #include "lab/text_player.hpp"
@@ -282,6 +283,18 @@ TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and 
 	frames(30);
 	const bool poured = ui->lab().view().items.at(0).liquid_ml != acid_ml || ui->lab().view().items.at(2).liquid_ml != cup_ml;
 	const std::string said = ui->message();
+	std::string panels;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		panels += e.name.rfind("panel:", 0) == 0 ? e.name + " " : "";
+	}
+	MESSAGE("PROBE1228 poured: " << poured << "; said: \"" << said << "\"; " << panels);
+	{
+		std::string w;
+		std::unique_ptr<lab::Ui> u2 = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), w);
+		lab::TextPlayer t(std::move(u2), {}, "test");
+		MESSAGE("PROBE1228 text: " << t.act("drag item:acid to item:cup_a"));
+		MESSAGE("PROBE1228 look: " << t.look().substr(0, 600));
+	}
 	INFO("poured: " << poured << "; said: \"" << said << "\"");
 	CHECK((poured || !said.empty()));
 	if (!poured) {
