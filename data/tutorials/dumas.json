@@ -33,7 +33,7 @@
 		{
 			"part": "Weighing",
 			"title": "The stopper on the dry tube",
-			"text": "Drag the stopper onto the dry flask. A capillary runs through it: the vapour will push the air out through it, and air can hardly diffuse back in.",
+			"text": "Pick up the stopper and click the dry flask. A capillary runs through it: the vapour will push the air out through it, and air can hardly diffuse back in.",
 			"checks": [
 				{
 					"text": "the stopper on the flask",
@@ -54,7 +54,7 @@
 		},
 		{
 			"title": "The flask on the balance",
-			"text": "Drag the flask, stopper and all, onto the analytical balance. Right-click the balance and record what it reads.",
+			"text": "Pick up the flask, stopper and all, and click the analytical balance. Right-click the balance and record what it reads.",
 			"checks": [
 				{
 					"text": "the flask on the balance",
@@ -89,7 +89,7 @@
 		},
 		{
 			"title": "Back to the bench",
-			"text": "Drag the flask back to the bench, and pull its stopper out.",
+			"text": "Pick up the flask and click a free square of the bench, then pick up its stopper and click another free square.",
 			"checks": [
 				{
 					"text": "the flask on the bench",
@@ -123,7 +123,7 @@
 		},
 		{
 			"title": "A little of the unknown",
-			"text": "Drag the unknown onto the flask, type 5 and click \"pour\": about 5 mL, more than its vapour needs; what is left over boils away.",
+			"text": "Pick up the unknown, right-click the flask, type 5 and click \"pour\": about 5 mL, more than its vapour needs; what is left over boils away.",
 			"checks": [
 				{
 					"text": "some of the unknown in the flask",
@@ -176,7 +176,7 @@
 		{
 			"part": "Into vapour",
 			"title": "The burner under the bath",
-			"text": "Drag the burner under the water bath and open its valve about half way.",
+			"text": "Pick up the burner and click the water bath, then open its valve about half way.",
 			"checks": [
 				{
 					"text": "the burner under the bath",
@@ -218,7 +218,7 @@
 		},
 		{
 			"title": "Stand the flask in the bath",
-			"text": "Drag the flask onto the bath and choose \"stand\".",
+			"text": "Pick up the flask, right-click the bath and choose \"stand\".",
 			"checks": [
 				{
 					"text": "the flask stands in the bath",
@@ -326,7 +326,7 @@
 		{
 			"part": "Weighing again",
 			"title": "Out of the bath",
-			"text": "Drag the flask out of the bath onto the bench, and close the burner's valve.",
+			"text": "Pick up the flask out of the bath and click a free square of the bench, then close the burner's valve.",
 			"checks": [
 				{
 					"text": "the flask on the bench",
@@ -379,7 +379,7 @@
 		},
 		{
 			"title": "Weigh it again",
-			"text": "Drag the flask onto the balance and record what it reads. What it gained is the vapour that filled it.",
+			"text": "Pick up the flask, click the balance and record what it reads. What it gained is the vapour that filled it.",
 			"checks": [
 				{
 					"text": "the flask on the balance",
