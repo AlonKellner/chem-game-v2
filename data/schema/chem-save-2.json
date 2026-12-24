@@ -825,6 +825,9 @@
         "burst": {
           "type": "boolean"
         },
+        "clamped": {
+          "type": "boolean"
+        },
         "col": {
           "type": "integer"
         },
