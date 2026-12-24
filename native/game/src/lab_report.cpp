@@ -71,7 +71,11 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	const double f = 1.0 - chem::portable::exp(-a / rt);
 	const double rate_constant = k.prefactor * chem::portable::exp(-k.activation / rt);
 	if (k.law == Kinetics::Law::FirstOrder) {
-		const double tau = 1.0 / (rate_constant * f);
+		const double helped = chem::catalysis(table, state, reaction); // (Stage 911)
+		if (!(helped > 0.0)) {
+			return "waits for its catalyst: " + chem::written(table.species(k.driver).formula);
+		}
+		const double tau = 1.0 / (rate_constant * f * helped);
 		if (tau > 60.0 && k.activation > 0.0) {
 			const double ln = chem::portable::log(k.prefactor * 60.0);
 			return ln > 0.0 ? text_of("too cold: %.3g mol/s at %.0f C", rate, kelvin - 273.15) + text_of(", fast from about %.0f C", k.activation / (GAS_CONSTANT * ln) - 273.15)

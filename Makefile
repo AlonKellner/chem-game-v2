@@ -466,7 +466,7 @@ pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
 	@python3 -I tools/records_scope.py check
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) LAND_CARRIES=$(CARRIES) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
@@ -879,8 +879,8 @@ pace-parts: core
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name "pace-hold$(ONLY_KEY)" --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
-		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
+		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
 		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))

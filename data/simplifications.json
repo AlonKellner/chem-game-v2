@@ -14,6 +14,17 @@
 			"error": "Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102)"
 		},
 		{
+			"id": "falling_drop",
+			"about": "picture",
+			"touches": [
+				"glassware:burette",
+				"glassware:pipette",
+				"glassware:separating_funnel"
+			],
+			"text": "A falling drop (Stage 1087, §11): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it",
+			"error": "A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear"
+		},
+		{
 			"id": "picture_liquids_that",
 			"about": "picture",
 			"touches": [
@@ -542,6 +553,26 @@
 			],
 			"text": "(Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer",
 			"error": "Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies"
+		},
+		{
+			"id": "overlap_eight_intervals",
+			"about": "model",
+			"touches": [
+				"reaction:crystal_violet_fading",
+				"reaction:peroxide_decomposition",
+				"reaction:persulfate_iodide"
+			],
+			"text": "(Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer",
+			"error": "What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off)"
+		},
+		{
+			"id": "overlap_shared_and_instant",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers",
+			"error": "Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first"
 		},
 		{
 			"id": "gentle_pour_copper_on_top",
@@ -1749,6 +1780,17 @@
 			],
 			"text": "(Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it",
 			"error": "Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one"
+		},
+		{
+			"id": "potassium_chlorate_decomposition_rate",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_chlorate_decomposition",
+				"species:potassium_chlorate",
+				"species:manganese_dioxide"
+			],
+			"text": "(Stage 911) Potassium chlorate gives off its oxygen only where manganese dioxide lies in the same vessel, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); the chlorate alone stands at any heat, neither solid melts, neither dissolves in water, and the dioxide does nothing else",
+			"error": "Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate alone melts at about 356 C and comes apart from some 400 to 500 C, partly to perchlorate; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together"
 		},
 		{
 			"id": "membrane_rigid",
