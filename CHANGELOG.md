@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1131.0 (2026-12-24, Stage 1131; the git upkeep waits for its slots, and is watched)
+
+- `docs/TDD_1131_THE_UPKEEP_WAITS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The one maintenance of the shared repository waits for this Mac's slots where it was refused them, and the errors' ledger
+  tells of a repository not tidied, or of many maintenances at once.
+
 ## 0.1129.15 (2026-12-24, Stage 1085; no black bar at the jump back to the whole bench)
 
 - `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md` (Watch, the Inbox; SM1). No record moves.
