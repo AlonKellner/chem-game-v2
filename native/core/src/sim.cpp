@@ -6468,11 +6468,36 @@ void Simulation::run_processes() {
 	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {
+		// PROBE838 (to be removed): a layer that comes to hold under a thousand quanta with an energy past a thousand a quantum
+		static int probe838_n = 0;
+		const auto probe838_bad = [&](int32_t c, int64_t &has, int64_t &energy) {
+			const CellState &x = world_.snapshot_cell(CellId{ c });
+			has = 0;
+			x.amount.each([&](size_t, int64_t n) { has += n; });
+			energy = x.energy;
+			return world_.meta(CellId{ c }).layer && has > 0 && has < 1000 && std::llabs(energy) > 1000 * has;
+		};
+		int probe838_part = 0;
 		for (const StepPart &part : STEP_PARTS) {
+			std::vector<std::array<int64_t, 3>> probe838_was(static_cast<size_t>(world_.cell_count()));
+			for (int32_t c = 0; c < world_.cell_count(); ++c) {
+				int64_t h = 0, en = 0;
+				probe838_was[static_cast<size_t>(c)] = { probe838_bad(c, h, en) ? 1 : 0, h, en };
+			}
 			process_ = part.books;
 			world_.own(part.part);
 			(this->*part.run)();
 			cost_lap(part.cost);
+			++probe838_part;
+			for (int32_t c = 0; c < world_.cell_count() && probe838_n < 12; ++c) {
+				int64_t h = 0, en = 0;
+				if (probe838_bad(c, h, en) && probe838_was[static_cast<size_t>(c)][0] == 0) {
+					++probe838_n;
+					const CellMeta &m = world_.meta(CellId{ c });
+					std::fprintf(stderr, "PROBE838 bad step %lld part %d cell %d quanta %lld -> %lld energy %lld -> %lld pressed %d over %g volume %g\n", static_cast<long long>(world_.step()), probe838_part, c,
+							static_cast<long long>(probe838_was[static_cast<size_t>(c)][1]), static_cast<long long>(h), static_cast<long long>(probe838_was[static_cast<size_t>(c)][2]), static_cast<long long>(en), static_cast<int>(m.pressed), m.over, m.volume);
+				}
+			}
 		}
 		world_.own(Process::None);
 		process_ = Process::Reaction;
