@@ -1189,6 +1189,15 @@ struct Lab::Impl {
 	std::vector<uint8_t> touched; // per item: matter moved in or out by hand since the last reading
 	double tray_g = 0.0; // what the tray held at the last reading
 	bool restored_notices = false; // a load found them in its save
+	// (Stage 1165, GAME_SPEC §13.24 Reaction signs) each cell's reactions' extents (StepFlows::extent, summed as each step
+	// ends), a quarter of a lab-second a slot (READ_EVERY), the last lab second's and the quarter filling: `sign_now`
+	struct SignQuarter {
+		std::vector<chem::SparseCounts> extent; // by cell, then the simulation's reaction (rated, then the equilibria)
+		double seconds = 0.0; // the steps' summed
+	};
+	static constexpr size_t SIGN_QUARTERS = 5;
+	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
+	size_t sign_now = 0;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1870,6 +1879,11 @@ struct Lab::Impl {
 	// the detectors' reading of the state, written as notices where it changed;
 	// with `quiet`, only read (the bench as it opens, or loads)
 	void detect(bool quiet);
+	// (Stage 1165, GAME_SPEC §13.24) the step's extents added to the quarter filling (each step, the cells a reaction turned
+	// in alone); the next quarter begun (each quarter of a lab-second); an item's signs, from its cells' last lab second
+	void tally_signs();
+	void next_sign_quarter();
+	std::vector<ReactionSign> signs_of(const Item &x) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)

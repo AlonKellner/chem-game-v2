@@ -731,6 +731,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
 		return stop(why, wp2);
 	}
+	tally_signs(); // (Stage 1165, §13.24) what each reaction turned in the step, for the signs
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning
@@ -776,6 +777,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	if (world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS)) {
 		detect(false);
 		watch_controllers();
+		next_sign_quarter(); // (Stage 1165)
 	}
 	if (!signals_step(why)) {
 		note(Notice::Danger, "", why + ": the lab stopped");

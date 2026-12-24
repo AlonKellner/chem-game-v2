@@ -1129,6 +1129,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}
+	if (shaped && holds_matter(item)) { // (Stage 1165, GAME_SPEC §13.24) what turned in it over the last lab second: the screen's view
+		v.reactions = signs_of(item);
+		for (const ReactionSign &r : v.reactions) {
+			v.reactions_w += r.watts.value_or(0.0);
+			v.reactions_w_known = v.reactions_w_known && r.watts.has_value();
+		}
+	}
 	return v;
 }
 

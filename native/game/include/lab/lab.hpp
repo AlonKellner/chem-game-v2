@@ -103,6 +103,28 @@ struct LayerView {
 // apart, the first all drop (lab/drop_plume.hpp's KNOTS: its runs' bands)
 inline constexpr std::array<double, 4> PLUME_SHARES{ 1.0, 0.25, 0.0625, 0.015625 };
 
+// (Stage 1165, GAME_SPEC §13.24 Reaction signs) a process of the kernel's that turned in an item's cells over the last lab
+// second: a reaction, a salt dissolving or crystallizing, a change of phase (each a reaction of the tables). Its equation
+// as it runs (`reversed`: against the table's direction, its sides swapped), as a student writes it (`written`: its
+// formula units, data/reactions.json "written") or else in its ions; its net rate over that second in moles of the
+// equation shown a second, positive where it runs in the table's direction; its heat per mole of the equation shown, sum nu hf at
+// 25 C, and what it gives now (W: positive while it gives heat), neither where a species in it has no formation
+// enthalpy; and whether it runs: it turns at least RUNNING_SHARE of its scarcer reactant (on the side it runs from, as
+// the item holds it; a trace counted as TRACE_MOL) a lab minute. Derived: no save, digest or export holds it
+struct ReactionSign {
+	static constexpr double RUNNING_SHARE = 1.0e-3; // a lab minute's
+	// a reactant under a millimole (a bench's least dose) counted as one: an equilibrium held by a trace (the hydroxide
+	// in water, the silver over its settled chloride, the room's carbon dioxide going into water) follows its balance by
+	// micromoles a minute, and is not running
+	static constexpr double TRACE_MOL = 1.0e-3;
+	std::string id;
+	std::string equation;
+	bool written = false, reversed = false;
+	double rate_mol_s = 0.0;
+	std::optional<double> heat_j_mol, watts;
+	bool running = false;
+};
+
 struct ItemView {
 	std::string id;
 	std::string kind; // vessel, balloon, burner, tray, stopper, viewer (Stage 42), thermal (Stage 48), balance (Stage 50); a signal part: timer, monitor, alarm
@@ -604,6 +626,12 @@ struct ItemView {
 	std::vector<double> spectrum;
 	double path_cm = 0.0, peak_a = 0.0, lightness = 0.0;
 	int peak_nm = 0;
+	// (Stage 1165, GAME_SPEC §13.24) each reaction that turned in its cells over the last lab second, in the simulation's
+	// order (those with a rate law, then the equilibria); running or not
+	std::vector<ReactionSign> reactions;
+	// and the heat they all give now, W (positive: it warms), of those whose heat is known (`reactions_w_known`: all)
+	double reactions_w = 0.0;
+	bool reactions_w_known = true;
 	// (Stage 148) the species table of the lab that made it (lab/tables.hpp); none: made by hand, read by the built-in
 	// one. Not state: no save, digest or export holds it.
 	const chem::SpeciesTable *table = nullptr;
