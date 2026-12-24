@@ -6035,7 +6035,7 @@ bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
   depth 0.44 tau; a0 = 0.79 (Wang et al. 2023, J. Fluid Mech. 972, A31, doi:10.1017/jfm.2023.701, read as
   arXiv 2302.02728; Jain et al. fit 0.962 to water, which makes the crater 4 % deeper and 15 % wider). Solved for a
   4.57 mm water drop fallen 1 to 20 cm (Fr 4 to 88, We 12 to 250): **an extrapolation**, the model being held to
-  experiments at We and Fr of hundreds. Its greatest depth is within a fifth of D (Fr/3)^(1/4), the hemisphere the drop's
+  experiments at We and Fr of hundreds. Its greatest depth is within a quarter of D (Fr/3)^(1/4) (21 to 23 % under it at Fr 44 and 88), the hemisphere the drop's
   energy makes (TDD 1087 §2.1).
 - **The jet's height** (measured): Iqbal, Castrejón-Pita, Castrejón-Pita and Quetzeri-Santiago 2026, arXiv 2603.15896,
   Fig. 4a, clean water, a 2.55 mm drop (**full**): H_J/D against Fr, 75 to 478, read off the figure by eye, within 0.2.

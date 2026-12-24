@@ -70,3 +70,16 @@ the user before more is built. So this stage waits for that design's answer:
 - The shapes (§1), when a splash starts and how long it lasts (§2), and the tests' person-paced part are independent of
   the colour; the tint checks of the tests follow the new model.
 - Not done: the look's judgement, a water drop on water in the strips, `make remote-check` of the whole tree, sign-off.
+
+The last run of the splash's and the falling drop's tests (run/stage-1186/0720a7852,
+https://github.com/AlonKellner/chem-game-v2/actions/runs/51584024664): **3 of the splash's 4 tests fail**; 1087's two
+pass. The person-paced pair fails on main too (run/HEAD/d44756f48). Left so:
+
+- **No crater is drawn** on the plume bench (no bowl at the surface; 1 px at most under it). Cause not looked for; the
+  depth's clamp to the liquid under `lands_at`'s row is the first place.
+- The clear drop's splash has hardly faded in its last frame drawn (alpha 0.46 of 0.51).
+- The model test is wrong twice: its re-solving misses `tau_max` by rounding in some rows (depth 0), and it holds the
+  depth within a fifth of D (Fr/3)^(1/4), where Fr 44 and 88 are 21 to 23 % under.
+- The strips (`evidence/stage-1186/copper_sulfate.png`, `ethanol.png`) **do not read as a splash**: a tall thin spike,
+  no crater, small ticks for the ring. The burette stands high on this bench, so the jet is far taller than a 5 cm
+  fall's.
