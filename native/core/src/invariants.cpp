@@ -1140,26 +1140,6 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 	if (!trace.thermal) {
 		return out;
 	}
-	for (size_t c = 0; c < trace.after.cells.size(); ++c) { // PROBE838 (to be removed): a shut layer's energy a quantum of its matter, where it falls past ten
-		if (!trace.meta[c].layer) {
-			continue;
-		}
-		int64_t had = 0, has = 0;
-		trace.before.cells[c].amount.each([&](size_t, int64_t n) { had += n; });
-		trace.after.cells[c].amount.each([&](size_t, int64_t n) { has += n; });
-		static int probe838_n = 0;
-		if (has > 0 && has < 1000 && std::llabs(trace.after.cells[c].energy) > 1000 * has && (had == 0 || std::llabs(trace.before.cells[c].energy) <= 1000 * had || has != had) && probe838_n++ < 12) {
-			std::fprintf(stderr, "PROBE838 shrank step %lld cell %zu quanta %lld -> %lld energy %lld -> %lld over %g volume %g pressed %d\n", static_cast<long long>(trace.step), c, static_cast<long long>(had), static_cast<long long>(has),
-					static_cast<long long>(trace.before.cells[c].energy), static_cast<long long>(trace.after.cells[c].energy), trace.meta[c].over, trace.meta[c].volume, static_cast<int>(trace.meta[c].pressed));
-			for (const LedgerEntry &entry : trace.ledger) {
-				if (entry.edge.index >= 0 && (static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].a.index) == c || static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].b.index) == c)) {
-					std::fprintf(stderr, "PROBE838   ledger kind %d edge %d from %d energy %lld first %.*s %lld column %d\n", static_cast<int>(entry.kind), entry.edge.index, entry.from.index, static_cast<long long>(entry.energy.quanta),
-							entry.delta.empty() ? 0 : static_cast<int>(table.species(entry.delta[0].species).id.size()), entry.delta.empty() ? "" : table.species(entry.delta[0].species).id.data(), entry.delta.empty() ? 0LL : static_cast<long long>(entry.delta[0].amount.quanta),
-							static_cast<int>(trace.edges[static_cast<size_t>(entry.edge.index)].column));
-				}
-			}
-		}
-	}
 	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
 		if (trace.meta[c].reservoir) {
 			continue;
@@ -1185,21 +1165,6 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const Thermal t = thermal_state(table, cell, meta_of(trace, c));
 		if (!t.defined) {
-			{ // PROBE838 (to be removed)
-				const CellMeta *m = meta_of(trace, c);
-				std::fprintf(stderr, "PROBE838 T3 step %lld cell %lld energy %lld before %lld sealed %d rigid %d layer %d pressed %d volume %g room %g over %g cushion %g\n", static_cast<long long>(trace.step), static_cast<long long>(c), static_cast<long long>(cell.energy),
-						static_cast<long long>(trace.before.cells[static_cast<size_t>(c)].energy), m ? m->sealed : -1, m ? m->rigid : -1, m ? m->layer : -1, m ? m->pressed : -1, m ? m->volume : 0.0, m ? m->room : 0.0, m ? m->over : 0.0, m ? m->cushion : 0.0);
-				for (size_t sp = cell.amount.first(); sp < cell.amount.size(); sp = cell.amount.after(sp)) {
-					if (cell.amount[sp] != 0) {
-						std::fprintf(stderr, "PROBE838   %.*s %lld (before %lld)\n", static_cast<int>(table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.size()), table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.data(), static_cast<long long>(cell.amount[sp]), static_cast<long long>(trace.before.cells[static_cast<size_t>(c)].amount[sp]));
-					}
-				}
-				for (const LedgerEntry &entry : trace.ledger) {
-					if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && (static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].a.index) == c || static_cast<size_t>(trace.edges[static_cast<size_t>(entry.edge.index)].b.index) == c)) {
-						std::fprintf(stderr, "PROBE838   ledger edge %d from %d energy %lld first %lld\n", entry.edge.index, entry.from.index, static_cast<long long>(entry.energy.quanta), entry.delta.empty() ? 0LL : static_cast<long long>(entry.delta[0].amount.quanta));
-					}
-				}
-			}
 			out.push_back(text("T3: step %lld: cell %lld has no temperature (a species without thermodynamic data, or no heat capacity, or sealed with no room for its gas)",
 					static_cast<long long>(trace.step), static_cast<long long>(c)));
 		} else if (!(t.temperature > 0.0)) {

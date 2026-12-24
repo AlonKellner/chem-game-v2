@@ -5531,22 +5531,29 @@ void Simulation::foretell_hidden() {
 		// J its fast equilibria took, as the guide counts it (guide_after): a boil's, an evaporation's, a condensing's,
 		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
 		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
-		double taken = 0.0;
+		double taken = 0.0, left = 0.0;
 		const SparseCounts &went = flows_.extent[c];
+		const CellState &now = world_.snapshot_cell(CellId{ cell });
 		for (size_t r = went.from(reactions_.size()); r < went.size(); r = went.after(r)) {
 			const int64_t extent = went[r];
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
-			double enthalpy = 0.0;
+			double enthalpy = 0.0, further = std::numeric_limits<double>::infinity();
 			for (const Term &term : reaction.terms()) {
 				const SpeciesDef &def = table.species(term.species);
 				enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t.temperature - T0));
+				if ((term.nu < 0) == (extent > 0)) { // (what it uses, the way it went)
+					further = std::min(further, static_cast<double>(now.amount[static_cast<size_t>(term.species.index)]) / std::abs(static_cast<double>(term.nu)));
+				}
 			}
 			taken += enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+			left += std::isfinite(further) ? std::fabs(enthalpy) * further * MOL_PER_QUANTUM : 0.0;
 		}
-		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold
+		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold. (Stage 838) Nor
+		// more than what it holds can still take, the way it went: a pumped bell jar's beaker boiled to its last two quanta
+		// was taken by the solve at a thousand times their capacity, and gave 38 microjoules they did not have (T3)
 		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
 		if (std::fabs(came[c]) > guide_limits_.hidden_joules) {
-			hides_[c] = std::min(fed / came[c], MOST_HIDDEN_SHARE);
+			hides_[c] = std::min({ fed / came[c], left / std::fabs(came[c]), MOST_HIDDEN_SHARE });
 		}
 	}
 }
@@ -6468,36 +6475,11 @@ void Simulation::run_processes() {
 	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {
-		// PROBE838 (to be removed): a layer that comes to hold under a thousand quanta with an energy past a thousand a quantum
-		static int probe838_n = 0;
-		const auto probe838_bad = [&](int32_t c, int64_t &has, int64_t &energy) {
-			const CellState &x = world_.snapshot_cell(CellId{ c });
-			has = 0;
-			x.amount.each([&](size_t, int64_t n) { has += n; });
-			energy = x.energy;
-			return world_.meta(CellId{ c }).layer && has > 0 && has < 1000 && std::llabs(energy) > 1000 * has;
-		};
-		int probe838_part = 0;
 		for (const StepPart &part : STEP_PARTS) {
-			std::vector<std::array<int64_t, 3>> probe838_was(static_cast<size_t>(world_.cell_count()));
-			for (int32_t c = 0; c < world_.cell_count(); ++c) {
-				int64_t h = 0, en = 0;
-				probe838_was[static_cast<size_t>(c)] = { probe838_bad(c, h, en) ? 1 : 0, h, en };
-			}
 			process_ = part.books;
 			world_.own(part.part);
 			(this->*part.run)();
 			cost_lap(part.cost);
-			++probe838_part;
-			for (int32_t c = 0; c < world_.cell_count() && probe838_n < 12; ++c) {
-				int64_t h = 0, en = 0;
-				if (probe838_bad(c, h, en) && probe838_was[static_cast<size_t>(c)][0] == 0) {
-					++probe838_n;
-					const CellMeta &m = world_.meta(CellId{ c });
-					std::fprintf(stderr, "PROBE838 bad step %lld part %d cell %d quanta %lld -> %lld energy %lld -> %lld pressed %d over %g volume %g\n", static_cast<long long>(world_.step()), probe838_part, c,
-							static_cast<long long>(probe838_was[static_cast<size_t>(c)][1]), static_cast<long long>(h), static_cast<long long>(probe838_was[static_cast<size_t>(c)][2]), static_cast<long long>(en), static_cast<int>(m.pressed), m.over, m.volume);
-				}
-			}
 		}
 		world_.own(Process::None);
 		process_ = Process::Reaction;
