@@ -464,6 +464,10 @@ TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to 
 	CHECK(!has(covered, "There is no"));
 	CHECK(has(t.act("click item:cup_b"), "is under the open storage panel"));
 	CHECK(has(t.act("hover item:nothing"), "There is no \"item:nothing\""));
-	took(t, "click booknote:storage"); // (let go)
+	took(t, "click booknote:storage"); // (let go; the pointer still on it, so it stays open until the pointer leaves)
 	CHECK(has(took(t, "hover item:cup_b"), "B: holds oil, wants the water"));
+	took(t, "hover booknote:storage"); // (looked at alone, never pinned)
+	CHECK(has(took(t, "hover item:cup_a"), "A: holds water, wants the acid"));
+	took(t, "hover booknote:storage");
+	took(t, "wheel item:cup_b up 1");
 }

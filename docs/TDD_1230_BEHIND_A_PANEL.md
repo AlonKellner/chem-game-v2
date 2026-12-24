@@ -11,5 +11,8 @@ them), and were missed. `Ui::covered` now names them too, by `Impl::panel_over`,
 |---|---|---|
 | a thing under a pinned side panel, by name | "There is no ... on the screen now" | "... is under the open storage panel: a press there would meet the storage panel. Shut or move away what lies over it first." |
 
+`hover` and `wheel` also stopped short where `click` did not: with a panel only looked at (hovered, not pinned), the pointer was never taken off it, and
+the thing under it was refused. They go as a click goes now (`TextPlayer::reach`): off the panel first.
+
 Not changed: a panel opened by hovering shuts as the pointer leaves for the thing; the tree still has what a pinned panel covers, since the keyboard's
 focus on it brings it out. Test: `test_text_player.cpp`, that player's own gestures.
