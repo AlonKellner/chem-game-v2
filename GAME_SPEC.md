@@ -9659,6 +9659,12 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 **Its second part** (Stage 273, `docs/TDD_273_ACCESSIBILITY_COLOUR.md`; D29): colour is never the only sign, every
 slider answers the arrows, and a reading is said once it settles.
 
+- **A substance named** (Stage 1163, `docs/TDD_1163_SUBSTANCE_NAMES.md`): each substance has a scientific name, and an
+  everyday one where one is in use (`data/names.json`, `lab/names.hpp`; a frozen or melted form has its substance's). A
+  content's row says its names before its formula ("table salt (sodium chloride), NaCl(s)  3.0000 g"), a long one on two
+  rows; Supplies, Storage and the author's add are searched by either; a lesson writes `{name:sodium_chloride}`, told in
+  full the first time in a tutorial and as its everyday name after. A vessel with no label that holds one substance, dry,
+  pure or in water, is labelled by it, where what it holds is told anyway: by instruments it is not.
 - **A colour named**: what the readout shows of a thing (§13.1: the item under the pointer, chosen or carried) says
   its colour as drawn, "colour: bluish green, lightness 62":
   - *what is named*: what reaches the eye from a small disc (the probe's, §12) at the centre of what the thing holds
