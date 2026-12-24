@@ -93,7 +93,7 @@ LOOP_LEAST = 4
 LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240, "platforms": 240}
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
-FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
+FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14, "smooth-blame": 30}  # (Stage 1268: seven of its runs cancelled at their limit, 60 h unseen)
 LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
 HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
@@ -129,7 +129,7 @@ BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed 
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
-MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
+MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 
@@ -1157,6 +1157,10 @@ def self_test():
 	      R([run("main", "main", "success", 600, 560)]), R(lands + [run("main", "main", "success", 15, 1)]))
 	fires("main_unverified", R([old] + [run("verify-main", "main", "cancelled", 20 * i) for i in range(1, 34)]),
 	      R([old, run("verify-main", "main", "success", 300, 100)]))
+	# (Stage 1268) a workflow after another's, cancelled at its limit each time; and the samples' weekly check
+	fires("main_unverified", R([run("smooth-blame", "main", "cancelled", 400 * i) for i in range(1, 7)] + [run("smooth-blame", "main", "success", 3600, 3500)]),
+	      R([run("smooth-blame", "main", "cancelled", 400), run("smooth-blame", "main", "success", 900, 800)]))
+	fires("main_red", R([run("samples", "main", "failure", 60, 30)]), R([run("samples", "main", "success", 60, 30)]))
 	q = [{"branch": "stage-1", "at": now - 5 * HOUR}]
 	tool = {"at": now - 60, "stages": [9], "subjects": {"9": "Tooling only: x"}}
 	game = lambda h: {"at": now - h * HOUR, "stages": [8], "subjects": {"8": "a tube"}}
