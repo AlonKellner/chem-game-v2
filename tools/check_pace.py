@@ -15,6 +15,10 @@
                                                        own runs (`chem_tool pace EXPERIMENT --part K`'s JSON)
     python3 tools/check_pace.py --hold TOOL [ID...]        (Stage 676) the instructions of every experiment the record says is
                                                        short (WORK_SHORT; or ID...), side by side, held to their ceilings
+    python3 tools/check_pace.py --hold TOOL --arm [ID...]  (Stage 997) the same on GitHub's ARM runner, each count over its ratio
+                                                       to the Mac's (tools/ci/pace_arm.json); one with no ratio is named, held to nothing
+    python3 tools/check_pace.py --ratios ARM_SAID MAC_SAID ARM_COMPILER MAC_COMPILER   (Stage 997) that table written, from what
+                                                       --hold printed on both machines at one commit
     python3 tools/check_pace.py --work TOOL [ID...] [--why TEXT]   (Stage 676, `make pace-work`) their ceilings written: lower
                                                        ones as they are, one over the margin only with TEXT, kept beside it
     python3 tools/check_pace.py --make-parts TOOL [ID...]  (Stage 299, `make pace-parts`) each parted experiment's
@@ -207,6 +211,45 @@ def judged(runs, record, rules, cpu='on'):
 	if second is None:
 		return first, [('ended', 'no result from the second run')]
 	return second, misses(second, record, rules)
+
+
+# (Stage 1109) one build's instructions are not one number: `pace mountain` on main's f294065b4 read work_most 1.234 to 1.261
+# of its record in six runs, its limit 1.25. What the machine adds to a run whose steps are its own is never negative, so a
+# figure over its limit by no more than NEAR is played again, RUNS_MOST runs in all, and the least is held. The limit stands
+NEAR = 0.05
+RUNS_MOST = 3
+
+
+def near(run, record, rules):
+	"""(Stage 1109) Whether RUN is over RECORD's instructions at a cap, and nowhere by more than NEAR past the limit."""
+	if record.get('points') and run.get('points') != record['points']:
+		return False  # (played from other points: not compared at all)
+	over = [run_[key] / (rec[key] * (1.0 + rules.get('work_over', 0.25))) for run_, rec in ((run, record), (run.get('x100') or {}, record.get('x100') or {}))
+		if counted(run_, rec) for key in WORK]
+	return max(over, default=0.0) > 1.0 and max(over) <= 1.0 + NEAR
+
+
+def least(run, again, record, rules):
+	"""(Stage 1109) RUN with each figure over RECORD's limit the fewer of its own and AGAIN's, a run of the same build: the same
+	steps, else RUN as it is. A figure within its limit stays the first run's: more runs lower no ceiling (Flow)."""
+	caps = [(run, again)] + ([(run['x100'], again.get('x100') or {})] if again and run.get('x100') else [])
+	if not again or again.get('ended', 'complete') != run.get('ended', 'complete') or any(a.get(k) != b.get(k) for a, b in caps for k in STEPS) \
+			or not all(counted(a, b) for a, b in caps):
+		return run
+	most = 1.0 + rules.get('work_over', 0.25)
+	fewer = lambda a, b, rec: {**a, **{k: min(a[k], b[k]) for k in WORK if counted(a, rec) and a[k] > rec[k] * most}}
+	return {**fewer(run, again, record), **({'x100': fewer(run['x100'], again['x100'], record.get('x100') or {})} if run.get('x100') else {})}
+
+
+def played_least(run, record, rules, again, name):
+	"""(Stage 1109) RUN, played again (AGAIN(), a run or None) while it is `near`: the least of RUNS_MOST at most, said."""
+	first, times = run, 1
+	while times < RUNS_MOST and near(run, record, rules):
+		run, times = least(run, again(), record, rules), times + 1
+	if times > 1:
+		ratio = lambda r: max(r_[k] / b[k] for r_, b in ((r, record), (r.get('x100') or {}, record.get('x100') or {})) if counted(r_, b) for k in WORK)
+		print(f"check_pace: {name}: {ratio(first):.3f} of its record, just over: played {times} times, the least {ratio(run):.3f}")
+	return run
 
 
 def part_record(record, k):
@@ -499,11 +542,12 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	return record_parts(paths, why, owed, beside, recut) if paths else 0
 
 
-def record(survey_paths, update=False, beside=None):
+def record(survey_paths, update=False, beside=None, again=None):
 	"""data/pace.json's experiments from the surveys; (Stage 359) UPDATE: those surveyed alone, the others kept.
 	(Stage 974) BESIDE: main's tip's survey of those over their records (a train's, tools/train.py main_floors): one
 	over its record where main's is as dear (873's main_own, the record's own margin) is main's own: said, its old
-	ceiling kept (lowered_row's), not refused; one worse than main's by more than the margin refused as before."""
+	ceiling kept (lowered_row's), not refused; one worse than main's by more than the margin refused as before.
+	(Stage 1109) AGAIN(id): the same build's run once more, for one just over (played_least)."""
 	surveys = [json.load(open(p)) for p in survey_paths]
 	experiments, refused = recorded(surveys)
 	if refused:
@@ -515,6 +559,8 @@ def record(survey_paths, update=False, beside=None):
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
 		if row.get('parts') and i in experiments:
 			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
+	for i in experiments if again else ():  # (Stage 1109)
+		experiments[i] = played_least(experiments[i], pace.get('experiments', {}).get(i) or {}, pace.get('rules', {}), lambda: again(i), i)
 	mains = recorded([json.load(open(beside))])[0] if beside else {}
 	margin = pace.get('rules', {}).get('work_over', 0.25)
 	own = {i for i, row in experiments.items() if i in mains and main_own(row, mains[i], pace.get('experiments', {}).get(i) or {}, margin)}
@@ -579,20 +625,84 @@ def row_of(experiments, i):
 	return (part_record(row, int(k)) or {}) if k else row
 
 
-def hold(tool, ids=None, jobs=6, runs=None):
+ARM = 'tools/ci/pace_arm.json'  # (Stage 997) what GitHub's ARM runners count of what the Mac does, an experiment each
+
+
+def figures_row(run):
+	"""(Stage 991) RUN's instructions in one flat row: at the 10x cap, and at 100x's (`x100_`)."""
+	return {**{k: run[k] for k in WORK}, **{f'x100_{k}': run['x100'][k] for k in WORK if run.get('x100', {}).get(k)}}
+
+
+def as_the_mac(run, ratio):
+	"""(Stage 997) RUN, counted on another processor, as the Mac would count it: each count over its RATIO (`ARM`'s row of the
+	experiment, figures_row's keys). None where a count has no ratio: it is held to nothing, and said."""
+	row = figures_row(run)
+	if not ratio or any(not ratio.get(k) for k in row):
+		return None
+	out = {**run, **{k: run[k] / ratio[k] for k in WORK}}
+	if any(k.startswith('x100_') for k in row):
+		out['x100'] = {**run['x100'], **{k: run['x100'][k] / ratio[f'x100_{k}'] for k in WORK if f'x100_{k}' in row}}
+	return out
+
+
+def figures_as_the_mac(row, ratio):
+	"""(Stage 1118) A `figures` row counted on another processor, each count over its RATIO, as as_the_mac does a run."""
+	return {k: v / ratio[k] if k != 'of_record' and (ratio or {}).get(k) else v for k, v in row.items()}
+
+
+def ratios_of(there, here):
+	"""(Stage 997) The ratio of every count of THERE (the ARM runner's figures) to HERE's (the Mac's, the same commit)."""
+	return {i: {k: round(v / here[i][k], 4) for k, v in row.items() if k != 'of_record' and here[i].get(k)}
+		for i, row in sorted(there.items()) if i in here}
+
+
+def beside_main(rec, mains, rules):
+	"""(Stage 1074) REC as a hold beside main's own figures reads it: where MAINS (that experiment's in a hold's `figures`
+	line, played on the main the branch has merged) is over REC's margin, that figure is a slowdown known, as an `owed`
+	one is: held to it and `owed_over` (5 %), so what the branch adds past that still fails. REC itself where main holds."""
+	was = rec.get('owed') or {}
+	over = lambda key, cap: (mains or {}).get(cap + key) or 0
+	base = lambda key, cap: (rec if not cap else rec.get('x100') or {}).get(key) or 0
+	new = {}
+	for cap in ('', 'x100_'):
+		row = dict((was if not cap else was.get('x100')) or {})
+		for key in WORK:
+			if base(key, cap) and over(key, cap) > base(key, cap) * (1.0 + rules['work_over']):
+				row[key] = max(row.get(key) or 0, over(key, cap))
+				new[cap + key] = row[key]
+		was = {**was, **row} if not cap else {**was, 'x100': row}
+	return {**rec, 'owed': {**was, 'why': was.get('why') or "main's own"}} if new else rec
+
+
+def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
-	over, 0 with none (or none counted: said)."""
+	over, 0 with none (or none counted: said). (Stage 1074) BESIDE: {"sha", "said", "figures"} of main's own hold on the main
+	the branch has merged (tools/land.py main_pace): an experiment over its record is let through, said, where main is."""
 	pace = json.load(open(PACE))
+	mains = (beside or {}).get('figures') or {}
+	if ratios is not None:  # (Stage 1118) main's, counted on this processor as the branch's are
+		mains = {i: figures_as_the_mac(row, ratios.get(i)) for i, row in mains.items()}
 	asked = list(ids or [])
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
+	unrated, dearer = [], []
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
-		figures[i] = {**{k: run[k] for k in WORK}, **{f'x100_{k}': run['x100'][k] for k in WORK if run.get('x100', {}).get(k)},
+		counts = figures_row(run)  # (as counted, for `--ratios`)
+		if ratios is not None:
+			run = as_the_mac(run, ratios.get(i))
+			if run is None:
+				unrated.append(i)
+				figures[i] = counts
+				continue
+		else:
+			run = played_least(run, rec, pace['rules'], lambda: (runs or played)(tool, [i], 1).get(i), i)  # (Stage 1109)
+			counts = figures_row(run)
+		figures[i] = {**counts,
 			'of_record': round(max([run[k] / rec[k] for k in WORK] + [run['x100'][k] / rec['x100'][k] for k in WORK
 				if run.get('x100', {}).get(k) and rec.get('x100', {}).get(k)]), 3)}
 		every = misses(run, rec, pace['rules'])
@@ -610,10 +720,20 @@ def hold(tool, ids=None, jobs=6, runs=None):
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
 		found = owed_said(found, i, rec)
+		if found and i in mains:  # (Stage 1074)
+			left = [(k, m) for k, m in misses(run, beside_main(rec, mains[i], pace['rules']), pace['rules']) if k == 'work']
+			for m in [m for _, m in found if m not in [n for _, n in left]]:
+				print(f"!! pace: main's own: {i}: {m}; main at {str(beside.get('sha'))[:9]} is as dear ({beside.get('said')})")
+			found = left
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
-	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
+		dearer += [i] * bool(found)
+	if dearer:
+		print(f"check_pace: dearer: {' '.join(dearer)}")  # (Stage 1118) one line: tools/pace_arm.py reads it
+	said = [f'{bad} dearer'] * bool(bad) + [f'{len(unrated)} with no ratio'] * bool(unrated) + [f'{unseen} not compared'] * bool(unseen)
+	if unrated:
+		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
 	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -889,6 +1009,41 @@ def self_test():
 		if got != (0, 1, 1) or (after['e']['work_all'], after['f']['work_all']) != (800, 1000):
 			print(f'check_pace --self-test: held and written: {got}, {after}')
 			bad += 1
+		# (Stage 997) an ARM runner's counts, 0.8 of the Mac's: as dear held; 1.3 times as dear found, which is 1.04 of the
+		# record as counted; none with no ratio is held or called ok
+		rate = {'work_all': 0.8, 'work_most': 0.8}
+		json.dump({'rules': r9, 'experiments': {'e': dict(w), 'f': dict(w), 'g': dict(w)}}, open(PACE, 'w'))
+		same, slow = ({**good, 'work_all': int(w['work_all'] * 0.8 * k), 'work_most': int(w['work_most'] * 0.8 * k)} for k in (1.0, 1.3))
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = (hold('t', ['e'], runs=lambda t, i, j: {'e': same}, ratios={'e': rate}), hold('t', ['f'], runs=lambda t, i, j: {'f': slow}, ratios={'f': rate}),
+				hold('t', ['f'], runs=lambda t, i, j: {'f': slow}), hold('t', ['g'], runs=lambda t, i, j: {'g': slow}, ratios={}))
+		text = said.getvalue()
+		if got != (0, 1, 0, 0) or not text.rstrip().endswith("0 of 1 experiments' instructions held to " + PACE + ': 1 with no ratio'):
+			print(f'check_pace --self-test: counts of another processor: {got}, {text!r}')
+			bad += 1
+		# (Stage 1118) main's own ARM figures beside a branch's: as dear as main let through, dearer than main refused
+		at = lambda k: {'sha': 'm', 'said': 'x', 'figures': {'f': {'work_all': slow['work_all'] * k, 'work_most': slow['work_most'] * k}}}
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = [hold('t', ['f'], runs=lambda t, i, j: {'f': slow}, ratios={'f': rate}, beside=at(k)) for k in (1.0, 0.7)]
+		if got != [0, 1] or said.getvalue().count('check_pace: dearer: f\n') != 1:
+			print(f"check_pace --self-test: main's figures of another processor: {got}, {said.getvalue()!r}")
+			bad += 1
+		if ratios_of({'e': {'work_all': 80, 'of_record': 9}, 'z': {'work_all': 1}}, {'e': {'work_all': 100}}) != {'e': {'work_all': 0.8}}:
+			print('check_pace --self-test: the ratios of two machines')
+			bad += 1
+		# (Stage 1074) a hold beside main's own figures: as dear as main (and 5 %) let through, said; dearer than that, or
+		# where main itself holds its record, or another figure than main's dear one: refused; without main's: as before
+		mild = {**good, 'work_all': 1500, 'work_most': 100}
+		main_at = lambda w, m=100: {'sha': 'abc', 'said': 'Chem: Stage 9', 'figures': {'e': {'work_all': w, 'work_most': m}}}
+		for what, run, beside, want in (('as dear as main', mild, main_at(1480), 0), ('main holds', mild, main_at(1200), 1),
+				('dearer than main', {**mild, 'work_all': 1600}, main_at(1480), 1), ('no figures', mild, None, 1),
+				('another figure', {**mild, 'work_most': 140}, main_at(1480), 1), ('another experiment', mild, {'figures': {'x': {}}}, 1)):
+			json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+			with contextlib.redirect_stdout(io.StringIO()) as said:
+				got = hold('t', ['e'], runs=lambda t, i, j: {'e': run}, beside=beside)
+			if got != want or ("main's own: e:" in said.getvalue() and 'Chem: Stage 9' in said.getvalue()) != (what in ('as dear as main', 'another figure')):
+				print(f'check_pace --self-test: a hold beside main: {what}: {got}, {said.getvalue()!r}')
+				bad += 1
 		# (Stage 974) a floor over its record, beside main's tip's survey: main as dear (within the margin) is main's own,
 		# the old ceiling kept and nothing refused; worse than main's refused; no main's figures, refused as before
 		rec = {'all_steps': 100, 'most_steps': 10, 'samples': 5, 'worst': 9.0, 'work_all': 1000, 'work_most': 100}
@@ -905,6 +1060,40 @@ def self_test():
 			if got != want or (kept is not None and after['work_all'] != kept) or (("main's own: b: work_all 1.60" in said.getvalue()) != (what == 'main as dear')):
 				print(f'check_pace --self-test: a floor beside main\'s: {what}: {got}, {after}, {said.getvalue()!r}')
 				bad += 1
+		# (Stage 1109) just over the limit (1250): the least of three runs held; dear in every run, or far over in the first
+		# (played once): refused; a run of other steps is not this build's; a floor's survey the same
+		six = {**good, 'work_most': 100}
+		for what, works, want, runs_want in (('noise', (1261, 1239), 0, 2), ('noise twice', (1261, 1260, 1234), 0, 3), ('dear', (1261, 1260, 1262), 1, 3),
+				('far over', (1400, 1000), 1, 1), ('under', (1240, 1000), 0, 1), ('no second run', (1261, None, None), 1, 3), ('other steps', (1261, -1000, -1000), 1, 3)):
+			def one(k):
+				w_ = works[min(k, len(works) - 1)]
+				return None if w_ is None else {**six, 'work_all': abs(w_), 'all_steps': six['all_steps'] + (w_ < 0)}
+			ran = []
+			def runs_(t, i, j):
+				ran.append(i)
+				return {'e': one(len(ran) - 1)}
+			for how in ('hold', 'record'):
+				ran.clear()
+				json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+				with contextlib.redirect_stdout(io.StringIO()) as said:
+					if how == 'hold':
+						got = hold('t', ['e'], runs=runs_)
+					else:
+						json.dump([{**runs_('t', ['e'], 1)['e'], 'id': 'e', 'samples': 5, 'worst': 9.0}], open(survey, 'w'))
+						got = record([survey], update=True, again=lambda i: (lambda g: g and {**g, 'samples': 5})(runs_('t', [i], 1)['e']))
+				if got != want or len(ran) != runs_want or ('just over: played' in said.getvalue()) != (runs_want > 1):
+					print(f'check_pace --self-test: just over its limit, {how}: {what}: {got} after {len(ran)} runs, {said.getvalue()!r}')
+					bad += 1
+		# (its other figure, within its limit, is lower in the second run: the ceiling is the first run's)
+		json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+		first = {**good, 'id': 'e', 'samples': 5, 'worst': 9.0, 'work_all': 1261, 'work_most': 98}
+		json.dump([first], open(survey, 'w'))
+		with contextlib.redirect_stdout(io.StringIO()):
+			got = record([survey], update=True, again=lambda i: {**first, 'work_all': 1239, 'work_most': 90})
+		after = json.load(open(PACE))['experiments']['e']
+		if got != 0 or (after['work_all'], after['work_most']) != (1000, 98):
+			print(f'check_pace --self-test: played again, no ceiling lowered by it: {got}, {after}')
+			bad += 1
 		# (Stage 969) other points than the record's, with and without `owed`: named, not held, not "ok", and failing;
 		# an owed one not told it is no longer dearer
 		json.dump({'rules': r9, 'experiments': {'p': {**w, 'points': 'abc'}, 'q': {**w, 'points': 'abc', 'owed': {'why': 'since Stage 1', **w}}, 'e': dict(w)}}, open(PACE, 'w'))
@@ -1004,7 +1193,7 @@ if __name__ == '__main__':
 		if '--beside' in a:  # (Stage 974) main's tip's survey of the experiments over their records
 			k = a.index('--beside')
 			beside, a = a[k + 1], a[:k] + a[k + 2:]
-		sys.exit(record(a[1:], update=True, beside=beside))
+		sys.exit(record(a[1:], update=True, beside=beside, again=lambda i: played('native/build-core/chem_tool', [i], 1).get(i)))
 	if len(a) >= 2 and a[0] == '--make-parts':
 		beside = None
 		if '--beside' in a:  # (Stage 873) main's tip's parts (--parts-figures' JSON)
@@ -1023,7 +1212,19 @@ if __name__ == '__main__':
 		print(json.dumps(got) if got is not None else '')
 		sys.exit(0 if got is not None else 1)
 	if len(a) >= 2 and a[0] == '--hold':  # (Stage 676)
-		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6)))
+		ratios = None
+		if '--arm' in a:  # (Stage 997)
+			a.remove('--arm')
+			ratios = json.load(open(ARM))['ratios'] if os.path.exists(ARM) else {}
+		beside = os.environ.get('PACE_BESIDE')  # (Stage 1074) a land's: main's own figures (tools/land.py main_pace)
+		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6), beside=json.load(open(beside)) if beside else None, ratios=ratios))
+	if len(a) == 5 and a[0] == '--ratios':  # (Stage 997) ARM_SAID MAC_SAID ARM_COMPILER MAC_COMPILER
+		sides = []
+		for f in a[1:3]:
+			sides.append({k: v for m in re.finditer(r'^check_pace: figures (\{.*\})$', open(f).read(), re.M) for k, v in json.loads(m[1]).items()})
+		with open(ARM, 'w') as f:
+			f.write(json.dumps({'arm': a[3], 'mac': a[4], 'ratios': ratios_of(*sides)}, indent=1, sort_keys=True) + '\n')
+		sys.exit(0)
 	if len(a) >= 2 and a[0] == '--work':
 		why, owed = None, None
 		for flag in ('--why', '--owed'):

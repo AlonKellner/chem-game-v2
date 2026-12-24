@@ -5327,16 +5327,14 @@
    "items": [
     {
      "error": true,
-     "ideal": 0.014051078000000494,
+     "ideal": 0.010042098,
      "label": "the base run in",
-     "real": 0.005930588000000014,
+     "real": 0.008930588000000128,
      "relative": false,
      "shares": [
-      -0.0019219730666667934,
-      -0.0019219730666667934,
-      -0.0012499898999997377,
-      -0.00260001590000026,
-      -0.00042653806666689646
+      -1.026633333345284e-05,
+      -0.0006012553333334392,
+      -0.0004999883333329791
      ],
      "tolerance": 0.05,
      "truth": 2.593069412,
@@ -5344,16 +5342,14 @@
     },
     {
      "error": true,
-     "ideal": 0.000281021560000011,
+     "ideal": 0.00020084196000000332,
      "label": "the acid's concentration",
-     "real": 0.000118611760000005,
+     "real": 0.00017861176000000256,
      "relative": false,
      "shares": [
-      -3.84394613333363e-05,
-      -3.84394613333363e-05,
-      -2.4999797999992677e-05,
-      -5.2000318000004296e-05,
-      -8.530761333336413e-06
+      -2.0532666667021432e-07,
+      -1.202510666667202e-05,
+      -9.999766666658517e-06
      ],
      "tolerance": 0.001,
      "truth": 0.05186138824,
@@ -5362,21 +5358,9 @@
    ],
    "players": [
     {
-     "id": "volume.expansion",
+     "id": "activity.electrolyte",
      "knobs": [
-      "volume.expansion"
-     ]
-    },
-    {
-     "id": "volume.compressibility",
-     "knobs": [
-      "volume.compressibility"
-     ]
-    },
-    {
-     "id": "reading.hand",
-     "knobs": [
-      "reading.hand"
+      "activity.electrolyte"
      ]
     },
     {
@@ -5386,9 +5370,9 @@
      ]
     },
     {
-     "id": "activity.electrolyte",
+     "id": "reading.hand",
      "knobs": [
-      "activity.electrolyte"
+      "reading.hand"
      ]
     }
    ],
@@ -5423,9 +5407,16 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "volume.mixing"
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
-   "runs": 59,
+   "runs": 44,
    "subjects": [],
    "untouched": [
     "loss.room",
@@ -5445,6 +5436,7 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
+    "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
@@ -5453,7 +5445,15 @@
     "reading.resolution",
     "reading.lag",
     "reading.wavelength",
-    "volume.mixing"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "titration_curve": {
