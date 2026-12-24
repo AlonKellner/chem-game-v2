@@ -1061,6 +1061,52 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			impl->goals.push_back(g);
 		}
 	}
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") the mistakes the bench declares: a goal's terms, item and time, no slot,
+	// and the hint it offers when it spoils the bench
+	if (bench.contains("spoils")) {
+		if (!bench.at("spoils").is_array()) {
+			why = "the bench's \"spoils\" are a list";
+			return nullptr;
+		}
+		for (const json &j : bench.at("spoils")) {
+			Goal g;
+			g.game = true;
+			g.slot = 0;
+			if (!j.is_object() || !j.contains("id") || !j.at("id").is_string() || j.at("id").get<std::string>().empty() || !j.contains("name") || !j.at("name").is_string() ||
+				!j.contains("hint") || !j.at("hint").is_string() || j.at("hint").get<std::string>().empty()) {
+				why = "a spoil of the bench has an \"id\", a \"name\" and a \"hint\"";
+				return nullptr;
+			}
+			g.id = j.at("id").get<std::string>();
+			g.name = j.at("name").get<std::string>();
+			g.hint = j.at("hint").get<std::string>();
+			if (!impl->terms_from(j.value("terms", json()), g.terms, why)) {
+				why = "the bench's spoil \"" + g.id + "\": " + why;
+				return nullptr;
+			}
+			if (j.contains("item")) {
+				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
+				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
+					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench";
+					return nullptr;
+				}
+				g.item = j.at("item").get<std::string>();
+			}
+			if (j.contains("for_s")) {
+				if (!j.at("for_s").is_number() || !(j.at("for_s").get<double>() >= 0.0) || j.at("for_s").get<double>() > 1.0e7) {
+					why = "the bench's spoil \"" + g.id + "\": its \"for_s\" is a time in seconds, 0 or more";
+					return nullptr;
+				}
+				g.for_s = j.at("for_s").get<double>();
+			}
+			const bool taken = std::any_of(impl->spoils.begin(), impl->spoils.end(), [&](const Goal &x) { return x.id == g.id; });
+			if (taken || impl->find_goal(g.id) >= 0 || impl->find(g.id) >= 0) {
+				why = "the bench's spoil \"" + g.id + "\" shares its id";
+				return nullptr;
+			}
+			impl->spoils.push_back(g);
+		}
+	}
 	impl->detect(true); // what is there from the start is not news
 	std::unique_ptr<Lab> made(new Lab(std::move(impl)));
 	// (Stage 79) how the bench is set out before anyone acts: commands, as a player's, between no steps (two syringes
@@ -1382,6 +1428,7 @@ LabView Lab::view() const {
 	out.controls = m.controls;
 	out.notices = m.notices;
 	out.goals = m.goals;
+	out.spoils = m.spoils; // (Stage 1209)
 	for (Goal &g : out.goals) {
 		g.met = m.goal_met(g); // live
 	}

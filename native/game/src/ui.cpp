@@ -672,6 +672,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (m.mini_press(x, y, down)) {
 			return; // (Stage 1124: the question of the window minimised takes every press while it stands, and records none)
 		}
+		if (m.spoil_press(x, y, down)) {
+			return; // (Stage 1209: a spoilt bench's card takes every press while it stands, and records none)
+		}
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
@@ -1355,6 +1358,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_spoilt(); // (Stage 1209)
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2497,6 +2501,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
+		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
 	}
 	if (what == "minimised:yes" || what == "minimised:no" || what == "minimised:never") { // (Stage 1124)
 		return m.mini_asking && centre(what == "minimised:never" ? Impl::mini_box() : Impl::mini_button(what == "minimised:yes"));

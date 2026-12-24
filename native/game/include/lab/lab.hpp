@@ -665,6 +665,10 @@ struct Goal {
 	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
 	double for_s = 0.0;
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench"; puzzle system 7) a spoil: a mistake its bench declares (the same
+	// terms, item and time as a goal's), its hint, and whether it has spoilt the bench (once met, kept: history)
+	std::string hint{};
+	bool spoilt = false;
 	bool operator==(const Goal &) const = default;
 };
 
@@ -804,6 +808,7 @@ struct LabView {
 	std::vector<std::string> ringing; // the alarms ringing
 	std::vector<Notice> notices; // oldest first (the last 2000)
 	std::vector<Goal> goals; // §13.5: in the order they were made, the bench's first
+	std::vector<Goal> spoils; // (Stage 1209) the mistakes the bench declares, in its order (none: none)
 	std::vector<NoteEntry> notebook; // (Stage 54) oldest first
 	std::vector<NoteLogger> loggers;
 	// (Stage 148) its lab's species table, as an ItemView's

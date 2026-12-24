@@ -1176,6 +1176,7 @@ struct Lab::Impl {
 	LastWatch last_watch;
 	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
 	std::vector<Goal> goals;
+	std::vector<Goal> spoils; // (Stage 1209, GAME_SPEC §13.5) the mistakes the bench declares: each spoils it once met
 	int64_t goals_made = 0;
 	// notices (GAME_SPEC §13.4): what happened, and what the detectors last saw
 	std::vector<Notice> notices;
@@ -1265,6 +1266,8 @@ struct Lab::Impl {
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
+	json spoils_json(bool exact) const; // (Stage 1209)
+	bool spoils_from(const json &list, std::string &why);
 	bool goals_from(const json &list, int64_t count, std::string &why);
 
 	// a control's value now; none when it is not one of the lab's

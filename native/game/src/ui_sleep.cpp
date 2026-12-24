@@ -109,6 +109,61 @@ auto Ui::Impl::paint_minimised() -> void {
 	text(b.x + 44, b.y + 22, "Don't ask again (settings: \"when minimised\")", INK, 17);
 }
 
+// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") the first declared mistake met and not gone on from, while the bench is shown
+auto Ui::Impl::spoil_shown() const -> const Goal * {
+	if (menu || shown_scene) {
+		return nullptr;
+	}
+	for (const Goal &g : lab_view.spoils) {
+		if (g.spoilt && spoils_told.count(g.id) == 0) {
+			return &g;
+		}
+	}
+	return nullptr;
+}
+
+// its card takes every press while it stands, and records none: "start again", or "go on"
+auto Ui::Impl::spoil_press(float x, float y, bool pressed) -> bool {
+	const Goal *g = spoil_shown();
+	if (g == nullptr && !(spoil_release && !pressed)) {
+		return false;
+	}
+	spoil_release = false;
+	if (pressed && !down && g != nullptr) {
+		if (spoil_button(true).has(x, y)) {
+			spoil_release = true;
+			reset_bench();
+		} else if (spoil_button(false).has(x, y)) {
+			spoil_release = true;
+			spoils_told.insert(g->id);
+		}
+	}
+	down = pressed;
+	px = x;
+	py = y;
+	return true;
+}
+
+auto Ui::Impl::paint_spoilt() -> void {
+	const Goal *g = spoil_shown();
+	if (g == nullptr) {
+		return;
+	}
+	rect_fill(Rect{ 0, 0, 1920, 1080 }, rgba(0, 0, 0, 90));
+	const Rect c = spoil_card();
+	rect_fill(c, PANEL_FILL);
+	outline(c, GUIDE, 2);
+	text(c.x + 40, c.y + 50, "The bench is spoilt", INK, 24);
+	text(c.x + 40, c.y + 86, g->name, INK, 19);
+	float y = c.y + 126;
+	for (const std::string &line : wrapped("Hint: " + g->hint, 62)) {
+		text(c.x + 40, y, line, INK, 18);
+		y += 26;
+	}
+	button(spoil_button(true), "start again", false, 20);
+	button(spoil_button(false), "go on", false, 20);
+}
+
 auto Ui::Impl::fall_asleep() -> void {
 	if (sleep_state == Sleep::Awake) {
 		sleep_state = Sleep::Dozing;

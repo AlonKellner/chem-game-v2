@@ -447,27 +447,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (reset_rect().has(x, y)) {
-		std::string why;
-		// (Stage 148)
-		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
-		const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
-		const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
-		if (again) {
-			begin(std::move(again), "reset");
-			if (!paired.empty() && lab->ideal() == nullptr) {
-				json c = json::parse(paired);
-				c["do"] = "shadow";
-				act(c);
-			}
-			if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
-				show_ideal(were_ideal);
-				show_sides(were_sides);
-			}
-			if (tutorial) {
-				tutorial->restart();
-				clear_report(); // (Stage 54: a report anew)
-			}
-		}
+		reset_bench();
 		return;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -796,6 +776,38 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 		drop_sensing(s, x, y);
 	} else if (d >= 0) {
 		drop_draining(d, x, y);
+	}
+}
+
+
+// (Stage 148) the bench opened again as it was opened (a pair a pair again, a tutorial from its start); (Stage 1209) a
+// spoilt bench's fresh start, its spoils untold
+auto Ui::Impl::reset_bench() -> void {
+	std::string why;
+	std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
+	const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
+	const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
+	if (!again) {
+		message = why;
+		return;
+	}
+	begin(std::move(again), "reset");
+	spoils_told.clear();
+	carrying = false; // (Stage 1209: a card's fresh start may come with a vessel in hand, as a choice from the list does)
+	drag = -1;
+	pouring = false;
+	if (!paired.empty() && lab->ideal() == nullptr) {
+		json c = json::parse(paired);
+		c["do"] = "shadow";
+		act(c);
+	}
+	if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
+		show_ideal(were_ideal);
+		show_sides(were_sides);
+	}
+	if (tutorial) {
+		tutorial->restart();
+		clear_report(); // (Stage 54: a report anew)
 	}
 }
 
