@@ -216,6 +216,14 @@ def compared(base, new):
 	return out, rows
 
 
+def command_of(godot, project, play, name, limit=LIMIT_S, fps=None):
+	"""A play's Godot under the GPU's queue and a time limit. (Stage 1031, the user: an automated run with no player never
+	reaches the speakers, as its window never shows) Godot's own silent audio driver."""
+	return [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "gpu", "--name", name, "--",
+			"perl", "-e", "alarm %d; exec @ARGV" % limit, godot, "--disable-vsync", "--audio-driver", "Dummy"] + (["--max-fps", str(fps)] if fps else []) + \
+		["--path", project, "-s", "tools/play.gd", "--", play]
+
+
 def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S, more=None):
 	"""The play played once in a window, every pass compiled before its first frame: the host's output. mode: "passes"
 	(the list ended after each kind of pass), "whole" (waited for once a frame), "plain" (nothing waited for) or
@@ -229,8 +237,7 @@ def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S, more=No
 	if rays:
 		env["LAB_RAY_POINTS"] = str(rays)
 	env.update(more or {}) # (Stage 465) a version's own: a study's knobs, its pictures' folder
-	command = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "gpu", "--name", name, "--",
-			"perl", "-e", "alarm %d; exec @ARGV" % limit, godot, "--disable-vsync"] + (["--max-fps", str(fps)] if fps else []) + ["--path", project, "-s", "tools/play.gd", "--", play]
+	command = command_of(godot, project, play, name, limit, fps)
 	done = subprocess.run(command, env=env, capture_output=True, text=True, cwd=ROOT)
 	return done.stdout + done.stderr, done.returncode
 
@@ -339,6 +346,9 @@ play.gd: done, at step 100
 	# (Stage 553) a base that reads the scene's tables elsewhere is told apart; a new table after them is not
 	assert laid_apart("const int A_BASE = 4; // a\nconst int B_VECS = 2;", "const int A_BASE = 4;\nconst int B_VECS = 3;\nconst int C_BASE = 9;") == ["B_VECS"]
 	assert LAID.search(open(pass_compile.SOURCE).read())
+	# (Stage 1031) every play silent: Godot's Dummy audio driver, before the project's path
+	c = command_of("godot", "p", "x.json", "n")
+	assert c[c.index("--audio-driver") + 1] == "Dummy" and c.index("--audio-driver") < c.index("--path"), c
 	print("pass_times: self-test ok")
 	return 0
 
