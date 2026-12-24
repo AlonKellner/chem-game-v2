@@ -328,3 +328,12 @@ projected from that. Haemoglobin stopped after 90 min at 60,000 rpm, against a 2
 level, a picture's slabs each hold the volume the glass holds between their heights (a round foot or a sector holds less
 low down than an even section), and the solvent of each slab is the room its solutes leave. A single spun cell (no layer
 cells under its top) is graded by its own profile (the beads' bands).
+
+**Known wrong (for the inbox).** A profile's dynamics (the series, the Galerkin) take the layer as a column of even
+section; only the rotor's early half-lines read its widening. A conical or round foot's narrowing is read (the draw, the
+slabs, a band's mark go through the glass's shape) but moves nothing. Stage 474's draw test ("a salt solution spun for a
+day is graded") draws 5 mL from a 50 mL conical tube's foot, 3 cm of its 9.5: by the shape it reads 1.0002 of the mean
+(it asks 1.0005; read as an even section, as before, 1.0010), the foot's excess spread over the cone's height. Read as an
+even section instead, sugar's mass off three drops in the ultracentrifuge tube's round foot is 365 g/mol against 333
+(the test's 6 %); by the shape 342.7. The section in the Galerkin's weak form (and the series' plateau past t D/h² = 0.005)
+is the fix: the next stage's, or this one's if the inbox wants it held.
