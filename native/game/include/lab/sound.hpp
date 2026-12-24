@@ -33,6 +33,9 @@ struct Data {
 	// over its distance to each ear, its delay its distance over the speed of sound), the far ear shadowed by a sphere
 	// (Brown and Duda 1998: its high shelf least shadow_least, at shadow_deg from the ear's axis); the room's
 	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it
+	// (Stage 978; the inbox's q670 A, request 672) ears_m at the experiment's opening view; zoomed from it, as a camera of
+	// a fixed angle would stand to show what is shown (ears_m times the opening zoom over the zoom), between near_m and far_m
+	double near_m = 0.5, far_m = 4.0;
 	double head_m = 0.15, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
@@ -59,6 +62,12 @@ struct Data {
 	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
 	// down as fast
 	double set_down_g = 100.0;
+	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
+	// share of a release's physical pressure heard (the inbox's question 634)
+	double stopper_grip_m = 0.015, release_share = 1.0;
+	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
+	// limit_dbfs, back up over limit_release_s
+	double limit_dbfs = -1.0, limit_release_s = 0.08;
 	double set_down_cm = 1.0; // (Stage 956) the fall it was set down from (Stage 745's "about 1 cm"): its speed
 	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
 	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
@@ -155,12 +164,18 @@ struct Source {
 	// (Stage 956) a solid's grains landing in it: a second on its glass (each a blow at the listener, Pa s, on its modes by
 	// `grain_weight`), and into its liquid (mL/s, at m/s, of kg/m3: their splash)
 	double grains_per_s = 0.0, grain_pa_s = 0.0;
+	double grain_tick_pa_s = 0.0; // (Stage 965) each grain's own tick: the glass's near field, at the listener (Pa s)
 	std::array<double, 6> grain_weight{};
 	double grains_ml_s = 0.0, grains_m_s = 0.0, grains_kg_m3 = 0.0;
 };
 
 // (Stage 956) a grain's blow on glass at the listener (Pa s): a set-down's (strike_pa_s) as its momentum over the set-down's
 double grain_pa_s(double grain_g, double m_s);
+// (Stage 965) a blow's own tick on glass at the listener (Pa s): a point force on a thin plate under its coincidence
+// radiates as the force itself, p = rho0 F / (2 pi r m''), m'' the glass's mass a square metre (Heckl's infinite plate,
+// Cremer and Heckl, Structure-Borne Sound): in the hearing's band, so short a contact (under a sample: a grain's some
+// microseconds) is the impulse rho0 J / (2 pi r m''), J the blow's momentum (g m/s), whatever the contact's time
+double tick_pa_s(double grain_g, double m_s, double glass_mm);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);
@@ -184,6 +199,20 @@ struct Pop {
 	std::string id;
 	double pa = 0.0, noise_s = 0.0;
 };
+
+// (Stage 959) a vessel's gas let out at once (a stopper popped): its flow out of its mouth rising and falling over
+// `seconds`, a monopole: one cycle of a sine, its peak `pa` at the listener, into its vessel's sound (its column rings)
+struct Release {
+	std::string id;
+	double pa = 0.0, seconds = 0.0;
+};
+
+// (Stage 959) the gas a sealed vessel lets out as it opens: its own (m3, at p_pa) expanded adiabatically to the room's
+// pressure, less what stays; how long a stopper takes to clear its grip, pushed by the gas's excess over the room's on
+// its mouth; and the peak at the listener of a release of m3 over seconds (rho m3 / (2 r seconds^2))
+double released_m3(double gas_m3, double p_pa, double room_pa);
+double stopper_out_s(double stopper_kg, double over_pa, double mouth_m);
+double release_pa(double m3, double seconds);
 
 // (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
 // its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)
@@ -222,6 +251,7 @@ struct Scene {
 	std::vector<Source> sources;
 	std::vector<Strike> strikes;
 	std::vector<Pop> pops; // (Stage 769)
+	std::vector<Release> releases; // (Stage 959)
 };
 
 // (Stage 948) the listener's two ears, m (as `Source::at`); off: each source panned by its `pan`
@@ -335,6 +365,8 @@ private:
 	std::vector<Pulse> pulses_;
 	std::vector<Burst> bursts_;
 	std::vector<Pop> pops_due_;
+	std::vector<Release> releases_due_; // (Stage 959)
+	double limit_ = 1.0; // (Stage 959) the limiter's gain
 	std::vector<Blow> blows_;
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
 	std::vector<Click> clicks_;
