@@ -450,9 +450,10 @@
 				"most_steps": 375,
 				"samples": 72,
 				"worst": 83.1,
-				"work_all": 10194689521,
+				"work_all": 13250060651,
 				"work_most": 886505631
-			}
+			},
+			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)"
 		},
 		"density_column": {
 			"all_steps": 704,
@@ -1285,6 +1286,15 @@
 				"worst": 186.3,
 				"work_all": 2091012849,
 				"work_most": 400363808
+			},
+			"owed": {
+				"why": "since Stage 1167; Chem owes the fix",
+				"work_all": 5060451472,
+				"work_most": 953130524,
+				"x100": {
+					"work_all": 2889605166,
+					"work_most": 903058875
+				}
 			}
 		},
 		"separating_funnel": {
