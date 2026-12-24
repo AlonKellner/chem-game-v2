@@ -11,7 +11,8 @@ That night it cost a train: 1066, 944, 880 and 1054 were refused at 1.26, and ma
 run had read 1.23 and so held.
 
 What the machine adds to a run whose steps are its own is never negative. So a figure over its limit by no more than 5 % is played again,
-three runs in all at most, and the least of them is held to the same limit.
+three runs in all at most, and the least of them is held to the same limit. A figure within its limit stays the first run's, so
+that playing more runs lowers no recorded ceiling (Flow's point).
 
 | Phase | What | Test |
 |---|---|---|

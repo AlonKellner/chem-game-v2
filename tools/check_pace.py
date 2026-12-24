@@ -229,21 +229,23 @@ def near(run, record, rules):
 	return max(over, default=0.0) > 1.0 and max(over) <= 1.0 + NEAR
 
 
-def least(run, again):
-	"""(Stage 1109) RUN with the fewer of its instructions and AGAIN's, a run of the same build: the same steps, else RUN as it is."""
+def least(run, again, record, rules):
+	"""(Stage 1109) RUN with each figure over RECORD's limit the fewer of its own and AGAIN's, a run of the same build: the same
+	steps, else RUN as it is. A figure within its limit stays the first run's: more runs lower no ceiling (Flow)."""
 	caps = [(run, again)] + ([(run['x100'], again.get('x100') or {})] if again and run.get('x100') else [])
 	if not again or again.get('ended', 'complete') != run.get('ended', 'complete') or any(a.get(k) != b.get(k) for a, b in caps for k in STEPS) \
 			or not all(counted(a, b) for a, b in caps):
 		return run
-	fewer = lambda a, b: {**a, **{k: min(a[k], b[k]) for k in WORK}}
-	return {**fewer(run, again), **({'x100': fewer(run['x100'], again['x100'])} if run.get('x100') else {})}
+	most = 1.0 + rules.get('work_over', 0.25)
+	fewer = lambda a, b, rec: {**a, **{k: min(a[k], b[k]) for k in WORK if counted(a, rec) and a[k] > rec[k] * most}}
+	return {**fewer(run, again, record), **({'x100': fewer(run['x100'], again['x100'], record.get('x100') or {})} if run.get('x100') else {})}
 
 
 def played_least(run, record, rules, again, name):
 	"""(Stage 1109) RUN, played again (AGAIN(), a run or None) while it is `near`: the least of RUNS_MOST at most, said."""
 	first, times = run, 1
 	while times < RUNS_MOST and near(run, record, rules):
-		run, times = least(run, again()), times + 1
+		run, times = least(run, again(), record, rules), times + 1
 	if times > 1:
 		ratio = lambda r: max(r_[k] / b[k] for r_, b in ((r, record), (r.get('x100') or {}, record.get('x100') or {})) if counted(r_, b) for k in WORK)
 		print(f"check_pace: {name}: {ratio(first):.3f} of its record, just over: played {times} times, the least {ratio(run):.3f}")
@@ -1065,6 +1067,16 @@ def self_test():
 				if got != want or len(ran) != runs_want or ('just over: played' in said.getvalue()) != (runs_want > 1):
 					print(f'check_pace --self-test: just over its limit, {how}: {what}: {got} after {len(ran)} runs, {said.getvalue()!r}')
 					bad += 1
+		# (its other figure, within its limit, is lower in the second run: the ceiling is the first run's)
+		json.dump({'rules': r9, 'experiments': {'e': {**good, 'work_all': 1000, 'work_most': 100}}}, open(PACE, 'w'))
+		first = {**good, 'id': 'e', 'samples': 5, 'worst': 9.0, 'work_all': 1261, 'work_most': 98}
+		json.dump([first], open(survey, 'w'))
+		with contextlib.redirect_stdout(io.StringIO()):
+			got = record([survey], update=True, again=lambda i: {**first, 'work_all': 1239, 'work_most': 90})
+		after = json.load(open(PACE))['experiments']['e']
+		if got != 0 or (after['work_all'], after['work_most']) != (1000, 98):
+			print(f'check_pace --self-test: played again, no ceiling lowered by it: {got}, {after}')
+			bad += 1
 		# (Stage 969) other points than the record's, with and without `owed`: named, not held, not "ok", and failing;
 		# an owed one not told it is no longer dearer
 		json.dump({'rules': r9, 'experiments': {'p': {**w, 'points': 'abc'}, 'q': {**w, 'points': 'abc', 'owed': {'why': 'since Stage 1', **w}}, 'e': dict(w)}}, open(PACE, 'w'))
