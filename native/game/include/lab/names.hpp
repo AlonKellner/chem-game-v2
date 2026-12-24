@@ -31,4 +31,10 @@ std::string name_words(const SubstanceName &name);
 // false, WHY: a name asked of a species TABLE or data/names.json has not, or one with no end.
 bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why);
 
+struct ItemView;
+// The label a vessel nobody labelled is given: what it holds where that is one substance, dry, pure or dissolved in water
+// ("table salt (sodium chloride, NaCl)", "... in water"); "" for a mixture, for one empty of all but gas, and for one with
+// a written label. Only where a vessel's contents are told anyway: by instruments they are for the student to find out.
+std::string made_label(const ItemView &item);
+
 } // namespace lab

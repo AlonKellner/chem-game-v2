@@ -10,7 +10,7 @@ Puzzle system 4 (the puzzle walkthroughs, "Names (P9)"; the inbox's order of 202
 - **Data**: `data/names.json`, a row for a substance and not for a species: `{"everyday": "table salt", "scientific":
   "sodium chloride", "species": ["sodium_chloride", "sodium_chloride_aq"]}`. Everyday only where there is one in use; the
   scientific name for every species a person can meet in a jar or a vessel. Water, ice and steam: three rows, one scientific
-  name. The first rows are the walkthroughs' table; every name has its source in `data/sources.json`.
+  name. The first rows are the walkthroughs' table.
 - **Check** (ctest): every species a bench, a supply or a reaction's product can put before a person has a scientific name;
   no species is in two rows; no everyday name stands for two substances; every species named exists.
 - **Lab**: `lab/names.hpp`: `names_of(species)`, its three names; read once, as the colours' names are.
@@ -23,24 +23,32 @@ Puzzle system 4 (the puzzle walkthroughs, "Names (P9)"; the inbox's order of 202
 - **Records**: names are of the screen, not of the kernel: no golden record moves. The screen's text digests, where one
   holds a readout, are made again and listed.
 
-## The choice (asked of the inbox)
+## The choice (inbox question 1086, answered A on the user's behalf, 2026-12-24)
 
-A. Names in the readout, the search and the lessons everywhere; labels on glass as their authors wrote them, and a label that
-   nobody wrote made from the names. **Recommended**: no bench is rewritten.
-B. As A, and every glass label also made from the names (505 labelled vessels): labels grow to three lines, and
-   concentrations and jar codes the authors wrote must be kept beside them.
-C. As A, in puzzles alone; the student experiments stay on formulas.
+Names in the readout, the search and the lessons on every bench; labels on glass stay as their authors wrote them; a vessel
+nobody labelled is labelled by its one substance, dry, pure or in water (`made_label`). Not chosen: every one of the 505
+written labels made anew, or puzzles alone.
+
+A made label is told only where what a vessel holds is told anyway: a bench read by instruments leaves that to the student.
 
 ## Not here
 
 Hidden or partial labels (puzzle system 3), hidden pH: the first is Puzzle's, the second not settled. Clay (kaolinite) is no
 species of the lab yet (system 14, Chem's).
 
+## Checks
+
+`native/tests/game/test_names.cpp`: every species named and every name's species there; no species in two rows, no everyday
+name of two substances; a jar found by each of its names; a lesson's `{name:...}` in full once and short after, an unknown one
+refused; the made label for one substance, a solution, a mixture, an empty and a labelled vessel.
+
+The names are the author's of this stage, from the walkthroughs' table and IUPAC's rules; they are words, not measured data.
+
 ## Phases
 
 | Phase | What | State |
 |---|---|---|
-| 1 | The data and its check | next |
-| 2 | Readout and reader's text | |
-| 3 | Search | |
-| 4 | Lessons | |
+| 1 | The data and its check | done |
+| 2 | Readout, and the label nobody wrote | done |
+| 3 | Search | done |
+| 4 | Lessons | done; no lesson uses it yet: Puzzle's will |

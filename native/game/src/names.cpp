@@ -1,12 +1,16 @@
 // A substance's names for a reader (Stage 1163): lab/names.hpp.
 #include "lab/names.hpp"
 
+#include "lab/conditions.hpp"
+#include "lab/lab.hpp"
 #include "lab/names_data.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/species.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <unordered_map>
 
 namespace lab {
@@ -77,6 +81,59 @@ bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<
 	}
 	text = out + text.substr(at);
 	return true;
+}
+
+std::string made_label(const ItemView &item) {
+	if (!item.label.empty() || item.kind != "vessel") {
+		return "";
+	}
+	const chem::SpeciesTable &table = table_of(item.table);
+	std::set<const SubstanceName *> held; // its solids and liquids
+	const SubstanceName *const water = name_of("water");
+	std::string_view formula;
+	double most = 0.0;
+	for (const SubstanceView &s : item.contents) {
+		if (!s.wall && (s.phase == 's' || s.phase == 'l')) {
+			most = std::max(most, s.g);
+		}
+	}
+	bool dissolved = false;
+	for (const SubstanceView &s : item.contents) {
+		dissolved = dissolved || (!s.wall && s.phase == 'a' && s.g >= 0.00005); // (as the readout's rows: a trace tells nothing)
+		if (s.wall || (s.phase != 's' && s.phase != 'l') || s.g < 1e-3 * most) {
+			continue;
+		}
+		const SubstanceName *name = name_of(s.species);
+		if (name == nullptr) {
+			return "";
+		}
+		held.insert(name);
+		formula = s.formula;
+	}
+	if (held.size() != 1) {
+		return "";
+	}
+	const SubstanceName *what = *held.begin();
+	bool in_water = false;
+	if (dissolved) { // one salt, acid or base in water: the unit its ions make, alone
+		if (what != water) {
+			return "";
+		}
+		int units = 0;
+		for (const chem::SpeciesDef &d : table.all_species()) {
+			if (d.retired && mol_of(item.contents, std::string(d.id), &table) > 1e-6) {
+				++units;
+				what = name_of(d.id);
+				formula = d.formula;
+			}
+		}
+		if (units != 1 || what == nullptr) {
+			return "";
+		}
+		in_water = true;
+	}
+	const std::string written = chem::written(std::string(formula));
+	return (what->everyday.empty() ? what->scientific + " (" + written + ")" : what->everyday + " (" + what->scientific + ", " + written + ")") + (in_water ? " in water" : "");
 }
 
 } // namespace lab

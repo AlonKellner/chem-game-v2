@@ -426,6 +426,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		const bool measured = view.instruments && v.kind == "vessel";
 		if (!v.label.empty()) {
 			told("\"" + v.label + "\"", INK, 16);
+		} else if (const std::string made = measured ? std::string() : made_label(v); !made.empty()) { // (Stage 1163)
+			told("\"" + made + "\"", INK, 16);
 		}
 		// (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no part of the line
 		const Limits &limits = lab_view.limits;

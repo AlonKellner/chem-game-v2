@@ -88,3 +88,28 @@ TEST_CASE("names: a lesson's {name:...} is told in full the first time and by it
 	CHECK(why == "no name for \"unobtainium\"");
 	CHECK_FALSE(lab::names_written(open, table, told, why));
 }
+
+TEST_CASE("names: a vessel nobody labelled is labelled by its one substance; a mixture, an empty one and a labelled one are not (Stage 1163)") {
+	const auto held = [](const char *species, const char *formula, char phase, double g, double mol) {
+		lab::SubstanceView s;
+		s.species = species;
+		s.formula = formula;
+		s.phase = phase;
+		s.g = g;
+		s.mol = mol;
+		return s;
+	};
+	lab::ItemView jar;
+	jar.kind = "vessel";
+	CHECK(lab::made_label(jar).empty());
+	jar.contents = { held("nitrogen", "N2", 'g', 0.1, 0.0036), held("sodium_chloride", "NaCl", 's', 3.0, 0.0513) };
+	CHECK(lab::made_label(jar) == "table salt (sodium chloride, NaCl)");
+	jar.contents.push_back(held("potassium_nitrate", "KNO3", 's', 3.0, 0.0297));
+	CHECK(lab::made_label(jar).empty());
+	jar.contents = { held("water", "H2O", 'l', 50.0, 2.775), held("sodium_ion", "Na+1", 'a', 0.115, 0.005), held("chloride_ion", "Cl-1", 'a', 0.177, 0.005) };
+	CHECK(lab::made_label(jar) == "table salt (sodium chloride, NaCl) in water");
+	jar.contents = { held("water", "H2O", 'l', 50.0, 2.775) };
+	CHECK(lab::made_label(jar) == "water (H2O)");
+	jar.label = "A";
+	CHECK(lab::made_label(jar).empty());
+}
