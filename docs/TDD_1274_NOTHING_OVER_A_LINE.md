@@ -12,7 +12,7 @@ fifteen places) was counted as if it were the line's top, so the letters reached
 
 **The mend.** One rule in place of the fifteen: the details know the foot of the lowest control or drawing painted so far (`details_foot`, kept by
 `button` and `paint_spectrum`), and a line stands at least `ROW_GAP` (6 px) under it, its letters' height counted (`paint_readout`'s `row`). A kind
-that leaves more room is as it was; one that leaves less is moved down, by some 12 px under a row of buttons and 14 px under the spectrum. No control moves, so whatever
+that leaves more room is as it was; one that leaves less is moved down, by 10 px under a row of buttons and 10 px more under the spectrum (the acid bottle of `free_lab`, looked at). No control moves, so whatever
 a hand or a test presses is where it was.
 
 **Test**: `lab_tests` "details: whatever is chosen on whichever bench, no line is drawn over a control, a caption or another line" (`test_ui_kinds.cpp`).
