@@ -935,14 +935,18 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 		grid.top_cm = 0.0;
+		double top = g->level(at.liquid_ml);
 		if (at.vortex > 0.0 && !s.plumes.empty()) {
 			const double sediment = at.sediment_ml();
 			const SedimentLie lies_as = sediment_lie(*g, at, sediment, contents::REPOSE);
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(at.condensed_ml - sediment, 0.0) + at.displaced_ml + at.swell_ml, sediment, at.vortex, 1,
 					optics_liquid(at.capillary_cm, at.wall_cos, at.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
-			grid.top_cm = l.liquid ? vortex_dip(l, x_cm) : 0.0;
+			if (l.liquid) { // (a stirred surface stands higher at the glass than its level would, and dips at its cone)
+				grid.top_cm = vortex_dip(l, x_cm);
+				top = l.liquid_level - grid.top_cm;
+			}
 		}
-		const double level = g->level(at.liquid_ml) - grid.top_cm, floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
+		const double level = top, floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
 		grid.half_cm = g->radius_inside(0.5 * (level + floor));
 		grid.nx = PLUME_NX;
 		grid.nz = PLUME_NZ;
