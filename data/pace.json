@@ -439,20 +439,21 @@
 			}
 		},
 		"demo": {
-			"all_steps": 6014,
+			"all_steps": 6436,
 			"most_steps": 375,
-			"samples": 72,
+			"samples": 76,
 			"worst": 73.9,
 			"work_all": 31065688956,
 			"work_most": 1052976803,
 			"x100": {
-				"all_steps": 2966,
+				"all_steps": 3264,
 				"most_steps": 375,
-				"samples": 72,
+				"samples": 76,
 				"worst": 83.1,
 				"work_all": 13250060651,
 				"work_most": 886505631
 			},
+			"steps_why": "Stage 1167: the same longer lesson as `work_why` (question 1126): 6014 and 2966 steps in 72 samples until then",
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)"
 		},
 		"density_column": {
