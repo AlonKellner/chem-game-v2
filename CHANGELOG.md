@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1218; a puzzle played by text is a puzzle)
+
+- `docs/TDD_1218_PUZZLES_BY_TEXT.md`. The headless tools alone: no behaviour of the lab and no record moves.
+- `chem_tool play` and `replay --screen` read the puzzles' catalogue beside the experiments', as the Godot host does.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
