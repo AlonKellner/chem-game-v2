@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1211.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1212.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8637,6 +8637,24 @@ stand on.
   and in sight. A play or a pupil that names a row out of sight scrolls to it first as a hand does, the wheel
   turned over the list until it is in sight (`lab::scroll_to`), so a play written for the short list still
   reaches every row (`data/plays/experiments.json`: the list at a person's pace).
+- **Puzzles** (Stage 1174, `docs/TDD_1174_PUZZLES_CATALOGUE.md`; puzzle system 1; the inbox's answer to q1084: their own
+  list, all open with the next marked, solved a quiet mark). The puzzles of `docs/roadmap/PUZZLE_WALKTHROUGHS.md` are a
+  catalogue of their own (`data/puzzles.json`, chem-experiments/1, `Ui::puzzles`). It has `"sections"`, in the journey's
+  order, each an id, a title (its lesson), a summary that stays readable, and an optional longer explanation. Every
+  entry is a puzzle with a `"kind"` (`I` introduction, `R` riddle, `T` test, `S` show-off, spread through the journey)
+  and a `"section"` the catalogue has, and may give `"hints"` (asked for one at a time) and `"explain"` (an optional
+  walk-through of its solution), which session Puzzle's help layer writes and draws. Each puzzle is opened as an
+  experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
+  Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
+  goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
+  one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
+  **Their list on the screen** (Stage 1180, `docs/TDD_1180_PUZZLES_LISTED.md`). With any puzzles, the list's title
+  becomes a button, "puzzles (N)", that shows them in their own list, in the journey's order, and "experiments" that
+  goes back; the list opens on the puzzles' while a puzzle is shown. A puzzle's row gives its kind and its section's
+  title. All are open, the next (the first not solved) is outlined and marked, and one solved has a quiet "solved"
+  (not the experiments' green "done"). A puzzle is solved when every goal of its bench is met at once, and that is
+  kept as an experiment's done is (chem-progress/1). The host reads `puzzles.json` beside the experiments' catalogue
+  (`cg_ui_puzzles`).
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
@@ -9568,6 +9586,11 @@ comparison" (or Escape).
 first part: colour named, the drags' remaining twins and larger targets are later stages.) Whatever a pointer does on
 the screen, a keyboard and a screen reader do too, and from the same place: the screen's own names (§13.11, D18).
 
+- **A light's colour** (Stage 1152): a flame's colour is named by its light's chromaticity alone, K. L. Kelly's hue
+  names for lights (J. Res. NBS 31, 271, 1943; `data/light_names.json`): a light's brightness is no part of its name.
+  ISCC-NBS's names (Stage 273) are a surface's, and go by lightness.
+- **A burner not yet burning** (Stage 1152): a lit burner whose zone burned nothing over the lab's last step (the clock
+  stood since it was lit) says so in the readout, and no flame's temperature.
 - **The element tree** (`lab/a11y.hpp`, `Ui::elements`): every element on the screen now, in reading order, each with
   - its *name*, the one `Ui::locate` finds (`item:flask`, `menu:packs`, `square:12,7`...);
   - its *role* (button, toggle, tab, text field, slider, list row, item, grid cell, region), from its name's family;
@@ -10007,6 +10030,8 @@ a new gap fails, and a mended one is taken out.
 script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
 takes one line for what a hand does and answers with what the screen then shows.
 
+- **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
+  as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
   name, its label, its role, its value, whether it is on or in the hand, and the bench square an item stands on. `read`
   gives what is written on the screen (readouts, panels, notices), which no element holds.
@@ -10449,7 +10474,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O6 | Fresnel conserves light: at each surface what is reflected, what gets through and (at a metal) what is absorbed sum to what arrives, for a complex index too (Stage 78); so in a room as bright in front as behind, clear glass and water change nothing; and no wavelength comes out brighter than the brightest of the wall, its drawn shapes and the room in front (`check_O2`) | tolerance (the scene's float32 radiances) | 11, 78 |
 | O7 | A uniform wall seen through any clear geometry is the wall's radiance: with absorption and reflection turned off, every pixel a body covers shows the wall's radiance (the radiance theorem). It fires on a renderer that weights the wall by the area its rays land on | tolerance (float32) | 20 |
 | O8 | A thin line keeps its light: what a line drawn on the wall adds to a row of pixels seen through a vessel, summed, is what its rays bring (its radiance step, times what each ray's path lets through, over the width of screen whose rays land on it: wider where the glass magnifies), wherever it lands; the ends of the line's image are found by halving, on rays traced exactly. It fires on centre sampling, which loses a line between two pixels' centres or counts it whole. Through two layers likewise (Stage 21); a line seen only in the rims of what is held, where rays part ways within a pixel, keeps its light to 3%. The check's own rays are found wherever a landing moves more than a twentieth of a pixel between two of them: through two vessels an image can be far thinner than any even step | tolerance (1% of the line's light) | 20–21 |
-| O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; a ray its vessel magnifies between a pixel's two sides, where that reads no slope (guided round a glass and the crushed ice in it, Stage 530), to a millionth by the truth's own ray started that far to a side; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
+| O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; a ray its vessel magnifies between a pixel's two sides, where that reads no slope (guided round a glass and the crushed ice in it, Stage 530), to a millionth by the truth's own ray started that far to a side, its landing and (Stage 1100, the user's q1062) its passing and chords alike, the rays so excused counted; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
 | O10 | A pixel's four nodes speak for each stretch of the spectrum it is read in (Stage 29: a pixel's rays are traced at four wavelengths of a stretch, and its bands read the cubic through them; where the ray traced between them is not where the cubic puts it, the stretch is halved). Where a pixel's middle ray goes one way at a stretch's four nodes, the cubic puts the ray at the wavelengths between where the ray traced there lands (to the sweep's tolerance, 0.02 of a pixel of the screen, and a hundredth of how far the landing sweeps along the stretch), passing as much through as much liquid, for all but one ray in fifty and to twenty times that for every ray; fewer than one in a hundred go another way between nodes that agree. It holds through a prism as through a vessel, and fires on a reading that never halves a stretch | tolerance | 29 |
 | O11 | A pixel's parts make it whole (Stage 29). However a pixel is cut to be read (in four where its rays part or do not land straight, at where they part, along the spectrum where its middle ray's way changes), what it is read from adds up to all of it, once, over the whole spectrum. With it, O7 is held over bands of the light as the pass reads them, not at single wavelengths alone: found so, the two sides of a cut were read at different wavelengths, and a sliver between them not at all. It fires on a reading that loses a millionth of a pixel | exact (1e-9) | 29 |
 | O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays'. (Stage 518) A beam stands too while nothing moved where its rays flew, though the places of what they may reach did: held at every move of a vessel carried across a bench of others; what is kept of their flights holds at least what its rays fly now, and it fires where they are said to have flown nowhere. (Stage 281) A record is for what the pixel looks through while its beams' guards hold too (the tags of the lights of the bodies their legs brought as light); held through Le Chatelier's tubes in their bath, played on, and where every body's colour changes alone; it fires where those tags are left as they were | exact | 33, 248, 281, 518 |
