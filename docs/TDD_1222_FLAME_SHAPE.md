@@ -206,3 +206,23 @@ Seen:
 - Tests (`test_exposure.cpp`): Ferwerda's figures by hand; a click eased frame by frame, each frame under a third of
   the way and never at once; a drag at 2 px a frame (a person's pace) giving 10 % at a button's width, held at 1 %,
   staying where let go, and 3 % from 1 % at 56 px.
+
+### 2.4 The pictures, as built
+
+`~/Library/Caches/chem-game-v2/evidence/stage-1222/built/`, made by `scripts/built.py` from the game's own truth on
+GitHub's runners (each salt as 1152's test shoots it). The room-lit part is scaled by the level; the flame's own light is
+as it is; the exposure is Ferwerda's at the room's white alone; then the display's gamut map.
+- `flames-blind-lit.png`, `flames-blind-dim.png`: none, Na, Li, K, Ca, Sr, Ba, Cu, unlabelled, the room lit and at 1 %.
+- `flames-before-after.png`: per salt, 1195's tip (lit; at 1 % with its meter and 8× eye) beside the build (lit; 1 %).
+
+Seen:
+- **Lit**: the flames are translucent and tapered. The inner cone shows through lithium's, calcium's and copper's, and
+  the wall's grid through their edges. Sodium's core is still a flat orange and barium's a flat green: brighter than the
+  display's white (known wrong, request 1193). A salt's light sums to a sixteenth of 1195's (sodium 3,883 against
+  60,758, Y summed over the shot).
+- **At 1 %**: the wall stays a dark grey beside every flame. At 1195's tip it went black beside sodium, strontium and
+  barium, as the meter closed the eye on them. The flames are saturated, and the cone shows in all of them.
+- **Potassium does not show, even at 1 %**: it adds 0.0003 to 0.0007 of the room's white in red over the plain flame (one
+  level of 255 at 1 %). The design's lavender (red up 20 at 1 %) used the feed's atoms (3.2e14 /cm²). The built depth
+  is potassium's measured colour's, which asks for 0.0037 of them (§2.1), so its lines are fainter. Making potassium
+  show is a question of the depth's path (an AA slot's against a bore's), not of the eye.
