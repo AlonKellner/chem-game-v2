@@ -24,6 +24,7 @@
 #include "chem/thermo.hpp"
 #include "excess.hpp" // (Stage 572) a kilogram of water
 #include "membrane.hpp" // (Stage 900) a membrane's crossing
+#include "rates.hpp" // (Stage 1045) which laws go on an overlap
 
 #include <algorithm>
 #include <functional>
@@ -751,7 +752,8 @@ void Simulation::read_fronts() {
 		meets_.clear();
 		for (size_t r = 0; r < reactions_.size(); ++r) {
 			const Kinetics &k = reactions_[r].kinetics();
-			if (k.law == Kinetics::Law::Solution && k.order_count == 2 && k.orders[0].order == 1.0 && k.orders[1].order == 1.0 &&
+			const rates::Law *law = rates::law_of(k.law);
+			if (law != nullptr && law->meets && k.order_count == 2 && k.orders[0].order == 1.0 && k.orders[1].order == 1.0 &&
 					table.species(k.orders[0].species).phase == Phase::Aqueous && table.species(k.orders[1].species).phase == Phase::Aqueous) {
 				meets_.push_back(static_cast<int32_t>(r));
 			}
