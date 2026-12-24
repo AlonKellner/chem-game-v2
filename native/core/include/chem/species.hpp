@@ -294,6 +294,16 @@ struct SolutionDef {
 	std::vector<LiquidVolumeDef> liquid_volumes{};
 };
 
+// (Stage 880) Where a salt's dissolving was held to measurements: from and to, C (none: both 0), and up to what molality of
+// one ion of the solution (a species, an acid's hydrogen ion: -1 none). Nothing in the kernel reads it: the lab says where a
+// vessel goes past it, and refuses nothing
+struct TestedRange {
+	double least_c = 0.0, most_c = 0.0;
+	int32_t ion = -1;
+	double most_molal = 0.0;
+	constexpr bool any() const { return most_c > least_c || ion >= 0; }
+};
+
 struct SpeciesDef {
 	std::string_view id; // "water"
 	std::string_view formula; // "H2O"
@@ -339,6 +349,8 @@ struct SpeciesDef {
 	// None: a master of its own (H+, Na+, CO3 2-, acetate). A retired unit's is its ions'. What `formula_units`
 	// reads matter by.
 	std::array<BasisCount, MAX_BASIS> basis{};
+	// (Stage 880) a salt: where its dissolving was held to measurements
+	TestedRange tested{};
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;
