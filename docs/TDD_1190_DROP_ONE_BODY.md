@@ -88,7 +88,17 @@ than the same picture before the tap was opened (each row the median of the colu
 has lone specks, a caustic's, at a lens's edge); its colour is the median over its rows of what each channel lets
 through, its width across its middle row.
 
-(to be filled)
+Colour step: the largest change of a channel's transmittance; sizes in px at the test's zoom (4 times).
+
+| hand-over | 0.2 M, still: before | after | 1 M, stirred: before | after |
+|---|---|---|---|---|
+| tip to air: colour step | 0.28 (darkness 0.14 to 0.42) | 0.007 | 0.28 (0.57 to 0.85) | 0.021 |
+| tip to air: tall, wide | 14 to 17, 10 to 22 | 10 to 10, 14 to 13 | 14 to 17, 14 to 27 | 14 to 14, 14 to 14 |
+| tip to air: moved | (a step of the lab on) | 0.06 | | 0.09 |
+| air to plume: colour step | 0.38 (no plume) | PLUME_STILL | (no plume) | PLUME_STIRRED |
+| the drop's foot against the surface it meets | | | past the window | FOOT_STIRRED |
+
+Before: run 51599453846 (the unfixed code, 3bbb48cab). After: AFTER_RUNS.
 
 ## 4. Tests
 
@@ -165,7 +175,13 @@ which a person at 60 Hz does not see.
 
 ## 7. Not done
 
-(to be filled)
+- **Carried round.** The plume is solved about its own axis and drawn so: over a stirred liquid it begins at the cone
+  and fades by the stir's blend time, but it is not swept round with the swirl. A swirl's carry is the ring's
+  splitting's kind of three-dimensional work (§6.3, 2).
+- **The splash** at the hand-over is Stage 1186's, built apart (§6.3, 1).
+- **The truth's specks.** The truth has lone bright pixels (a caustic's) at a lens's edge, the drop's among them; the
+  tests read medians past them, and the screen's pass is not changed for them here.
+- **No SM1 walk row** was added: the hand-overs are held by this stage's person-paced tests, frame by frame.
 
 ## 8. Phases
 
