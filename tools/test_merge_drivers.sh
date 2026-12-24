@@ -163,6 +163,26 @@ git switch -q stage-1097
 git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "data/CREDITS.md conflicted"; }
 grep -q "Branch 2001" data/CREDITS.md || fail "the credits are not ours"
 grep -qx "data/CREDITS.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "the credits are not marked"
+# (Stage 1111) data/simplifications.json, a row added on each side: merged by value, and GAME_SPEC.md (its §20 written
+# from it) marked to be written again; one side's change alone marks nothing
+: > "$(git rev-parse --git-dir)/budget_rewrite"
+git switch -q main
+printf '{\n\t"simplifications": [\n\t\t{"id": "a", "text": "one"}\n\t]\n}\n' > data/simplifications.json
+git add data/simplifications.json && git commit -qm "simplifications"
+git switch -q -c stage-1111
+printf '{\n\t"simplifications": [\n\t\t{"id": "a", "text": "one"},\n\t\t{"id": "b", "text": "branch"}\n\t]\n}\n' > data/simplifications.json
+git commit -qam "Stage 1111"
+git switch -q main
+git switch -q -c stage-1112
+git merge -q --no-edit stage-1111 > merge.out 2>&1 || { cat merge.out; fail "one side's simplification did not merge"; }
+[ -s "$(git rev-parse --git-dir)/budget_rewrite" ] && fail "one side's change alone marked GAME_SPEC.md"
+git switch -q main
+printf '{\n\t"simplifications": [\n\t\t{"id": "a", "text": "one"},\n\t\t{"id": "c", "text": "main"}\n\t]\n}\n' > data/simplifications.json
+git commit -qam "Stage 1110 landed"
+git switch -q stage-1111
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "data/simplifications.json conflicted"; }
+grep -q '"branch"' data/simplifications.json && grep -q '"main"' data/simplifications.json || fail "a side's simplification lost"
+grep -qx "GAME_SPEC.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "GAME_SPEC.md is not marked after both sides' simplifications"
 # (Stage 359) an experiment's records: pace floors both sides made for one experiment (calorimeter), each side's own
 # for another; and a golden record both changed: no conflict, the one taken whole from main, both marked, the rest
 # merged by experiment

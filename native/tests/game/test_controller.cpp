@@ -165,12 +165,20 @@ TEST_CASE("controller: set, rigged and tuned; its rigs follow; untuned with the 
 	tried(*w);
 	CHECK(item(w->view(), "controller1").part.tuned);
 	// the valve follows its level, a step behind; the controller writes no notice each step
-	const size_t notices = l->view().notices.size();
+	// (Stage 1105) how often it was told, every notice: one told again folds into the one before (Stage 1029)
+	const auto told = [](const lab::LabView &of) {
+		int n = 0;
+		for (const lab::Notice &x : of.notices) {
+			n += lab::notice_times(x.says);
+		}
+		return n;
+	};
+	const int notices = told(l->view());
 	REQUIRE(l->advance(600, why));
 	const lab::LabView v = l->view();
 	CHECK(item(v, "burner").valve == doctest::Approx(item(v, "controller1").part.level).epsilon(0.05));
 	CHECK(item(v, "burner").valve > 0.0);
-	CHECK(v.notices.size() == notices);
+	CHECK(told(v) == notices);
 	// gated: a wire in from a timer that has not reached zero holds its level at 0, and the valve follows
 	ok(*l, R"({"do": "set", "part": "timer1", "seconds": 1000})");
 	ok(*l, R"({"do": "wire", "from": "timer1", "to": "controller1"})");
@@ -245,7 +253,10 @@ TEST_CASE("controller: what it controls changed by a pour (its contents' mass do
 	REQUIRE(l->advance(60 * 900, why));
 	CHECK(std::fabs(item(l->view(), "flask").celsius - 60.0) < 1.0);
 	const lab::LabView before = l->view();
-	const int tuned_before = static_cast<int>(std::count_if(before.notices.begin(), before.notices.end(), [](const lab::Notice &n) { return n.says.find("controller1 tuned") != std::string::npos; }));
+	int tuned_before = 0; // (Stage 1105) how often it was told: a notice told again folds into the one before (Stage 1029)
+	for (const lab::Notice &n : before.notices) {
+		tuned_before += n.says.find("controller1 tuned") != std::string::npos ? lab::notice_times(n.says) : 0;
+	}
 	ok(*l, R"({"do": "pour", "from": "jug", "to": "flask", "all": true})");
 	// once the pour has run, its trial starts; meanwhile it holds on with the gains it had (Stage 39)
 	int waited = 0;
@@ -261,7 +272,10 @@ TEST_CASE("controller: what it controls changed by a pour (its contents' mass do
 	MESSAGE("its trial again ran over " << steps << " steps");
 	CHECK(item(l->view(), "controller1").part.level == doctest::Approx(level).epsilon(0.2)); // no bump
 	const lab::LabView v = l->view();
-	const int tuned_after = static_cast<int>(std::count_if(v.notices.begin(), v.notices.end(), [](const lab::Notice &n) { return n.says.find("controller1 tuned") != std::string::npos; }));
+	int tuned_after = 0; // (Stage 1105) how often it was told: a notice told again folds into the one before (Stage 1029)
+	for (const lab::Notice &n : v.notices) {
+		tuned_after += n.says.find("controller1 tuned") != std::string::npos ? lab::notice_times(n.says) : 0;
+	}
 	CHECK(tuned_after == tuned_before + 1);
 	const lab::Part again = item(v, "controller1").part;
 	REQUIRE(again.tuned);

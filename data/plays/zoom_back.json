@@ -1,0 +1,15 @@
+{"format": "chem-play/1", "note": "Stage 1085 (GAME_SPEC §12.3 \"A view's change resamples the settled pixels\", SM1): the alkaline earths' bench at 1x at rest, its first tube zoomed to (1.84x, 3.68x, 7.36x, then 2x more) and, as the next tube is asked for off the view, the jump back to the whole bench: the picture 3 frames into the jump (jump_to_whole) shows no more black than the one at rest at 1x (play.gd: exit 1 if it does). Before Stage 1085 a 496x26 black bar stood above the tubes for a frame: the pixels of the 1.84x view not yet traced as the view moved on, folded into the room's picture at 1x as seen (Year1's play, Watch's report).", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:alkaline_earths", "button": "click"},
+	{"frames": 20},
+	{"do": {"do": "pour", "from": "add_ca_oh", "to": "ca_oh", "ml": 2}},
+	{"do": {"do": "pour", "from": "add_sr_so4", "to": "sr_so4", "ml": 2}},
+	{"do": {"do": "wait", "seconds": 20}},
+	{"rest": true, "frames": 120, "shot": "whole_at_rest"},
+	{"frames": 10},
+	{"to": "item:ca_oh"},
+	{"frames": 2, "zoom": 2.0},
+	{"rest": true, "frames": 240, "shot": "jump_to_whole"},
+	{"to": "item:sr_so4"},
+	{"frames": 30}
+]}
