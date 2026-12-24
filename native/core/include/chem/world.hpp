@@ -27,6 +27,9 @@ inline constexpr double STEP_SECONDS = 1.0 / 60.0;
 inline constexpr int64_t STEP_TICKS = 1'000'000;
 inline constexpr double TICKS_PER_SECOND = 6.0e7;
 inline constexpr double ticks_seconds(int64_t ticks) { return static_cast<double>(ticks) / TICKS_PER_SECOND; }
+// (Stage 909, GAME_SPEC §6) a front's age, s, so long that its profile is wider than any column: two layers exchange as
+// their middles' law has them (a field's split halves; a column's edge loaded from a save made before the stage)
+inline constexpr double SETTLED = 1e12;
 
 struct CellId {
 	int32_t index = -1;
@@ -179,7 +182,8 @@ struct Edge {
 	// overturns sideways (Simulation::sideways); never a gas path, never a column's edge
 	bool side = false;
 	// (Stage 112) a side edge's gradient: how long the two layers it joins have faced each other, as two liquids met at a
-	// sharp step would have, s (each species' profile across it an error function of variance 2 D age)
+	// sharp step would have, s (each species' profile across it an error function of variance 2 D age). (Stage 909) A
+	// column's edge between two layers keeps its front's the same way (SETTLED: none to speak of, the middles' law)
 	double age = 0.0;
 	// (Stage 95, GAME_SPEC §6, Tubes) A tube's own: a run between two neighbours of its row of cells, or the edge at
 	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
@@ -803,6 +807,12 @@ struct Blended {
 };
 
 // One step as the invariants see it (chem/invariants.hpp).
+// (Stage 909) a column link's front thickened by a parcel landing beside it: its age since, for FP1
+struct Thickened {
+	EdgeId edge;
+	double age = 0.0;
+};
+
 struct StepTrace {
 	uint64_t step = 0;
 	Snapshot before;
@@ -832,6 +842,8 @@ struct StepTrace {
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
 	std::vector<Blended> blended; // (Stage 697) and each stirred column's blending, for BL1
+	std::vector<double> ages_before; // (Stage 909) every edge's front's age as the step began, for FP1
+	std::vector<Thickened> thickened; // (Stage 909) and each front a landing thickened, for FP1
 	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
@@ -1123,7 +1135,7 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's; (Stage 909) a column's
 	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a column's top's mouth a membrane in another column's
 	// liquid (CellMeta::mouth): refused for one top twice, either not a vessel's column's top, either split or frozen, the
 	// other's mouth into this one, a mouth tied elsewhere already, a height outside the other's column, an area not above
