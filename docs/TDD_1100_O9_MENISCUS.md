@@ -44,3 +44,9 @@ No limit is widened: PLACE, FAR, PASS, CHORD, THROWN and LOOSE are as they were.
 `next_body.8` timed out at 900 s on main beside other cases (550 s alone): each of its three parts ran O9 over every ray
 before its own share of pixels. O9 is now its own case (`// ctest: threads 4`), its rows dealt to the reference's
 threads and joined in order: the same rays, the same counts, the same first failure.
+
+## The shader's budget
+
+`tools/shader_budget.json` raised by what phase 1 adds to `optics_pixel.glsl`: `edge_settle` (a thread's global, read
+where a ray leaves the edge: `thread_globals` 72 to 74, as counted), 10 lines of code (10,416 to 10,426), and the
+writing out of `step_pixel`, `relay_step` and `corner_step` by 90, 15 and 15.
