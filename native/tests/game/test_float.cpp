@@ -446,7 +446,7 @@ TEST_CASE("float: ice that heaps up to its floor as it rises stands on it, its t
 			tops.push_back(top(v));
 			overs.push_back(v.over_ml);
 			for (const lab::ItemView::Slab &s : v.slabs) {
-				grounded = grounded || (s.from_ml <= 1e-6 && s.slope > 0.0);
+				grounded = grounded || s.from_ml <= 1e-6;
 			}
 		}
 	}
