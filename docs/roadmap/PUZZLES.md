@@ -411,7 +411,26 @@ the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (33, R12). Whether
 
 ## 9. Labels
 
-### Label types (the user, 2026-12-24; proposed, waiting on their answer)
+### Label types (the user, 2026-12-24; redesigned after their answer to q1176)
+
+**Their answer to the first design** (q1176, in their words): "I kind of hate the label physical visualizations suggestions. Regardless
+of the physical visualization of the labels, there should also be a HUD visualization for them. This means that we might actually be fine
+with a single physical visualization for labels and then the differences will be with their HUDs. When there's a label, it should always
+be largely visible in the HUD, independently of the current zoom. This should make it easy to see what's where in a glance. The physical
+label could say the same thing, but it will be small and non interactive. To focus on the label and perform actions, the player needs the
+HUD element, they focus on it, and then they may perform actions, like edit for editable labels, or click on the molecule name and go to
+the compendium, or whatever. The differences in the HUD could be simpler, just shapes, colors, textures, it's nothing like the physical
+stuff which needs to be realistic, there are many tools for differentiating labels in the HUD."
+
+**The redesign** (`docs/roadmap/labels/labels_hud.png`, drawn by `labels/make_hud.py`, at three zooms and focused): one realistic
+physical label, small and never clickable, on the glass; and for every label a HUD label, the same size at every zoom, tied to its vessel
+by a thin line, kept clear of the others (a stack goes a tier up rather than far sideways). The HUD types differ by shape (rectangle, pill,
+arrow tag, circle, folded card), texture (solid, hatched, dotted, solid, ruled), sign (flask, "?", target, letter, pencil) and colour.
+Focused (a click, or Tab between labels; Escape leaves): a given or mystery label's substance names open Year1's compendium (q1179); a
+goal shows what counts and its progress; a mystery, after solving, right or wrong; your own label is edited or removed; a marker has no
+action. Screen owns the HUD and reviews the placement beside goal slots and booknotes.
+
+**The first design, turned down:**
 
 The user's words, which replace the playtest's proposal B: "Perhaps instead of making labels only for given items, let's have types of
 labels, which are somehow different visually. One type is given materials, where the labels say something about the contents which are
