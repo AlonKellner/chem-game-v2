@@ -90,7 +90,7 @@ TEST_CASE("label types: a bench's labels load, save and load again; an unknown t
 	mystery["right"] = true;
 	const json labels = { label("given", "salt water, 5 %"), mystery, label("marker", "A") };
 	std::string why;
-	auto l = lab::Lab::open(bench({ cup("cup", 20, labels) }), why);
+	auto l = lab::Lab::open(bench(json::array({ cup("cup", 20, labels) })), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	const lab::ItemView v = l->view().items[0];
 	REQUIRE(v.labels.size() == 3);
@@ -102,7 +102,7 @@ TEST_CASE("label types: a bench's labels load, save and load again; an unknown t
 	CHECK(again->save() == l->save());
 	const auto refused = [&](const json &one, const char *says) {
 		std::string no;
-		CHECK_MESSAGE(lab::Lab::open(bench({ cup("cup", 20, json::array({ one })) }), no) == nullptr, one.dump());
+		CHECK_MESSAGE(lab::Lab::open(bench(json::array({ cup("cup", 20, json::array({ one })) })), no) == nullptr, one.dump());
 		CHECK_MESSAGE(no.find(says) != std::string::npos, no);
 	};
 	refused(label("warning", "x"), "warning");
@@ -116,8 +116,8 @@ TEST_CASE("label types: a bench's labels load, save and load again; an unknown t
 
 TEST_CASE("label types: a goal of a vessel puts its label on it, not met until it is; the player's own is a label of its own (Stage 1245)") {
 	const json goals = json::parse(R"([{"id": "g", "name": "warm it", "slot": 1, "item": "cup", "for_s": 2,
-		"terms": [{"quantity": {"item": "cup", "what": "water", "measure": "g"}, "compare": "at_least", "value": 1}]}])");
-	auto ui = screen(bench({ cup("cup", 20) }, goals));
+		"terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 1}]}])");
+	auto ui = screen(bench(json::array({ cup("cup", 20) }), goals));
 	frames(*ui, 3);
 	auto seen = worn(*ui);
 	REQUIRE(seen.count("label:cup:goal") == 1);
@@ -137,7 +137,7 @@ TEST_CASE("label types: a goal of a vessel puts its label on it, not met until i
 }
 
 TEST_CASE("label types: a HUD label is the same size at every zoom, above its vessel's mouth, told after its vessel (Stage 1245)") {
-	auto ui = screen(bench({ cup("cup", 20, { label("given", "water"), label("marker", "A") }) }));
+	auto ui = screen(bench(json::array({ cup("cup", 20, { label("given", "water"), label("marker", "A") }) })));
 	frames(*ui, 3);
 	const auto whole = worn(*ui);
 	REQUIRE(whole.size() == 2);
@@ -196,7 +196,7 @@ TEST_CASE("label types: on a crowded bench no two labels lie on each other (Stag
 }
 
 TEST_CASE("label types: a secret vessel shows its given label's text and no substance (Stage 1245)") {
-	json salt = cup("cup", 20, { label("given", "unknown A") });
+	json salt = cup("cup", 20, json::array({ label("given", "unknown A") }));
 	salt["contents"]["sodium_chloride"] = { { "g", 10 } };
 	auto ui = screen(bench({ salt }, nullptr, true));
 	frames(*ui, 3);
@@ -209,7 +209,7 @@ TEST_CASE("label types: a secret vessel shows its given label's text and no subs
 }
 
 TEST_CASE("label types: a labelled vessel carried at a person's pace takes its labels with it, no frame's jump, and set down they settle (Stage 1245)") {
-	auto ui = screen(bench({ cup("cup", 16, { label("marker", "A"), label("given", "water") }), cup("other", 26, { label("given", "salt water, 5 %") }) }));
+	auto ui = screen(bench(json::array({ cup("cup", 16, { label("marker", "A"), label("given", "water") }), cup("other", 26, json::array({ label("given", "salt water, 5 %") })) })));
 	frames(*ui, 10);
 	const char *const names[] = { "label:cup:given", "label:cup:marker", "label:other:given" };
 	std::map<std::string, std::pair<float, float>> last;
@@ -255,8 +255,10 @@ TEST_CASE("label types: a labelled vessel carried at a person's pace takes its l
 			REQUIRE(last[name].second < iy); // (above the vessel every frame)
 		}
 	}
-	ui->pointer(x, y - lift, false);
-	frame();
+	for (int k = 1; k <= 30; ++k) { // lowered again, as gently, and clicked down
+		ui->pointer(x, y - lift * static_cast<float>(k) / 30.0f, false);
+		frame();
+	}
 	ui->pointer(x, y - lift, true);
 	ui->pointer(x, y - lift, false);
 	for (int k = 0; k < 90; ++k) {
