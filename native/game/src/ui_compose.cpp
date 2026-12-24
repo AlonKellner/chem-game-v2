@@ -639,17 +639,7 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		}
 		p.stretch = 1.0 + 0.1 * (static_cast<double>(h & 0xffff) / 65535.0 - 0.5);
 		p.lean = 0.15 * (static_cast<double>((h >> 16) & 0xffff) / 65535.0 - 0.5);
-		// (Stage 1190) where it landed across the vessel: a tip's drops fall on its own axis (the screen's column of its
-		// tip, as the falling drop is drawn), a lip's on the vessel's
-		const int source = item_index(v.landed_from), self = item_index(v.id);
-		if (source >= 0 && self >= 0 && source < supply_base) {
-			const ItemView &u = view.items[static_cast<size_t>(source)];
-			const glass::Vessel *g = glass_of(v);
-			const Rect from_r = seen(source), to_r = seen(self);
-			if (g != nullptr && to_r.w > 0.0f && (u.drains_to == self || (u.pours_into == self && u.inverted))) {
-				p.x_cm = static_cast<double>(from_r.cx() - to_r.cx()) * 2.0 * g->widest() / static_cast<double>(to_r.w);
-			}
-		}
+
 		if (p.run->grid_x > 0) {
 			f.plumes.push_back(p);
 		}
@@ -934,13 +924,23 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		// (Stage 1190; the user: "it should start at the bottom of the stir cone, not at an irrelevant height") its top where
 		// its drops met the surface: a stirred liquid's under its level by its vortex's cone there (as the scene and the
 		// falling drop have it), so that the drop goes on as its plume from where it met the liquid
+		// (Stage 1190) and across it where they fell: a tip's drops on its own upright (the screen's column of its tip, as
+		// the falling drop is drawn, where it is drawn now), a lip's on the vessel's axis
+		double x_cm = 0.0;
+		if (const int source = item_index(s.from), self = item_index(at.id); source >= 0 && self >= 0 && source < supply_base) {
+			const ItemView &u = view.items[static_cast<size_t>(source)];
+			const Rect from_r = seen(source), to_r = seen(self);
+			if (to_r.w > 0.0f && (u.drains_to == self || (u.pours_into == self && u.inverted))) {
+				x_cm = static_cast<double>(from_r.cx() - to_r.cx()) * 2.0 * g->widest() / static_cast<double>(to_r.w);
+			}
+		}
 		grid.top_cm = 0.0;
 		if (at.vortex > 0.0 && !s.plumes.empty()) {
 			const double sediment = at.sediment_ml();
 			const SedimentLie lies_as = sediment_lie(*g, at, sediment, contents::REPOSE);
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(at.condensed_ml - sediment, 0.0) + at.displaced_ml + at.swell_ml, sediment, at.vortex, 1,
 					optics_liquid(at.capillary_cm, at.wall_cos, at.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
-			grid.top_cm = l.liquid ? vortex_dip(l, s.plumes.back().x_cm) : 0.0;
+			grid.top_cm = l.liquid ? vortex_dip(l, x_cm) : 0.0;
 		}
 		const double level = g->level(at.liquid_ml) - grid.top_cm, floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
 		grid.half_cm = g->radius_inside(0.5 * (level + floor));
@@ -973,7 +973,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				const int z0 = std::clamp(static_cast<int>(std::floor(rz)), 0, r.grid_z - 1), z1 = std::min(z0 + 1, r.grid_z - 1);
 				const double fz = std::clamp(rz - z0, 0.0, 1.0);
 				for (int x = 0; x < PLUME_NX; ++x) {
-					const double across = grid.left_cm + (x + 0.5) * grid.cell_cm - p.x_cm - p.lean * deep;
+					const double across = grid.left_cm + (x + 0.5) * grid.cell_cm - x_cm - p.lean * deep;
 					const double rx = std::fabs(across) / a / cell_x - 0.5;
 					if (rx > r.grid_x - 0.5) {
 						continue;
