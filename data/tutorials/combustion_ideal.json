@@ -7,7 +7,7 @@
 		{
 			"part": "Two labs",
 			"title": "The flask over the burner",
-			"text": "Two labs side by side: on the left the real one, on the right its ideal one, where nothing of the flame's heat is lost but what it must lose. What you do in one is done in both. Drag the flask of water onto the burner.",
+			"text": "Two labs side by side: on the left the real one, on the right its ideal one, where nothing of the flame's heat is lost but what it must lose. What you do in one is done in both. Pick up the flask of water and click the burner.",
 			"why": "The ideal lab is the real one with the preset \"no losses\" set: no heat to the room, glass and thermometer that hold none, a flame that loses nothing by its plume or its light, and gases that give the flask their heat before they leave.",
 			"checks": [
 				{
