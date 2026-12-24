@@ -10,11 +10,10 @@ CHANGELOG.md merge=changelog
 docs/ARCHITECTURE.md merge=added
 docs/roadmap/REQUIREMENTS.md merge=added
 # (Stage 947; Chem, 2026-12-23: 827, 880, 898 and 914 refused over these, both sides only adding) the sources' and the
-# roadmap's documents; and the two written from data (tools/credits.py, tools/simplifications.py): both sides' rows
+# roadmap's documents; and GAME_SPEC.md (its §20 written from data by tools/simplifications.py): both sides' rows
 # kept, ours (main's) first as the data's merge keeps main's first, and their drift tests hold the result to the data
 docs/DATA_SOURCES.md merge=added
 docs/roadmap/ROADMAP.md merge=added
-data/CREDITS.md merge=added
 GAME_SPEC.md merge=added
 # (Stage 859) the test list: two stages that each add an add_test line at one place, both kept (849 and 741 met there,
 # 2026-12-22); an edit of one line by both stays a conflict
@@ -42,3 +41,7 @@ bench/verify/shares_pending.txt merge=pending
 # (the train; `make budgets` in a worktree), never a conflict (tools/merge_budget.sh)
 tools/shader_budget.json merge=budget
 tools/pass_budget.json merge=budget
+# (Stage 1097; Watch, 2026-12-24: 693 and nine stages behind it held for a conflict in it alone) the credits, written
+# from data/sources.json and data/references.json (tools/credits.py --write): the same, kept, marked and written again
+# on the merged data; ctest credits_drift holds the result
+data/CREDITS.md merge=budget

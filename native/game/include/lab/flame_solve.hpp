@@ -108,6 +108,12 @@ struct Data {
 	}
 	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
 	double wick_kg_s = 0.0, wick_radius = 0.0;
+	// (Stage 1014) a spirit burner's: its flame solved with its flicker damped away (a wick's small flame in still air
+	// stands still), its domain its own least height (its soot ends inside it). What was read for them, apart from the
+	// rest: a spirit burner's rungs alone are keyed by it
+	bool spirit_steady = false;
+	double spirit_least_high = 0.0; // bore radii (0: `least_high`)
+	std::vector<std::pair<std::string, std::string>> spirit_reads;
 	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
 	double gravity = 0.0; // (Stage 481) m/s^2: data_of gives chem::STANDARD_GRAVITY (Stage 420: one constant, written once)
 };
