@@ -7,7 +7,7 @@
 		{
 			"label": "the potassium chlorate",
 			"unit": "g",
-			"truth": "122.548 * (crucible.potassium_chloride.mol + crucible.potassium_chlorate.mol)",
+			"truth": "122.548 * (crucible.potassium_chloride.mol + crucible.potassium_chlorate.mol + crucible.potassium_perchlorate.mol)",
 			"answer": "entry(scale.reads_g, 3) - entry(scale.reads_g, 2)",
 			"tolerance": 0.001,
 			"why": "The third weighing less the second: the crucible with the chlorate less the crucible with the catalyst alone."
@@ -15,7 +15,7 @@
 		{
 			"label": "the oxygen it lost",
 			"unit": "g",
-			"truth": "47.997 * crucible.potassium_chloride.mol",
+			"truth": "47.997 * crucible.potassium_chloride.mol - 15.999 * crucible.potassium_perchlorate.mol",
 			"answer": "entry(scale.reads_g, 3) - entry(scale.reads_g, 5)",
 			"tolerance": 0.001,
 			"why": "The third weighing less the last: what left the crucible is the oxygen."
