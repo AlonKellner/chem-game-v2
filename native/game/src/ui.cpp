@@ -1,4 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -658,7 +659,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
 		m.booknotes_hover(x, y);
-		m.to_panel(x, y);
+		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
@@ -891,7 +892,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
 						m.choose_only(m.drag);
 					}
-					m.carrying = true;
+					// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is chosen, never picked up: it stays where it stands
+					m.carrying = !m.view.items[static_cast<size_t>(m.drag)].clamped;
+					m.drag = m.carrying ? m.drag : -1;
 				}
 			} else if (m.marquee) {
 				if (std::fabs(x - m.press_x) > 3 || std::fabs(y - m.press_y) > 3) {
@@ -1614,6 +1617,13 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 				return false;
 			}
 		}
+		// (Stage 1174, §13.7 Puzzles) a puzzle's kind, section, hints and walk-through (the schema checked their forms)
+		x.kind = e.value("kind", "");
+		x.section = e.value("section", "");
+		x.explain = e.value("explain", "");
+		for (const json &h : e.value("hints", json::array())) {
+			x.hints.push_back(h.get<std::string>());
+		}
 		// each is opened now: a catalogue with one that cannot be is refused whole
 		if (!x.scene.empty()) {
 			out.push_back(std::move(x));
@@ -1647,6 +1657,63 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 	return true;
 }
 
+// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue: its own list, every entry a puzzle of a
+// kind in one of its sections, each opened as an experiment is
+bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	Impl &m = *impl_;
+	const json doc = json::parse(catalogue_json, nullptr, false);
+	if (doc.is_discarded() || !doc.is_object() || doc.value("format", "") != "chem-experiments/1" || !doc.contains("experiments") ||
+			!doc.at("experiments").is_array() || doc.at("experiments").empty() || !doc.contains("sections")) {
+		why = "puzzles: not a chem-experiments/1 catalogue with its sections and a list of puzzles";
+		return false;
+	}
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "puzzles: " + why;
+		return false;
+	}
+	std::vector<SectionView> sections;
+	for (const json &s : doc.at("sections")) {
+		SectionView v{ s.at("id").get<std::string>(), s.at("title").get<std::string>(), s.value("summary", ""), s.value("explain", "") };
+		if (std::any_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == v.id; })) {
+			why = "puzzles: two sections are named " + v.id;
+			return false;
+		}
+		sections.push_back(std::move(v));
+	}
+	std::vector<Impl::Experiment> out;
+	if (!m.parse_catalogue(doc, false, read, out, why)) {
+		why = "puzzles: " + why;
+		return false;
+	}
+	for (const Impl::Experiment &x : out) {
+		if (x.kind.empty() || std::none_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == x.section; })) {
+			why = "puzzles: puzzle " + x.id + " has a \"kind\" and a \"section\" the catalogue has";
+			return false;
+		}
+	}
+	for (Impl::Experiment &x : out) {
+		x.puzzle = true; // (Stage 1180)
+	}
+	m.puzzles = std::move(out);
+	m.sections = std::move(sections);
+	m.join_catalogue(); // (Stage 1180) the list's: in their own, after the experiments
+	return true;
+}
+
+std::vector<SectionView> Ui::sections() const {
+	return impl_->sections;
+}
+
+std::vector<PuzzleView> Ui::puzzle_list() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	std::vector<PuzzleView> out;
+	for (const Impl::Experiment &x : impl_->puzzles) {
+		out.push_back(PuzzleView{ x.id, x.title, x.summary, x.kind, x.section, x.hints, x.explain, impl_->done.count(x.id) > 0 });
+	}
+	return out;
+}
+
 // (Stage 220) the game's catalogue and then the author's, but for an authored entry the game's names already
 void Ui::Impl::join_catalogue() {
 	catalogue = builtin;
@@ -1658,6 +1725,7 @@ void Ui::Impl::join_catalogue() {
 	for (const auto &[name, levels] : packed) { // (Stage 245) then each pack's, in its name's order
 		catalogue.insert(catalogue.end(), levels.begin(), levels.end());
 	}
+	catalogue.insert(catalogue.end(), puzzles.begin(), puzzles.end()); // (Stage 1180) the puzzles' own list
 	set_menu(false);
 	shown_k = shown_now();
 }
@@ -2198,7 +2266,8 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 
 bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	if (!impl_->locate(what, x, y)) {
+	Rect area{};
+	if (!impl_->locate_area(what, x, y, &area)) {
 		return false;
 	}
 	if (impl_->room_name(what)) {
@@ -2209,6 +2278,30 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		}
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
+		}
+		if (impl_->right_holds(x, y)) {
+			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
+			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen
+			bool seen = false;
+			float best = std::numeric_limits<float>::infinity();
+			for (int j = 1; j < 8; ++j) {
+				for (int i = 1; i < 8; ++i) {
+					float sx = area.x + area.w * static_cast<float>(i) / 8.0f, sy = area.y + area.h * static_cast<float>(j) / 8.0f;
+					const bool in = Impl::in_view(sx, sy);
+					impl_->to_screen(sx, sy);
+					const float off = (sx - x) * (sx - x) + (sy - y) * (sy - y); // (squared: only compared)
+					if (off >= best || (in && !Impl::in_view(sx, sy)) || impl_->under_panel(sx, sy, false) || impl_->right_holds(sx, sy) || impl_->name_at(sx, sy, {}) != what) {
+						continue;
+					}
+					best = off;
+					seen = true;
+					x = sx;
+					y = sy;
+				}
+			}
+			if (!seen) {
+				return false;
+			}
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2453,6 +2546,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
+		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && centre(Impl::puzzles_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;

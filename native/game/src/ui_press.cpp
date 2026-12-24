@@ -714,6 +714,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 				// in them, or a press falls anywhere but on them (a menu's way: the bench under them not covered for long)
 				right_notes.hover = Drawer::Details;
 				details_by_right = true;
+				right_x = screen_px; // (Stage 1191)
+				right_y = screen_py;
 			}
 		}
 		return;

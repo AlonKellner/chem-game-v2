@@ -21,7 +21,7 @@ class SpeciesTable;
 // (lab/tables.hpp).
 namespace lab::bubbles {
 
-// saturated liquid water at a temperature (Lienhard, Table A.3: the core's solvent, chem::solvent_at), read between
+// saturated liquid water at a temperature (by the IAPWS releases: the core's solvent, chem::solvent_at), read between
 // rows, held beyond the ends
 struct Water {
 	double rho = 0.0; // kg/m^3

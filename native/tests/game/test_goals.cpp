@@ -368,3 +368,49 @@ TEST_CASE("goals: a bench's goal naming no vessel of it, or a time that is not o
 				bad << ": " << why);
 	}
 }
+
+// (Stage 1227, GAME_SPEC §13.5 "A goal's progress"; R-UI-4's lab half) how near a goal is, from where its terms were
+// first read: the warm bench's cup heated toward 40 C, then held there for its minute
+TEST_CASE("goals: a goal's progress runs from where its terms were first read to 1 when met, never back over a hold's start; a held goal's half its time; saved (Stage 1227)") {
+	auto l = open_text(warm_bench(true));
+	REQUIRE(l->view().goals.size() == 1);
+	CHECK(l->view().goals[0].progress == 0.0); // nothing in its slot: no reading
+	must(*l, R"({"do": "submit", "item": "cup", "slot": 1})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	const lab::Goal first = l->view().goals[0];
+	REQUIRE(first.terms.size() == 2);
+	CHECK(first.terms[1].started);
+	CHECK(first.terms[1].from == doctest::Approx(20.0).epsilon(0.02)); // the room's 20 C
+	CHECK(first.progress < 0.05); // 20 C of the way to 40: none yet
+	// back to the bench, heated, handed in again
+	must(*l, R"({"do": "place", "item": "cup", "at": [0, 0]})"); // taken out again, as from Storage
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*l, R"({"do": "wait_until", "item": "cup", "above_c": 30, "timeout": 600})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 0})");
+	must(*l, R"({"do": "submit", "item": "cup", "slot": 1})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	const double half = l->view().goals[0].progress;
+	CHECK(half > 0.3);
+	CHECK(half < 0.75);
+	CHECK(l->view().goals[0].terms[1].from == first.terms[1].from); // from where it was first read, kept
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->view().goals[0].terms == l->view().goals[0].terms);
+	CHECK(again->view().goals[0].progress == doctest::Approx(half));
+	// a held goal: its terms met, half; its minute, the other half; 1 once met
+	auto h = open_text(held_bench());
+	must(*h, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*h, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*h, R"({"do": "wait_until", "item": "cup", "above_c": 45, "timeout": 600})");
+	const double held0 = h->view().goals[0].progress;
+	CHECK(held0 >= 0.5);
+	CHECK(held0 < 0.6);
+	must(*h, R"({"do": "wait", "seconds": 30})");
+	CHECK(h->view().goals[0].progress == doctest::Approx(0.75).epsilon(0.05));
+	CHECK(h->view().goals[0].progress < 1.0);
+	must(*h, R"({"do": "wait", "seconds": 35})");
+	REQUIRE(h->view().goals[0].met);
+	CHECK(h->view().goals[0].progress == 1.0);
+}

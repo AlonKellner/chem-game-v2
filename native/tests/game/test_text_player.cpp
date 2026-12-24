@@ -255,6 +255,39 @@ TEST_CASE("text player: a gesture whose change is only drawn is not said to chan
 	CHECK(has(took(*t, "click clip:copper"), "Step 3 of 5")); // (the first lead was on)
 }
 
+TEST_CASE("text player: hold keeps the button down: what is in hand pours by hand while it is held, the longer the more, and a click pours none so; a hold with no time is refused (Stage 1201)") {
+	const auto poured = [](const std::string &line) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format":"chem-bench/2","seed":1,"grid":[56,30],"room":{"celsius":20,"air_mol":1000},"items":[
+			{"id":"full","kind":"vessel","glassware":"beaker","volume_ml":250,"wall":"glass","wall_g":80,"at":[14,22],"celsius":20,"contents":{"water":{"g":200}}},
+			{"id":"empty","kind":"vessel","glassware":"beaker","volume_ml":250,"wall":"glass","wall_g":80,"at":[30,22]}]})",
+				why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		lab::TextPlayer t(std::move(ui), {}, "test");
+		took(t, "click item:full");
+		took(t, line);
+		took(t, "wait 3"); // (it turns back upright, and what fell lands)
+		for (const lab::ItemView &v : t.ui().lab().view().items) {
+			if (v.id == "empty") {
+				return v.liquid_ml;
+			}
+		}
+		return -1.0;
+	};
+	// (a second is spent in turning it until its liquid is at its lip)
+	const double shorter = poured("hold item:empty 2.5"), longer = poured("hold item:empty 3.5");
+	INFO("held 2.5 s " << shorter << " mL, 3.5 s " << longer << " mL");
+	CHECK(shorter > 0.0);
+	CHECK(longer > shorter + 5.0);
+	CHECK(poured("click item:empty") == 0.0);
+	auto t = played("fizz");
+	for (const char *line : { "hold item:jar", "hold item:jar 0", "hold item:jar long", "hold item:jar 61", "hold" }) {
+		CHECK_MESSAGE(has(t->act(line), "Say it as: hold NAME SECONDS"), line);
+	}
+	CHECK(has(t->act("hold item:nothing 2"), "There is no \"item:nothing\""));
+	CHECK(t->actions() == 0);
+}
+
 TEST_CASE("text player: what an open panel lies over is not told as there to press, and a press on it says what covers it (D35) (Stage 1151)") {
 	auto t = played("galvanic_cell");
 	CHECK(has(t->look(), "\nitem:meter "));

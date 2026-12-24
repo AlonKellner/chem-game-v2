@@ -86,8 +86,8 @@ auto Ui::Impl::default_view() const -> View {
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!VIEWED.has(x, y) || under_panel(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (hovering_chips() && chip_at(x, y)) ||
-			(!opened.empty() && circuit_panel().has(x, y))) { // (Stage 738: the hovered pair's chips, the screen's)
+	if (!VIEWED.has(x, y) || under_panel(x, y, false) || right_holds(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (hovering_chips() && chip_at(x, y)) ||
+			(!opened.empty() && circuit_panel().has(x, y))) { // (Stage 738: the hovered pair's chips, the screen's; Stage 1191: the right button's details, still held, cover only what they hold)
 		return false;
 	}
 	return !(notices_open && NOTICES.has(x, y)) && !(debug_shown() && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;
