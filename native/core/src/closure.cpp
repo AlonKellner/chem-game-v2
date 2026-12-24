@@ -1586,7 +1586,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				part.gas_molar = part.gas_kg / part.gas.gas;
 				const double cp = part.gas.capacity / part.gas.gas;
 				part.gas_gamma = cp > GAS_CONSTANT ? cp / (cp - GAS_CONSTANT) : 0.0;
-				part.gas_viscosity = gas_viscosity(table, part.kelvin);
+				part.gas_viscosity = gas_viscosity_of(table, part.gas_amounts, part.kelvin); // (Stage 780: its own gases', where air's was)
 			}
 			part.share = node.split ? shares[node.parts.size()] : 1.0;
 			node.parts.push_back(std::move(part));

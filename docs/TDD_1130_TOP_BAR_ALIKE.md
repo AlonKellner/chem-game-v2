@@ -40,4 +40,4 @@ own, 131.6) and buffer 9 (87.3, 4 tiles) are other causes, as on main.
 | 1130.1 | the cause found: in hand shown over the bar while zoomed; 679's clip with a panel open | done |
 | 1130.2 | `hidden_at` and the 1x clip; the test, failing without | done |
 | 1130.3 | the seven walked (§4) | done |
-| 1130.4 | ask; land | |
+| 1130.4 | asked (request 1096), signed; land | done |

@@ -74,9 +74,41 @@ static id<CAMetalDrawable> next_of(CAMetalLayer *layer) {
 
 static id<NSObject> awake; // (kept: let go, the activity ends)
 
+// (Stage 1211, docs/TDD_1211_SHOWN_BEHIND.md; the user, 2026-12-24: "I don't want routine tests which pop up windows into
+// focus") QUIET_GODOT_SHOWN=1 (GPU_WINDOW=1): the window on the screen as it is, drawn and presented as a player's, but
+// behind every other and never key, the application never bringing itself to the front: the person at the machine
+// keeps their work and its focus; one who wants it clicks it (its Dock icon)
+static void shown_behind(void) {
+	const Class app = [NSApplication class];
+	const Class window = [NSWindow class];
+	put(app, @selector(activateIgnoringOtherApps:), ^(id self, BOOL others) {});
+	put(app, NSSelectorFromString(@"activate"), ^(id self) {});
+	put([NSRunningApplication class], @selector(activateWithOptions:), ^BOOL(id self, NSUInteger options) {
+		return NO;
+	});
+	const SEL back = @selector(orderBack:);
+	void (*const to_back)(id, SEL, id) = (void *)method_getImplementation(class_getInstanceMethod(window, back));
+	put(window, @selector(makeKeyAndOrderFront:), ^(id self, id sender) {
+		to_back(self, back, sender);
+	});
+	put(window, @selector(orderFront:), ^(id self, id sender) {
+		to_back(self, back, sender);
+	});
+	put(window, @selector(orderFrontRegardless), ^(id self) {
+		to_back(self, back, nil);
+	});
+	put(window, @selector(makeKeyWindow), ^(id self) {});
+}
+
 __attribute__((constructor)) static void quiet(void) {
 	@autoreleasepool {
 		unsetenv("DYLD_INSERT_LIBRARIES"); // this process alone, none it starts
+		const char *shown = getenv("QUIET_GODOT_SHOWN");
+		if (shown != NULL && shown[0] == '1') {
+			unsetenv("QUIET_GODOT_SHOWN");
+			shown_behind();
+			return;
+		}
 		const Class app = [NSApplication class];
 		const Class window = [NSWindow class];
 		const SEL set = @selector(setActivationPolicy:);

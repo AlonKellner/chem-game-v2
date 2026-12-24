@@ -26,6 +26,7 @@ constexpr double CL = 35.45, K = 39.098, P = 30.974, BR = 79.904; // (Stage 64)
 constexpr double CA = 40.078, MG = 24.305, BA = 137.33, AG = 107.87, FE = 55.845, ZN = 65.38, AL = 26.982, CO = 58.933; // (Stage 76)
 constexpr double MN = 54.938; // (Stage 911)
 constexpr double HG = 200.59; // (mercury: a look at metals)
+constexpr double HE = 4.0026; // (Stage 780)
 
 double grams_per_mol(SpeciesId s) {
 	return static_cast<double>(builtin_species().molar_mass_ug(s)) / 1e6;
@@ -59,6 +60,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		{ builtin::glass, -910.86, 41.46, 48.066 }, // quartz (Chase), a stand-in; Cp: ISO 3585's 0.8 J/g/K
 		{ builtin::potassium_chlorate, -397.73, 143.1, 100.25 }, // (Stage 911) the NBS tables, p. 2-331
 		{ builtin::manganese_dioxide, -520.03, 53.05, 54.14 }, // p. 2-191
+		{ builtin::kaolinite, -4119.0, 200.4, 243.37 }, // (Stage 1166) Robie and Hemingway (1995), USGS Bulletin 2131
 		{ builtin::potassium_perchlorate, -432.75, 151.0, 112.38 }, // (Stage 1037) p. 2-331
 		{ builtin::quartz, -910.86, 41.46, 44.58 }, // (Stage 727) alpha-quartz (Chase 1998): Cp and S from the Shomate fit at 298.15 K
 		// (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 10; the ions' Cp on the model's footing, less
@@ -149,6 +151,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::barium_sulfate, BA + S + 4 * O, 4.49 },
 		{ builtin::potassium_chlorate, K + CL + 3 * O, 2.346 }, // (Stage 911) its cell at 296 K (COD 3000226)
 		{ builtin::manganese_dioxide, MN + 2 * O, 5.195 }, // pyrolusite's (COD 2105790)
+		{ builtin::kaolinite, 2 * AL + 2 * SI + 9 * O + 4 * H, 2.63 }, // (Stage 1166) the Handbook of Mineralogy's D(calc.); D(meas.) 2.61 to 2.68
 		{ builtin::potassium_perchlorate, K + CL + 4 * O, 2.546 }, // (Stage 1037) its cell, 361.4 A^3 (COD 1010611)
 		{ builtin::quartz, SI + 2 * O, 2.65 }, // (Stage 727) the Handbook of Mineralogy's D(meas.)
 		{ builtin::sulfur, S, 2.07 }, // (Stage 800) the Handbook of Mineralogy's D(meas.), alpha (rhombic) sulfur
@@ -167,6 +170,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::aluminium_hydroxide, AL + 3 * (O + H), 2.42 },
 		{ builtin::cobalt_hydroxide, CO + 2 * (O + H), 3.597 },
 		{ builtin::mercury, HG, 13.53359 }, // Holman and ten Seldam 1994, Table 7, at 25 C (Stage 99; it was the CRC Handbook's 13.534)
+		{ builtin::helium, HE, 0.0 }, // (Stage 780)
 	};
 	for (const auto &row : rows) {
 		const SpeciesDef &d = builtin_species().species(row.id);

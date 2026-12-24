@@ -2,7 +2,7 @@
 // A vessel's wall as rings (GAME_SPEC §6, Stage 53), pure: a glassware vessel's glass cut into its floor and rings up
 // to its brim, each one's glass and areas from the vessel's shape; and how fast a wall passes heat to what it
 // touches: natural convection on a vertical wall (Churchill and Chu, as Lienhard eqs. 8.13a-b give them), into a
-// liquid (water's properties, data/solutions.json's solvent) or into air (data/walls.json: Lienhard's Table A.6).
+// liquid (water's properties, data/solutions.json's solvent) or into air (data/walls.json: Lemmon and Jacobsen's).
 #include "lab/glassware.hpp"
 
 #include <string_view>
@@ -63,7 +63,7 @@ double inside_between(const glass::Vessel &vessel, double from, double to);
 // above it)
 double nusselt(double rayleigh, double prandtl);
 
-// air at 1 atm at a temperature (Lienhard's Table A.6, linear between its rows, held beyond them)
+// air at 1 atm at a temperature (Lemmon and Jacobsen 2004's, tools/water_air.py; linear between its rows, held beyond them)
 struct Air {
 	double k = 0.0, nu = 0.0, alpha = 0.0, pr = 0.0;
 };
@@ -92,7 +92,7 @@ double into_air(double height_m, double wall_k, double fluid_k);
 // vapour's diffusion coefficient): the analogy of heat and mass transfer at low rates, Chilton and Colburn's
 // h / (g_m c_p) = Le^(2/3) (Lienhard eq. 11.73), g_m = rho h_m
 double mass_coefficient(double h, double rho_cp, double lewis);
-// the same for a vapour of diffusion coefficient `diffusion` (m^2/s) in air at a temperature (its Table A.6's)
+// the same for a vapour of diffusion coefficient `diffusion` (m^2/s) in air at a temperature (its rows')
 double mass_coefficient_in_air(double h, double kelvin, double diffusion);
 
 // (Stage 441, GAME_SPEC §11 "Deposits") a liquid's condensate on a face (data/walls.json: dew): the share of the face

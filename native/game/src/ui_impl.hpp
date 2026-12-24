@@ -473,6 +473,12 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) the list shows the puzzles, in the journey's order, not the experiments; its
+	// button where the list's title was, with any puzzles
+	bool menu_puzzles = false;
+	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
+	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
 	// others' replays (kept in the settings)
@@ -573,6 +579,7 @@ struct Ui::Impl {
 	// (Stage 1124) when the window is minimised: "ask" (asleep, asked when it is shown again), "pause" (asleep), "run";
 	// the question's card, its "don't ask again" box, the press that answered it; whether minimising put it to sleep
 	std::string pref_minimised = "ask";
+	bool window_out = false; // (Stage 1193) the host's window out of sight, as Ui::window last said
 	bool mini_asking = false, mini_never = false, mini_release = false, mini_slept = false;
 	static Rect mini_card() { return Rect{ 560, 380, 800, 270 }; }
 	static Rect mini_button(bool yes) { return Rect{ mini_card().x + (yes ? 140.0f : 420.0f), mini_card().y + 120, 240, 50 }; }
@@ -1034,6 +1041,12 @@ struct Ui::Impl {
 			const lab::drop_plume::Run *run = nullptr;
 		};
 		std::vector<Plume> plumes;
+		// (Stage 1162, SM1) the solids a drop makes where it lands (the iron(III) chloride's hydroxide in water), which the
+		// lab's one cell has at once: drawn coming as the vessel blends the drop, as its plume goes (0.05^(t / theta) of it
+		// yet to come after t s of the lab's time). `cloud`: each solid as shown at `cloud_at` (its ml, mass, moles, grains
+		// and their size), going to the lab's; `cloud_theta` the blend time (0: none held back)
+		std::vector<SubstanceView> cloud;
+		double cloud_at = 0.0, cloud_theta = 0.0;
 		double landed = -1.0, theta = 0.0, mixed_at = -1.0e9;
 		std::string from;
 		std::vector<LayerView> mixes, mixes_was;
@@ -1101,6 +1114,7 @@ struct Ui::Impl {
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
 	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
 	void note_plumes(const ItemView &v, Flowing &f);
+	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
 	// what of a plume is drawn at the lab's second `at`: coming in over ARRIVE_S of it, fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
@@ -1660,7 +1674,14 @@ struct Ui::Impl {
 		std::string pack;
 		nlohmann::json entry;
 		std::string bench_file;
+		// (Stage 1174, GAME_SPEC §13.7 Puzzles) a puzzle's kind ("I", "R", "T", "S"), section, hints and walk-through
+		std::string kind, section;
+		std::vector<std::string> hints;
+		std::string explain;
+		bool puzzle = false; // (Stage 1180) of the puzzles' catalogue: listed in their own list, not the experiments'
 	};
+	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
+	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
@@ -1834,6 +1855,7 @@ struct Ui::Impl {
 	std::string a11y_group(std::string_view name, const Rect &r) const;
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string covered_by(std::string_view name, float x, float y) const; // (Stage 1151)
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
 	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
 	double kb_plunge_ml = 0.0;
