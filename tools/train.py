@@ -54,6 +54,26 @@ import land as L  # noqa: E402  (its git, states, versions, CI verdicts)
 import ci  # noqa: E402  ((Stage 337) a run's failures, main's known ones)
 
 ROOT = L.ROOT
+# (Stage 1123, docs/TDD_1123_TESTS_BESIDE.md) a stage's self-test written beside the code it tests, marked @beside, and
+# run by --self-test from this list: no stage adds a line to the self-test's list of calls, nor its function above the
+# last one's. On 12-24 each of seven tooling stages added both at the same two lines (before self_test_1067 and after
+# its call), so each land left the others conflicting with main: 1089-1108 merged main in again three times in five
+# hours, a self-test (4 to 10 minutes at the Mac's load) and a queue's turn each. BESIDE: those, in the order defined
+BESIDE = []
+
+
+def beside(test):
+    """(Stage 1123) TEST run by --self-test, with the others marked so."""
+    BESIDE.append(test)
+    return test
+
+
+@beside
+def self_test_1123():
+    """(Stage 1123) A test marked @beside is in BESIDE, once, in the order defined."""
+    assert BESIDE[0] is self_test_1123 and BESIDE.count(self_test_1123) == 1
+
+
 WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
 # (Stage 632) a train's run still queued or running at WAIT_S: waited for while its jobs keep finishing (one finished in
 # the last CI_STALL_S), up to CI_HARD_S from its push; past either, its branches queued again as they were, never failed
@@ -6276,6 +6296,8 @@ def self_tests():
     self_test_887()
     self_test_904()
     self_test_979()
+    for test in BESIDE:  # (Stage 1123) each stage's own, beside its code: none is added above
+        test()
     self_test_1067()
     self_test_1122()
     self_test_1116()
