@@ -187,7 +187,7 @@ CellState three_liquids(const std::array<double, 5> &mol, int64_t acetone_quanta
 
 TEST_CASE("invariant: a trace of a third liquid leaves a salted mixture's activities as they were (Stage 1135)") {
 	// one quantum of acetone in 1e12 of water and ethanol: the mixture's dielectric constant stays on the pair's measured
-	// curve, where it left it for the liquids' mean (at x(ethanol) 0.35 some 12 lower), so no activity jumps
+	// curve, where it left it for the liquids' mean (at x(ethanol) 0.4 some 12 higher), so no activity jumps
 	for (const double x : { 0.05, 0.1, 0.35, 0.7, 0.95 }) {
 		const std::array<double, 5> mol{ 1.0 - x, x, 0.02, 0.02, 0.0 };
 		const CellState without = three_liquids(mol, 0), with = three_liquids(mol, 1);
