@@ -9,7 +9,7 @@
 #include <cmath>
 #include <unordered_map>
 
-namespace lab::text {
+namespace lab::typeset {
 
 namespace {
 
@@ -96,4 +96,4 @@ std::u32string decode(std::string_view s) {
 	return out;
 }
 
-} // namespace lab::text
+} // namespace lab::typeset

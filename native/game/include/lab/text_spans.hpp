@@ -15,7 +15,7 @@ namespace chem {
 class SpeciesTable;
 }
 
-namespace lab::text {
+namespace lab::typeset {
 
 struct Run {
 	std::string text;
@@ -82,4 +82,4 @@ std::vector<Run> formula_runs(std::string_view formula, uint32_t color, int leve
 // does not have is its words alone; a brace not a name's is text.
 std::vector<Run> markup(std::string_view text, const chem::SpeciesTable &table, const Inks &inks = {});
 
-} // namespace lab::text
+} // namespace lab::typeset

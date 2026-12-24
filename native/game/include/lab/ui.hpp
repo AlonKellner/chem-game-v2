@@ -395,7 +395,7 @@ public:
 	// to `width` at `size` (lab/text_spans.hpp's lay_block), each run one Text command (its face in the command's w), until
 	// shown again with none; a run's hover name is a name Ui::locate and Ui::name_at find its box by. No screen shows any
 	// yet: the compendium's names and cards will (docs/roadmap/COMPENDIUM.md, stage b)
-	void show_text(std::vector<text::Run> runs, float x, float y, float size, float width);
+	void show_text(std::vector<typeset::Run> runs, float x, float y, float size, float width);
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

@@ -588,14 +588,14 @@ struct Ui::Impl {
 	void paint_minimised();
 	// (Stage 1240, §13.24) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
 	struct ShownText {
-		std::vector<text::Run> runs;
+		std::vector<typeset::Run> runs;
 		float x = 0.0f, y = 0.0f, size = 18.0f, width = 0.0f;
-		std::vector<text::Laid> laid;
+		std::vector<typeset::Laid> laid;
 	};
 	ShownText shown_text;
 	void paint_shown_text();
 	// a run's text drawn in its face (the Text command's w: 0 regular, 1 bold)
-	void text_in(float x, float y, const std::string &s, uint32_t color, float size, text::Face face);
+	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();

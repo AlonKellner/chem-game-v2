@@ -5,9 +5,9 @@
 
 namespace lab {
 
-void Ui::show_text(std::vector<text::Run> runs, float x, float y, float size, float width) {
+void Ui::show_text(std::vector<typeset::Run> runs, float x, float y, float size, float width) {
 	Impl::ShownText &t = impl_->shown_text;
-	t.laid = text::lay_block(runs, x, y, size, width);
+	t.laid = typeset::lay_block(runs, x, y, size, width);
 	t.runs = std::move(runs);
 	t.x = x;
 	t.y = y;
@@ -15,7 +15,7 @@ void Ui::show_text(std::vector<text::Run> runs, float x, float y, float size, fl
 	t.width = width;
 }
 
-auto Ui::Impl::text_in(float x, float y, const std::string &s, uint32_t color, float size, text::Face face) -> void {
+auto Ui::Impl::text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face) -> void {
 	const size_t was = list.commands.size();
 	text(x, y, s, color, size);
 	if (list.commands.size() > was) {
@@ -24,7 +24,7 @@ auto Ui::Impl::text_in(float x, float y, const std::string &s, uint32_t color, f
 }
 
 auto Ui::Impl::paint_shown_text() -> void {
-	for (const text::Laid &l : shown_text.laid) {
+	for (const typeset::Laid &l : shown_text.laid) {
 		if (!l.run.text.empty()) {
 			text_in(l.at.x, l.at.y, l.run.text, l.run.color, l.at.size, l.run.face);
 		}

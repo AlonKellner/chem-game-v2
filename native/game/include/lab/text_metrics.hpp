@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace lab::text {
+namespace lab::typeset {
 
 // a face of the font: the regular (Open Sans SemiBold, the face Godot itself falls back to) and the bold of names
 enum class Face : int32_t { Regular = 0, Bold = 1 };
@@ -39,4 +39,4 @@ double width(std::string_view utf8, float size, Face face = Face::Regular);
 // UTF-8 decoded: each character's code point and its first byte
 std::u32string decode(std::string_view utf8);
 
-} // namespace lab::text
+} // namespace lab::typeset

@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace lab::text {
+namespace lab::typeset {
 
 namespace {
 
@@ -273,4 +273,4 @@ std::vector<Run> markup(std::string_view text, const chem::SpeciesTable &table, 
 	return out;
 }
 
-} // namespace lab::text
+} // namespace lab::typeset

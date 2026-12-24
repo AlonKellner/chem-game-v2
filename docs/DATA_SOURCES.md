@@ -6149,7 +6149,7 @@ purples).
 ## The screen's font (Stage 1240)
 
 GAME_SPEC §13.24. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
-`lab::text::width` (`lab/text_metrics.hpp`).
+`lab::typeset::width` (`lab/text_metrics.hpp`).
 
 Open Sans, version 3.003 (The Open Sans Project Authors; Monotype's design), the static TTFs `OpenSans-SemiBold.ttf`
 and `OpenSans-Bold.ttf` and the licence `OFL.txt` from `https://github.com/googlefonts/opensans` at commit

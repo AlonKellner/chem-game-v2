@@ -148,7 +148,7 @@ int32_t cg_api_version(void) {
 }
 
 double cg_text_width(const char *utf8, float size, int32_t face) {
-	return utf8 == nullptr ? 0.0 : lab::text::width(utf8, size, face == 1 ? lab::text::Face::Bold : lab::text::Face::Regular);
+	return utf8 == nullptr ? 0.0 : lab::typeset::width(utf8, size, face == 1 ? lab::typeset::Face::Bold : lab::typeset::Face::Regular);
 }
 
 const char *cg_build_name(void) {

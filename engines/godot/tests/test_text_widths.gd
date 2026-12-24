@@ -30,7 +30,7 @@ func test_the_native_widths_are_the_hosts_within_a_pixel() -> void:
 			for s in SAMPLES:
 				var native := _lab.text_width(s, size, face)
 				var drawn := _lab.drawn_width(s, size, face)
-				worst = max(worst, abs(native - drawn))
+				worst = maxf(worst, absf(native - drawn))
 				assert_almost_eq(native, drawn, 1.0, "face %d, %d px: \"%s\"" % [face, size, s])
 	gut.p("the widest difference: %.3f px" % worst)
 

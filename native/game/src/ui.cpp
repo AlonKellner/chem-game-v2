@@ -2370,9 +2370,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return centre(j.r);
 	}
-	for (const text::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.24) a hover run of Ui::show_text's: its box
+	for (const typeset::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.24) a hover run of Ui::show_text's: its box
 		if (!l.run.hover.empty() && l.run.hover == what) {
-			const text::Box b = text::box_of(l.run, l.at);
+			const typeset::Box b = typeset::box_of(l.run, l.at);
 			return centre(Rect{ b.x, b.y, b.w, b.h });
 		}
 	}
