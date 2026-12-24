@@ -203,25 +203,63 @@ TEST_CASE("flame moves: a flame puffs where its first harmonics hold `cycle_held
 			CHECK(ff::puffs(r) == !still);
 		}
 	}
-	// (Stage 336) the lazy Bunsen, at a laboratory burner's gas, puffs at every setting with its air near closed;
-	// (Stage 488) and the spirit burner's tall flames
+	// (Stage 336) the lazy Bunsen, at a laboratory burner's gas, puffs at every setting with its air near closed.
+	// (Stage 1014) A spirit flame no longer puffs: this case asserted that its tall flames did (Stage 488); a wick's
+	// small flame in still air stands still (the test of Stage 1014 below)
 	for (const double param : { 0.05, 0.15, 0.3 }) {
 		CHECK(ff::at(*ff::kind("bunsen"), param).wave[0] != ff::Field{}.wave[0]);
 	}
 	// the Bunsen's puff (a diffusion flame with its air near closed) has a cycle; its stiff blue cone none
 	CHECK(ff::at(*ff::kind("bunsen"), 0.3).wave[0] != ff::at(*ff::kind("bunsen"), 1.0).wave[0]);
-	for (const char *name : { "bunsen", "spirit" }) {
-		const double hz = ff::flicker_hz(name);
-		MESSAGE(name << " puffs at " << hz << " Hz");
+	{
+		const double hz = ff::flicker_hz("bunsen");
+		MESSAGE("bunsen puffs at " << hz << " Hz");
 		CHECK(hz * 64.0 == std::round(hz * 64.0)); // (a whole number of cycles in the pass's 64 s: its wrap no step)
 	}
-	for (const double share : { 1.0, 1.35 }) {
-		CHECK(ff::at(*ff::kind("spirit"), share).wave[0] != ff::Field{}.wave[0]);
-	}
 	// (Stage 488) the Bunsen's rate its solved puffs', within Cetegen and Ahmed's for its 13 mm bore by three tenths (its
-	// scatter some 20 %; data/flame.json `puff_hz_sqrt_m`); the spirit burner's 6 mm wick is below the correlation's
-	// range (its puffs the solver's alone: docs/TDD_488_CONVERGED_FLAMES.md, Open)
+	// scatter some 20 %; data/flame.json `puff_hz_sqrt_m`)
 	CHECK(ff::flicker_hz("bunsen") == doctest::Approx(1.5 / std::sqrt(0.013)).epsilon(0.3));
+}
+
+TEST_CASE("flame moves: a spirit flame in still air stands still: each fuel's, at a low, the made and the highest wick, free or under a vessel, is the same at every phase over 2 s and has no frequency (Stage 1014)") {
+	// (the phases are a probe's, 12 a second, not the flame's own frequency: a flame with no frequency is still asked)
+	constexpr double PROBE_HZ = 12.0, FRAME = 1.0 / 60.0;
+	for (const char *name : { "spirit", "spirit_methanol", "spirit_isopropanol" }) {
+		CHECK_MESSAGE(ff::flicker_hz(name) == 0.0, name << " has a frequency of " << ff::flicker_hz(name) << " Hz");
+		const ff::Kind *k = ff::kind(name);
+		REQUIRE(k != nullptr);
+		for (const double share : { 0.65, 1.0, 1.32 }) {
+			for (const double gap : { 0.0, k->bench_gap_m }) {
+				const ff::Field f = ff::at(*k, share, gap);
+				const ff::Field first = f.at_phase(0.0, PROBE_HZ * FRAME);
+				int moved = 0; // (frames that differ from the first)
+				for (int frame = 1; frame <= 120; ++frame) {
+					moved += f.at_phase(PROBE_HZ * FRAME * frame, PROBE_HZ * FRAME).grid != first.grid ? 1 : 0;
+				}
+				CHECK_MESSAGE(moved == 0, name << " at " << share << (gap > 0.0 ? " under a vessel" : "") << ": " << moved << " of 120 frames differ from the first");
+			}
+		}
+	}
+}
+
+TEST_CASE("flame moves: a spirit flame is not cut off at the top of its box: in every free rung of every fuel, the top row's mantle and soot are at most 0.05 of their peak (Stage 1014)") {
+	for (const char *name : { "spirit", "spirit_methanol", "spirit_isopropanol" }) {
+		const ff::Kind *k = ff::kind(name);
+		REQUIRE(k != nullptr);
+		for (const ff::Rung &r : k->rungs) {
+			for (const int c : { ff::MANTLE, ff::SOOT }) {
+				double peak = 0.0, top = 0.0;
+				for (int z = 0; z < ff::GRID_Z; ++z) {
+					for (int x = 0; x < ff::GRID_X; ++x) {
+						const double v = r.at(x, z, c);
+						peak = std::max(peak, v);
+						top = z == ff::GRID_Z - 1 ? std::max(top, v) : top;
+					}
+				}
+				CHECK_MESSAGE(top <= 0.05 * peak, name << " " << r.param << (c == ff::SOOT ? " soot" : " mantle") << ": the top row holds " << (peak > 0.0 ? top / peak : 0.0) << " of its peak, its box " << r.height_m * 1e3 << " mm");
+			}
+		}
+	}
 }
 
 TEST_CASE("flame moves: a closed form of the time: over a whole cycle (or a frame that spans one) it is its mean, at a moment it moves about its mean, and it is never under nought (Stage 314)") {

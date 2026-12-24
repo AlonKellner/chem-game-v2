@@ -57,9 +57,20 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		{ builtin::malachite, -1053.95, 166.3, 154.3 }, // Richardson and Brown 1974; Kiseleva et al. 1992
 		{ builtin::glass, -910.86, 41.46, 48.066 }, // quartz (Chase), a stand-in; Cp: ISO 3585's 0.8 J/g/K
 		{ builtin::quartz, -910.86, 41.46, 44.58 }, // (Stage 727) alpha-quartz (Chase 1998): Cp and S from the Shomate fit at 298.15 K
+		// (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 10; the ions' Cp on the model's footing, less
+		// 216.35 z J/K: HSO3- -2 + 216.35, SO3 2- -264 + 2 x 216.35
+		{ builtin::sulfur, 0.0, 32.054, 22.686 },
+		{ builtin::sulfur_dioxide, -296.81, 248.223, 39.842 },
+		{ builtin::sulfur_dioxide_aq, -323.78, 159.48, 195.0 },
+		{ builtin::bisulfite_ion, -627.41, 134.17, -2.0 + 216.35 },
+		{ builtin::sulfite_ion, -631.06, -15.40, -264.0 + 2.0 * 216.35 },
 		{ builtin::copper_sulfate_pentahydrate, -2279.7, 300.4, 280.0 }, // Atkins (NBS 1982 rounded)
 		{ builtin::copper_sulfate_trihydrate, -1684.31, 221.3, 205.0 }, // NBS 1982, p. 2-156
 		{ builtin::copper_sulfate_monohydrate, -1085.83, 146.0, 134.0 },
+		{ builtin::lead_ion, -1.7, 10.5, -485.8368 }, // (Stage 827) NBS 1982, p. 2-119; OBIGT's Cp -12.7 cal less 216.35 x 2
+		{ builtin::iodate_ion, -221.3, 118.4, 148.5692 }, // NBS 1982, p. 2-52; OBIGT's -16.2 cal and 216.35
+		{ builtin::hydrogen_tartrate_ion, -0.93, 80.4668, 414.07 }, // Goldberg et al. 2002, Table 7.63, from tartrate's nought
+		{ builtin::tartaric_acid_aq, -4.12, 127.8909, 344.72 },
 		// Atkins's SO4 2-(aq); Cp its ions' sum (Stage 64: H+ on the ions' footing; NBS's -293, where it was the pure
 		// liquid acid's 138.9, a stand-in)
 		{ builtin::sulfuric_acid_aq, -909.27, 20.1, -293.8 },
@@ -133,6 +144,11 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::silver_oxide, 2 * AG + O, 7.14 },
 		{ builtin::barium_sulfate, BA + S + 4 * O, 4.49 },
 		{ builtin::quartz, SI + 2 * O, 2.65 }, // (Stage 727) the Handbook of Mineralogy's D(meas.)
+		{ builtin::sulfur, S, 2.07 }, // (Stage 800) the Handbook of Mineralogy's D(meas.), alpha (rhombic) sulfur
+		{ builtin::sulfur_dioxide, S + 2 * O, 0.0 },
+		{ builtin::sulfur_dioxide_aq, S + 2 * O, 0.0 },
+		{ builtin::bisulfite_ion, H + S + 3 * O, 0.0 },
+		{ builtin::sulfite_ion, S + 3 * O, 0.0 },
 		{ builtin::barium_carbonate, BA + C + 3 * O, 4.43 },
 		{ builtin::calcium_carbonate, CA + C + 3 * O, 2.71 },
 		{ builtin::gypsum, CA + S + 4 * O + 2 * (2 * H + O), 2.32 },
