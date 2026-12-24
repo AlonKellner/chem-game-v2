@@ -1781,31 +1781,19 @@ TEST_CASE("smooth: a burette's top over the top bar stays drawn as a panel opens
 	float x = 0, y = 0, fx = 0, fy = 0;
 	REQUIRE(ui->locate("item:burette", x, y)); // (titration 5: the burette over the flask, its top over the bar)
 	REQUIRE(ui->locate("item:flask", fx, fy));
-	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, true, 0); // (a click picks it up, a click puts it down: Stage 27)
+	ui->pointer(x, y, false, 0);
 	for (int k = 1; k <= 30; ++k) {
-		ui->pointer(x + (fx - x) * static_cast<float>(k) / 30.0f, y + (fy - y) * static_cast<float>(k) / 30.0f, true, 0);
+		ui->pointer(x + (fx - x) * static_cast<float>(k) / 30.0f, y + (fy - y) * static_cast<float>(k) / 30.0f, false, 0);
 		frames(1);
 	}
+	ui->pointer(fx, fy, true, 0);
 	ui->pointer(fx, fy, false, 0);
 	frames(120);
 	ui->pointer(960.0f, 600.0f, false, 0); // (the pointer over the bench)
 	frames(10);
 	const double shut = over_the_bar();
 	MESSAGE("the pass's area over the top bar, no panel open: " << shut << " px^2");
-	{
-		float r[4] = {};
-		const bool has = body_of(ui->optics(), "burette/body", r);
-		MESSAGE("PROBE burette/body " << has << " rect " << r[0] << " " << r[1] << " " << r[2] << " " << r[3] << " from " << x << "," << y << " to " << fx << "," << fy);
-		const lab::OpticsScene &scene = ui->optics();
-		float top = 1e9f;
-		for (size_t k = 0; k + 3 < scene.rectangles.size(); k += 4) {
-			top = std::min(top, scene.rectangles[k + 1]);
-		}
-		MESSAGE("PROBE rectangles " << scene.rectangles.size() / 4 << " highest top " << top);
-		float bx = 0, by = 0;
-		(void)ui->locate("item:burette", bx, by);
-		MESSAGE("PROBE burette now at " << bx << "," << by);
-	}
 	REQUIRE(shut > 0.0); // (the burette reaches over it)
 	REQUIRE(ui->locate("booknote:supplies", x, y));
 	ui->pointer(x, y, false, 0); // (Supplies shown while the pointer is over its booknote)
