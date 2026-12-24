@@ -500,6 +500,12 @@
    "x100_work_all": 0.94,
    "x100_work_most": 0.9394
   },
+  "solution_heat": {
+   "work_all": 0.931,
+   "work_most": 0.9408,
+   "x100_work_all": 0.9365,
+   "x100_work_most": 0.9391
+  },
   "specific_heat": {
    "work_all": 0.9197,
    "work_most": 0.9182,
