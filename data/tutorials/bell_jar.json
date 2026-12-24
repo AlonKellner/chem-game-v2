@@ -42,7 +42,7 @@
 		{
 			"part": "Jar",
 			"title": "Under the bell jar",
-			"text": "This beaker holds warm water, 40 C. Drag it onto the bell jar, then click Stand: it stands on the jar's plate, in the jar's air.",
+			"text": "This beaker holds warm water, 40 C. Pick it up and right-click the bell jar, then click Stand: it stands on the jar's plate, in the jar's air.",
 			"why": "A bell jar is the way to change the pressure around something: a room's air cannot be pumped away, a jar's can.",
 			"checks": [
 				{

@@ -570,6 +570,15 @@ struct Ui::Impl {
 	enum class Sleep { Awake, Dozing, Asleep } sleep_state = Sleep::Awake;
 	double sleep_veil = 0.0;
 	bool woke_down = false;
+	// (Stage 1124) when the window is minimised: "ask" (asleep, asked when it is shown again), "pause" (asleep), "run";
+	// the question's card, its "don't ask again" box, the press that answered it; whether minimising put it to sleep
+	std::string pref_minimised = "ask";
+	bool mini_asking = false, mini_never = false, mini_release = false, mini_slept = false;
+	static Rect mini_card() { return Rect{ 560, 380, 800, 270 }; }
+	static Rect mini_button(bool yes) { return Rect{ mini_card().x + (yes ? 140.0f : 420.0f), mini_card().y + 120, 240, 50 }; }
+	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
+	bool mini_press(float x, float y, bool pressed);
+	void paint_minimised();
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();
@@ -910,7 +919,7 @@ struct Ui::Impl {
 	void booknotes_hover(float x, float y); // with every point the pointer is at, on the screen
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
-	bool under_panel(float x, float y) const; // a point of the screen within an open panel, or on a booknote
+	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
@@ -1507,6 +1516,10 @@ struct Ui::Impl {
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
 	float axis_off(int index) const;
+	// (Stage 1139) the one rule of what goes from one place to another (a hand's landing, Stage 547; a rotor's way, Stage
+	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
+	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
+	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
@@ -1556,6 +1569,7 @@ struct Ui::Impl {
 		bool in = true;
 		double since = -1.0e9;
 		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		float from_off = 0.0f; // (Stage 1139) its axis off the layout's whole pixel as it went: none from a hand
 		std::string holder; // the centrifuge
 	};
 	std::map<std::string, Rotoring> rotoring; // by the item
@@ -1572,7 +1586,9 @@ struct Ui::Impl {
 	void rotoring_follow();
 	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
 	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
-	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	// a tube on its way in or out: where it is seen and on which layer; (Stage 1139) `off`: its axis off the layout's whole
+	// pixel, eased from where it went to where it comes by its way's own clock
+	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow
@@ -2347,11 +2363,19 @@ struct Ui::Impl {
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
+	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
+	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
+			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
+		}
 		return false;
 	}
+	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
+	// refusal says so") said by every refusal about a burner and a vessel
+	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
 	bool not_free(int target) {

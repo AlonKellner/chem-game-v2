@@ -68,7 +68,7 @@
 	"steps": [
 		{
 			"title": "Pour the oil onto the solution",
-			"text": "Drag the beaker of dodecane onto the blue solution, set the slider to all of it, and pour.",
+			"text": "Pick up the beaker of dodecane, right-click the blue solution, set the slider to all of it, and pour.",
 			"checks": [
 				{
 					"text": "the dodecane is in the solution's beaker",
@@ -172,7 +172,7 @@
 		},
 		{
 			"title": "Pour the mercury in",
-			"text": "Drag the beaker of mercury onto the solution's beaker, set the slider to all of it, and pour.",
+			"text": "Pick up the beaker of mercury, right-click the solution's beaker, set the slider to all of it, and pour.",
 			"checks": [
 				{
 					"text": "the mercury is in the solution's beaker",
