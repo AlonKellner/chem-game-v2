@@ -114,7 +114,8 @@ both of the pressure. Against the half assumed first it moves the oxygen's figur
 2. One reaction, magnesium's vapour with oxygen to the oxide as smoke, at a new law among the rate laws: a hot surface's vapour burning in the gas over it. Its rate is the
    vapour's own diffusion while that is slow, and the three zones' once oxygen limits it; its heat is shared as above. No ignition temperature, no flag "lit".
 3. The smoke goes to the air as the lab's other smokes do.
-4. The emissivity is the one the engine has for the metal and for its oxide.
+4. The emissivity is the one the engine has: 0.9 for the oxide's powder, 0.038 for the bare metal (both at 10 um). In the oxygen test above they give 1067 K and some 970 K, the measured
+   1050 K between; hot magnesium is covered, so the oxide's is taken.
 
 **Known wrong as built**: helium (above); no skin; no nitride in the flame; the lump burns all over at once; the vapour's own diffusion is taken as oxygen's in nitrogen until Aref'ev's
 measurement is found.
