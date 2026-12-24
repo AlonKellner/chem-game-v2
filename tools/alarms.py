@@ -260,7 +260,8 @@ def out_alarms(states, queued, now, claims, landed=None):
 	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)].
 	(Stage 1261) Not one whose stage has LANDED ({n: when}, `landed_stages`) since it was left out, on whatever branch: 914 landed
 	as stage-914-alone at 2026-12-24 00:00, and stage-914, stopped seven hours before, was told of 27 h out. One left out after
-	its stage's land (more work on it) is told as before."""
+	its stage's land (more work on it) is told as before. (Stage 1264) Nor one taken out as "renamed stage-N" while stage-N
+	is queued, or has landed since: stage-recfix, queued as stage-1191, was told of 3.1 h out on 2026-12-24."""
 	out = []
 	for b, s in sorted(states.items()):
 		what, at = s.get("train"), s.get("train_at", 0)
@@ -268,6 +269,9 @@ def out_alarms(states, queued, now, claims, landed=None):
 			continue
 		m = re.search(r"(\d+)", b)
 		if m and (landed or {}).get(int(m.group(1)), 0) > at:
+			continue
+		new = re.search(r"\brenamed (stage-(\d+)\S*?)(?=[;,.)\s]|$)", s.get("train_hint") or "")
+		if new and (new.group(1) in queued or (landed or {}).get(int(new.group(2)), 0) > at):
 			continue
 		owner = owner_said(int(m.group(1)), claims) if m else b
 		out.append((f"out:{b}:{int(at)}", [b], f"ALARM: {b} out of the queue for {(now - at) / 3600:.1f} h ({what}: "
@@ -693,6 +697,11 @@ def self_test():
 	# (Stage 1261) its stage landed since, on another branch: not told; landed before it was left out, or another stage: told
 	assert out_alarms(states, {"stage-610"}, t0, claims, {605: t0 - 3600}) == []
 	assert [out_alarms(states, {"stage-610"}, t0, claims, l) for l in ({605: t0 - 5 * 3600}, {606: t0 - 3600}, {})] == [out] * 3
+	# (Stage 1264) a branch renamed: silent while the new one is queued or has landed since, told where it is neither
+	ren = {"stage-recfix": {"train": "stopped", "train_at": t0 - 4 * 3600,
+	                        "train_hint": "taken out of the queue by Screen: renamed stage-1191; queued again by its land"}}
+	assert out_alarms(ren, {"stage-1191"}, t0, claims) == out_alarms(ren, set(), t0, claims, {1191: t0 - 3600}) == []
+	assert [len(out_alarms(ren, q, t0, claims, l)) for q, l in ((set(), {}), ({"stage-119"}, {}), (set(), {1191: t0 - 5 * 3600}))] == [1] * 3
 	# (Stage 1003) held behind a base not queued, past ALARM_HELD_H: told, the base's owner first; waiting for one
 	# queued, or held under the hour, or not queued itself: not
 	held = {"stage-701": {"train": "queued", "train_held": "made on Stage 616, 692, Stage 616 not queued: make land on it",
