@@ -1742,6 +1742,15 @@
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		},
 		{
+			"id": "copper_oxide_reduction_rate",
+			"about": "model",
+			"touches": [
+				"reaction:copper_oxide_reduction"
+			],
+			"text": "(Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it",
+			"error": "Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one"
+		},
+		{
 			"id": "membrane_rigid",
 			"about": "model",
 			"touches": ["sides"],
