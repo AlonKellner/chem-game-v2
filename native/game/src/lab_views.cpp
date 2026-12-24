@@ -2050,6 +2050,24 @@ auto Lab::Impl::kelvin(const Item &x) const -> double {
 	if (!layered(x)) {
 		return kelvin(x.cell);
 	}
+	if (const CellMeta &top = world().meta(x.cell); top.sealed && top.rigid && !top.reservoir) {
+		// (Stage 838) a sealed vessel's gas is a cell of its own, its energy counted at its own pressure: put through the
+		// room's (the open whole) a jar pumped to a tenth of an atmosphere read 500 K hot. Its cells' temperatures,
+		// weighed by their heat capacities, each at its own
+		double held = 0.0, sum = 0.0;
+		const auto add = [&](CellId c, const CellMeta *m) {
+			const Thermal t = thermal_state(table(), world().snapshot_cell(c), m);
+			if (t.defined && t.heat_capacity > 0.0) {
+				held += t.heat_capacity;
+				sum += t.heat_capacity * t.temperature;
+			}
+		};
+		add(x.cell, &world().meta(x.cell));
+		for (const CellId c : layers_of(x)) {
+			add(c, &world().meta(c));
+		}
+		return held > 0.0 ? sum / held : kelvin(x.cell);
+	}
 	const Thermal t = thermal_state(table(), whole(x), &world().open_meta());
 	return t.defined ? t.temperature : kelvin(x.cell);
 }

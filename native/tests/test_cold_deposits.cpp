@@ -297,6 +297,11 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 		bad.after.cells[static_cast<size_t>(b.walls[0].index)].amount[static_cast<size_t>(builtin::iodine_vapour.index)] += 1;
 		CHECK_FALSE(check_WD1(table, bad).empty());
 	}
+	{
+		StepTrace bad = trace; // (Stage 838) a pressure's share kept off a wall's face, no shut vessel's layer
+		bad.deposited[0].pressed = 3;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
 }
 
 TEST_CASE("deposits: each vapour meets a wall at its own coefficient, by how it diffuses: steam in the gas does not hurry iodine, and takes its own (Stage 441)") {
