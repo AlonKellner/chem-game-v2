@@ -362,14 +362,14 @@
 			"all_steps": 4856,
 			"most_steps": 655,
 			"samples": 15,
-			"worst": 63.7,
+			"worst": 65.3,
 			"work_all": 11355842004,
 			"work_most": 1348463403,
 			"x100": {
 				"all_steps": 4451,
 				"most_steps": 655,
 				"samples": 15,
-				"worst": 67.6,
+				"worst": 67.0,
 				"work_all": 9790257964,
 				"work_most": 1287778976
 			}
@@ -378,15 +378,15 @@
 			"all_steps": 2716,
 			"most_steps": 655,
 			"samples": 6,
-			"worst": 37.2,
-			"work_all": 11096165569,
+			"worst": 33.0,
+			"work_all": 11004507017,
 			"work_most": 2468312434,
 			"x100": {
 				"all_steps": 2618,
 				"most_steps": 655,
 				"samples": 6,
-				"worst": 36.5,
-				"work_all": 10282126804,
+				"worst": 32.9,
+				"work_all": 10191570011,
 				"work_most": 2372895600
 			}
 		},
