@@ -1346,10 +1346,10 @@ Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 				whole += area[i];
 			}
 		}
-		// (a moded one's by its own weak form's points and section, the step's: what its series holds, its modes by their
-		// integrals, which its step kept)
+		// (a moded one's by its own weak form's points and the section under them, the step's where its height is the
+		// layer's: what its series holds, its modes by their integrals, which its step kept. Its depth is the layer's
+		// stretched to its own height, as its shape reads it: a tube out of its rotor stands its liquid otherwise)
 		const double top_at = std::round(at.top_height * 1e7) / 1e7;
-		const sediment::Section section([&top, top_at](double down) { return area_at(top, top_at - down); });
 		std::map<double, std::vector<double>> areas_at;
 		for (auto &entry : out.of) {
 			if (profiles_.find({ layer.index, entry.first }) == profiles_.end()) {
@@ -1362,6 +1362,9 @@ Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 				const sediment::Galerkin &g = moded->second.first;
 				auto read = areas_at.find(g.h);
 				if (read == areas_at.end()) {
+					const double stretch = g.h > 0.0 ? at.h / g.h : 1.0;
+					const sediment::Section section = stretch == 1.0 ? sediment::Section([&top, top_at](double down) { return area_at(top, top_at - down); })
+																	 : sediment::Section([&top, top_at, stretch](double down) { return area_at(top, top_at - down * stretch); });
 					read = areas_at.emplace(g.h, sediment::weak_areas(g.h, section)).first;
 				}
 				double series_whole = 0.0;
