@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
+
+- `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's release failure is no longer passed as main's known failure because main's asan run failed the same name:
+  each tree's failures are held to that tree's known ones (182 asan-only known failures tonight).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
