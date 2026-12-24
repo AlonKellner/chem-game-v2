@@ -26,9 +26,13 @@ there". The code took the pointer's first point inside their rectangle as "in th
   pointer), named so (`name_at` through `name_through`), and found so (`locate_screen`: covered only where they hold
   something, `right_holds`).
 
-Versions that did less, each run against `recorder.1`: passing them wholly named the bench under their own rows (115
+- The room's own point (`room_at`, which takes a press on a zoomed view into the room's layout) the same: under them
+  where they hold nothing, the room's. It counted them as covering everywhere, so a right press on a tube under them, in a
+  zoomed bench, went unzoomed to no item at all, the details shut and nothing chosen (emulsion's step 8, soap's step 6).
+
+Versions that did less or more, each run against `recorder.1`: passing them wholly named the bench under their own rows (115
 names not found back); the release alone, with the rest as before, left 7 tutorials' clicks and drags that start under
-them, and 5 names (`locate` passing where `name_at` found their rows).
+them, and 5 names (`locate` passing where `name_at` found their rows); a hand passed over them and off, to shut them before what lay under them, shut them too when what it went to was one of their own controls (spectra's lamp's valve: an extra click recorded), and did not reach the zoomed press.
 
 ## Tests
 
