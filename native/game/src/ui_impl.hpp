@@ -1659,6 +1659,8 @@ struct Ui::Impl {
 	LevelView level_view() const;
 	LevelView judge_level(LevelView v) const; // (Stage 243) by this catalogue: v's id, title, sha256 and from given
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
+	// (Stage 1171, §13.7 Puzzles) a puzzle's steps are always free: its held pours are the lesson, and strict takes none
+	bool strictly() const { return strict && !puzzle_shown(); }
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
 		std::string id, title, summary, bench, tutorial;
@@ -1681,6 +1683,28 @@ struct Ui::Impl {
 	};
 	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
 	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
+	// ---- (Stage 1171, §13.7 Puzzles; ui_help.cpp) the puzzles' help: what was asked of each this session, and a
+	// section's summary while its card is up
+	enum class Walk { Shut, Asked, Shown };
+	std::map<std::string, int> hints_seen;
+	std::map<std::string, Walk> walk_seen;
+	std::string summary_of; // the section's id; "" for no card
+	bool summary_more = false;
+	struct HelpPart { // the card (first, unnamed), its words and its buttons
+		std::string name, label, value;
+		Rect at{};
+		bool button = false;
+		std::vector<std::pair<std::string, uint32_t>> lines;
+	};
+	bool puzzle_shown() const;
+	bool section_solved(const std::string &section) const;
+	std::vector<HelpPart> help_layout() const;
+	bool help_at(float x, float y) const;
+	bool help_press(float x, float y);
+	std::optional<Rect> summary_row_button(int j) const;
+	bool help_rect(std::string_view what, Rect &out) const;
+	std::vector<std::string> help_names() const;
+	void paint_help();
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
@@ -2372,12 +2396,12 @@ struct Ui::Impl {
 	bool menu_press(float x, float y);
 	void paint_menu();
 	// ---- the tutorial's switch (Stage 41): on its card, while there is one
-	bool strict_shown() const { return tutorial != nullptr && !notices_open && !debug_open; }
+	bool strict_shown() const { return tutorial != nullptr && !puzzle_shown() && !notices_open && !debug_open; }
 	static Rect strict_rect() { return Rect{ TUTOR.x + TUTOR.w - 168, TUTOR.y + 10, 150, 28 }; }
 
 	// ---- a running tutorial allows only its step's gestures (§13.2), while it is strict (Stage 41)
 	bool running() const { return tutorial && tutorial->view().state == TutorialView::Running; }
-	bool guided() const { return running() && strict; }
+	bool guided() const { return running() && strictly(); }
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time)
 	bool held() const { return guided() && !tutorial->waiting() && plunging < 0; }

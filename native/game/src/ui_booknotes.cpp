@@ -181,7 +181,7 @@ auto Ui::Impl::booknote_at(float x, float y) -> bool {
 }
 
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
-	if (booknote_at(x, y)) {
+	if (booknote_at(x, y) || help_at(x, y)) { // (Stage 1171: and the help's card)
 		return true;
 	}
 	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {

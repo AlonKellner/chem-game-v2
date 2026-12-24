@@ -240,6 +240,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (recorder_press(x, y)) {
 		return; // (Stage 234) the recorder's bar, and its step's checks
 	}
+	if (help_press(screen_px, screen_py)) {
+		return; // (Stage 1171) a puzzle's help, a section's summary: the player's, like the list
+	}
 	if (menu_press(x, y)) {
 		return; // the experiments are the player's, like the clock (Stage 41)
 	}

@@ -17,7 +17,7 @@
 			"kind": "I",
 			"section": "pour",
 			"bench": "puzzles/pour_apart.json",
-			"tutorial": null,
+			"tutorial": "tutorials/pour_apart.json",
 			"hints": [
 				"Pick a cup up, hold it over another and pour: tip it all at once, or hold the pour to let it out a little at a time.",
 				"In the cup of oil and water, the oil lies on top. What reaches the lip first when that cup is tipped?",
