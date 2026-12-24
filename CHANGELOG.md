@@ -56,6 +56,29 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## Unreleased (2026-12-21, Stage 675; water's and air's properties from open sources)
+
+- `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
+  IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
+  terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1214.2 (2026-12-24, Stage 1182; sound at the lab's rate, GAME_SPEC §13.22)
+
+- `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`. The user: "Slowdown or speedup don't affect sound, but they should." A
+  vessel's bubbles, drops and grains are heard as often as the clock makes them (at 10x ten times as many, at 1/10x a
+  tenth), its steady sounds as they are; past 60x as at 60x until the user chooses among q1104's four. No record moves.
+
+## 0.1214.1 (2026-12-22, Stage 692; a wall's vapour in the heat step)
+
+- `docs/TDD_692_WALL_VAPOUR_HEAT.md` (GAME_SPEC §11 "Inside the step", §18 T1; T-CORE-17, the entropy fault).
+  - **A wall's vapour is a link of the heat solve**, about each cell's mean over the step, not a change after it: a
+    wet wall in open air waited on an hour at a time dries as it does in short steps, and the world's entropy no longer
+    falls (T2). Stage 441's balance with a liquid is one of the links, not a second path.
+  - T1 reads a cell's end with its vapour's heat, and the dew points among its network's extremes.
+  - A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches held every law by hand.
+  - The centrifuge's windage read in waits of 10 s, where its hour no longer depends on the step: 0.582 W (0.52).
+    The guide's own steps still warm its tubes 13 % more: T-CORE-19.
+
 ## 0.1214.0 (2026-12-24, Stage 1214; a stopped train ends its records at once)
 
 - `docs/TDD_1214_STOPPED_AT_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. A train given up no longer runs
