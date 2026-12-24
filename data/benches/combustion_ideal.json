@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Where a flame's heat goes, the real lab beside its ideal one (GAME_SPEC §13.20, Stage 302): data/benches/combustion.json's spirit burner of 30 g of ethanol and 100 g of water in a 250 mL conical flask, made a pair at once with the preset no_losses (no heat to the room, a massless wall and thermometer, nothing of the flame's heat to its plume or its light, its gases cooled to the flask's floor before they leave) and shown side by side. The real flame gives the flask some fifth of its heat; the ideal one all but what its steam carries away as vapour.",
+	"note": "Where a flame's heat goes, the real lab beside its ideal one (GAME_SPEC §13.20, Stage 302): data/benches/combustion.json's spirit burner of 30 g of ethanol and 100 g of water in a 250 mL conical flask, made a pair at once with the preset no_losses (no heat to the room, a massless wall and thermometer, nothing of the flame's heat to its plume or its light, its gases cooled to the flask's floor before they leave) and shown side by side. The real flame gives the flask some half of its heat; the ideal one all but what its steam carries away as vapour.",
 	"seed": 302,
 	"grid": [56, 30],
 	"room": {"celsius": 20, "air_mol": 1000},
