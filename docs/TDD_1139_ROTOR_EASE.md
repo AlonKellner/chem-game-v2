@@ -46,8 +46,8 @@ https://github.com/AlonKellner/chem-game-v2/actions/runs/51543482303):
 
 - The 12 rows of cause 1 are gone: spin_law's six, emulsion's two (steps 12 and 13), soap's, settle_or_spin's,
   isopycnic's and ethanol_rises'. soap, isopycnic and ethanol_rises: 0 rows stand.
-- Rows of the record gone with them (the same rotor's ways, under the old view's measure): spin_law's 13 (every row
-  it had: the loads at steps 6, 9 and 12 and the unloads at 8, 11 and 14), settle_or_spin's 2. They are left in
+- Rows of the record gone as well: spin_law's 13 (every row it had: the loads at steps 6, 9 and 12 and the unloads at 8,
+  11 and 14, the rotor's ways), settle_or_spin's 2 (step 2, "standing", not a rotor's way, and step 3, "spun"). They are left in
   `bench/smooth/` for `make smooth-record` to take out (no row is written here).
 - emulsion's two rows found NEW, step 3 ("Close the cylinder", tube_a, by 13.2; the record's tube_b, by 12.8, gone at
   the same step) and step 5 ("Shake it", tube, by 14), are main's, before this stage: the same rows, by the same, are in
