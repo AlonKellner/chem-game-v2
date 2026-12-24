@@ -43,6 +43,18 @@ And the plume was placed on the vessel's axis, whatever column the drop fell dow
 (`lab_pouring.cpp`, `landed_drops = drips_m3_s > 0`). One drop with its tap shut behind it, as a person who wants one
 drop does, landed as no drop's, and the screen noted no plume (the user's rule: the landing plume draws for every drop).
 
+**Stray pixels in the falling drop** (the coordinator, at the first evidence: dark, purple, brown and cyan pixels along
+its edge and inside it). Two causes, measured (the test of §4, phase 4, at every frame of the fall):
+- The strips were read by the reference's exact tracer (`optics_area_truth`), one ray a band at the pixel's middle.
+  Through a drop one ray turns with its wavelength (at one pixel 0.39, 0.12, 0.05 of the room's light at 450, 550,
+  650 nm) and with a quarter pixel's move (0.15 against 0.67): 112 stray pixels over the still drop's fall, 225 over
+  the stirred one's (run 51668550333). The screen does not show these: they are the reference's sampling.
+- The screen's own pass (`optics_pixel`): 1, 3, 2, 2 a frame still and 8, 7, 2, 3 stirred (none hanging; run
+  51675483070), short dark runs of 1 to 4 px across the drop's axis. Drawn long by what it fell in the frame, the drop
+  bent as a rod of that length, a strong upright cylinder lens: what lay behind it (the meniscus line, the graduations,
+  the beaker's rim) came through shrunk into fragments a pixel reads at one point. Not the layer's edge, a normal, or
+  the ray limits.
+
 **Its fading.** It already fades by the stir's blend time (`plume_kept`: the shorter of Stage 697's stirred time and
 the landing's own); §3 measures that it does.
 
@@ -65,6 +77,12 @@ the landing's own); §3 measures that it does.
 - **A drop's landing by its arrival.** The lab counts what lands in each step by how it left (`Air::landed_drops_m3`,
   `landed_else_m3`, from each `Aloft::drop`), and a landing is drops' when all of it left as drops, whatever the tap does
   after; for the screen alone (derived, not saved or digested).
+- **It bends by its share of the frame.** A place the streak crosses has the ball over it for 2r of the streak's
+  length and is seen straight the rest of the frame; the drop bends by that share (`OpticsBody::bends`, its liquid's
+  index drawn 1 + (n - 1) 2r / its length, in the scene's rows, so the pass and the reference read the same). Hanging,
+  it is the ball and bends wholly. Its colour (its absorbance through its thickness) is unchanged. The time average
+  itself (a blend of the ball's image and the place seen straight) needs a second, unbent path through what is behind
+  the drop in the pass: not built here (§7).
 - **Why no darkening.** The 3 times was for a drop on screen for a few frames. At its own absorbance a 1 M copper
   sulfate drop of 4.6 mm lets through some ... of red; a 0.2 M one ... (§3). Both are seen. A dilute or a clear drop is
   seen by what it bends, as a real one is.
@@ -117,6 +135,12 @@ titration_curve, redox_titration and glassware are the same byte for byte (runs 
 | 1 | `drop as one body, person-paced: a copper sulfate drop into still water keeps its colour, size and place from the tip through the air into its plume (Stage 1190)` | built |
 | 2 | `drop as one body, person-paced: over stirred water the drop meets the stir's cone where it is, and its plume begins there and fades by the stir's blend time (Stage 1190)` | built |
 | 3 | `drop as one body, person-paced: one copper sulfate drop, its tap shut as it lets go, lands as a drop and its plume is drawn (Stage 1190)` | built |
+
+| 4 | `drop as one body, person-paced: a falling copper sulfate drop has no stray pixels inside it, still or stirred, at any frame of its fall (Stage 1190)` | built |
+
+Phase 4's limit, set before any was read: no pixel whose 3 x 3 lies inside the drop's drawn ellipse (shrunk by 1.5 px)
+differs from the median of its eight neighbours by more than 0.2 in any channel (sRGB), read as the screen's own pass
+shows it.
 
 Expectations the behaviour changed:
 
@@ -205,6 +229,10 @@ which a person at 60 Hz does not see.
 - **Carried round.** The plume is solved about its own axis and drawn so: over a stirred liquid it begins at the cone
   and fades by the stir's blend time, but it is not swept round with the swirl. A swirl's carry is the ring's
   splitting's kind of three-dimensional work (§6.3, 2).
+- **A streak's light as the time average** (the backlog, its own stage): a place the streak crosses shows the ball's
+  image for 2r / L of the frame and what is behind it straight the rest, a blend, in the pass and the reference alike
+  (a second, unbent path through what is behind the drop; the O-checks and screenshots again). This stage's weaker
+  lens stands for it (§20 `falling_drop`).
 - **The splash** at the hand-over is Stage 1186's, built apart (§6.3, 1).
 - **The truth's specks.** The truth has lone bright pixels (a caustic's) at a lens's edge, the drop's among them; the
   tests read medians past them, and the screen's pass is not changed for them here.
@@ -217,3 +245,4 @@ which a person at 60 Hz does not see.
 | 1190.1 | Tests failing on the unfixed code | done |
 | 1190.2 | The fixes | done |
 | 1190.3 | Evidence, the realism design, the docs | done |
+| 1190.4 | No stray pixels in the falling drop | done |
