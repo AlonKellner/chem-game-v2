@@ -20,15 +20,18 @@ differ by a part in a thousand. The drain itself has rounded so since Stage 27.
 ## 2. The rule
 
 What stays is a solution or nothing. Before a drain runs, what its share would leave is read in whole quanta. Where that
-is past X3's own rule (an ionic strength over 20 and over what it was, by more than a quantum of its liquid), or is
-dissolved matter with no liquid (X2), all of the liquid goes. The rule is the check's; the check's limit of 20 is as it
-was. It reaches only a remainder of some 1e7 quanta or fewer, 2e-10 g of water; any other drain is to the digit as before.
+is past an ionic strength of 20 and past what it was (by more than X3 allows a rounding), or is dissolved matter with no
+liquid (X2), all of the liquid goes. The check's own limit is as it was, and the rule is a little stricter than the
+check, which lets a remainder of eight quanta stand at 20.8. It reaches only a remainder of some 1e7 quanta or fewer,
+2e-10 g of water; any other drain is to the digit as before.
 
 ## 3. Tests
 
 - `test_brim.cpp`: a film of 0.4 mol/kg calcium chloride drained to all but 0 to 100,000 quanta: every invariant
   holds, what stays is a solution, and 1,000 quanta or more are kept.
 - `test_over_brim.cpp`: the pour above, for 60 s.
+
+With the rule taken out both fail: the first by X3 at 1 to 5 quanta left and at 20.8 with 8, the second by X3's message above.
 
 ## 4. Records
 

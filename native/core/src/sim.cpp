@@ -2501,7 +2501,8 @@ namespace {
 
 // (GAME_SPEC §6 Drains, X2, X3; Stage 1252) whether what stays of a cell's liquid is still a solution where the share
 // `runs` of it goes. Each species that runs is rounded down for itself, so up to a quantum of each ion too many stays:
-// nothing beside a film, but beside the last few quanta of its water an ionic strength of hundreds. Held to X3's own rule
+// nothing beside a film, but beside the last few quanta of its water an ionic strength of hundreds. Held to MOST_IONIC_STRENGTH
+// itself, or to what it was with X3's allowance where it was past that already
 bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double runs) {
 	double liquid = 0.0, was_liquid = 0.0, charged = 0.0, was_charged = 0.0; // quanta; sum z^2 n
 	bool dissolved = false;
@@ -2526,7 +2527,8 @@ bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double r
 		return !dissolved;
 	}
 	const double per_kg = 0.5 * excess::SOLVENT_MOL_PER_UNIT;
-	return per_kg * charged / liquid <= std::max(per_kg * was_charged / was_liquid, MOST_IONIC_STRENGTH) * (1.0 + std::max(1e-6, 1.0 / liquid));
+	const double ionic = per_kg * charged / liquid;
+	return ionic <= MOST_IONIC_STRENGTH || ionic <= per_kg * was_charged / was_liquid * (1.0 + std::max(1e-6, 1.0 / liquid));
 }
 
 } // namespace
