@@ -4304,13 +4304,24 @@ none. Class: design.
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
 
-## Clay (Stage 1166)
+## Copper burning black (Stage 1168)
 
-Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
-`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
+`data/reactions.json` `copper_oxidation`, 2 Cu + O2 -> 2 CuO by the scale's law (GAME_SPEC §7). Read 2026-12-24.
 
 | Quantity | Value | Source | Class |
 |---|---|---|---|
+| Activation energy | 95 kJ/mol | Zhu, Mimura, Lim, Isshiki and Jiang (2006), Metall. Mater. Trans. A 37A, 1231, figure 3, 99.99 % copper, 600 to 900 °C, 0.1 MPa of oxygen | measured |
+| Parabolic constant's prefactor | 3.9e-4 g²/(cm⁴ s); as a depth of metal, 7.66e-9 m²/s | through that figure's points at 600, 700, 800 and 900 °C, each within 40 % | calibrated |
+| The skin before heating | 3 nm of metal | — | design |
+
+**Their printed prefactor is not used.** The figure prints 1.93e-3 for this line, five times its own points; the points agree with their
+figure 2 and with Wang and Cho (2009, ISIJ Int. 49, 1926, figure 5: 1.25e-10, 6.1e-10 and 2.33e-9 g²/(cm⁴ s) at 500, 600 and 700 °C in 0.2 atm of
+oxygen, read off the graph), and the line drawn through them meets its neighbours, which the printed one does not. The oxygen's pressure does not
+matter from 0.1 to 1 atm (Wang and Cho). Not used: a fifth work's cubic law and full CuO (Salas and others), against the thin CuO layers the rest find.
+
+## Clay (Stage 1166)
+Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
+`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
 | Enthalpy of formation, S, Cp at 298.15 K | −4119.0 ± 1.5 kJ/mol; 200.4 ± 0.5, 243.37 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 (the University of North Texas library's copy, some p. 382) | measured |
 | Density | 2.63 g/cm³ | the Handbook of Mineralogy: D(calc.) 2.63, D(meas.) 2.61 to 2.68 | measured |
 | Grains' index | 1.563 | the same: n_α 1.553 to 1.565, n_β 1.559 to 1.569, n_γ 1.560 to 1.570, the mean of their middles | measured |
@@ -4319,11 +4330,20 @@ Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and c
 | Its fall with the ion's charge | z^−3.8 | the same: calcium chloride 0.034 to 0.052 mM; three charges carried on from the two (design) | measured |
 | The sticking's fall under it | (C / critical)^4.4 | Marques, Ribeiro, Othman and McKenna: polystyrene latex in sodium chloride, 4.3 and 4.4 (5 and 10 % solids), 6.7 (2 %); 1.8 to 18.5 over its other latexes | design (another colloid's) |
 | Colour | reflectance 0.85 | white, as the white powders (Stage 76) | design |
-
 The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
 sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
 (GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
-
+## Pink rock salt (Stage 1177)
+`data/species.json` `hematite` and `pink_rock_salt`, `data/reactions.json` `pink_rock_salt_dissolution`. Read 2026-12-24.
+| Hematite's enthalpy of formation, entropy, heat capacity | −826.2 ± 1.3 kJ/mol, 87.40 and 104.05 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 | measured |
+| Hematite's density | 5.275 g/cm³ | the same, from 30.27 cm³/mol | measured |
+| Iron in pink salts sold | 0 to 168 mg/kg, mean 64, 31 samples | Fayet-Moore and others (2020), Foods 9(10), 1490 | measured |
+| The lab's pink salt | 12,000 NaCl to one Fe2O3: 159 mg of iron a kg | within that range, towards its red end | design |
+| Hematite's colour | absorbs under 550 nm, little past 600 | Querry (1985), CRDC-CR-85034 | shape measured, amounts design |
+**In the crystal.** Stewart (1963, USGS Professional Paper 440-Y) describes hematite as minute plates and rods enclosed in salts, colouring them pink to blood
+red; common in potash salts, rare in the halite of Texas and New Mexico. No work was found that gives the size of the specks or ties a pink salt's iron to
+hematite by measurement: the specks' 1 µm is the game's. Hematite in cold dilute acid goes at some 4e-10 mol/(m² s) at pH 0 (Palandri and Kharaka 2004):
+nothing in a lab's hour, so no reaction with acid is given.
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;

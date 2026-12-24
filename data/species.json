@@ -352,6 +352,8 @@
 		{"id": "potassium_chlorate", "formula": "KClO3", "phase": "s", "density": 2.346, "thermo": {"hf_kj": -397.73, "cp": 100.25, "s0": 143.1}},
 		{"id": "manganese_dioxide", "formula": "MnO2", "phase": "s", "density": 5.195, "thermo": {"hf_kj": -520.03, "cp": 54.14, "s0": 53.05}},
 		{"id": "potassium_perchlorate", "formula": "KClO4", "phase": "s", "density": 2.546, "thermo": {"hf_kj": -432.75, "cp": 112.38, "s0": 151.0}},
+		{"id": "hematite", "formula": "Fe2O3", "phase": "s", "density": 5.275, "grain_um": 1, "thermo": {"hf_kj": -826.2, "cp": 104.05, "s0": 87.4}},
+		{"id": "pink_rock_salt", "formula": "Na12000Cl12000Fe2O3", "phase": "s", "density": 2.17, "thermo": {"hf_kj": -4934662.2, "cp": 606104.05, "s0": 867807.4}},
 		{"id": "kaolinite", "formula": "Al2Si2O5(OH)4", "phase": "s", "density": 2.63, "grain_um": 1.5, "thermo": {"hf_kj": -4119.0, "cp": 243.37, "s0": 200.4}},
 		{"id": "helium", "formula": "He", "phase": "g", "thermo": {"hf_kj": 0, "cp": 20.786, "s0": 126.153}, "viscosity": {"kelvin": [200, 250, 300, 350, 400, 450, 500, 550, 600], "upa_s": [15.142, 17.603, 19.930, 22.154, 24.292, 26.359, 28.363, 30.313, 32.215]}},
 		{"id": "oxygen_aq", "formula": "O2", "phase": "aq", "volume_cm3": 30.38, "thermo": {"hf_kj": -12.134, "cp": 234.304, "s0": 108.951}}

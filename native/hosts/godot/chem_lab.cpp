@@ -688,6 +688,9 @@ void ChemLab::_ready() {
 	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--sleep-probe")) {
 		probe_ = 0; // (Stage 1079)
 	}
+	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--minimise-probe")) {
+		mini_probe_ = 0; // (Stage 1193)
+	}
 	cg_ui_watch_idle(ui_, 1); // (Stage 1079) a person's window: it sleeps when left (never while a play runs)
 	cg_ui_set_budget(ui_, LAB_STEP_BUDGET_MS);
 	cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
@@ -872,6 +875,9 @@ void ChemLab::_process(double delta) {
 	if (ui_ != nullptr && replay_ == nullptr) {
 		if (probe_ >= 0) {
 			sleep_probe(godot::Time::get_singleton()->get_ticks_usec());
+		}
+		if (mini_probe_ >= 0) {
+			minimise_probe(godot::Time::get_singleton()->get_ticks_usec());
 		}
 		if (rest()) {
 			if (!rest_quiet_) {
@@ -1212,12 +1218,14 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 // puts it to sleep, and shown again wakes it. True while it rests
 bool ChemLab::rest() {
 	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
-	// (a headless run's display has no window to see: it says minimised, and is not)
-	const bool minimised = ds != nullptr && ds->get_name() != "headless" && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
-	if (minimised != minimised_) {
-		minimised_ = minimised;
-		cg_ui_minimised(ui_, minimised ? 1 : 0); // (Stage 1124: asleep or running on, as the player's setting says)
-	}
+	// (a headless run's display has no window to see: it says minimised and not drawn, and is neither). (Stage 1193) the
+	// window's raw facts to the screen, which decides (Ui::window): its mode, and whether it can be drawn (macOS's Cmd+H
+	// leaves the mode as it was and only stops it being drawn)
+	const bool seen = ds != nullptr && ds->get_name() != "headless";
+	const bool mode_minimised = seen && ds->window_get_mode() == godot::DisplayServer::WINDOW_MODE_MINIMIZED;
+	const bool drawn = !seen || ds->window_can_draw();
+	minimised_ = mode_minimised || !drawn; // (the probe's line)
+	cg_ui_window(ui_, mode_minimised ? 1 : 0, drawn ? 1 : 0);
 	const bool asleep = cg_ui_asleep(ui_) != 0;
 	if (asleep != resting_) {
 		resting_ = asleep;
@@ -1274,6 +1282,48 @@ void ChemLab::sleep_probe(uint64_t now) {
 	} else if (probe_ == 5 && now - probe_usec_ >= 5'000'000) {
 		say("after", 0.0);
 		probe_ = -1;
+		get_tree()->quit();
+	}
+}
+
+// (Stage 1193) `-- --minimise-probe`: 5 s awake, the window minimised (as the yellow button and Cmd+M do), 6 s so,
+// shown again, 4 s more; every half second a line of what the host sees (the window's mode, whether it took it as
+// minimised, the screen asleep, the question standing, frames drawn); then a quit
+void ChemLab::minimise_probe(uint64_t now) {
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	if (mini_probe_ == 0) {
+		mini_probe_ = 1;
+		mini_usec_ = now;
+		std::printf("MINI begin %s\n", ds->get_name().utf8().get_data());
+		std::fflush(stdout);
+	}
+	const double s = static_cast<double>(now - mini_usec_) / 1e6;
+	if (now - mini_said_ >= 500'000) {
+		mini_said_ = now;
+		std::printf("MINI %.1f s mode %d draws %d focused %d minimised %d asleep %d asking %d frames %llu\n", s, static_cast<int>(ds->window_get_mode()),
+			ds->window_can_draw() ? 1 : 0, ds->window_is_focused() ? 1 : 0, minimised_ ? 1 : 0, cg_ui_asleep(ui_), cg_ui_asking_minimised(ui_),
+			static_cast<unsigned long long>(godot::Engine::get_singleton()->get_frames_drawn()));
+		std::fflush(stdout);
+	}
+	const bool watch = godot::OS::get_singleton()->get_cmdline_user_args().has("--watch"); // (another hides and shows it)
+	if (watch && mini_probe_ == 1) {
+		mini_probe_ = 3; // (watched to 24 s)
+	} else if (mini_probe_ == 1 && s >= 5.0) {
+		std::printf("MINI minimise\n");
+		ds->window_set_mode(godot::DisplayServer::WINDOW_MODE_MINIMIZED);
+		mini_probe_ = 2;
+	} else if (mini_probe_ == 2 && s >= 11.0) {
+		std::printf("MINI show\n");
+		ds->window_set_mode(godot::DisplayServer::WINDOW_MODE_WINDOWED);
+		mini_probe_ = 3;
+	} else if (mini_probe_ == 3 && s >= (watch ? 24.0 : 15.0)) {
+		const godot::String shot = godot::OS::get_singleton()->get_environment("MINI_SHOT"); // (the window as shown again)
+		if (!shot.is_empty()) {
+			get_viewport()->get_texture()->get_image()->save_png(shot);
+		}
+		std::printf("MINI end asking %d\n", cg_ui_asking_minimised(ui_));
+		std::fflush(stdout);
+		mini_probe_ = -1;
 		get_tree()->quit();
 	}
 }
