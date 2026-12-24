@@ -6074,7 +6074,8 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
   within 0.02 in u'v' (CaOH 0.023, known wrong); drawn as Stage 82's 4 nm Gaussians at the peaks it gave CaOH 0.075 and
   CuOH 0.044 off. Gate: `measured: each molecule's bands, read as its spectrum at its peaks, have the colour Meyerriecks
   and Kosanke measured of it (Stage 1195)`.
-- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general): a line's light leaving the flame is
+- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general; Stage 1222: its fit is gone, the
+  depth is a photometer's feed through the bore, "A salt flame's brightness (Stage 1222)"): a line's light leaving the flame is
   its thin light times W(τ)/τ, a Doppler line's curve of growth; τ at its centre in proportion to the atoms in the flame,
   g_k A_ki λ³ exp(−hc E_i/kT) √(M/T) over the ground level's g; its one scale set so that potassium's two pairs
   together are Table 3's (0.676, 0.238) with a loop's drop of 0.1 M in the flame (τ of 766.5 nm about 11). It then
@@ -6100,19 +6101,26 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
 
 - **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
-  times its equivalent width (a Doppler line's curve of growth, Stage 1195's depth), against the room's white (D65 at
-  100 cd/m²). Stage 82's `per_mol` (1.2e8, set to how a flame test looks) is gone. Sodium's drop is 0.337 W/m²/sr,
-  1.76 room whites. Gate: `brightness: a flame's lines are Planck's law at its temperature times each line's equivalent
-  width, against the room's white (Stage 1222)`.
+  times its equivalent width (a Voigt line's curve of growth), against the room's white (D65 at 100 cd/m²). Stage 82's
+  `per_mol` (1.2e8, set to how a flame test looks) is gone. Gate: `brightness: a flame's lines are Planck's law at its
+  temperature times each line's equivalent width, against the room's white (Stage 1222)`.
+- **The depth from the flame as it is fed** (request 1217, the user's (1)): the feed below, all free and neutral at the
+  burner's 2200 K, through the bench burner's 13 mm bore: 3.5e14 atoms/cm² for a loop's drop of 0.1 M. Stage 1195's
+  depth, fitted to potassium's measured colour (1.3e12, 0.0037 of it), is gone: no salt's colour sets a scale.
+- **Voigt wings** (measured, `damping`): van Trigt, Hollander and Alkemade, "Determination of the a'-parameter of
+  resonance lines in flames", JQSRT 5 (1965) 813–833 [@vantrigt1965damping], **read** (the scanned full text, Utrecht's
+  repository): a' = √ln2 times the Lorentz over the Doppler full widths (the standard a). Table 2, p. 827: sodium 0.41
+  ± 0.02 (air-acetylene, 2389 K; 0.38 in CO-air at 2200 K), potassium 0.78 ± 0.04 and lithium 0.29 ± 0.02 (CO-air,
+  1964 K); a' as T to the −1.1 to −1.3 (p. 829; −1.2 taken). Every line of an element takes its resonance line's;
+  calcium, strontium, barium and copper take sodium's (none measured; `data/simplifications.json`). Hofmann and Kohn's
+  and Behmenburg's cross sections (quoted in their Table 3) are about twice theirs: an open factor of 2.
 - **A loop's drop** (measured, `drop_ml` 0.01): a calibrated loop delivers 0.01 mL (Albers and Fletcher, J. Clin.
   Microbiol. 18 (1983) 40–42 [@albers1983loop], the abstract). Stage 82's 0.02 mL was set by eye.
 - **A photometer's feed** (measured, `feed`): Jenway's PFP7 manual, p. 7 [@jenway2011pfp7] (the full text, its copy of
   2011-10-05): sample uptake 2 to 6 mL/min (4 taken), air 6 L/min; Harvey, Analytical Chemistry 2.1, §10.4
-  [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). At 0.1 M, 2173 K
-  and a 13 mm path (the bench burner's bore), the feed gives a column of potassium atoms; the depth potassium's measured
-  colour asks for is 0.0037 of it. Told, not used as a factor (`lab::flame::free_share`). Gate: `brightness: a loop
-  carries 10 uL of its solution; the feed's atoms against those the measured colour asks for, the free share under one
-  (Stage 1222)`.
+  [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). Gate:
+  `measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's
+  bore, its damping van Trigt's (Stage 1222)`.
 - **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
