@@ -171,6 +171,14 @@ Seen:
   deep). Sodium's drop: 7.697 W/m²/sr against 7.691 by hand (each D line's Voigt integral, the test's own), 0.08 %.
   The open factor of 2 (Hofmann and Kohn's cross sections, quoted only) would make sodium 1.41 and potassium 1.27 times
   as bright (§20 `flame_test_drop`).
+- **Potassium's grain, a real one, fixed.** At the feed's depth potassium's red pairs are so taken back that its 693
+  and 580 nm lines carry about a hundredth of what the eye sees of it. Under Stage 498's rule (a line cut only if over a
+  thousandth of the light or a fiftieth of what is seen) they were left to the pass's points: a pixel 24 from its
+  neighbours (eye metric) at a drop, 50 at two (limit 1.5). Probed on the runners at four settings: cut where the eye
+  takes a thousandth, at most 8 pairs, 6.5 and 12.1; at most 12 pairs (each run split at its nanometres), 1.19 and 1.49,
+  and sodium's unchanged (4.34, limit 4.5). Built so: `spikes` cuts a line the eye takes a thousandth of, twelve pairs by
+  default, their 24 cuts the pass's `MAX_CUTS`. A pixel through a flame and a lamp may lose the lamp's cuts. A K flame's
+  pixels read 25 bands, not 17.
 - **A loop's 10 µL** (`drop_ml` 0.01, Albers and Fletcher). The flame's load halves (0.1 M: 1 µmol); the tutorials'
   checks (0.3 and 0.05 µmol) still hold. The chloride's reference is a loop of 0.2 M: 4 µmol.
 - **The shape**: the glow is the light where the mantle's column is thickest. `ui_compose` divides it by that path
@@ -215,6 +223,7 @@ colour (request 1217) and sodium's pixels within the display (request 1193).
 | strontium's bands' share of its light (`test_flame.cpp`, Stage 1195's pin) | 0.99 | 0.976 | 0.99 ± 0.5 % |
 | sodium's drop, room whites (`test_flame_brightness.cpp`) | 1.76 | 40.3 | under 10 |
 | Stage 82's sodium pixel shown, its red (`test_flame.cpp`, two drops) | 1.0 | 0.965 | 1 ± 1 % |
+| Stage 90's sodium pixel shown, its red, at exposure 1 and 0.25 (`test_exposure.cpp`, two drops) | 1.0 | 0.984 | 1 ± 1 % |
 
 ### 2.2 The eye adapts to the room's light alone
 

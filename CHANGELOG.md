@@ -3,10 +3,15 @@
 ## Unreleased (2026-12-24, Stage 1222; a salt flame by its real brightness, its salt load, a room dimmer)
 
 - `docs/TDD_1222_FLAME_SHAPE.md`. A salt flame's light is Planck's law at its temperature times each line's equivalent
-  width where its mantle is thickest (sodium's drop 1.76 room whites, ten times dimmer than before). It falls from there
-  as the mantle's column does, so flames are translucent and shaped, the inner cone showing through the dimmer ones. No
-  factor is set by eye: `per_mol` is gone; a loop carries a calibrated loop's 10 µL (Albers and Fletcher); a photometer's
-  feed (Jenway's PFP7, Harvey's 5 %) is told against the depth the measured colour asks for (0.0037 of its atoms).
+  width where its mantle is thickest (sodium's drop 40 room whites). It falls from there as the mantle's column does, so
+  flames are translucent and shaped, the inner cone showing through the dimmer ones. No factor is set by eye: `per_mol`
+  is gone; a loop carries a calibrated loop's 10 µL (Albers and Fletcher); every line's depth is a photometer's feed
+  (Jenway's PFP7, Harvey's 5 %) through the bench burner's 13 mm bore, Stage 1195's fit to potassium's colour removed
+  (inbox request 1217); each line has Voigt wings at van Trigt, Hollander and Alkemade's measured dampings. Potassium
+  shows lilac (0.016 off the plain flame); its colour 0.073 off Meyerriecks and Kosanke's, known wrong (request 1217).
+  Calcium, strontium, strontium's bands' share, sodium's brightness and Stage 82's sodium pixel moved past their limits:
+  warned, awaiting the user (the TDD's §2.1.2). A flame's lines are cut where the eye takes a thousandth of their
+  colour, twelve pairs, so potassium's flame shows no grain.
 - The eye adapts to the room's light alone: the wall no longer darkens beside a sodium or barium flame.
 - The top bar's lights are a dimmer: dragged 1 % to 100 % (a decade per button's width), stepped by a click, the room
   following over a quarter of a second. As it is dimmed the eye opens as Ferwerda et al.'s cones do (1 % shows the room
