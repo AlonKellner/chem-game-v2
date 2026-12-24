@@ -4,11 +4,11 @@
 {"digest":"c9bf44b60d24f4390de9cabadb96470dd456ad0446c05285e0aa779c3f4c0559","do":"step 4: Below 19 C","i":3,"step":0}
 {"digest":"c9bf44b60d24f4390de9cabadb96470dd456ad0446c05285e0aa779c3f4c0559","do":"step 5: Log both temperatures","i":4,"step":0}
 {"digest":"4a8ca11fe453b77ccbec8a7236884757382a37432e6584d387838a7f247befd9","do":"step 6: The white salt into the left beaker","i":5,"step":0}
-{"digest":"838079753cc5ae21b40550d09d3c2b9b05e447d00b21b27ab56bb504aef93e9d","do":"step 7: Stir it","i":6,"step":1}
-{"digest":"5e9b0e4d407cdd304ccb5278cf0113f75af224fee239d8e2c9235dac1438d7ef","do":"step 8: The blue salt into the right beaker","i":7,"step":1}
-{"digest":"b023ac2d62b29fdd415a477f0075cf1d77902c0e04e9c180ebf04bebb80e0048","do":"step 9: Stir it too","i":8,"step":2}
-{"digest":"b023ac2d62b29fdd415a477f0075cf1d77902c0e04e9c180ebf04bebb80e0048","do":"step 10: Speed up time","i":9,"step":2}
-{"digest":"5f88cc9ec9650e49f73fcf9a14a67b2039a25f06cd4ac9b27d398f4bec675206","do":"step 11: The white salt gives out heat","i":10,"step":81}
-{"digest":"9d27711cb35f7e5a930e15769bf933a9d129e0f235b06bee002c2b2dcdb31fb3","do":"step 12: The blue salt takes heat in","i":11,"step":106}
-{"digest":"5d27c116081e4550a9e5b1c519eddb3cb11e37bf19929d32378d1c3f66f15e4e","do":"step 13: Both dissolved","i":12,"step":315}
-{"digest":"5d27c116081e4550a9e5b1c519eddb3cb11e37bf19929d32378d1c3f66f15e4e","do":"the report","i":13,"step":315}
+{"digest":"41a72551498c2f93a1748aa8374efb990aba2c1d1402324c2044b401d775340d","do":"step 7: Stir it","i":6,"step":1}
+{"digest":"cd5405b0d886f2545a563c1149b18e51820dbcd679a5474c5093dd47102eea1a","do":"step 8: The blue salt into the right beaker","i":7,"step":1}
+{"digest":"90bb5515908808f684ba3c496fb7197a88df20119e91786e735b253345cf3e77","do":"step 9: Stir it too","i":8,"step":2}
+{"digest":"90bb5515908808f684ba3c496fb7197a88df20119e91786e735b253345cf3e77","do":"step 10: Speed up time","i":9,"step":2}
+{"digest":"c34015d725068ff4e3f201f8c82f5ca479ffec2a05a720a55feaaf0cc6b9ed0d","do":"step 11: The white salt gives out heat","i":10,"step":81}
+{"digest":"2e4dcbeda456d4d6c717e5379550e8ed6ea5d8f2fb2f8fe5e2156318182e3498","do":"step 12: The blue salt takes heat in","i":11,"step":106}
+{"digest":"1583b0f4baf6bbea99410e8ec1313af933b79f4b64f9c21d40aa4087df8fc75d","do":"step 13: Both dissolved","i":12,"step":315}
+{"digest":"1583b0f4baf6bbea99410e8ec1313af933b79f4b64f9c21d40aa4087df8fc75d","do":"the report","i":13,"step":315}
