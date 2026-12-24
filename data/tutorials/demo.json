@@ -275,9 +275,9 @@
 		},
 		{
 			"title": "The crystals after it",
-			"text": "Pick up the flask again and right-click the funnel; click \"tip in the solid\".",
+			"text": "Pick up the flask again and right-click the funnel; click \"tip in the copper_sulfate_pentahydrate\".",
 			"checks": [{"text": "no crystals left in the flask", "when": {"item": "flask", "species": "copper_sulfate_pentahydrate", "below_g": 0.0005}}],
-			"play": [{"drag": ["item:flask", "item:funnel"]}, {"click": "panel:tip:solid"}]
+			"play": [{"drag": ["item:flask", "item:funnel"]}, {"click": "panel:tip:copper_sulfate_pentahydrate"}]
 		},
 		{
 			"title": "Until it has drained",
@@ -286,9 +286,9 @@
 		},
 		{
 			"title": "The crystals back into the flask",
-			"text": "Pick up the funnel and right-click the flask; click \"tip in the solid\": scrape the crystals off the paper.",
+			"text": "Pick up the funnel and right-click the flask; click \"tip in the copper_sulfate_pentahydrate\": scrape the crystals off the paper.",
 			"checks": [{"text": "the crystals in the flask", "when": {"item": "flask", "species": "copper_sulfate_pentahydrate", "above_g": 8.9}}, {"text": "99.9 % pure", "when": {"quantity": {"item": "flask", "what": "copper_sulfate_pentahydrate", "measure": "purity"}, "compare": "at_least", "value": 99.9}}],
-			"play": [{"drag": ["item:funnel", "item:flask"]}, {"click": "panel:tip:solid"}]
+			"play": [{"drag": ["item:funnel", "item:flask"]}, {"click": "panel:tip:copper_sulfate_pentahydrate"}]
 		},
 		{
 			"title": "Hand in the water",
