@@ -1649,7 +1649,7 @@ auto Lab::Impl::follow_landings() -> void {
 // (Stage 716, GAME_SPEC §13.4) a drop's plume's numbers: the drop's volume its tip's, its weight in the liquid by the two
 // liquids' densities (each at its own temperature), the liquid's kinematic viscosity, its depth at its axis
 auto Lab::Impl::plume_numbers(const Item &x, ItemView &v) const -> void {
-	v.landed_drops = false;
+	v.landed_drops = v.landed_apart = false;
 	if (!x.landed_drops || x.landed_from < 0 || static_cast<size_t>(x.landed_from) >= items.size() || x.cell.index < 0) {
 		return;
 	}
@@ -1666,6 +1666,7 @@ auto Lab::Impl::plume_numbers(const Item &x, ItemView &v) const -> void {
 		return;
 	}
 	v.landed_drops = true;
+	v.landed_apart = chem::liquids_apart(table(), b, world().snapshot_cell(leaves));
 	v.landed_drop_ml = from.drop_m3 * 1e6;
 	v.landed_m_s = x.landed_m_s;
 	v.landed_g = chem::STANDARD_GRAVITY * (drop_rho - held_rho) / held_rho;
