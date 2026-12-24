@@ -218,11 +218,12 @@ def owed_records(lines):
 	marks, owed = [], {}
 	at = lambda t: calendar.timegm(time.strptime("2000-" + t, "%Y-%m-%d %H:%M:%S"))
 	for line in lines:
-		m = re.match(r"(\d\d-\d\d \d\d:\d\d:\d\d) train: (?:stage-\S+: its merge (?:marks|puts) (.+?)'s (?:records|points)|([0-9a-f]{9}) pushed to land/)", line)
-		if m and m[2]:
-			marks.append((at(m[1]), set(re.split(r",\s*", m[2]))))
+		m = re.match(r"(\d\d-\d\d \d\d:\d\d:\d\d) train: (?:stage-\S+: (?:its merge (?:marks|puts) (.+?)'s (?:records|points)"
+		             r"|its records of ([a-z0-9_, ]+) were made before main's|boarded on its gate's 'records' \(([a-z0-9_, ]+))|([0-9a-f]{9}) pushed to land/)", line)
+		if m and not m[5]:  # (Stage 1260) the last two: a branch's own records that the train makes again
+			marks.append((at(m[1]), set(re.split(r",\s*", (m[2] or m[3] or m[4]).strip(", ")))))
 		elif m:
-			owed[m[3]] = set().union(*(ids for t, ids in marks if 0 <= at(m[1]) - t <= OWED_S))
+			owed[m[5]] = set().union(*(ids for t, ids in marks if 0 <= at(m[1]) - t <= OWED_S))
 	return owed
 
 
@@ -1106,6 +1107,12 @@ def self_test():
 	       "12-24 17:59:37 train: " + "b" * 9 + " pushed to land/train while its points are checked: CI's full gate runs on it"]
 	owed = owed_records(log)
 	assert owed == {"a" * 9: {"yield", "solubility", "alum"}, "b" * 9: set()}, owed
+	# (Stage 1260) 2026-12-24 19:58: 2da85d6da's oxygen_chlorate, said another way, raised the train
+	own_ = ["12-24 19:58:59 train: stage-1091: its records of oxygen_chlorate, job were made before main's game files moved: made on the train's tip",
+	        "12-24 19:59:00 train: stage-1092: boarded on its gate's 'records' (quota, vacuum): made on the train's tip before its CI",
+	        "12-24 19:59:01 train: stage-1093: its records of 40 experiments were made before main's game files moved: left to CI's gate (over 12 to make on the Mac); those CI finds moved made after",
+	        "12-24 19:59:04 train: " + "c" * 9 + " pushed to land/train while its points are checked: CI's full gate runs on it"]
+	assert owed_records(own_) == {"c" * 9: {"oxygen_chlorate", "job", "quota", "vacuum", "40 experiments"}}, owed_records(own_)
 	went = lambda *names, why=(): lambda i, red: {"entries": {"core": list(names)}, "why": list(why)}
 	going = [run("preland", "land/train", "", 40, status="queued")]
 	red = [job("shard (9)", "completed", "failure"), job("shard (4)", "queued")]
