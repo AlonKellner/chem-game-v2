@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1141.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1145.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3583,6 +3583,13 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   hang from; the neck its drop leaves by is the liquid's own, its capillary length `sqrt(γ / ρg)` (water 2.7 mm),
   and the drop that rim gives by the same law is 0.07 mL of water. That rim is chosen, not measured: no source
   was read for a drop leaving a beaker's lip.
+- **A falling drop seen** (Stage 1087; the user: "I can't see the drops as they are falling and reaching the
+  surface"). A drop in the air from a tip or a lip is no body of the optical pass: the screen lays a mask over what is
+  there, the vessel and the air alike, a capsule along its path from where it was a frame's lab time before to where
+  it is (by the lab's own account of its fall, so that its foot meets the surface drawn under it as the lab lands it;
+  gone in the frame the liquid takes it). A coloured liquid's lets through what 3 times its absorbance over its width
+  does (declared, to be seen; §20); a clear one's is a lens, a dark rim about a bright middle; a liquid metal's a dark
+  silver. Read by nothing: no state, no instrument.
 - **Dripping, or a stream.** A tip of inside diameter D and outside D_o lets its liquid go as drops until the liquid
   leaves faster than its own free end is drawn back: at the Weber number `ρ V² D / γ = 4 (Bo_o / Bo) [1 + K Bo_o Bo −
   sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2γ)` (Clanet and Lasheras; `K = 0.37`): `4 D_o / D` for a fine
@@ -8873,7 +8880,8 @@ stand on.
       to the flask, 32 % its plume, 22 % its light; the ideal's 91 %, its water 84 % of the table's), `freezing_ideal`
       (K3 off: the real water supercools several degrees, the ideal one freezes at 0 C) and `thermometer_ideal` (H8
       off: ten seconds in 60 C water, the real thermometer reads 49 C, the ideal one the water).
-  - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
+  - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial
+    (Stage 1033: its own file, that bench and a bottle of water in Supplies).
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
   melting; pressure and temperature; humidity and saturation; the vertical dimension (a vessel as a column of
@@ -9619,6 +9627,15 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
 
   A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
   where a colour comes or goes is a jump on a curve.
+- **What a control is for, in words** (Stage 1120, Playtest's q991 and q1013): an element's label names what it is for,
+  never its internal name. A report's field is told by its question and unit ("the cell's voltage, ..., in V"), its value
+  what is typed or chosen and, once checked, what the check says; a choice by its question and its own words; the check
+  button by what the report asks. A jack is told by its instrument and its name as the instrument reads it ("meter's mA
+  jack"), a clip by its electrode ("the zinc's clip"), each valued by the lead on it ("led to meter's com jack"), or a lead
+  begun there and in the hand; a monitor's two ends as its signal port and its sensor; a record button by its own word
+  ("+ T"), not by a row drawn over it. The notebook and the notices, pressed, are buttons. A button drawn and told does what
+  it says: no record button while a hand carries the thing (a press there puts it down). A multimeter read on its mA input
+  says that reading alone.
 - **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
   person's pace, with no pointer:
   - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);
@@ -10570,6 +10587,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Simplification | Size of the error |
 |---|---|
 | Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary, but a dissolved species that is one substance with a liquid (iodine, Stage 572), and that by its activity alone, no salt nor ion; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102) |
+| A falling drop (Stage 1087, §11): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it | A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear |
 | The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium whose index runs through its bands (Stage 460: n² linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no reflection where they meet, only their gradient's bending; a ray slanting or bent through a graded column takes the colour of the height its pixel looks at for all its way; a ray bent past 24 chords in one vessel goes on straight; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's | Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; ethanol in water reads up to 0.001 high to 30 % by mass, more beyond; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one |
 | Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm³/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid | Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm³/mol to 0.3 mol/kg (a density within 0.0004 g/cm³); a strong syrup is many times as viscous as water, and its sugar diffuses slower |
