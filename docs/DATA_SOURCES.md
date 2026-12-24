@@ -5744,15 +5744,15 @@ tried once against von Ende's points outside the tables, and dropped with its sc
 
 Confidence: high for silver iodate, good for lead chloride to 100 °C and in dilute chloride, **wrong** in strong acid, medium for cream of tartar.
 
+(Stage 880) Each salt's `tested` is where the tests above hold it, and the lab warns past it: lead chloride 0 to 80 °C and up to
+0.5 mol/kg of hydrogen ion, silver iodate 10 to 45 °C, cream of tartar 0 to 50 °C.
+
 ## Cream of tartar crystallising (Stage 951)
-
 `potassium_hydrogen_tartrate_crystallization`, a surface law in place of Stage 539's fast precipitation. Read 2026-12-23.
-
 | Quantity | Value | Source | Confidence |
 |---|---|---|---|
 | A first crystal | 0.0202 per kg of water per second × exp(−4.01 / ln²(Q/K)) | V. Gerbaud, thesis, INP Toulouse 1996 (hal.science, tel-04287755), Table 4.4: eight induction times, 68 to 320 min at S 1.92 to 1.64; 11.5 °C, 12 % alcohol, 150 mL, 1200 rpm, no seeds | **low**: a factor of 10 or more |
 | Growth at the surface | 3.105e8 mol/m²/s, 58.79 kJ/mol, in series with transport | the pentahydrate's (Stage 23), **assumed**: no rate of its own could be read | **low** |
-
 - **The fit**: Gerbaud's Eq. 1.94 without its factor S': ln t = −ln(K V) + B/ln²S', B 1.002, K 17.8 m⁻³ s⁻¹, each time within
   21 %. S' is his supersaturation with no pair of K⁺ and HC4H4O6⁻, as the lab has none; ln(Q/K) is 2 ln S', so the barrier is 4 B. A litre of
   his solution holds 0.88 kg of water. A rate at which crystals are **seen**, not a count of nuclei: they must grow first.
@@ -5762,7 +5762,6 @@ Confidence: high for silver iodate, good for lead chloride to 100 °C and in dil
 - **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
 - **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
   plain water was found.
-
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).

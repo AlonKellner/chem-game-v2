@@ -64,6 +64,7 @@ make pass-ab BASE=main          # (Stage 242) the per-pixel source against BASE'
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost
 make verify-check               # each experiment's strict run against its golden record, by its readings (make verify-record re-records; Stage 597: a reading moved beyond its resolution is recorded and listed for the user, make approvals; ctest verify_golden.*, the long tier)
+                                # (Stage 1066) free mode: ctest lab_verify_free.ID, every experiment with a tap (a burette or a separating funnel) and a report row the pupil answers, played with the clock not held as a step passes; lab_verify_free_fires: titration with its clock at 60x again fails it (chem_tool verify ID --modes free)
 make times-check                # each experiment's person run's time against data/times.json (make times-record writes it again; verify_golden.* holds it too)
 make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change: Stage 597, recorded and listed for the user, make approvals)
 make estimates-record           # (Stage 519) each estimator's hold-out kept (bench/estimates/holdout.json; chem_tool estimate prints it); ctest estimates_holdout holds every method to a tenth over it, APPROVED=1 where one got worse
@@ -180,13 +181,16 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   added at one place: main's first (a table's order is its ids, and main's are given out already). What both sides
   changed unlike: git's markers, as before. On the merges of the last 30 stages it agreed with the hand resolution
   51 times in 51, 16 of them merges git's line merge could not make.
-- **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
+- **A session's record** (`bench/sessions/*.jsonl`, and since Stage 1098 its `*.results.txt`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
 - (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
   `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
   merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
   stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
   train, 12-07 to 12-09).
+- (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
+  `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
+  `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
