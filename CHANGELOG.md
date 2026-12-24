@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1092; pace_points counts with the golden records at a branch's own gate)
+
+- `docs/TDD_1092_PACE_POINTS_BOARD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch whose own gate fails on pace_points alone, or with golden records alone, boards on 'records': its parted
+  experiments are made on the train's tip, parts and all, and checked there (four stages out of the queue tonight).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

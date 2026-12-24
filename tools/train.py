@@ -693,6 +693,40 @@ RECORDS_OF = {}  # tip -> the experiments its own gate's 'records' verdict named
 RECORDS_LEFT_KEEP = os.environ.get("LAND_RECORDS_LEFT_KEEP", "1")
 
 
+# (Stage 1092; Watch, 2026-12-24 00:15) pace_points counts with the golden records: a branch that merged main where both
+# sides changed alum or solubility keeps its golden files and takes main's data/pace.json for them, marked for the train
+# to make again (merge_records, Stage 1008), and `check_pace.py --points` fails its gate until then. Of tonight's 35 own
+# gates that failed, pace_points was in 10, alone in 4 (675, 802-b, 648, 693): each out of the queue for work the train
+# does anyway. Boarded, its parted experiments are marked and made on the train's tip, parts and all (records_remade),
+# and its full gate checks them with pace_points. LAND_RECORDS_PACE=0: golden records alone board, as before
+RECORDS_PACE = os.environ.get("LAND_RECORDS_PACE", "1")
+PACE_POINTS = "pace_points"
+
+
+def parted_ids(tip, show=None):
+    """(Stage 1092) The experiments TIP's bench/verify/parts.json plays in parts (more than one): [] where unread."""
+    show = show or (lambda rev, f: L.git("show", f"{rev}:{f}", check=False).stdout)
+    try:
+        return sorted(i for i, n in json.loads(show(tip, "bench/verify/parts.json") or "{}").items() if n > 1)
+    except (ValueError, AttributeError, TypeError):
+        return []
+
+
+def records_failed(entries, tip, show=None):
+    """(Stage 757) The experiments of ENTRIES (a gate's failures) where every one is a golden record's check: their
+    ids, else []. (Stage 1092) pace_points among them too: the parted experiments with them (made again, parts and
+    all), where TIP's parts can be read."""
+    pace = RECORDS_PACE != "0" and PACE_POINTS in entries
+    golden = [n for n in entries if n != PACE_POINTS] if pace else list(entries)
+    ids = moved_ids(golden) if golden else []
+    if golden and not ids:
+        return []
+    if not pace:
+        return ids
+    parted = parted_ids(tip, show)
+    return list(dict.fromkeys(ids + parted)) if parted else []
+
+
 def own_gate(tip, api=None, now=None, failures=None, known=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
@@ -721,11 +755,11 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
             if forgiven(entries, got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
-            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and moved_ids(sorted(entries)):
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_failed(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
                 v = "records"
-                RECORDS_OF[tip] = moved_ids(sorted(entries))  # (Stage 1036)
+                RECORDS_OF[tip] = records_failed(sorted(entries), tip)  # (Stage 1036)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -5843,6 +5877,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1067()
+    self_test_1092()
     self_test_1078()
     self_test_1076()
     self_test_1062()
@@ -7277,6 +7312,18 @@ def self_test_1076():
             globals()["cancel_run"] = saved
             globals()["protect"], globals()["proven_kept"] = kept
     assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
+
+
+def self_test_1092():
+    """(Stage 1092) pace_points alone, or with golden records, boards on 'records' with the parted experiments marked;
+    beside another entry, or with no parts to read, it does not."""
+    show = lambda rev, f: '{"alum": 4, "solubility": 2, "kc": 1}'
+    assert records_failed(["pace_points"], "T", show) == ["alum", "solubility"]
+    assert records_failed(["pace_points", "verify_golden.kc", "verify_golden.alum.2"], "T", show) == ["kc", "alum", "solubility"]
+    assert records_failed(["pace_points", "changelog_form"], "T", show) == []
+    assert records_failed(["pace_points"], "T", lambda rev, f: "") == []
+    assert records_failed(["verify_golden.kc"], "T", show) == ["kc"]
+    assert records_failed(["changelog_form"], "T", show) == []
 
 
 def self_test_1067():
