@@ -28,6 +28,8 @@ measuring cylinder, takes its reading from 50.1 to 60.1 mL.
 
 ## 5. Records
 
+Made on Stages 1166 and 1177 (each changes every digest by a longer list), so that the three need them once.
+
 All made again: a state's digest lists the reactions, one more now. Of 113,472 readings of 101 experiments three move beyond their resolution, all in `copper_cycle`:
 
 | Experiment | Readings | The most | Before and after | Of its resolution |
