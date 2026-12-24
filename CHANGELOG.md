@@ -51,6 +51,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1161.0 (2026-12-24, Stage 1161; the gate's pace job on GitHub counts only the experiments a branch changed)
+
+- `docs/TDD_1161_ARM_PACE_OWNED.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where a branch changes experiments' own files alone, `tools/pace_arm.py` holds those experiments, as a land on the Mac does since Stage 1153.
+
 ## 0.1157.0 (2026-12-24, Stage 1157; main's whole sanitizer run has machines enough to end)
 
 - `docs/TDD_1157_SANITIZERS_TO_THEIR_END.md`. Tooling only: no behaviour of the lab and no record moves.
