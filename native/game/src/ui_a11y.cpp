@@ -454,8 +454,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const std::string jack = dot == std::string::npos ? std::string() : end.substr(dot + 1);
 			e.label = dot == std::string::npos ? "the " + end + "'s clip" : end.substr(0, dot) + "'s " + (jack == "a" ? std::string("mA") : jack) + " jack";
 			std::string led;
-			for (const auto &[a, b] : view.leads) {
-				const std::string other = a == end ? b : b == end ? a : std::string();
+			for (const auto &[one, two] : view.leads) {
+				const std::string other = one == end ? two : two == end ? one : std::string();
 				led += other.empty() ? std::string() : (led.empty() ? "led to " : ", ") + other;
 			}
 			e.value = lead_from == end ? "a lead begun here, in the hand: click an electrode's clip or a jack to lay it" : led;
