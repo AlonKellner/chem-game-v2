@@ -3375,12 +3375,18 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			why = refuse("refused_2", "{value}{id}\"", { { "value", text_of("slot %.0f holds \"", slot) }, { "id", items[static_cast<size_t>(held_in(slot))].id } });
 			return false;
 		}
-	} else { // the first free slot without a goal, else the first free one
+		if (const int g = goal_in(slot); g >= 0 && !goals[static_cast<size_t>(g)].item.empty()) { // (Stage 1169)
+			why = refuse("slot_goal_judged_on_bench", "slot {slot} shows a goal judged on the bench's \"{id}\": nothing is handed in there",
+				{ { "slot", std::to_string(slot) }, { "id", goals[static_cast<size_t>(g)].item } });
+			return false;
+		}
+	} else { // the first free slot without a goal, else the first free one (never one whose goal is a bench vessel's)
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
 			slot = held_in(k) < 0 && goal_in(k) < 0 ? k : 0;
 		}
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
-			slot = held_in(k) < 0 ? k : 0;
+			const int g = goal_in(k);
+			slot = held_in(k) < 0 && (g < 0 || goals[static_cast<size_t>(g)].item.empty()) ? k : 0;
 		}
 		if (slot == 0) {
 			why = refuse("outbox_full_every_slot_holds_something", "the outbox is full: every slot holds something");
