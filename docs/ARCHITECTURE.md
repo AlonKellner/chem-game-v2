@@ -338,7 +338,7 @@ header. The clauses stage by stage follow, a section a layer.
   `contents.hpp` (GAME_SPEC §11, Stages 30 to 32): what lies in a vessel at any turn, pure: the volume under a level, the liquid's surface, the sediment's flat section and pile, a vortex's cone and the energy it stands for (`swirl`), the lip and what runs out of a round mouth (`over_brim`);
   one model for the lab's pour by hand, its stirring and the picture;
   `check_H1`, `check_H2`.
-  `tutorial.hpp`: `Tutorial` (GAME_SPEC §13.2): steps with checks read from the lab's view and the screen (the selection, the part editor), failures, a goal, results (a species', or any quantity's start, least and most);
+  `tutorial.hpp`: `Tutorial` (GAME_SPEC §13.2): steps with checks read from the lab's view and the screen (the selection, the part editor), failures, a goal, results (a species', any quantity's start, least and most, or, Stage 1032, what the pupil recorded of it, or a report row's truth);
   drawn by the screen as a card and a pointer at the next gesture;
   strict (the card's switch, as opened: Stage 41) the screen takes only its step's gestures and holds the clock for them, free it only points.
   The experiments (§13.7, Stage 41): `data/experiments.json`, each a bench and its tutorial, listed by the top bar's "experiments" (`Ui::experiments`, `Ui::choose`) (Stage 78: one scrolled column under a search field, `experiments:search`, by `search.hpp`'s matching;

@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1088.7 (2026-12-23, Stage 1032; the end cards show the pupil's own figures)
+
+- `docs/TDD_1032_END_CARDS_PUPILS_FIGURES.md`. No behaviour of the lab moves.
+- The titration's and Henry's end cards give the readings the pupil recorded, not the burette empty or the syringe as the
+  bench first stood; the calorimeter's gives the water the reaction made, the report's own figure, not half of it.
+
 ## 0.1088.6 (2026-12-23, Stage 1029; a notice told again folds into one line)
 
 - `docs/TDD_1029_NOTICES_FOLD.md`. A notice of one item at one level in the same words, its figures aside, folds into

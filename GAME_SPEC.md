@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1088.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1088.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8057,7 +8057,8 @@ gestures, and a run with a tutorial is the same lab as one without.
   tutorial is complete, and it reports what was made, measured from the state (a species' grams,
   purity, share of the gas, crystals; or, Stage 41, any quantity of §13.3 as it was when the run
   began, its least and its most while it ran, read each time the tutorial follows the lab, and
-  now); if one does not,
+  now; Stage 1032, what the pupil recorded of it in the notebook, the first reading and the last,
+  or a report row's own truth, named by the row's label); if one does not,
   the run has failed, and the card says which.
 - **The report** (Stage 54): `report`, a list of results the student works out and types in at the
   end: each its label, unit, its **truth** as an expression over the lab's quantities (numbers,
