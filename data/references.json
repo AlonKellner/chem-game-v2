@@ -2561,6 +2561,37 @@
 			"page": "659"
 		},
 		{
+			"id": "harvey2004virial",
+			"type": "article-journal",
+			"title": "Correlation for the second virial coefficient of water",
+			"author": [
+				{
+					"family": "Harvey",
+					"given": "Allan H."
+				},
+				{
+					"family": "Lemmon",
+					"given": "Eric W."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2004
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "33",
+			"page": "369-376",
+			"DOI": "10.1063/1.1587731",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "harvie1984mineral",
 			"type": "article-journal",
 			"title": "The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C",
