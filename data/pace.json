@@ -618,14 +618,14 @@
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 93.8,
+			"worst": 105.1,
 			"work_all": 26059490352,
 			"work_most": 823931355,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 520.8,
+				"worst": 584.5,
 				"work_all": 4073062275,
 				"work_most": 132971902
 			}
@@ -1124,16 +1124,16 @@
 			"all_steps": 441,
 			"most_steps": 63,
 			"samples": 7,
-			"worst": 103.3,
+			"worst": 107.7,
 			"work_all": 6077389039,
 			"work_most": 912971323,
 			"x100": {
 				"all_steps": 84,
 				"most_steps": 12,
 				"samples": 7,
-				"worst": 705.7,
-				"work_all": 975537736,
-				"work_most": 147472959
+				"worst": 528.5,
+				"work_all": 964477263,
+				"work_most": 146051526
 			}
 		},
 		"quota": {
