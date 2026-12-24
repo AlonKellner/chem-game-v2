@@ -2273,6 +2273,8 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
         return records_reused(scratch, tip, was, f"the train {tip[:9]}: "
                               + ", ".join(dict.fromkeys(records + points)) + " on its tip")
     t0 = time.time()
+    if L.stopped(scratch):  # (Stage 1089) its early run failed an entry no record explains: judged on it
+        return tip, []
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
@@ -2288,6 +2290,11 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if not moved:  # (a record made again made its points on this build too)
         stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False,
                                         who=trains)
+    if L.stopped(scratch):  # (Stage 1089) records stopped: the tip as it was, judged by its early run
+        sh("reset", "--hard", "-q", cwd=scratch)
+        log(f"the train {tip[:9]}: its records stopped ({time.time() - t0:.0f} s in): its early run failed "
+            f"{', '.join(EARLY_FATAL.get(tip, [])[:4]) or 'an entry no record explains'} (Stage 1089)")
+        return tip, []
     if moved and main_beside(scratch, main_tip, moved, run, measure):  # (Stage 873) once again, beside main's tip's
         sh("reset", "--hard", "-q", cwd=scratch)
         made, moved = L.records_remade(scratch, trains, records, run=run, commit=False, build=False,
@@ -3820,6 +3827,68 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
         sleep(poll_s)
 
 
+# (Stage 1089; Watch, 2026-12-23 23:40) a train's early run (pushed while its records are made, Stage 397) that fails
+# an entry no record explains (not a golden record's check, a session's, a pace's or a share's; not main's known
+# failure) has its verdict: the train cannot pass. Its records stop there (the runs not started are not; the tip as it
+# was), and it is judged on that run, as any failed train (its culprit found, or halved). a995738ba: its early run
+# failed lab_tests.phase_family.1 (951's own) by 23:38, while its records, times and paces were made past 23:40, then a
+# second CI round. LAND_EARLY_FATAL=0: its records made to their end, as before
+EARLY_FATAL_ON = os.environ.get("LAND_EARLY_FATAL", "1")
+EARLY_FATAL = {}  # tip -> the entries its early run failed that no record explains
+EARLY_LOOK_S = float(os.environ.get("LAND_EARLY_LOOK_S", "120"))
+RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$)|pace_|shares_drift|times_)")
+
+
+def early_fatal(names, known=None):
+    """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN)."""
+    return sorted(n for n in names if not RECORDISH.match(n) and n not in (known or {}))
+
+
+def failed_jobs(run, lookup=None):
+    """(Stage 1089) How many of RUN's jobs have failed so far (one question); None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure")
+
+
+def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=None, failures_of=None, known_of=None,
+                      look_s=None):
+    """(Stage 1089) While DONE is not set: TIP's early run looked at every LOOK_S; once a job has failed, its entries
+    read; one no record explains stops SCRATCH's records (L.STOPS) and is kept in EARLY_FATAL. Ends with the run."""
+    state_of, failed_of = state_of or L.ci_state, failed_of or failed_jobs
+    failures_of = failures_of or (lambda run: ci.run_failures(run, cache=False))
+    known_of = known_of or (lambda: main_known(main_tip) or {})
+    look_s = EARLY_LOOK_S if look_s is None else look_s
+    seen = 0
+    while not done.wait(look_s):
+        try:
+            state, url = state_of(tip)
+            run = run_of(url)
+            if not run:
+                continue
+            n = failed_of(run)
+            if n and n > seen:
+                seen = n
+                got = failures_of(run)
+                names = {x for v in got.get("entries", {}).values() for x in v}
+                fatal = early_fatal(names, known_of()) or ([f"its {got['why'][:80]}"] if got.get("why") and not names else [])
+                if fatal:
+                    EARLY_FATAL[tip] = fatal
+                    e = L.STOPS.get(scratch)
+                    if e is not None:
+                        e.set()
+                    log(f"the train {tip[:9]}: its early run failed {', '.join(fatal[:4])}, which no record explains: "
+                        "its records stop, it is judged on that run (Stage 1089)")
+                    return
+            if state in ("ok", "failed", "cancelled"):
+                return
+        except Exception as err:  # (a look that fails is tried again; the records go on)
+            log(f"the train {tip[:9]}: its early run not read ({type(err).__name__}: {str(err)[:120]})")
+
+
 def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, carry=None):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
     told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
@@ -3827,12 +3896,20 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     then moved (points made again, a branch left out) cancels it where no later push to REF will."""
     pushed = []
     early = None
+    watching = threading.Event()
     if ref:
         def early(tip, carried):
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
-    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
-                                    **({"carry": carry} if carry else {}))
+                if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
+                    L.STOPS[scratch] = threading.Event()
+                    threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True).start()
+    try:
+        tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
+                                        **({"carry": carry} if carry else {}))
+    finally:
+        watching.set()
+        L.STOPS.pop(scratch, None)
     if pushed and (pushed[0] != tip or not carried):
         moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
         keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
@@ -6026,6 +6103,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1067()
+    self_test_1089()
     self_test_1093()
     self_test_1092()
     self_test_1103()
@@ -7466,6 +7544,36 @@ def self_test_1076():
             globals()["cancel_run"] = saved
             globals()["protect"], globals()["proven_kept"] = kept
     assert cancelled == ["https://x/actions/runs/10"] and "X" not in MOVED_WHY, cancelled
+
+
+def self_test_1089():
+    """(Stage 1089) An early run's failure no record explains stops the records; a golden's, a session's or main's
+    known failure does not; nothing read before a job has failed; the fanned runs not started once stopped."""
+    import contextlib
+    import io
+    assert early_fatal(["verify_golden.alum", "verify_golden.alum.2", "session_record", "pressure_session",
+                        "pace_points", "shares_drift"]) == []
+    assert early_fatal(["lab_tests.phase_family.1", "verify_golden.kc", "chem_tests.x.1"], {"chem_tests.x.1": {}}) == [
+        "lab_tests.phase_family.1"]
+    done, asked = threading.Event(), []
+    L.STOPS["scr"] = threading.Event()
+    fails = iter([0, 1, 2])
+    reads = iter([{"entries": {"core": ["verify_golden.kc"]}}, {"entries": {"core": ["verify_golden.kc", "lab_tests.phase_family.1"]}}])
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("T" * 40, "M", "scr", done, state_of=lambda t: ("running", "https://x/actions/runs/7"),
+                              failed_of=lambda run: next(fails), failures_of=lambda run: asked.append(run) or next(reads),
+                              known_of=lambda: {}, look_s=0.001)
+        assert L.stopped("scr") and EARLY_FATAL.pop("T" * 40) == ["lab_tests.phase_family.1"] and asked == ["7", "7"], asked
+        ran = []
+        got = L.fanned(["a", "b"], lambda i: ran.append(i) or (0, ""), jobs=1, scratch="scr")
+        assert ran == [] and got == {"a": None, "b": None}, (ran, got)
+    finally:
+        L.STOPS.pop("scr", None)
+    done.set()  # (ended: nothing more looked at)
+    with contextlib.redirect_stdout(io.StringIO()):
+        early_fatal_watch("U" * 40, "M", "scr", done, state_of=lambda t: 1 / 0, look_s=0.001)
+    assert "U" * 40 not in EARLY_FATAL
 
 
 def self_test_1093():
