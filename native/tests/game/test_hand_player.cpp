@@ -1,0 +1,164 @@
+// The game played by hand, by text (Stage 1039, GAME_SPEC §13.21; lab/hand_player.hpp)
+#include "lab/a11y.hpp"
+#include "lab/hand_player.hpp"
+#include "lab/screen_replay.hpp"
+#include "lab/tutorial.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cstdio>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+void catalogued(lab::Ui &ui) {
+	std::string why;
+	REQUIRE_MESSAGE(ui.experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+}
+
+bool has(const std::string &text, const std::string &part) {
+	return text.find(part) != std::string::npos;
+}
+
+// an internal name told, "" with none: a word with a colon in it and no space after ("item:jar", "panel:tip:malachite")
+std::string leaked(const std::string &text, const std::vector<lab::a11y::Element> &tree) {
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name.find(':') != std::string::npos && has(text, e.name)) {
+			return e.name;
+		}
+	}
+	return {};
+}
+
+// a player that knows only what it is told: it finds a thing by its words, and goes to the place told with it
+struct Blind {
+	std::unique_ptr<lab::HandPlayer> t;
+	std::string all; // everything it was told
+
+	explicit Blind(const std::string &id) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/" + id + ".json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		catalogued(*ui);
+		REQUIRE_MESSAGE(ui->choose(id, why), why);
+		t = std::make_unique<lab::HandPlayer>(std::move(ui), lab::TextLimits{}, "test");
+	}
+	std::string say(const std::string &line) {
+		const std::string out = t->act(line);
+		all += out;
+		CHECK_MESSAGE(leaked(out, t->ui().elements()) == "", line << ": " << out);
+		return out;
+	}
+	// the place told of the first thing on the screen whose line holds `words`
+	std::string place(const std::string &words) {
+		const std::string now = say("screen");
+		std::istringstream in(now);
+		for (std::string line; std::getline(in, line);) {
+			const size_t at = line.rfind(", middle at ");
+			float x = 0.0f, y = 0.0f;
+			if (has(line, words) && at != std::string::npos && line.rfind("The pointer", 0) != 0 && std::sscanf(line.c_str() + at, ", middle at %f,%f", &x, &y) == 2) {
+				return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
+			}
+		}
+		FAIL("not told: " << words << "\n" << now);
+		return {};
+	}
+	std::string to(const std::string &words) { return say("move " + place(words)); }
+	std::string click(const std::string &words, bool right = false) {
+		const std::string there = to(words);
+		CHECK_MESSAGE(has(there, "over "), there);
+		return say(right ? "click right" : "click");
+	}
+};
+
+} // namespace
+
+TEST_CASE("hand player: D35: fizz played to its end from what the answers say alone, no internal name told, and its journal replays (Stage 1039)") {
+	Blind b("fizz");
+	CHECK(has(b.say("screen"), "Step 1 of 3: Malachite into the acid"));
+	CHECK(has(b.click("\"jar, beaker\""), "in your hand"));
+	const std::string menu = b.click("\"flask, ", true);
+	CHECK_MESSAGE(has(menu, "malachite"), menu);
+	const std::string poured = b.click("button \"tip"); // (the menu's button)
+	CHECK_MESSAGE(has(poured, "Step 2 of 3"), poured);
+	b.to("tab \"supplies\"");
+	CHECK(has(b.click("\"balloon"), "in your hand"));
+	const std::string closed = b.click("\"flask, ");
+	CHECK_MESSAGE(has(closed, "Step 3 of 3"), closed);
+	for (int i = 0; i < 40 && b.t->ui().tutorial()->view().state == lab::TutorialView::Running; ++i) {
+		b.say("wait 600");
+	}
+	CHECK(b.t->ui().tutorial()->view().state == lab::TutorialView::Complete);
+	CHECK(has(b.all, "Tutorial complete"));
+
+	const int64_t frames = b.t->frames();
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> r = lab::ScreenReplay::open(b.t->journal(), why, [](lab::Ui &ui) { catalogued(ui); });
+	REQUIRE_MESSAGE(r != nullptr, why);
+	CHECK_MESSAGE(r->verify(), r->difference());
+	CHECK(r->frames() == frames);
+}
+
+TEST_CASE("hand player: a name is no place, and a line not understood moves nothing and costs no action (Stage 1039)") {
+	Blind b("fizz");
+	const int64_t frames = b.t->frames();
+	const std::string before = b.t->ui().lab().digest();
+	for (const char *line : { "move item:jar", "click item:jar", "move", "move 5", "move 5,", "move 1,2,3", "move 1920,5", "move -1,5", "move 5,5 in", "move 5,5 in 0", "move 5,5 in 90", "release", "wheel", "wheel left",
+				 "wheel up 0", "pan 3", "drag 1,1 to 2,2", "hover 3,3", "right 3,3", "look", "read", "screen 1,2", "here", "screen", "help", "", "key space", "move nan,5" }) {
+		const std::string out = b.t->act(line);
+		CHECK_MESSAGE(!out.empty(), line);
+		CHECK_MESSAGE(b.t->actions() == 0, line << ": " << out);
+	}
+	CHECK(b.t->frames() == frames);
+	CHECK(b.t->ui().lab().digest() == before);
+}
+
+TEST_CASE("hand player: a press held, a move and a release are a drag, and the pointer is told where it is (Stage 1039)") {
+	Blind b("fizz");
+	CHECK(has(b.say("move 700,300"), "The pointer is at 700,300, over "));
+	CHECK(has(b.say("press"), "its button down"));
+	CHECK(has(b.say("press"), "The button is down already"));
+	const int64_t was = b.t->frames();
+	CHECK(has(b.say("move 720,320 760,300 in 2"), "The pointer is at 760,300, its button down"));
+	CHECK(b.t->frames() - was >= 120);
+	CHECK(!has(b.say("release"), "its button down"));
+	CHECK(b.say("release") == "No button is down.\n");
+}
+
+TEST_CASE("hand player: what it tells under the pointer is what the screen has there: every button and thing told, on the bench and in the experiments' list, pointed at in its middle (Stage 1039)") {
+	Blind b("titration");
+	const auto pointed = [&](int least) {
+		int told = 0;
+		std::string other;
+		for (const lab::a11y::Element &e : b.t->ui().elements()) {
+			if ((e.role != lab::a11y::Role::Button && e.role != lab::a11y::Role::Item && e.role != lab::a11y::Role::Row) || e.actions.empty() || e.label == lab::a11y::words_of(e.name) || told >= 30) {
+				continue;
+			}
+			char line[64];
+			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
+			const std::string out = b.say(line);
+			const size_t at = out.rfind("The pointer is at ");
+			REQUIRE(at != std::string::npos);
+			++told;
+			other += has(out.substr(at), "\"" + e.label + "\"") ? "" : e.name + " -> " + out.substr(at);
+		}
+		CHECK(told >= least);
+		CHECK_MESSAGE(other == "", other);
+	};
+	pointed(8);
+	const std::string list = b.click("\"experiments: ");
+	CHECK_MESSAGE(has(list, "+ "), list);
+	pointed(20);
+}
+
+TEST_CASE("hand player: a thing with nothing to call it is told as one, and the check for internal names finds one (Stage 1039)") {
+	Blind b("fizz");
+	const std::vector<lab::a11y::Element> tree = b.t->ui().elements();
+	CHECK(leaked("button item:jar", tree) == "item:jar");
+	CHECK(leaked(b.t->look(), tree) == "");
+	CHECK(has(b.t->look(), "button \"pause\"")); // (one word is a label, drawn as it is)
+}

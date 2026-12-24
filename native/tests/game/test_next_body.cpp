@@ -429,7 +429,7 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 		CHECK(r.body[0] == bath);
 		CHECK(r.body[1] == water);
 	}
-	CHECK(lab::check_O9(scene, x0, y0, x1, y1, 4 * sparse()) == "");
+	// (O9 over the bath: its own case below, once, on four threads; Stage 1100)
 	const int step = sparse(), w = (x1 - x0) / step, h = (y1 - y0) / step; // (every pixel: the bath at the bench's half scale, Stage 134)
 	lab::OpticsFrames exact(x0, y0, w, h, 16.0, step);
 	for (int f = 0; f < 600 && (f < 8 || exact.asked() > 0.0); ++f) {
@@ -458,6 +458,73 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 	CHECK(visible * 50 <= compared);
 	CHECK(sum / compared < 1.5);
 	MESSAGE(compared << " pixels of an ice bath with two tubes in it against 64 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / compared);
+}
+
+// (Stage 1100) O9 over the ice bath with both its tubes: every ray of the case above, once, its rows on four threads (a
+// part of the case above was 550 s alone, past 900 s beside others: each part had judged every ray again)
+// ctest: threads 4
+TEST_CASE("O9: the freezing point's ice bath with both its tubes stood in it: the pass's rays are the truth's (Stage 83)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/freezing_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (const char *tube : { "water", "solution" }) {
+		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "stand", "item": ")") + tube + R"(", "in": "bath"})", why), why);
+	}
+	ui->frame(1.0 / 60.0);
+	const OpticsScene &scene = ui->optics();
+	const int bath = lab::optics_body(scene, "bath"), water = lab::optics_body(scene, "water");
+	REQUIRE(bath >= 0);
+	using namespace lab::optics_layout;
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
+	const float *tube = &scene.table[static_cast<size_t>(HEADER_VECS + water * BODY_VECS + RECT) * 4];
+	const int x0 = static_cast<int>(rect[0]) - 2, x1 = static_cast<int>(rect[0] + rect[2]) + 2, y0 = static_cast<int>(tube[1]) - 2, y1 = static_cast<int>(rect[1] + rect[3]) + 2;
+	int64_t excused = 0;
+	CHECK(lab::check_O9(scene, x0, y0, x1, y1, 4 * sparse(), nullptr, &excused) == "");
+	MESSAGE("O9 over the ice bath: " << excused << " rays magnified past any tracer, excused only as far as the truth's own moves (Stage 530, 1100)");
+}
+
+// (Stage 1100, the user's q1062) Stage 530's rule for a ray's passing and chords: the one ray of the ice bath found thrown
+// 1.4e-3 past its chord's thousandth, (917, 699) at 550 nm, is the truth's ray still where the truth's own moves its chord
+// 0.23 cm for a millionth of a pixel aside; one off by more than that fires, and so does a ray not magnified at 1e-3
+TEST_CASE("O9: a ray's passing and chords magnified past any tracer are excused only as far as the truth's own move, a millionth of a pixel aside (Stage 1100)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/freezing_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (const char *tube : { "water", "solution" }) {
+		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "stand", "item": ")") + tube + R"(", "in": "bath"})", why), why);
+	}
+	ui->frame(1.0 / 60.0);
+	const OpticsScene &scene = ui->optics();
+	int64_t excused = 0;
+	const std::string said = lab::check_O9(scene, 917, 699, 918, 700, 1, nullptr, &excused);
+	MESSAGE("the pixel at (917, 699): \"" << said << "\", " << excused << " of its rays excused");
+	CHECK((said == "" || said.find("O9: of ") == 0));
+	CHECK(excused >= 1);
+	// its chord a centimetre longer than the truth's: past what the truth's own ray moves
+	const auto far_off = [](const OpticsScene &of, double x, double y, double nm) {
+		lab::OpticsRay r = lab::optics_ray(of, x, y, nm);
+		for (int k = 0; k < r.bent && k < 3; ++k) {
+			r.chord[k] += 1.0;
+		}
+		return r;
+	};
+	CHECK(lab::check_O9(scene, 917, 699, 918, 700, 1, far_off).find("O9: the ray at") == 0);
+	// every chord longer by two thousandths of itself (of a centimetre, where it is shorter): an ordinary ray, not
+	// magnified, fires at the thousandth as before
+	const auto longer = [](const OpticsScene &of, double x, double y, double nm) {
+		lab::OpticsRay r = lab::optics_ray(of, x, y, nm);
+		for (int k = 0; k < r.bent && k < 3; ++k) {
+			r.chord[k] += 0.002 * std::max(std::fabs(r.chord[k]), 1.0);
+		}
+		return r;
+	};
+	const int bath = lab::optics_body(scene, "bath");
+	REQUIRE(bath >= 0);
+	using namespace lab::optics_layout;
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
+	const int cx = static_cast<int>(rect[0] + 0.5f * rect[2]), cy = static_cast<int>(rect[1] + 0.7f * rect[3]);
+	const std::string longer_said = lab::check_O9(scene, cx - 8, cy - 8, cx + 8, cy + 8, 4, longer);
+	CHECK_MESSAGE(longer_said.find("O9: the ray at") == 0, longer_said);
 }
 
 TEST_CASE("O9: a ray guided round the ice bath's glass and its crushed ice, its landing magnified a million times, is the truth's to a millionth of a pixel of the screen, and one a hundred-thousandth off is not (Stage 530)") {

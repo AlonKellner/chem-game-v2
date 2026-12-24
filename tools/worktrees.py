@@ -17,6 +17,8 @@ hours (a session's fresh tree from main, a comparison's base).
 (Stage 960) Kept too: a landed stage's tree in its first three hours, one a session's latest status line or one of the last
 six hours names, one a running command names, and one with files git ignores that no build makes. Each is judged again
 just before it goes. Git's file watcher, which a session leaves running in every tree it was in, is nobody at work.
+
+(Stage 1138) Kept as well: one locked (git worktree lock --reason WHY PATH), until it is unlocked.
 """
 import glob
 import json
@@ -55,6 +57,8 @@ def trees():
             cur["branch"] = line[7:].replace("refs/heads/", "")
         elif line == "detached":
             cur["branch"] = "(detached)"
+        elif line == "locked" or line.startswith("locked "):  # (Stage 1138) git worktree lock --reason WHY PATH
+            cur["locked"] = line[7:] or "locked"
     return out
 
 
@@ -139,8 +143,15 @@ def scratch_of(path, states=None):
 
 
 def moved_at(path):
-    """When the tree was made or its HEAD last moved (its HEAD's reflog)."""
+    """When the tree was made or its HEAD last moved: its HEAD's reflog's last line. (Stage 1138) Not the file's own time:
+    git's maintenance (Stage 1125) writes every tree's reflog again, and all of them read as made that minute."""
     d = git("rev-parse", "--absolute-git-dir", cwd=path).stdout.strip()
+    try:
+        with open(os.path.join(d, "logs", "HEAD"), errors="replace") as f:
+            last = f.read().rstrip("\n").rsplit("\n", 1)[-1]
+        return int(re.search(r"> (\d+) [+-]\d{4}(\t|$)", last).group(1))
+    except (OSError, AttributeError):
+        pass  # (none, or its lines expired: the file's or the directory's time)
     for f in (os.path.join(d, "logs", "HEAD"), d):
         if d and os.path.exists(f):
             return os.path.getmtime(f)
@@ -172,6 +183,8 @@ def describe(t, primary, used=(), now=None, states=None, branches=None, lines=()
         return "in use"
     if path in kept or named(path, lines):
         return "in use"
+    if t.get("locked"):
+        return "locked"  # (Stage 1138) kept until git worktree unlock, whatever else it is
     branch = t.get("branch", "")
     if not path.startswith(os.path.join(primary, ".claude", "worktrees") + "/"):
         return "elsewhere"  # (a session's own, in its scratch: never another's to remove)
@@ -267,12 +280,19 @@ def self_test():
             g("worktree", "add", "-q", "--detach", trees["elsewhere"], "main")
             for name in ("old", "landed", "own", "scratch", "forgotten", "renamed", "renamed.land", "elsewhere", "train-tools2"):
                 gd = g("rev-parse", "--absolute-git-dir", cwd=trees[name])
-                os.utime(os.path.join(gd, "logs", "HEAD"), (old, old))
+                log = os.path.join(gd, "logs", "HEAD")  # (its lines made old, the file written now, as git's maintenance leaves it)
+                lines_ = open(log).read()
+                write(log, re.sub(r"> \d+ ([+-]\d{4})", rf"> {int(old)} \1", lines_))
+            trees["locked"] = tree("base-y", "--detach", "main")  # (Stage 1138) old and landed, and locked
+            log = os.path.join(g("rev-parse", "--absolute-git-dir", cwd=trees["locked"]), "logs", "HEAD")
+            lines_ = open(log).read()
+            write(log, re.sub(r"> \d+ ([+-]\d{4})", rf"> {int(old)} \1", lines_))
+            g("worktree", "lock", "--reason", "the user plays from it", trees["locked"])
             states = {"stage-7": {"scratch": trees["scratch"]}}
             heads = {t["path"]: t for t in globals()["trees"]()}
             branches = {p: t.get("branch", "") for p, t in heads.items()}
             said = {k: describe(heads[p], d, (), states=states, branches=branches) for k, p in trees.items()}
-            assert said == {"landed": "merged", "own": "uncommitted work", "fresh": "fresh", "old": "merged",
+            assert said == {"landed": "merged", "own": "uncommitted work", "fresh": "fresh", "old": "merged", "locked": "locked",
                             "scratch": "merged", "train": "the train's", "train-tools2": "the train's", "forgotten": "merged", "renamed": "open",
                             "renamed.land": "open", "elsewhere": "elsewhere"}, said
             assert describe(heads[trees["old"]], d, (trees["old"] + "/sub",), states=states) == "in use"

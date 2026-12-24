@@ -18,6 +18,13 @@
           "description": "a note for the file's reader, read by nothing",
           "type": "string"
         },
+        "sections": {
+          "description": "(Stage 1174) the puzzles' sections, in the journey's order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section_of_the_puzzles"
+          }
+        },
         "experiments": {
           "description": "the experiments, in the list's order",
           "type": "array",
@@ -29,6 +36,33 @@
       "required": [
         "format",
         "experiments"
+      ],
+      "additionalProperties": false
+    },
+    "section_of_the_puzzles": {
+      "type": "object",
+      "description": "a section of the puzzles",
+      "properties": {
+        "id": {
+          "description": "its name",
+          "type": "string"
+        },
+        "title": {
+          "description": "its title: its lesson",
+          "type": "string"
+        },
+        "summary": {
+          "description": "the short summary at its end",
+          "type": "string"
+        },
+        "explain": {
+          "description": "the longer explanation, if wanted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
       ],
       "additionalProperties": false
     },
@@ -95,6 +129,31 @@
         "from": {
           "description": "(Stage 236) a copy's: the level it was made from",
           "$ref": "#/$defs/level"
+        },
+        "kind": {
+          "description": "(Stage 1174) a puzzle's kind: introduction, riddle, test, show-off",
+          "type": "string",
+          "enum": [
+            "I",
+            "R",
+            "T",
+            "S"
+          ]
+        },
+        "section": {
+          "description": "(Stage 1174) a puzzle's section, by its id",
+          "type": "string"
+        },
+        "hints": {
+          "description": "(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "explain": {
+          "description": "(Stage 1174) a puzzle's optional walk-through of its solution",
+          "type": "string"
         }
       },
       "required": [
@@ -339,6 +398,18 @@
             "capped": {
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
+            },
+            "pinhole": {
+              "description": "(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)",
+              "type": "string"
+            },
+            "weight_g": {
+              "description": "(Stage 780) a weight on a gas syringe's plunger, pressing it in [g]",
+              "type": "number"
+            },
+            "fill": {
+              "description": "(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)",
+              "$ref": "#/$defs/fill"
             },
             "membrane": {
               "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
@@ -1611,6 +1682,14 @@
       ],
       "additionalProperties": false
     },
+    "fill": {
+      "type": "object",
+      "description": "a gas's species by their mole fractions (any scale)",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
     "goal": {
       "type": "object",
       "description": "a goal",
@@ -1635,6 +1714,14 @@
           "items": {
             "$ref": "#/$defs/goal_s_term"
           }
+        },
+        "item": {
+          "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
         }
       },
       "required": [
@@ -4546,6 +4633,10 @@
           "description": "(Stage 85) a viewer's probe rests on this",
           "type": "string"
         },
+        "probe_in_flame": {
+          "description": "(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth",
+          "type": "string"
+        },
         "on": {
           "description": "it sits on this",
           "type": "string"
@@ -4556,6 +4647,10 @@
         },
         "drains_to": {
           "description": "it drains to this",
+          "type": "string"
+        },
+        "held_by": {
+          "description": "(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge",
           "type": "string"
         },
         "logging": {
@@ -4573,6 +4668,10 @@
         "recorded_count": {
           "description": "at least this many records",
           "type": "integer"
+        },
+        "recorded_of": {
+          "description": "(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it",
+          "type": "string"
         },
         "noted_count": {
           "description": "(Stage 56) at least this many numbers noted",
@@ -5117,7 +5216,7 @@
     },
     "result": {
       "type": "object",
-      "description": "a quantity's (quantity) or a species' (item, species) line",
+      "description": "a quantity's (quantity), a species' (item, species) or a report row's (report) line",
       "properties": {
         "label": {
           "description": "its label",
@@ -5145,12 +5244,17 @@
               "least",
               "most",
               "now",
+              "recorded",
               "g",
               "purity",
               "gas_share",
               "crystals"
             ]
           }
+        },
+        "report": {
+          "description": "(Stage 1032) a report row's label: its truth shown",
+          "type": "string"
         }
       },
       "required": [
