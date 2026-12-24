@@ -3813,14 +3813,109 @@ def protected_path():
     return os.path.join(L.cache_dir(), "train.protected.json")
 
 
-def protect(lane_name, names, tip, main_tip, path=None, now=None):
+def protect(lane_name, names, tip, main_tip, path=None, now=None, tips=None):
     if PROTECT != "1":
         return
     path = path or protected_path()
     with PROVEN_LOCK:
         got = proven_read(path)
-        got[lane_name] = {"names": list(names), "tip": tip, "main": main_tip, "at": now or time.time()}
+        got[lane_name] = {"names": list(names), "tip": tip, "main": main_tip, "at": now or time.time(),
+                          **({"tips": dict(tips)} if tips else {})}
         proven_write(path, got)
+
+
+# (Stage 1194, docs/TDD_1194_A_LIVE_RECORD.md; Watch, 2026-12-24 13:00) a remade set's record is live only while the set
+# is: it was taken as live whenever its branches' names were queued, for 90 min. 1151's train failed at 12:19 and left
+# the queue; at 12:48 1151 was queued again, at a new tip, and its record of 12:02 came alive with it: from 12:53 no game
+# lane boarded 1169 or 1152 "while the game-2 lane's set, made again, gates", and none was gating. Now the conductor's
+# round drops a record as a branch of it leaves the queue, or is queued with another content; and a set another lane
+# boards takes its record along (Flow, 11:17: left at its old lane's name it did not guard against that lane).
+# LAND_PROTECT_LIVE=0: as before
+PROTECT_LIVE = os.environ.get("LAND_PROTECT_LIVE", "1")
+
+
+def same_content(a, b):
+    """Whether two tips hold the same tree (a sign-off's empty commit moves a tip and no file); not to be read: True."""
+    if a == b:
+        return True
+    try:
+        return L.out("rev-parse", f"{a}^{{tree}}") == L.out("rev-parse", f"{b}^{{tree}}")
+    except Exception:
+        return True
+
+
+def dead_dropped(queued, path=None, same=None):
+    """(Stage 1194) The records dropped (their lanes): a branch of the set is not in QUEUED ({branch: tip}), or is there
+    with another content than the set was made of."""
+    path, same = path or protected_path(), same or same_content
+    if PROTECT_LIVE != "1" or PROTECT != "1" or not os.path.exists(path):
+        return []
+    with PROVEN_LOCK:
+        got, gone = proven_read(path), {}
+        for lane_name, p in got.items():
+            tips = p.get("tips") or {} if isinstance(p, dict) else {}
+            names = p.get("names") or [] if isinstance(p, dict) else []
+            out_ = [b for b in names if b not in queued]
+            other = [b for b in names if b in queued and tips.get(b) and queued[b] and not same(tips[b], queued[b])]
+            if out_ or other or not names:
+                gone[lane_name] = f"{', '.join(out_)} left the queue" if out_ else f"{', '.join(other)} queued anew"
+        if gone:
+            proven_write(path, {k: v for k, v in got.items() if k not in gone})
+    for lane_name, why in gone.items():
+        log(f"the {lane_name} lane's remade set guards no longer: {why} (Stage 1194)")
+    return sorted(gone)
+
+
+def record_moves(which, names, path=None):
+    """(Stage 1194) Lane WHICH boards NAMES: a remade set all of them, recorded under another lane's name, is its own now."""
+    path = path or protected_path()
+    if PROTECT_LIVE != "1" or PROTECT != "1" or not os.path.exists(path):
+        return None
+    with PROVEN_LOCK:
+        got = proven_read(path)
+        for lane_name, p in got.items():
+            if lane_name != which and isinstance(p, dict) and p.get("names") and set(p["names"]) <= set(names):
+                got[which] = got.pop(lane_name)
+                proven_write(path, got)
+                return lane_name
+    return None
+
+
+@beside
+def self_test_1194():
+    """(Stage 1194) A record goes as its set's branch leaves the queue, for good; as one is queued with another content;
+    it stays for an empty commit; it goes along to the lane that boards its set; off: as before."""
+    import tempfile
+    global PROTECT_LIVE
+    real_log, saved = globals()["log"], PROTECT_LIVE
+    globals()["log"] = lambda m: None
+    same = lambda a, b: a.split("+")[0] == b.split("+")[0]  # ("t1+" is t1 and an empty commit)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "p.json")
+            ch, ap = (lambda a, b: ["native/core/x.hpp"]), (lambda own, theirs: False)
+            over = lambda q: protected_against("game", ["native/core/x.hpp"], q, path, 1010.0, ch, apart_of=ap)
+            fresh = lambda: protect("game-2", ["stage-1", "stage-2"], "T", "M", path, now=1000.0,
+                                    tips={"stage-1": "t1", "stage-2": "t2"})
+            q = {"stage-1": "t1", "stage-2": "t2", "stage-3": "t3"}
+            fresh()
+            assert dead_dropped(q, path, same) == [] and over(q), "its set queued as it was made: live"
+            assert dead_dropped(dict(q, **{"stage-1": "t1+"}), path, same) == [] and over(q), "an empty commit: live"
+            assert dead_dropped({"stage-2": "t2"}, path, same) == ["game-2"], "its train failed, 1 left the queue"
+            assert not over(q), "and queued again (1151 on 12-24), it guards nothing"
+            fresh()
+            assert dead_dropped(dict(q, **{"stage-1": "u1"}), path, same) == ["game-2"] and not over(q), "queued anew"
+            fresh()
+            assert record_moves("game", ["stage-1"], path) is None, "a part of the set: not the set"
+            assert record_moves("game", ["stage-1", "stage-2", "stage-3"], path) == "game-2"
+            assert not over(q) and protected_against("game-2", ["native/core/x.hpp"], q, path, 1010.0, ch, apart_of=ap), (
+                "the lane that has it now is not held by it, the one it left is")
+            fresh()
+            PROTECT_LIVE = "0"
+            assert dead_dropped({}, path, same) == [] and record_moves("game", ["stage-1", "stage-2"], path) is None and over(q)
+    finally:
+        PROTECT_LIVE = saved
+        globals()["log"] = real_log
 
 
 # (Stage 1148, docs/TDD_1148_HOLD_BY_REACH.md; Watch, 2026-12-24 08:35) a remade train's hold over another lane's land
@@ -5228,7 +5323,8 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     lane_name, stacked = lane_of_ref(ref)
                     if not stacked:  # (Stage 887) its set kept for the lane's next train
                         try:
-                            protect(lane_name, names, tip, main_tip)  # (Stage 892) and landed before another over it
+                            protect(lane_name, names, tip, main_tip,
+                                    tips={e["branch"]: e.get("tip") for e, _ in carried})  # (Stage 892) and landed before another over it
                             proven_kept(lane_name, names)
                         except OSError as e:
                             log(f"the train {tip[:9]}: its set not kept ({e})")
@@ -5862,6 +5958,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         busy |= claimed_elsewhere("")  # (Stage 743) the stacked trains' too
         with Queue() as q:
             items = list(q.items)
+        dead_dropped({e["branch"]: e.get("tip") for e in items})  # (Stage 1194)
         moved = tools_moved(started, tools_print())
         if moved and not alive:  # (Stage 334) main's tools changed under it (a land, its own or another's)
             log(f"main's {', '.join(moved)} changed: the conductor starts again on them")
@@ -5945,6 +6042,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             if held is None:
                 unclaim(which)
                 continue
+            record_moves(which, [e["branch"] for e in entries])  # (Stage 1194)
             rounds += 1
             t = threading.Thread(target=lane_round, args=(which, entries, errors, stops, held), daemon=True)
             t.entries = entries
