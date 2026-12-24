@@ -280,7 +280,7 @@
 					"click": "valve:burner@0.4"
 				},
 				{
-					"click": "speed:600"
+					"click": "speed:60"
 				}
 			]
 		},
