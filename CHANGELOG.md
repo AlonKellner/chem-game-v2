@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1237; the ledger: a train is not failed by the records it makes again)
+
+- `docs/TDD_1237_RECORDS_OWED.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed train
+  for an early run that failed only by golden records the train itself makes again.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
