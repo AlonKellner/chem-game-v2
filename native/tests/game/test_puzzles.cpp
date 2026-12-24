@@ -307,7 +307,8 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		REQUIRE(ui->locate("pourbar", bx, by));
 		const float foot = by + 150.0f;
 		// the line on the bar: what is left with the oil gone, the water (by the bar's scale, a 250 mL beaker's 300 px)
-		const lab::ItemView *v = lab::item_of(ui->lab().view(), "layers");
+		const lab::LabView held = ui->lab().view();
+		const lab::ItemView *v = lab::item_of(held, "layers");
 		REQUIRE(v != nullptr);
 		REQUIRE(v->layers.size() == 2);
 		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
