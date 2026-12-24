@@ -4,9 +4,10 @@
 	"names": [
 		{"everyday": "malachite", "scientific": "copper(II) carbonate hydroxide", "species": ["malachite"]},
 		{"everyday": "black copper powder", "scientific": "copper(II) oxide", "species": ["copper_oxide"]},
-		{"everyday": "the fizz", "scientific": "carbon dioxide", "species": ["carbon_dioxide", "carbon_dioxide_aq"]},
+		{"everyday": "the fizz", "scientific": "carbon dioxide", "species": ["carbon_dioxide_aq"]},
+		{"scientific": "carbon dioxide", "species": ["carbon_dioxide"]},
 		{"scientific": "water", "species": ["water"]},
-		{"everyday": "steam", "scientific": "water", "species": ["steam"]},
+		{"everyday": "water vapour", "scientific": "water", "species": ["steam"]},
 		{"scientific": "nitrogen", "species": ["nitrogen"]},
 		{"scientific": "oxygen", "species": ["oxygen"]},
 		{"scientific": "sulfuric acid", "species": ["sulfuric_acid_aq"]},

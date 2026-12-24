@@ -31,6 +31,10 @@ written labels made anew, or puzzles alone.
 
 A made label is told only where what a vessel holds is told anyway: a bench read by instruments leaves that to the student.
 
+Two names of the walkthroughs' table are told otherwise, by what the readout's pictures showed: the air's carbon dioxide is
+"carbon dioxide" and only the dissolved one "the fizz"; water in the air is "water vapour", not "steam", which at 20 C it is
+not. A lesson may still say either in its own words.
+
 ## Not here
 
 Hidden or partial labels (puzzle system 3), hidden pH: the first is Puzzle's, the second not settled. Clay (kaolinite) is no
