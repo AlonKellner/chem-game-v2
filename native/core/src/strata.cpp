@@ -45,6 +45,9 @@ constexpr double SPLIT_ABOVE = 1.0, MERGE_BELOW = 0.1;
 constexpr size_t MOST_LAYERS = 32;
 constexpr double KELVIN_UNIT = 1.0, FRACTION_UNIT = 1e-3;
 constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this share overturns
+// (Stage 1192) a layer under a vapour's boiling point by more than this share of its pressure condenses it (a thousandth:
+// some 0.03 K at 100 C; a boiling layer, at its balance, passes its steam on)
+constexpr double SUBCOOLED_SHARE = 1e-3;
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
 constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a diffusion zone is sub-millimetre for minutes)
 // (Stirred, Stage 49: MIXING_EFFICIENCY, chem/world.hpp)
@@ -2248,7 +2251,7 @@ void Simulation::stratify(const Column &col) {
 	};
 	// what of a cell is of these phases (never its wall), with its enthalpy at its temperature; of its solids (Stage
 	// 71) those that sink into the layer `to`'s liquid (any out of a layer with none), or those that float on it
-	const auto move = [&](size_t from, size_t to, PhaseMask phases, double share, Solids which = Solids::All) {
+	const auto move = [&](size_t from, size_t to, PhaseMask phases, double share, Solids which = Solids::All, const std::vector<int32_t> *kept = nullptr) {
 		const CellState &c = state(from);
 		const double rho_to = which == Solids::All ? 0.0 : density_of(to);
 		const bool held_up = holds(table, c, Phase::Liquid);
@@ -2260,6 +2263,9 @@ void Simulation::stratify(const Column &col) {
 				if (which == Solids::Sinking ? held_up && lighter : !lighter) {
 					continue;
 				}
+			}
+			if (kept != nullptr && std::find(kept->begin(), kept->end(), static_cast<int32_t>(s)) != kept->end()) {
+				continue; // (Stage 1192) a vapour its layer condenses
 			}
 			if (c.amount[s] > 0 && !d.wall && (phases & phase_bit(d.phase)) != 0) {
 				const auto own = front_share.find(static_cast<int32_t>(s));
@@ -2312,11 +2318,34 @@ void Simulation::stratify(const Column &col) {
 	};
 	const auto liquid = [&](size_t i) { return holds(table, state(i), Phase::Liquid); };
 	const PhaseMask solids = phase_bit(Phase::Solid), gas = phase_bit(Phase::Gas);
-	// gas rises, from the bottom up
+	// gas rises, from the bottom up. (Stage 1192, GAME_SPEC §11) A vapour stops in the first liquid layer under its boiling
+	// point, its vapour pressure there (its liquid's activity in the layer) short of the layer's pressure: its bubbles
+	// collapse within millimetres of a kelvin's subcooling (Chen and Mayinger 1992, the lab's bubbles), and the layer's
+	// settling condenses it, its liquid and its latent heat the layer's. A boiling lower layer's steam passed every cooler
+	// layer over it to the top in one pass, warming none (the user's two layers, 2026-12-24)
+	std::vector<int32_t> condenses;
 	for (size_t i = n - 1; i >= 1; --i) {
-		if (holds(table, state(i), Phase::Gas)) {
-			move(i, i - 1, gas, 1.0);
+		const CellState &here = state(i);
+		if (!holds(table, here, Phase::Gas)) {
+			continue;
 		}
+		condenses.clear();
+		if (i + 1 < n && liquid(i)) { // (what a layer made itself rises: its own boiling is its settling's)
+			const Thermal &t = thermal(col.cells[i]);
+			const double pa = t.defined && t.pressure > 0.0 ? t.pressure : world_.meta(col.top).room;
+			for (size_t g = here.amount.first(); g < here.amount.size(); g = here.amount.after(g)) {
+				const SpeciesId vapour{ static_cast<int32_t>(g) }, its = table.liquid_of(vapour);
+				if (here.amount[g] <= 0 || table.species(vapour).phase != Phase::Gas || its.index < 0 || here.amount[static_cast<size_t>(its.index)] <= 0 || !t.defined) {
+					continue;
+				}
+				const Term terms[] = { Term{ its, -1 }, Term{ vapour, 1 } };
+				const double holds_at = saturation_fraction(table, terms, t.temperature, pa, &world_.meta(col.cells[i])) * activity(table, here, its, &world_.meta(col.cells[i]));
+				if (holds_at < 1.0 - SUBCOOLED_SHARE) {
+					condenses.push_back(vapour.index);
+				}
+			}
+		}
+		move(i, i - 1, gas, 1.0, Solids::All, condenses.empty() ? nullptr : &condenses);
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
 	// one that is dry, too, solids alone, and a dry one into the liquid over it: films that froze are no layers of their
