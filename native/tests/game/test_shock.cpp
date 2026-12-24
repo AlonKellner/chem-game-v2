@@ -261,12 +261,16 @@ TEST_CASE("shock: cold water poured into a dry beaker at 250 C cracks it, warned
 	CHECK(l->view().conserved);
 }
 
-// (Stage 1140, inbox question 1132: the user's A) the claim as Stage 714 made it, at the beaker's own rating: its floor's
-// quench by Manson's law at its thickness (1.1 mm, ISO 3819) takes some 286 K, not DURAN's 100 K at 3.2 mm. Was: into a
-// 100 C beaker warned of (80 % of DURAN's rated step), at 50 C nothing said
-TEST_CASE("shock: cold water poured into a beaker at 200 C is warned of (some 63 % of what cracks its floor) and does not crack; at 100 C nothing is said (Stage 714)") {
+// (Stage 1140, inbox questions 1132 and 1141: the user's A, "warned at 150 C") the claim as Stage 714 made it, at the
+// beaker's own floor: its quench line by Manson's law at the floor ring's thickness (2.6 mm: some 179 K), worked out here.
+// Was: into a 100 C beaker warned of (80 % of DURAN's rated step at 3.2 mm), at 50 C nothing said
+TEST_CASE("shock: cold water poured into a beaker 0.72 of its floor's quench line over it (some 150 C) is warned of and does not crack; at 0.45 of it (some 100 C) nothing is said (Stage 714)") {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	const double line = water_step(*lab::shock::material("glass"), lab::walls::rings_of(*g).front().thickness_cm * 1e-2);
+	MESSAGE("the floor's line " << line << " K: warned at " << 20.0 + 0.72 * line << " C, quiet at " << 20.0 + 0.45 * line << " C");
 	{
-		auto l = open(hot_beaker(200.0));
+		auto l = open(hot_beaker(20.0 + 0.72 * line));
 		pour_and_wait(*l, 5.0);
 		const lab::ItemView v = item(*l, "hot");
 		MESSAGE("strain " << v.strain);
@@ -279,7 +283,7 @@ TEST_CASE("shock: cold water poured into a beaker at 200 C is warned of (some 63
 		CHECK(!v.cracked);
 		CHECK(v.strain < lab::shock::warn_share());
 	}
-	auto l = open(hot_beaker(100.0));
+	auto l = open(hot_beaker(20.0 + 0.45 * line));
 	pour_and_wait(*l, 5.0);
 	CHECK(!item(*l, "hot").cracked);
 	CHECK(!said(*l, "hot", "can crack", lab::Notice::Warning));
