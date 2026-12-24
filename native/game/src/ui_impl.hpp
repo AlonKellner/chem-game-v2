@@ -2286,6 +2286,17 @@ struct Ui::Impl {
 	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
+	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
+	// follows it in its logarithm over some 0.25 s (SM1); a click steps it as Stage 90's did, a drag along the button moves
+	// it a decade a button's width (right brighter), from where it was set at the press
+	double room_set = 1.0;
+	bool lights_drag = false, lights_moved = false;
+	float lights_from_x = 0.0f;
+	double lights_from = 1.0;
+	static constexpr double LIGHTS_LEAST = 0.01, LIGHTS_EASE_S = 0.08, LIGHTS_PX_PER_DECADE = 110.0;
+	void lights_slide(float x);
+	void lights_let_go();
+	void lights_ease(double seconds);
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
 	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
 	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };

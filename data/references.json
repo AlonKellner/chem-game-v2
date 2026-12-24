@@ -1918,6 +1918,45 @@
 			}
 		},
 		{
+			"id": "ferwerda1996adaptation",
+			"type": "paper-conference",
+			"title": "A model of visual adaptation for realistic image synthesis",
+			"author": [
+				{
+					"family": "Ferwerda",
+					"given": "James A."
+				},
+				{
+					"family": "Pattanaik",
+					"given": "Sumanta N."
+				},
+				{
+					"family": "Shirley",
+					"given": "Peter"
+				},
+				{
+					"family": "Greenberg",
+					"given": "Donald P."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1996
+					]
+				]
+			},
+			"container-title": "Proceedings of SIGGRAPH 96",
+			"page": "249-258",
+			"DOI": "10.1145/237170.237262",
+			"URL": "https://en-cg-web.coecis.cornell.edu/pubs/1996/FPSG96.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text, eqs. 3 to 6: the cones' threshold against the adaptation luminance, eq. 4 (2026-12-24)"
+			}
+		},
+		{
 			"id": "fish1971diffusion",
 			"type": "article-journal",
 			"title": "Diffusion Coefficient of SO2 in Air",
