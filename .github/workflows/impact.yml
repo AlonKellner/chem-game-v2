@@ -94,6 +94,13 @@ jobs:
           name: kit-cov
           path: .ci/kit.tgz
           retention-days: 1
+      # (Stage 1114, docs/TDD_1114_THE_MAP_GIVES_WAY.md) the trains' waiting jobs first, as every gate's and the walk's shards
+      # do (Stage 1013): this job's one runner waits, ten minutes at most, not the map's
+      - name: the trains first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARDS: ${{ needs.decide.outputs.shards }}
+        run: python3 -I tools/ci.py trains-first "$(echo "$SHARDS" | tr ',' '\n' | wc -l)" || true
 
   map:
     needs: [decide, build]
@@ -101,6 +108,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
+      max-parallel: 4  # (Stage 1114) the night's eight, an hour and more each, beside the walk's and the sanitizers' runs
       matrix:
         index: ${{ fromJSON(needs.decide.outputs.shards) }}
     steps:
