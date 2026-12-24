@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1091; the percent oxygen in potassium chlorate)
+
+- `docs/TDD_1091_PERCENT_OXYGEN.md`. A new first-year experiment: potassium chlorate heated in a crucible with a little manganese
+  dioxide to constant mass, weighed before and after; the loss is its oxygen, against 39.17 %.
+
 ## Unreleased (2026-12-23, Stage 911; potassium chlorate gives off its oxygen beside manganese dioxide)
 
 - `docs/TDD_911_POTASSIUM_CHLORATE.md`. Potassium chlorate and manganese dioxide are on the shelf; heated together, the chlorate gives
