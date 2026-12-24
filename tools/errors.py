@@ -13,7 +13,8 @@ nothing). Kinds:
                   probe (Stage 874): a session trying its own unfinished stage, which its gate judges before it lands
   gate_loop       a gate asked and cancelled LOOP_LEAST times or more on one commit
   train_failed    a lane's newest train failed (or one of its jobs has, the run still going); not an early run whose
-                  tip moved (Stage 874): the gate on the tip it moved to judges that train
+                  tip moved (Stage 874): the gate on the tip it moved to judges that train; nor one that failed on golden
+                  records alone that the train makes again on its tip (Stage 1237)
   run_long        a run under way past its workflow's bound (LONG_MIN), or a job of one past JOB_LONG_MIN
   main_red        a verification of main's failed (its newest finished run, or a job of one still going)
   main_unverified a verification of main's that has finished no run for longer than FINISH_H,
@@ -208,8 +209,35 @@ def early_runs(lines):
 	return {m[1] for line in lines if (m := re.search(r"early run on ([0-9a-f]{9}): its tip moved to", line))}
 
 
-def of_runs(runs, jobs_of, now, own, landed=(), early=()):
-	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`."""
+OWED_S = 10 * MIN  # (Stage 1237) a train's merges and their marks are said within this of its push
+
+
+def owed_records(lines):
+	"""(Stage 1237) {a train's tip (nine digits): the experiments whose records or points its merges put in doubt}, by the
+	conductor's log: it is pushed for its early run before they are checked, and made again, on its tip."""
+	marks, owed = [], {}
+	at = lambda t: calendar.timegm(time.strptime("2000-" + t, "%Y-%m-%d %H:%M:%S"))
+	for line in lines:
+		m = re.match(r"(\d\d-\d\d \d\d:\d\d:\d\d) train: (?:stage-\S+: its merge (?:marks|puts) (.+?)'s (?:records|points)|([0-9a-f]{9}) pushed to land/)", line)
+		if m and m[2]:
+			marks.append((at(m[1]), set(re.split(r",\s*", m[2]))))
+		elif m:
+			owed[m[3]] = set().union(*(ids for t, ids in marks if 0 <= at(m[1]) - t <= OWED_S))
+	return owed
+
+
+def owed_alone(found, ids):
+	"""(Stage 1237) Whether a run FOUND to have failed (ci.py run_failures) did so by golden records of IDS alone."""
+	names = [n for v in found.get("entries", {}).values() for n in v]
+	return bool(names) and not found.get("why") and all((m := re.match(r"verify_golden\.([a-z0-9_]+?)(\.\d+)?$", n)) and m[1] in ids for n in names)
+
+
+def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=None):
+	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`. OWED:
+	`owed_records`; FAILS_OF(id, its failed jobs) what a run failed on, asked only for a train that has records owed."""
+	def excused(r, red):
+		ids = (owed or {}).get(r["headSha"][:9])
+		return bool(ids and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids)
 	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
 	out, by, asked = {}, {}, [0]
 
@@ -267,7 +295,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 				    f"land for {ago(now - first)}: {len(later)} runs begun since the last that finished, {n} of them cancelled", "Gate", later[0]["url"])
 		if wf == "preland" and ref.startswith("land/train"):
 			fin = [r for r in rs if done(r)]
-			if fin and fin[0]["conclusion"] != "success" and now - iso_s(fin[0]["updatedAt"]) < RUN_OLD_S:
+			if fin and fin[0]["conclusion"] != "success" and now - iso_s(fin[0]["updatedAt"]) < RUN_OLD_S and not excused(fin[0], None):
 				r = fin[0]
 				out[f"train_failed:{r['headSha'][:9]}"] = error("train_failed", iso_s(r["updatedAt"]),
 				    f"the train {r['headSha'][:9]} ({ref}) failed, none on its lane passed since", url=r["url"])
@@ -286,7 +314,9 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=()):
 			if red and watched:  # GitHub says "queued" or "in_progress" while one job waits, whatever the others found
 				names = ", ".join(sorted(j["name"] for j in red if "verdict" not in j["name"])[:4]) or red[0]["name"]
 				first = min(iso_s(j.get("completed_at")) or now for j in red)
-				if wf == "preland":
+				if wf == "preland" and excused(r, len(red)):
+					pass
+				elif wf == "preland":
 					out[f"train_failed:{r['headSha'][:9]}"] = error("train_failed", first, f"the train {r['headSha'][:9]} "
 					    f"({ref}) has failed jobs, its run still {r['status']} ({len(wait)} jobs waiting): {names}", url=r["url"])
 				else:
@@ -640,6 +670,23 @@ def gh_jobs(run):
 	return json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/runs/{run}/jobs?filter=latest&per_page=100")).get("jobs", [])
 
 
+def gh_fails(run, red, folder=None, ask=None):
+	"""(Stage 1237) What a train's RUN failed on: read again only when RED, the count of its failed jobs, has grown."""
+	path = os.path.join(folder or cache(), "train_fails.json")
+	kept = load(path, {})
+	key = f"{run}:{red}"
+	if key not in kept:
+		if ask is None:
+			import ci
+			ask = lambda r: ci.run_failures(r, cache=red is None)
+		got = ask(run)
+		kept = dict(list(kept.items())[-20:], **{key: {"entries": got.get("entries", {}), "why": got.get("why", [])}})
+		with open(path + ".new", "w") as f:
+			json.dump(kept, f)
+		os.replace(path + ".new", path)
+	return kept[key]
+
+
 def lines_of(path, most=4 << 20):
 	"""A .jsonl's entries, its last MOST bytes'."""
 	with open(path, "rb") as f:
@@ -716,11 +763,12 @@ def gather(now):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
 	log = os.path.join(d, "train.log")
-	early, held = set(), {}
+	early, held, owed = set(), {}, {}
 	with contextlib.suppress(OSError):
 		early = early_runs(open(log, errors="replace"))
 		held = held_trains(open(log, errors="replace"), now)
-	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early))
+		owed = owed_records(open(log, errors="replace"))
+	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early, owed, gh_fails))
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held, conductor_alive(d)))
 	source("lanes", None, lambda: lanes_now(d, queue, states, now))
 	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
@@ -1032,6 +1080,24 @@ def self_test():
 	       "12-23 00:19:31 train: the train's early run on " + "b" * 9 + ": failed"]
 	assert early_runs(log) == {"a" * 9} and R([tr], early=early_runs(log)) == {}
 	assert kinds(R([dict(tr, headSha="b" * 40)], early=early_runs(log))) == ["train_failed"]
+	# (Stage 1237) 2026-12-24 17:52: 1168's early run, failed by alum and solubility alone, whose points its train made again
+	log = ["12-24 17:29:34 train: stage-1168: its merge marks yield, solubility, alum's records (made on both sides): checked on the train's tip",
+	       "12-24 17:29:35 train: stage-1168: its merge puts alum, solubility's points in doubt: checked on the train's tip",
+	       "12-24 17:29:37 train: " + "a" * 9 + " pushed to land/train while its points are checked: CI's full gate runs on it",
+	       "12-24 17:59:37 train: " + "b" * 9 + " pushed to land/train while its points are checked: CI's full gate runs on it"]
+	owed = owed_records(log)
+	assert owed == {"a" * 9: {"yield", "solubility", "alum"}, "b" * 9: set()}, owed
+	went = lambda *names, why=(): lambda i, red: {"entries": {"core": list(names)}, "why": list(why)}
+	going = [run("preland", "land/train", "", 40, status="queued")]
+	red = [job("shard (9)", "completed", "failure"), job("shard (4)", "queued")]
+	assert R(going, red, owed=owed, fails_of=went("verify_golden.alum.1", "verify_golden.solubility.2")) == {} == R([tr], owed=owed, fails_of=went("verify_golden.alum.1"))
+	for bad_ in (went("verify_golden.alum.1", "lab_tests.a11y.12"), went("verify_golden.boyle"), went("verify_golden.alum.person"), went(), went("verify_golden.alum.1", why=["build: failure"])):
+		assert kinds(R(going, red, owed=owed, fails_of=bad_)) == ["train_failed"] == kinds(R([tr], owed=owed, fails_of=bad_))
+	assert kinds(R([dict(going[0], headSha="b" * 40)], red, owed=owed, fails_of=went("verify_golden.alum.1"))) == ["train_failed"], "nothing owed"
+	with tempfile.TemporaryDirectory() as d_:
+		asked_ = []
+		ask_ = lambda r: asked_.append(r) or {"entries": {"core": ["x"]}, "why": [], "ran": {}}
+		assert [gh_fails(5, k, d_, ask_)["entries"] for k in (1, 1, 2)] == [{"core": ["x"]}] * 3 and asked_ == [5, 5], "asked again only when more has failed"
 	# 2026-12-22 22:25: a train whose shards had failed, "queued" while one job waited
 	going = run("preland", "land/train", "", 40, status="queued")
 	fires("train_failed", R([going], [job("shard (3)", "completed", "failure"), job("shard (4)", "queued")]),
