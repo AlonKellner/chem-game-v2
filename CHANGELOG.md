@@ -51,6 +51,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1119.6 (2026-12-24, Stage 1109; a pace just over its limit is played again, and the least held)
+
+- `docs/TDD_1109_THE_LEAST_OF_THREE.md`. Tooling only: no behaviour of the lab, no record and no limit moves.
+- An experiment's count of instructions differs by some 2 % from run to run of one build. One found over its limit by no
+  more than 5 % is played again, three runs at most, and the least is held to the same limit.
+
 ## 0.1119.5 (2026-12-23, Stage 1090; a train one of whose branches was taken out ends at the conductor's next look)
 
 - `docs/TDD_1090_OUT_ENDS.md`. Tooling only: no behaviour of the lab and no record moves.
