@@ -6,6 +6,34 @@
 - A stacked train whose train below has landed, and which main then moved past with records to make again (another
   lane's land), is made again at once rather than after its full CI (e96250876 tonight, ended by hand).
 
+## Unreleased (2026-12-23, Stage 1090; a train one of whose branches was taken out ends at the conductor's next look)
+
+- `docs/TDD_1090_OUT_ENDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue while its train is made or gated stops that train's records and its CI wait at once:
+  the rest are made a train again without it (4733d31cc was pushed to CI with two branches already out). A train
+  halved or made again without its culprit takes only the branches still queued at the tip that rode.
+
+## Unreleased (2026-12-23, Stage 1089; a train whose early run fails an entry no record explains stops its records and is judged at once)
+
+- `docs/TDD_1089_EARLY_FATAL.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's records, times and paces stop where its early CI run has already failed a test no record explains:
+  it is judged on that run at once, not after its records and a second CI round (a995738ba, 951's phase_family.1).
+
+## Unreleased (2026-12-23, Stage 959; a stopper pops)
+
+- `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
+  sound): no record moves.
+- A pressurised flask's stopper giving way is heard: the gas let out (adiabatic), over the time the stopper takes to
+  clear its 1.5 cm grip, a monopole pulse into the flask's column; a 250 mL flask at 138 kPa lets out 62 mL over
+  2.8 ms, 9.3 Pa at 0.5 m, five times the burner's roar under it. A peak limiter at -1 dBFS (the inbox's q634 B).
+
+## Unreleased (2026-12-23, Stage 965; a grain landing on glass ticks)
+
+- `docs/TDD_965_GRAIN_TICKS.md`. The sound alone changed: no record moves.
+- A grain landing on glass is heard by its own tick: the glass's near field (Heckl's infinite plate, under its
+  coincidence), its pressure as the blow's force, rho0 J / (2 pi r m''). 2 g of salt-sized grains tipped into a dry
+  beaker -54 dBFS (it was -95), a fine powder -76: the inbox's request 633 (a dry tip known wrong in 956).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +55,25 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.2 (2026-12-23, Stage 1084; a tooling train whose scratch has moved on lists its entries from a tree of its own tip)
+
+- `docs/TDD_1084_LIST_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- A passed tooling train held past its lane's next train keeps its verdict where main's move reaches none of its
+  entries: they are listed from a worktree of its tip (about 4 s), not gated again in full (seven on 12-23).
+
+## 0.1107.1 (2026-12-23, Stage 978; the ears follow the zoom)
+
+- `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
+- Zoomed from the experiment's opening view (where the ears stand at the user's 2 m), the sound is heard nearer or
+  farther as a camera of a fixed angle would stand: 1 m at twice the opening zoom, 0.5 m at four times and closer, up
+  to 4 m zoomed out (the inbox's q670 A, provisional, and request 672), gliding, never a step.
+
+## 0.1107.0 (2026-12-24, Stage 1107; points the recorder chose again are kept where the old ones do not hold)
+
+- `docs/TDD_1107_POINTS_THAT_DO_NOT_HOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` put an experiment's points back where its digests did not move, even where the record's run had just said
+  the old ones do not hold on this build; its pace parts were then refused as two or three times dearer, for good.
 
 ## 0.1088.14 (2026-12-22, Stage 800; sulfur and sulfur dioxide join the tables)
 

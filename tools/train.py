@@ -2171,6 +2171,8 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
         return records_reused(scratch, tip, was, f"the train {tip[:9]}: "
                               + ", ".join(dict.fromkeys(records + points)) + " on its tip")
     t0 = time.time()
+    if L.stopped(scratch):  # (Stage 1089) its early run failed an entry no record explains: judged on it
+        return tip, []
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
@@ -2186,6 +2188,11 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if not moved:  # (a record made again made its points on this build too)
         stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False,
                                         who=trains)
+    if L.stopped(scratch):  # (Stage 1089) records stopped: the tip as it was, judged by its early run
+        sh("reset", "--hard", "-q", cwd=scratch)
+        log(f"the train {tip[:9]}: its records stopped ({time.time() - t0:.0f} s in): its early run failed "
+            f"{', '.join(EARLY_FATAL.get(tip, [])[:4]) or 'an entry no record explains'} (Stage 1089)")
+        return tip, []
     if moved and main_beside(scratch, main_tip, moved, run, measure):  # (Stage 873) once again, beside main's tip's
         sh("reset", "--hard", "-q", cwd=scratch)
         made, moved = L.records_remade(scratch, trains, records, run=run, commit=False, build=False,
@@ -2948,7 +2955,7 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
                 box["moved"] = why
         return "moved" in box
     stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set()) or bool(
-        names and len(carried_out(names)) == len(names)) or gone()
+        names and (carried_out(names) if OUT_ENDS != "0" else len(carried_out(names)) == len(names))) or gone()
     state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
     if state == "stopped" and "moved" in box:
         MOVED_WHY[tip] = box["moved"]
@@ -3706,6 +3713,92 @@ def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, n
         sleep(poll_s)
 
 
+# (Stage 1089; Watch, 2026-12-23 23:40) a train's early run (pushed while its records are made, Stage 397) that fails
+# an entry no record explains (not a golden record's check, a session's, a pace's or a share's; not main's known
+# failure) has its verdict: the train cannot pass. Its records stop there (the runs not started are not; the tip as it
+# was), and it is judged on that run, as any failed train (its culprit found, or halved). a995738ba: its early run
+# failed lab_tests.phase_family.1 (951's own) by 23:38, while its records, times and paces were made past 23:40, then a
+# second CI round. LAND_EARLY_FATAL=0: its records made to their end, as before
+EARLY_FATAL_ON = os.environ.get("LAND_EARLY_FATAL", "1")
+EARLY_FATAL = {}  # tip -> the entries its early run failed that no record explains
+EARLY_LOOK_S = float(os.environ.get("LAND_EARLY_LOOK_S", "120"))
+RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$)|pace_|shares_drift|times_)")
+
+
+def early_fatal(names, known=None):
+    """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN)."""
+    return sorted(n for n in names if not RECORDISH.match(n) and n not in (known or {}))
+
+
+def failed_jobs(run, lookup=None):
+    """(Stage 1089) How many of RUN's jobs have failed so far (one question); None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure")
+
+
+# (Stage 1090; Watch, 2026-12-23 23:50) a train one of whose branches was taken out (train.py out, a land of its own)
+# ends at the conductor's next look: its records stop (looked at with its early run), its CI wait stops, and settle
+# makes it again without it (Stage 1035). Until now only a train whose every branch was out ended before its push to
+# main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
+# LAND_OUT_ENDS=0: only where every branch is out, as before
+OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+LET_GO = []  # (Stage 1090) the threads letting a stacked train being made go (self-tests join them)
+
+
+def remade_from(entries, which, items=None):
+    """(Stage 1090) A failed train's branches made again (halved, its culprit left out): those still queued at the tip
+    that rode (still_queued); one taken out or queued again at another tip meanwhile waits for its own round.
+    LAND_OUT_ENDS=0: all of them, as before."""
+    return entries if OUT_ENDS == "0" else still_queued(entries, which, items)
+
+
+def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=None, failures_of=None, known_of=None,
+                      look_s=None, names=(), out_of=None):
+    """(Stage 1089) While DONE is not set: TIP's early run looked at every LOOK_S; once a job has failed, its entries
+    read; one no record explains stops SCRATCH's records (L.STOPS) and is kept in EARLY_FATAL. Ends with the run."""
+    state_of, failed_of = state_of or L.ci_state, failed_of or failed_jobs
+    failures_of = failures_of or (lambda run: ci.run_failures(run, cache=False))
+    known_of = known_of or (lambda: main_known(main_tip) or {})
+    look_s = EARLY_LOOK_S if look_s is None else look_s
+    seen = 0
+    out_of = out_of or carried_out
+    while not done.wait(look_s):
+        try:
+            out = out_of(list(names)) if names and OUT_ENDS != "0" else []
+            if out:  # (Stage 1090) a branch taken out: its records stop, settle makes it again without it
+                e = L.STOPS.get(scratch)
+                if e is not None:
+                    e.set()
+                log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue: its records stop (Stage 1090)")
+                return
+            state, url = state_of(tip)
+            run = run_of(url)
+            if not run:
+                continue
+            n = failed_of(run)
+            if n and n > seen:
+                seen = n
+                got = failures_of(run)
+                names = {x for v in got.get("entries", {}).values() for x in v}
+                fatal = early_fatal(names, known_of()) or ([f"its {got['why'][:80]}"] if got.get("why") and not names else [])
+                if fatal:
+                    EARLY_FATAL[tip] = fatal
+                    e = L.STOPS.get(scratch)
+                    if e is not None:
+                        e.set()
+                    log(f"the train {tip[:9]}: its early run failed {', '.join(fatal[:4])}, which no record explains: "
+                        "its records stop, it is judged on that run (Stage 1089)")
+                    return
+            if state in ("ok", "failed", "cancelled"):
+                return
+        except Exception as err:  # (a look that fails is tried again; the records go on)
+            log(f"the train {tip[:9]}: its early run not read ({type(err).__name__}: {str(err)[:120]})")
+
+
 def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, carry=None):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
     told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
@@ -3713,12 +3806,21 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     then moved (points made again, a branch left out) cancels it where no later push to REF will."""
     pushed = []
     early = None
+    watching = threading.Event()
     if ref:
         def early(tip, carried):
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
-    tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
-                                    **({"carry": carry} if carry else {}))
+                if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
+                    L.STOPS[scratch] = threading.Event()
+                    threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True,
+                                     kwargs={"names": [e["branch"] for e, _ in carried]}).start()
+    try:
+        tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
+                                        **({"carry": carry} if carry else {}))
+    finally:
+        watching.set()
+        L.STOPS.pop(scratch, None)
     if pushed and (pushed[0] != tip or not carried):
         moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
         keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
@@ -3752,8 +3854,10 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     names = [e["branch"] for e, _ in carried]
     log(f"the train {tip[:9]} on " + (f"main's {base[:9]}" if on is None else f"the train {on[:9]} (stacked)")
         + f": {', '.join(names)}")
-    for e, _ in carried:
-        outcome(e["branch"], "on its way", train_with=names)
+    out = set(carried_out(names)) if OUT_ENDS != "0" else set()  # (Stage 1090) taken out while it was made: kept so
+    for e, _ in carried:                                             # (4733d31cc wrote over 951's and 1061's at 23:48)
+        if e["branch"] not in out:
+            outcome(e["branch"], "on its way", train_with=names)
     return tip, carried
 
 
@@ -3910,6 +4014,22 @@ def conduct_once(entries, which="game"):
     if stacked and state != "ok":
         unstacked(stacked[0], stacked[1], stacked[2], f"the train {tip[:9]} failed")
         stacked = None
+    if making is not None and (state != "ok" or local != "ok") and OUT_ENDS != "0":
+        # (Stage 1090; Watch, 2026-12-24 00:05) a train being made on one that failed is let go now, not after the
+        # failed one is made again (halved, bisected: a whole train's round, its early run running all the while):
+        # its records stopped (Stage 1089's STOPS), its branches queued again as they were
+        e = L.STOPS.get(scratch_dir(1, which))
+        if e is not None:
+            e.set()
+        let_go, why = making, f"the train {tip[:9]} failed"  # (on a thread: the failed train settles at once, Stage 630)
+
+        def go():
+            let_go.wait()
+            if let_go.result:
+                unmade(let_go.result, why)
+        LET_GO.append(threading.Thread(target=go, daemon=True))
+        LET_GO[-1].start()
+        making = None
     landed = settle(tip, main_tip, carried, names, local, state, url, train_ref(0, which))
     if making is not None:  # (Stage 630) still made when the train below settled: gated once made, and only then
         making.wait()
@@ -4275,37 +4395,77 @@ def reached_both(listing, root, build, own, moved, impact_map, read):
     return sorted(scripts), sorted(binaries)
 
 
-def gated_reached(tip, own, moved, scratches=None):
+# (Stage 1084) a tooling train whose lane's scratch had moved on (held for another lane's train, 9fe1c31c2 5,291 s on
+# 12-23) had no tree to list its entries from: made again in full ("no scratch at its tip", seven on 12-23). Its tip is
+# checked out apart for the listing (a detached worktree: about 3 s with the configure) and removed after.
+# LAND_LIST_APART=0: made again, as before
+LIST_APART = os.environ.get("LAND_LIST_APART", "1")
+
+
+def tip_apart(tip):
+    """(Stage 1084) A detached worktree of TIP under the cache (its path), None where it cannot be made."""
+    import tempfile
+    path = tempfile.mkdtemp(prefix="list_apart.", dir=L.cache_dir())
+    r = subprocess.run(["git", "worktree", "add", "-q", "--detach", path, tip], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        shutil.rmtree(path, ignore_errors=True)
+        log(f"the train {tip[:9]}: no tree of its tip made to list its entries from ({r.stderr.strip()[-120:]})")
+        return None
+    return path
+
+
+def apart_gone(path):
+    shutil.rmtree(path, ignore_errors=True)
+    subprocess.run(["git", "worktree", "prune"], cwd=ROOT, capture_output=True)
+
+
+def gated_reached(tip, own, moved, scratches=None, apart=None):
     """(Stage 656) The entries a tooling train's change (OWN, gated on TIP) reaches that main's change (MOVED) reaches
     too, by the ctest listing of TIP's tree (its scratch, configured in LISTING_DIR: about a second, nothing built) and
-    the impact map. None where they cannot be told (no scratch at TIP, the configure or the listing failed)."""
+    the impact map. None where they cannot be told (the configure or the listing failed). (Stage 1084) No scratch at
+    TIP: a tree of its own (APART(tip) -> path, removed after)."""
+    found = [s for s in (scratches if scratches is not None else
+                         [scratch_dir(n, w) for w in LANES + ("game-3", "tools-3") for n in (0, 1)])
+             if os.path.isdir(s) and sh("rev-parse", "HEAD", cwd=s).stdout.strip() == tip]
+    if found:
+        return listed_reached(tip, own, moved, found[0])
+    if LIST_APART == "0":
+        log(f"the train {tip[:9]}: no scratch at its tip to list its entries from")
+        return None
+    path = (apart or tip_apart)(tip)
+    if path is None:
+        return None
+    try:
+        log(f"the train {tip[:9]}: no scratch at its tip: its entries listed from a tree of its own (Stage 1084)")
+        return listed_reached(tip, own, moved, path)
+    finally:
+        apart_gone(path)
+
+
+def listed_reached(tip, own, moved, scratch):
+    """(Stage 656) gated_reached's, from SCRATCH (a tree at TIP)."""
     import impact
     # (Stage 765) every lane's scratches: a second lane's tooling train (land/train-tools-2) had none listed, and 755's
     # train 7b8de5b2d, CI ok at 14:43, was gated again in full (40 minutes, 109 runner-minutes) for it
-    for scratch in (scratches if scratches is not None else [scratch_dir(n, w) for w in LANES + ("game-3", "tools-3") for n in (0, 1)]):
-        if not os.path.isdir(scratch) or sh("rev-parse", "HEAD", cwd=scratch).stdout.strip() != tip:
-            continue
-        build = os.path.join(scratch, "native", LISTING_DIR)
-        try:
-            subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
-                            "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
-                           capture_output=True, timeout=300)
-            got = subprocess.run(["ctest", "--show-only=json-v1"], cwd=build, check=True, capture_output=True,
-                                 text=True, timeout=120)
-            listing = json.loads(got.stdout)["tests"]
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
-            log(f"the train {tip[:9]}: its entries not listed ({e})")
-            return None
+    build = os.path.join(scratch, "native", LISTING_DIR)
+    try:
+        subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
+                        "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
+                       capture_output=True, timeout=300)
+        got = subprocess.run(["ctest", "--show-only=json-v1"], cwd=build, check=True, capture_output=True,
+                             text=True, timeout=120)
+        listing = json.loads(got.stdout)["tests"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+        log(f"the train {tip[:9]}: its entries not listed ({e})")
+        return None
 
-        def read(p):
-            try:
-                with open(os.path.join(scratch, p), errors="replace") as f:
-                    return f.read()
-            except OSError:
-                return None
-        return reached_both(listing, scratch, build, own, moved, impact.load() or {}, read)
-    log(f"the train {tip[:9]}: no scratch at its tip to list its entries from")
-    return None
+    def read(p):
+        try:
+            with open(os.path.join(scratch, p), errors="replace") as f:
+                return f.read()
+        except OSError:
+            return None
+    return reached_both(listing, scratch, build, own, moved, impact.load() or {}, read)
 
 
 def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=None):
@@ -4537,8 +4697,12 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                            f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
         log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
         failed_run_ends(tip, url, local)  # (Stage 1067)
-        return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
-    first = [e for e, _ in carried][:halves(len(carried))]
+        others_now = remade_from([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])  # (Stage 1090)
+        return conduct_once(others_now, lane_of_ref(ref)[0]) if others_now else []
+    rest = remade_from([e for e, _ in carried], lane_of_ref(ref)[0])  # (Stage 1090)
+    if not rest:
+        return []
+    first = rest[:halves(len(rest))]
     log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
     failed_run_ends(tip, url, local)  # (Stage 1067)
     return conduct_once(first, lane_of_ref(ref)[0])
@@ -5870,6 +6034,9 @@ def self_tests():
     self_test_979()
     self_test_1067()
     self_test_1108()
+    self_test_1089()
+    self_test_1090()
+    self_test_1084()
     self_test_1078()
     self_test_1076()
     self_test_1062()
@@ -7322,6 +7489,104 @@ def self_test_1108():
         STACKED_MOVED = was
 
 
+def self_test_1090():
+    """(Stage 1090) A branch taken out stops a train's records at the next look, and its CI wait."""
+    import contextlib
+    import io
+    done = threading.Event()
+    L.STOPS["scr2"] = threading.Event()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("V" * 40, "M", "scr2", done, state_of=lambda t: 1 / 0, look_s=0.001,
+                              names=["stage-1", "stage-2"], out_of=lambda names: ["stage-2"])
+        assert L.stopped("scr2")
+    finally:
+        L.STOPS.pop("scr2", None)
+    saved = carried_out
+    globals()["carried_out"] = lambda names: ["stage-2"]
+    seen = []
+
+    def ci(tip, entries, stop=None, ref=None):
+        seen.append(stop())
+        return "stopped", ""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = gates("s", "W", [{"branch": "stage-1"}, {"branch": "stage-2"}], local_tier=lambda s, t: ("ok", "log"),
+                        ci=ci, ref=train_ref(1, "game"))
+    finally:
+        globals()["carried_out"] = saved
+    assert seen == [True] and got[1] == "stopped", (seen, got)
+    # a failed train made again (halved, its culprit out): only the branches still queued at the tip that rode
+    items = [{"branch": "stage-1", "tip": "a"}, {"branch": "stage-3", "tip": "new"}]
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = remade_from([{"branch": "stage-1", "tip": "a"}, {"branch": "stage-2", "tip": "b"}, {"branch": "stage-3", "tip": "c"}],
+                          "game", items)
+    assert [e["branch"] for e in got] == ["stage-1"], got
+    # prepare: a branch taken out while the train was made keeps its "stopped" (settle then makes it again without it)
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir, saved_make, saved_out = L.cache_dir, make_train, carried_out
+        L.cache_dir = lambda: d
+        globals()["make_train"] = lambda entries, base, scratch, **k: ("T" * 40, [(e, "c") for e in entries], [])
+        globals()["carried_out"] = lambda names: ["stage-2"]
+        try:
+            L.save_state("stage-2", {"train": "stopped", "train_hint": OUT_HINT + "Flow: x"})
+            with contextlib.redirect_stdout(io.StringIO()):
+                prepare([{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "b" * 40}], "M" * 40, d)
+            assert L.load_state("stage-2")["train"] == "stopped" and L.load_state("stage-1")["train"] == "on its way"
+        finally:
+            L.cache_dir = saved_dir
+            globals()["make_train"], globals()["carried_out"] = saved_make, saved_out
+
+
+def self_test_1089():
+    """(Stage 1089) An early run's failure no record explains stops the records; a golden's, a session's or main's
+    known failure does not; nothing read before a job has failed; the fanned runs not started once stopped."""
+    import contextlib
+    import io
+    assert early_fatal(["verify_golden.alum", "verify_golden.alum.2", "session_record", "pressure_session",
+                        "pace_points", "shares_drift"]) == []
+    assert early_fatal(["lab_tests.phase_family.1", "verify_golden.kc", "chem_tests.x.1"], {"chem_tests.x.1": {}}) == [
+        "lab_tests.phase_family.1"]
+    done, asked = threading.Event(), []
+    L.STOPS["scr"] = threading.Event()
+    fails = iter([0, 1, 2])
+    reads = iter([{"entries": {"core": ["verify_golden.kc"]}}, {"entries": {"core": ["verify_golden.kc", "lab_tests.phase_family.1"]}}])
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("T" * 40, "M", "scr", done, state_of=lambda t: ("running", "https://x/actions/runs/7"),
+                              failed_of=lambda run: next(fails), failures_of=lambda run: asked.append(run) or next(reads),
+                              known_of=lambda: {}, look_s=0.001)
+        assert L.stopped("scr") and EARLY_FATAL.pop("T" * 40) == ["lab_tests.phase_family.1"] and asked == ["7", "7"], asked
+        ran = []
+        got = L.fanned(["a", "b"], lambda i: ran.append(i) or (0, ""), jobs=1, scratch="scr")
+        assert ran == [] and got == {"a": None, "b": None}, (ran, got)
+    finally:
+        L.STOPS.pop("scr", None)
+    done.set()  # (ended: nothing more looked at)
+    with contextlib.redirect_stdout(io.StringIO()):
+        early_fatal_watch("U" * 40, "M", "scr", done, state_of=lambda t: 1 / 0, look_s=0.001)
+    assert "U" * 40 not in EARLY_FATAL
+
+
+def self_test_1084():
+    """(Stage 1084) No scratch at a tooling train's tip: listed from a tree of its own, removed after; none where it
+    cannot be made; a scratch at the tip still used first."""
+    import contextlib
+    import io
+    made, listed, saved = [], [], (listed_reached, apart_gone)
+    globals()["listed_reached"] = lambda tip, own, moved, scratch: listed.append(scratch) or ([], [])
+    globals()["apart_gone"] = lambda path: made.append(("gone", path))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert gated_reached("T" * 40, ["tools/x.py"], ["tools/y.py"], scratches=[],
+                                 apart=lambda tip: made.append(tip) or "/tmp/apart") == ([], [])
+            assert listed == ["/tmp/apart"] and made == ["T" * 40, ("gone", "/tmp/apart")], (listed, made)
+            assert gated_reached("T" * 40, [], [], scratches=[], apart=lambda tip: None) is None
+    finally:
+        globals()["listed_reached"], globals()["apart_gone"] = saved
+
+
 def self_test_1067():
     """(Stage 1067) A failed train's run is cancelled once it is made again."""
     import contextlib
@@ -8367,6 +8632,8 @@ def self_test_630():
                 assert got == ["stage-1", "stage-3"], (got, order, said)
                 assert order == ["B made from", "A settled on m", "B made", "B gated", "B settled on A"], order
             else:
+                for t in LET_GO:  # (Stage 1090: let go on a thread once made)
+                    t.join(10)
                 assert got == [] and order == ["B made from", "A settled on m", "B made"], order    # B never gated
                 assert ("stage-3", "queued") in said and cancelled == ["B" * 40], (said, cancelled)
             EARLY.pop("B" * 40, None)
