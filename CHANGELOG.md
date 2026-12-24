@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1137; triiodide's liquids flash for less)
-
-- `docs/TDD_1137_FLASH_ONCE_A_ROUND.md`. The flash of liquids that will not mix (GAME_SPEC §10, Stage 99), 61 % of
-  triiodide's run, makes each round's exponentials once (its Newton steps and their halvings asked the same ones again
-  and again) and keeps the last 32 mixtures asked (was 8). Its results are bit for bit: no digest moves. Triiodide's
-  work, most in a frame 267.6 -> 188.6 G instructions, all 515.8 -> 377.4 G; its pace record made again.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -57,6 +50,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1161.10 (2026-12-24, Stage 1137; triiodide's liquids flash for less)
+
+- `docs/TDD_1137_FLASH_ONCE_A_ROUND.md`. The flash of liquids that will not mix (GAME_SPEC §10, Stage 99), 61 % of
+  triiodide's run, makes each round's exponentials once (its Newton steps and their halvings asked the same ones again
+  and again) and keeps the last 32 mixtures asked (was 8). Its results are bit for bit: no digest moves. Triiodide's
+  work, most in a frame 267.6 -> 188.6 G instructions, all 515.8 -> 377.4 G; its pace record made again.
 
 ## 0.1161.9 (2026-12-23, Stage 1028; the right button brings up the chosen item's controls)
 
