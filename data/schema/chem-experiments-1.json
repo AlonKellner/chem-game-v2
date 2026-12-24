@@ -340,10 +340,6 @@
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
             },
-            "membrane": {
-              "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
-              "type": "string"
-            },
             "pinhole": {
               "description": "(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)",
               "type": "string"
@@ -355,6 +351,10 @@
             "fill": {
               "description": "(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)",
               "$ref": "#/$defs/fill"
+            },
+            "membrane": {
+              "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
+              "type": "string"
             }
           },
           "required": [
