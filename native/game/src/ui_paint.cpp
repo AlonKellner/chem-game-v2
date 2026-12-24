@@ -749,7 +749,9 @@ auto Ui::Impl::paint_safety() -> void {
 			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
 		}
 	};
-	bar(false, view.lungs, "you");
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
+	// "your lungs' health" and "the room's air", whose words these are)
+	bar(false, view.lungs, "lungs");
 	bar(true, view.room_air, "air");
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
 		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
