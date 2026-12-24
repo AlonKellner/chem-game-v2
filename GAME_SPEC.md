@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1088.14 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1131.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1262,7 +1262,8 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   a step: a guided step of seconds whose spans closed at no length was halved everywhere to 1/480 s (2,047 halvings,
   two minutes for one step of a thermometer's mercury); a step whose closure missed has the guide take the next an
   eighth as long. Before that, where Newton's slope says nothing, each
-  node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
+  node's own solve in turn (the worst first) and Newton again from there (Stage 1071: those with no slope of
+  their own first and alone, the others left where they stood); and where a hand has jerked, the
   plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
   but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
   not halved again, the share of the plungers' moves that closes is what they move in it (a hand held up there
@@ -2456,7 +2457,11 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
   it grows only on crystals of its own); alum's liquor, in the room's humid air, potassium sulfate and then
-  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
+  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). (Stage 944,
+  `docs/TDD_944_RESIDUE_DRIES.md`: two more of them, rated, anhydrous Al₂(SO₄)₃ (NBS 1982; its density COD 1545122)
+  and burnt alum, KAl(SO₄)₂, out of the solution; the liquor's aluminium had no solid to come out as without them and
+  kept its water at 447 °C. Their rates are estimated, potassium hydrogen sulfate's; each dissolves at transport's
+  pace.) A cell
   past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
   solid of the tables can take stays at the edge.
   - **A salt that is more soluble hot than the edge** (Stage 563: potassium nitrate, 24 mol/kg at 100 °C) is never at its
@@ -3789,6 +3794,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   is gone at a twentieth of its size: a third of a millimetre up in cold water, a centimetre or two a kelvin
   under the boil. At the boil they reach the surface, still shrinking a little low down, where the floor's
   boiling point is the higher.
+- **A layered vessel** (Stage 1077, `docs/TDD_1077_LAYERS_BOIL.md`; the user's "Two layers", 2026-12-23) boils by its
+  layers: its floor's liquid is its lowest layer's, at that layer's own temperature and activity, under the whole
+  column's depth (its head); a bubble rises through each layer above at that layer's own temperature. A hot lower
+  layer under a cool one boils, its bubbles reaching the boundary and dying in the cool layer over it.
 - **Seen.** The bubbles are a haze in the liquid, from the floor up to where they end. They are a **scatter
   medium** of the optics (`data/optics/media.json`'s scatterers, `bubbles`): a single-scattering albedo at each
   wavelength (1: they absorb nothing), an extinction efficiency (2) and an asymmetry (0.85). Their haze's
@@ -5530,7 +5539,8 @@ last 120 ms of the screen's clock: its frames' seconds summed, not the machine's
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
-1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330;
+1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330,
+its pixels that no pass had traced yet left out, Stage 1085: folded, they showed black at the next jump to 1×;
 elsewhere the static room drawn at the view now: its wall and ruling at 1×, and the bench's plate flat at the
 radiance the pass shows it, read from the scene's truth, Stage 621, the user's word: no artefact while the view
 moves, whatever is static drawn at the view now; Stage 333's tiles of the room at the anchor's view are its
@@ -8000,6 +8010,14 @@ gestures, and a run with a tutorial is the same lab as one without.
   - The notebook (Stage 54): a quantity of an item being logged (`logging`), or recorded at least
     once (`recorded`; Stage 55: at least `recorded_count` times); a number written under a label
     (`noted`, and `noted_value`: that number; Stage 55; `noted_count`: at least so many, Stage 56).
+    (Stage 1027) A check whose card asks for a reading of a sample names it (`recorded_of`, an item): of
+    `recorded`'s entries, and of `recorded_count`, only those read of its sample count: the vessel on the balance's pan
+    or in the spectrophotometer's well, or the one a refractometer's or a density meter's sample was drawn from, as the
+    entry was made. An entry holds it (`of`, saved, not digested; empty: nothing in the instrument). An entry that says
+    none (a save before Stage 1027) counts for any sample. With no `recorded_of`, every entry counts, as before.
+  - The spectral viewer's probe: on an item (`probe_on`; Stage 85); (Stage 1027) in a burner's flame (`probe_in_flame`:
+    the probe on that burner within its flame's box, over its mouth, the flame showing; a probe on the burner's body is
+    not in the flame).
   - The planner (Stage 60): `calculated` "plan", while it shows a route worked out.
   - Predictions (Stage 55): at least so many of the report's predictions made (`predicted`).
   - The calculator (Stage 58): it shows a result of that kind (`calculated`: mass, moles, solution, dilution,
@@ -8356,6 +8374,11 @@ says. The player may silence any level.
   - **A balloon 80 % full or more:** a warning, once until it is below 70 % again.
   - **A sealed vessel at 80 % of what gives way** (Stage 28), over the room's pressure: a warning,
     once until it is below 70 % again: "flask is at 132 kPa: its stopper pops past 138 kPa".
+  - **A salt past where its dissolving was tested** (Stage 880): a warning, once until it is back within (by two degrees,
+    by a tenth of the acid), and nothing is refused: "tube: how lead(II) chloride dissolves was tested only up to
+    0.5 mol/kg of acid; here it may be wrong". It is a vessel with water that holds the salt, or all of its ions; the range
+    is the salt's own row's (`data/species.json`, `tested`: celsius from and to, an ion and the most molality of it), and a
+    salt with none says nothing. The kernel does not read it.
   - **A pour** (Stage 28): its running, a detail ("acid pours into flask"); its stopping, a detail;
     its vessel run dry while it pours, an event ("acid is empty: nothing more pours into flask").
   - **A spill into the tray:** a warning; what condenses or boils in the tray is no spill (its gas
@@ -9930,6 +9953,8 @@ finish this way what the named way finishes has met something a player who does 
   1920 x 1080 pixels, where the pointer is; the keys; wait. A drag is a press, a move and a release.
 - **Everything is told with its place**: an element's role, label, value and state (§13.18), its middle and its size; after
   each gesture what was said, what came, changed and went, and what is under the pointer, as `Ui::name_at` finds it.
+- **It says no more than it knows** (Stage 1104): with nothing to tell of a gesture, that nothing that can be told changed,
+  not that nothing did (a meter's lead is drawn and in no element); a place is said to be the thing's middle.
 - **No internal name is told or taken.** What has no label is told as "(no name)"; what is painted and in no element is
   not told.
 - **The hand moves as a person's** (`lab/hand.hpp`): eased, bowed a little, past its place a little and back, its time by
@@ -9979,6 +10004,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **A set-down drums the floor** (Stage 832, `docs/TDD_832_FLOOR_DRUMS.md`): a blow rings each mode by its swing where
   it lands over its modal mass; set down level, a vessel's foot rings its axisymmetric modes (a beaker's floor drums, a
   burette rings along its length), leaning a little the rest. Six modes a vessel.
+- **A set-down knocks, on the physical scale** (Stage 980, `docs/TDD_980_STRIKES_PHYSICAL.md`): a vessel set down is
+  heard by its own stop, its acceleration noise (a rigid sphere of its size, Koss and Alfredson's dipole, its stop a
+  half sine of force over its contact, no shorter than the sphere's 2a/c), straight to the ears, and its glass's ring
+  after it, driven so its first swing is the knock's peak (as recordings of glass set down hear the ring beside the
+  knock). Every blow on glass (set-downs, bursts, grains' rings) on that one scale: the by-ear tune of Stage 745 gone.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
   struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
   screen's 0.3 s as it grows.
@@ -9989,7 +10019,18 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   poured lands in a vessel over its fall's time: into its liquid, its grains' splash as a stream's of their volume; onto
   its glass, each grain a blow on its floor as its momentum over a set-down's (Stage 745's, from 1 cm), their count a
   sample a Poisson draw. A fine powder is all but silent on glass; the same mass in coarser grains louder as each
-  grain's mass.
+  grain's mass. (Stage 965, `docs/TDD_965_GRAIN_TICKS.md`) Each grain ticks too: the glass's near field, a point force
+  on a thin plate under its coincidence radiating as the force (Heckl), the impulse rho0 J / (2 pi r m'') straight to
+  the ears: a salt's grains plainly heard on a dry beaker, a fine powder some 22 dB under them.
+- **A stopper pops** (Stage 959, `docs/TDD_959_STOPPER_POPS.md`): as a pressurised vessel's stopper gives way (the lab's
+  own event), the gas past the room's pressure leaves adiabatically, V ((p/p0)^(1/gamma) - 1), over the time the
+  stopper takes to clear its grip (1.5 cm) under its excess, sqrt(2 grip m / (dP A)); heard as a monopole, the volume's
+  second derivative over 4 pi r, one sine cycle of it over tau (its peak rho0 m3 / (2 r tau^2) at the listener), into
+  the vessel's column (which rings after).
+  Every sound is physical; a peak limiter at -1 dBFS (release 80 ms) keeps one past full scale under the soft clip.
+  (Stage 1011, `docs/TDD_1011_STOPPER_PULLED.md`) Pulled out by hand, a stopper slides its grip out sealed (the gas
+  under it grown by its neck's share, adiabatic), then clears: the air rushes in through the gap the hand opens at
+  0.2 m/s round its rim (dV = pi r v sqrt(2 dP / rho0) t^2), heard as the pop's monopole into its column.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
@@ -10010,7 +10051,10 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
   each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
   shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
-  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
+  the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1). (Stage 978,
+  `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`) The 2 m is at the experiment's opening view; zoomed from it, the listener
+  stands as a camera of a fixed angle stands to show what is shown, 2 m times the opening zoom over the zoom, between
+  0.5 m and 4 m (6 dB louder a doubling of the zoom in, softer zoomed out).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
@@ -10687,3 +10731,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found | The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude |
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
+| (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
