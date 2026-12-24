@@ -16,9 +16,9 @@ namespace {
 
 using nlohmann::json;
 
-std::unique_ptr<lab::Lab> open(json contents, double water_g = 50.0) {
+std::unique_ptr<lab::Lab> open(json contents, double water_g = 40.0) {
 	contents["water"] = { { "g", water_g } };
-	const json cup{ { "id", "cup" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 100 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 8, 7 } }, { "contents", contents } };
+	const json cup{ { "id", "cup" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 8, 7 } }, { "contents", contents } };
 	const json bench{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", { cup } } };
 	std::string why;
 	auto l = lab::Lab::open(bench.dump(), why);
@@ -37,9 +37,9 @@ void stirred(lab::Lab &l) {
 }
 // what stays up of 4 g/kg of kaolinite, ten minutes after its stirring, `salt` at `mmol_l` with it
 double up_after(const char *salt, double mmol_l) {
-	json contents{ { "kaolinite", { { "g", 0.2 } } } };
+	json contents{ { "kaolinite", { { "g", 0.16 } } } };
 	if (mmol_l > 0.0) {
-		contents[salt] = { { "mol", mmol_l * 50e-6 } };
+		contents[salt] = { { "mol", mmol_l * 40e-6 } };
 	}
 	auto l = open(contents);
 	stirred(*l);
@@ -85,7 +85,7 @@ TEST_CASE("flocs: clay stays up in clean water for hours and clumps where its co
 	CHECK(std::cbrt(each * 6.0 / 3.14159265358979) * 1e4 == doctest::Approx(1.5).epsilon(1e-3)); // um
 	CHECK(lab::jar_amount(lab::builtin_table(), "quartz").at("particles") == 2500000);
 
-	auto l = open({ { "kaolinite", { { "g", 0.2 } } } });
+	auto l = open({ { "kaolinite", { { "g", 0.16 } } } });
 	stirred(*l);
 	double was = l->view().items.at(0).suspended;
 	for (int k = 0; k < 6; ++k) {
@@ -98,7 +98,7 @@ TEST_CASE("flocs: clay stays up in clean water for hours and clumps where its co
 	MESSAGE("an hour in clean water: " << was);
 	CHECK(was > 0.6);
 	// a pinch of salt clumps it
-	auto salted = open({ { "kaolinite", { { "g", 0.2 } } }, { "aluminium_sulfate_aq", { { "mol", 2e-6 } } } });
+	auto salted = open({ { "kaolinite", { { "g", 0.16 } } }, { "aluminium_sulfate_aq", { { "mol", 1.6e-6 } } } });
 	stirred(*salted);
 	wait(*salted, 1200);
 	MESSAGE("twenty minutes with 0.04 mM of aluminium sulfate: " << salted->view().items.at(0).suspended);
