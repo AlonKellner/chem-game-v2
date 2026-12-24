@@ -132,5 +132,8 @@ flame is named by its light's colour (Stage 1152), not by its load.
 
 ## Records
 
-`flames` (`bench/verify/flames.jsonl`): its digests move (a chloride drop now carries its chlorine into the burner's
-flame load), every reading the same: made again on GitHub's runners (`make verify-record ID=flames`).
+`flames` and `qualitative` (`bench/verify/flames.jsonl`, `bench/verify/qualitative.jsonl`): their digests move (a chloride's
+drop now carries its chlorine into the burner's flame load), every reading the same: made again on GitHub's runners
+(`make verify-record ID=...`). Pace (`LOCAL=only REASON='records' make pace-hold`): held, after the curve of growth's
+table was made cheaper and the lines' depth made only at a flame's first metal (before that, spectra, boyle, kc, fizz
+and the settling pair paid some 0.08 G instructions at a lab's start).
