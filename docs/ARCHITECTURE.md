@@ -486,6 +486,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 692 (a wall's vapour in the heat step, `docs/TDD_692_WALL_VAPOUR_HEAT.md`): `Simulation::plan_wall_heat` (`sim.cpp`) makes each face's vapour exchange links of `conduct_heat_once`'s network (`list_faces`, `weigh_vapour` shared with `deposit_on_walls`), solved again about each cell's mean; `StepTrace::vapour_heat` and `dew` (`world.hpp`) for T1 (`invariants.cpp`).
+  Stage 703 (the walls' vapour step cheaper, `docs/TDD_703_WALL_VAPOUR_PACE.md`): `weigh_vapour` reads the coldest dry knot of a gas's faces first and passes every warmer dry knot when that one is over the dew point (the held amount rising with temperature); `list_faces` visits a face once, not once a knot. No digest moves.
   Stage 437 (a vessel resting on another's mouth, `docs/TDD_437_RESTING_FLASK.md`): `glassware.hpp`'s `rests_at` (how deep a vessel sinks in a mouth), `rest_gap` (`data/glassware.json` `rest_gap_mm`); `lab_impl.hpp`'s `rests_on`, `rest_depth` (`attach`'s rest path, `detach`; `set_heights`; `set_facings` a resting vessel's rings under the rim facing the other's column; `set_exchanges` the mouth through the gap as a bore); `ui_impl.hpp`'s `could_rest`, `rests` (the panel's "on its mouth"; drawn sunk); `data/benches/cold_flask.json` (the experiment "cold_flask").
   light brighter than the display keeps its hue.
   Stage 91: redox in solution (manganese, iodine's forms, the sulfur oxyanions;
@@ -1685,6 +1686,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.
+- (Stage 1224, `docs/TDD_1224_WITHDRAWN.md`) `tools/train.py`: `taken_out` withdraws a branch the train put out (`withdrawable`; state "withdrawn", no alarm), `make land-out`.
 - (Stage 1030, `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`) `tools/quiet_godot.py`: a GPU run is silent (`--audio-driver Dummy`; `GPU_AUDIO=1`: heard).
 - (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`) `tools/quiet_godot.m`: `shown_behind` (`QUIET_GODOT_SHOWN=1`, the shim's for `GPU_WINDOW=1`): shown behind every window, never key nor active; `GPU_WINDOW=front` the real one. `quiet_godot.py --self-test --shown`: the one-off that opens it.
 - (Stage 1015, `docs/TDD_1015_CITED_RUNS_CHECKED.md`) `tools/ask_runs.py`: a cited gate run's reach, said in the ask.
