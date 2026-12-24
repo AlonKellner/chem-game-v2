@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1097; data/CREDITS.md never a conflict: written again on the merged data)
-
-- `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
-- `data/CREDITS.md` merges as the shader's budgets do (`tools/merge_budget.sh`): ours kept and marked, written again by
-  `tools/credits.py --write` on the merged data (the train, or `make budgets` in a worktree). Its conflicts said nothing
-  the data does not, yet held branches out of trains (693 and nine stages, 2026-12-24).
-
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
@@ -43,6 +36,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.5 (2026-12-24, Stage 1097; data/CREDITS.md never a conflict: written again on the merged data)
+
+- `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `data/CREDITS.md` merges as the shader's budgets do (`tools/merge_budget.sh`): ours kept and marked, written again by
+  `tools/credits.py --write` on the merged data (the train, or `make budgets` in a worktree). Its conflicts said nothing
+  the data does not, yet held branches out of trains (693 and nine stages, 2026-12-24).
 
 ## 0.1107.4 (2026-12-24, Stage 1095; an accepted cost survives a merge)
 
