@@ -8463,8 +8463,11 @@ void corner_step(vec2 corner) {
 		if (passed.z == content.x) {
 			return;
 		}
+		// (Stage 1233) but not while its tile waits for a liquid's slight move (Stage 564): its key is held as it was, the
+		// rays it keeps were traced through the index before, and a pixel it serves traced again would read them, not the
+		// rays of now
 		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
-		if (passed.z == content.y && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
+		if (passed.z == content.y && !bent_waits(corner) && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
