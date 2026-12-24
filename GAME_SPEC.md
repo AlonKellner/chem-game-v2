@@ -5429,11 +5429,12 @@ of every ray through its area, and its colour is their average (a box filter).
     not scale is run: its buoyant Reynolds number sqrt(g' a) a / nu (8, 25, 60), its ring's start over sqrt(g' a) (3,
     15), its floor in its radii (8, 16, 32): 18 runs, and (Stage 1146) the same 18 with g' under nought (g' = |g'| in
     these numbers, its sign the run's own), each drop the nearest of its own side in their logs. Each drop that lands (as
-    the lab's count of what landed grows while its tip drips; several in one step one plume of all of them) is drawn
+    the lab's count of what landed grows by what left as drops (Stage 1190: by how it left, not by whether its tip still
+    drips as it lands); several in one step one plume of all of them) is drawn
     by its age between its run's frames, its floor the vessel's, on the vessel's axis (Stage 1190: a tip's drops on the
     tip's own upright, where they fell), stretched up to a twentieth and leaning a little (its own); a vessel's drops
     summed on a grid over its liquid, the grid's top where they met the surface (Stage 1190: a stirred liquid's cone
-    there, not its level). (Stage 1190, SM1) It is drawn whole from its landing, its run's first frame the drop that fell
+    there, not its level, its run the one for the depth under the cone). (Stage 1190, SM1) It is drawn whole from its landing, its run's first frame the drop that fell
     (no longer coming in over `ARRIVE_S`), and fades as the vessel blends it (1 - 0.05^(t / theta) after t s, theta Stage 697's time by its
     stirrer as it turns or by the landing's own power, the shorter) and over its run's last fifth. Its colour is the
     kernel's: the lab's mixes of the drop's liquid and the liquid it lands in at the bands' shares, each taken to its
