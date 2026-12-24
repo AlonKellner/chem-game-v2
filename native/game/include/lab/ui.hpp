@@ -335,6 +335,18 @@ public:
 	void sound(float *lr, int frames, int rate);
 	double volume() const;
 	bool muted() const;
+	// (Stage 1079, GAME_SPEC §13.23) asleep: the player away, the game spends next to nothing. Watched (a host's window a
+	// person plays, not a play's), it falls asleep after the settings' `sleep_min` of the screen's clock with no input (0:
+	// never); sleep(true) at once (Z on the keyboard, the settings' "sleep now", a host's window minimised). It dozes first
+	// (SLEEP_DOZE_S: a veil drawn over the screen, the sound gliding to silence), then sleeps: frame() does nothing, the
+	// lab's clock stands, and a host draws nothing new until it wakes. Any input wakes it at once (sleep(false) too), and
+	// does no more than wake it: a press so, and what the button does until it is let go, are not the bench's. The veil
+	// lifts over SLEEP_LIFT_S. asleep(): asleep (a host's cue to rest), not dozing
+	static constexpr double SLEEP_DOZE_S = 0.5, SLEEP_LIFT_S = 0.2;
+	void watch_idle(bool on);
+	void sleep(bool on);
+	bool asleep() const;
+	bool sleeping() const; // dozing or asleep
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

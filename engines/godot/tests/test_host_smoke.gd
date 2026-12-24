@@ -800,3 +800,16 @@ func test_a_hovered_vessels_card_is_painted_and_nothing_of_it_is_left_at_exit() 
 	await wait_seconds(0.5) # (a person's pause on it: the card shows once the pointer has stayed, by the clock, not frames)
 	await wait_process_frames(2)
 	assert_ne(_lab.locate("card-bar:flask@0.5"), Vector2(-1, -1), "its card painted, its bar on it")
+
+# (Stage 1079, GAME_SPEC §13.23) asleep: Z puts the screen to sleep; dozed, the host rests in Godot's low-processor
+# mode (nothing drawn new, input still taken at once); a key wakes it, and the host is as it was
+func test_asleep_the_host_rests_and_a_key_wakes_it() -> void:
+	var was := OS.low_processor_usage_mode
+	_lab.key(0, 122) # Z (CG_KEY_TEXT)
+	await wait_seconds(1.0)
+	assert_true(_lab.asleep(), "asleep after its doze")
+	assert_true(OS.low_processor_usage_mode, "the host rests")
+	_lab.key(0, 97) # a key: it wakes, and is not typed
+	await wait_process_frames(2)
+	assert_false(_lab.asleep(), "awake")
+	assert_eq(OS.low_processor_usage_mode, was, "the host as it was")

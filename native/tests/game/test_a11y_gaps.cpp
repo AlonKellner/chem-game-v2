@@ -109,7 +109,6 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 	held("titration", {
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
-		"no name: report:#",
 		"not told: #-# nm",
 		"not told: * (vessel, bench)",
 		"not told: * (vessel, on)",
@@ -117,12 +116,10 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 		"not told: A #",
 		"not told: Everything was made and handed in. What was",
 		"not told: Experiment: a titration",
-		"not told: M",
 		"not told: Only what the step asks is taken",
 		"not told: Reset (at the top) plays it again.",
 		"not told: Setting up",
 		"not told: Titrating",
-		"not told: Your report: type or choose each result, then check it",
 		"not told: about # mL, by hand",
 		"not told: absorbs most at # nm, absorbance #",
 		"not told: cap #% open, set by player at # s",
@@ -130,36 +127,24 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 		"not told: every element, mass and energy: unchanged",
 		"not told: liquid to about # mL by its marks (every # mL)",
 		"not told: measured:",
-		"not told: mmol",
 		"not told: reads # mL from its zero line (class A, +-#)",
 		"not told: step # of #",
 		"not told: stir on, set by player at # s",
 		"not told: tap",
-		"not told: the * run in",
-		"not told: the *'s concentration",
 		"not told: world: # g, -# kJ",
 	});
 }
 
 TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("galvanic_cell", {
-		"no name: clip:*",
-		"no name: jack:*.a",
-		"no name: jack:*.com",
-		"no name: jack:*.v",
 		"no name: panel:slider@#",
-		"no name: report:#",
 		"no name: tubing:bridge",
 		"not told: Everything was made and handed in. What was",
 		"not told: Experiment: a galvanic cell",
 		"not told: Only what the step asks is taken",
 		"not told: Reset (at the top) plays it again.",
-		"not told: Your report: type or choose each result, then check it",
-		"not told: before the bridge was laid, the * read",
 		"not told: measured:",
 		"not told: step # of #",
-		"not told: the cell's voltage, *'s lead on v, *'s on com",
-		"not told: the electrode electrons leave the cell from (its negative terminal)",
 	});
 }
 
@@ -167,7 +152,6 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 	held("calorimeter", {
 		"no name: divider:*",
 		"no name: panel:slider@#",
-		"no name: report:#",
 		"no name: stir:*",
 		"not told: #-# nm",
 		"not told: *  # C",
@@ -179,16 +163,13 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"not told: Mixing",
 		"not told: Only what the step asks is taken",
 		"not told: Reset (at the top) plays it again.",
-		"not told: Your report: type or choose each result, then check it",
 		"not told: about # mL, by hand",
 		"not told: absorbs most at # nm, absorbance #",
 		"not told: colour: reading",
 		"not told: every element, mass and energy: unchanged",
-		"not told: kJ/mol",
 		"not told: measured:",
 		"not told: step # of #",
 		"not told: stir on, set by player at # s",
-		"not told: the heat of neutralisation, for each mole of water",
 		"not told: world: # g, -# kJ",
 	});
 }

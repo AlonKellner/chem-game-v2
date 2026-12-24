@@ -42,11 +42,14 @@ def kept_off(repo):
 	return changed
 
 
-def in_slots(repo):
-	"""The maintenance itself, in the foreground of this process, two of the machine's slots."""
+def in_slots(repo, run=subprocess.run):
+	"""The maintenance itself, in the foreground of this process, two of the machine's slots. (Stage 1131) LOCAL=only: it
+	waits for them however long, as a land's hold does; a busy Mac refused it (slots.py's 75) at each land, and with git's
+	own upkeep off nothing tidied the repository."""
 	here = os.path.dirname(os.path.abspath(__file__))
-	return subprocess.run([sys.executable, "-I", os.path.join(here, "slots.py"), "run", "--slots", "2", "--kind", "test", "--name",
-	                       "git-upkeep", "--", "git", "-C", repo, "-c", "pack.threads=2", "maintenance", "run", "--quiet"]).returncode
+	env = {**os.environ, "LOCAL": "only", "REASON": "the upkeep of this Mac's own repository"}
+	return run([sys.executable, "-I", os.path.join(here, "slots.py"), "run", "--slots", "2", "--kind", "test", "--name",
+	            "git-upkeep", "--", "git", "-C", repo, "-c", "pack.threads=2", "maintenance", "run", "--quiet"], env=env).returncode
 
 
 def upkeep(repo, kept, start=in_slots, force=False, now=None, out=print):
@@ -104,6 +107,12 @@ def self_test():
 			subprocess.run(["git", "-C", repo, "hash-object", "-w", "--stdin"], input=f"y{i}", text=True, capture_output=True, check=True)
 		assert upkeep(repo, kept, start, out=said.append) == 0 and len(ran) == 1, "again at once"
 		assert upkeep(repo, kept, start, out=said.append, now=time.time() + EVERY_S + 60) == 0 and len(ran) == 2, "never again"
+		# (Stage 1131) as slots.py is given it: LOCAL=only with its reason, or a busy Mac refuses it (code 75)
+		class Ran:
+			returncode = 0
+		given = []
+		assert in_slots(repo, lambda argv, env: given.append((argv, env)) or Ran) == 0
+		assert given[0][1]["LOCAL"] == "only" and given[0][1]["REASON"] and "maintenance" in given[0][0], given
 	print("git_upkeep: self-test ok")
 	return 0
 
