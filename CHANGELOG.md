@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1203; a land writes the files made from data where a merge left them behind)
+
+- `docs/TDD_1203_LAND_WRITES_THEM.md`. Tooling only: no behaviour of the lab and no record moves. `make land` writes and commits
+  `data/CREDITS.md` and GAME_SPEC §20 where they are not what the data writes.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
