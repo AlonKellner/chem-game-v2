@@ -647,9 +647,10 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell", "sky", "sky_sought" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
-	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall", "attaches" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
+	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
+	f.push_back(derived<Item>({ "attaches" }, "(Stage 1166) what share of its grains' meetings hold, read from its salt as its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
