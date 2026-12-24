@@ -75,7 +75,7 @@ Run: https://github.com/AlonKellner/chem-game-v2/actions/runs/51614742005.
 - **The truth to the bit:** `cp(aluminium)` reads the build's table, whose heat capacity is `data/species.json`'s 24.2
   (the same double the literal was), and the expression multiplies and adds in the same order; the iron, copper and
   lead terms are naught on this bench either way. The expressions' case holds `cp(aluminium) == 24.2`.
-- **The golden record:** `make verify-record ID=specific_heat` (on the runners): VERIFY_RESULT. The report's line holds
+- **The golden record:** `make verify-record ID=specific_heat` (on the runners): every reading byte-identical, 0 readings moved; its digest lines move from step 1. The same digests move with this stage's data reverted (the truth and the catalogue's `models` key; `chem_tool verify specific_heat --check bench/verify`, run 51616839363) and for `vacuum`, an experiment this stage does not reach (digests from step 4, 0 readings moved): the drift is main's records against the runners (main's verification failed at 89e57e771), not this stage, and no record is made or committed here (runs 51611741418, 51614619286, 51616839363). The report's line holds
   `the metal's specific heat truth` 0.8968942257801497 as before.
 - **Nothing else reads the change:** the catalogue's new key is read by the screen alone; a lab opens on the build's
   tables as before until a model is chosen.
@@ -129,8 +129,10 @@ model that moves one needs its truth worked out from the lab, or the model's own
   export may leave out; if it does, a model chosen in an exported game is refused with why ("its base has no
   data/optics/..."), and the list says so. The project run from the editor (`make run`), `chem_tool` and the tests
   read it. The bake (T-PACK-2) lifts it in any case.
-- **REQUIREMENTS.md's R-MODEL-2 and R-MODEL-4** come with Stage 1204, not on main when this was built: their rows are
-  updated when it lands (this stage meets R-MODEL-2's switch with no rebuild, in data, and R-MODEL-4's dev model).
+- **REQUIREMENTS.md's R-MODEL-2 and R-MODEL-4:** Stage 1204 landed while this was built; after main was merged both rows
+  say what this stage meets (R-MODEL-4 met; R-MODEL-2 partly: embedded models only, `user://models/` is T-MODEL-5).
+- **`make schema` was not run** (the Mac's slots were busy): `data/schema/chem-experiments-1.json` was edited by hand to the
+  generator's form for the new `models` key; the schema ctest compares the two.
 - **GAME_SPEC's version** is not moved here (the land writes it).
 - T-MODEL-2 (the version check and the model in the save and journal), T-MODEL-3 (the dev model's records: its reach is
   `specific_heat` and `alum`).
