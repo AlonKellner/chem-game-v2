@@ -19,12 +19,24 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "data" / "sources.json"
 CREDITS = ROOT / "data" / "CREDITS.md"
 LICENCE = ROOT / "data" / "LICENSE.md"
+REFERENCES = ROOT / "data" / "references.json"  # (Stage 1040) the works, by id (tools/references.py)
 KINDS = ("measured", "calibrated", "estimated")
 OWN = "own"  # the licence of what the game made itself: nobody's to credit
 FILE = re.compile(r".+?\.(?:json|csv)")  # a pattern's file
 
 
-def written(registry):
+def references_section(registry, refs):
+	"""(Stage 1040) The works the entries cite by id (data/references.json), sorted by id: one line each."""
+	sys.path.insert(0, str(ROOT / "tools"))
+	import references
+	cited = references.cited_refs(registry, refs)
+	if not cited:
+		return []
+	return ["## References", "", "(Written from `references.json`: each work a data/sources.json entry cites by id.)", ""] + \
+		[f"- [{i['id']}] {references.rendered(i)}" for i in cited] + [""]
+
+
+def written(registry, refs=None):
 	"""CREDITS.md's text: a section for each of the file's licences that an entry has, its sources in the file's order."""
 	out = ["# Where the data comes from", "",
 		"(Written from `sources.json` by `tools/credits.py --write`: edit that. `docs/DATA_SOURCES.md` has each source in full,",
@@ -44,6 +56,7 @@ def written(registry):
 		out += [f"## {licence.get('title', name)}", "", licence["terms"][0].upper() + licence["terms"][1:] + ".", ""]
 		out += [f"- {', '.join(f'`{f}`' for f in files)}: {words}" for words, files in said.items()]
 		out.append("")
+	out += references_section(registry, refs or {"references": []})
 	return "\n".join(out)
 
 
@@ -72,6 +85,14 @@ def self_test():
 	assert uncredited(unknown, written(unknown)) == ["Nobody 1900"]
 	more["entries"][-1]["licence"] = next(n for n, l in more["licences"].items() if l["status"] == "restricted")
 	assert unlisted(more, LICENCE.read_text(encoding="utf-8")) == ["species.json"]
+	# (Stage 1040) the references the entries cite, by id, sorted; none cited: no section
+	refs = {"references": [{"id": "zed2001b", "type": "book", "title": "Z", "issued": {"date-parts": [[2001]]}, "author": [{"family": "Zed"}]},
+	                       {"id": "abe1999a", "type": "book", "title": "A", "issued": {"date-parts": [[1999]]}, "author": [{"family": "Abe"}]}]}
+	cites = copy.deepcopy(registry)
+	cites["entries"].append({"data": ["x.json/y"], "measured": "Zed 2001; Abe 1999", "licence": "facts", "refs": ["zed2001b", "abe1999a"]})
+	got = written(cites, refs)
+	assert got.index("- [abe1999a] Abe (1999). A.") < got.index("- [zed2001b] Zed (2001). Z."), got[-300:]
+	assert "## References" not in written(registry, {"references": refs["references"]}) or any("refs" in e and e["refs"] for e in registry["entries"])
 	print(f"credits self-test: ok ({len(text.splitlines())} lines)")
 
 
@@ -80,7 +101,8 @@ def main():
 		self_test()
 		return 0
 	registry = json.loads(SOURCES.read_text(encoding="utf-8"))
-	text = written(registry)
+	refs = json.loads(REFERENCES.read_text(encoding="utf-8")) if REFERENCES.exists() else None
+	text = written(registry, refs)
 	if "--write" in sys.argv:
 		CREDITS.write_text(text, encoding="utf-8")
 		return 0
