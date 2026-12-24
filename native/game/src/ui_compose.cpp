@@ -187,6 +187,12 @@ auto Ui::Impl::note_flows() -> void {
 		// (a lock exchange is over in a lab second: past EXCHANGE_MOST_S of its sides still unlike, what is left is slow,
 		// a gradient's own pace, and the clock is the player's again)
 		Flowing &across = flowing[v.id];
+		// (Stage 1162, GAME_SPEC §13.4) a clock set back (a rollback): another run of the vessel, nothing of the last one's
+		// eases or plumes go on into it. Its easing is by the lab's time (Eased), which stood at its start until the run
+		// came again to where it had been seen: a colour eased from stayed drawn
+		if (view.ticks < across.ticks) {
+			across = Flowing{};
+		}
 		if (runs_across(v)) {
 			across.across_since = across.across_since >= 0.0 ? across.across_since : seconds_of_ticks(view.ticks);
 			exchanging = exchanging || seconds_of_ticks(view.ticks) - across.across_since < EXCHANGE_MOST_S;
@@ -195,6 +201,7 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		Flowing &f = flowing[v.id];
 		note_plumes(v, f);
+		note_cloud(v, f);
 		// (Stage 933) and seen at all: a screen that has drawn no frame yet showed none of it (a test's commands before its first
 		// frame: the cyclohexane frozen through in its tube was drawn coming from the empty tube the screen opened with)
 		const bool shown = f.framed;
@@ -266,7 +273,8 @@ auto Ui::Impl::note_flows() -> void {
 				}
 				return 1.0 - chem::portable::exp(-per_cm * share * TINT_PATH_CM) >= TINT_SEEN;
 			};
-			const bool solids = came != 0.0 && (seen_ml(came) || (came > 0.0 && clouds()));
+			// (Stage 1162: what a drop makes comes as it is blended in, note_cloud's, not in this ease)
+			const bool solids = came != 0.0 && !(f.cloud_theta > 0.0) && (seen_ml(came) || (came > 0.0 && clouds()));
 			if (solids || liquid_gone) {
 				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
 			}
@@ -420,6 +428,83 @@ static double kg_l(const LayerView &layer) {
 	}
 	const double ml = layer.solution_ml();
 	return ml > 0.0 ? g / ml : 0.0;
+}
+
+// (Stage 1162) a solid a share `t` of the way from as it was to as it is: its amounts, its grains' number and their
+// size together (a second drop's hydroxide grew the grains: as many fewer of the new size were drawn than there had
+// been, the cloud brighter for a moment before it darkened)
+static void toward(SubstanceView &c, const SubstanceView &was, const SubstanceView &is, double t) {
+	const auto at = [t](double a, double b) { return a + t * (b - a); };
+	c.mol = at(was.mol, is.mol);
+	c.g = at(was.g, is.g);
+	c.ml = at(was.ml, is.ml);
+	c.particles = static_cast<int64_t>(std::llround(at(static_cast<double>(was.particles), static_cast<double>(is.particles))));
+	c.size_um = was.particles > 0 && is.particles > 0 ? at(was.size_um, is.size_um) : is.particles > 0 ? is.size_um : was.size_um;
+}
+
+static std::vector<SubstanceView> solids_of(const ItemView &v) {
+	std::vector<SubstanceView> out;
+	for (const SubstanceView &c : v.contents) {
+		if (c.phase == 's' && !c.wall) {
+			out.push_back(c);
+		}
+	}
+	return out;
+}
+
+// (Stage 1162) `shown` a share `t` of the way to `lab`'s solids: one the lab has no more goes to none of it
+static void cloud_toward(std::vector<SubstanceView> &shown, const std::vector<SubstanceView> &lab, double t) {
+	const auto same = [](const SubstanceView &s) { return [&s](const SubstanceView &o) { return o.species == s.species; }; };
+	for (const SubstanceView &is : lab) {
+		if (std::none_of(shown.begin(), shown.end(), same(is))) {
+			SubstanceView none = is;
+			none.mol = none.g = none.ml = 0.0;
+			none.particles = 0;
+			shown.push_back(none);
+		}
+	}
+	for (SubstanceView &s : shown) {
+		const auto is = std::find_if(lab.begin(), lab.end(), same(s));
+		SubstanceView to = is != lab.end() ? *is : s;
+		if (is == lab.end()) {
+			to.mol = to.g = to.ml = 0.0;
+			to.particles = 0;
+		}
+		toward(s, SubstanceView(s), to, t);
+	}
+}
+
+// the share of the way to the lab's gone in `dt` of its seconds at the blend time `theta` (Stage 697's law)
+static double blended_in(double dt, double theta) {
+	return theta > 0.0 ? 1.0 - chem::portable::exp(-std::max(dt, 0.0) / theta * 2.995732273553991) : 1.0; // (0.05^x: ln 20)
+}
+
+auto Ui::Impl::note_cloud(const ItemView &v, Flowing &f) -> void {
+	const double now_s = seconds_of_ticks(view.ticks);
+	if (!(f.cloud_theta > 0.0)) {
+		// (begun as a drop's plume is, from what the screen had of it: a vessel it has seen)
+		if (f.streaks() && f.ticks >= 0 && f.framed) {
+			f.cloud = solids_of(f.last);
+			f.cloud_at = now_s;
+			f.cloud_theta = f.theta;
+		}
+		return;
+	}
+	const std::vector<SubstanceView> lab_has = solids_of(v);
+	cloud_toward(f.cloud, lab_has, blended_in(now_s - f.cloud_at, f.cloud_theta));
+	f.cloud_at = now_s;
+	f.cloud_theta = f.streaks() && f.theta > 0.0 ? f.theta : f.cloud_theta;
+	if (!f.streaks()) { // (its plumes gone: done once what is shown is the lab's)
+		const bool there = std::all_of(f.cloud.begin(), f.cloud.end(), [&](const SubstanceView &s) {
+			const auto is = std::find_if(lab_has.begin(), lab_has.end(), [&](const SubstanceView &o) { return o.species == s.species; });
+			const double ml = is != lab_has.end() ? is->ml : 0.0;
+			return std::fabs(s.ml - ml) <= 0.01 * std::max(s.ml, ml);
+		});
+		if (there) {
+			f.cloud.clear();
+			f.cloud_theta = 0.0;
+		}
+	}
 }
 
 // (Stage 758, GAME_SPEC §6 Side by side; SM1) a split vessel whose liquids run across: its sides open (no partition, no porous
@@ -770,7 +855,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	const bool grows = f != flowing.end() && v.split > 0.0 && std::any_of(f->second.grown.begin(), f->second.grown.end(), [&](const auto &g) { return clock - g.since < ARRIVE_S; });
 	// (Stage 716, GAME_SPEC §13.4) its drops' plumes, at the frame's lab second
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes) {
+	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -1025,12 +1111,50 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					const double now = ml_of(at, species), was = ml_of(c.from, species);
 					return now > 0.0 ? std::max(now - (now - was) * left, 0.0) / now : 1.0;
 				});
+				// (Stage 1162) and its grains with it, their number and size the same share of the way
+				for (SubstanceView &s : at.contents) {
+					const auto was = std::find_if(c.from.contents.begin(), c.from.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
+					const auto is = std::find_if(v.contents.begin(), v.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
+					if (s.phase == 's' && !s.wall && was != c.from.contents.end() && is != v.contents.end() && was->particles > 0 && is->particles > 0) {
+						toward(s, *was, *is, 1.0 - left);
+					}
+				}
 			} else if (yet < 0.0 && c.from.solid_ml > 0.0) {
 				take_solids(at, c.from, std::min(-yet / c.from.solid_ml, 1.0));
 			}
 		}
 		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
 			take_liquid(at, c.from, left);
+		}
+	}
+	// (Stage 1162) its solids as far as a drop's blending has brought them
+	if (clouded) {
+		std::vector<SubstanceView> shown = f->second.cloud;
+		cloud_toward(shown, solids_of(v), blended_in(ahead_s(), f->second.cloud_theta));
+		scale_each(at, [&](const std::string &species) {
+			double has = 0.0, is = 0.0;
+			for (const SubstanceView &s : at.contents) {
+				has += s.phase == 's' && !s.wall && s.species == species ? s.ml : 0.0;
+			}
+			for (const SubstanceView &s : shown) {
+				is += s.species == species ? s.ml : 0.0;
+			}
+			return has > 0.0 ? is / has : 1.0;
+		});
+		for (const SubstanceView &s : shown) {
+			auto row = std::find_if(at.contents.begin(), at.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
+			if (row == at.contents.end()) {
+				at.contents.push_back(s);
+				at.solid_ml += s.ml;
+				at.condensed_ml += s.ml;
+			} else {
+				row->particles = s.particles;
+				row->size_um = s.size_um;
+			}
+		}
+		std::erase_if(at.contents, [](const SubstanceView &s) { return s.phase == 's' && !s.wall && !(s.ml > 0.0); });
+		if (!(at.solid_ml > 0.0)) {
+			at.suspended = 0.0;
 		}
 	}
 	// (Stage 764, part 3) what its liquid is, changing at once: from what was drawn then, a share of the way
@@ -1099,7 +1223,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return f.second.streaks() || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+			return f.second.streaks() || f.second.cloud_theta > 0.0 || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || // (Stage 764)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
 			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
@@ -4215,7 +4339,11 @@ auto Ui::Impl::compose() -> void {
 		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
-			clip_rectangles();
+			// (Stage 1130, SM1) cut at the room only where the view is closer (Stage 290): at 1x a tall thing's top over the top
+			// bar is drawn there whether a panel is open or not (Stage 679 cut it while one was: a burette's top came and went)
+			if (zoomed()) {
+				clip_rectangles();
+			}
 		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
 			optics_compose(scene, room, at_view(bodies, pass_scale));
 			clip_rectangles();

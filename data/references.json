@@ -1661,6 +1661,45 @@
 			}
 		},
 		{
+			"id": "djordjevic2013ternary",
+			"type": "article-journal",
+			"title": "Prediction of thermophysical and transport properties of ternary organic non-electrolyte systems including water by polynomials",
+			"author": [
+				{
+					"family": "Djordjevic"
+				},
+				{
+					"family": "Kijevcanin"
+				},
+				{
+					"family": "Radovic"
+				},
+				{
+					"family": "Serbanovic"
+				},
+				{
+					"family": "Tasic"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.2298/jsc130130029d",
+			"container-title": "Journal of the Serbian Chemical Society",
+			"volume": "78",
+			"issue": "8",
+			"page": "1079-1117"
+		},
+		{
 			"id": "dryer1973methane",
 			"type": "paper-conference",
 			"title": "High-temperature oxidation of CO and CH4",
@@ -3333,6 +3372,32 @@
 				"access": "maker's sheet",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "kohler1960ternary",
+			"type": "article-journal",
+			"title": "Zur Berechnung der thermodynamischen Daten eines ternären Systems aus den zugehörigen binären Systemen",
+			"author": [
+				{
+					"family": "Kohler"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1960
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: via Djordjević et al. 2013, eq. 15",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1007/bf00899814",
+			"container-title": "Monatshefte für Chemie",
+			"volume": "91",
+			"page": "738-740"
 		},
 		{
 			"id": "korad2026ka3000",
