@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1157; main's whole sanitizer run has machines enough to end)
-
-- `docs/TDD_1157_SANITIZERS_TO_THEIR_END.md`. Tooling only: no behaviour of the lab and no record moves.
-- `verify-main.yml` splits the sanitizers' entries over sixteen shards at most, not ten.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -55,6 +50,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1157.0 (2026-12-24, Stage 1157; main's whole sanitizer run has machines enough to end)
+
+- `docs/TDD_1157_SANITIZERS_TO_THEIR_END.md`. Tooling only: no behaviour of the lab and no record moves.
+- `verify-main.yml` splits the sanitizers' entries over sixteen shards at most, not ten.
 
 ## 0.1154.0 (2026-12-24, Stage 1154; a new test no longer takes the time limit of the one that had its number)
 
