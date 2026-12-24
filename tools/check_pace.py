@@ -603,6 +603,11 @@ def as_the_mac(run, ratio):
 	return out
 
 
+def figures_as_the_mac(row, ratio):
+	"""(Stage 1118) A `figures` row counted on another processor, each count over its RATIO, as as_the_mac does a run."""
+	return {k: v / ratio[k] if k != 'of_record' and (ratio or {}).get(k) else v for k, v in row.items()}
+
+
 def ratios_of(there, here):
 	"""(Stage 997) The ratio of every count of THERE (the ARM runner's figures) to HERE's (the Mac's, the same commit)."""
 	return {i: {k: round(v / here[i][k], 4) for k, v in row.items() if k != 'of_record' and here[i].get(k)}
@@ -633,11 +638,13 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	the branch has merged (tools/land.py main_pace): an experiment over its record is let through, said, where main is."""
 	pace = json.load(open(PACE))
 	mains = (beside or {}).get('figures') or {}
+	if ratios is not None:  # (Stage 1118) main's, counted on this processor as the branch's are
+		mains = {i: figures_as_the_mac(row, ratios.get(i)) for i, row in mains.items()}
 	asked = list(ids or [])
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
-	unrated = []
+	unrated, dearer = [], []
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
@@ -676,6 +683,9 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
+		dearer += [i] * bool(found)
+	if dearer:
+		print(f"check_pace: dearer: {' '.join(dearer)}")  # (Stage 1118) one line: tools/pace_arm.py reads it
 	said = [f'{bad} dearer'] * bool(bad) + [f'{len(unrated)} with no ratio'] * bool(unrated) + [f'{unseen} not compared'] * bool(unseen)
 	if unrated:
 		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
@@ -965,6 +975,13 @@ def self_test():
 		text = said.getvalue()
 		if got != (0, 1, 0, 0) or not text.rstrip().endswith("0 of 1 experiments' instructions held to " + PACE + ': 1 with no ratio'):
 			print(f'check_pace --self-test: counts of another processor: {got}, {text!r}')
+			bad += 1
+		# (Stage 1118) main's own ARM figures beside a branch's: as dear as main let through, dearer than main refused
+		at = lambda k: {'sha': 'm', 'said': 'x', 'figures': {'f': {'work_all': slow['work_all'] * k, 'work_most': slow['work_most'] * k}}}
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = [hold('t', ['f'], runs=lambda t, i, j: {'f': slow}, ratios={'f': rate}, beside=at(k)) for k in (1.0, 0.7)]
+		if got != [0, 1] or said.getvalue().count('check_pace: dearer: f\n') != 1:
+			print(f"check_pace --self-test: main's figures of another processor: {got}, {said.getvalue()!r}")
 			bad += 1
 		if ratios_of({'e': {'work_all': 80, 'of_record': 9}, 'z': {'work_all': 1}}, {'e': {'work_all': 100}}) != {'e': {'work_all': 0.8}}:
 			print('check_pace --self-test: the ratios of two machines')
