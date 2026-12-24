@@ -433,3 +433,10 @@ tube was 33 cells at their means. In that sample this work costs 13.8 % (`carry_
   peroxide, redox_titration, separating_funnel, settle_or_spin, soap, standard_addition, titration, titration_curve,
   triiodide.
 - boyle's record is main's own stale one, left to main.
+- **After the pace work and main merged (to Stage 1236)** the same twenty made again on the runners (run 51654280690):
+  the bits moved by rounding (the weak form's quadrature and recurrence, the slopes joined at their head, a moded
+  profile's mean by its weak form's row), no reading past its resolution against the records above.
+- **Fixed on the way:** a moded profile's mean by volume first read its section over its own height, not the layer's
+  stretched to it: a tube out of its rotor (its liquid standing 14.6 mm, its profile made over 20.0 mm) read sugar's
+  modes 1.57 times over where the reading over the layer's own depths has 1.21, and the three drops weighed sugar at
+  391 g/mol (test_spun_solution's Stage 558 case: 6 % of its apparent 332.8). It reads 349.8 again, as before the pace work.
