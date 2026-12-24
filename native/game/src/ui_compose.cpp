@@ -179,8 +179,6 @@ auto Ui::Impl::eased_s(const Flowing::Eased &e) const -> double {
 
 auto Ui::Impl::note_flows() -> void {
 	exchanging = false;
-	// (Stage 1147) each vessel's solids moved at this moment by what it holds (a tip), seen or not: what a heap's tip is paired by
-	std::vector<std::pair<const Flowing *, std::vector<SubstanceView>>> moved_now;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind != "vessel") {
@@ -338,10 +336,10 @@ auto Ui::Impl::note_flows() -> void {
 		// (Stage 1147) and whatever its height, one gone whole or come from none: a residue's grains over the floor are seen
 		// by their colour, not their height (separate's 0.15 mL left in the mix, 81 um deep, gone in one command at once)
 		const bool whole = heap_moved != 0.0 && std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml);
-		const bool heap_seen = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S
-			&& (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
+		const bool heap_tipped = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S;
+		const bool heap_seen = heap_tipped && (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
 		std::vector<SubstanceView> of; // (each species' gain; under nought, loss)
-		if (heap_moved != 0.0 && seen_before) {
+		if (heap_tipped) {
 			const double share = heap_moved / solid_change;
 			const auto put = [&](const SubstanceView &c, double k) {
 				SubstanceView d = c;
@@ -367,9 +365,11 @@ auto Ui::Impl::note_flows() -> void {
 					put(w, -share); // (gone whole)
 				}
 			}
-			moved_now.push_back({ &f, of });
 		}
-		if (heap_seen) {
+		// (Stage 1147) a tip each vessel it moved takes part in, its own move seen or not: a residue tipped onto a filter's
+		// cake, too little to raise it a seen step, comes onto it as it leaves its beaker (kept below if a vessel's move in the
+		// same tip is seen)
+		if (heap_tipped) {
 			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
 			if (h.bare && !h.gained) {
 				h.strata = f.strata;
@@ -382,6 +382,7 @@ auto Ui::Impl::note_flows() -> void {
 				h.dry_cos = f.dry_cos;
 			}
 			h.of = std::move(of);
+			h.seen = heap_seen;
 			f.heaped.push_back(std::move(h));
 		}
 		f.solids = std::move(solids);
@@ -406,12 +407,26 @@ auto Ui::Impl::note_flows() -> void {
 	for (size_t k = 0; k < heaps_now.size(); ++k) {
 		const Flowing *owner = heaps_now[k].first;
 		std::erase_if(heaps_now[k].second->of, [&](const SubstanceView &d) {
-			// (Stage 1147: by what the other moved, whether its own move was seen: a residue tipped onto a filter's cake, too
-			// little to raise it a seen step, was still tipped)
-			return std::none_of(moved_now.begin(), moved_now.end(), [&](const auto &other) {
-				return other.first != owner && std::any_of(other.second.begin(), other.second.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			return std::none_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
+				return other.first != owner && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
 			});
 		});
+	}
+	// (Stage 1147) a tip is seen if any vessel's move in it is: one whose own move was not seen is kept by a seen one of the
+	// same solids, the other way, at the same moment; the rest are as the lab has them
+	std::vector<bool> kept(heaps_now.size(), true);
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		const Flowing::Heaped &h = *heaps_now[k].second;
+		kept[k] = h.seen || std::any_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
+			return other.first != heaps_now[k].first && other.second->seen && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) {
+				return std::any_of(h.of.begin(), h.of.end(), [&](const SubstanceView &d) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			});
+		});
+	}
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		if (!kept[k]) {
+			heaps_now[k].second->of.clear(); // (erased with the rest that pair with nothing, below)
+		}
 	}
 	for (auto &[id, f] : flowing) {
 		std::erase_if(f.heaped, [](const Flowing::Heaped &h) { return h.of.empty(); });

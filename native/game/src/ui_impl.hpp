@@ -1061,6 +1061,7 @@ struct Ui::Impl {
 			Eased at; // (its ease's time)
 			std::vector<SubstanceView> of;
 			bool bare = false, gained = false, block = false;
+			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
 			std::vector<ItemView::Stratum> strata; // (emptied: how what goes lay, its grains and packing, drawn as it lay)
 			double bed_share = 0.5;
 			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
