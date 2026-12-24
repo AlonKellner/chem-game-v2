@@ -195,6 +195,15 @@ def main(argv):
         code, out, err = run_main(["freeze", "t1", "--setup", "a test case", "--e-before", "0.5"] + common)
         assert code == 1 and "validation case alone" in err, err
         as_case("t1")
+        # (Stage 1112) a read gap the engine has since closed, made a run by --setup: it has no score to give
+        json.dump(dict(run, case="g1"), open(os.path.join(runs, "g1.json"), "w"))
+        code, out, err = run_main(["freeze", "g1", "--setup", "the engine holds the solvent now"] + common)
+        assert code == 0, err
+        g1 = json.load(open(os.path.join(runs, "frozen.json")))["cases"]["g1"]
+        assert "read" not in g1 and g1["history"][-1]["E_before"] is None, g1
+        json.dump({"format": evaluate.FORMAT, "case": "g1", "gap": {"kind": "species", "what": "a solvent the lab has not"}}, open(os.path.join(runs, "g1.json"), "w"))
+        code, out, err = run_main(["freeze", "g1", "--setup", "a gap again", "--e-before", "0.5"] + common)
+        assert code == 0, err
         # the test set: its total, nothing of a case
         code, out, err = run_main(["score", "--set", "test"] + common)
         assert code == 0, err

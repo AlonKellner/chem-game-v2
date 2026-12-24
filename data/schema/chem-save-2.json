@@ -325,6 +325,9 @@
         "age": {
           "type": "string"
         },
+        "front": {
+          "type": "array"
+        },
         "frozen": {
           "type": "boolean"
         },
@@ -694,6 +697,9 @@
         },
         "ticks": {
           "type": "integer"
+        },
+        "of": {
+          "type": "string"
         }
       },
       "required": [
@@ -1314,6 +1320,9 @@
         },
         "knobs": {
           "type": "object"
+        },
+        "sampled_from": {
+          "type": "string"
         }
       },
       "required": [

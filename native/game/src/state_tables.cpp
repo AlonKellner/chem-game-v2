@@ -658,6 +658,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
+	f.push_back(text<Item>("sampled_from", ITEM(sampled_from)).not_digested().since(1027));
 	return Record<Item>("item", std::move(f));
 }
 
@@ -1078,6 +1079,32 @@ Record<chem::Edge> make_edge_record() {
 			.since(112)
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
+	// (Stage 1045) what has reacted in its front: [species, species, upper, lower] each, the species by their places (as amounts)
+	f.push_back(custom<E>(
+		"front", { "front" }, schema::ARRAY, [](const E &e) { return !e.front.empty(); },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const chem::FrontUse &u : e.front) {
+				out.push_back(json::array({ u.a.index, u.b.index, bits(u.upper), bits(u.lower) }));
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			e.front.clear();
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &x : j) {
+				chem::FrontUse u;
+				if (!x.is_array() || x.size() != 4 || !x[0].is_number_integer() || !x[1].is_number_integer() || x[0].get<int64_t>() < 0 || x[1].get<int64_t>() < 0 || !from_bits(x[2], u.upper) || !from_bits(x[3], u.lower) || !(u.upper >= 0.0) || !(u.lower >= 0.0)) {
+					return false;
+				}
+				u.a = chem::SpeciesId{ x[0].get<int32_t>() };
+				u.b = chem::SpeciesId{ x[1].get<int32_t>() };
+				e.front.push_back(u);
+			}
+			return true;
+		}).since(1045));
 	f.push_back(truth<E>("frozen", EDGE(frozen)).since(61));
 	f.push_back(whole<E>("off", EDGE(off)).when([](const E &e) { return e.off != 0; }).since(266)); // (Stage 266, as a cell's)
 	f.push_back(whole<E>("exhaust", EDGE(exhaust)).when([](const E &e) { return e.exhaust >= 0; }).since(302)); // (Stage 302: a burner's, H10 off)
@@ -1423,12 +1450,31 @@ Record<Notice> make_notice_record() {
 		text<Notice>("item", &Notice::item, "item").always().req(), text<Notice>("says", &Notice::says, "says").always().req(), ticks_beside<Notice>(&Notice::ticks, &Notice::step) });
 }
 
+// (Stage 1027) whose sample an entry read: written where it says (an empty name: nothing in the instrument)
+Field<NoteEntry> sample_of() {
+	Field<NoteEntry> f;
+	f.key = "of";
+	f.members = { "of" };
+	f.present = [](const NoteEntry &e) { return e.of.has_value(); };
+	f.shape.name = "of";
+	f.shape.types = schema::STRING;
+	f.put = [](const NoteEntry &e, const Ctx &) { return json(*e.of); };
+	f.get = [](const json &j, NoteEntry &e, const Ctx &) {
+		if (!j.is_string()) {
+			return false;
+		}
+		e.of = j.get<std::string>();
+		return true;
+	};
+	return f.since(1027);
+}
+
 Record<NoteEntry> make_page_record() {
 	using N = NoteEntry;
 	return unread<N>("notebook's page",
 		{ whole<N>("step", &N::step, "step").always().req(), text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(),
 			text<N>("what", IN(quantity.what)).always().req(), text<N>("measure", IN(quantity.measure)).always().req(), num<N>("value", &N::value, "value").always().req(),
-			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step) });
+			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step), sample_of() });
 }
 
 Record<NoteLogger> make_logger_record() {
@@ -1872,7 +1918,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "pair_taken", "pair_given" }, "(Stage 300, D32) the commands an ideal lab was given and its real lab gave it, counted from nought as a pair is made, copied or loaded: not state"));
 	f.push_back(derived<M>({ "ideal_refused" }, "(Stage 300) the ideal lab's reason for refusing the last command: for the screen, not state"));
 	f.push_back(custom<M>(
-		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g" }, schema::OBJECT | schema::ARRAY, nullptr,
+		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g", "untested" }, schema::OBJECT | schema::ARRAY, nullptr,
 		[](const M &m, const Ctx &ctx) { return m.notices_json(ctx.exact); },
 		[](const json &j, M &m, const Ctx &) {
 			std::string why;
@@ -1960,7 +2006,7 @@ Record<Lab::Impl> make_bench_record() {
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
 	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
-	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes" },
+	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes", "tested_salts" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));

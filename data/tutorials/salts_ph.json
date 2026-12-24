@@ -83,7 +83,7 @@
 			"text": "Take the water out and set it back on the bench; put the cuvette of the indicator in acid in the well. Right-click the spectrophotometer and click \"+ A\".",
 			"checks": [
 				{"text": "the acid form in its well", "when": {"item": "spec", "under": "yellow"}},
-				{"text": "its absorbance recorded", "when": {"item": "spec", "recorded": "absorbance", "recorded_count": 1}}
+				{"text": "its absorbance recorded", "when": {"item": "spec", "recorded": "absorbance", "recorded_of": "yellow", "recorded_count": 1}}
 			],
 			"play": [{"drag": ["item:blank", "square:15,27"]}, {"drag": ["item:yellow", "item:spec"]}, {"click": "item:spec"}, {"click": "record:spec:absorbance"}]
 		},
@@ -92,7 +92,7 @@
 			"text": "Take it out and set it back; put the cuvette of the indicator in base in the well, and click \"+ A\".",
 			"checks": [
 				{"text": "the base form in its well", "when": {"item": "spec", "under": "blue"}},
-				{"text": "its absorbance recorded", "when": {"item": "spec", "recorded": "absorbance", "recorded_count": 2}}
+				{"text": "its absorbance recorded", "when": {"item": "spec", "recorded": "absorbance", "recorded_of": "blue", "recorded_count": 1}}
 			],
 			"play": [{"drag": ["item:yellow", "square:18,27"]}, {"drag": ["item:blue", "item:spec"]}, {"click": "item:spec"}, {"click": "record:spec:absorbance"}]
 		},
@@ -102,7 +102,7 @@
 			"why": "Green: both forms. pKa = pH - log10((A - A_acid) / (A_base - A)).",
 			"checks": [
 				{"text": "the buffer in its well", "when": {"item": "spec", "under": "mid"}},
-				{"text": "its absorbance recorded", "when": {"item": "spec", "recorded": "absorbance", "recorded_count": 3}},
+				{"text": "its absorbance recorded", "when": {"item": "spec", "recorded": "absorbance", "recorded_of": "mid", "recorded_count": 1}},
 				{"text": "its pH recorded", "when": {"item": "mid", "recorded": "ph"}}
 			],
 			"play": [{"drag": ["item:blue", "square:21,27"]}, {"drag": ["item:mid", "item:spec"]}, {"click": "item:spec"}, {"click": "record:spec:absorbance"}, {"click": "item:mid"}, {"click": "record:mid:ph"}]

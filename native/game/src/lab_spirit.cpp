@@ -2,7 +2,7 @@
 // process of the step. Its bottle drains into its wick's top at Spalding's rate while it is lit; the zone's heat boils
 // the fuel there and its vapour passes into the zone, which draws the room's air by diffusion and burns it by the gas
 // law; its plume carries heat into the room's air, its light a share of what it burns to the room, and the vessel over
-// it takes Sibulkin's stagnation-point heat. A match is power into the zone from the mains for a second.
+// it takes its share of the burnt gas's heat by a gas burner's law (Stage 1096). A match is power into the zone from the mains for a second.
 #include "lab_impl.hpp"
 #include "lab/walls.hpp"
 #include "chem/builtin_ids.hpp"
@@ -12,6 +12,10 @@ namespace lab {
 auto Lab::Impl::spirit_heat_j_mol() const -> double {
 	const SpeciesTable &t = table();
 	return -(2.0 * t.species(builtin::carbon_dioxide).hf + 3.0 * t.species(builtin::steam).hf - t.species(builtin::ethanol).hf - 3.0 * t.species(builtin::oxygen).hf);
+}
+
+auto Lab::Impl::plume_cp() const -> double {
+	return 0.79 * table().species(builtin::nitrogen).cp + 0.21 * table().species(builtin::oxygen).cp;
 }
 
 auto Lab::Impl::spirit_make(const Item &x) const -> const flame::Spirit & {
@@ -341,13 +345,24 @@ auto Lab::Impl::set_spirits() -> void {
 		// its light: its radiant fraction of the heat its burning released over the last step
 		const double light = zone > room_k + 1.0 ? x.spirit.radiant_fraction * released_w(x.cell) / (zone - room_k) : 0.0;
 		set_if(x.spirit.radiates, light);
-		// the vessel over it: Sibulkin's law, from its zone to the cell its edge joins (its floor); (Stage 271, H9 off)
-		// with its plume's and its light's conductances, held off where they lead (set_knobs' masks)
-		if (x.under >= 0 && x.heats.index >= 0 && edges[static_cast<size_t>(x.heats.index)].open) {
-			const Edge &e = edges[static_cast<size_t>(x.heats.index)];
-			const CellId floor = e.a == x.cell ? e.b : e.a;
-			const double plume = !knob_on(x, knobs::Knob::BurnerLosses) && x.spirit.plume.index >= 0 ? edges[static_cast<size_t>(x.spirit.plume.index)].conductance + light : 0.0;
-			set_if(x.heats, flame::to_floor_w_k(s, zone, kelvin(floor)) + plume);
+		// the vessel over it (Stage 1096), by a gas burner's law (set_burner's): of the heat its burnt gas carries over the
+		// wall's temperature, the share the floor and walls its gas washes take, along its edge to its floor; its plume
+		// carries that much less. (H10 off: all of it, its gas leaving at the wall's temperature)
+		double into = 0.0, plume = s.plume_mol_s * plume_cp();
+		const bool over = x.under >= 0 && x.heats.index >= 0 && edges[static_cast<size_t>(x.heats.index)].open;
+		if (over && kg_s > 0.0) {
+			const double air_k = kelvin(air), wall_k = heated_k(x);
+			const flame::Flame f = flame::burnt(s, kg_s / kg_mol, flame::burnt_j_mol(table(), flame::fuel_gas(table(), s.fuel)), x.spirit.radiant_fraction, air_k);
+			if (f.kelvin > wall_k) {
+				const double share = knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, reached_m2(f, items[static_cast<size_t>(x.under)]), wall_k) : 1.0;
+				into = share * f.carries_w_k;
+				plume *= std::max(1.0 - share * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
+			}
+		}
+		set_if(x.spirit.plume, plume);
+		if (over) {
+			// (Stage 271, H9 off) with its plume's and its light's conductances, held off where they lead (set_knobs' masks)
+			set_if(x.heats, into + (knob_on(x, knobs::Knob::BurnerLosses) ? 0.0 : plume + light));
 		}
 	}
 }

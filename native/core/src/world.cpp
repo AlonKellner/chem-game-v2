@@ -2209,7 +2209,7 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 	return Refusal::None;
 }
 
-Refusal World::set_age(EdgeId edge, double age) {
+Refusal World::set_age(EdgeId edge, double age, std::vector<FrontUse> front) {
 	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
 		return Refusal::UnknownEdge;
 	}
@@ -2218,6 +2218,26 @@ Refusal World::set_age(EdgeId edge, double age) {
 		return Refusal::BadValue;
 	}
 	e.age = age;
+	e.front = std::move(front);
+	return Refusal::None;
+}
+
+Refusal World::use_front(EdgeId edge, const FrontUse &use) {
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!e.column || !(use.upper >= 0.0) || !(use.lower >= 0.0) || use.upper - use.upper != 0.0 || use.lower - use.lower != 0.0) {
+		return Refusal::BadValue;
+	}
+	for (FrontUse &had : e.front) {
+		if (had.a == use.a && had.b == use.b) {
+			had.upper += use.upper;
+			had.lower += use.lower;
+			return Refusal::None;
+		}
+	}
+	e.front.push_back(use);
 	return Refusal::None;
 }
 

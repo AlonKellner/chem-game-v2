@@ -638,6 +638,13 @@
 			"tutorial": null
 		},
 		{
+			"id": "drop_plumes",
+			"title": "Drop plumes, to try",
+			"summary": "A free bench for the plumes: burettes of coloured solutions already over water, still, stirred and deep, and a base over phenolphthalein. Open a tap a little and watch each drop sink.",
+			"bench": "benches/drop_plumes.json",
+			"tutorial": null
+		},
+		{
 			"id": "hydrogen_volume",
 			"title": "Hydrogen's molar volume and R",
 			"summary": "A magnesium ribbon in hydrochloric acid gives hydrogen, collected in a gas syringe on the flask's mouth: its volume over its moles, about 24 litres a mole, and R = PV / nT. A guess first.",

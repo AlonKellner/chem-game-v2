@@ -589,6 +589,8 @@ struct Item : Air {
 	// step it landed in (W, its kinetic energy a second), with the stream's width as it landed (cm: its flow over its speed)
 	double landed_m3 = 0.0, landed_w = 0.0, landed_cm = 0.0;
 	int landed_from = -1;
+	// (Stage 1027) a refractometer's or a density meter's: the vessel its sample was last drawn from ("": none)
+	std::string sampled_from;
 	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
 	double landed_m_s = 0.0;
 	bool landed_drops = false;
@@ -1006,6 +1008,7 @@ struct Lab::Impl {
 	// (Stage 525) which of own_reactions are a change of phase of one species to one gas (a liquid's, a dissolved gas's):
 	// what a puddle's surface is asked of
 	std::vector<size_t> phase_changes;
+	std::vector<std::pair<size_t, int32_t>> tested_salts; // (Stage 880) and which put a salt together out of its ions whose row says where that was tested
 	void take_reactions(std::vector<Reaction> reactions); // own_reactions, and those
 	mutable std::shared_ptr<const std::vector<LabView::LawView>> laws_view; // the view's list, kept while what it says stands:
 	mutable std::string laws_view_of; // own_laws as it was made of, and K1
@@ -1181,6 +1184,7 @@ struct Lab::Impl {
 	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item
 	std::vector<uint8_t> pressed, flowing; // per item (Stage 28): a sealed vessel near what gives way; a pour running
+	std::vector<std::string> untested; // (Stage 880) "vessel|salt": told that it is past the range its dissolving was tested in
 	std::vector<double> water_g; // per item (Stage 28): its liquid water at the last reading
 	std::vector<uint8_t> touched; // per item: matter moved in or out by hand since the last reading
 	double tray_g = 0.0; // what the tray held at the last reading
@@ -1794,6 +1798,7 @@ struct Lab::Impl {
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
 	void set_spirits();
+	double plume_cp() const; // air's heat capacity, the table's, J/(mol K): what a spirit burner's plume entrains
 	// (Stage 514, lab_burner.cpp) each Bunsen's gas and its flame's conductances for the step: what stands over it, its
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
@@ -1813,6 +1818,7 @@ struct Lab::Impl {
 	CellId flame_cell(const Item &x) const;
 	// what it heats, in kelvin: the vessel's floor over it, or where its wall holds no heat (H2 off) its contents
 	double heated_k(const Item &x) const;
+	double reached_m2(const flame::Flame &f, const Item &v) const; // (Stage 1096: any burner's)
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
@@ -1885,6 +1891,7 @@ struct Lab::Impl {
 	void detect(bool quiet);
 
 	json water_bits() const;
+	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)
 	json notices_json(bool exact) const;
 	bool notices_from(const json &j, std::string &why);
 	std::vector<int64_t> restored_tally; // put back once the simulation is made

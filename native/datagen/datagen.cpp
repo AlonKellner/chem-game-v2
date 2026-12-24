@@ -135,7 +135,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_BASIS); ++i) {
 			cpp << (i ? ", " : " ") << "BasisCount{ " << (i < row.basis.size() ? row.basis[i].first : -1) << ", " << (i < row.basis.size() ? row.basis[i].second : 0) << " }";
 		}
-		cpp << " } } },\n";
+		char tested[120];
+		std::snprintf(tested, sizeof tested, "TestedRange{ %.17g, %.17g, %d, %.17g }", row.tested.least_c, row.tested.most_c, static_cast<int>(row.tested.ion), row.tested.most_molal); // (Stage 880)
+		cpp << " } }, " << tested << " },\n";
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {
@@ -326,6 +328,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 						: row.kinetics.law == chem::Kinetics::Law::Surface	   ? "Kinetics::Law::Surface"
 						: row.kinetics.law == chem::Kinetics::Law::Solution	   ? "Kinetics::Law::Solution"
 						: row.kinetics.law == chem::Kinetics::Law::Gas		   ? "Kinetics::Law::Gas"
+						: row.kinetics.law == chem::Kinetics::Law::Autocatalytic ? "Kinetics::Law::Autocatalytic"
 																			   : "Kinetics::Law::None",
 				row.kinetics.in.index, row.kinetics.prefactor, row.kinetics.activation, row.kinetics.driver.index, row.kinetics.nucleation,
 				row.kinetics.nucleation_order, row.kinetics.driver_order, row.kinetics.dissolves_by_transport ? "true" : "false", row.kinetics.secondary,
@@ -337,7 +340,18 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : "") << " } },\n";
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 ? ", false" : "");
+		if (row.kinetics.nuclei_share > 0.0) {
+			char seed[40];
+			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);
+			cpp << seed;
+		}
+		if (row.kinetics.catalyst_full > 0.0) { // (Stage 911; a first order's, which has no nuclei's share)
+			char full[40];
+			std::snprintf(full, sizeof full, ", 0.0, %.17g", row.kinetics.catalyst_full);
+			cpp << full;
+		}
+		cpp << " } },\n";
 	}
 	cpp << "};\n\n"
 		<< "// The compiler's own proof, independent of the generator's: no build holds an\n"
