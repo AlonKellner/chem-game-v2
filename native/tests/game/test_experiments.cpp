@@ -1910,24 +1910,3 @@ TEST_CASE("experiment divider: followed with its own gestures, free, it complete
 	pupil::follow_through(p, 600);
 	completed(p);
 }
-
-TEST_CASE("probe838 torricelli") { // PROBE838 (to be removed)
-	Pupil p("data/benches/torricelli.json", "data/tutorials/torricelli.json");
-	std::string why;
-	int played = 0, n = 0;
-	const auto say = [&](const char *when, int step) {
-		const lab::ItemView j = p.item("jar");
-		std::ostringstream layers;
-		for (const lab::LayerView &l : j.layers) {
-			layers << " [" << l.liquid_ml << " mL " << l.solid_ml << " mL solid " << l.celsius << " C]";
-		}
-		MESSAGE(when << " step " << step << " jar " << j.celsius << " C " << j.pressure_kpa << " kPa nitrogen " << p.grams("jar", "nitrogen") << " steam " << p.grams("jar", "steam") << " water " << p.grams("jar", "water") << " layers" << layers.str());
-	};
-	lab::follow_through(p, 600, why, &played, [&](int step, const std::string &) { say("passed", step); },
-			[&](const lab::Lab &, int step, const std::string &, int) {
-				if (step <= 3 && ++n % 10 == 0) {
-					say("waiting", step);
-				}
-			});
-	MESSAGE(why);
-}
