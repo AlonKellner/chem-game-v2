@@ -13,6 +13,7 @@ namespace lab {
 
 namespace {
 
+constexpr double PI = 3.14159265358979323846;
 constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f;
 constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap between two labels
 constexpr float SIDE = 70.0f; // never farther sideways than this: up a tier instead
@@ -326,9 +327,9 @@ auto Ui::Impl::paint_labels() -> void {
 				line(k, y + h - 3, k + 10.0f, y + 3, faded(t.edge, 0.3f * l.alpha), 1);
 			}
 			for (float k = x + h / 2; k < x + w - h / 2; k += 10.0f) {
-				const float to = std::min(k + 6.0f, x + w - h / 2);
-				line(k, y, to, y, edge, 2);
-				line(k, y + h, to, y + h, edge, 2);
+				const float end = std::min(k + 6.0f, x + w - h / 2);
+				line(k, y, end, y, edge, 2);
+				line(k, y + h, end, y + h, edge, 2);
 			}
 			for (int k = 0; k < 4; ++k) { // the ends' dashes
 				const double a = PI * (0.5 + (k + 0.15) / 4.0), b = PI * (0.5 + (k + 0.75) / 4.0);
