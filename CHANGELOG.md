@@ -22,6 +22,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1088.4 (2026-12-23, Stage 955; a front between two layers drawn)
+
+- `docs/TDD_955_FRONT_DRAWN.md`. GAME_SPEC §12.1 "A front drawn".
+- A front between two layers that mix (Stage 909's, on their column's link) is drawn as its profile: each layer's colour
+  runs on into the other's by 0.5 erfc(|z - b| / l) about their boundary, l = 2 sqrt(D t) as the gradient across a split
+  vessel's (Stage 112). Its half-width is capped at an eighth of the thinner layer. A boundary of liquids that do not
+  mix, or a settled link, stays a step. `LayerView::front_mm` gives the half-width.
+- Pictures move; no digest moves. The shader's budgets rose by 32 instructions a pass.
+
 ## 0.1088.3 (2026-12-23, Stage 951; cream of tartar crystallises at a rate, on crystals or by a first one, not at once)
 
 - `docs/TDD_951_TARTAR_AT_A_RATE.md`. A solution of it a little past saturation stays clear; well past it, first crystals come at
