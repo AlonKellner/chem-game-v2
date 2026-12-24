@@ -18,7 +18,7 @@ walkthroughs' "until it turns blue"). The user's iteration-2 note: goal wording 
 
 ## Tests
 
-`native/tests/game/test_goals.cpp`: on the complexes' bench, the ammine beaker (named purplish blue, the copper
+`native/tests/game/test_goals.cpp`: at a person's pace (`lab::Pupil`), the ammine's beaker carried by hand to a slot whose goal is its colour: the slot says "now purplish blue", the goal met. On the complexes' bench, the ammine beaker (named purplish blue, the copper
 sulphate's greenish blue, the cobalt's yellowish pink) meets "is purplish blue" and "is not yellowish pink" and not "is
 yellowish pink"; the quantity shown as the name or "not" the name; the slot draws "is purplish blue" and "is not
 yellowish pink", never "at least"; "sky" refused with the reason.

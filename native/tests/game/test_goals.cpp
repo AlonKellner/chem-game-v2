@@ -3,6 +3,7 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -429,4 +430,44 @@ TEST_CASE("goals: a term by colour name is met where the vessel's liquid is name
 	b["goals"][0]["terms"][0]["quantity"]["measure"] = "sky";
 	CHECK(lab::Lab::open(b.dump(), why) == nullptr);
 	CHECK(why.find("ISCC-NBS") != std::string::npos);
+}
+
+// (the inbox's rule since 779: played at a person's pace, frame by frame through Ui::locate) a slot's goal by a colour's
+// name: the ammine's beaker carried to it by hand, the slot then saying the colour it is now, and the goal met
+TEST_CASE("goals: a colour goal at a person's pace: the beaker carried by hand to its slot, the slot says the colour it is now, met (Stage 1223)") {
+	nlohmann::json b = nlohmann::json::parse(read("data/benches/complexes.json"));
+	std::string why;
+	auto probe = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(probe != nullptr, why);
+	std::string named;
+	for (const lab::ItemView &v : probe->view().items) {
+		named = v.id == "tetrammine" ? lab::colour_named(v) : named;
+	}
+	REQUIRE_FALSE(named.empty());
+	b["goals"] = nlohmann::json::parse(R"([{"id": "deep", "name": "a deep blue", "slot": 1, "terms": [
+		{"quantity": {"what": "colour", "measure": ")" + named + R"("}, "compare": "at_least", "value": 1}]}])");
+	lab::Pupil p;
+	p.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	CHECK(p.drawn("is " + named));
+	CHECK_FALSE(p.drawn("now " + named));
+	lab::TutorialGesture g;
+	g.drag = true;
+	g.what = "item:tetrammine";
+	g.to = "slot:1";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(120);
+	const auto slot = [&] {
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.id == "tetrammine") {
+				return v.slot;
+			}
+		}
+		return -1;
+	};
+	REQUIRE(slot() == 1);
+	p.frames(60);
+	CHECK(p.drawn("now " + named));
+	CHECK(p.ui->lab().view().goals.at(0).met);
 }
