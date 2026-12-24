@@ -113,16 +113,7 @@ TEST_CASE("the S key on one stoppered tube, then on another while the first's sh
 		press(std::string("item:") + id, lab::Ui::ModRight);
 		press(std::string("screw:") + id, 0);
 	}
-	float bx0 = 0, by0 = 0;
-	REQUIRE(reach::locate(*ui, "item:tube_b", bx0, by0));
 	press("item:tube_a", lab::Ui::ModRight);
-	{ // PROBE1191
-		float px = 0, py = 0;
-		MESSAGE("PROBE1191 tube_b at " << bx0 << "," << by0 << " named there now: " << ui->name_at(bx0, by0) << " locate " << reach::locate(*ui, "item:tube_b", px, py));
-		for (float dy = -60; dy <= 60; dy += 20) {
-			MESSAGE("PROBE1191   dy " << dy << ": " << ui->name_at(bx0, by0 + dy));
-		}
-	}
 	for (int k = 0; k < 6; ++k) {
 		ui->key(lab::Ui::KeyText, 's');
 	}

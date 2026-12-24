@@ -1,4 +1,6 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <cmath>
+#include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -2260,7 +2262,8 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 
 bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	if (!impl_->locate(what, x, y)) {
+	Rect area{};
+	if (!impl_->locate_area(what, x, y, &area)) {
 		return false;
 	}
 	if (impl_->room_name(what)) {
@@ -2269,8 +2272,32 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
-		if (impl_->under_panel(x, y, false) || impl_->right_holds(x, y)) {
-			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details; Stage 1191: but where they hold something)
+		if (impl_->under_panel(x, y, false)) {
+			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
+		}
+		if (impl_->right_holds(x, y)) {
+			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
+			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen
+			bool seen = false;
+			float best = std::numeric_limits<float>::infinity();
+			for (int j = 1; j < 8; ++j) {
+				for (int i = 1; i < 8; ++i) {
+					float sx = area.x + area.w * static_cast<float>(i) / 8.0f, sy = area.y + area.h * static_cast<float>(j) / 8.0f;
+					const bool in = Impl::in_view(sx, sy);
+					impl_->to_screen(sx, sy);
+					const float off = std::hypot(sx - x, sy - y);
+					if (off >= best || (in && !Impl::in_view(sx, sy)) || impl_->under_panel(sx, sy, false) || impl_->right_holds(sx, sy) || impl_->name_at(sx, sy, {}) != what) {
+						continue;
+					}
+					best = off;
+					seen = true;
+					x = sx;
+					y = sy;
+				}
+			}
+			if (!seen) {
+				return false;
+			}
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
