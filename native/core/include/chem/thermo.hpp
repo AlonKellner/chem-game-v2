@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 
 // What a cell's conserved state implies (GAME_SPEC §4.1, §4.2, §4.6): its heat
@@ -317,6 +318,24 @@ bool dry_solute(const SpeciesTable &table, const CellState &cell);
 // species it consumes runs out, in quanta of extent.
 int64_t feasible_extent(const CellState &cell, std::span<const Term> terms, bool forward);
 
+// (Stage 890) The activities worked out for a cell's mixture, kept while a run of probes asks them of the same one: a
+// cell's rated reactions, each asked at no extent, where all that one touches is in the cell already. Held by what they
+// are of (each amount and the temperature, to the bit), so one kept is the one that would be worked out again. Of one
+// table: cleared by its holder before another's. A copy holds none.
+class KeptActivities {
+public:
+	KeptActivities();
+	KeptActivities(const KeptActivities &);
+	KeptActivities &operator=(const KeptActivities &);
+	~KeptActivities();
+	void clear();
+
+private:
+	friend class AffinityProbe;
+	struct Kept;
+	std::unique_ptr<Kept> kept_;
+};
+
 // A reaction's affinity along its own extent, in one cell at fixed enthalpy:
 // what the affinity would be after `extent` quanta of it (negative: backwards).
 // The step and the invariants both ask this, with the same arithmetic.
@@ -335,7 +354,9 @@ public:
 	double temperature() const { return temperature_; }
 	// The affinity, J/mol, after `extent` quanta (see affinity() for its
 	// infinities). false when the cell would then have no positive temperature.
-	bool at(double extent, double &a) const;
+	bool at(double extent, double &a) const { return at(extent, a, nullptr); }
+	// (Stage 890) the same, its activities at no extent taken from `kept`, or kept there
+	bool at(double extent, double &a, KeptActivities *kept) const;
 
 private:
 	struct Part {

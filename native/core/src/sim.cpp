@@ -142,7 +142,9 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			}
 		}
 		for (size_t r = 0; r < reactions_.size(); ++r) {
-			bool solution = true, solid = false;
+			// (Stage 890) a crystal's own, at its surface: not a reaction of the solution's that makes a solid at its own rate (rust from
+			// iron(II) and oxygen), which a drying film would take to its balance at once
+			bool solution = laws_[r]->surface, solid = false;
 			for (const Term &t : reactions_[r].terms()) {
 				const SpeciesDef &def = table.species(t.species);
 				const bool of_solution = def.phase == Phase::Aqueous || (def.phase == Phase::Liquid && def.dissolves);
@@ -472,7 +474,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	forward = true;
 	const AffinityProbe probe(table, state, reaction.terms(), th, &world_.meta(cell), mixtures_at != nullptr ? *mixtures_at : mixtures(cell));
 	double a = 0.0;
-	if (!probe.at(0.0, a) || a != a) {
+	if (!probe.at(0.0, a, &kept_activities_) || a != a) {
 		return false;
 	}
 	if (a == 0.0) {
@@ -551,6 +553,18 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 	int64_t least = size;
 	for (int i = 1; i < TRIES && least / 8 > 0; ++i) {
 		least /= 8;
+	}
+	// (Stage 890) Of a reaction whose species no fast equilibrium names (a metal and its melt), the solve moves nothing it
+	// reads but the cell's temperature and its liquids' shares, by the least's own trace: where its affinity is turned after
+	// the least by more than those could, the answer is the solve's, and none is made
+	if (std::none_of(equilibria_.begin(), equilibria_.end(), [&](const Reaction &fast) {
+			return std::any_of(reaction.terms().begin(), reaction.terms().end(), [&](const Term &t) { return fast.nu(t.species) != 0; });
+		})) {
+		const AffinityProbe alone(table, state, reaction.terms(), &meta);
+		double a = 0.0;
+		if (alone.at(static_cast<double>(forward ? least : -least), a) && (forward ? a : -a) < -0.01 * GAS_CONSTANT * alone.temperature()) {
+			return 0;
+		}
 	}
 	const Held at_least = least > 0 ? holds(least) : Held::No;
 	if (at_least == Held::No) {
@@ -819,6 +833,7 @@ void Simulation::react(bool again) {
 	if (!again) {
 		read_fronts(); // (Stage 1045)
 	}
+	kept_activities_.clear(); // (Stage 890)
 	bubbling_.resize(cells, 0.0);
 	std::vector<double> &bubbles = bubbles_next_;
 	for (const int32_t matter : world_.cells_of(CellRole::Matter)) { // (GAME_SPEC §4.9, Stage 268: no reservoir's)
@@ -920,7 +935,7 @@ void Simulation::react(bool again) {
 			}
 			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
 			double a = 0.0;
-			const bool read = probe.at(0.0, a);
+			const bool read = probe.at(0.0, a, &kept_activities_);
 			if (!read || a == 0.0 || a != a) {
 				if (two && !again && read && a == 0.0) {
 					set_bit(&asked_again_[c * words], r); // (at its balance: once more after the heat)
@@ -941,7 +956,7 @@ void Simulation::react(bool again) {
 			if (stepped) {
 				began_probe.emplace(table, began_state, reaction.terms(), began_thermal, &world_.meta(cell), began_mix);
 				double b = 0.0;
-				if (began_probe->at(0.0, b) && b == b && b != 0.0 && (b > 0.0) == forward) {
+				if (began_probe->at(0.0, b, &kept_activities_) && b == b && b != 0.0 && (b > 0.0) == forward) {
 					ra = b;
 				} else {
 					began_probe.reset(); // (it turned since: as the cell now stands)
@@ -1355,6 +1370,7 @@ void Simulation::close_rates() {
 	if (!(guide_limits_.rate > 0.0)) {
 		return;
 	}
+	kept_activities_.clear(); // (Stage 890)
 	for (RateBegan &began : guide_rates_) {
 		const auto c = static_cast<size_t>(began.cell), r = static_cast<size_t>(began.reaction);
 		bool forward = true;

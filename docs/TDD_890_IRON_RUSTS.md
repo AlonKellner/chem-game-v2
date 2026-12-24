@@ -93,7 +93,7 @@ worked out: the four would then stand lower than the table says.
 | The metal; iron(II)'s five routes; their tests | done |
 | The step's length where oxygen has nothing to take | done |
 | The experiments' records (seven with iron) | done |
-| The pace, the gate, the sign-off | to do |
+| The pace, the gate, the sign-off | done; the pace held again 2026-12-24 (below) |
 
 ### On the experiments
 
@@ -111,3 +111,22 @@ In `activity_series` it is 4.7 ug of the hydroxide by step 4, in `metal_unknown`
 constants were measured with: the law is stretched there, its error unknown.
 
 The step's limit for a dissolved gas (Stage 830) holds only where something there could take it: `capillary` keeps Stage 830's 375 steps.
+
+### Its cost, and a drying film (2026-12-24)
+
+Its land's hold refused it: `metal_unknown` at 1.26 of its record's instructions in all, 1.30 in its worst step, 1.32 and 1.41 at 100x (limit 1.25). Nothing of the chemistry is left out for it; the readings and
+the steps are the same, digest for digest.
+
+| | Stage 830 | before | now |
+|---|---|---|---|
+| in all | 1.04 | 1.26 | 1.15 |
+| its worst step | 1.03 | 1.30 | 1.16 |
+| in all, at 100x | 1.04 | 1.32 | 1.18 |
+| its worst step, at 100x | 1.04 | 1.41 | 1.24 |
+
+- **A mixture's activities once** (`KeptActivities`, `thermo.hpp`): each rated reaction of a cell worked out the whole solution's activities for itself, as the step began, as it ran and as it closed. Kept by what
+  they are of, to the bit, and asked again only of another mixture.
+- **A metal that would not melt** (`settled_reach`): 19,841 whole solves in one play asked whether zinc melts at room temperature. Where no fast equilibrium names a reaction's species, its affinity after the least
+  of it answers. Held beside the solve at every call of four experiments: the same answer each time.
+- **A drying film rusted at once**: the solve of a drying film's crystals took in every reaction that makes a solid of the solution, and so this stage's five oxidations, to their balance. Now those at a crystal's
+  surface alone. Held by `rusting: a film drying at the edge ...`: 441 nmol of rust in 300 s before, none now.

@@ -155,3 +155,31 @@ TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casian
 		CHECK(ours > p.theirs / 3.0);
 	}
 }
+
+TEST_CASE("rusting: a film drying at the edge of the activity model's range rusts at the solution's own rate, not at once (Stage 890)") {
+	// iron(II) chloride, near neutral, dried to a film in dry air: the crystals' solve takes what crystallizes to its balance,
+	// and rust is no crystallization of it. Before, each pass at the edge took the oxygen dissolved there, 441 nmol of rust
+	// in all; in acid none could form, by either
+	const double acid = 1e-7; // mol, in a gram of water
+	World::Builder b(builtin_species());
+	bool ok = false;
+	const CellId cell = b.add_cell("dish"), bath = b.add_reservoir("bath", 333.15);
+	b.add_edge(cell, bath, PHASES_NONE, 1.0);
+	b.set_amount(cell, water, amount_from_mol(1.0 / 18.015, ok));
+	b.set_amount(cell, iron_ii_ion, amount_from_mol(2e-3, ok)).set_amount(cell, chloride_ion, amount_from_mol(4e-3 + acid, ok)).set_amount(cell, hydrogen_ion, amount_from_mol(acid, ok));
+	b.set_amount(cell, nitrogen, amount_from_mol(0.79, ok)).set_amount(cell, oxygen, amount_from_mol(0.21, ok));
+	b.set_temperature(cell, 333.15);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world, why);
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_step_seconds(1.0);
+	for (int step = 0; step < 300; ++step) {
+		sim.step();
+	}
+	const double ionic = cell_mixtures(builtin_species(), sim.world().snapshot_cell(cell)).ionic;
+	const double rust = sim.world().amount(cell, iron_iii_hydroxide).mol();
+	MESSAGE("ionic strength " << ionic << " mol/kg, rust " << rust * 1e9 << " nmol of 2 mmol of iron in 300 s");
+	CHECK(ionic > 19.0); // (at the edge)
+	CHECK(rust < 1e-9);
+}

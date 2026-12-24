@@ -2815,7 +2815,34 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	defined_ = true;
 }
 
-bool AffinityProbe::at(double extent, double &a) const {
+// two mixtures: a cell as its step began, and as it now stands
+struct KeptActivities::Kept {
+	struct One {
+		bool any = false;
+		Mix mix{ size_t{ 0 } };
+		PerParticle<ParticleIndex> ions{ unset };
+		size_t ion_count = 0;
+	};
+	std::array<One, 2> of;
+	size_t next = 0;
+};
+
+KeptActivities::KeptActivities() = default;
+KeptActivities::KeptActivities(const KeptActivities &) {}
+KeptActivities &KeptActivities::operator=(const KeptActivities &) {
+	clear();
+	return *this;
+}
+KeptActivities::~KeptActivities() = default;
+void KeptActivities::clear() {
+	if (kept_) {
+		for (Kept::One &one : kept_->of) {
+			one.any = false;
+		}
+	}
+}
+
+bool AffinityProbe::at(double extent, double &a, KeptActivities *kept) const {
 	if (!defined_) {
 		return false;
 	}
@@ -2855,7 +2882,27 @@ bool AffinityProbe::at(double extent, double &a) const {
 		mix = full;
 	}
 	const Subset *listed = all_pairs_ ? nullptr : &subset;
-	excess::first(*table_, mix, listed);
+	const Mix *known = nullptr; // (Stage 890) this mixture's, worked out already
+	const bool keeps = kept != nullptr && extent == 0.0 && !all_pairs_ && particle_count(*table_) <= PARTICLES_IN_PLACE;
+	if (keeps && kept->kept_) {
+		for (const KeptActivities::Kept::One &one : kept->kept_->of) {
+			bool same = one.any && one.ion_count == ion_count_ && one.mix.gas == mix.gas && one.mix.liquid == mix.liquid && one.mix.solvent == mix.solvent && one.mix.kelvin == temperature_ &&
+					one.mix.liquid_kinds == mix.liquid_kinds;
+			for (size_t k = 0; same && k < static_cast<size_t>(mix.liquid_kinds); ++k) {
+				same = one.mix.liquid_species[k] == mix.liquid_species[k] && one.mix.liquid_amount[k] == mix.liquid_amount[k];
+			}
+			for (size_t k = 0; same && k < ion_count_; ++k) {
+				same = one.ions[k] == ions_[k] && one.mix.particles[ions_[k]] == mix.particles[ions_[k]];
+			}
+			if (same) {
+				known = &one.mix;
+				break;
+			}
+		}
+	}
+	if (known == nullptr) {
+		excess::first(*table_, mix, listed);
+	}
 	// what the excess's heat has moved by from the cell's own (thermal_state's), J and J/K
 	const ExcessHeat own = heat_of(mix);
 	const double excess_step = extent == 0.0 ? 0.0 : own.enthalpy - excess_;
@@ -2908,8 +2955,48 @@ bool AffinityProbe::at(double extent, double &a) const {
 			return false;
 		}
 	}
-	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
-	excess::at_kelvin(*table_, mix, listed);
+	if (known != nullptr && known->kelvin == temperature) {
+		for (size_t k = 0; k < ion_count_; ++k) {
+			mix.ln_gamma[ions_[k]] = known->ln_gamma[ions_[k]];
+		}
+		mix.solvent_excess = known->solvent_excess;
+		mix.liquid_ln_gamma = known->liquid_ln_gamma;
+		mix.mixes = known->mixes;
+		mix.layered = known->layered;
+	} else {
+		if (known != nullptr) {
+			excess::first(*table_, mix, listed); // (a sealed cell's temperature a bit off its own)
+		}
+		mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+		excess::at_kelvin(*table_, mix, listed);
+		if (keeps) {
+			if (!kept->kept_) {
+				kept->kept_ = std::make_unique<KeptActivities::Kept>();
+			}
+			KeptActivities::Kept::One &one = kept->kept_->of[kept->kept_->next];
+			kept->kept_->next = 1 - kept->kept_->next;
+			one.any = true;
+			one.ion_count = ion_count_;
+			for (size_t k = 0; k < ion_count_; ++k) {
+				const size_t j = ions_[k];
+				one.ions[k] = ions_[k];
+				one.mix.particles[j] = mix.particles[j];
+				one.mix.ln_gamma[j] = mix.ln_gamma[j];
+			}
+			one.mix.gas = mix.gas;
+			one.mix.liquid = mix.liquid;
+			one.mix.solvent = mix.solvent;
+			one.mix.kelvin = temperature;
+			one.mix.liquid_kinds = mix.liquid_kinds;
+			one.mix.liquid_species = mix.liquid_species;
+			one.mix.liquid_amount = mix.liquid_amount;
+			one.mix.liquid_ln_gamma = mix.liquid_ln_gamma;
+			one.mix.solvent_excess = mix.solvent_excess;
+			one.mix.mixes = mix.mixes;
+			one.mix.layered = mix.layered;
+		}
+	}
+	mix.kelvin = temperature;
 	mix.pressure_ratio = ratio;
 	const double ln_t = log(temperature / T0);
 	double standard = 0.0;
