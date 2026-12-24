@@ -58,7 +58,7 @@ sound::Ears Ui::Impl::sound_ears() const {
 
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
-	if (!lab || shown_scene || paused || view.cols <= 0) {
+	if (!lab || shown_scene || paused || sleep_state != Sleep::Awake || view.cols <= 0) { // (Stage 1079: dozing, it glides to silence)
 		return out;
 	}
 	constexpr double GRAVITY_CM_S2 = chem::STANDARD_GRAVITY * 100.0, PI = 3.14159265358979323846;

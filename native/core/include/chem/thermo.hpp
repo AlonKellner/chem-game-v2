@@ -47,6 +47,7 @@ struct Thermal {
 	// (Stage 341) its solution's excess enthalpy at 25 °C (J) and heat capacity (J/K), in its formation and capacity
 	// (MatterSums): what a probe takes its excess's change from
 	double excess = 0.0, excess_capacity = 0.0;
+	bool operator==(const Thermal &) const = default; // (Stage 1101: a kept one is the one derived now)
 };
 
 // (Stage 75) What a cell's mixtures hold, in quanta (GAME_SPEC §4.6): its gas, its liquid (the solvent) and each

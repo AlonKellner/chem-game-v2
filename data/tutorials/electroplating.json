@@ -16,7 +16,7 @@
 			"why": "The copper plated is the cathode's mass after less its mass before: weigh it dry, before it goes in.",
 			"checks": [
 				{"text": "the cathode on the balance", "when": {"item": "scale", "under": "cathode"}},
-				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "cathode"}}
 			],
 			"play": [{"drag": ["item:cathode", "item:scale"]}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
 		},
@@ -76,7 +76,7 @@
 			"why": "A pink-brown layer of fresh copper on it: what it gained is the copper the charge brought out of the solution.",
 			"checks": [
 				{"text": "the cathode on the balance", "when": {"item": "scale", "under": "cathode"}},
-				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_count": 2}}
+				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_of": "cathode", "recorded_count": 2}}
 			],
 			"play": [{"drag": ["item:cathode", "item:scale"]}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
 		}

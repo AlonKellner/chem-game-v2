@@ -488,6 +488,14 @@ void Vessel::make_paths() {
 	constexpr double least_cm = 0.3; // a vessel full to its brim keeps its gas a few mm under it
 	const double all = capacity(), r_mouth = mouth();
 	capacity_cached = all;
+	// (Stage 1110) the swell's slices, each asked as swell_walk asked it
+	swell_below.assign(SWELL_SLICES, 0.0);
+	swell_radius.assign(SWELL_SLICES, 0.0);
+	for (int i = 0; i < SWELL_SLICES; ++i) {
+		const double y0 = floor + (height - floor) * i / SWELL_SLICES, y1 = floor + (height - floor) * (i + 1) / SWELL_SLICES;
+		swell_below[static_cast<size_t>(i)] = volume_below(y1);
+		swell_radius[static_cast<size_t>(i)] = radius_inside(0.5 * (y0 + y1));
+	}
 	paths.assign(PATHS + 1, 0.0);
 	for (size_t k = 0; k <= PATHS; ++k) {
 		const double from = std::min(level(all * static_cast<double>(k) / PATHS), height);

@@ -117,6 +117,14 @@ struct SizeShare {
 };
 
 // A connection between two cells: what may pass, and how well it conducts heat.
+// (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") what a rated reaction of the two dissolved species a and b has reacted
+// in a front between two layers since the front was made, mol/m^2, in the upper layer and in the lower
+struct FrontUse {
+	SpeciesId a, b;
+	double upper = 0.0, lower = 0.0;
+	bool operator==(const FrontUse &) const = default;
+};
+
 struct Edge {
 	CellId a;
 	CellId b;
@@ -185,6 +193,7 @@ struct Edge {
 	// sharp step would have, s (each species' profile across it an error function of variance 2 D age). (Stage 909) A
 	// column's edge between two layers keeps its front's the same way (SETTLED: none to speak of, the middles' law)
 	double age = 0.0;
+	std::vector<FrontUse> front = {}; // (Stage 1045) a column's edge's: what has reacted in its front, as old as its age (none: nothing)
 	// (Stage 95, GAME_SPEC §6, Tubes) A tube's own: a run between two neighbours of its row of cells, or the edge at
 	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
 	// carries a conduit of its bore for that: what crosses is the tube's law's, not that conduit's). -1: none.
@@ -1139,7 +1148,8 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's; (Stage 909) a column's
+	Refusal set_age(EdgeId edge, double age, std::vector<FrontUse> front = {}); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's; (Stage 900) a membrane's; (Stage 909) a column's; (Stage 1045) and what has reacted in its front, none where none is given
+	Refusal use_front(EdgeId edge, const FrontUse &use); // (Stage 1045) so much more has reacted in its front
 	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a column's top's mouth a membrane in another column's
 	// liquid (CellMeta::mouth): refused for one top twice, either not a vessel's column's top, either split or frozen, the
 	// other's mouth into this one, a mouth tied elsewhere already, a height outside the other's column, an area not above

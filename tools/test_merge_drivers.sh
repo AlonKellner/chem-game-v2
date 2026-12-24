@@ -163,6 +163,26 @@ git switch -q stage-1097
 git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "data/CREDITS.md conflicted"; }
 grep -q "Branch 2001" data/CREDITS.md || fail "the credits are not ours"
 grep -qx "data/CREDITS.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "the credits are not marked"
+# (Stage 1111) data/simplifications.json, a row added on each side: merged by value, and GAME_SPEC.md (its §20 written
+# from it) marked to be written again; one side's change alone marks nothing
+: > "$(git rev-parse --git-dir)/budget_rewrite"
+git switch -q main
+printf '{\n\t"simplifications": [\n\t\t{"id": "a", "text": "one"}\n\t]\n}\n' > data/simplifications.json
+git add data/simplifications.json && git commit -qm "simplifications"
+git switch -q -c stage-1111
+printf '{\n\t"simplifications": [\n\t\t{"id": "a", "text": "one"},\n\t\t{"id": "b", "text": "branch"}\n\t]\n}\n' > data/simplifications.json
+git commit -qam "Stage 1111"
+git switch -q main
+git switch -q -c stage-1112
+git merge -q --no-edit stage-1111 > merge.out 2>&1 || { cat merge.out; fail "one side's simplification did not merge"; }
+[ -s "$(git rev-parse --git-dir)/budget_rewrite" ] && fail "one side's change alone marked GAME_SPEC.md"
+git switch -q main
+printf '{\n\t"simplifications": [\n\t\t{"id": "a", "text": "one"},\n\t\t{"id": "c", "text": "main"}\n\t]\n}\n' > data/simplifications.json
+git commit -qam "Stage 1110 landed"
+git switch -q stage-1111
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "data/simplifications.json conflicted"; }
+grep -q '"branch"' data/simplifications.json && grep -q '"main"' data/simplifications.json || fail "a side's simplification lost"
+grep -qx "GAME_SPEC.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "GAME_SPEC.md is not marked after both sides' simplifications"
 # (Stage 359) an experiment's records: pace floors both sides made for one experiment (calorimeter), each side's own
 # for another; and a golden record both changed: no conflict, the one taken whole from main, both marked, the rest
 # merged by experiment
@@ -233,4 +253,16 @@ for f in docs/DATA_SOURCES.md docs/roadmap/ROADMAP.md GAME_SPEC.md; do
 done
 # (Stage 1097) the credits are written from the data: kept, marked, written again (merge_budget.sh)
 [ "$(git check-attr merge -- data/CREDITS.md | sed 's/.*: //')" = budget ] || fail "data/CREDITS.md is not merged by budget"
+# (Stage 1144) a branch from before a driver's change runs setup: main's driver stays; a driver main has not: the branch's
+git update-ref refs/remotes/origin/main main
+echo "# an old one" >> tools/merge_lines.py
+tools/setup_git.sh > /dev/null
+git show main:tools/merge_lines.py | cmp -s - .git/chem-drivers/merge_lines.py || fail "an older branch's setup put its own driver back"
+echo "# someone's" >> .git/chem-drivers/merge_lines.py
+tools/setup_git.sh > /dev/null
+git show main:tools/merge_lines.py | cmp -s - .git/chem-drivers/merge_lines.py || fail "main's driver not put back"
+git update-ref -d refs/remotes/origin/main
+tools/setup_git.sh > /dev/null
+cmp -s tools/merge_lines.py .git/chem-drivers/merge_lines.py || fail "no main known: the tree's own driver not installed"
+[ -z "$(find .git/chem-drivers -name '*.tmp.*')" ] || fail "setup left a file half made"
 echo "merge drivers: ok"

@@ -157,6 +157,7 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
+						"recorded_of": "s1",
 						"recorded_count": 1
 					}
 				}
@@ -227,7 +228,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 2
+						"recorded_of": "s2",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -291,7 +293,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 3
+						"recorded_of": "s3",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -355,7 +358,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 4
+						"recorded_of": "s4",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -413,7 +417,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 5
+						"recorded_of": "unknown",
+						"recorded_count": 1
 					}
 				}
 			],
