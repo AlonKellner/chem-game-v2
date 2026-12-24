@@ -120,7 +120,7 @@ TEST_CASE("told controls: the notebook and the notices are buttons, pressed as t
 
 TEST_CASE("told controls: no record button while a hand carries the thing, whose press there would put it down (Stage 1120)") {
 	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json");
-	played(p, [&](int, const lab::TutorialGesture &g) { return g.what != "record:meter:volts"; });
+	played(p, [&](int, const lab::TutorialGesture &g) { return g.drag || g.what != "item:meter"; }); // (chosen, its readings shown)
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(p.ui->locate("record:meter:volts", x, y));
 	REQUIRE(p.ui->locate("item:meter", x, y));

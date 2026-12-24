@@ -463,7 +463,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			e.value = lead_from == end ? "a lead begun here, in the hand: click an electrode's clip or a jack to lay it" : led;
 			if (!lead_from.empty() && lead_from != end) {
-				e.value += (e.value.empty() ? "" : "; ") + "a lead in the hand from " + said(lead_from) + ": click to lay it here";
+				e.value += (e.value.empty() ? "" : "; ") + std::string("a lead in the hand from ") + said(lead_from) + ": click to lay it here";
 			}
 		}
 		if (starts(name, "record:")) {
