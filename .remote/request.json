@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1246",
+ "command": "make check LTC=\"*Stage 1246*\"",
+ "kind": "cmd",
+ "made": 1798149782,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LTC=\"*Stage 1246*\"",
+ "worktree": "stage-1246"
+}
