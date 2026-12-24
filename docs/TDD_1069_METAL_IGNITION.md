@@ -110,7 +110,9 @@ both of the pressure. Against the half assumed first it moves the oxygen's figur
 
 ## What would be built
 
-1. Species: liquid magnesium and its vapour (JANAF), melting and boiling. Today's lump is a solid at any heat.
+1. Species: `molten_magnesium`, made from the solid's row by a `"melts"` as Stage 582 makes lead's, zinc's and aluminium's, and `magnesium_vapour`, listed (JANAF). Stage 582 left
+   magnesium out because its burning names the solid, so molten it would have stopped (`docs/TDD_582_MOLTEN.md` §2): the vapour's burning takes either, and the solid's laws
+   (oxidation, nitridation) go on at the melt's surface. The melt's row in `data/liquids.json` (density, viscosity, conduction, tension, compressibility): sources to find.
 2. One reaction, magnesium's vapour with oxygen to the oxide as smoke, at a new law among the rate laws: a hot surface's vapour burning in the gas over it. Its rate is the
    vapour's own diffusion while that is slow, and the three zones' once oxygen limits it; its heat is shared as above. No ignition temperature, no flag "lit".
 3. The smoke goes to the air as the lab's other smokes do.
