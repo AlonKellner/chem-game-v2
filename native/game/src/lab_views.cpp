@@ -601,6 +601,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;
+	v.clamped = item.clamped; // (Stage 1199)
 	v.burst = item.burst;
 	v.strain = item.strain;
 	v.cracked = item.cracked;

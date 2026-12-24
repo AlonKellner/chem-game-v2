@@ -9229,6 +9229,13 @@ be edited): a level edited is another challenge (T-COM-1).
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed).
+- **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
+  walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
+  group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
+  refused ("is clamped to the bench"), and change nothing. It is poured from and into, heated (a burner goes under it)
+  and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
+  Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
+  clamp that is not true or false, and the bench a clamp on a supply.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
