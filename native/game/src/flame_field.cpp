@@ -651,7 +651,11 @@ double flicker_hz(const std::string &kind) {
 		return puff_hz(g->head_m); // (Stage 595) a head's: its flames as one
 	}
 	const Data::Burner *own = d.burner(kind);
-	return puff_hz(kind == "spirit" || spirit_fuel_of(kind) ? 2.0 * d.wick_radius : (own != nullptr ? own->bore_mm : d.bore_mm) * 1e-3);
+	const bool lamp = kind == "spirit" || spirit_fuel_of(kind);
+	if (lamp && d.spirit_steady) {
+		return 0.0; // (Stage 1014: a wick's flame stands still: no frequency, not its bore's)
+	}
+	return puff_hz(lamp ? 2.0 * d.wick_radius : (own != nullptr ? own->bore_mm : d.bore_mm) * 1e-3);
 }
 
 double puff_hz(double diameter_m) {
