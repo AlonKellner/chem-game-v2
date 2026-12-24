@@ -1,0 +1,8 @@
+{
+	"format": "chem-sources/1",
+	"note": "Where each number of the dev model's own files comes from (Stage 1207, docs/TDD_1207_MODEL_SWITCH.md). A model's folder (data/models/<id>/) is held to its own registry, as data/sources.json holds the official model's (tools/check_sources.py, ctest data_sources).",
+	"entries": [
+		{"data": ["model.json/patches/#/to"], "design": "the dev model: a declared change for development (the user, 2026-12-24): solid aluminium's heat capacity, 24.2 J/mol K in the official model, +20 %, 29.04 J/mol K (docs/roadmap/MODELS.md §9), shown by the specific heat experiment"},
+		{"data": ["model.json/patches/#/from"], "design": "what the official model holds at the patch's path (data/species.json's aluminium, its entry in data/sources.json); the loader says where the base differs (chemdata::patched)"}
+	]
+}

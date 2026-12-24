@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1207",
+ "kind": "check",
+ "lsf": "test_model_switch.cpp",
+ "made": 1798124272,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_model_switch.cpp",
+ "worktree": "stage-model-1"
+}

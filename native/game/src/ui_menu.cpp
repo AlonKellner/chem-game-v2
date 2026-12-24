@@ -25,6 +25,7 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	settings_naming = false;
 	menu_packs = false; // (Stage 245)
 	pack_naming = false;
+	menu_models = false; // (Stage 1207)
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
@@ -62,6 +63,12 @@ auto Ui::Impl::menu_panned(float dy) -> void {
 auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu) {
 		return false;
+	}
+	if (menu_models) { // (Stage 1207: the models' panel has no field)
+		if (key == Ui::KeyEscape) {
+			menu_models = false;
+		}
+		return true;
 	}
 	if (type_packs(key, codepoint)) {
 		return true; // (Stage 245)
@@ -184,11 +191,15 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (!menu) {
 		return false;
 	}
+	if (models_press(x, y)) {
+		return true; // (Stage 1207)
+	}
 	if (packs_press(x, y)) {
 		return true; // (Stage 245)
 	}
 	if (settings_press(x, y)) {
 		menu_packs = false;
+		menu_models = false; // (Stage 1207)
 		return true; // (Stage 238)
 	}
 	if (replays_press(x, y)) {
@@ -274,6 +285,7 @@ auto Ui::Impl::paint_menu() -> void {
 	}
 	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string(catalogue.empty() ? "replays" : "experiments"), menu,
 			shown_k >= 0 && catalogue[static_cast<size_t>(shown_k)].id.size() > 18 ? 12.0f : 15.0f); // (Stage 546: a long id smaller, within its button)
+	paint_model_named(); // (Stage 1207)
 	if (!menu) {
 		return;
 	}
@@ -285,6 +297,11 @@ auto Ui::Impl::paint_menu() -> void {
 	}
 	button(settings_button(), menu_settings ? "back to the list" : "settings", menu_settings, 16); // (Stage 238)
 	button(packs_button(), menu_packs ? "the list" : text_of("packs (%.0f)", static_cast<double>(packed.size())), menu_packs, 16); // (Stage 245)
+	button(models_button(), menu_models ? "list" : "models", menu_models, 14); // (Stage 1207)
+	if (menu_models) {
+		paint_models();
+		return;
+	}
 	if (menu_packs) {
 		paint_packs();
 		return;

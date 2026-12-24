@@ -1,0 +1,12 @@
+{
+	"format": "chem-model/1",
+	"note": "The dev model (docs/roadmap/MODELS.md §9; Stage 1207, docs/TDD_1207_MODEL_SWITCH.md): the official model and one declared patch, read in play by chem_tables (chemdata/model.hpp) and listed by the experiments' menu's \"models\". Its numbers are held to its own sources.json, beside it, not to data/sources.json (tools/check_sources.py).",
+	"id": "dev",
+	"version": "2026.12.24.1",
+	"title": "dev",
+	"summary": "official 2026.12.24.1 with aluminium's heat capacity +20 %",
+	"base": "official",
+	"patches": [
+		{"at": "species.json/species/aluminium/thermo/cp", "from": 24.2, "to": 29.04, "why": "the dev model: a declared change for development (the user, 2026-12-24)"}
+	]
+}

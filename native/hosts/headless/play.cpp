@@ -129,7 +129,7 @@ int play(int argc, char **argv) {
 	}
 	const auto prepare = [&](lab::Ui &ui) {
 		std::string refused;
-		return ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); });
+		return ui.experiments(*catalogue, refused, [dir](const std::string &path) { return read(dir / path); }); // (Stage 1207: kept by the screen)
 	};
 	const std::optional<std::string> bench = read(dir / bench_file);
 	std::unique_ptr<lab::Ui> ui = bench ? lab::Ui::open(*bench, why) : nullptr;

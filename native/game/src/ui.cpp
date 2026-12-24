@@ -1676,6 +1676,7 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 		return false;
 	}
 	m.builtin = std::move(out);
+	m.read_models(doc, read); // (Stage 1207) the models it names, and its reader kept to read one chosen
 	// (Stage 223) what the trust page reads beside the game's catalogue, where the reader has it
 	m.trust_data = trust::Data{};
 	m.sources_read.reset();
@@ -1698,6 +1699,10 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	}
 	m.join_catalogue();
 	return true;
+}
+
+std::string Ui::model() const {
+	return impl_->models[static_cast<size_t>(impl_->model_k)].model.id;
 }
 
 // (Stage 220, GAME_SPEC §13.11) the author's own catalogue (user://authored/experiments.json): listed after the game's
@@ -2438,6 +2443,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	if (what == "menu:models" || what.rfind("models:", 0) == 0) { // (Stage 1207, §13.7 "A model") the list's models panel
+		Rect r;
+		return m.models_rect(what, r) && centre(r);
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;

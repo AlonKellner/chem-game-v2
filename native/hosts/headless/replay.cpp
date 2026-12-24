@@ -62,7 +62,7 @@ int record(int argc, char **argv) {
 			const std::filesystem::path file = argv[++i];
 			const std::optional<std::string> catalogue = read(file);
 			const std::filesystem::path dir = file.parent_path();
-			if (!catalogue || !ui->experiments(*catalogue, why, [&](const std::string &path) { return read(dir / path); })) {
+			if (!catalogue || !ui->experiments(*catalogue, why, [dir](const std::string &path) { return read(dir / path); })) { // (Stage 1207: kept by the screen)
 				std::fprintf(stderr, "chem_tool record: the catalogue %s: %s\n", file.string().c_str(), why.c_str());
 				return 2;
 			}
@@ -109,7 +109,7 @@ static int replay_screen(const std::string &text, const char *catalogue_file) {
 	std::string why;
 	std::unique_ptr<lab::ScreenReplay> r = lab::ScreenReplay::open(text, why, [&](lab::Ui &ui) {
 		std::string refused;
-		if (catalogue && !ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); })) {
+		if (catalogue && !ui.experiments(*catalogue, refused, [dir](const std::string &path) { return read(dir / path); })) { // (Stage 1207: kept by the screen)
 			std::fprintf(stderr, "chem_tool replay: the catalogue: %s\n", refused.c_str());
 		}
 	});

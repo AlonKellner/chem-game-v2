@@ -294,7 +294,14 @@ public:
 	// the entry shown in sight. While it is open the keys are its field's: each typed word must start one of an
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
+	// (Stage 1207, GAME_SPEC §13.7 "A model"; docs/TDD_1207_MODEL_SWITCH.md) The catalogue's "models" (each a chem-model/1
+	// manifest's path beside it, chemdata/model.hpp) are listed by the list's "models" panel after the official (the
+	// build's tables): one chosen opens the bench again, fresh, on its tables, read then through `read` (the official's
+	// files, its patches applied as they are read) and kept; the top bar names it while it is not the official. So
+	// `read`, and what it reads by, is kept as long as the screen is: a host's reader lives as long as its screen.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 1207) the id of the model the bench runs on ("official": the build's own tables)
+	std::string model() const;
 	// (Stage 223, GAME_SPEC §13.7 How far to trust it) an experiment's trust page (lab/trust.hpp), from the data the
 	// catalogue's reader gave beside it (simplifications.json, sources.json, instruments.json); none, with why, where it
 	// has no such experiment or the reader had no simplifications.json. A row of the experiments' list has its button
