@@ -25,9 +25,6 @@ void TutorialRecorder::add(TutorialGesture g) {
 }
 
 void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
-	if (down != down_ && std::getenv("RECDBG") != nullptr) {
-		std::fprintf(stderr, "RECDBG %s at %.1f,%.1f right %d name '%s' line '%s' hand '%s' pressed '%s' consumed %d clicked '%s'\n", down ? "press" : "release", x, y, right, namer_(x, y, {}).c_str(), line_.c_str(), hand_.c_str(), pressed_.c_str(), consumed_, clicked_.c_str());
-	}
 	if (down && !down_) {
 		typing_ = false;
 		if (!line_.empty()) {
