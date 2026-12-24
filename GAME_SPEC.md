@@ -9959,9 +9959,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   heard by two ears instead (below).
 - **Two ears at the cursor** (Stage 948, `docs/TDD_948_TWO_EARS.md`): the listener stands in the room 2 m in front of the
   bench, at the cursor's place across it and its height (the bench's middle while the cursor is off it), its ears
-  0.15 m apart. Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
-  each ear at its own distance (pressure as 0.5 m over it), late by its distance over the speed of sound, the far ear
-  shadowed by a sphere's head (Brown and Duda); the room's reverberation 0.6 s behind it all. Moving the cursor moves
+  0.175 m apart, a head between them (Stage 1102, `docs/TDD_1102_A_HEAD_BETWEEN.md`: a sphere of Brown and Duda's radius,
+  8.75 cm). Each source (a vessel by its footprint's middle; a burner under a vessel by that vessel's) is heard by
+  each ear along its own path (pressure as 0.5 m over it), late by the path over the speed of sound: straight to an ear
+  that sees it, else along the head's tangent and round it (Woodworth's path); the far ear shadowed by the head
+  (Brown and Duda, its angle at the head's middle); the room's reverberation 0.6 s behind it all. Moving the cursor moves
   the ears, gliding, never a step; nothing sounding, the room dies to exact silence (AU1).
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
