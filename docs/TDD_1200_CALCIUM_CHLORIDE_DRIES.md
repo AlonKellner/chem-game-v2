@@ -24,3 +24,9 @@ the pairs 2/1 and 1/0; Kato and Koga's work in dry nitrogen (reference 31 of the
 ## 3. Densities
 
 Anhydrous 2.187 g/cm³ (USGS Bulletin 2131, p. 23: 50.75 cm³/mol). The monohydrate's: none read.
+
+## 4. The limit, set before the sources were opened (2026-12-24)
+
+An entropy of the dihydrate and one of the monohydrate are taken only if, with NBS's heats, the steam over the two at 50 °C is within a factor of 2 of 0.71 kPa (0.35 to 1.4), and over the
+monohydrate and the anhydrous salt it is less than over the first pair at 50 and 100 °C. The 0.71 kPa is itself derived from a rounded table, not measured: a measured pressure, if one is
+read, takes its place with the same factor.
