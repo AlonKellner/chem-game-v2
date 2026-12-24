@@ -721,6 +721,7 @@ private:
 	void settle_cells();
 	bool project(CellId cell);
 	bool solve_together(CellId cell); // (Stage 63) the solution's fast equilibria at once, an accelerator for project()
+	void probe1042_fill(CellId cell, bool drawn, double excess, double gas, const std::vector<SpeciesAmount> &amounts); // PROBE1042
 	bool fill(CellId cell, CellId up, EdgeId edge, bool may_draw = true);
 	// (Stage 438) `wanted`: the quanta to run, signed (> 0: out of `cell`), where more than the share that equalises the
 	// two runs (at most all the giver's gas; 0: that share); `moved`: the quanta it ran, signed

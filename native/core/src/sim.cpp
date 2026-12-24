@@ -4133,6 +4133,41 @@ bool Simulation::solve_together(CellId cell) {
 // (n + x) R T(x) / P = free volume, a quadratic. If the parent holds less, it
 // draws all there is and is marked starved. Moving gas carries its enthalpy.
 // true when it drew.
+// PROBE1042 (to be removed): a steamy cell's settle, its nitrogen expelled and drawn, summed and said every 300 steps
+void Simulation::probe1042_fill(CellId cell, bool drawn, double excess, double gas, const std::vector<SpeciesAmount> &amounts) {
+	const SpeciesTable &table = world_.species();
+	const CellState &x = world_.snapshot_cell(cell);
+	const SpeciesId steam = table.find("steam"), nitrogen = table.find("nitrogen"), water = table.find("water");
+	if (!table.has(steam) || !table.has(nitrogen) || !table.has(water)) {
+		return;
+	}
+	const double st = static_cast<double>(x.amount[static_cast<size_t>(steam.index)]), n2 = static_cast<double>(x.amount[static_cast<size_t>(nitrogen.index)]);
+	if (!(st > 4.0 * n2) || x.amount[static_cast<size_t>(water.index)] <= 0) {
+		return;
+	}
+	static long long last = -1, out_n2 = 0, in_n2 = 0, draws = 0, expels = 0, out_steam = 0;
+	static double drawn_excess = 0.0;
+	for (const SpeciesAmount &a : amounts) {
+		if (a.species == nitrogen) {
+			(drawn ? in_n2 : out_n2) += a.amount.quanta;
+		}
+		if (a.species == steam && !drawn) {
+			out_steam += a.amount.quanta;
+		}
+	}
+	(drawn ? draws : expels) += 1;
+	if (drawn) {
+		drawn_excess += -excess / gas;
+	}
+	if (world_.step() / 300 != last) {
+		last = world_.step() / 300;
+		std::fprintf(stderr, "PROBE1042 step %lld cell %d water %lld steam %.0f n2 %.0f | since: expels %lld n2 out %lld steam out %lld; draws %lld n2 in %lld, under-full by %.3g of its gas a draw\n", static_cast<long long>(world_.step()), cell.index,
+				static_cast<long long>(x.amount[static_cast<size_t>(water.index)]), st, n2, expels, out_n2, out_steam, draws, in_n2, draws > 0 ? drawn_excess / static_cast<double>(draws) : 0.0);
+		out_n2 = in_n2 = draws = expels = out_steam = 0;
+		drawn_excess = 0.0;
+	}
+}
+
 bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	const SpeciesTable &table = world_.species();
 	const auto c = static_cast<size_t>(cell.index);
@@ -4177,6 +4212,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 			const Refusal refused = transfer(edge, cell, amounts, enthalpy_carried(table, amounts, thermal.temperature));
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
+		probe1042_fill(cell, false, excess, fill.gas, amounts); // PROBE1042
 		return false;
 	}
 	if (!may_draw || !(-excess > MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / world_.room_pressure())) {
@@ -4235,6 +4271,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	}
 	const Refusal refused = transfer(edge, up, amounts, enthalpy_carried(table, amounts, source_thermal.temperature));
 	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	probe1042_fill(cell, true, excess, fill.gas, amounts); // PROBE1042
 	return true;
 }
 
