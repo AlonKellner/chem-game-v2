@@ -37,3 +37,10 @@ element, and its fields have no name, so it cannot be filled in by ear. Then the
 the record buttons and a meter's jacks, which have no name; and in the readout, the tap's state and what the marks read.
 
 Not found by this check, met by Stage 1039's player: a thing in the hand is told at the place it was taken from.
+
+## 4. The first gaps gone
+
+Section 3 is the list as first made, on Stage 1039. On the train of 2026-12-24 Stage 1047 (no record button under a
+report) had mended six of its entries, and the test said so: `record:*:amps` and `record:*:volts` in `galvanic_cell`,
+`record:*:celsius`, `record:*:kpa`, `record:*:ph` and `record:*:us_cm` in `calorimeter`. They are out of the lists. The
+branch holds Stage 1047 for it.
