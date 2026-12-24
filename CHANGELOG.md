@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1134; the validation headline is 1 of 22, the two cases held by the game's data shown apart)
+
+- `docs/TDD_1134_VALIDATION_HEADLINE.md`. Documents only: no behaviour of the lab and no record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
