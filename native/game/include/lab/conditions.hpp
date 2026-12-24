@@ -125,6 +125,7 @@ struct Cond {
 	std::optional<bool> divided; // (Stage 112) a porous divider stands in it
 	std::optional<bool> spinning; // (Stage 468) a centrifuge: its rotor turns
 	std::optional<bool> shaken, cloudy; // (Stage 560) a hand shakes it; one of its liquids is drops in another
+	std::optional<bool> boiling; // (Stage 1042) the lab says it boils (GAME_SPEC §11: its floor at its boiling point, bubbles)
 	std::optional<bool> turning; // (Stage 522) its liquid turns: stirred, or not yet at rest since
 	std::optional<bool> lit; // (Stage 124) a spirit burner: its flame lit (a match struck at it, or its zone burning)
 	std::optional<bool> capped, pumping; // (Stage 101) its cap on (a bell jar's stopcock shut); a bell jar's pump running

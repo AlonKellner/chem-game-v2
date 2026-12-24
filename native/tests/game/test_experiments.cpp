@@ -1910,22 +1910,3 @@ TEST_CASE("experiment divider: followed with its own gestures, free, it complete
 	pupil::follow_through(p, 600);
 	completed(p);
 }
-
-TEST_CASE("probe1042 vacuum") { // PROBE1042 (to be removed)
-	Pupil p("data/benches/vacuum.json", "data/tutorials/vacuum.json");
-	std::string why;
-	int played = 0;
-	const auto say = [&](const char *when, int step) {
-		const lab::ItemView f = p.item("flask");
-		MESSAGE(when << " step " << step << " flask " << f.celsius << " C " << f.pressure_kpa << " kPa sealed " << f.sealed << " stopper " << (p.lab::Pupil::item("stopper") ? p.lab::Pupil::item("stopper")->place : std::string("none")) << " water " << p.grams("flask", "water") << " steam " << p.grams("flask", "steam") << " nitrogen " << p.grams("flask", "nitrogen") << " oxygen " << p.grams("flask", "oxygen"));
-	};
-	lab::follow_through(p, 7200, why, &played, [&](int step, const std::string &) { say("passed", step); },
-			[&](const lab::Lab &, int step, const std::string &, int what) {
-				static int n = 0;
-				if (++n % 20 == 0) {
-					say("waiting", step);
-				}
-				(void)what;
-			});
-	MESSAGE(why);
-}

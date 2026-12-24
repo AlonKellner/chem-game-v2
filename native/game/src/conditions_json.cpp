@@ -200,6 +200,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "shaken", c.shaken);
 		} else if (key == "cloudy") {
 			ok = flag(v, "cloudy", c.cloudy);
+		} else if (key == "boiling") {
+			ok = flag(v, "boiling", c.boiling);
 		} else if (key == "lit") { // (Stage 124)
 			ok = flag(v, "lit", c.lit);
 		} else if (key == "capped") { // (Stage 101)
@@ -360,7 +362,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 			return fail("a quantity names no \"item\"");
 		}
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
+	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.boiling || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

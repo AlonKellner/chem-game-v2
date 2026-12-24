@@ -371,7 +371,7 @@ std::string described(const json &when) {
 	if (when.contains("collar_at_most")) {
 		return when.at("collar_at_most").get<double>() <= 0.0 ? item + "'s air shut" : item + "'s air at most " + number_text("%g", 100.0 * when.at("collar_at_most").get<double>()) + " %";
 	}
-	for (const char *key : { "stirred", "shaken", "cloudy", "capped", "lit" }) {
+	for (const char *key : { "stirred", "shaken", "cloudy", "boiling", "capped", "lit" }) {
 		if (when.contains(key)) {
 			return item + (when.at(key).get<bool>() ? " " : " not ") + key;
 		}

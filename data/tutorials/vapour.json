@@ -60,7 +60,7 @@
 					"wait": true,
 					"when": {
 						"item": "flask",
-						"above_c": 100
+						"boiling": true
 					}
 				},
 				{

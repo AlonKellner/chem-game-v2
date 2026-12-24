@@ -1035,6 +1035,7 @@ const Object &condition() {
 			K("spinning", BOOL).d("(Stage 468) a centrifuge's rotor turns"),
 			K("shaken", BOOL).d("(Stage 560) a hand shakes it"),
 			K("cloudy", BOOL).d("(Stage 560) one of its liquids is drops in another"),
+			K("boiling", BOOL).d("(Stage 1042) it boils: its floor at its boiling point, its bubbles rising"),
 			K("turning", BOOL).d("(Stage 522) its liquid turns: stirred, or not yet at rest since"),
 			K("lit", BOOL).d("(Stage 124) a spirit burner is lit"),
 			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),

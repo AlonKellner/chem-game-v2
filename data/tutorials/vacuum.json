@@ -29,7 +29,7 @@
 			"text": "Wait for the water to boil. Point at the flask: the readout shows the gas over the water.",
 			"why": "Boiling water makes steam faster than the mouth lets it go: the steam pushes the air out of the flask, until there is only steam over the water.",
 			"checks": [
-				{"text": "the water boils", "when": {"item": "flask", "above_c": 100}},
+				{"text": "the water boils", "when": {"item": "flask", "boiling": true}},
 				{"text": "less than 2 mg of nitrogen left in the flask", "when": {"item": "flask", "species": "nitrogen", "below_g": 0.002}}
 			]
 		},
