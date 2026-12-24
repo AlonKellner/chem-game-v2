@@ -134,7 +134,7 @@ Rgb seen(const lab::OpticsScene &scene, const std::vector<Laid> &laid, int x, in
 // one body in a column: a run of rows darker than the picture before the tap was opened (by DARK in its darkest channel),
 // what it lets through (each channel's share of that pixel before: the median over its rows, each row the median of the
 // column and the two beside it, so that a lone pixel of the truth's, a caustic's speck at a lens's edge, is not taken
-// for its colour), its rows, its middle (by darkening) and its width across at its darkest row
+// for its colour), its rows, its middle (by darkening) and its width across at its middle row
 constexpr double DARK = 0.08;
 struct Body {
 	bool any = false;
@@ -228,11 +228,13 @@ struct Drip {
 					std::nth_element(rows[c].begin(), rows[c].begin() + static_cast<std::ptrdiff_t>(rows[c].size() / 2), rows[c].end());
 					b.through[c] = rows[c][rows[c].size() / 2];
 				}
-				// its width at its darkest row: against that row beside it, either side, in the same frame
+				// its width at its middle row (a long drop's darkest row can be its thin end): against that row beside it,
+				// either side, in the same frame
 				int l = column, r = column;
-				const Rgb a = seen(s, laid, left - 1, b.darkest), c = seen(s, laid, right + 1, b.darkest);
+				const int row = static_cast<int>(std::lround(b.middle));
+				const Rgb a = seen(s, laid, left - 1, row), c = seen(s, laid, right + 1, row);
 				const Rgb beside{ 0.5 * (a[0] + c[0]), 0.5 * (a[1] + c[1]), 0.5 * (a[2] + c[2]) };
-				const auto dark_at = [&](int x) { const Rgb t = share(seen(s, laid, x, b.darkest), beside); return 1.0 - std::min({ t[0], t[1], t[2] }); };
+				const auto dark_at = [&](int x) { const Rgb t = share(seen(s, laid, x, row), beside); return 1.0 - std::min({ t[0], t[1], t[2] }); };
 				while (l > left && dark_at(l - 1) > DARK) {
 					--l;
 				}
