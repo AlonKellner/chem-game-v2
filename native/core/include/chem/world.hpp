@@ -678,9 +678,6 @@ struct Deposited {
 	// (Stage 838) a layer's surface: the activity its condensed had in the layer as the face was weighed (the layer as it
 	// stood then, in the step; nought where it held none of it); a glass face's, 1
 	double activity = 1.0;
-	// (Stage 838) quanta: a shut vessel's layer's pressure's share of the liquid's volume (its P - P_room times it), which
-	// the gas does not carry out of it (its energy is U + P_room V as it was sized; the closure's lift, closure.cpp)
-	int64_t pressed = 0;
 };
 
 // (Stage 591, GAME_SPEC §6 "The wall") A wall's face read along its height: each knot its share of the face's area and

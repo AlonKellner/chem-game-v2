@@ -3668,35 +3668,14 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						// layer that gives a sizeable share of its liquid in a step is no longer that (a wet salt's film given whole
 						// dried past its balance, T2: separate's tipped powder; a micromole's film in a pumped jar cooled by its own
 						// evaporation under 0 K, T3: torricelli's). A share under a thousandth moves neither past its resolution
-						// (Stage 838) out of a shut vessel's layer under (or over) the room's pressure, as the closure lifts a
-						// layer's matter (closure.cpp): its enthalpy less that pressure's share of the liquid's volume, the
-						// volume itself lifted to the top. Its energy holds U + P_room V as it was sized: a pumped bell jar's
-						// beaker given its water so kept a millijoule its last quanta had no temperature for (T3)
-						const CellMeta &layer_meta = world_.meta(e.a);
-						const bool shut_layer = e.column && layer_meta.layer && layer_meta.pressed;
-						const auto leaving = [&](int64_t given, double &m3) {
-							const SpeciesAmount out_gas[] = { SpeciesAmount{ vapour, Amount{ given } } };
-							const Energy h = enthalpy_carried(table, out_gas, cell_kelvin[i]);
-							m3 = 0.0;
-							if (!shut_layer) {
-								return h;
-							}
-							const Thermal &lt = thermal(e.a);
-							const double at_pa = lt.defined && lt.pressure > 0.0 ? lt.pressure : layer_meta.room + layer_meta.over;
-							const SpeciesAmount as_liquid[] = { SpeciesAmount{ solid, Amount{ given } } };
-							m3 = held_at(table, content_of(table, as_liquid), cell_kelvin[i], at_pa, layer_meta.room).volume;
-							return Energy{ h.quanta - std::llround((at_pa - layer_meta.room) * m3 / JOULE_PER_QUANTUM) };
-						};
 						if (e.column && (brine || static_cast<double>(q) * 1000.0 > static_cast<double>(on.amount[static_cast<size_t>(solid.index)]))) {
 							const double vapour_now = static_cast<double>(world_.snapshot_cell(gas).amount[x]);
 							const auto holds_at = [&](int64_t given) {
 								CellState trial = on;
 								trial.amount[static_cast<size_t>(solid.index)] -= given;
-								double m3 = 0.0;
-								trial.energy -= leaving(given, m3).quanta;
-								CellMeta trial_meta = world_.meta(e.a);
-								trial_meta.volume = std::max(trial_meta.volume - m3, 0.0);
-								const Thermal t = thermal_state(table, trial, &trial_meta);
+								const SpeciesAmount out_gas[] = { SpeciesAmount{ vapour, Amount{ given } } };
+								trial.energy -= enthalpy_carried(table, out_gas, cell_kelvin[i]).quanta;
+								const Thermal t = thermal_state(table, trial, &world_.meta(e.a));
 								if (!t.defined || !(t.temperature > 0.0)) {
 									return false;
 								}
@@ -3720,15 +3699,9 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						double lifted_m3 = 0.0;
-						const Energy carried = leaving(q, lifted_m3);
-						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, carried);
+						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, cell_kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						if (lifted_m3 > 0.0) {
-							lift_volume(e.a, gas, lifted_m3);
-						}
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i], wt.activity[i],
-								enthalpy_carried(table, as_gas, cell_kelvin[i]).quanta - carried.quanta });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i], wt.activity[i] });
 					}
 				}
 			}
@@ -5531,29 +5504,22 @@ void Simulation::foretell_hidden() {
 		// J its fast equilibria took, as the guide counts it (guide_after): a boil's, an evaporation's, a condensing's,
 		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
 		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
-		double taken = 0.0, left = 0.0;
+		double taken = 0.0;
 		const SparseCounts &went = flows_.extent[c];
-		const CellState &now = world_.snapshot_cell(CellId{ cell });
 		for (size_t r = went.from(reactions_.size()); r < went.size(); r = went.after(r)) {
 			const int64_t extent = went[r];
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
-			double enthalpy = 0.0, further = std::numeric_limits<double>::infinity();
+			double enthalpy = 0.0;
 			for (const Term &term : reaction.terms()) {
 				const SpeciesDef &def = table.species(term.species);
 				enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t.temperature - T0));
-				if ((term.nu < 0) == (extent > 0)) { // (what it uses, the way it went)
-					further = std::min(further, static_cast<double>(now.amount[static_cast<size_t>(term.species.index)]) / std::abs(static_cast<double>(term.nu)));
-				}
 			}
 			taken += enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
-			left += std::isfinite(further) ? std::fabs(enthalpy) * further * MOL_PER_QUANTUM : 0.0;
 		}
-		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold. (Stage 838) Nor
-		// more than what it holds can still take, the way it went: a pumped bell jar's beaker boiled to its last two quanta
-		// was taken by the solve at a thousand times their capacity, and gave 38 microjoules they did not have (T3)
+		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold
 		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
 		if (std::fabs(came[c]) > guide_limits_.hidden_joules) {
-			hides_[c] = std::min({ fed / came[c], left / std::fabs(came[c]), MOST_HIDDEN_SHARE });
+			hides_[c] = std::min(fed / came[c], MOST_HIDDEN_SHARE);
 		}
 	}
 }

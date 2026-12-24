@@ -2075,10 +2075,6 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		// (Stage 838) a layer's surface at its condensed species' activity in the layer's solution, as the face read it
 		// (Stage 838) a layer's surface at the activity its condensed had as the face was weighed: the layer as it stood then
 		// (a drain's liquid in, a brine's water out, earlier in the step), within what an activity is
-		if (x.pressed != 0 && !(e->column && trace.meta[wall].layer && trace.meta[wall].pressed)) {
-			say("kept a pressure's share off other than a shut vessel's layer", x.edge.index);
-			continue;
-		}
 		if (e->column && !(x.activity >= 0.0 && x.activity <= 1.0 + 1e-9)) {
 			say("weighed a layer's surface at no activity", x.edge.index);
 			continue;
@@ -2107,7 +2103,7 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 			if (same(y)) {
 				const SpeciesAmount as_gas[] = { SpeciesAmount{ y.species, Amount{ y.quanta } } };
 				rows += y.quanta;
-				carried += enthalpy_carried(table, as_gas, y.kelvin).quanta - y.pressed; // (Stage 838: a shut layer's pressure's share kept)
+				carried += enthalpy_carried(table, as_gas, y.kelvin).quanta;
 			}
 		}
 		int64_t moved = 0, energy = 0;
