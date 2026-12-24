@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1267; hints and walk-throughs for puzzles 3, 5 and 22)
+
+- Puzzles 3 (two in one cup), 5 (what nothing takes) and 22 (one burner, a little water) have three hints and a
+  walk-through each, and the sections "What water takes, and what it leaves" and "Heat makes room" their longer
+  explanations, in `data/puzzles.json`, shown by Stage 1171's help card. Content only; no record moves.
+  `docs/TDD_1267_PUZZLE_HINTS.md`.
+
 ## Unreleased (2026-12-24, Stage 1171; the puzzles' help)
 
 - `docs/TDD_1171_PUZZLE_HELP.md`. No behaviour of the lab changes and no record moves.
