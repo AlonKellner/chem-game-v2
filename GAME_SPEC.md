@@ -9918,6 +9918,8 @@ finish this way what the named way finishes has met something a player who does 
   1920 x 1080 pixels, where the pointer is; the keys; wait. A drag is a press, a move and a release.
 - **Everything is told with its place**: an element's role, label, value and state (§13.18), its middle and its size; after
   each gesture what was said, what came, changed and went, and what is under the pointer, as `Ui::name_at` finds it.
+- **It says no more than it knows** (Stage 1104): with nothing to tell of a gesture, that nothing that can be told changed,
+  not that nothing did (a meter's lead is drawn and in no element); a place is said to be the thing's middle.
 - **No internal name is told or taken.** What has no label is told as "(no name)"; what is painted and in no element is
   not told.
 - **The hand moves as a person's** (`lab/hand.hpp`): eased, bowed a little, past its place a little and back, its time by
