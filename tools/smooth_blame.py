@@ -32,8 +32,8 @@ import smooth_record  # noqa: E402  (loaded before any checkout: a probe's commi
 
 SHARES = int(os.environ.get("BLAME_SHARES", "3"))  # (Stage 657) jobs: each probe's build shared by its share's experiments
 RUNS_BACK = 10  # the walks read back at most (their artifacts are kept seven days; one walk a day)
-# (Stage 1269; Watch, 2026-12-24) a search of more experiments than this is not begun: seven in a row, of up to 64, ran to their
-# jobs' limit of 5 h 40 min and placed nothing (51561068820: 17 runner-hours, 0 of 214 rows)
+# (Stage 1269; Watch, 2026-12-24) a search of more experiments than this is not begun: 51561068820 searched some sixty until its
+# jobs' limit of 5 h 40 min, 17 runner-hours, and placed 0 of 214 rows
 EXPERIMENTS_MOST = int(os.environ.get("BLAME_EXPERIMENTS_MOST", "12"))
 WALK_S = 3000  # smooth.yml's limit on one experiment's walk
 
