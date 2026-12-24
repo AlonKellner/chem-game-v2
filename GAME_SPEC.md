@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1088.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1088.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9973,6 +9973,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
   wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
   grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
+- **A solid landing** (Stage 956, `docs/TDD_956_GRAINS_LAND.md`): a heap tipped out (Stage 720's fall) or a powder
+  poured lands in a vessel over its fall's time: into its liquid, its grains' splash as a stream's of their volume; onto
+  its glass, each grain a blow on its floor as its momentum over a set-down's (Stage 745's, from 1 cm), their count a
+  sample a Poisson draw. A fine powder is all but silent on glass; the same mass in coarser grains louder as each
+  grain's mass.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
