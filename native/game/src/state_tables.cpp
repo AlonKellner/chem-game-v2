@@ -658,6 +658,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
+	f.push_back(text<Item>("sampled_from", ITEM(sampled_from)).not_digested().since(1027));
 	return Record<Item>("item", std::move(f));
 }
 
@@ -1370,12 +1371,31 @@ Record<Notice> make_notice_record() {
 		text<Notice>("item", &Notice::item, "item").always().req(), text<Notice>("says", &Notice::says, "says").always().req(), ticks_beside<Notice>(&Notice::ticks, &Notice::step) });
 }
 
+// (Stage 1027) whose sample an entry read: written where it says (an empty name: nothing in the instrument)
+Field<NoteEntry> sample_of() {
+	Field<NoteEntry> f;
+	f.key = "of";
+	f.members = { "of" };
+	f.present = [](const NoteEntry &e) { return e.of.has_value(); };
+	f.shape.name = "of";
+	f.shape.types = schema::STRING;
+	f.put = [](const NoteEntry &e, const Ctx &) { return json(*e.of); };
+	f.get = [](const json &j, NoteEntry &e, const Ctx &) {
+		if (!j.is_string()) {
+			return false;
+		}
+		e.of = j.get<std::string>();
+		return true;
+	};
+	return f.since(1027);
+}
+
 Record<NoteEntry> make_page_record() {
 	using N = NoteEntry;
 	return unread<N>("notebook's page",
 		{ whole<N>("step", &N::step, "step").always().req(), text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(),
 			text<N>("what", IN(quantity.what)).always().req(), text<N>("measure", IN(quantity.measure)).always().req(), num<N>("value", &N::value, "value").always().req(),
-			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step) });
+			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step), sample_of() });
 }
 
 Record<NoteLogger> make_logger_record() {
