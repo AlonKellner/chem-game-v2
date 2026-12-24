@@ -1651,7 +1651,13 @@ struct Ui::Impl {
 		std::string pack;
 		nlohmann::json entry;
 		std::string bench_file;
+		// (Stage 1174, GAME_SPEC §13.7 Puzzles) a puzzle's kind ("I", "R", "T", "S"), section, hints and walk-through
+		std::string kind, section;
+		std::vector<std::string> hints;
+		std::string explain;
 	};
+	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
+	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;

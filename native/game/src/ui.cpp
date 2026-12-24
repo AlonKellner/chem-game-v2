@@ -1600,6 +1600,13 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 				return false;
 			}
 		}
+		// (Stage 1174, §13.7 Puzzles) a puzzle's kind, section, hints and walk-through (the schema checked their forms)
+		x.kind = e.value("kind", "");
+		x.section = e.value("section", "");
+		x.explain = e.value("explain", "");
+		for (const json &h : e.value("hints", json::array())) {
+			x.hints.push_back(h.get<std::string>());
+		}
 		// each is opened now: a catalogue with one that cannot be is refused whole
 		if (!x.scene.empty()) {
 			out.push_back(std::move(x));
@@ -1631,6 +1638,59 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		out.push_back(std::move(x));
 	}
 	return true;
+}
+
+// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue: its own list, every entry a puzzle of a
+// kind in one of its sections, each opened as an experiment is
+bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	Impl &m = *impl_;
+	const json doc = json::parse(catalogue_json, nullptr, false);
+	if (doc.is_discarded() || !doc.is_object() || doc.value("format", "") != "chem-experiments/1" || !doc.contains("experiments") ||
+			!doc.at("experiments").is_array() || doc.at("experiments").empty() || !doc.contains("sections")) {
+		why = "puzzles: not a chem-experiments/1 catalogue with its sections and a list of puzzles";
+		return false;
+	}
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "puzzles: " + why;
+		return false;
+	}
+	std::vector<SectionView> sections;
+	for (const json &s : doc.at("sections")) {
+		SectionView v{ s.at("id").get<std::string>(), s.at("title").get<std::string>(), s.value("summary", ""), s.value("explain", "") };
+		if (std::any_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == v.id; })) {
+			why = "puzzles: two sections are named " + v.id;
+			return false;
+		}
+		sections.push_back(std::move(v));
+	}
+	std::vector<Impl::Experiment> out;
+	if (!m.parse_catalogue(doc, false, read, out, why)) {
+		why = "puzzles: " + why;
+		return false;
+	}
+	for (const Impl::Experiment &x : out) {
+		if (x.kind.empty() || std::none_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == x.section; })) {
+			why = "puzzles: puzzle " + x.id + " has a \"kind\" and a \"section\" the catalogue has";
+			return false;
+		}
+	}
+	m.puzzles = std::move(out);
+	m.sections = std::move(sections);
+	return true;
+}
+
+std::vector<SectionView> Ui::sections() const {
+	return impl_->sections;
+}
+
+std::vector<PuzzleView> Ui::puzzle_list() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	std::vector<PuzzleView> out;
+	for (const Impl::Experiment &x : impl_->puzzles) {
+		out.push_back(PuzzleView{ x.id, x.title, x.summary, x.kind, x.section, x.hints, x.explain, impl_->done.count(x.id) > 0 });
+	}
+	return out;
 }
 
 // (Stage 220) the game's catalogue and then the author's, but for an authored entry the game's names already

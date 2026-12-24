@@ -8475,6 +8475,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   of it, measured live: what is handed in still changes (it cools, it reacts).
 - **The game's goals** come with the bench (`"goals"`, the same form, each with its `id`). They
   are locked: the player cannot change or remove them. A tutorial's goal can name them.
+- **A goal on a bench vessel, held for a time** (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`; puzzle system 2, the
+  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench: it is judged on that vessel
+  where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
+  a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
+  without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
+  starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -8600,6 +8606,17 @@ stand on.
   and in sight. A play or a pupil that names a row out of sight scrolls to it first as a hand does, the wheel
   turned over the list until it is in sight (`lab::scroll_to`), so a play written for the short list still
   reaches every row (`data/plays/experiments.json`: the list at a person's pace).
+- **Puzzles** (Stage 1174, `docs/TDD_1174_PUZZLES_CATALOGUE.md`; puzzle system 1; the inbox's answer to q1084: their own
+  list, all open with the next marked, solved a quiet mark). The puzzles of `docs/roadmap/PUZZLE_WALKTHROUGHS.md` are a
+  catalogue of their own (`data/puzzles.json`, chem-experiments/1, `Ui::puzzles`). It has `"sections"`, in the journey's
+  order, each an id, a title (its lesson), a summary that stays readable, and an optional longer explanation. Every
+  entry is a puzzle with a `"kind"` (`I` introduction, `R` riddle, `T` test, `S` show-off, spread through the journey)
+  and a `"section"` the catalogue has, and may give `"hints"` (asked for one at a time) and `"explain"` (an optional
+  walk-through of its solution), which session Puzzle's help layer writes and draws. Each puzzle is opened as an
+  experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
+  Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
+  goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
+  one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
