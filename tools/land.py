@@ -1585,6 +1585,8 @@ def main_pace(moved=None, state=None, entry=None, base=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import main_holds
     paces = (state if state is not None else main_holds.read("holds.json", {})).get("paces") or []
+    if state is None:
+        paces = paces + main_holds.read("beside.json", [])  # (Stage 1127) those a land played (main_played)
     if not paces:  # (none kept, as on a runner, which has no main either: git is not asked)
         return None
     base = base or out("merge-base", "HEAD", "main")
@@ -1599,7 +1601,44 @@ def main_pace(moved=None, state=None, entry=None, base=None):
     return None
 
 
-def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace):
+def main_played(ids, base=None, tree=None, run=None):
+    """(Stage 1127) Main's own instructions for IDS, played now on the main this branch has merged, in a tree of their own
+    under this Mac's slots, and kept for the other branches on it: as main_pace gives them, or None where they were not
+    counted. Stage 1080 was taken off a train of ten on 2026-12-24 for main's syringes: main's own hold, whose figures
+    say so, still waited for the slots. One land's at a time; another's figures are looked at again first."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import main_holds
+    covers = lambda got: got and all(i in got["figures"] for i in ids)
+    base = base or out("merge-base", "HEAD", "main")
+    tree = tree or os.path.join(cache_dir(), "pace-main")
+    with open(tree + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        got = main_pace(base=base)
+        if covers(got):
+            return got
+        if run is None:
+            if not os.path.isdir(tree):
+                subprocess.run(["git", "worktree", "add", "-q", "--detach", tree, base], cwd=ROOT)
+            if subprocess.run(["git", "checkout", "-q", "--detach", "--force", base], cwd=tree).returncode != 0:
+                return None
+
+            def run(argv):
+                env = {k: v for k, v in os.environ.items() if k not in ("PACE_BESIDE", "PACE_DEARER")}
+                return subprocess.run(argv, cwd=tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+        print(f"land: {', '.join(ids)} played on main's {base[:9]}, which this branch has merged: main's own, or the branch's?",
+              flush=True)
+        figures = main_holds.figures_of(run(["make", "-s", "pace-hold", "LOCAL=only", f"ONLY={' '.join(ids)}",
+                                             "REASON=main's own figures beside a land's hold (Stage 1127)"]))
+        if not all(i in figures for i in ids):
+            print("land: main's own were not counted: held to the record alone")
+            return None
+        kept = [p for p in main_holds.read("beside.json", []) if p["sha"] != base]
+        was = next((p["figures"] for p in main_holds.read("beside.json", []) if p["sha"] == base), {})
+        main_holds.write("beside.json", [{"sha": base, "figures": {**was, **figures}}, *kept][:main_holds.PACES])
+    return {"sha": base, "figures": figures, "said": "played on it by this land"}
+
+
+def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, played=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
@@ -1628,17 +1667,35 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace)
     print("land: the short experiments' instructions held to data/pace.json (make pace-hold, about a minute)", flush=True)
     # (Stage 682) LOCAL=only: a land waits in the background as it is, so its hold waits for this Mac's slots however long;
     # a busy Mac's refusal (slots.py's 75) was said as an experiment's slowdown
-    mains, env = beside(), os.environ.pop("PACE_BESIDE", None)  # (Stage 1074) (a caller's own is not a land's)
-    try:
-        if mains:
-            with open(mark + ".beside", "w") as f:
-                json.dump(mains, f)
-            os.environ["PACE_BESIDE"] = os.path.abspath(mark + ".beside")
-        rc = run(["make", "-s", "pace-hold", "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"])
-    finally:
-        os.environ.pop("PACE_BESIDE", None)
-        if env is not None:
-            os.environ["PACE_BESIDE"] = env
+    dearer = os.path.abspath(mark + ".dearer")
+
+    def hold(mains, only=()):
+        saved = {k: os.environ.pop(k, None) for k in ("PACE_BESIDE", "PACE_DEARER")}  # (Stage 1074) (a caller's own is not a land's)
+        try:
+            if mains:
+                with open(mark + ".beside", "w") as f:
+                    json.dump(mains, f)
+                os.environ["PACE_BESIDE"] = os.path.abspath(mark + ".beside")
+            if os.path.exists(dearer):
+                os.remove(dearer)
+            os.environ["PACE_DEARER"] = dearer
+            return run(["make", "-s", "pace-hold", "LOCAL=only", *([f"ONLY={' '.join(only)}"] if only else []),
+                        "REASON=the hold of a land: this Mac alone counts instructions"])
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None)
+                if v is not None:
+                    os.environ[k] = v
+    mains = beside()
+    rc = hold(mains)
+    if rc != 0 and os.path.exists(dearer) and os.environ.get("LAND_PACE_BESIDE", "1") != "0":
+        # (Stage 1127) dearer than the record, and main's own figures not known for it: played, and those alone held again
+        # beside them, by the same rule (Stage 1074). What the first hold let by was held then
+        ids = json.load(open(dearer))
+        if any(i not in ((mains or {}).get("figures") or {}) for i in ids):
+            mains = (played or main_played)(ids)
+            if mains:
+                rc = hold(mains, ids)
     if rc != 0:
         print("land: the hold did not pass (its own lines are above): nothing queued. Where it names an experiment that costs "
               "over a quarter more than its record: make it cheaper; a slower pace is the user's alone to accept (ask the "
@@ -2334,6 +2391,50 @@ def self_test_1074():
         assert "PACE_BESIDE" not in os.environ
 
 
+def self_test_1127():
+    """(Stage 1127) A hold dearer than the record, main's own figures unknown: those experiments alone played on main and
+    held again beside them; not where they are known, nor where the hold failed otherwise."""
+    import tempfile
+    kernel, main_at = ["native/core/src/sim.cpp"], {"sha": "s1", "figures": {"syringes": {"work_all": 5}}, "said": ""}
+
+    def go(d, codes, dearer, mains=None, got=main_at):
+        tool, seen, asked = os.path.join(d, "tool"), [], []
+        open(tool, "w").write("a")
+        mark = os.path.join(d, f"m{len(os.listdir(d))}")
+
+        def run(argv):
+            if argv[2] == "chem-tool":
+                return 0
+            seen.append(([a for a in argv if a.startswith("ONLY=")], bool(os.environ.get("PACE_BESIDE"))))
+            if dearer:
+                json.dump(dearer, open(os.environ["PACE_DEARER"], "w"))
+            return codes[len(seen) - 1]
+        ok = pace_held(kernel, run, True, tool, mark, lambda: mains, lambda ids: asked.append(ids) or got)
+        return ok, seen, asked
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+        again = [([], False), (["ONLY=syringes"], True)]
+        assert go(d, [1, 0], ["syringes"]) == (True, again, [["syringes"]]), "main's own: let by"
+        assert go(d, [1, 1], ["syringes"]) == (False, again, [["syringes"]]), "the branch's: refused as before"
+        assert go(d, [1], ["syringes"], main_at) == (False, [([], True)], []), "main's known already: not played again"
+        assert go(d, [1], ["syringes"], None, None) == (False, [([], False)], [["syringes"]]), "main's not counted"
+        assert go(d, [1], []) == (False, [([], False)], []), "failed otherwise (not compared): main not asked"
+        assert "PACE_DEARER" not in os.environ and "PACE_BESIDE" not in os.environ
+        saved = {k: os.environ.get(k) for k in ("LAND_STATE_DIR", "MAIN_HOLDS_DIR")}
+        os.environ.update({k: d for k in saved})
+        try:
+            ran = []
+            run = lambda argv: ran.append(argv) or 'x\ncheck_pace: figures {"syringes": {"work_all": 7}}\n'
+            tip = out("rev-parse", "HEAD")
+            assert main_played(["syringes"], tip, os.path.join(d, "t"), run)["figures"] == {"syringes": {"work_all": 7}}
+            assert main_played(["syringes"], tip, os.path.join(d, "t"), run)["sha"] == tip and len(ran) == 1, "kept"
+            assert main_played(["alum"], tip, os.path.join(d, "t"), run) is None and len(ran) == 2, "not counted"
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k)
+                if v is not None:
+                    os.environ[k] = v
+
+
 def self_test_708():
     """(Stage 708) The land holds main's GPU carry record where the branch can move it, once a tree."""
     import tempfile
@@ -2367,6 +2468,7 @@ def self_test(args):
     self_test_798()
     self_test_805()
     self_test_1074()
+    self_test_1127()
     self_test_1023()
     self_test_1059()
     self_test_1082()
