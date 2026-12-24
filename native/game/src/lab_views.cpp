@@ -5,6 +5,7 @@
 #include "lab/reasons.hpp"
 
 #include "lab/colour.hpp"
+#include "lab/draw.hpp"
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
@@ -1902,16 +1903,35 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 	if (!any) {
 		return;
 	}
+	// each layer's liquid under it (m^3), from the floor: where its slabs stand in the vessel's own shape
+	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+	std::vector<double> under(ordered.size(), 0.0), own(ordered.size(), 0.0);
+	for (size_t k = ordered.size(); k-- > 0;) {
+		own[k] = draw::solution_m3(table(), world().snapshot_cell(ordered[k].cell), kelvin(ordered[k].cell));
+		under[k] = k + 1 < ordered.size() ? under[k + 1] + own[k + 1] : 0.0;
+	}
 	std::vector<LayerView> layers;
-	for (const Ordered &o : ordered) {
+	for (size_t i = 0; i < ordered.size(); ++i) {
+		const Ordered &o = ordered[i];
 		const LayerView l = cell_layer(o.cell);
 		if (o.species.empty()) {
 			layers.push_back(l);
 			continue;
 		}
+		// each slab's share of the layer's volume (from its top), by the vessel's section where it stands
+		std::array<double, SLABS> slab_room{};
+		slab_room.fill(1.0 / SLABS);
+		if (g != nullptr && own[i] > 0.0) {
+			const double base = g->level(under[i] * 1e6), span = g->level((under[i] + own[i]) * 1e6) - base, whole = g->volume_below(base + span) - g->volume_below(base);
+			for (size_t k = 0; k < SLABS && span > 0.0 && whole > 0.0; ++k) {
+				const double lo = base + span * static_cast<double>(SLABS - 1 - k) / SLABS, hi = base + span * static_cast<double>(SLABS - k) / SLABS;
+				slab_room[k] = (g->volume_below(hi) - g->volume_below(lo)) / whole;
+			}
+		}
 		struct Row {
 			size_t row;
 			std::array<double, SLABS> share; // of the layer's amount, in each slab, from its top
+			std::array<double, SLABS> mean; // its profile's mean over each slab
 		};
 		std::vector<Row> held;
 		for (size_t r = 0; r < l.contents.size(); ++r) {
@@ -1919,7 +1939,7 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 			if (std::find(o.species.begin(), o.species.end(), id) == o.species.end()) {
 				continue;
 			}
-			Row row{ r, {} };
+			Row row{ r, {}, {} };
 			double sum = 0.0;
 			for (size_t k = 0; k < SLABS; ++k) {
 				const double lo = o.h * static_cast<double>(SLABS - 1 - k) / SLABS, hi = o.h * static_cast<double>(SLABS - k) / SLABS;
@@ -1927,7 +1947,8 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 				for (size_t q = 0; q < X.size(); ++q) {
 					mean += 0.5 * W[q] * column.profile(o.cell, SpeciesId{ id }, 0.5 * (lo + hi) + 0.5 * (hi - lo) * X[q]);
 				}
-				row.share[k] = mean / SLABS;
+				row.mean[k] = mean;
+				row.share[k] = mean * slab_room[k];
 				sum += row.share[k];
 			}
 			for (double &share : row.share) {
@@ -1938,10 +1959,10 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 		for (size_t s = 0; s < SLABS;) {
 			// this slab, and those under it alike
 			size_t e = s + 1;
-			while (e < SLABS && std::all_of(held.begin(), held.end(), [&](const Row &h) { return std::fabs(h.share[e] - h.share[s]) * SLABS <= ALIKE; })) {
+			while (e < SLABS && std::all_of(held.begin(), held.end(), [&](const Row &h) { return std::fabs(h.mean[e] - h.mean[s]) <= ALIKE; })) {
 				++e;
 			}
-			const double part = static_cast<double>(e - s) / SLABS;
+			const double part = std::accumulate(slab_room.begin() + static_cast<std::ptrdiff_t>(s), slab_room.begin() + static_cast<std::ptrdiff_t>(e), 0.0);
 			const bool foot = e == SLABS;
 			LayerView slab = l;
 			slab.liquid_ml *= part;
@@ -1960,6 +1981,13 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 				row.g *= of;
 				row.ml *= of;
 			}
+			// (its solution the slab's share of the layer's: a profile's liquid fills the room its solutes leave at every
+			// height, so its solvent's volume is what they leave)
+			double solutes = 0.0;
+			for (const SubstanceView &row : slab.contents) {
+				solutes += row.phase == 'a' && !row.wall ? row.ml : 0.0;
+			}
+			slab.liquid_ml = l.liquid_ml > 0.0 ? std::max(part * l.solution_ml() - solutes - slab.solutes_mixing_ml, 1e-9 * l.liquid_ml) : 0.0;
 			layers.push_back(std::move(slab));
 			s = e;
 		}

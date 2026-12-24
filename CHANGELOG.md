@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-23, Stage 1041; a field-ordered layer is one cell with its profile)
+
+- `docs/TDD_1041_FIELD_PROFILE.md`. No field splits a layer: a spun salt, sugar or caesium chloride solution stays one
+  cell (a CsCl tube had 33), and each dissolved species holds its order as a few-parameter shape (`chem/sediment.hpp`):
+  Mason and Weaver's series with as many terms as its own 1 % bound needs (the half-lines while young), the equilibrium
+  by height and eight Galerkin modes for a concentrated salt, the floor's image then cosines for a tube spun and stopped.
+- Stage 546's 512-part Lamm grid (`chem/lamm.hpp`, FR1) is gone; a protein's front is the layer's series, whose early
+  half-lines in a rotor are the field's own (carried out as e^(s w2 t), stretched, the sector's plateau thinned as
+  (r_m/r_b)^2): haemoglobin reads 4.04 S, 6.04e-7 cm2/s, 64,960 g/mol off the scan. A rotor coming up to speed carries
+  its young profile on; one stopped lets it go by its closed form (the young expansion was 30 % wrong at the floor).
+  A save's `profiles` replaces its `fronts`; an older save loads.
+- **Fixed:** `rest_exponents` reads each species' exponent by its activity's own slope, d ln a/d ln c: a caesium
+  chloride solution's rest was 1.51 times too steep.
+- A bead band is a Gaussian at its isopycnic height in its cell (`Simulation::band`); readings, samples and the picture
+  read every profile by height, through the vessel's own shape (a round foot or a sector holds less low down). CC1 never fires. Reactions in an ordered layer are still solved at its mean (§20, Chem's
+  Stage 1045).
+
 ## Unreleased (2026-12-23, Stage 909; a front between two layers held on their link)
 
 - `docs/TDD_909_FRONT_PROFILE.md`. Two layers that meet at a sharp step stay two cells: what crosses between them, matter

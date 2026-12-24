@@ -950,14 +950,18 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 	Graded out;
 	const CellMeta &top = world().meta(x.cell);
 	const double most = 2.0 * chem::STANDARD_GRAVITY;
-	if (!layered(x) || !(top.field > most || (top.held_field > most && top.held_ticks >= top.mixed_ticks))) {
+	if (!(top.field > most || (top.held_field > most && top.held_ticks >= top.mixed_ticks))) {
 		return out; // (no rotor's, or stirred since)
 	}
-	const std::vector<std::vector<CellId>> chains = chains_of(x);
-	if (chains.size() != 1) {
-		return out;
+	// (Stage 1041: a column its field orders is one cell, its top, where it holds one liquid)
+	std::vector<CellId> cells;
+	if (layered(x)) {
+		const std::vector<std::vector<CellId>> chains = chains_of(x);
+		if (chains.size() != 1) {
+			return out;
+		}
+		cells.assign(chains[0].rbegin(), chains[0].rend());
 	}
-	std::vector<CellId> cells(chains[0].rbegin(), chains[0].rend());
 	cells.push_back(x.cell);
 	const size_t n = cells.size();
 	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
@@ -1009,7 +1013,11 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 			}
 			if (h > 0.0 && b.at == chem::sediment::Band::At::Within) {
 				out.at[s] = Graded::Within;
-				mark[s] = foot[k] + (foot[k + 1] - foot[k]) * std::clamp(b.centre / h, 0.0, 1.0);
+				// (its height in the layer to the volume under it by the vessel's own shape, Stage 1041)
+				const double f = std::clamp(b.centre / h, 0.0, 1.0);
+				const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+				const double lo = g != nullptr ? g->level(foot[k] * 1e6) : 0.0, hi = g != nullptr ? g->level(foot[k + 1] * 1e6) : 0.0;
+				mark[s] = g != nullptr && hi > lo ? g->volume_below(lo + f * (hi - lo)) * 1e-6 : foot[k] + (foot[k + 1] - foot[k]) * f;
 				break;
 			}
 		}

@@ -264,3 +264,67 @@ Never by steepness.
 **Cost:** about 1 µs a step, against 12 µs a sub-step for the grid.
 
 **Records:** isopycnic, spin_a_solution and ethanol_rises (the census); readings beyond resolution go to the approvals list. The TDD states the largest N used.
+
+## As built (1041.2–1041.4)
+
+**The kernel.** `chem/sediment.hpp` (`src/sediment.cpp`) holds the shapes, pure functions of a few numbers; `src/strata.cpp`
+places them in each layer (`shapes_of`, memoised per tick) and steps the one kind with state (`carry_profiles`).
+
+- **Dilute** (a species under a hundredth of its liquid's mass): `Series`, Mason and Weaver's rest and modes at the field of
+  the layer's middle, N each step the least whose tail's L1 bound is under 1 % of the whole and of the profile's own
+  structure (the rest's, or while it forms, what has moved: 2 |σ| D t / h). Before t D/h² = 0.005 (`EARLY`) the meniscus'
+  and the floor's half-lines (Laplace's closed form, `erfc`/`erfcx` ported from fdlibm into `sediment.cpp`: the
+  flames' and plumes' solvers key on `math.cpp`). The largest N the tests saw: **22** (BSA's σh 85 just past the
+  half-lines); sucrose's 1 to 5.
+- **A field changed** (spun, then stopped or slowed): the profile held (Stage 474's epoch) less uniform, `relax`ed in the
+  field now: under t D/h² = 0.001 (`EARLY_RELAX`) the start itself, moved inside by D t (f'' + σ f') and at each end by the
+  flux it held let into its wall (g 2√(Dt) ierfc); after, its projection on this field's modes (64 at most); a steep rest
+  (σh over 10) let go at no field, the floor's image to t D/h² = 0.05. Checked against a 20,000-volume Crank–Nicolson
+  (σh 0.009, 2 and 8; with and without a field after): at most 0.6 % of the structure.
+- **Concentrated** (a hundredth of its liquid's mass and more): eight Galerkin modes (`Simulation::profiles()`, saved, not
+  read by the step), ETD2RK, trimmed by their bound; at rest (a step moves them by under a tenth of the bound over the
+  first mode's fade) the equilibrium by height, d ln p / dy = σ(y, p), RK4 on 64 steps, shot to mean 1. σ(y, p) is read
+  from a table each layer's state makes at first use (65 rows of p from 1/64 to 4, at the room's pressure and at
+  1e8 Pa), each row the liquid where the species stands at p of its mean, the solvent filling the same room.
+- **The solvent** is what fills the room the others leave at each height (`fill_room`: Newton on the solution's own
+  volume), not their mean partial volumes' complement.
+- **`rest_exponents`**, the fix: each σ over d ln a / d ln c, c the amount over the solution's volume (a molality's
+  slope read it 1/(1 − φ) too steep: NaCl 3 M 6.6 %), its activity read at whole quanta either side (a protein's
+  2,000 quanta, read a part in a thousand either side, rounded to a slope 0.78), and at a pressure over the room
+  the partial volume's rise (Hearst, Ifft and Vinograd's flattening, 2 % at the SW 55's foot). The same factor makes
+  the diffusion faster (D d ln a / d ln c): the speed, D σ, is the ideal one.
+- **Beads**: `Simulation::band`, a Gaussian at the height where the layer's density by its profile is the bead's, its
+  width the beads' own diffusion against the gradient's pull (Meselson, Stahl and Vinograd), derived, never state. No
+  cell is split for a band: one species has one isopycnic height, so its band never fails its own fit.
+- **`parts(cell)`**: Gauss's eight points by height, each its volume's share and its concentrations, its whole quanta by
+  largest remainders (they sum to the cell's exactly); no state. Reactions still read the cell's mean (§20
+  `reactions_at_a_layers_mean`, Chem's Stage 1045).
+- **Removed**: `chem/lamm.hpp` (the 512-part grid, FR1), the field's split and its helpers; CC1 never allows a field's
+  split. A save's `profiles` replaces `fronts`, which an older save still carries and is read past.
+- **Cost**: a series built 1.4 µs (sucrose) to 5.2 µs (σh 85, N 22), read 1 µs a height; a Galerkin step of 8 modes
+  9 µs; an equilibrium by height 126 µs (made where a concentrated rest is read); Stage 546's grid was 12 µs a sub-step.
+
+**Measured.** CsCl at 1.39 g/mL, 40,000 rpm, eleven days in the SW 55 Ti: one layer cell (it was 33), its density by height
+within 1.8 % of Ifft, Voet and Vinograd's gradient under its pressure from 1.19 to 1.66 g/mL. NaCl 3 M at 4,000 g and
+100,000 g, ethanol at 100,000 g: one cell, RT Δ ln a between foot and top within 2 % of the buoyant weight. A spun sugar
+stopped: within 0.3 % of its structure of the equation solved apart, days 1, 5 and 30. NaCl's sinking against Mason and
+Weaver's closed form at its activity's slope: within 0.6 %. Haemoglobin at rest (12,000 rpm): 64,850 g/mol against 64,610.
+
+**A rotor's field and section.** Mason and Weaver's shapes are a uniform column's. In a rotor (the field rising with
+depth, `top.field_gradient` not nought) the early half-lines are the field's own: the boundary leaves its end at that end's
+speed and is carried as the field carries it (reach (e^(g t) - 1) / g, g = u w2 / a, the strain rate), stretched (its spread's
+time (e^(2 g t) - 1) / 2 g), the plateau thinned by the flow's divergence, e^(-(g + u d ln A / d depth) t) (a sector:
+(r_m / r_b)^2), the pile at the other end holding what the rest lost. A sector from 59.5 to 72 mm against those closed forms:
+plateau within 0.1 %, boundary within 0.01 %, amount within 0.3 %. A rotor coming up to speed carries its young profile on
+(the held epoch's drift counted in this one's time), not relaxed. Haemoglobin read off the scan: 4.04 S (Squire and
+Himmel's 4.22), 6.04e-7 cm2/s (6.02e-7), 64,960 g/mol.
+
+**Let go.** A young steep profile let go at no field (a stopped run) is its own closed form, the boundary spread on and the
+pile the floor's image of an exponential holding what it held, until its spread is a sixth of the layer, then its cosines
+projected from that. Haemoglobin stopped after 90 min at 60,000 rpm, against a 20,000-volume solve, 1 min to 5 days: within
+0.65 % of its structure (the young form, D t f'', was 30 % wrong at the floor's pile).
+
+**The lab reads the profile by the vessel's shape**: a draw maps its volume to the height in the layer by the glass's
+level, a picture's slabs each hold the volume the glass holds between their heights (a round foot or a sector holds less
+low down than an even section), and the solvent of each slab is the room its solutes leave. A single spun cell (no layer
+cells under its top) is graded by its own profile (the beads' bands).
