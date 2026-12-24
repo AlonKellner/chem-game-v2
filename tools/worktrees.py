@@ -139,8 +139,15 @@ def scratch_of(path, states=None):
 
 
 def moved_at(path):
-    """When the tree was made or its HEAD last moved (its HEAD's reflog)."""
+    """When the tree was made or its HEAD last moved: its HEAD's reflog's last line. (Stage 1138) Not the file's own time:
+    git's maintenance (Stage 1125) writes every tree's reflog again, and all of them read as made that minute."""
     d = git("rev-parse", "--absolute-git-dir", cwd=path).stdout.strip()
+    try:
+        with open(os.path.join(d, "logs", "HEAD"), errors="replace") as f:
+            last = f.read().rstrip("\n").rsplit("\n", 1)[-1]
+        return int(re.search(r"> (\d+) [+-]\d{4}(\t|$)", last).group(1))
+    except (OSError, AttributeError):
+        pass  # (none, or its lines expired: the file's or the directory's time)
     for f in (os.path.join(d, "logs", "HEAD"), d):
         if d and os.path.exists(f):
             return os.path.getmtime(f)
@@ -267,7 +274,9 @@ def self_test():
             g("worktree", "add", "-q", "--detach", trees["elsewhere"], "main")
             for name in ("old", "landed", "own", "scratch", "forgotten", "renamed", "renamed.land", "elsewhere", "train-tools2"):
                 gd = g("rev-parse", "--absolute-git-dir", cwd=trees[name])
-                os.utime(os.path.join(gd, "logs", "HEAD"), (old, old))
+                log = os.path.join(gd, "logs", "HEAD")  # (its lines made old, the file written now, as git's maintenance leaves it)
+                lines_ = open(log).read()
+                write(log, re.sub(r"> \d+ ([+-]\d{4})", rf"> {int(old)} \1", lines_))
             states = {"stage-7": {"scratch": trees["scratch"]}}
             heads = {t["path"]: t for t in globals()["trees"]()}
             branches = {p: t.get("branch", "") for p, t in heads.items()}
