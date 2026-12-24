@@ -94,6 +94,24 @@
 			]
 		},
 		{
+			"id": "helium",
+			"group": "game",
+			"smiles": "[He]",
+			"cid": 23987,
+			"species": [
+				"helium"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 856",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/23987#section=Odor"
+				}
+			]
+		},
+		{
 			"id": "ethanol",
 			"group": "game",
 			"smiles": "CCO",

@@ -913,6 +913,12 @@ which the train does (main's verification runs it as ever).
   `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
   `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
   it takes the focus from whoever is at the machine.
+  (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`; the user, 2026-12-24: "I don't want routine tests which pop up windows
+  into focus") **A shown window opens behind and out of focus**: `GPU_WINDOW=1` puts it on the screen behind every
+  other window, never key, the game never bringing itself to the front (Godot's macOS host always does, whatever
+  `no_focus` says; the library stops it). `GPU_WINDOW=front` is the window in front as before, only for a person
+  watching at their asking. A test that needs a window in sight (a minimise, a hide), or drives System Events, is a
+  one-off named in its ask, never a gate's or the train's.
   (Stage 641, `docs/TDD_641_GPU_BY_MINUTES.md`) **The queue ranks by expected minutes, not class**: each run's
   minutes are declared (`--minutes`, `SLOTS_GPU_MINUTES`, `make ... GPU_MINUTES=m`), else the median of its name's
   past runs (its worktree aside), else its class's (short 2, long 30). Waiters go shortest first, then by the time they

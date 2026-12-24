@@ -347,6 +347,21 @@ void read(const Files &files, TableSet &set) {
 			row.air_exponent = n;
 			row.air_inverse_t = b;
 		}
+		if (s.contains("viscosity")) {
+			// (Stage 780, GAME_SPEC §6) a gas's own: {"kelvin": [rising], "upa_s": [as many, each above 0]}
+			const nlohmann::json &v = s.at("viscosity");
+			const std::vector<double> k = v.value("kelvin", std::vector<double>{}), mu = v.value("upa_s", std::vector<double>{});
+			bool good = row.phase->phase == chem::Phase::Gas && !k.empty() && k.size() == mu.size() && k.size() <= static_cast<size_t>(chem::MAX_GAS_VISCOSITY);
+			for (size_t i = 0; good && i < k.size(); ++i) {
+				good = k[i] > (i ? k[i - 1] : 0.0) && mu[i] > 0.0 && std::isfinite(k[i]) && std::isfinite(mu[i]);
+			}
+			if (!good) {
+				fail(species_file, "species " + row.id + ": viscosity is a gas's kelvin, rising, and upa_s, each above 0, as many of each, 1 to " + std::to_string(chem::MAX_GAS_VISCOSITY));
+			}
+			for (size_t i = 0; i < k.size(); ++i) {
+				row.viscosity.push_back(chem::ViscosityPoint{ k[i], mu[i] * 1e-6 });
+			}
+		}
 		if (s.contains("volume_cm3")) {
 			const double v = s.at("volume_cm3").get<double>();
 			// (Stage 63: an ion's, by the convention of H+'s at nought, may be negative, as Cu2+'s is)
@@ -482,6 +497,9 @@ void read(const Files &files, TableSet &set) {
 		def.air_inverse_t = row.air_inverse_t;
 		def.conductivity = row.conductivity;
 		def.retired = row.retired;
+		for (size_t i = 0; i < row.viscosity.size(); ++i) {
+			def.viscosity[i] = row.viscosity[i];
+		}
 		for (size_t i = 0; i < row.basis.size(); ++i) {
 			def.basis[i] = chem::BasisCount{ row.basis[i].first, row.basis[i].second };
 		}

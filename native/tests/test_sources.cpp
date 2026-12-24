@@ -26,6 +26,7 @@ constexpr double CL = 35.45, K = 39.098, P = 30.974, BR = 79.904; // (Stage 64)
 constexpr double CA = 40.078, MG = 24.305, BA = 137.33, AG = 107.87, FE = 55.845, ZN = 65.38, AL = 26.982, CO = 58.933; // (Stage 76)
 constexpr double MN = 54.938; // (Stage 911)
 constexpr double HG = 200.59; // (mercury: a look at metals)
+constexpr double HE = 4.0026; // (Stage 780)
 
 double grams_per_mol(SpeciesId s) {
 	return static_cast<double>(builtin_species().molar_mass_ug(s)) / 1e6;
@@ -171,6 +172,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::aluminium_hydroxide, AL + 3 * (O + H), 2.42 },
 		{ builtin::cobalt_hydroxide, CO + 2 * (O + H), 3.597 },
 		{ builtin::mercury, HG, 13.53359 }, // Holman and ten Seldam 1994, Table 7, at 25 C (Stage 99; it was the CRC Handbook's 13.534)
+		{ builtin::helium, HE, 0.0 }, // (Stage 780)
 	};
 	for (const auto &row : rows) {
 		const SpeciesDef &d = builtin_species().species(row.id);

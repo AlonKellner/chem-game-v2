@@ -54,6 +54,73 @@
   },
   "ammine": {
    "against": "textbook",
+   "items": [
+    {
+     "error": false,
+     "ideal": 2.1873629699434716,
+     "label": "the salt collected",
+     "real": 2.36590919099714,
+     "relative": false,
+     "shares": [
+      0.33985029509860765,
+      -0.16130407404493907
+     ],
+     "tolerance": 0.005,
+     "truth": 2.36590919099714,
+     "unit": "g"
+    },
+    {
+     "error": false,
+     "ideal": 88.89912497230122,
+     "label": "the percent yield",
+     "real": 96.15562653920504,
+     "relative": false,
+     "shares": [
+      13.812245279358166,
+      -6.555743712454344
+     ],
+     "tolerance": 1.5,
+     "truth": 96.15562653920504,
+     "unit": "%"
+    },
+    {
+     "error": false,
+     "ideal": 0.00657844569,
+     "label": "the copper's concentration in the flask",
+     "real": 0.011249448649999999,
+     "relative": true,
+     "shares": [
+      9.04177500000037e-06,
+      0.004661961184999998
+     ],
+     "tolerance": 0.0003374834595,
+     "truth": 0.011249448649999999,
+     "unit": "mol/L"
+    }
+   ],
+   "players": [
+    {
+     "id": "activity.liquids",
+     "knobs": [
+      "activity.liquids"
+     ]
+    },
+    {
+     "id": "the rest",
+     "knobs": [
+      "exchange.diffusion",
+      "kinetics.transport",
+      "kinetics.secondary",
+      "wall.capacity",
+      "activity.electrolyte",
+      "volume.expansion",
+      "kinetics.instant",
+      "reading.hand",
+      "volume.compressibility",
+      "kinetics.sizes"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -84,13 +151,24 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
+   "runs": 43,
    "subjects": [
     "loss.room",
+    "kinetics.nucleation",
     "activity.born"
    ],
    "untouched": [
+    "stir.heat",
     "exchange.buoyancy",
     "kinetics.bubbling",
     "mixing.column",
@@ -106,76 +184,14 @@
     "reading.resolution",
     "reading.lag",
     "reading.tolerance",
-    "reading.wavelength"
-   ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
-     "id": "the rest",
-     "knobs": [
-      "stir.heat",
-      "exchange.diffusion",
-      "kinetics.transport",
-      "kinetics.nucleation",
-      "kinetics.secondary",
-      "wall.capacity",
-      "activity.liquids",
-      "volume.expansion",
-      "kinetics.instant",
-      "reading.hand",
-      "volume.compressibility"
-     ]
-    }
-   ],
-   "runs": 35,
-   "items": [
-    {
-     "label": "the salt collected",
-     "unit": "g",
-     "error": false,
-     "relative": false,
-     "truth": 1.854257505379279,
-     "tolerance": 0.005,
-     "real": 1.854257505379279,
-     "ideal": 2.1880033968759176,
-     "shares": [
-      -0.49638007159656516,
-      0.16263418009992647
-     ]
-    },
-    {
-     "label": "the percent yield",
-     "unit": "%",
-     "error": false,
-     "relative": false,
-     "truth": 75.3610040796293,
-     "tolerance": 1.5,
-     "real": 75.3610040796293,
-     "ideal": 88.92515329713137,
-     "shares": [
-      -20.173951294312744,
-      6.6098020768106664
-     ]
-    },
-    {
-     "label": "the copper's concentration in the flask",
-     "unit": "mol/L",
-     "error": false,
-     "relative": true,
-     "truth": 0.011250605569999999,
-     "tolerance": 0.00033751816709999994,
-     "real": 0.011250605569999999,
-     "ideal": 0.00657938513,
-     "shares": [
-      0.0013017947199999995,
-      0.00336942572
-     ]
-    }
+    "reading.wavelength",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "antacid": {
