@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1161.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1161.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10128,6 +10128,12 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   a fifth of a second and the sound glides back.
 - **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
   a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
+- **Minimised** (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`; the user, 2026-12-24: "a player always knows
+  whether it's paused"): the window minimised, the game sleeps or runs on as the setting `minimised` says: "ask" (the
+  default) sleeps, and once the window is shown again a card asks "Should the game pause when minimised?" with Yes,
+  No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
+  setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
+  recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
 
 ## 14. C API and hosts
 
