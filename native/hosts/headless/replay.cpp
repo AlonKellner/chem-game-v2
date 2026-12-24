@@ -192,5 +192,6 @@ int replay(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool replay: %s cannot be written\n", save);
 		return 2;
 	}
-	return ok ? 0 : 1;
+	// (Stage 1225) a journal played and not compared (another model, other tables) is no pass for a gate: 3
+	return !ok ? 1 : r->compares() ? 0 : 3;
 }

@@ -363,18 +363,23 @@ std::unique_ptr<Replay> Replay::open(std::string_view journal, std::string &why,
 			const chemdata::ModelName now = model_of(on);
 			made.engine = h.value("engine", now.engine);
 			out->made_ = made;
-			const bool one = made.version.empty() ? made.id == now.id && made.engine == now.engine : same_model(made, now);
+			// (Stage 1225) digests are compared under the model's own id, whatever its version, files or engine: the official
+			// model's files change with every stage that changes data/, and a journal of it must still fail on a moved
+			// digest, never pass uncompared; another version or other files are said beside the comparison
+			const bool one = made.id == now.id;
 			out->compares_ = one;
+			std::string was = model_words(made), is = model_words(now);
+			if (was == is && !made.hash.empty() && made.hash != now.hash) { // (one id and version, other files: the hash says so)
+				was += " (its files " + made.hash.substr(0, 12) + ")";
+				is += " (its files " + now.hash.substr(0, 12) + ")";
+			}
 			if (!one) {
-				std::string was = model_words(made), is = model_words(now);
-				if (was == is) { // (one id and version, other files: the hash says so)
-					was += " (its files " + made.hash.substr(0, 12) + ")";
-					is += " (its files " + now.hash.substr(0, 12) + ")";
-				}
 				out->warning_ = "Made on " + was + " (engine " + made.engine + "), played on " + is + " (engine " + now.engine + "): readings may differ, and none is compared.";
 			} else if (h.at("tables").get<std::string>() != table_ids(on).hash) {
 				out->warning_ = "The journal is of other tables than these: readings may differ, and none is compared.";
 				out->compares_ = false;
+			} else if (!same_model(made, now)) {
+				out->warning_ = "Made on " + was + " (engine " + made.engine + "), played on " + is + " (engine " + now.engine + "): its readings are compared.";
 			}
 			continue;
 		}

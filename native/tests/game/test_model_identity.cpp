@@ -280,6 +280,16 @@ TEST_CASE("a journal names its model and engine: one recorded on the dev model r
 		CHECK(r->compares());
 		CHECK_MESSAGE(r->verify(), r->difference());
 	}
+	// the official model's files changed since (any stage that changes data/ changes them): still compared, the files said,
+	// so a moved digest fails and never passes uncompared
+	json moved_head = json::parse(plain.text().substr(0, plain.text().find('\n')));
+	moved_head["model"]["hash"] = std::string(64, '0');
+	const std::string moved = moved_head.dump() + plain.text().substr(plain.text().find('\n'));
+	const std::unique_ptr<lab::Replay> files = lab::Replay::open(moved, why);
+	REQUIRE_MESSAGE(files != nullptr, why);
+	CHECK(files->compares());
+	CHECK_MESSAGE(files->warning().find("its readings are compared") != std::string::npos, files->warning());
+	CHECK_MESSAGE(files->verify(), files->difference());
 	// and on the dev model: warned, not compared
 	const std::unique_ptr<lab::Replay> on_dev = lab::Replay::open(plain.text(), why, lab::tables_of(*dev_set()));
 	REQUIRE_MESSAGE(on_dev != nullptr, why);
