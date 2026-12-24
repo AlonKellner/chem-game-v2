@@ -658,6 +658,15 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// its space (on a booknote, the screen's: a press there pins its panel)
 	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	if (m.menu_chosen && !down && !m.down) {
+		// (Stage 779) the clock's menu, a panel of its own chosen there: shut as the hand moves on (not at the click's
+		// release, which is the choice's own), until the hand is back on the clock's pill
+		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y)) {
+			m.menu_chosen = false;
+		} else if (m.right_notes.pinned != Impl::Drawer::Menu && m.right_notes.hover == Impl::Drawer::Menu) {
+			m.right_notes.hover = Impl::Drawer::None;
+		}
+	}
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
 		m.booknotes_hover(x, y);
 		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
@@ -783,8 +792,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.press(x, y);
 			if (in_menu && was != std::array<bool, 4>{ m.notices_open, m.notebook_open, m.debug_open, m.menu }) {
 				// (Stage 779) a choice in the clock's menu that opens a panel of its own (the notices, the notebook, debug,
-				// the experiments' list) shuts the menu, as a menu's choice does: it would lie over what it opened
-				m.right_notes.hover = Impl::Drawer::None;
+				// the experiments' list) shuts the menu once the hand moves on from the click (booknotes_hover's caller), as
+				// a menu's choice does: it would lie over what it opened
+				m.menu_chosen = true;
 			}
 		} else if (down) {
 			if (m.storage_scrolling) {
