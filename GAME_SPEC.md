@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1184.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1184.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3089,9 +3089,11 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - Molality is per kilogram of the liquids that dissolve: each liquid's moles weighted by its molar mass over water's
   (`SpeciesDef::solvent_weight`, water exactly 1, so water alone is unchanged to the bit), the same weight in its
   activity's `−φ n_particles / n_liquid` term.
-- The mixture's dielectric constant `ε` at 20 C: a pair's measured table where the liquids are water and one other
-  (`liquids.json` `pairs` `dielectric`, ethanol's Mohsen-Nia and Amiri's), read straight between its rows; else the
-  liquids' mole-fraction mean of their own (`dielectric`). Held at every temperature.
+- The mixture's dielectric constant `ε` at 20 C: the liquids' mole-fraction mean of their own (`dielectric`), and each
+  measured pair's deviation from its own two's mean (`liquids.json` `pairs` `dielectric`, ethanol and water's Mohsen-Nia
+  and Amiri's, read straight between its rows at the pair's own fraction) times the square of the pair's share of the
+  liquids (Kohler's rule, Stage 1135): two liquids alone read the table, and a trace of a third moves `ε` by a trace.
+  Held at every temperature.
 - Each ion's ln γ gains Born's `z² e² N_A / (8π ε0 R T0 r) (1/ε − 1/ε_w)`, `r` its Born radius (`solutions.json`
   `born`: Marcus's radius in water; the ions of a salt measured in water-ethanol fitted to it), T0 25 C as A_φ.
   Debye-Hückel's A and Pitzer's β stay water's (scaling A by ε^-3/2 over-corrected every salt measured).
@@ -10811,3 +10813,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
+| (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
