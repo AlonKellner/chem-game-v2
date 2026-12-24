@@ -94,7 +94,7 @@ the bath with none recorded, and holds question 419's promise. What floats is dr
 | 891.5 | :294 with Stage 922 merged, listened on | done |
 | 891.6 | freezing_point 11's bath traced: the drawn lift's four mends, then the index rule (§4.1) | done |
 | 891.7 | the index rule and the drawn lift left to Stage 1208 (questions 1135 B) | done |
-| 891.8 | the walks on the final commit; ask; land | |
+| 891.8 | the walks on the final commit; asked (request 1219), signed by the user; land | done |
 
 ## Open
 
