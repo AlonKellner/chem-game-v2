@@ -759,6 +759,57 @@ RECORDS_CEILING = os.environ.get("LAND_RECORDS_CEILING", "1")
 CEILING = re.compile(r"!! .*the record's .*\bmargin\b")
 
 
+# (Stage 1149, docs/TDD_1149_SESSIONS_BOARD.md; Watch, 2026-12-24 09:00) an own gate red on the sessions' digests alone
+# (chemsim_run, chem_tool_tables_in_play, pressure_session: "the session differs from bench/sessions/pressure.jsonl at
+# command 2", after 944 moved main's at 06:54; branches that had not touched the session, or made it before their last
+# merge of main) boards on 'records', alone or with golden records: its merge is marked as a both-sides change of the
+# sessions is (Stage 277), played on the train's build and re-recorded where every measured result is main's or the
+# branch's or within its instrument's resolution of one; else left out on 'records' and listed, as now. No limit moves:
+# a digest says only that numbers are not bit for bit the same; the train's full gate checks the sessions again. About
+# four gates and three hours of waiting on 12-24. LAND_SESSIONS_BOARD=0: out of the queue, as before
+SESSIONS_BOARD = os.environ.get("LAND_SESSIONS_BOARD", "1")
+SESSION_ENTRY = re.compile(r"^(pressure_session|chem_tool_tables_in_play|chemsim_run|session_record)$"
+                           r"|^lab_tests\.(record|table_set|tables|demo_record)\.")  # (RECORD_ENTRIES' sessions rows)
+SESSIONS_OF = set()  # the tips whose own gate's 'records' verdict was the sessions' digests
+
+
+def sessions_split(entries):
+    """(Stage 1149) ENTRIES less the sessions' digests' checks, and whether any was among them."""
+    if SESSIONS_BOARD == "0":
+        return list(entries), False
+    rest = [n for n in entries if not SESSION_ENTRY.search(n)]
+    return rest, len(rest) < len(entries)
+
+
+def records_or_sessions(entries, tip, show=None):
+    """(Stage 1149) Whether ENTRIES are the records the train makes again: golden records (records_failed), the sessions'
+    digests, or both."""
+    rest, sess = sessions_split(entries)
+    if not sess:
+        return bool(records_failed(entries, tip, show))
+    return not rest or bool(records_failed(rest, tip, show))
+
+
+@beside
+def self_test_1149():
+    """(Stage 1149) The sessions' digests alone, or with golden records, are records the train makes; with any other
+    test, not; off: not."""
+    show = lambda rev, f: "{}"
+    sess = ["chemsim_run", "chem_tool_tables_in_play", "pressure_session"]
+    assert records_or_sessions(sess, "T", show)
+    assert records_or_sessions(sess + ["lab_tests.demo_record.3"], "T", show)
+    assert records_or_sessions(sess + ["verify_golden.kc"], "T", show)
+    assert not records_or_sessions(sess + ["lab_tests.pour.2"], "T", show), "another test: failed"
+    assert not records_or_sessions(["lab_tests.pour.2"], "T", show)
+    assert sessions_split(sess + ["verify_golden.kc"]) == (["verify_golden.kc"], True)
+    global SESSIONS_BOARD
+    saved, SESSIONS_BOARD = SESSIONS_BOARD, "0"
+    try:
+        assert not records_or_sessions(sess, "T", show)
+    finally:
+        SESSIONS_BOARD = saved
+
+
 def ceilings_hit(url, jobs=None, log_of=None):
     """(Stage 1103) Whether a failed shard of run URL said a pace ceiling (check_pace.py's '!! most_steps 96, the
     record's 67 and a 10% margin'): None where its logs could not be read."""
@@ -807,14 +858,17 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
             if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
-            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_failed(sorted(entries), tip):
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
                 if (ceilings or ceilings_hit)(url):  # (Stage 1103) a pace ceiling: no record the train can make
                     note += " (over a pace ceiling: needs the user's word, not a record made again)"
                 else:
                     v = "records"
-                    RECORDS_OF[tip] = records_failed(sorted(entries), tip)  # (Stage 1036)
+                    rest, sess = sessions_split(sorted(entries))  # (Stage 1149) the sessions' digests: re-recorded
+                    RECORDS_OF[tip] = records_failed(rest, tip) if rest else []  # (Stage 1036)
+                    if sess:
+                        SESSIONS_OF.add(tip)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -1963,6 +2017,8 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                 sh("merge", "--abort", cwd=scratch)
                 left.append((e, "conflict", files))
                 continue
+            if e["tip"] in SESSIONS_OF and not (os.path.exists(mark) and os.path.getsize(mark) > 0):
+                open(mark, "w").write("bench/sessions\n")  # (Stage 1149) its own gate red on the sessions' digests
             if os.path.exists(mark) and os.path.getsize(mark) > 0:
                 # (Stage 277) the sessions played on the train's build and re-recorded, where every reading is one
                 # side's (the train's or the branch's) or within its instrument's resolution of one; else left out
