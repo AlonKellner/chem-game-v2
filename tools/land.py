@@ -1006,8 +1006,20 @@ def one_side(scratch, ids, main_rev, branch_rev):
     """(Stage 503, docs/TDD_503_RECORDS_CHECKED_FIRST.md) After a merge that marked IDS' records: each one's record,
     readings, points, pace floor and time taken from one side, the one whose record moved (main's where neither's or
     both's did). The drivers merge file by file, and left a record of main's beside points of the branch's and a pace
-    floor of main's: no build's. Left in SCRATCH's files, not committed: the ids whose files it changed."""
+    floor of main's: no build's. Left in SCRATCH's files, not committed: the ids whose files it changed.
+    (Stage 1095) But a pace entry's accepted work ceilings, no build's either, are the side's that alone changed them."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import merge_records
     changed = []
+    r = git("merge-base", main_rev, branch_rev, cwd=scratch, check=False)
+    base_rev = r.stdout.strip() if r.returncode == 0 else ""
+
+    def paced(rev, i):
+        text = git("show", f"{rev}:data/pace.json", cwd=scratch, check=False) if rev else None
+        try:
+            return json.loads(text.stdout).get("experiments", {}).get(i) if text and text.returncode == 0 else None
+        except ValueError:
+            return None
     for i in ids:
         movers = record_movers(scratch, i, main_rev, [branch_rev])
         side = branch_rev if list(movers.values()) == [branch_rev] else main_rev
@@ -1027,6 +1039,8 @@ def one_side(scratch, ids, main_rev, branch_rev):
                 theirs = json.loads(text.stdout).get("experiments", {}) if text.returncode == 0 else {}
             except ValueError:
                 theirs = {}
+            if f == "data/pace.json" and i in theirs:
+                theirs[i] = merge_records.work_kept(theirs[i], paced(base_rev, i), paced(branch_rev, i), paced(main_rev, i))
             if i in theirs and i in ours.get("experiments", {}) and ours["experiments"][i] != theirs[i]:
                 ours["experiments"][i] = theirs[i]
                 with open(os.path.join(scratch, f), "w", encoding="utf-8") as out_f:
@@ -2052,6 +2066,17 @@ def self_test_503():
             # a part within its readings' resolutions (3) or failed (1): not held, made again
             for codes in ([0, 3, 0, 0], [0, 0, 1, 0], []):
                 assert records_held(d, ["alum"], main_rev, [branch], check=lambda *a: codes) == [], (name, codes)
+        # (Stage 1095) both moved the record, so main's is taken; the ceiling the branch alone had accepted stays its own
+        g("checkout", "-q", "-f", "--detach", lab)
+        pace = json_in(d, "data/pace.json")
+        pace["experiments"]["alum"].update(work_all=16, work_why="accepted")
+        open(os.path.join(d, "data", "pace.json"), "w").write(json.dumps(pace, indent="\t") + "\n")
+        g("commit", "-qam", "the branch's lab, its cost accepted")
+        accepted = g("rev-parse", "HEAD")
+        one_side(d, ["alum"], main, accepted)
+        e = json_in(d, "data/pace.json")["experiments"]["alum"]
+        assert (e["all_steps"], e.get("work_all"), e.get("work_why")) == (12, 16, "accepted"), e
+        g("checkout", "-q", "-f", "--detach", branch)
         # a train of several: main's and one branch's, both moved: made again
         assert records_held(d, ["alum"], main, [chosen, lab], check=lambda *a: [0]) == []
         assert records_held(d, ["alum"], main, [chosen, still], check=lambda *a: [0]) == ["alum"]

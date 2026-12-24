@@ -99,6 +99,15 @@ def usage():
 	return int(m.group(1)) if m else None
 
 
+def to_migrate():
+	"""(Stage 1040) data/references_todo.json's length on main: the entries whose works are not cited by id yet."""
+	r = subprocess.run(["git", "show", "origin/main:data/references_todo.json"], cwd=REPO, capture_output=True, text=True)
+	try:
+		return len(json.loads(r.stdout)["entries"]) if r.returncode == 0 else None
+	except (ValueError, KeyError):
+		return None
+
+
 def main():
 	now = int(time.time())
 	st = {}
@@ -165,6 +174,9 @@ def main():
 		L["all_24h"], Q["queued"], Q["oldest"], Q["oldest_h"],
 		"" if u is None else ", usage %d %%" % u,
 		"" if "game_per_pct" not in st else ", %.2f game stages per %%" % st["game_per_pct"])
+	left = to_migrate()
+	if left is not None:
+		line += ", references to migrate %d" % left  # (Stage 1040: the citations' migration, seen to fall)
 	if week:
 		line = ("WEEK: projected %d landings (%d game); by rate %d, by usage %d; %.2f landings per %% (%.2f game) | " % (
 			week["all"][0], week["game"][0], week["all"][1], week["all"][2], week["all"][3], week["game"][3])) + line
