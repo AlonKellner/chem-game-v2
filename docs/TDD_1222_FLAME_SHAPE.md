@@ -149,3 +149,58 @@ Seen:
 2. The dimmer and Ferwerda's eye (§1.5), with person-paced tests of the control (drag, click, ease).
 3. Then, if the pictures ask: the Boltzmann channel; Voigt's wings (a damping source); the plain flame's absolute
    luminance (a source).
+
+## 2. What was built
+
+### 2.1 The brightness and the salt load (§1.3, §1.4)
+
+- **Planck × W** (`lab::flame`, `taken().per_mol`): sodium's lines at a loop's drop at the burner's 2200 K, each line
+  B_λ(T) × Δλ_D √π τ₀ `kept`(τ₀) (τ₀ from Stage 1195's depth), over the room's white at 560 nm (D65 at
+  `ROOM_WHITE_CD_M2`, 100 cd/m²; the design's tables used 159 cd/m²). It replaces `per_mol` (1.2e8, set by eye). Every
+  element's light stays `brightness()` times it, so the bands keep their share of sodium's light (`band_light`, still
+  calibrated: no absolute band radiance is in the sources).
+- **The depth stays potassium's measured colour.** The design (§1.4) planned the depth from first principles (f, the
+  Doppler width, the feed's column). Built, the feed's column is told against the depth the measured colour asks for:
+  `free_share()` 0.0037 (Jenway's 4 mL/min, Harvey's 5 %, 6 L/min of air, 0.1 M, 2173 K, the bench bore's 13 mm). Free
+  and neutral atoms are some 0.1 to 0.5 of a feed's potassium in such a flame (ionisation, KOH), so this is 30 to 100
+  times too few. The likeliest cause is the path: Meyerriecks and Kosanke's flame was an atomic-absorption burner's slot,
+  up to 10 cm long, against 13 mm here. Using the feed as the depth would move every salt's colour off Stage 1195's
+  held references, so it stays a check (§20 `flame_salt_brightness`).
+- **A loop's 10 µL** (`drop_ml` 0.01, Albers and Fletcher). The depth is scaled per drop, so no colour moves with it.
+  The flame's load halves (0.1 M: 1 µmol); the tutorials' checks (0.3 and 0.05 µmol) still hold.
+- **The shape**: the glow is the light where the mantle's column is thickest. `ui_compose` divides it by that path
+  (the mantle part's scale times the field's largest mantle column), so each pixel's light is the glow times its column
+  over the most, at any zoom. A single column, not the four planned (§1.4, §1.7): linear in the column (a thin edge's
+  lines are not taken back the less), declared in §20. No new shader cost.
+- **Readings** (`test_flame_brightness.cpp`, on GitHub's runners): sodium's drop 0.33701 W/m²/sr, against 0.33699 by
+  hand (the D lines; the weak ones 1.3e-5 of it). 1.76 room whites (176 cd/m²), the design's 2.3 at 159 cd/m². The
+  brightest pixel of a sodium flame's own light 1.546, its glow at the middle 1.568 (limit 25 %).
+- **Known wrong, a limit set beforehand that failed**: "at least half a sodium flame's pixels within the display". It
+  read 281 of 2632. In a lit room a sodium flame is 1.5 times a white page at its middle, its red some 3, so its core
+  is scaled pixel by pixel to the display's brightest and drawn flat. The cause: physical radiance past the display's white,
+  with no roll-off yet. It is printed and not held (WARN, KNOWN WRONG), its limit kept as written: inbox request 1193,
+  the user's C. The soft highlight roll-off for emitted light is a stage of its own, built with the Bezold-Brücke rule
+  (both after the spectrum in the display transform), so the records move once.
+
+### 2.2 The eye adapts to the room's light alone
+
+- The display's exposure no longer follows the meter's brightest block (Stage 90): `exposure_target(level)` is the
+  room's alone. The wall beside a barium flame is shown as bright as beside none (0.55203 both). The host's meter pass
+  still runs and its sums are cleared; nothing reads them. Its removal is left to a later stage (the pass list, its
+  timing slots and `tools/pass_times.py` name it).
+
+### 2.3 The dimmer and Ferwerda's cones (§1.5)
+
+- The lights button is a dimmer. A drag along it moves the level a decade per button's width (110 px), right brighter,
+  from where it was set at the press, to a whole per cent, between 1 % and 100 %. A tremor of 4 px is no drag. Let go
+  where it was pressed, it is a click and steps 100, 30, 10, 3, 1 % as Stage 90's did (the next stop under where it is
+  set). The button and the tutorials read where it is set (`Ui::room_level`). The room is drawn at a level that follows
+  it in its logarithm (τ 0.08 s: 95 % in 0.24 s, settled within 0.6 s; SM1), and the screen is not at rest while it
+  follows.
+- The eye: the room is shown at level × t(100) / t(100 level), t the cones' threshold, Ferwerda et al.'s eq. 4
+  [@ferwerda1996adaptation], 100 cd/m² the room's white. That is 1, 0.78, 0.52, 0.28 and 0.14 at 100, 30, 10, 3 and 1 %
+  (Stage 90's 1, 1, 0.8, 0.24, 0.08). The rods are not modelled. (The design's 1.5 took the wall's 116 cd/m² as the
+  adaptation; built, the room's white, as the pass's unit.)
+- Tests (`test_exposure.cpp`): Ferwerda's figures by hand; a click eased frame by frame, each frame under a third of
+  the way and never at once; a drag at 2 px a frame (a person's pace) giving 10 % at a button's width, held at 1 %,
+  staying where let go, and 3 % from 1 % at 56 px.
