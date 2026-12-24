@@ -57,6 +57,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1226.1 (2026-12-24, Stage 1199; a clamped vessel is never lifted or moved)
+
+- `docs/TDD_1199_CLAMPED.md`. A bench vessel may be `"clamped": true` (puzzle system 6, walkthrough 22's fixed cups):
+  every command that lifts or moves it is refused with the reason; it is poured from and into, heated and stirred
+  where it stands, and the screen chooses it at a click without taking it in hand. The bench's schema gains the
+  optional key (a golden: the inbox's 1112, for the user after landing). No record moves (no bench clamps a vessel).
+
 ## 0.1226.0 (2026-12-24, Stage 1226; of two remade sets, the older goes first)
 
 - `docs/TDD_1226_OLDER_FIRST.md`. Tooling only: no behaviour of the lab and no record moves. Two trains made again, each over the
