@@ -697,6 +697,16 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 			return std::nullopt;
 		}
 	}
+	if (kinetics.law == Kinetics::Law::FirstOrder && (table.has(kinetics.driver) || kinetics.catalyst_full != 0.0)) { // (Stage 911) its catalyst
+		bool changed = !table.has(kinetics.driver) || table.species(kinetics.driver).phase != Phase::Solid;
+		for (const Term &t : terms) {
+			changed = changed || t.species == kinetics.driver;
+		}
+		if (changed || !(kinetics.catalyst_full > 0.0 && kinetics.catalyst_full <= 1.0) || !(kinetics.driver_order > 0.0) || !std::isfinite(kinetics.driver_order)) {
+			set_why(why, "reaction " + name + ": a catalyst is a solid the reaction does not change, with a positive order and a full share up to one");
+			return std::nullopt;
+		}
+	}
 	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic) {
 		bool is_reactant = false;
 		for (const Term &t : terms) {
