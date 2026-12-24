@@ -58,3 +58,15 @@ by frame (the truth's picture with the draw list's polygons over it; `SPLASH_SHO
 
 - For the user's look: the size (`times` 2) and the colour's strength.
 - The crater's closing and the jet's timing have no source read; high-speed footage of a burette drop would settle both.
+
+## 6. Where it stands (2026-12-24): held, not to be landed
+
+The user found 1087's falling drop flat and cartoonish (the 3x tint, the outline, a jump in colour and size from the
+hanging drop to the falling one and into the plume). That is fixed first, in Stage 1190, and a realism design goes to
+the user before more is built. So this stage waits for that design's answer:
+
+- **The colour model must change**: §2's colour is 1087's. The splash must use the fixed drop's (its liquid's real
+  absorbance through its thickness, no flat tint, no outline); the dark rim and light inside of `paint_splashes` go.
+- The shapes (§1), when a splash starts and how long it lasts (§2), and the tests' person-paced part are independent of
+  the colour; the tint checks of the tests follow the new model.
+- Not done: the look's judgement, a water drop on water in the strips, `make remote-check` of the whole tree, sign-off.
