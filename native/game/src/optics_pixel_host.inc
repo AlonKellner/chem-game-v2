@@ -1283,6 +1283,27 @@ struct Frames final : OpticsFramesCore {
 		}
 	}
 
+	bool probe_corner(int x, int y, double *out) const override {
+		if (y < 0 || y >= static_cast<int>(corners_.size())) {
+			return false;
+		}
+		const auto found = corners_[static_cast<size_t>(y)].find(x);
+		if (found == corners_[static_cast<size_t>(y)].end()) {
+			return false;
+		}
+		for (int k = 0; k < 16; ++k) {
+			out[k] = to_double(found->second[static_cast<size_t>(k)]);
+		}
+		return true;
+	}
+	bool probe_kept(int x, int y, double *out, int n) const override {
+		const int col = std::clamp((x - x_) / step_, 0, std::max(w_ - 1, 0)), row = std::clamp((y - y_) / step_, 0, std::max(h_ - 1, 0));
+		const State &st = states_[static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col)];
+		for (int k = 0; k < n && k < static_cast<int>(st.kept.size()); ++k) {
+			out[k] = to_double(st.kept[static_cast<size_t>(k)]);
+		}
+		return true;
+	}
 	void bounds(double out[4]) const override {
 		out[0] = x_;
 		out[1] = y_;

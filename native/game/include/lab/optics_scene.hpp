@@ -1219,6 +1219,9 @@ public:
 	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
 	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them
 	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
+	// (PROBEK, a diagnostic probe) a lattice corner's record (16 numbers); a pixel's kept record's first n numbers
+	bool probe_corner(int x, int y, double *out) const;
+	bool probe_kept(int x, int y, double *out, int n) const;
 
 private:
 	int x_, y_, w_, h_;

@@ -11,12 +11,21 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
+#include <map>
+#include <vector>
 #include <array>
 #include <fstream>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
+
+// PROBEK (a diagnostic probe, never merged)
+#pragma GCC diagnostic ignored "-Wsign-conversion"
+#pragma GCC diagnostic ignored "-Wconversion"
+#pragma GCC diagnostic ignored "-Wshadow"
+#pragma GCC diagnostic ignored "-Wfloat-conversion"
 
 namespace {
 
@@ -49,6 +58,180 @@ void pin_supplies(lab::Ui &ui) {
 
 } // namespace
 
+// ---- PROBEK: a diagnostic probe (never merged)
+namespace probek {
+namespace L = lab::optics_layout;
+uint64_t fnv(const void *p, size_t n, uint64_t h = 1469598103934665603ull) {
+	const unsigned char *c = static_cast<const unsigned char *>(p);
+	for (size_t i = 0; i < n; ++i) {
+		h = (h ^ c[i]) * 1099511628211ull;
+	}
+	return h;
+}
+struct Body {
+	float id = 0;
+	int nth = 0;
+	std::array<float, L::BODY_VECS * 4> tab{};
+	std::array<double, L::SHAPE_BLOCK * 4> lie{};
+	std::array<uint64_t, L::ROWS_PER_SET + 2> rows{}; // 0..9 rows, 10 temps rings, 11 temps contents, 12 hottest+sig
+	std::array<float, 4> temps_head{}; // rings count, hottest, sig
+	uint64_t coat = 0, look = 0, lay = 0, lay_look = 0, rest = 0;
+	float colour_tag = -1, stood = 0, lay_t = 0, lay_look_t = 0;
+};
+struct Frame {
+	int i = -1;
+	uint64_t revision = 0;
+	std::vector<Body> bodies;
+};
+Frame digest(const lab::OpticsScene &s, int i) {
+	Frame f;
+	f.i = i;
+	f.revision = s.revision;
+	if (s.table.empty()) {
+		return f;
+	}
+	const int count = std::min(static_cast<int>(s.table[0]), L::MAX_BODIES);
+	for (int b = 0; b < count; ++b) {
+		Body d;
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+		std::copy(s.table.begin() + at, s.table.begin() + at + L::BODY_VECS * 4, d.tab.begin());
+		d.id = d.tab[L::IDS * 4];
+		for (const Body &e : f.bodies) {
+			d.nth += e.id == d.id ? 1 : 0;
+		}
+		const size_t la = static_cast<size_t>(b) * L::SHAPE_BLOCK * 4;
+		if (la + L::SHAPE_BLOCK * 4 <= s.lies.size()) {
+			std::copy(s.lies.begin() + la, s.lies.begin() + la + L::SHAPE_BLOCK * 4, d.lie.begin());
+		}
+		const size_t set = static_cast<size_t>(d.tab[L::SET * 4]);
+		if ((set + 1) * static_cast<size_t>(L::ROWS_PER_SET * L::ROW) <= s.rows.size()) {
+			const float *r0 = &s.rows[set * L::ROWS_PER_SET * L::ROW];
+			for (int r = 0; r < L::TEMPS_ROW; ++r) {
+				d.rows[r] = fnv(r0 + r * L::ROW, L::ROW * sizeof(float));
+			}
+			const float *t = r0 + L::TEMPS_ROW * L::ROW;
+			d.rows[10] = fnv(t, L::TEMPS_CONTENTS * sizeof(float));
+			d.rows[11] = fnv(t + L::TEMPS_CONTENTS, (L::TEMPS_HOTTEST - L::TEMPS_CONTENTS) * sizeof(float));
+			d.rows[12] = fnv(t + L::TEMPS_HOTTEST, 2 * sizeof(float));
+			d.temps_head = { t[0], t[L::TEMPS_CONTENTS], t[L::TEMPS_HOTTEST], t[L::TEMPS_HOTTEST + 1] };
+		}
+		if (static_cast<size_t>(b) < s.coats.size()) {
+			d.coat = fnv(s.coats[static_cast<size_t>(b)].data(), s.coats[static_cast<size_t>(b)].size() * sizeof(float));
+		}
+		d.look = static_cast<size_t>(b) < s.looks.size() ? s.looks[static_cast<size_t>(b)] : 0;
+		d.lay = static_cast<size_t>(b) < s.lays.size() ? s.lays[static_cast<size_t>(b)] : 0;
+		d.lay_look = static_cast<size_t>(b) < s.lay_looks.size() ? s.lay_looks[static_cast<size_t>(b)] : 0;
+		d.rest = static_cast<size_t>(b) < s.shape_rest.size() ? s.shape_rest[static_cast<size_t>(b)] : 0;
+		for (size_t k = 0; k < s.colour_ids.size() && k < s.colour_tags.size(); ++k) {
+			if (s.colour_ids[k] == d.id) {
+				d.colour_tag = s.colour_tags[k];
+			}
+		}
+		d.stood = s.table[static_cast<size_t>(L::STOOD_BASE + L::STOOD_VECS) * 4 + static_cast<size_t>(b)];
+		d.lay_t = s.table[static_cast<size_t>(L::LAY_BASE) * 4 + static_cast<size_t>(b)];
+		d.lay_look_t = s.table[static_cast<size_t>(L::LAY_BASE + L::MAX_BODIES / 4) * 4 + static_cast<size_t>(b)];
+		f.bodies.push_back(d);
+	}
+	return f;
+}
+// the bodies of the square of the screen pixel (x, y) is in
+std::vector<int> square_bodies(const lab::OpticsScene &s, int x, int y) {
+	std::vector<int> out;
+	if (s.table.empty()) {
+		return out;
+	}
+	const float *g = &s.table[5 * 4];
+	const int c = std::clamp(static_cast<int>(std::floor((x + 0.5 - g[0]) / g[2])), 0, L::GRID_COLS - 1);
+	const int r = std::clamp(static_cast<int>(std::floor((y + 0.5 - g[1]) / g[2])), 0, L::GRID_ROWS - 1);
+	const float *cell = &s.table[static_cast<size_t>(L::GRID_BASE + L::GRID_VECS * (r * L::GRID_COLS + c)) * 4];
+	const int n = std::clamp(static_cast<int>(cell[0]), 0, L::GRID_SLOTS);
+	for (int k = 1; k <= n; ++k) {
+		out.push_back(static_cast<int>(cell[k]));
+	}
+	return out;
+}
+std::string brief(const Body &d, int b) {
+	std::ostringstream o;
+	o << "b" << b << " id " << d.id << "#" << d.nth << " form " << d.tab[L::FORM * 4] << "," << d.tab[L::FORM * 4 + 3] << " rect " << d.tab[0] << "," << d.tab[1] << "," << d.tab[2] << "," << d.tab[3]
+	  << " K " << d.tab[L::SET * 4 + 1] << " rings " << d.temps_head[0] << " hottest " << d.temps_head[2] << " sig " << d.temps_head[3] << " glow " << d.tab[L::GLOW * 4] << "," << d.tab[L::GLOW * 4 + 1] << "," << d.tab[L::GLOW * 4 + 2]
+	  << " lighttag " << d.tab[L::BUBBLES_DRAWN * 4 + 3] << " shape " << d.lie[28] << " look " << d.lie[29] << " content " << d.lie[30] << " was " << d.lie[31] << " zone " << d.lie[32] << "," << d.lie[33] << "," << d.lie[34] << "," << d.lie[35];
+	return o.str();
+}
+// what of body (id, nth) differs between two frames
+std::string diff(const Frame &a, const Frame &b, float id, int nth) {
+	const Body *x = nullptr, *y = nullptr;
+	for (const Body &d : a.bodies) {
+		x = d.id == id && d.nth == nth ? &d : x;
+	}
+	for (const Body &d : b.bodies) {
+		y = d.id == id && d.nth == nth ? &d : y;
+	}
+	if (x == nullptr || y == nullptr) {
+		return x == y ? "absent in both" : x == nullptr ? "absent before" : "absent now";
+	}
+	std::ostringstream o;
+	static const char *vecs[] = { "RECT", "FORM", "MORE", "GLOW", "IDS", "REFRACT", "STEAM", "SET", "PLUME8", "BUBBLES9", "GAS10", "FLOCS11", "PARTS12" };
+	for (int v = 0; v < L::BODY_VECS; ++v) {
+		bool same = true;
+		for (int k = 0; k < 4; ++k) {
+			same = same && x->tab[v * 4 + k] == y->tab[v * 4 + k];
+		}
+		if (!same) {
+			o << " tab." << vecs[v] << "(" << x->tab[v * 4] << "," << x->tab[v * 4 + 1] << "," << x->tab[v * 4 + 2] << "," << x->tab[v * 4 + 3] << " -> " << y->tab[v * 4] << "," << y->tab[v * 4 + 1] << "," << y->tab[v * 4 + 2] << "," << y->tab[v * 4 + 3] << ")";
+		}
+	}
+	for (int k = 0; k < L::SHAPE_BLOCK * 4; ++k) {
+		if (x->lie[k] != y->lie[k]) {
+			o << " lie[" << k << "](" << x->lie[k] << "->" << y->lie[k] << ")";
+		}
+	}
+	static const char *rows[] = { "LIQUID", "SOLID", "WALL", "LIQ_INDEX", "WALL_INDEX", "GLOW", "BUBBLE", "BANDS", "LIQ_K", "GAS", "TEMPS.rings", "TEMPS.contents", "TEMPS.hottest+sig" };
+	for (int r = 0; r < L::ROWS_PER_SET + 2; ++r) {
+		if (x->rows[r] != y->rows[r]) {
+			o << " row." << rows[r];
+		}
+	}
+	if (x->temps_head != y->temps_head) {
+		o << " temps(" << x->temps_head[0] << "," << x->temps_head[2] << "," << x->temps_head[3] << " -> " << y->temps_head[0] << "," << y->temps_head[2] << "," << y->temps_head[3] << ")";
+	}
+	o << (x->coat != y->coat ? " coat" : "") << (x->look != y->look ? " looks" : "") << (x->lay != y->lay ? " lays" : "") << (x->lay_look != y->lay_look ? " lay_looks" : "") << (x->rest != y->rest ? " shape_rest" : "");
+	if (x->colour_tag != y->colour_tag) {
+		o << " colour_tag(" << x->colour_tag << "->" << y->colour_tag << ")";
+	}
+	if (x->stood != y->stood || x->lay_t != y->lay_t || x->lay_look_t != y->lay_look_t) {
+		o << " stood/lay(" << x->stood << "," << x->lay_t << "," << x->lay_look_t << " -> " << y->stood << "," << y->lay_t << "," << y->lay_look_t << ")";
+	}
+	const std::string s = o.str();
+	return s.empty() ? "same" : s;
+}
+const lab::OpticsPixelWork *work_at(const std::vector<lab::OpticsPixelWork> &w, int x, int y) {
+	for (const auto &e : w) {
+		if (e.x == x && e.y == y) {
+			return &e;
+		}
+	}
+	return nullptr;
+}
+std::string work_str(const lab::OpticsPixelWork *w) {
+	if (w == nullptr) {
+		return "notstepped";
+	}
+	std::ostringstream o;
+	o << "keep " << w->keep << " span " << w->keep_span[0] << "," << w->keep_span[1] << " zone " << w->keep_span[2] << "," << w->keep_span[3] << " traced " << w->traced << " rays " << w->rays;
+	return o.str();
+}
+// the bodies in the square of pixel (x, y), each with what differs between frames a and b
+void report(const lab::OpticsScene &s, const Frame &then, const Frame &now, int x, int y, const char *what) {
+	for (int b : square_bodies(s, x, y)) {
+		if (b < 0 || b >= static_cast<int>(now.bodies.size())) {
+			continue;
+		}
+		const Body &d = now.bodies[static_cast<size_t>(b)];
+		MESSAGE("PROBEK   " << what << " [" << then.i << " -> " << now.i << "] " << brief(d, b) << " :: " << diff(then, now, d.id, d.nth));
+	}
+}
+} // namespace probek
+
 TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12), the picture is the picture with none kept, and far fewer rays are followed (Stage 33)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
@@ -61,6 +244,20 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), afresh(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
 	afresh.keep(false);
 	afresh.share(false);
+	// PROBEK
+	std::vector<lab::OpticsPixelWork> kw, aw, sw, ow;
+	kept.study(&kw);
+	afresh.study(&aw);
+	std::map<int, probek::Frame> dg; // each sampled frame's digest
+	const int GW = 1920 / STEP, GH = 1080 / STEP;
+	std::vector<int> k_traced(GW * GH, -1), k_restart(GW * GH, -1), a_restart(GW * GH, -1);
+	std::vector<int> s_traced(80 * 60, -1), o_traced(80 * 60, -1), s_restart(80 * 60, -1), o_restart(80 * 60, -1);
+	std::map<std::pair<int, int>, std::pair<int, std::array<double, 16>>> corner_was; // shared's corners: when each record last changed
+	int prev_i = -1, block_lines = 0, worst_lines = 0;
+	double worst_printed = 6.0;
+	std::map<int, int> block_by_frame;
+	int bx0 = 0, by0 = 0;
+	const int PX = 916, PY = 1012;
 	float flask_x = 0.0f, flask_y = 0.0f;
 	bool placed = false;
 	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, over_one = 0, rays_block = 0, rays_block_own = 0, block_differing = 0, block_samples = 0, block_apart = 0, young = 0, samples = 0;
@@ -75,15 +272,92 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 		const lab::OpticsScene &scene = ui->optics();
 		kept.frame(scene);
 		afresh.frame(scene);
+		dg[i] = probek::digest(scene, i);
+		for (const auto &w : kw) {
+			if ((w.x - STEP / 2) % STEP == 0 && (w.y - STEP / 2) % STEP == 0 && w.traced) {
+				k_traced[static_cast<size_t>((w.y - STEP / 2) / STEP * GW + (w.x - STEP / 2) / STEP)] = i;
+			}
+		}
+		for (int yy = 0; yy < GH; ++yy) {
+			for (int xx = 0; xx < GW; ++xx) {
+				if (kept.restarted(STEP / 2 + xx * STEP, STEP / 2 + yy * STEP)) {
+					k_restart[static_cast<size_t>(yy * GW + xx)] = i;
+				}
+				if (afresh.restarted(STEP / 2 + xx * STEP, STEP / 2 + yy * STEP)) {
+					a_restart[static_cast<size_t>(yy * GW + xx)] = i;
+				}
+			}
+		}
+		if (i >= 1880 && i <= 2075) {
+			const size_t pi = static_cast<size_t>((PY - STEP / 2) / STEP * GW + (PX - STEP / 2) / STEP);
+			double a[3], b[3], h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
+			kept.colour(scene, PX, PY, a);
+			afresh.colour(scene, PX, PY, b);
+			kept.state(PX, PY, h1, p1, a1);
+			afresh.state(PX, PY, h2, p2, a2);
+			double rec[96] = {};
+			kept.probe_kept(PX, PY, rec, 96);
+			const lab::OpticsPixelWork *kwp = probek::work_at(kw, PX, PY);
+			MESSAGE("PROBEK px " << PX << "," << PY << " i " << i << " (" << play.mark() << ") rev " << scene.revision << " eye " << eye_between(a, b) << " kept rgb " << a[0] << "," << a[1] << "," << a[2] << " afresh " << b[0] << "," << b[1] << "," << b[2]
+					<< " hist " << h1[0] << "," << h1[1] << "," << h1[2] << "," << h1[3] << " / " << h2[0] << "," << h2[1] << "," << h2[2] << "," << h2[3] << " prox " << p1[0] << "," << p1[1] << "," << p1[2] << " / " << p2[0] << "," << p2[1] << "," << p2[2]
+					<< " | kept: " << probek::work_str(kwp) << " restarted " << kept.restarted(PX, PY) << " last traced " << k_traced[pi] << " | afresh: " << probek::work_str(probek::work_at(aw, PX, PY)) << " restarted " << afresh.restarted(PX, PY)
+					<< " | rec head " << rec[0] << "," << rec[1] << "," << rec[2] << "," << rec[3] << " b0.v21 " << rec[(1 + 21) * 4] << "," << rec[(1 + 21) * 4 + 1] << "," << rec[(1 + 21) * 4 + 2] << "," << rec[(1 + 21) * 4 + 3] << " b0.v22 " << rec[(1 + 22) * 4] << "," << rec[(1 + 22) * 4 + 1] << "," << rec[(1 + 22) * 4 + 2] << "," << rec[(1 + 22) * 4 + 3]);
+			if (prev_i >= 0 && (kept.restarted(PX, PY) || afresh.restarted(PX, PY) || (kwp != nullptr && kwp->keep != 0 && kwp->keep != 7 && kwp->keep != -1) || i == 1992 || i == 1932 || i == 1926 || i == 1938)) {
+				probek::report(scene, dg[prev_i], dg[i], PX, PY, "px-vs-prev");
+				if (k_traced[pi] >= 0 && k_traced[pi] != i && dg.count(k_traced[pi]) != 0) {
+					probek::report(scene, dg[k_traced[pi]], dg[i], PX, PY, "px-vs-kept-trace");
+				}
+			}
+		}
 		if (!placed && play.mark() == "settled" && ui->locate("item:flask", flask_x, flask_y)) {
 			placed = true;
 			shared = std::make_unique<lab::OpticsFrames>(static_cast<int>(flask_x) - 40, static_cast<int>(flask_y) - 30, 80, 60);
 			own = std::make_unique<lab::OpticsFrames>(static_cast<int>(flask_x) - 40, static_cast<int>(flask_y) - 30, 80, 60);
 			own->share(false);
+			shared->study(&sw);
+			own->study(&ow);
+			bx0 = static_cast<int>(flask_x) - 40;
+			by0 = static_cast<int>(flask_y) - 30;
+			MESSAGE("PROBEK block at " << bx0 << "," << by0 << " from frame " << i);
 		}
 		if (placed) {
 			shared->frame(scene);
 			own->frame(scene);
+			for (const auto &w : sw) {
+				if (w.traced && w.x >= bx0 && w.x < bx0 + 80 && w.y >= by0 && w.y < by0 + 60) {
+					s_traced[static_cast<size_t>((w.y - by0) * 80 + w.x - bx0)] = i;
+				}
+			}
+			for (const auto &w : ow) {
+				if (w.traced && w.x >= bx0 && w.x < bx0 + 80 && w.y >= by0 && w.y < by0 + 60) {
+					o_traced[static_cast<size_t>((w.y - by0) * 80 + w.x - bx0)] = i;
+				}
+			}
+			for (int yy = 0; yy <= 60; ++yy) {
+				for (int xx = 0; xx <= 80; ++xx) {
+					double c[16];
+					if (shared->probe_corner(bx0 + xx, by0 + yy, c)) {
+						auto found = corner_was.find({ bx0 + xx, by0 + yy });
+						bool same = found != corner_was.end();
+						for (int k = 0; k < 16 && same; ++k) {
+							same = found->second.second[static_cast<size_t>(k)] == c[k];
+						}
+						if (!same) {
+							auto &e = corner_was[{ bx0 + xx, by0 + yy }];
+							e.first = i;
+							std::copy(c, c + 16, e.second.begin());
+						}
+					}
+					if (yy < 60 && xx < 80) {
+						if (shared->restarted(bx0 + xx, by0 + yy)) {
+							s_restart[static_cast<size_t>(yy * 80 + xx)] = i;
+						}
+						if (own->restarted(bx0 + xx, by0 + yy)) {
+							o_restart[static_cast<size_t>(yy * 80 + xx)] = i;
+						}
+					}
+				}
+			}
 			rays_block += shared->rays();
 			rays_block_own += own->rays();
 			for (int y = static_cast<int>(flask_y) - 30; y < static_cast<int>(flask_y) + 30; ++y) {
@@ -95,6 +369,35 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					shared->state(x, y, h1, p1, a1);
 					own->state(x, y, h2, p2, a2);
 					block_differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
+					const bool pdiff = p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2], cdiff = h1[3] == h2[3] && (a[0] != b[0] || a[1] != b[1] || a[2] != b[2]);
+					if (pdiff || cdiff) {
+						++block_by_frame[i];
+						const size_t bi = static_cast<size_t>((y - by0) * 80 + x - bx0);
+						if (block_lines < 40 && block_by_frame[i] <= 3) {
+							++block_lines;
+							MESSAGE("PROBEK block i " << i << " (" << play.mark() << ") px " << x << "," << y << " pdiff " << pdiff << " cdiff " << cdiff << " eye " << eye_between(a, b) << " hist " << h1[3] << "/" << h2[3] << " prox " << p1[0] << "," << p1[1] << "," << p1[2] << " / " << p2[0] << "," << p2[1] << "," << p2[2]
+									<< " | shared: " << probek::work_str(probek::work_at(sw, x, y)) << " last traced " << s_traced[bi] << " restart " << s_restart[bi] << " | own: " << probek::work_str(probek::work_at(ow, x, y)) << " last traced " << o_traced[bi] << " restart " << o_restart[bi]);
+							for (int cy = 0; cy < 2; ++cy) {
+								for (int cx = 0; cx < 2; ++cx) {
+									const auto found = corner_was.find({ x + cx, y + cy });
+									if (found != corner_was.end()) {
+										const auto &c = found->second.second;
+										MESSAGE("PROBEK   corner " << x + cx << "," << y + cy << " changed at " << found->second.first << " xs " << c[0] << "," << c[1] << "," << c[2] << "," << c[3] << " ys " << c[4] << "," << c[5] << "," << c[6] << "," << c[7] << " route/key " << c[8] << "," << c[9] << "," << c[10] << "," << c[11] << " span/content/flew " << c[12] << "," << c[13] << "," << c[14] << "," << c[15]);
+									}
+								}
+							}
+							if (block_lines <= 6 && block_by_frame[i] == 1 && prev_i >= 0) {
+								probek::report(scene, dg[prev_i], dg[i], x, y, "blk-vs-prev");
+								const auto found = corner_was.find({ x, y });
+								if (found != corner_was.end() && dg.count(found->second.first) != 0 && found->second.first != i) {
+									probek::report(scene, dg[found->second.first], dg[i], x, y, "blk-vs-corner-trace");
+								}
+								if (s_traced[bi] >= 0 && dg.count(s_traced[bi]) != 0 && s_traced[bi] != i) {
+									probek::report(scene, dg[s_traced[bi]], dg[i], x, y, "blk-vs-shared-trace");
+								}
+							}
+						}
+					}
 					if (h1[3] == h2[3]) {
 						block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
 					} else {
@@ -131,6 +434,25 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					continue;
 				}
 				worst = std::max(worst, eye);
+				if (eye > worst_printed && worst_lines < 12) {
+					++worst_lines;
+					worst_printed = eye;
+					const size_t pi = static_cast<size_t>((y - STEP / 2) / STEP * GW + (x - STEP / 2) / STEP);
+					MESSAGE("PROBEK worst i " << i << " (" << play.mark() << ") px " << x << "," << y << " eye " << eye << " kept rgb " << a[0] << "," << a[1] << "," << a[2] << " afresh " << b[0] << "," << b[1] << "," << b[2] << " hist " << h1[3] << "/" << h2[3] << " prox " << p1[0] << "," << p1[1] << "," << p1[2] << " / " << p2[0] << "," << p2[1] << "," << p2[2]
+							<< " | kept " << probek::work_str(probek::work_at(kw, x, y)) << " last traced " << k_traced[pi] << " last restart " << k_restart[pi] << " | afresh last restart " << a_restart[pi]);
+					if (prev_i >= 0) {
+						probek::report(scene, dg[prev_i], dg[i], x, y, "worst-vs-prev");
+						if (k_restart[pi] >= 0 && dg.count(k_restart[pi]) != 0) {
+							auto before = dg.find(k_restart[pi]);
+							if (before != dg.begin()) {
+								probek::report(scene, std::prev(before)->second, before->second, x, y, "worst-at-kept-restart");
+							}
+						}
+						if (k_traced[pi] >= 0 && k_traced[pi] != i && dg.count(k_traced[pi]) != 0) {
+							probek::report(scene, dg[k_traced[pi]], dg[i], x, y, "worst-vs-kept-trace");
+						}
+					}
+				}
 				// (both settled: SETTLED_POINTS. Stage 518: no longer those young with as many points in both: one whose beam stood
 				// while a vessel was carried by took its points in other frames than one traced again at every move, so two draws
 				// of a dozen points over one estimate, bit for bit the same: 4.2 at the most, behind the stirred flask)
@@ -139,9 +461,17 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 				}
 			}
 		}
+		prev_i = i;
 		if (o12 != "") {
 			break;
 		}
+	}
+	{
+		std::ostringstream o;
+		for (const auto &[f, n] : block_by_frame) {
+			o << f << ":" << n << " ";
+		}
+		MESSAGE("PROBEK block differing by frame: " << o.str());
 	}
 	CHECK(frames > 100 / sparse());
 	CHECK(held_most > 250); // (a check that held nothing checked nothing; the glass at a quarter of its old area at the bench's half scale, Stage 134)

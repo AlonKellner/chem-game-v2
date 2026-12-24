@@ -2592,6 +2592,13 @@ void OpticsFrames::move(int x, int y) {
 	changed_kept_ = 0;
 }
 
+bool OpticsFrames::probe_corner(int x, int y, double *out) const {
+	return core_ != nullptr && core_->probe_corner(x, y, out);
+}
+bool OpticsFrames::probe_kept(int x, int y, double *out, int n) const {
+	return core_ != nullptr && core_->probe_kept(x, y, out, n);
+}
+
 void OpticsFrames::state(int x, int y, double hist[4], double prox[4], double aux[4]) const {
 	core_->state(x, y, hist, prox, aux);
 }
