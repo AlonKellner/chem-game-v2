@@ -1,4 +1,5 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "kinds.hpp"
 #include "lab_impl.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
@@ -38,6 +39,9 @@ auto Lab::Impl::tables_key() const -> std::string {
 		put_u64(out, static_cast<uint64_t>(k.law));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.in.index)));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.driver.index)));
+		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
+			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
+		}
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}
@@ -418,6 +422,13 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 		return false;
 	}
 	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
+	// (Stage 1027) whose sample was read, where the instrument takes one (its kind's entry)
+	if (const int at = find(q.item); at >= 0) {
+		const Item &x = items[static_cast<size_t>(at)];
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->sample_of != nullptr) {
+			notebook.back().of = k->sample_of(*this, x);
+		}
+	}
 	if (notebook.size() > NOTEBOOK_MOST) {
 		notebook.erase(notebook.begin());
 	}
