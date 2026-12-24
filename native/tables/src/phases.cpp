@@ -396,7 +396,9 @@ void add_phase_changes(const Files &files, TableSet &set) {
 	const auto dissolves = [&](int here) {
 		const SpeciesRow &row = set.species[static_cast<size_t>(here)];
 		const int in_water = row.wall || !row.has_thermo ? -1 : sibling(set, row, chem::Phase::Aqueous);
-		if (in_water < 0 || listed(here, in_water)) {
+		// (Stage 827) a salt by its solubility goes into water as its ions (salts.cpp): a neutral complex of its own formula in
+		// the water, PbCl2(aq), is no molecule of it, and gives its crystals no second way
+		if (in_water < 0 || listed(here, in_water) || row.dissolves.given) {
 			return;
 		}
 		const SpeciesRow &to = set.species[static_cast<size_t>(in_water)];
