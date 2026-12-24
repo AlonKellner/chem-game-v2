@@ -586,6 +586,7 @@ public:
 private:
 	explicit Ui(std::unique_ptr<Impl> impl);
 	bool locate_screen(std::string_view what, float &x, float &y) const; // (Stage 301) locate's, on the screen (a half's)
+	bool right_details_held(float &x, float &y) const; // (Stage 1191) the details the right button opened, still held: a point on what they hold
 	std::unique_ptr<Impl> impl_;
 };
 

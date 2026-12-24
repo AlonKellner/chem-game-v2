@@ -106,6 +106,9 @@ std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, 
 
 static bool off_panels(Ui &ui, std::string_view what, bool down) {
 	float x = 0.0f, y = 0.0f;
+	if (!down && ui.right_details_held(x, y)) {
+		ui.pointer(x, y, false); // (Stage 1191) the details the right button opened, held over it: the hand on them first, so they go as it leaves
+	}
 	ui.pointer(1450.0f, 32.0f, down);
 	return ui.locate(what, x, y);
 }
@@ -130,7 +133,7 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0 || !ui.locate(what, x, y)) {
 		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223; Stage 241: the cabinet's, in its tab; Stage 290: the bench's past the view)
 	}
-	if (!ui.locate(what, x, y)) {
+	if (!ui.locate(what, x, y) && !off_panels(ui, what, false)) { // (Stage 1191: under the right button's details, still held, the hand over them and off)
 		missed = what;
 		return false;
 	}
