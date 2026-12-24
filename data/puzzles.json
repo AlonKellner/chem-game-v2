@@ -9,6 +9,12 @@
 			"explain": ""
 		},
 		{
+			"id": "water_takes",
+			"title": "What water takes, and what it leaves",
+			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.",
+			"explain": ""
+		},
+		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
@@ -34,6 +40,28 @@
 			"kind": "R",
 			"section": "pour",
 			"bench": "puzzles/one_cup_short.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "two_in_one",
+			"title": "Two in one cup",
+			"summary": "Make both solids disappear.",
+			"kind": "I",
+			"section": "water_takes",
+			"bench": "puzzles/two_in_one.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "nothing_takes",
+			"title": "What nothing takes",
+			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
+			"kind": "I",
+			"section": "water_takes",
+			"bench": "puzzles/nothing_takes.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
