@@ -56,7 +56,11 @@ double drop_ml();
 struct Spirit {
 	double b_number = 0.0; // Spalding's mass transfer number of its fuel (ethanol's)
 	double film_k_over_cp = 0.0; // its flame's film, kg/m s: what the burning rate goes with
-	double wick_radius = 0.0, gap = 0.0, flame_diameter = 0.0; // m
+	double wick_radius = 0.0; // m
+	// (Stage 1096) its burnt gas's: the bench's gap from its wick to the bottom of what stands over it, m (its flame's
+	// field's "bench_gap_mm", the one drawn); its adiabatic flame's temperature, K, and the air a mol of its fuel burns in,
+	// mol (its fuel's in "field" "fuels")
+	double gap = 0.0, adiabatic_k = 0.0, air_per_mol = 0.0;
 	// its cells' volumes, m^3: the zone its flame burns in, its wick's top, its bottle; the zone's air by diffusion (area
 	// over length, m); the wick's top's conductance from the zone, W/K; the air its plume entrains, mol/s; its glass, g
 	double zone_volume = 0.0, wick_volume = 0.0, bottle_volume = 0.0, air_exchange = 0.0, wick_w_k = 0.0, plume_mol_s = 0.0, glass_g = 0.0;
@@ -78,11 +82,6 @@ const Spirit *spirit_of(const std::string &fuel);
 double wick_share(const Spirit &s, double mm);
 // its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
 double wick_kg_s(const Spirit &s);
-// the conductance from its zone at `flame_k` to the floor of what stands over it at `floor_k`, W/K: Sibulkin's
-// stagnation-point law over a disc of the flame's diameter's radius, the buoyant speed over the gap, air's properties
-// at the film's temperature
-double to_floor_w_k(const Spirit &s, double flame_k, double floor_k);
-
 // (Stage 514, GAME_SPEC §7, A gas burner's flame; §13, The Bunsen burner; data/flame.json's "bunsen") A gas burner's
 // flame, its gas burned as it comes
 struct Bunsen {
@@ -176,6 +175,9 @@ struct Flame {
 Flame burnt(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m);
 Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m); // (Stage 565) a make's, its bore
 Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m, double bore_m);
+// (Stage 1096) a spirit burner's: its fuel's vapour from its wick, `mol_s` of it, no air drawn in before it leaves, its
+// bore its wick; what it heats over it is heated as by a gas burner's flame
+Flame burnt(const Spirit &s, double mol_s, double j_mol, double radiant, double air_k);
 // the stagnation-point coefficient of such a flame at a wall, W/m^2 K: Sibulkin's, times `over_laminar`
 double stagnation_w_m2_k(const Flame &f, double wall_k);
 // (Stage 946) and what its glow gives the wall over its temperature, W/m^2 K: its gas optically thin across its breadth,

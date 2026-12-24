@@ -89,13 +89,29 @@ def work_of(e):
     return [{k: x[k] for k in WORK if k in x} for x in (e or {}, (e or {}).get("x100") or {})]
 
 
+WORK_NOISE = 0.005  # (Stage 1144) an instruction count measured again on the same code: 0.02 to 0.2 % off, on 12-24
+
+
+def measured_again(e, base):
+    """(Stage 1144) Whether E's work ceilings are BASE's but for a measurement's noise: the same why, the same figures
+    there, none off by more than WORK_NOISE. Main's are measured again as nearly every train lands."""
+    for now, was in zip(work_of(e), work_of(base)):
+        if now.keys() != was.keys() or now.get("work_why") != was.get("work_why"):
+            return False
+        if any(abs(now[k] - was[k]) > WORK_NOISE * abs(was[k]) for k in was if k != "work_why"):
+            return False
+    return True
+
+
 def work_kept(entry, base, branch, main):
     """(Stage 1095) ENTRY, one side's pace entry taken whole, with the work ceilings of the side that alone changed
     them since BASE (BRANCH's or MAIN's entry); where both did, or neither, main's. A copy; ENTRY itself where its
-    ceilings are those already, or a side has no such entry."""
+    ceilings are those already, or a side has no such entry. (Stage 1144) A side that only measured them again
+    (`measured_again`) has not changed them; one whose code moved them has, and main's stand, as an acceptance beside
+    another cost says nothing."""
     if not all(isinstance(e, dict) for e in (entry, base, branch, main)):
         return entry
-    want = work_of(branch if work_of(main) == work_of(base) else main)
+    want = work_of(branch if measured_again(main, base) else main)
     if work_of(entry) == want:
         return entry
     out = json.loads(json.dumps(entry))
@@ -195,6 +211,18 @@ def self_test():
         got = work_kept(*args)
         if (got["work_all"], got.get("work_why")) != want:
             bad.append(f"the ceilings, {name}: {got}")
+    # (Stage 1144) 946's yield: main measured its ceiling again (602057904, then 601935329): no change of it, the accepted
+    # one stays; where main's own code made it dearer or cheaper, or main has a why of its own, main's
+    y = {"work_all": 7711049857, "work_most": 602057904, "x100": {"work_all": 3544103658, "work_most": 406888897}}
+    paid = dict(y, work_most=800789729, work_why="q1048")
+    for name, mains_, want_ in (("measured again", dict(y, work_most=601935329, x100=dict(y["x100"], work_all=3537000000)), paid),
+                                ("made cheaper", dict(y, work_most=560000000), None),
+                                ("made cheaper at 100x", dict(y, x100=dict(y["x100"], work_most=380000000)), None),
+                                ("accepted there", dict(y, work_most=601935329, work_why="main's"), None),
+                                ("a figure gone", {k: v for k, v in y.items() if k != "work_all"}, None)):
+        got = work_kept(mains_, y, paid, mains_)
+        if work_of(got) != work_of(want_ or mains_):
+            bad.append(f"main's ceiling {name}: {got}")
     if work_kept(mains, None, accepted, mains) is not mains:
         bad.append("no base: not main's as it is")
     with tempfile.TemporaryDirectory() as d:

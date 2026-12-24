@@ -2834,14 +2834,11 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 		changes += now == 2 ? 1 : 0;
 		blues += now == 3 ? 1 : 0;
 		// the drops it lets go at its end: the blue's
-		for (int k = 1; k <= 6; ++k) {
-			const int d = body_of(scene, "beaker~drop" + std::to_string(k));
-			if (d >= 0) {
+		for (const lab::FallingDrop &d : p.ui->falling_drops()) { // (Stage 1087: a drop in the air is a mask)
+			if (d.id.rfind("beaker~drop", 0) == 0) {
 				++drops;
-				// (Stage 256) the bottom layer's, not the top one's: nearer its blue than the green (the very last, its film
-				// in the room's water, a deeper blue than the layer was)
-				const std::vector<float> r = LayeredPour::row(scene, LayeredPour::set_of(scene, d));
-				other_drops += LayeredPour::unlike(r, blue) < 0.03 || LayeredPour::unlike(r, blue) < LayeredPour::unlike(r, green) ? 0 : 1;
+				// (Stage 256) the bottom layer's, not the top one's: its blue, more blue than green (or too faint to tint)
+				other_drops += !d.lens && ((d.rgba >> 16) & 0xff) > ((d.rgba >> 8) & 0xff) ? 1 : 0;
 			}
 		}
 	}
