@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1107; points the recorder chose again are kept where the old ones do not hold)
-
-- `docs/TDD_1107_POINTS_THAT_DO_NOT_HOLD.md`. Tooling only: no behaviour of the lab and no record moves.
-- `make records` put an experiment's points back where its digests did not move, even where the record's run had just said
-  the old ones do not hold on this build; its pace parts were then refused as two or three times dearer, for good.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -27,6 +21,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.0 (2026-12-24, Stage 1107; points the recorder chose again are kept where the old ones do not hold)
+
+- `docs/TDD_1107_POINTS_THAT_DO_NOT_HOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` put an experiment's points back where its digests did not move, even where the record's run had just said
+  the old ones do not hold on this build; its pace parts were then refused as two or three times dearer, for good.
 
 ## 0.1088.14 (2026-12-22, Stage 800; sulfur and sulfur dioxide join the tables)
 
