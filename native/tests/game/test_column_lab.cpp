@@ -113,7 +113,13 @@ TEST_CASE("column: a front between two layers never adds a layer: the layered be
 }
 
 TEST_CASE("column: a front between two layers never adds a layer: the layered bench stays two layers for an hour (Stage 909; the long tier)") {
-	two_layers_for(3600.0); // (some two minutes)
+	// (Stage 1172; Sep, 2026-12-24) the ordinary build's alone: the hour is about the count of layers, and under the sanitizers it
+	// took 916 s, not some two minutes; the ten minutes above run the same code there
+#ifdef CHEM_SANITIZED
+	MESSAGE("an hour simulated: left to the ordinary build");
+#else
+	two_layers_for(3600.0);
+#endif
 }
 
 TEST_CASE("column: the layered bench keeps green over blue, read as a whole and layer by layer; their boundary spreads (Stage 47, Stage 909)") {
