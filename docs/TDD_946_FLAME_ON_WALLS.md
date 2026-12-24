@@ -119,3 +119,10 @@ hydrate's and boiling_point's pace (the user, inbox request 696, A), recorded at
 in one sample (main 3058 and 255; the dish's dehydration at 583 °C, its rated reaction's heat held by the guide's hidden
 heat, which Stage 178 left unforetold), its work 5.4 G instructions; boiling_point at 100x 191 steps (main 166; the
 solution's nitrogen a boil sweeps out, Stage 998's case). Both owed to Mishap's cost stage (`work_why`).
+
+Made again on main with Stages 827 and 998 (2026-12-24): the sessions (pressure: 23 lines beyond their resolution, listed
+for the user; demo), alum's pace parts, and solubility's points and parts. Solubility's recorded points (of 12-23 14:51)
+were not stood at on this build, so each part played on to the experiment's end and `make pace-parts` called it "dearer"
+(part 0 3.33 of its record: the whole); `make records` put the points back (Stage 816's guard: Watch mends it), so they
+were made by `make verify-record LOCAL=only ID=solubility`; its parts now 23.6, 20.7 and 23.8 G, as recorded. For whoever
+next touches `tools/check_pace.py`: a part that does not reach its point could say so, not "dearer" (Watch).
