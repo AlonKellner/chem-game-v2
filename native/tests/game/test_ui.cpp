@@ -3143,7 +3143,11 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 				return e;
 			}
 		}
-		FAIL("no element " << name);
+		std::string seen;
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			seen += e.name.find("cup") != std::string::npos ? e.name + " " : "";
+		}
+		FAIL("no element " << name << "; of the cup: " << seen);
 		return lab::a11y::Element{};
 	};
 	// the cursor carried from where it rests to a target over half a second, a frame at a time, and clicked there (an
@@ -3157,8 +3161,7 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 			p.ui->frame(1.0 / 60.0);
 		}
 		const int mods = name.rfind("item:", 0) == 0 ? lab::Ui::ModRight : 0; // an item is chosen by the right button (Stage 27)
-		p.ui->pointer(tx, ty, true, mods);
-		p.ui->frame(1.0 / 60.0);
+		p.ui->pointer(tx, ty, true, mods); // (a click: pressed and let go between two frames)
 		p.ui->pointer(tx, ty, false, mods);
 		p.ui->frame(1.0 / 60.0);
 		cx = tx;
