@@ -135,6 +135,12 @@ double jet_entrains(double flux, double speed);
 // How far a jet of momentum flux `momentum` (m^4/s^2) driven into a denser liquid plunges, m, against its buoyancy
 // flux `buoyancy` (g' times its volume flux, m^4/s^3): 2.46 M^(3/4) B^(-1/2) (Turner 1966's forced fountain)
 double fountain_reach(double momentum, double buoyancy);
+// (Stage 1192, GAME_SPEC §6 Mixed by work) The power a layer heated from below spends entraining the layer over it across
+// their density step, W: its plumes' interface buoyancy flux A times its floor's B = g alpha F / (rho c_p) (Deardorff,
+// Willis and Stockton 1980: w_e / w* = A / Ri*, Ri* = g' h / w*^2, w*^3 = B h, so g' w_e = A B), mixed through its height
+// h: A / 2 g alpha Q h / c_p, `heat_w` the heat into its floor (W), `alpha` its liquid's expansion (1/K), `height` (m),
+// `specific_heat` (J/kg K), `field` the gravity there (m/s^2). Independent of the step and of the area
+double penetrative_power(double heat_w, double alpha, double height, double specific_heat, double field);
 // (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column at `share` of its round
 // cross-section (the left's, at every height): the partition's offset from the axis over the radius (-1 to 1, the
 // left of it the share), and its length across a cross-section of `area`, m

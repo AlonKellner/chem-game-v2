@@ -48,9 +48,6 @@ constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this s
 // (Stage 1192) a layer under a vapour's boiling point by more than this share of its pressure condenses it (a thousandth:
 // some 0.03 K at 100 C; a boiling layer, at its balance, passes its steam on)
 constexpr double SUBCOOLED_SHARE = 1e-3;
-// (Stage 1192) the share of a convecting layer's floor buoyancy flux its plumes return at its top's density step, mixing it
-// (Deardorff, Willis and Stockton 1980, J. Fluid Mech. 100, 41-64: w_e / w* = 0.25 / Ri*; docs/DATA_SOURCES.md)
-constexpr double PENETRATIVE_ENTRAINMENT = 0.25;
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
 constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a diffusion zone is sub-millimetre for minutes)
 // (Stirred, Stage 49: MIXING_EFFICIENCY, chem/world.hpp)
@@ -934,8 +931,16 @@ double Simulation::column_kelvin(CellId cell) {
 	return t.defined && t.temperature > 0.0 ? t.temperature : T0;
 }
 
+// (Stage 1192) the share of a convecting layer's floor buoyancy flux its plumes return at its top's density step, mixing it
+// (Deardorff, Willis and Stockton 1980, J. Fluid Mech. 100, 41-64: w_e / w* = 0.25 / Ri*; docs/DATA_SOURCES.md)
+constexpr double PENETRATIVE_ENTRAINMENT = 0.25;
+
 double jet_entrains(double flux, double speed) {
 	return flux > 0.0 && speed > 0.0 ? JET_ENTRAINMENT * 0.8862269254527580 * std::sqrt(flux * speed) : 0.0; // 0.32 Q0 / d0 = 0.32 sqrt(pi / 4) sqrt(M)
+}
+
+double penetrative_power(double heat_w, double alpha, double height, double specific_heat, double field) {
+	return heat_w > 0.0 && alpha > 0.0 && height > 0.0 && specific_heat > 0.0 ? 0.5 * PENETRATIVE_ENTRAINMENT * field * alpha * heat_w * height / specific_heat : 0.0;
 }
 
 double fountain_reach(double momentum, double buoyancy) {
@@ -2938,7 +2943,7 @@ void Simulation::stratify(const Column &col) {
 		}
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double tk) { return column_m3(c, tk); }, col.share);
 		const double alpha = (d - warmer) / d, cp = t.heat_capacity / (d * v); // 1/K, J/kg K (the layer's whole heat capacity over its liquid's mass)
-		convected += 0.5 * PENETRATIVE_ENTRAINMENT * field_at(world_.meta(col.top), at.top[0] - at.middle[i]) * alpha * in_j * at.thick(i) / cp; // J this step
+		convected += penetrative_power(in_j / step_seconds_, alpha, at.thick(i), cp, field_at(world_.meta(col.top), at.top[0] - at.middle[i])) * step_seconds_; // J this step
 	}
 	if (bubbled > 0.0 || convected > 0.0) {
 		mix(MIXING_EFFICIENCY * bubbled + convected, false);

@@ -483,6 +483,52 @@ TEST_CASE("measured: a stream landing on a layered column raises its potential e
 	CHECK(dissolved(jet, jet.top, "Cu") > 0.0);
 }
 
+TEST_CASE("measured: a layer heated from below entrains the layer over it at Deardorff, Willis and Stockton's w_e / w* = 0.25 / Ri* (Stage 1192)") {
+	// Deardorff, Willis and Stockton 1980 (J. Fluid Mech. 100, 41-64): a convectively mixed layer of depth h under a density
+	// step g' entrains at w_e = 0.25 w* / Ri*, w* = (B h)^(1/3) its convective velocity, B = g alpha F / (rho c_p) its floor's
+	// buoyancy flux, Ri* = g' h / w*^2; what it entrains (g' w_e a second over its area) is mixed through its height, its
+	// potential energy rising by rho g' w_e h / 2 a second and square metre. At their form, for a few layers and steps
+	for (const double h : { 0.005, 0.02, 0.1 }) {
+		for (const double flux : { 50.0, 1e3, 3e4 }) { // W/m^2 into the floor
+			for (const double step : { 1e-3, 0.05 }) { // g' m/s^2
+				const double rho = 980.0, alpha = 6e-4, cp = 4.2e3, g = 9.80665, area = 3e-3;
+				const double b = g * alpha * flux / (rho * cp), w = std::cbrt(b * h), ri = step * h / (w * w), we = 0.25 * w / ri;
+				const double expected = rho * step * we * h / 2.0 * area;
+				CHECK(penetrative_power(flux * area, alpha, h, cp, g) / expected == doctest::Approx(1.0).epsilon(1e-12));
+			}
+		}
+	}
+	CHECK(penetrative_power(0.0, 6e-4, 0.01, 4.2e3, 9.8) == 0.0);
+	CHECK(penetrative_power(-5.0, 6e-4, 0.01, 4.2e3, 9.8) == 0.0);
+}
+
+TEST_CASE("column: gas rising through a layered column stirs it as a stirrer's work, Linden's 0.2 of rho g V h in each layer it rises through (Stage 1192)") {
+	// 1 mL of nitrogen in the copper sulfate under 60 mL of water rises through both layers in a step: rho g V h in each
+	// (a bubble column's power input, Deckwer 1992), 0.2 of it the column's potential energy (Linden 1979, Stage 49).
+	// Against a copy holding no gas
+	const double mol = 101325.0 * 1e-6 / (GAS_CONSTANT * 293.15);
+	const auto bench = [&](bool gas) {
+		return beaker([&](World::Builder &w, Bench &x) {
+			water(w, x.top, 60.0, 293.15);
+			w.set_amount(x.layers[0], builtin::water, amount_of(80.0 / 18.015)).set_amount(x.layers[0], builtin::copper_sulfate_aq, amount_of(0.112)).set_temperature(x.layers[0], 293.15);
+			if (gas) {
+				w.set_amount(x.layers[0], builtin::nitrogen, amount_of(mol));
+			}
+		});
+	};
+	Bench bubbled = bench(true), still = bench(false);
+	const double area = bubbled.sim->world().meta(bubbled.top).column_area;
+	const double v_upper = 60e-6, v_lower = 80e-6; // m^3: the heights near enough (the salt adds some 2 %; the check is 10 %)
+	const double rho_u = density(bubbled, bubbled.top), rho_l = density(bubbled, bubbled.layers[0]);
+	const double paid = 0.2 * 9.80665 * 1e-6 * (rho_u * v_upper / area + rho_l * v_lower / area);
+	run(bubbled, 1);
+	run(still, 1);
+	const double gained = potential(bubbled) - potential(still);
+	MESSAGE("gained " << gained * 1e6 << " uJ of " << paid * 1e6 << " uJ paid; lifted " << dissolved(bubbled, bubbled.top, "Cu") << " mol of copper sulfate");
+	CHECK(gained / paid == doctest::Approx(1.0).epsilon(0.1)); // (a ratio)
+	CHECK(dissolved(bubbled, bubbled.top, "Cu") > dissolved(still, still.top, "Cu"));
+}
+
 TEST_CASE("column: a stream landing slowly, or on a liquid much denser, plunges less far: Turner's fountain (Stage 51)") {
 	// a trickle at 2 mL/s landing at 0.3 m/s into the water over the blue: the fountain's reach, 2.46 M^(3/4) B^(-1/2),
 	// is under the blue's depth; it lifts less than the whole depth's share
