@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1129.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1132.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1262,7 +1262,8 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   a step: a guided step of seconds whose spans closed at no length was halved everywhere to 1/480 s (2,047 halvings,
   two minutes for one step of a thermometer's mercury); a step whose closure missed has the guide take the next an
   eighth as long. Before that, where Newton's slope says nothing, each
-  node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
+  node's own solve in turn (the worst first) and Newton again from there (Stage 1071: those with no slope of
+  their own first and alone, the others left where they stood); and where a hand has jerked, the
   plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
   but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
   not halved again, the share of the plungers' moves that closes is what they move in it (a hand held up there
@@ -2456,7 +2457,11 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
   it grows only on crystals of its own); alum's liquor, in the room's humid air, potassium sulfate and then
-  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
+  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). (Stage 944,
+  `docs/TDD_944_RESIDUE_DRIES.md`: two more of them, rated, anhydrous Al₂(SO₄)₃ (NBS 1982; its density COD 1545122)
+  and burnt alum, KAl(SO₄)₂, out of the solution; the liquor's aluminium had no solid to come out as without them and
+  kept its water at 447 °C. Their rates are estimated, potassium hydrogen sulfate's; each dissolves at transport's
+  pace.) A cell
   past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
   solid of the tables can take stays at the edge.
   - **A salt that is more soluble hot than the edge** (Stage 563: potassium nitrate, 24 mol/kg at 100 °C) is never at its
@@ -3789,6 +3794,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   is gone at a twentieth of its size: a third of a millimetre up in cold water, a centimetre or two a kelvin
   under the boil. At the boil they reach the surface, still shrinking a little low down, where the floor's
   boiling point is the higher.
+- **A layered vessel** (Stage 1077, `docs/TDD_1077_LAYERS_BOIL.md`; the user's "Two layers", 2026-12-23) boils by its
+  layers: its floor's liquid is its lowest layer's, at that layer's own temperature and activity, under the whole
+  column's depth (its head); a bubble rises through each layer above at that layer's own temperature. A hot lower
+  layer under a cool one boils, its bubbles reaching the boundary and dying in the cool layer over it.
 - **Seen.** The bubbles are a haze in the liquid, from the floor up to where they end. They are a **scatter
   medium** of the optics (`data/optics/media.json`'s scatterers, `bubbles`): a single-scattering albedo at each
   wavelength (1: they absorb nothing), an extinction efficiency (2) and an asymmetry (0.85). Their haze's
@@ -5530,7 +5539,8 @@ last 120 ms of the screen's clock: its frames' seconds summed, not the machine's
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
-1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330;
+1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330,
+its pixels that no pass had traced yet left out, Stage 1085: folded, they showed black at the next jump to 1×;
 elsewhere the static room drawn at the view now: its wall and ruling at 1×, and the bench's plate flat at the
 radiance the pass shows it, read from the scene's truth, Stage 621, the user's word: no artefact while the view
 moves, whatever is static drawn at the view now; Stage 333's tiles of the room at the anchor's view are its
@@ -8000,6 +8010,14 @@ gestures, and a run with a tutorial is the same lab as one without.
   - The notebook (Stage 54): a quantity of an item being logged (`logging`), or recorded at least
     once (`recorded`; Stage 55: at least `recorded_count` times); a number written under a label
     (`noted`, and `noted_value`: that number; Stage 55; `noted_count`: at least so many, Stage 56).
+    (Stage 1027) A check whose card asks for a reading of a sample names it (`recorded_of`, an item): of
+    `recorded`'s entries, and of `recorded_count`, only those read of its sample count: the vessel on the balance's pan
+    or in the spectrophotometer's well, or the one a refractometer's or a density meter's sample was drawn from, as the
+    entry was made. An entry holds it (`of`, saved, not digested; empty: nothing in the instrument). An entry that says
+    none (a save before Stage 1027) counts for any sample. With no `recorded_of`, every entry counts, as before.
+  - The spectral viewer's probe: on an item (`probe_on`; Stage 85); (Stage 1027) in a burner's flame (`probe_in_flame`:
+    the probe on that burner within its flame's box, over its mouth, the flame showing; a probe on the burner's body is
+    not in the flame).
   - The planner (Stage 60): `calculated` "plan", while it shows a route worked out.
   - Predictions (Stage 55): at least so many of the report's predictions made (`predicted`).
   - The calculator (Stage 58): it shows a result of that kind (`calculated`: mass, moles, solution, dilution,
@@ -8165,7 +8183,9 @@ so the sessions' records are unchanged.
     (Skogestad 2003): the closed loop's time `tau_c` is the process's own time `T` (gentle), a
     quarter of it (normal) or a twentieth (fast), never under `theta` (SIMC's tight choice, which a
     process with no delay would make endless); `T` is `tau`, or the trial's length for an
-    integrator; `Kc = tau / (K (tau_c + theta))`, `Ti = min(tau, 4 (tau_c + theta))`, or for an
+    integrator (Stage 1075: and `tau` no longer than the trial: a lag past its trial is tuned as the integrator it
+    tends to, SIMC's integrator being its first-order process with `tau` endless, so the tuning is the same whichever
+    the fit finds); `Kc = tau / (K (tau_c + theta))`, `Ti = min(tau, 4 (tau_c + theta))`, or for an
     integrator `Kc = 1 / (k' (tau_c + theta))`, `Ti = 4 (tau_c + theta)`; the delay is at least two
     steps (a step to read, a step to act). Its direction is the sign of `K`.
   - **The law.** Each step, the error is the target less the reading; the level is
@@ -9935,6 +9955,8 @@ finish this way what the named way finishes has met something a player who does 
   1920 x 1080 pixels, where the pointer is; the keys; wait. A drag is a press, a move and a release.
 - **Everything is told with its place**: an element's role, label, value and state (§13.18), its middle and its size; after
   each gesture what was said, what came, changed and went, and what is under the pointer, as `Ui::name_at` finds it.
+- **It says no more than it knows** (Stage 1104): with nothing to tell of a gesture, that nothing that can be told changed,
+  not that nothing did (a meter's lead is drawn and in no element); a place is said to be the thing's middle.
 - **No internal name is told or taken.** What has no label is told as "(no name)"; what is painted and in no element is
   not told.
 - **The hand moves as a person's** (`lab/hand.hpp`): eased, bowed a little, past its place a little and back, its time by
@@ -10042,6 +10064,26 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
+
+### 13.23 Asleep
+
+The player away, the game spends next to nothing (Stage 1079, `docs/TDD_1079_SLEEP.md`; the user, 2026-12-23: "a
+sleep mode ... to be AFK but not put pressure on the host resources").
+
+- **When**: in a host's window a person plays (`Ui::watch_idle`; never while a play runs, nor for a test's or a tool's
+  screen), after the settings' minutes with no input (chem-settings/1 `sleep_min`, default 5; 0 never; the settings'
+  − and + step 0, 1, 2, 5, 10, 15, 30, 60); at once by **Z** (not Ctrl+Z, undo's) or the settings' "sleep now"; and
+  while the window is minimised.
+- **Dozing**: over half a second a veil comes over the screen (black, to 60 %) with one line, "asleep: any key or click
+  wakes it", and the sound glides to silence (its scene empty, as paused). Then **asleep**: a frame does nothing, so the
+  lab's clock stands and nothing happens unseen; the host draws nothing new and rests (Godot's low-processor mode, its
+  loop taking input within 20 ms) once what rang has rung out to exact silence.
+- **Waking**: any input (a pointer's move, a press, a key, a wheel, a pinch; the window shown again) wakes it at once
+  and does nothing else: a press so, and the button until it is let go, are not the bench's; a key so is not typed.
+  Nothing on the bench has moved (SM1); the clock runs as it was left (a paused clock stays paused); the veil lifts over
+  a fifth of a second and the sound glides back.
+- **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
+  a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
 
 ## 14. C API and hosts
 
@@ -10706,8 +10748,10 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
 | (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
 | (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |
+| (Stage 1112, known wrong, validation case saturated-hydrogen-tartrate-ph-25c, the inbox's question 985) Saturated potassium hydrogen tartrate in water at 25 C reads too acid | pH 3.528 against the paper's 3.555 ± 0.02 (E -1.34), run once on Stage 827's species and scored; reported to Chem, who owns the tartrates; not fitted |
 | (Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room | Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series) |
 | (Stage 951) A salt entered by its solubility product alone (Stage 539) comes out of its solution the moment it is past saturation, and dissolves at once: no first crystal to wait for, no rate of growth | A solution a little past saturation gives a powder at once, where a real one stays clear for minutes to days; well past it, as when two solutions are mixed, a real precipitate comes in seconds too. Cream of tartar has its own rate since Stage 951 |
 | (Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found | The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude |
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
+| (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |

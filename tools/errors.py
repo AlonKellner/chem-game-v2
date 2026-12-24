@@ -35,6 +35,7 @@ nothing). Kinds:
   lane_idle       (Stage 1117) branches a kind of lane could board, and none of its lanes carrying a train for LANE_IDLE_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
@@ -108,6 +109,8 @@ LOCAL_HUNG_S = 30 * MIN
 OVERRUN_S = 15 * MIN          # (Stage 943) past its estimate by so much, and
 OVERRUN_X = 5                 # so many times it
 REPOSITORY = "chem-game-v2"  # (Stage 885) the main checkout's folder
+REPO_LOOSE_MOST = 20000      # (Stage 1131) three times git's own bound, past which each land's refresh tidies the repository
+REPO_AT_ONCE = 3             # git maintenances of it at once: one is meant; 110 on 2026-12-24 starved the Mac for half an hour
 DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 were left, seen by chance)
 SOURCE_S = 30 * MIN
 RATE_S = 6 * HOUR            # (Stage 1017; the inbox) what was opened and closed in so long is said with the count
@@ -119,7 +122,7 @@ READ_EVERY_S = 150.0
 GONE_READS = 2
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
-TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "gate_loop": "Flow",
+TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
@@ -539,6 +542,19 @@ def overruns(holders, now):
 	        and now - h["started"] > max(h["estimate"] + OVERRUN_S, OVERRUN_X * h["estimate"])]
 
 
+def of_upkeep(loose, at_once, now):
+	"""(Stage 1131) The shared repository: LOOSE objects past what its upkeep keeps, or AT_ONCE maintenances of it."""
+	why = [f"{at_once} git maintenances run on it at once (one is meant: git config gc.auto 0, maintenance.auto false)"] * (at_once >= REPO_AT_ONCE)
+	why += [f"{loose} loose objects: tools/git_upkeep.py does not tidy it (run it by hand and read what it says)"] * (loose >= REPO_LOOSE_MOST)
+	return {"repo_upkeep": error("repo_upkeep", now, f"the shared git repository: {'; '.join(why)}")} if why else {}
+
+
+def upkeep_now(now):
+	said = subprocess.run(["git", "count-objects"], cwd=os.path.dirname(os.path.abspath(__file__)), check=True, capture_output=True, text=True).stdout
+	ps = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout
+	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
+
+
 def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
@@ -674,13 +690,14 @@ def gather(now):
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
+	source("repo", None, lambda: upkeep_now(now))
 	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "signed_idle": "inbox", "alarm_open": "inbox", "main_hold": "machine",
-             "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1048,6 +1065,8 @@ def self_test():
 	fires("alarm_open", I([ask("open")], al), I([ask("answered")], al))
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
+	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
+	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
 	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"
