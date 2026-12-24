@@ -1,0 +1,186 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in.",
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				16,
+				23
+			],
+			"label": "chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "sand",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "sand",
+			"contents": {
+				"quartz": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				30,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				38,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.021
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "salt_in",
+			"name": "the salt dissolved",
+			"slot": 1,
+			"item": "water",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0168
+				}
+			]
+		},
+		{
+			"id": "chalk_in",
+			"name": "the chalk dissolved",
+			"slot": 2,
+			"item": "acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0098
+				}
+			]
+		},
+		{
+			"id": "sand_out",
+			"name": "all the sand handed in, and nothing else",
+			"slot": 3,
+			"terms": [
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}
