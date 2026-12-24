@@ -12,7 +12,7 @@
   red hot again. A flame's burnt gas gives what it meets its glow too (its carbon dioxide and water, the TNF workshop's
   fits to RADCAL), and glazed porcelain's emittance falls at a burner's heat as Pyrex's does (a named proxy): a
   crucible over a full Bunsen, its lid on, comes to red heat, its floor 719 °C in four minutes (a limit written first:
-  650 to 935 °C). Its magnesium's flare held known wrong, owed to Chem's metal ignition (the user, inbox question 898).
+  650 to 935 °C). Its magnesium's flare held known wrong, owed to Chem's metal ignition (the user, inbox request 931).
   Records moved: listed in the TDD.
 - The flame's shares of a vessel are taken at its wall's temperature halfway through the step, foretold from the step's
   own start (its net heat over its capacity): an empty flask a minute over the burner reads 0.077 K from its run at

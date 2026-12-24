@@ -133,7 +133,7 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 	CHECK(shut.wall_c.front() < 900.0);
 }
 
-// (known wrong since Stage 946: the user, 2026-12-23, inbox question 898, A; owed to Chem's Stage 1069, a metal's
+// (known wrong since Stage 946: the user, 2026-12-23 22:01, inbox request 931; owed to Chem's Stage 1069, a metal's
 // ignition) the flare alone: its crucible as a Bunsen's sourced heat leaves it (its floor 719 C; main's 794 C was warmer
 // by faces it left out), the ribbon burns at its solid's oxidation rate alone and flares 3.4 mg in ten seconds, not 30,
 // and 0.0041 mol is left after, not under 0.0005: a ribbon that hot lights and burns as vapour. Its limits are not
