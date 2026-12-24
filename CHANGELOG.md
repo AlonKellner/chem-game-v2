@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 880; the lab warns where a salt is past the range its dissolving was tested in)
-
-- `docs/TDD_880_TESTED_RANGE.md`. A salt's row says where its dissolving was held to measurements (`tested`); a vessel past it is
-  told so once, a warning, and nothing is refused: lead chloride (0 to 80 °C, 0.5 mol/kg of acid), silver iodate (10 to 45 °C) and
-  cream of tartar (0 to 50 °C).
-
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
@@ -42,6 +36,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.9 (2026-12-23, Stage 880; the lab warns where a salt is past the range its dissolving was tested in)
+
+- `docs/TDD_880_TESTED_RANGE.md`. A salt's row says where its dissolving was held to measurements (`tested`); a vessel past it is
+  told so once, a warning, and nothing is refused: lead chloride (0 to 80 °C, 0.5 mol/kg of acid), silver iodate (10 to 45 °C) and
+  cream of tartar (0 to 50 °C).
 
 ## 0.1107.8 (2026-12-23, Stage 1066; titration's free run stops at the end point, and free mode is checked)
 
