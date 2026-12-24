@@ -289,7 +289,13 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		REQUIRE(ui->locate("item:layers", lx, ly));
 		REQUIRE(ui->locate("item:cup_c", cx, cy));
 		const double oil = g("layers", "cyclohexane"), water = g("layers", "water");
-		REQUIRE(oil > 20.0);
+		{
+			std::string held;
+			for (const lab::SubstanceView &c : lab::item_of(ui->lab().view(), "layers")->contents) {
+				held += " " + c.species + " " + std::to_string(c.g) + " g";
+			}
+			REQUIRE_MESSAGE(oil > 20.0, "the layers' beaker holds" << held);
+		}
 		go(lx, ly);
 		press(true); // a click: picked up
 		press(false);

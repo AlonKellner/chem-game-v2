@@ -1535,14 +1535,15 @@ auto Ui::Impl::bar_target(float y) const -> double {
 			ml = stops[k];
 		}
 	}
-	// (Stage 1232) a boundary between its layers locks from further, over any mark: within LAYER_SNAP_PX, and within half
-	// the way to the next boundary or either end (a thin layer's two boundaries each keep their side of it)
+	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, and within half the way to the
+	// next boundary or either end (a thin layer's two boundaries each keep their side of it); a mark the pointer is nearer
+	// to keeps it
 	const std::vector<double> layers = bar_layers();
 	std::vector<float> ends{ y_on(0.0), y_on(most) };
 	for (const double at : layers) {
 		ends.push_back(y_on(at));
 	}
-	float closest = LAYER_SNAP_PX + 1.0f;
+	float closest = nearest <= SNAP_PX ? nearest : LAYER_SNAP_PX + 1.0f; // (a mark locked onto: only nearer)
 	for (size_t k = 0; k < layers.size(); ++k) {
 		if (!(layers[k] > 0.0 && layers[k] < most)) {
 			continue;
