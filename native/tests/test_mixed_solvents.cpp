@@ -9,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -160,6 +161,70 @@ TEST_CASE("a salt in water-ethanol keeps Gibbs and Duhem: the liquids' and the i
 				scale += std::abs(base[i] * (up[i] - down[i]));
 			}
 			MESSAGE("x(ethanol) " << x << ", moving " << builtin_species().species(kinds[moved]).id << ": sum n d ln a " << sum << " of " << scale);
+			CHECK(std::abs(sum) < 1e-5 * scale);
+		}
+	}
+}
+
+namespace {
+
+// a mole of water and ethanol with salt in it, and acetone beside them; each asked species' ln activity (nought held: not asked)
+CellState three_liquids(const std::array<double, 5> &mol, int64_t acetone_quanta) {
+	CellState state{ std::vector<int64_t>(static_cast<size_t>(builtin_species().species_count()), 0), 0,
+		std::vector<int64_t>(static_cast<size_t>(builtin_species().species_count()), 0) };
+	const SpeciesId kinds[] = { builtin::water, builtin::ethanol, builtin::sodium_ion, builtin::chloride_ion };
+	for (size_t i = 0; i < 4; ++i) {
+		testing::put_amount(builtin_species(), state, kinds[i], quanta(mol[i]));
+	}
+	const int64_t acetone = acetone_quanta > 0 ? acetone_quanta : mol[4] > 0.0 ? quanta(mol[4]) : 0;
+	if (acetone > 0) {
+		testing::put_amount(builtin_species(), state, builtin::acetone, acetone);
+	}
+	return state;
+}
+
+} // namespace
+
+TEST_CASE("invariant: a trace of a third liquid leaves a salted mixture's activities as they were (Stage 1135)") {
+	// one quantum of acetone in 1e12 of water and ethanol: the mixture's dielectric constant stays on the pair's measured
+	// curve, where it left it for the liquids' mean (at x(ethanol) 0.35 some 12 lower), so no activity jumps
+	for (const double x : { 0.05, 0.1, 0.35, 0.7, 0.95 }) {
+		const std::array<double, 5> mol{ 1.0 - x, x, 0.02, 0.02, 0.0 };
+		const CellState without = three_liquids(mol, 0), with = three_liquids(mol, 1);
+		for (const SpeciesId s : { builtin::water, builtin::ethanol, builtin::sodium_ion, builtin::chloride_ion }) {
+			const double moved = std::log(activity(builtin_species(), with, s) / activity(builtin_species(), without, s));
+			INFO("x(ethanol) " << x << ", " << builtin_species().species(s).id << ": ln a moved " << moved);
+			CHECK(std::abs(moved) < 1e-9);
+		}
+	}
+}
+
+TEST_CASE("invariant: salt in three liquids keeps Gibbs and Duhem (Stage 1135)") {
+	// as two liquids do (Stage 130): sum n_i d ln a_i = 0 whichever amount moves, so the dielectric constant's slopes are its own
+	const SpeciesId kinds[] = { builtin::water, builtin::ethanol, builtin::sodium_ion, builtin::chloride_ion, builtin::acetone };
+	for (const auto &[x, acetone] : { std::pair{ 0.1, 0.01 }, std::pair{ 0.35, 0.1 }, std::pair{ 0.35, 1.0 }, std::pair{ 0.7, 0.3 } }) {
+		const std::array<double, 5> base{ 1.0 - x, x, 0.02, 0.02, acetone };
+		const auto ln_a = [&](size_t moved, double by) {
+			std::array<double, 5> mol = base;
+			mol[moved] *= 1.0 + by;
+			if (moved == 2) {
+				mol[3] *= 1.0 + by; // (the salt: both ions)
+			}
+			const CellState state = three_liquids(mol, 0);
+			std::array<double, 5> out{};
+			for (size_t i = 0; i < 5; ++i) {
+				out[i] = std::log(activity(builtin_species(), state, kinds[i]));
+			}
+			return out;
+		};
+		for (const size_t moved : { size_t{ 0 }, size_t{ 1 }, size_t{ 2 }, size_t{ 4 } }) {
+			const auto up = ln_a(moved, 1e-3), down = ln_a(moved, -1e-3);
+			double sum = 0.0, scale = 0.0;
+			for (size_t i = 0; i < 5; ++i) {
+				sum += base[i] * (up[i] - down[i]);
+				scale += std::abs(base[i] * (up[i] - down[i]));
+			}
+			INFO("x(ethanol) " << x << ", acetone " << acetone << ", moving " << builtin_species().species(kinds[moved]).id << ": sum n d ln a " << sum << " of " << scale);
 			CHECK(std::abs(sum) < 1e-5 * scale);
 		}
 	}
