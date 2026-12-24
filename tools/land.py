@@ -1153,11 +1153,23 @@ def later(scratch, what_of, said, record_approved, who=None):
 RECORDS_JOBS = int(os.environ.get("LAND_RECORDS_JOBS", "3"))
 
 
-def fanned(ids, one, jobs=None):
-    """(Stage 1082) ONE(id) for each of IDS, JOBS at a time, the longest (records_fan's costs) first: {id: result}."""
+# (Stage 1089) a train's scratch whose records are to stop (its early run failed an entry no record explains):
+# {scratch: threading.Event}; the fanned runs not yet started are not started, the train goes to its verdict
+STOPS = {}
+
+
+def stopped(scratch):
+    e = STOPS.get(scratch)
+    return bool(e and e.is_set())
+
+
+def fanned(ids, one, jobs=None, scratch=None):
+    """(Stage 1082) ONE(id) for each of IDS, JOBS at a time, the longest (records_fan's costs) first: {id: result}.
+    (Stage 1089) None for those not started once SCRATCH's records are stopped."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import records_fan
-    return records_fan.fan(records_fan.order(list(ids), records_fan.costs()), one, jobs or RECORDS_JOBS)
+    run = (lambda i: None if stopped(scratch) else one(i)) if scratch else one
+    return records_fan.fan(records_fan.order(list(ids), records_fan.costs()), run, jobs or RECORDS_JOBS)
 
 
 def timed_fanned(scratch, ids, run, tool):
@@ -1175,7 +1187,7 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = fanned(ids, one)
+        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
         runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
@@ -1234,6 +1246,8 @@ def recorded_fanned(scratch, ids, record, sides, who=None):
         return tuple(zip(files, git("rev-parse", *[f"{rev}:{f}" for f in files], cwd=scratch, check=False).stdout.split()))
 
     def held(i):
+        if stopped(scratch):  # (Stage 1089)
+            return None
         code, said = record([i])
         if code == 0:
             return None
@@ -1256,7 +1270,7 @@ def recorded_fanned(scratch, ids, record, sides, who=None):
                 return None
         return (f"{i}: the golden record moved beyond its readings' resolution of both sides' on the merged build (or "
                 f"a run failed): {said[-300:]}")
-    done = fanned(ids, held)
+    done = fanned(ids, held, scratch=scratch)
     return [done[i] for i in ids if done[i]]
 
 
@@ -1556,8 +1570,8 @@ def smooth_held(branch, files, base=None):
 # (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
 # here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
 # times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
-# again. Until Gate's ARM pace job refuses in the branch gate (Stage 997's step 1, then the swap): LAND_PACE_BRANCH=0
-# puts Stage 776's default back (held on main after the land), and the two never both run on a branch.
+# again. Until the branch gate's ARM pace job is on (Stage 1118: the variable CI_PACE_ARM, then the swap): LAND_PACE_BRANCH=0
+# takes a branch that job passed as held, and the two never both hold one.
 LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
 
 
@@ -1585,16 +1599,74 @@ def main_pace(moved=None, state=None, entry=None, base=None):
     return None
 
 
-def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace):
+# (Stage 1118, docs/TDD_1118_PACE_IN_THE_GATE.md) the job of a branch's own gate that holds its pace on GitHub's ARM runner
+PACE_JOB = "gate (commit) / pace"
+
+
+def arm_paced(tip=None, gate=None, api=None):
+    """(Stage 1118) Whether the gate that judges TIP (train.own_gate's: that very run, not the branch's newest, so that a gate
+    asked again vouches for no other tip) passed its pace job: (True or False, what is said)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci
+    import commit_gate
+    if gate is None:
+        import train
+        gate = train.own_gate
+    _, sha, url, _ = gate(tip or out("rev-parse", "HEAD"))
+    if not sha or not url:
+        return False, "no gate judges this tip"
+    run_id = commit_gate.run_number({"details_url": url})
+    try:
+        checks = (api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()))(f"commits/{sha}/check-runs?per_page=100")
+    except (RuntimeError, OSError, ValueError) as e:
+        return False, f"its gate's jobs could not be asked ({str(e)[:80]})"
+    ends = [c.get("conclusion") for c in checks.get("check_runs", []) if c.get("name") == PACE_JOB and commit_gate.run_number(c) == run_id]
+    if "success" in ends:
+        return True, f"its gate held its pace on ARM ({url})"
+    return False, f"its gate's pace job {'ended ' + str(ends[0]) if ends and ends[0] else 'has not ended' if ends else 'did not run'}"
+
+
+def mac_uncounted(state=None, show=None):
+    """(Stage 1118) The experiments of main that this Mac's own newest hold of it (tools/main_holds.py) counted nothing of:
+    they do not play to their end there, so holding them here would hold nothing. None known: none."""
+    import main_holds
+    paces = (state if state is not None else main_holds.read("holds.json", {})).get("paces") or []
+    if not paces or not paces[0].get("figures"):
+        return set()
+    text = (show or (lambda sha: git("show", f"{sha}:data/pace.json", check=False).stdout))(paces[0]["sha"])
+    return set(json.loads(text)["experiments"]) - set(paces[0]["figures"]) if text else set()
+
+
+def pace_unrated(pace=None, arm=None, uncounted=mac_uncounted):
+    """(Stage 1118) The short experiments GitHub's ARM runner holds to nothing and this Mac would hold: no ratio to the Mac's
+    in tools/ci/pace_arm.json, and not among those the Mac counts nothing of either."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import check_pace
+    read = lambda p: json.load(open(os.path.join(ROOT, p)))
+    ratios, none = (arm or read(check_pace.ARM))["ratios"], uncounted()
+    return sorted(i for i in check_pace.shorts((pace or read("data/pace.json"))["experiments"]) if not ratios.get(i) and i not in none)
+
+
+def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
-    A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said."""
+    A build that held is not run again (MARK keeps its digest). LAND_PACE=0: not held, said. (Stage 1118) Where the lands'
+    hold is off (LAND_PACE_BRANCH=0) and nobody asks it (LAND_PACE=1): the branch's gate held it on ARM, but for the
+    experiments with no ratio there, held here alone; a branch whose gate did not (ARM) is held here whole."""
     if not (sys.platform == "darwin" if mac is None else mac) or not pace_moved(files):
         return True
-    if os.environ.get("LAND_PACE", LAND_PACE_BRANCH) == "0":  # (Stage 776: on main; Stage 1023: here till the ARM job)
+    if os.environ.get("LAND_PACE") == "0":  # (Stage 776: on main)
         print("land: the experiments' instructions held on main after the land (tools/main_holds.py; LAND_PACE=1: here too)")
         return True
+    only = []
+    if os.environ.get("LAND_PACE") is None and LAND_PACE_BRANCH == "0":  # (Stage 1118)
+        passed, said = arm()
+        only = unrated() if passed else []
+        print(f"land: the pace: {said}" + ("" if passed else ": held on this Mac")
+              + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
+        if passed and not only:
+            return True
     run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "pace-held")
@@ -1603,7 +1675,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace)
         h = hashlib.sha256()
         for f in (tool, os.path.join(ROOT, "data", "pace.json"), os.path.join(ROOT, "tools", "check_pace.py")):
             h.update(open(f, "rb").read() if os.path.exists(f) else b"-")
-        return h.hexdigest()
+        return h.hexdigest() + "".join(f" {i}" for i in only)
     # (Stage 1055; Dev, 2026-12-23: stage-1052's land said "chem_tool does not build" where a busy Mac's slots refused it)
     # LOCAL=only, as the hold's own run (Stage 682): a land waits in the background for this Mac's slots
     if run(["make", "-s", "chem-tool", "LOCAL=only", "REASON=the hold of a land: its build, on this Mac"]) != 0:
@@ -1620,7 +1692,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace)
             with open(mark + ".beside", "w") as f:
                 json.dump(mains, f)
             os.environ["PACE_BESIDE"] = os.path.abspath(mark + ".beside")
-        rc = run(["make", "-s", "pace-hold", "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"])
+        rc = run(["make", "-s", "pace-hold", *([f"ONLY={' '.join(only)}"] if only else []), "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"])
     finally:
         os.environ.pop("PACE_BESIDE", None)
         if env is not None:
@@ -1953,6 +2025,9 @@ def refresh(args):
     """Every other branch's pre-land made again on main's tip, one at a time (a land's after it, in the background).
     One refresh at a time on the machine: a later one waits, then finds main's newest tip. (Stage 451) The records
     of branches merged or gone forgotten; the pre-lands made again only with LAND_REFRESH_PRE=1."""
+    # (Stage 1125) git's own upkeep, one at a time and in the slots, where git's automatic one started 110 at once
+    subprocess.Popen([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "git_upkeep.py"), "run"],
+                     stdin=subprocess.DEVNULL, start_new_session=True)
     lock = open(os.path.join(cache_dir(), "refresh.lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     trees, _ = worktrees()
@@ -2247,8 +2322,39 @@ def self_test_1023():
             assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1"), lambda: None) and "pace-hold" in ran
             ran.clear()
             LAND_PACE_BRANCH = "0"
-            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2"), lambda: None) and not ran
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2"), lambda: None,
+                             lambda: (True, "x"), lambda: []) and not ran
+            # (Stage 1118) no pace job passed: the whole hold here; an experiment with no ratio on ARM: that one alone, and
+            # a hold that failed is not kept; LAND_PACE=1 asks the whole of it, whatever ARM said
+            full = lambda argv: ran.append(argv[2:]) or 0
+            held = lambda m, arm, left, r=full: pace_held(["native/game/src/kc.cpp"], r, True, tool, os.path.join(d, m), lambda: None, arm, lambda: left)
+            whole = lambda: any(a[0] == "pace-hold" and not any(x.startswith("ONLY=") for x in a) for a in ran)
+            for k, said in enumerate(("no gate judges this tip", "its gate's pace job did not run", "its gate's pace job ended failure")):
+                ran.clear()
+                assert held(f"n{k}", lambda: (False, said), ["new"]) and whole(), (said, ran)
+            ran.clear()
+            assert held("u", lambda: (True, "x"), ["new", "b"]) and ["ONLY=new b"] == [x for a in ran for x in a if x.startswith("ONLY=")], ran
+            assert not held("v", lambda: (True, "x"), ["new"], lambda argv: int(argv[2] == "pace-hold"))
+            ran.clear()
+            os.environ["LAND_PACE"] = "1"
+            assert held("w", lambda: (True, "x"), []) and whole(), ran
+            os.environ.pop("LAND_PACE")
+        # whose job it is: the judged run's, not another run's on the same commit
+        page = lambda r: f"https://github.com/o/r/actions/runs/{r}/job/1"
+        job = lambda r, end: {"name": PACE_JOB, "conclusion": end, "details_url": page(r)}
+        for checks, want in (([job(7, "success")], True), ([job(7, "failure"), job(8, "success")], False), ([job(8, "success")], False),
+                             ([job(7, None)], False), ([], False)):
+            got = arm_paced("t", lambda t: ("passed", "s", page(7), ""), lambda path: {"check_runs": checks})
+            assert got[0] is want, (checks, got)
+        assert not arm_paced("t", lambda t: (None, None, None, ""), lambda path: {})[0]
+        # with no ratio: a branch's new one is held here; one this Mac counted nothing of on main is not
+        rows = {"experiments": {"a": {"work_all": 2}, "new": {"work_all": 1}, "endless": {"work_all": 1}}}
+        kept = {"paces": [{"sha": "m", "figures": {"a": {}}}]}
+        main_rows = lambda sha: json.dumps({"experiments": {"a": {}, "endless": {}}})
+        assert pace_unrated(rows, {"ratios": {"a": {"work_all": 0.9}}}, lambda: mac_uncounted(kept, main_rows)) == ["new"]
+        assert mac_uncounted({}, main_rows) == set()
     finally:
+        os.environ.pop("LAND_PACE", None)
         LAND_PACE_BRANCH = saved_b
         if saved is not None:
             os.environ["LAND_PACE"] = saved

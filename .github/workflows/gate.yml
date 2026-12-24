@@ -610,8 +610,34 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  # (Stage 1118, docs/TDD_1118_PACE_IN_THE_GATE.md) a branch's short experiments' instructions, counted on ARM (Stage 997) and
+  # held to data/pace.json beside main's own, where the branch can move them: what the Mac's hold at a land asked, one branch
+  # at a time. Off until the repository variable CI_PACE_ARM is 1; then the lands' hold is off (LAND_PACE_BRANCH=0), never both
+  pace:
+    if: inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit' && vars.CI_PACE_ARM == '1'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      SLOTS_HELD: "4"
+      CHEM_GEN_CACHE: "on"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/merge-main
+        with:
+          rev: ${{ inputs.merge-main }}
+      - id: due
+        run: python3 -I tools/pace_arm.py due "${{ inputs.merge-main }}"
+      - uses: ./.github/actions/arm-build
+        if: steps.due.outputs.go == 'true'
+      - name: pace
+        if: steps.due.outputs.go == 'true'
+        run: python3 -I tools/pace_arm.py hold "${{ inputs.merge-main }}"
+
   verdict:
-    needs: [build-linux, shard-linux, godot-key, godot]
+    needs: [build-linux, shard-linux, godot-key, godot, pace]
     # (Stage 209) not for a run cancelled (a newer push to its branch replaced it: no verdict, rather than a failure)
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -700,4 +726,5 @@ jobs:
           ok "${{ needs.shard-linux.result }}" || exit 1
           [ "${{ needs.godot-key.result }}" = success ] || [ "${{ needs.godot-key.result }}" = skipped ] || exit 1
           [ "${{ needs.godot.result }}" = success ] || [ "${{ needs.godot.result }}" = skipped ] || exit 1
+          ok "${{ needs.pace.result }}" || { echo "pace: ${{ needs.pace.result }} (its job names what is dearer than its record)"; exit 1; }
           [ "${{ steps.merge.outcome }}" = success ] || exit 1
