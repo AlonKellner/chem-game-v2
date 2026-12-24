@@ -260,11 +260,35 @@
 			"play": [{"drag": ["item:waste", "square:37,27"]}]
 		},
 		{
-			"title": "Pour off the liquor",
-			"text": "Pick up the flask, then right-click the waste beaker. Drag the menu's slider to the right end, then click \"pour it all\".",
-			"why": "The liquor holds the leftover acid and the copper sulfate still dissolved. Poured off, it leaves the crystals clean.",
-			"checks": [{"text": "no liquid left in the flask", "when": {"item": "flask", "liquid_below_ml": 0.01}}],
-			"play": [{"drag": ["item:flask", "item:waste"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}]
+			"title": "A filter funnel on it",
+			"text": "Pick up the filter funnel in Supplies (the last of them), then click the waste beaker: it stands in its mouth.",
+			"why": "Crystals keep their liquor between them, as wet sand keeps water: poured off, some 4 mL would stay. Paper holds the crystals and lets the liquor through.",
+			"checks": [{"text": "the funnel on the waste beaker", "when": {"item": "funnel", "on": "waste"}}],
+			"play": [{"drag": ["item:funnel", "item:waste"]}]
+		},
+		{
+			"title": "Pour the liquor through it",
+			"text": "Pick up the flask, then right-click the funnel. Drag the menu's slider to the right end, then click \"pour it all\".",
+			"why": "The liquor holds the leftover acid and the copper sulfate still dissolved.",
+			"checks": [{"text": "only what the crystals keep left in the flask", "when": {"item": "flask", "liquid_below_ml": 5}}],
+			"play": [{"drag": ["item:flask", "item:funnel"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}]
+		},
+		{
+			"title": "The crystals after it",
+			"text": "Pick up the flask again and right-click the funnel; click \"tip in the solid\".",
+			"checks": [{"text": "no crystals left in the flask", "when": {"item": "flask", "species": "copper_sulfate_pentahydrate", "below_g": 0.0005}}],
+			"play": [{"drag": ["item:flask", "item:funnel"]}, {"click": "panel:tip:solid"}]
+		},
+		{
+			"title": "Until it has drained",
+			"text": "Wait while the blue liquor drips into the waste beaker.",
+			"checks": [{"text": "the crystals drained", "wait": true, "when": {"item": "funnel", "liquid_below_ml": 0.002}}]
+		},
+		{
+			"title": "The crystals back into the flask",
+			"text": "Pick up the funnel and right-click the flask; click \"tip in the solid\": scrape the crystals off the paper.",
+			"checks": [{"text": "the crystals in the flask", "when": {"item": "flask", "species": "copper_sulfate_pentahydrate", "above_g": 8.9}}, {"text": "99.9 % pure", "when": {"quantity": {"item": "flask", "what": "copper_sulfate_pentahydrate", "measure": "purity"}, "compare": "at_least", "value": 99.9}}],
+			"play": [{"drag": ["item:funnel", "item:flask"]}, {"click": "panel:tip:solid"}]
 		},
 		{
 			"title": "Hand in the water",
@@ -301,7 +325,7 @@
 			"when": {"any": [
 				{"item": "jar", "submitted": true},
 				{"item": "acid", "submitted": true},
-				{"item": "waste", "submitted": true},
+				{"item": "waste", "submitted": true}, {"item": "funnel", "submitted": true},
 				{"item": "condenser", "submitted": true},
 				{"item": "burner", "submitted": true}
 			]}}
