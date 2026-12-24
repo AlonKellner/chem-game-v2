@@ -1586,6 +1586,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 912, `docs/TDD_912_BOTH_FILES_HELD.md`) `lab::golden_compare`: the readings compared where the digests are the same.
 - (Stage 916, `docs/TDD_916_HELD_IN_QUEUE.md`) `tools/errors.py`: `held_in_queue`.
 - (Stage 935, `docs/TDD_935_LANDS_UNJUDGED.md`) `tools/errors.py`: `main_unverified` of main's gate after each land (`LAND_FINISH_H`).
+- (Stage 1198, `docs/TDD_1198_FOLLOWED.md`) `tools/follow.py`: whether a queued tip may be followed to its branch's; `tools/train.py`: `followed`, `follow_queued`.
 - (Stage 943, `docs/TDD_943_RUNS_OVER.md`) `tools/errors.py`: `local_overrun` (`overruns` of slots.py's holders and their estimates).
 - (Stage 954, `docs/TDD_954_HELD_AGAIN.md`) `tools/errors.py`: `COMES_BACK`, the kinds whose acknowledgement outlives a gap.
 - (Stage 964, `docs/TDD_964_HELD_TRAINS_SEEN.md`) `tools/errors.py`: `held_trains`, and the kind `land_held`.
