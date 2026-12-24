@@ -898,7 +898,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
 						m.choose_only(m.drag);
 					}
-					m.carrying = true;
+					// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is chosen, never picked up: it stays where it stands
+					m.carrying = !m.view.items[static_cast<size_t>(m.drag)].clamped;
+					m.drag = m.carrying ? m.drag : -1;
 				}
 			} else if (m.marquee) {
 				if (std::fabs(x - m.press_x) > 3 || std::fabs(y - m.press_y) > 3) {
