@@ -505,6 +505,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `flame.json`: (Stage 587) the US Coast Guard's CHRIS data as NOAA's CAMEO Chemicals gives it: methanol 867 F (464 C), propan-2-ol 750 F (399 C), ethanol 689 F (365 C, the game's 363 within it)
 - `flame.json`: (Stage 587) methanol's pool flame's radiant fraction, 0.22 +- 0.02 (the literature's mean and spread, NIST Technical Note 2162, Sung, Falkenstein-Smith and Hamins 2021; 0.22 +- 16 % in TN 2083r1's 1 m pool)
 - `colour/kelly_1958.csv`: ISCC-NBS's 267 Level 3 blocks' centroids in Munsell notation, Kelly 1958 (J. Res. NBS 61, 427, RP2911) Table 1 read from the NIST scan's page images; each block's Level 2 name by NBS SP 440's rule (A-13 §7)
+- `light_names.json`: (Stage 1152) Kelly's names for lights: the hue areas of the CIE 1931 diagram about illuminant C, the boundaries, the unnamed middle and the pinks read from figure 1 of the NIST scan, to about 0.005 in x and y
 - `optics/chromate.csv`: Haupt 1952 (J. Res. NBS 48, 414), Table 1, the molar absorbancy index of chromate in 0.05 N KOH at 25 C, 380-490 nm; nought from 500 nm (its .000 there)
 - `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
 - `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
@@ -742,6 +743,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [kamihama2012vle] Kamihama; et al. (2012). Isobaric Vapor–Liquid Equilibria for Ethanol + Water + Ethylene Glycol and Its Constituent Three Binary Systems. Journal of Chemical & Engineering Data 57, 339-344. https://doi.org/10.1021/je2008704
 - [katchalsky1968membrane] Katchalsky (1968). Thermodynamic treatment of membrane transport. Pure and Applied Chemistry 16(2-3), 229-262. https://doi.org/10.1351/pac196816020229
 - [kell1975water] Kell, G. S. (1975). Density, thermal expansivity, and compressibility of liquid water from 0 to 150 C: correlations and tables for atmospheric pressure and saturation reviewed and expressed on 1968 temperature scale. Journal of Chemical & Engineering Data 20, 97-105. https://doi.org/10.1021/je60064a005
+- [kelly1943lights] Kelly, K. L. (1943). Color designations for lights. Journal of Research of the National Bureau of Standards 31, 271.
 - [kimble2026centrifuge] Kimble (2026). KIMAX 0553832C, 50 mL conical centrifuge tube (Fisher Scientific's listing). (accessed 2026-12-12)
 - [king1931persulfate] King; Jacobs (1931). The oxidation of iodide ion by persulfate ion. IV. Kinetics of the reaction in highly dilute aqueous solution. Journal of the American Chemical Society 53, 1704-1714. https://doi.org/10.1021/ja01356a010
 - [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com

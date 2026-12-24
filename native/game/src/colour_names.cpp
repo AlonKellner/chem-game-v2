@@ -116,7 +116,7 @@ std::string light_name(const chem::optics::Xyz &light) {
 		return "white";
 	}
 	const auto angle = [&](Point q) { return chem::portable::atan2(q.y - l.white.y, q.x - l.white.x) * 180.0 / PI_DEG; };
-	const auto from_white = [&](Point q) { return std::hypot(q.x - l.white.x, q.y - l.white.y); };
+	const auto from_white = [&](Point q) { return chem::portable::hypot(q.x - l.white.x, q.y - l.white.y); };
 	const auto wrap = [](double degrees) { return degrees - 360.0 * std::floor(degrees / 360.0); }; // [0, 360)
 	const double at = angle(p), r = from_white(p);
 	const std::string *name = nullptr;
