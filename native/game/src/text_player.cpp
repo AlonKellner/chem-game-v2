@@ -3,6 +3,7 @@
 #include "lab/play.hpp"
 
 #include "lab/a11y.hpp"
+#include "lab/a11y_gaps.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -327,30 +328,8 @@ std::string TextPlayer::look() {
 std::string TextPlayer::read() {
 	seen_ = ui_->elements();
 	const DrawList &d = ui_->draw();
-	struct Word {
-		float x, y, h;
-		std::string text;
-	};
-	std::vector<Word> words;
-	for (size_t k = 0; k < d.commands.size(); ++k) {
-		const DrawCommand &c = d.commands[k];
-		if (c.type != DrawCommand::Text) {
-			continue;
-		}
-		const std::string t(d.text.data() + c.first, static_cast<size_t>(c.count));
-		if (t.empty() || (c.color & 0xffu) < 0x20u) {
-			continue;
-		}
-		const float px = c.x + 1.0f, py = c.y - 0.3f * c.h;
-		bool hidden = false; // (under a panel painted after it)
-		for (size_t j = k + 1; j < d.commands.size() && !hidden; ++j) {
-			const DrawCommand &r = d.commands[j];
-			hidden = r.type == DrawCommand::Rect && (r.color & 0xffu) >= 0xe0u && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
-		}
-		if (!hidden) {
-			words.push_back({ c.x, c.y, c.h, t });
-		}
-	}
+	using Word = a11y::Painted;
+	std::vector<Word> words = a11y::painted_words(d);
 	// the screen's columns: the cabinet and the bench on the left, the card and the readout on the right, each from the top
 	const auto column = [](const Word &w) { return w.x >= 1400.0f ? 1 : 0; };
 	std::stable_sort(words.begin(), words.end(), [&](const Word &a, const Word &b) {
