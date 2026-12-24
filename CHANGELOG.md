@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1266; the puzzles' sources name their works, and puzzle 10 puts its funnel on last)
+
+- `docs/TDD_1266_PUZZLE_REFS_AND_THE_FUNNEL.md`. The puzzle entries of `data/sources.json` since 1253 gain `"refs": []`.
+  Puzzle 10's test puts its funnel on its flask just before the pour, clear of a pour's CHEM_ASSERT (told to Watch).
+  No behaviour of the lab changes, and no record moves.
+
 ## Unreleased (2026-12-24, Stage 1265; puzzle 15, water three ways)
 
 - `docs/TDD_1265_WATER_THREE_WAYS.md`. A new section, "Ice, water and steam": a cup boiled empty and a tube frozen in ice
