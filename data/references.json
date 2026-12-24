@@ -1794,6 +1794,38 @@
 			}
 		},
 		{
+			"id": "escalante1990corrosion",
+			"type": "report",
+			"title": "Effect of oxygen transport and resistivity of the environment on the corrosion of steel",
+			"author": [
+				{
+					"family": "Escalante",
+					"given": "E."
+				},
+				{
+					"family": "Oka",
+					"given": "T."
+				},
+				{
+					"family": "Bertocci",
+					"given": "U."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"publisher": "National Institute of Standards and Technology, NISTIR 90-4266",
+			"DOI": "10.6028/nist.ir.90-4266",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "estradabaltazar2003acetone",
 			"type": "article-journal",
 			"title": "Experimental Densities and Excess Volumes for Binary Mixtures Containing Propionic Acid, Acetone, and Water from 283.15 K to 323.15 K at Atmospheric Pressure",
@@ -3266,6 +3298,33 @@
 			"DOI": "10.1021/ja01356a010"
 		},
 		{
+			"id": "king1998carbonate",
+			"type": "article-journal",
+			"title": "Role of carbonate speciation on the oxidation rate of Fe(II) in aquatic systems",
+			"author": [
+				{
+					"family": "King",
+					"given": "D. Whitney"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"container-title": "Environmental Science & Technology",
+			"volume": "32",
+			"issue": "19",
+			"page": "2997-3003",
+			"DOI": "10.1021/es980206o",
+			"custom": {
+				"access": "second-hand: as Pham and Waite (2008) give it",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "kingbright2026wp7113id",
 			"type": "report",
 			"title": "WP7113ID datasheet (DSAF0012 Rev V.14A)",
@@ -4047,6 +4106,41 @@
 			}
 		},
 		{
+			"id": "millero1987oxidation",
+			"type": "article-journal",
+			"title": "The oxidation kinetics of Fe(II) in seawater",
+			"author": [
+				{
+					"family": "Millero",
+					"given": "Frank J."
+				},
+				{
+					"family": "Sotolongo",
+					"given": "Sara"
+				},
+				{
+					"family": "Izaguirre",
+					"given": "Miguel"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1987
+					]
+				]
+			},
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "51",
+			"issue": "4",
+			"page": "793-801",
+			"DOI": "10.1016/0016-7037(87)90093-7",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "millero2007activity",
 			"type": "article-journal",
 			"title": "The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions",
@@ -4643,6 +4737,37 @@
 			},
 			"custom": {
 				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "pham2008oxygenation",
+			"type": "article-journal",
+			"title": "Oxygenation of Fe(II) in natural waters revisited: Kinetic modeling approaches, rate constant estimation and the importance of various reaction pathways",
+			"author": [
+				{
+					"family": "Pham",
+					"given": "A. Ninh"
+				},
+				{
+					"family": "Waite",
+					"given": "T. David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "72",
+			"issue": "15",
+			"page": "3616-3630",
+			"DOI": "10.1016/j.gca.2008.05.032",
+			"custom": {
+				"access": "open copy",
 				"licence": "facts"
 			}
 		},

@@ -684,6 +684,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [dwk2026pressure] DWK Life Sciences (2026). [DURAN laboratory bottles under pressure: standard and pressure plus+ bottles]. (accessed 2026-11-22)
 - [dwk2026testtube] DWK Life Sciences (2026). [PYREX 1624/12M heavy-wall test tube, listing].
 - [elworthy1966cmc] Elworthy; Mysels (1966). [CMC of sodium dodecyl sulfate at 25 C].
+- [escalante1990corrosion] Escalante, E.; Oka, T.; Bertocci, U. (1990). Effect of oxygen transport and resistivity of the environment on the corrosion of steel. National Institute of Standards and Technology, NISTIR 90-4266. https://doi.org/10.6028/nist.ir.90-4266
 - [estradabaltazar2003acetone] Estrada-Baltazar (2003). Experimental Densities and Excess Volumes for Binary Mixtures Containing Propionic Acid, Acetone, and Water from 283.15 K to 323.15 K at Atmospheric Pressure. Journal of Chemical & Engineering Data 48, 1425-1431. https://doi.org/10.1021/je030102f
 - [fedorockova2006magnesium] Fedorockova; Raschman (2006). [Kinetics of magnesium oxide's dissolution in acids: a review]. Chem. Listy 100, 337.
 - [fish1971diffusion] Fish; Durham (1971). Diffusion Coefficient of SO2 in Air. Environmental Letters 2, 13-21. https://doi.org/10.1080/00139307109435422
@@ -744,6 +745,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [kell1975water] Kell, G. S. (1975). Density, thermal expansivity, and compressibility of liquid water from 0 to 150 C: correlations and tables for atmospheric pressure and saturation reviewed and expressed on 1968 temperature scale. Journal of Chemical & Engineering Data 20, 97-105. https://doi.org/10.1021/je60064a005
 - [kimble2026centrifuge] Kimble (2026). KIMAX 0553832C, 50 mL conical centrifuge tube (Fisher Scientific's listing). (accessed 2026-12-12)
 - [king1931persulfate] King; Jacobs (1931). The oxidation of iodide ion by persulfate ion. IV. Kinetics of the reaction in highly dilute aqueous solution. Journal of the American Chemical Society 53, 1704-1714. https://doi.org/10.1021/ja01356a010
+- [king1998carbonate] King, D. W. (1998). Role of carbonate speciation on the oxidation rate of Fe(II) in aquatic systems. Environmental Science & Technology 32(19), 2997-3003. https://doi.org/10.1021/es980206o
 - [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com
 - [korad2026ka3000] Korad (2026). Korad KA3000 series datasheet.
 - [koutian2017cyclohexane] Koutian; et al. (2017). Reference Correlation of the Thermal Conductivity of Cyclohexane from the Triple Point to 640 K and up to 175 MPa. Journal of Physical and Chemical Reference Data 46, 013102. https://doi.org/10.1063/1.4974325
@@ -774,6 +776,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
+- [millero1987oxidation] Millero, F. J.; Sotolongo, S.; Izaguirre, M. (1987). The oxidation kinetics of Fe(II) in seawater. Geochimica et Cosmochimica Acta 51(4), 793-801. https://doi.org/10.1016/0016-7037(87)90093-7
 - [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
 - [miyamoto1990halates] Miyamoto; Woolley; Salomon (1990). IUPAC Solubility Data Series, volume 44 (Copper and Silver Halates) (44). Pergamon. https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf
@@ -797,6 +800,7 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [omega2026emissivity] Omega (2026). [Infrared thermometry emissivity table].
 - [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
+- [pham2008oxygenation] Pham, A. N.; Waite, T. D. (2008). Oxygenation of Fe(II) in natural waters revisited: Kinetic modeling approaches, rate constant estimation and the importance of various reaction pathways. Geochimica et Cosmochimica Acta 72(15), 3616-3630. https://doi.org/10.1016/j.gca.2008.05.032
 - [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
 - [pitzer1973thermodynamics] Pitzer; Mayorga (1973). Thermodynamics of electrolytes. II. Activity and osmotic coefficients for strong electrolytes with one or both ions univalent. The Journal of Physical Chemistry 77, 2300-2308. https://doi.org/10.1021/j100638a009
 - [pitzer1974electrolytes] Pitzer; Mayorga (1974). Thermodynamics of electrolytes. III. Activity and osmotic coefficients for 2?2 electrolytes. Journal of Solution Chemistry 3, 539-546. https://doi.org/10.1007/bf00648138
