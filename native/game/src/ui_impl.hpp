@@ -919,7 +919,7 @@ struct Ui::Impl {
 	void booknotes_hover(float x, float y); // with every point the pointer is at, on the screen
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
-	bool under_panel(float x, float y) const; // a point of the screen within an open panel, or on a booknote
+	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
 	void paint_booknotes();
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
@@ -2363,11 +2363,19 @@ struct Ui::Impl {
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
+	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
+	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
+			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
+		}
 		return false;
 	}
+	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
+	// refusal says so") said by every refusal about a burner and a vessel
+	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
 	bool not_free(int target) {

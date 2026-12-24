@@ -564,6 +564,33 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			out.push_back(std::move(e));
 		}
 	}
+	// (Stage 1028, D28) what the details read, every row of it painted (the right button opens them: who reads the screen
+	// needs what they say, not their first line alone): one region, its value the rows in order
+	if (layer == LabLayer) {
+		std::string rows;
+		for (const DrawCommand &c : drawn.commands) {
+			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y)) {
+				continue;
+			}
+			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+			if (!t.empty()) {
+				rows += (rows.empty() ? "" : "; ") + t;
+			}
+		}
+		if (!rows.empty()) {
+			a11y::Element e;
+			e.name = "readout:rows";
+			e.role = a11y::Role::Region;
+			e.group = "readout";
+			e.x = READOUT.x;
+			e.y = READOUT.y;
+			e.w = READOUT.w;
+			e.h = READOUT.h;
+			e.label = "what the details read";
+			e.value = std::move(rows);
+			out.push_back(std::move(e));
+		}
+	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {
 		a11y::Element g;
