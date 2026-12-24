@@ -7,17 +7,16 @@
   kept" (oil takes the iodine and leaves the salt). Puzzle 7 needs a bench that starts cloudy: next stage. No record
   moves.
 
-## Unreleased (2026-12-24, Stage 1250; puzzles 3 and 5, what water takes and what it leaves)
-
-- `docs/TDD_1250_WHAT_WATER_TAKES.md`. Two puzzles in the game's catalogue, a new section: "Two in one cup" (salt and
-  saltpetre into one cup of water, which cools) and "What nothing takes" (salt to water, chalk to acid, sand handed in).
-  Puzzle 4 waits for a kernel fix (a pour that runs over fails X3). No record moves.
-
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
   to the bench, salt and saltpetre, 10 mL of water more and one burner; the water is for the salt, the fire for the
   saltpetre. No record moves.
+
+## Unreleased (2026-12-24, Stage 1177; pink rock salt)
+
+- `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
+  colour; in plain water it goes, and leaves a few rust-red specks.
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
@@ -75,6 +74,112 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1270.0 (2026-12-24, Stage 1270; a train's search checks what failed, and ends where a branch was taken out)
+
+- `docs/TDD_1270_THE_SEARCH_CHECKS_WHAT_FAILED.md`. Tooling only: no behaviour of the lab and no record moves. The conductor's search for the
+  branch that breaks a train makes again only the failing experiments' records, and stops when a branch of it leaves the queue.
+
+## 0.1269.1 (2026-12-24, Stage 1268; the SM1 alarm reads the newest walk only)
+
+- `docs/TDD_1268_THE_NEWEST_WALK.md`. Tooling only: no behaviour of the lab and no record moves. The inbox is told the rows of main's newest
+  finished smoothness walk alone; `make errors` tells a search of them that never ends, and a failure of the daily samples.
+
+## 0.1269.0 (2026-12-24, Stage 1269; the search for who made a smoothness row searches only what is new)
+
+- `docs/TDD_1269_BLAME_WHAT_IS_NEW.md`. Tooling only: no behaviour of the lab and no record moves.
+- `smooth-blame.yml` searches the rows that the walk before did not have, and none where they are of more than twelve experiments.
+
+## 0.1264.4 (2026-12-24, Stage 1250; puzzles 3 and 5, what water takes and what it leaves)
+
+- `docs/TDD_1250_WHAT_WATER_TAKES.md`. Two puzzles in the game's catalogue, a new section: "Two in one cup" (salt and
+  saltpetre into one cup of water, which cools) and "What nothing takes" (salt to water, chalk to acid, sand handed in).
+  Puzzle 4 waits for a kernel fix (a pour that runs over fails X3). No record moves.
+
+## 0.1264.3 (2026-12-24, Stage 1258; ten entries of the sources registry cite their works)
+
+- `docs/TDD_1258_TEN_ENTRIES_CITED.md`. No number moves. The last ten entries of `data/sources.json` that named no works by id do,
+  before the `references` test turns strict on 2026-12-26; four works join the registry and the credits.
+
+## 0.1264.2 (2026-12-24, Stage 1191; the right button's release)
+
+- `docs/TDD_1191_RIGHT_RELEASE.md`. The release of the right button's press on an item is the item's, not the details'
+  that press opened over it. A recorded tutorial lost that click in six tutorials (main's `recorder.1`, since Stage 1028).
+  No record moves.
+
+## 0.1264.1 (2026-12-24, Stage 1263; an accepted pace debt is kept where both sides changed the row)
+
+- `docs/TDD_1263_A_DEBT_IS_KEPT.md`. Tooling only: no behaviour of the lab and no record moves. The records' merge driver keeps an
+  experiment's `owed`, a slowdown accepted as a debt, by a three-way rule of its own, and steps accepted with a `steps_why`; until now main's row dropped them.
+
+## 0.1264.0 (2026-12-24, Stage 1264; no alarm for a branch renamed to one that is queued)
+
+- `docs/TDD_1264_RENAMED_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch taken out of the queue as
+  "renamed stage-N" raises no alarm while stage-N is queued or once it has landed.
+
+## 0.1261.0 (2026-12-24, Stage 1261; no alarm for a branch whose stage has landed since)
+
+- `docs/TDD_1261_LANDED_ON_ANOTHER_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch left out of the
+  queue raises no alarm once its stage is on main by another branch.
+
+## 0.1260.0 (2026-12-24, Stage 1260; the records a train makes again, said three ways)
+
+- `docs/TDD_1260_RECORDS_SAID_THREE_WAYS.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` reads each
+  way the conductor says that a train makes a branch's records again.
+
+## 0.1251.2 (2026-12-24, Stage 1227; a goal's progress)
+
+- `docs/TDD_1227_GOAL_PROGRESS.md`. Each goal carries its progress, 0 to 1, for the screen's bars (R-UI-4, the lab's
+  half): each term from where it was first read to its value, the least of them; a held goal's half its time; 1 only
+  when met. The save keeps where each term began (its JSON Schema holds goals as an object: no golden moves). No record
+  moves (goals are not digested).
+
+## 0.1251.1 (2026-12-24, Stage 1235; frames over 120 Hz: band corrections traced on motion, open)
+
+- `docs/TDD_1235_CORRECTIONS_ON_MOTION.md`. Docs only: no behaviour of the lab and no record moves. Syringes' and
+  siphon's frames over 8.3 ms measured pass by pass: the band corrections traced apart while their liquid moves (up to
+  6 ms a frame, in step with their jobs); open, with the likely fixes.
+
+## 0.1251.0 (2026-12-24, Stage 1251; main's known failures raise no row for a branch or a train)
+
+- `docs/TDD_1251_KNOWN_TO_THE_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed
+  gate or train where all that failed is main's known failure or what the train makes again.
+
+## 0.1244.0 (2026-12-24, Stage 1244; a time the train makes again does not stop its records)
+
+- `docs/TDD_1244_TIMES_ARE_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves. A train's records go on where
+  its early run fails by the experiments' times or the sessions, which the train itself makes again.
+
+## 0.1243.0 (2026-12-24, Stage 1243; the ledger says when nobody looks at the requests)
+
+- `docs/TDD_1243_ASKS_OPEN.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` has a row where requests
+  have stood open at the Inbox for twenty minutes.
+
+## 0.1239.3 (2026-12-24, Stage 1168; copper burns black)
+
+- `docs/TDD_1168_COPPER_BURNS_BLACK.md`. Copper heated in air turns to black copper oxide, through its own coat, the slower the thicker: fine powder
+  through and through in minutes over a burner, a thick piece only skinned. At a room's temperature nothing moves.
+- A rate law any metal can use, held to two works' measured constants from 500 to 900 C.
+
+## 0.1239.2 (2026-12-24, Stage 1236; a sign-off is asked from a branch with a stage number)
+
+- `docs/TDD_1236_A_BRANCH_WITH_A_NUMBER.md`. Tooling only: no behaviour of the lab and no record moves. A sign-off asked, or a land
+  begun, from a branch without a number in its name is refused, with the way on.
+
+## 0.1239.1 (2026-12-24, Stage 1237; the ledger: a train is not failed by the records it makes again)
+
+- `docs/TDD_1237_RECORDS_OWED.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` raises no failed train
+  for an early run that failed only by golden records the train itself makes again.
+
+## 0.1239.0 (2026-12-24, Stage 1239; a branch queued again without WITH= is tied to nothing)
+
+- `docs/TDD_1239_TIED_NO_MORE.md`. Tooling only: no behaviour of the lab and no record moves. `make land` on a queued branch without
+  `WITH=` (or `CARRIES=`) takes away the one it was queued with.
+
+## 0.1238.0 (2026-12-24, Stage 1238; a land's hold goes before other builds)
+
+- `docs/TDD_1238_LANDS_BEFORE_BUILDS.md`. Tooling only: no behaviour of the lab and no record moves. The pace hold of a signed
+  branch's `make land` takes this Mac's slots after the train and before other sessions' waiting builds.
 
 ## 0.1226.3 (2026-12-24, Stage 1193; hidden is minimised, GAME_SPEC §13.23)
 
