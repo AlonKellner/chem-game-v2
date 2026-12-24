@@ -69,3 +69,10 @@ what a vessel damp with a salt never crosses. It ends with the evaporation rated
 of water and its copper sulfate and acid. Its commands are left as they are: that is what those moves give.
 
 **demo**: 42 commands for 38, its last seven new, so its record is another play's and is not compared reading for reading; up to step 35 it is as it was.
+
+## The speed it costs, and what is owed (the inbox, question 1126, 2026-12-24)
+
+- **demo**: its work over the lesson at the 100x step is 13.25 G instructions where the record was 10.19 G, 1.30 of it: the lesson is four steps longer, for the filter. Accepted; the record raised.
+- **separate**: the sample after "Pour it through" is 0.90 G at the 100x step where the record is 0.40 G (0.95 against 0.59 at 10x), and the lesson 2.89 G against 2.09 G. Timed side by side with main, the game
+  holds 35x there where it held 119x, short of the 100x it met. The powder keeps 0.15 mL, and the last 0.08 mg of crystals dissolves in it over 89 short steps, 2 % of itself each. **A debt, not accepted**: its
+  ceiling stays, the cost beside it, and Stage 1205 owes the mend (a crystal too small to read is measured by its cell).
