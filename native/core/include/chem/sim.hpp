@@ -1029,6 +1029,9 @@ private:
 	};
 	std::vector<KeptMixtures> mixtures_;
 	const CellMixtures &mixtures(CellId cell);
+	// (Stage 1053) each cell's solution at no extent, as its rated reactions' probes read it (ExcessRest)
+	std::vector<ExcessRest> rests_;
+	ExcessRest *rest_of(CellId cell);
 	// (Stage 64) each cell's state when project() last found nothing to move: the same state is at rest again, exactly
 	std::vector<ThermalKey> rest_key_;
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)

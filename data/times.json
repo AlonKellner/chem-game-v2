@@ -18,7 +18,7 @@
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 652.0,
+			"screen_s": 654.5,
 			"reading_s": 588.0,
 			"minutes": 21
 		},
@@ -174,7 +174,7 @@
 		},
 		"flames": {
 			"screen_s": 325.2,
-			"reading_s": 658.0,
+			"reading_s": 660.0,
 			"minutes": 16
 		},
 		"freezing_ideal": {
