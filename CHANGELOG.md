@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1228; a drag let go away from its place says how an item is carried)
+
+- `docs/TDD_1228_DRAG_SAYS_HOW.md`. Playtest A: a beaker pressed, dragged onto a cup and let go there did nothing and
+  said nothing (a drag over an item moves nothing, Stage 27). Now such a release says how an item is carried and that,
+  clicked onto a vessel, it asks what to pour. A said word alone: no lab behaviour and no record moves.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
