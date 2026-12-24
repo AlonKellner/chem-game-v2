@@ -845,6 +845,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		Impl::Supply s;
 		s.id = st.id;
 		s.copies = st.copies;
+		s.stock = st.stock; // (Stage 1206)
 		s.alone = st.bench;
 		s.spec = s.alone.at("items").at(0);
 		s.spec.erase("at");
