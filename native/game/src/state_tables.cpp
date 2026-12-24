@@ -1449,7 +1449,10 @@ Record<GoalTerm> make_term_record() {
 Record<Goal> make_goal_record() {
 	return unread<Goal>("goal", { text<Goal>("id", &Goal::id, "id").always().req(), text<Goal>("name", &Goal::name, "name").always().req(),
 		whole<Goal>("slot", &Goal::slot, "slot").always().req(), truth<Goal>("game", &Goal::game, "game").always().req(),
-		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req() });
+		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req(),
+		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
+		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169) });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)
@@ -1956,7 +1959,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
 	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes", "tested_salts" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
-	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
+	f.push_back(derived<M>({ "check", "unchecked", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "failure", "step_began" }, "(Stage 822) what stopped the lab, where an invariant failed, and where the last step began: for the export and the log, not state"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));

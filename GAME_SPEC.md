@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1184.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1198.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8487,6 +8487,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   of it, measured live: what is handed in still changes (it cools, it reacts).
 - **The game's goals** come with the bench (`"goals"`, the same form, each with its `id`). They
   are locked: the player cannot change or remove them. A tutorial's goal can name them.
+- **A goal on a bench vessel, held for a time** (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`; puzzle system 2, the
+  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench: it is judged on that vessel
+  where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
+  a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
+  without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
+  starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9552,6 +9558,8 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
   - its *actions*: "press" (what a click at its centre does) and, where a right-click does something, "menu";
   - its *rectangle* on the screen, and its *group* (the top bar, the cabinet, the bench, Storage, the readout, the
     notebook, an open panel, the list).
+  What stands on the bench under an open panel (the notices, the notebook, the debug view, a scan, an editor) is not in it (Stage 1151,
+  `docs/TDD_1151_WHAT_LIES_OVER_IT.md`): a press there is the panel's. `Ui::covered(name)` says which panel.
   Nothing is declared twice: names come from the screen's names (`names_now`, now with the list's, the panels' and the
   library's), rectangles from `locate`, labels and states from what is painted.
 - **The keyboard** (with no text field typed into):
