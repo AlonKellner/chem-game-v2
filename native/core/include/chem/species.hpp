@@ -108,7 +108,8 @@ struct ViscosityPoint {
 	double pascal_seconds = 0.0;
 };
 
-// The solvent's properties at one temperature (Stage 47: saturated liquid water, Lienhard's Table A.3): its
+// The solvent's properties at one temperature (Stage 47: saturated liquid water, by the IAPWS releases since
+// Stage 675): its
 // density (kg/m^3), heat capacity (J/kg K), conductivity (W/m K), thermal diffusivity and kinematic viscosity
 // (m^2/s), Prandtl number and thermal expansion (1/K).
 struct SolventPoint {

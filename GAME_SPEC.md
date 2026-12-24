@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1212.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1214.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1603,7 +1603,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     thin homogeneous layers, never by a cell that is not one: cells stay homogeneous (§4.2);
   - the top is the size its layers leave it.
 - **What is lighter.** A layer's density is its liquid's and its solutes' mass over their volume, the table's
-  molar volumes scaled by the solvent's own expansion from 25 °C (Lienhard's water, `data/solutions.json`'s
+  molar volumes scaled by the solvent's own expansion from 25 °C (by the IAPWS releases, `data/liquids.json`'s
   `solvent`).
 - **In the lab.** A layered vessel reads as a whole (its contents, its temperature as they would come to mixed); the
   readout and the debug panel say how it is layered. Every pour pushes the liquid there down a place and lands as a
@@ -1630,7 +1630,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  into the liquid (the liquid's depth its length) or into the gas over it (air: `data/walls.json`'s rows, Stage 675). (Stage 411)
   A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
   both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
   side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
@@ -4187,6 +4187,15 @@ gas's vapour by the same flow:
   air, take crystals; and a flask of ice water resting on its mouth takes them on its floor (Stage 437: its outside
   under the rim faces the beaker's gas there, a cold surface facing down, Raithby and Hollands' disc over the mouth's
   width).
+- **Inside the step** (Stage 692, T-CORE-17; `docs/TDD_692_WALL_VAPOUR_HEAT.md`): a face's exchange is part of the
+  step's heat solve (§6, conduction), not a change made after it. About a temperature the vapour a wall holds at its
+  saturation is linear in it (Clausius and Clapeyron: its slope `held L / (R T²)`), so each face is a link of the
+  network: to its gas's vapour, an end held at its dew point, weighed by `(1 − e^(−K h)) / (K h)` over a step of `h`
+  (`K` the faces' relaxation's rate); between two walls of one gas, the rest of it; to the liquid a gas stands over,
+  between the wall and it (Stage 441's balance, now one of the links). A face that would give more than lies on it
+  gives what lies there, as a source. The network is solved again about each cell's mean over the step until the means
+  hold to a hundredth of what drives them (at most six times), and the walls' deposits are read at those means. Before,
+  a wet wall in open air stepped an hour at a time dried half again too much, and the world's entropy fell (T2).
 - **Which vapours** (Stage 441, the user: "every one, by its phase"): every reaction of one condensed species to a gas
   of its own formula, whatever its law, is a wall's pair (`Kinetics::walls`, set by `chem_datagen`, never written in
   the data). A vapour with more than one (steam: water's vaporization, ice's sublimation) is relaxed once over its
@@ -10173,6 +10182,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
+- **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
+  events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
+  many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
+  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x, until the user's choice of q1104.
+  A new speed glides in over the rates' 0.1 s (SM1).
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
@@ -10421,7 +10435,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge (Stage 110: a `conduct` entry's half-reactions, all together, balanced in every element and in charge: the electrons one electrode gives the other takes) | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature; Stage 692: a cell's end read with the heat its walls' vapour carried, and the vapours' dew points among the network's extremes); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
@@ -10790,6 +10804,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A burst balloon's gas is the room's at once | No bang, no jet |
 | One item to a grid cell, and position decides nothing | A beaker "under" a condenser is a connection, not a place |
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
+| Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
 | A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
