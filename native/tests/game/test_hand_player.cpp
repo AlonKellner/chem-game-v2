@@ -1,4 +1,5 @@
 // The game played by hand, by text (Stage 1039, GAME_SPEC §13.21; lab/hand_player.hpp)
+#include <algorithm>
 #include "lab/a11y.hpp"
 #include "lab/hand_player.hpp"
 #include "lab/screen_replay.hpp"
@@ -153,8 +154,15 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 				continue;
 			}
 			b.menu(); // (a hand comes by the pill each time, the screen as the tree was taken: the menu shuts when it leaves)
+			// (Stage 779) where it is on the screen now: the clock's menu, opened by the click that opened the experiments'
+			// list, shut once the hand left it, and there is no pill over the list to open it again
+			const std::vector<lab::a11y::Element> now = b.t->ui().elements();
+			const auto here = std::find_if(now.begin(), now.end(), [&](const lab::a11y::Element &n) { return n.name == e.name; });
+			if (here == now.end()) {
+				continue;
+			}
 			char line[64];
-			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
+			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(here->x + here->w / 2.0f), static_cast<double>(here->y + here->h / 2.0f));
 			const std::string out = b.say(line);
 			const size_t at = out.rfind("The pointer is at ");
 			REQUIRE(at != std::string::npos);
