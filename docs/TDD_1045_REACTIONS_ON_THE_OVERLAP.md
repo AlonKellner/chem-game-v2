@@ -167,3 +167,12 @@ link (`Edge::front`), which rides with its age where layers move, and is saved w
 **Its cost** on that bench, where the front reacts at every step: 41.03 against 40.95 G instructions, 0.2 % (some 4,000 of 2.3 M a step), each run twice.
 
 **Not mended**: two rated reactions that share a species in one front; equilibria (acid under base); gases; two layers side by side (Stage 112's), and a tube's run and mouths.
+
+## The records
+
+**This stage moves none.** No experiment of the catalogue lays one of these pairs over the other and leaves it: every run that holds a pair (`crystal_violet`, `peroxide`, `iodine_clock`,
+`rate`, `rates`, `redox_titration`) is digest for digest that of a build without the stage (Stage 880's, main 65e0c4936 and its range warnings alone); `triiodide` is main's record as it stood.
+
+The full run on the runners parted from main's records in 67 experiments, 14 readings of three beyond their resolution: `antacid`, `copper_cycle` and `boiling_point`, conductivities all, by at
+most 0.008 % of the value (78 of a resolution). The build without this stage gives those three the same new records digest for digest: main's were stale. **Those three are made again here**, listed
+for the user; the 64 others, within resolution, are left as main has them. Which land moved them was not found: it came after 63c86248b and by 65e0c4936.
