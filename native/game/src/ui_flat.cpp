@@ -54,6 +54,13 @@ uint32_t through_code(const float *row, double chord_cm, uint32_t alpha) {
 	return flat_code(chem::optics::colour(t), alpha);
 }
 
+// (Stage 955) erfc, Abramowitz and Stegun's 7.1.26 (within 1.5e-7), as the per-pixel source's erfc_of
+double erfc_of(double x) {
+	const double a = std::abs(x), t = 1.0 / (1.0 + 0.3275911 * a);
+	const double e = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * chem::portable::exp(-a * a);
+	return x >= 0.0 ? e : 2.0 - e;
+}
+
 // a reflectance row's colour in the room's light (a sediment)
 uint32_t reflected_code(const float *row) {
 	chem::optics::Spectrum r{};
@@ -382,15 +389,16 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 					const float *row = row_of(static_cast<int>(e[0]), LIQUID_ROW);
 					// (Stage 455) its colour running on into its neighbours' (its profile about its middle), as the tracer reads
 					// it: in slices, each its blend at its own middle
-					const int slices = row != nullptr && (e[4] > 0.0f || e[5] > 0.0f) ? 8 : 1;
+					// (Stage 955) a front between two (a run below 0, its scale) by its error function about their boundary
+					const int slices = row != nullptr && (e[4] != 0.0f || e[5] != 0.0f) ? 8 : 1;
 					for (int k = 0; k < slices; ++k) {
 						const double slice_lo = lo + (hi - lo) * k / slices, slice_hi = lo + (hi - lo) * (k + 1) / slices, z = 0.5 * (slice_lo + slice_hi);
 						const float *seen = row;
 						const float alpha = z < e[3] ? e[4] : e[5];
-						if (slices > 1 && alpha > 0.0f) {
+						if (slices > 1 && alpha != 0.0f) {
 							const float *beside = z < e[3] ? e - BAND_STRIDE : e + BAND_STRIDE;
 							const float *other = row_of(static_cast<int>(beside[0]), LIQUID_ROW);
-							const double w = other != nullptr ? alpha * std::clamp((z - e[3]) / (beside[3] - e[3]), 0.0, 1.0) : 0.0;
+							const double w = other == nullptr ? 0.0 : alpha > 0.0f ? alpha * std::clamp((z - e[3]) / (beside[3] - e[3]), 0.0, 1.0) : 0.5 * erfc_of(std::abs(z - (z < e[3] ? e[1] : e[2])) / -alpha);
 							for (size_t i = 0; i < blend.size(); ++i) {
 								blend[i] = static_cast<float>((1.0 - w) * row[i] + w * (other != nullptr ? other[i] : row[i]));
 							}
