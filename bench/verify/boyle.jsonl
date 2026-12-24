@@ -1,10 +1,10 @@
-{"digest":"ac05c1fce1f3bb6e1891b0e25cd8c255f13a8056134df28cdaf0f1ef6cd30b3e","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"017e5a7eb064405929da4668b5e293fa4dd17bea624989552cf731723d3b9d23","do":"step 2: Lock its plunger","i":1,"step":0}
-{"digest":"017e5a7eb064405929da4668b5e293fa4dd17bea624989552cf731723d3b9d23","do":"step 3: At 100 mL","i":2,"step":0}
-{"digest":"d4f045a2d0c2c2816ef3f4243cd20b419fc98c2afa7d320589d990aca43d6ab3","do":"step 4: Push to 80 mL","i":3,"step":90}
-{"digest":"a5bcf46dd432009bba84b920ed32714c32a4e11d07fa577c64fa4d3ab324d6b9","do":"step 5: Let it settle","i":4,"step":1059}
-{"digest":"a5bcf46dd432009bba84b920ed32714c32a4e11d07fa577c64fa4d3ab324d6b9","do":"step 6: At 80 mL","i":5,"step":1059}
-{"digest":"3acda84aaee464057ea8c65d16501adb43c346ab4e1b6a6ce3a4caa5f06b51a3","do":"step 7: Push to 60 mL","i":6,"step":1149}
-{"digest":"ea36afbe733267011ee0ca5e6b910cf514317fb2e5967e4e6b2ef10ff6dd2185","do":"step 8: Let it settle","i":7,"step":3098}
-{"digest":"ea36afbe733267011ee0ca5e6b910cf514317fb2e5967e4e6b2ef10ff6dd2185","do":"step 9: At 60 mL","i":8,"step":3098}
-{"digest":"ea36afbe733267011ee0ca5e6b910cf514317fb2e5967e4e6b2ef10ff6dd2185","do":"the report","i":9,"step":3098}
+{"digest":"8cf2f510860f6880c45b4b05fc40301adb32b9713ab1256592d1da6ccbcc83f6","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"6449949e647eb3a512f37f2cf6df9c926f41c15437a75a3fb77443aedfdddaf8","do":"step 2: Lock its plunger","i":1,"step":0}
+{"digest":"6449949e647eb3a512f37f2cf6df9c926f41c15437a75a3fb77443aedfdddaf8","do":"step 3: At 100 mL","i":2,"step":0}
+{"digest":"dcc92f65b6525600890119777f5042213a472ff0421f8b186b017c137f63623c","do":"step 4: Push to 80 mL","i":3,"step":90}
+{"digest":"01b6815cddb0829ded70e79ab399defe4eaa50a1a83453a0ab8dbde62aa72798","do":"step 5: Let it settle","i":4,"step":1061}
+{"digest":"01b6815cddb0829ded70e79ab399defe4eaa50a1a83453a0ab8dbde62aa72798","do":"step 6: At 80 mL","i":5,"step":1061}
+{"digest":"3d4101a42e1d6941474ccb4659cee330b26179b687c46dc984c26a81ac8749ba","do":"step 7: Push to 60 mL","i":6,"step":1151}
+{"digest":"7b5fe043894e879c59c2a957ce0efc0f4111c653678d963a7a6829979223eee3","do":"step 8: Let it settle","i":7,"step":3102}
+{"digest":"7b5fe043894e879c59c2a957ce0efc0f4111c653678d963a7a6829979223eee3","do":"step 9: At 60 mL","i":8,"step":3102}
+{"digest":"7b5fe043894e879c59c2a957ce0efc0f4111c653678d963a7a6829979223eee3","do":"the report","i":9,"step":3102}

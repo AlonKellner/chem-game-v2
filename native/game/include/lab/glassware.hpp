@@ -170,6 +170,14 @@ double stir_bar_cm();
 double stir_bar_most_of_width();
 // (Stage 79) the tubing that joins two syringes' nozzles: its bore and length, cm (data/glassware.json: tubing)
 double tubing_bore();
+// (Stage 780, GAME_SPEC §6) a pinhole plate a syringe's nozzle may carry (data/glassware.json: pinholes): its hole's bore
+// and the plate's thickness, cm; none of that name: null. And every one's name, in the table's order
+struct Pinhole {
+	std::string name;
+	double bore = 0.0, plate = 0.0;
+};
+const Pinhole *pinhole(std::string_view name);
+std::vector<std::string> pinhole_names();
 // (Stage 94) the side of one of the bench's squares, cm (data/glassware.json: square_mm): a vessel's height on the
 // bench is its row's
 double square_cm();
