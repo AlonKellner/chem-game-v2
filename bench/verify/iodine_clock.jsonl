@@ -2,14 +2,14 @@
 {"digest":"8b05e31d2770aafe7ac005f53e27cc7775aef8286fe4694d22c7dd2305947a35","do":"step 2: Blank the first spectrophotometer","i":1,"step":0}
 {"digest":"f919f37edcebbc5284f0f935ae0c50eb19c7a7a8b8afdd1ec5829ef2371f1ad8","do":"step 3: Blank the second","i":2,"step":0}
 {"digest":"5f83e5073adfd297f7937a164bba7c6159717e0d55bbe888ac03b48c2ae01bfa","do":"step 4: A and B in the wells, held at 25 C","i":3,"step":0}
-{"digest":"6ce427f2397a31028e8792c0085517e4660db689b779007f04d0ca9d7fe7d6ee","do":"step 5: Warming to 25 C","i":4,"step":611}
-{"digest":"346a3ac9eed452df7a92f2236e25686645f94421aafe6c64f079f35e8a459778","do":"step 6: Run A: pour, start the clock","i":5,"step":627}
-{"digest":"36361977b953f19ff518fac898cc8b978c9faeab3f80ef06d41848bcd5ba3393","do":"step 7: Run B: pour, start the clock","i":6,"step":643}
-{"digest":"20b603feab8683b968f30ed6ae0a4be1b6dc5b143fdfd2db32be6b31eb7d9919","do":"step 8: The clocks","i":7,"step":17407}
-{"digest":"20b603feab8683b968f30ed6ae0a4be1b6dc5b143fdfd2db32be6b31eb7d9919","do":"step 9: Stop the logs","i":8,"step":17407}
-{"digest":"aa245e08adced610fa3921c76e698134aa6df21a3391e5256f948293d06c4353","do":"step 10: C and D in the wells","i":9,"step":17407}
-{"digest":"2740dd20a58214985711e758de0a66813ea9df71c462117d18c9bf3db6490129","do":"step 11: Warming","i":10,"step":18993}
-{"digest":"3df25c3737e27d9e7a01c2650537cb78e602fb8f2d0e2e7ca2d000bd62df184c","do":"step 12: Run C: pour, start the clock","i":11,"step":19009}
-{"digest":"2f0b70d9452d2e106994992e38999bf3684425e2b7b18f512ab1fb475c4f7280","do":"step 13: Run D: pour, start the clock","i":12,"step":19025}
-{"digest":"17a8fe825c9596c46b9eb51f77b553345661c4a453a93bdd5e8d2ffbf2ed4266","do":"step 14: The clocks again","i":13,"step":36306}
-{"digest":"17a8fe825c9596c46b9eb51f77b553345661c4a453a93bdd5e8d2ffbf2ed4266","do":"the report","i":14,"step":36306}
+{"digest":"d1200af6886ad124299150662d7643c4dac068f15eb958b20fdb154fa62ea179","do":"step 5: Warming to 25 C","i":4,"step":611}
+{"digest":"eae91f3e7f3c112a229254e23e19e4b74da5a37bb5212796e3bec74bbf65c599","do":"step 6: Run A: pour, start the clock","i":5,"step":627}
+{"digest":"f874f349714c58499d3953b645e34030d99ee2147dce34b10ae8c6d03e6a1fa1","do":"step 7: Run B: pour, start the clock","i":6,"step":643}
+{"digest":"de0dd1ed0643be78d646a6d21b3e3dba955be20918877e8104427eca3f434f6e","do":"step 8: The clocks","i":7,"step":17407}
+{"digest":"de0dd1ed0643be78d646a6d21b3e3dba955be20918877e8104427eca3f434f6e","do":"step 9: Stop the logs","i":8,"step":17407}
+{"digest":"a8db2b140df9fc2c182193e5ebdf65a5eb7957ad9893f0defb59b296d0d6e7ac","do":"step 10: C and D in the wells","i":9,"step":17407}
+{"digest":"6ad80d8bbbb8c049daf5d46369c2eb69dbd570f7415d19bfcf50965fa343e902","do":"step 11: Warming","i":10,"step":18993}
+{"digest":"ea46537ea3dd5db182830382de8d8a413ae6082da2655929cbae00f9dcc05aa4","do":"step 12: Run C: pour, start the clock","i":11,"step":19009}
+{"digest":"bb375fcdac6be72fc151418b51ed1e9f30c6bd0bed830ef7a6628324b6a08c85","do":"step 13: Run D: pour, start the clock","i":12,"step":19025}
+{"digest":"15df617fd08d6674ed824a74db855a02010f2d8edeee6a489e9251f57c588679","do":"step 14: The clocks again","i":13,"step":36306}
+{"digest":"15df617fd08d6674ed824a74db855a02010f2d8edeee6a489e9251f57c588679","do":"the report","i":14,"step":36306}
