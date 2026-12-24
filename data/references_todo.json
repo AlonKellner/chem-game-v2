@@ -171,7 +171,6 @@
 		"flame.json/spirit/radiant_fraction",
 		"flame.json/spirit/sibulkin",
 		"flame.json/spirit/{wick_mm,wick_least_mm,wick_most_mm}",
-		"flame.json/spirit/{wick_radius_mm,zone_ml,wick_ml,wick_w_k,air_exchange_m,bottle_ml,glass_g,match_w,match_s}",
 		"flocs.json/drag/{c1,c2}",
 		"flocs.json/floc/breakup",
 		"flocs.json/floc/cap_shear_s",
