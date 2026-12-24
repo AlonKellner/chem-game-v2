@@ -300,6 +300,10 @@ configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_dat
 file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
 configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_data.hpp" @ONLY)
+# The lights' colour names' areas (data/light_names.json, GAME_SPEC §13.18, Stage 1152), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/light_names.json" CHEM_LIGHT_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/light_names.json")
+configure_file(game/light_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/light_names_data.hpp" @ONLY)
 # The colour names' reference colours (data/colour_names.json, GAME_SPEC §13.18, Stage 273; tools/colour_names.py), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")

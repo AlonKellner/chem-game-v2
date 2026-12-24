@@ -6119,3 +6119,23 @@ area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) t
 little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
 zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
 bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
+
+## Names of lights (Stage 1152)
+
+GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
+
+K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
+`https://nvlpubs.nist.gov/nistpubs/jres/31/jresv31n5p271_A1b.pdf`, **read** (8 pages). p. 272: 19 hue names and three of
+reduced saturation for self-luminous sources, no lightness modifiers, "intended to apply to a fairly wide range of
+intensities"; brown and olive "not appropriate for self-luminous sources". p. 273: the areas are of the ICI (CIE 1931)
+chromaticity diagram, their constant-hue boundaries through illuminant C, a middle around it unnamed. p. 274, figure 1:
+the areas. p. 275, Table 1, "Proposed system": each hue's dominant (or complementary) wavelength at the centre of its
+range.
+
+**Read from a figure (measured).** The boundaries, the middle and the pinks' area are read from figure 1 on the scan
+rendered at six times its size, to about 0.005 in x and y; the paper gives no coordinates. **The game's choice**: the
+middle, which he leaves unnamed, the game calls white.
+
+**Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
+1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
+purples).
