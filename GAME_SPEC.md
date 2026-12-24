@@ -10299,7 +10299,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   picture, the formula large in a reserved box (row e's structure later); "made of" and each element of its formula by
   name. No property table, no page yet (the compendium's rows c and d).
 - **An element's name** in a substance's card is a name of its own: resting on it opens the element's card over the first,
-  which stays while the pointer is in either. It gives the element's name, its symbol, its atomic number and its standard
+  which stays while the pointer is in either. A lesson names an element as `{element:<symbol>}` (its name) or
+  `{element:<symbol>|<words>}`, drawn bold in the accent with no formula, its card the element's. It gives the element's name, its symbol, its atomic number and its standard
   atomic weight (`data/elements.json`: CIAAW's weights, IUPAC's numbers and names), in a tile as a periodic table has it.
 - **Accessible**: each name is an element of the tree, `name:<species>` or `element:<symbol>`, its label the name and its
   value its card's facts in words, On while its card is pinned; the names are one stop of Tab (the group `names`, the

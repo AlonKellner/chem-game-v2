@@ -7,7 +7,7 @@
   experiment marked (fizz) reads word for word as before, and its times in every mode are the same.
 - A tutorial card's step names a substance as `{name:<species>}` or `{name:<species>|<words>}`: drawn as the name,
   semi-bold in a cyan-teal accent, its formula after it as a small grey subscript; read, said and searched as the words.
-  fizz's cards are marked (sulfuric acid, malachite, carbon dioxide).
+  fizz's cards are marked (sulfuric acid, malachite, carbon dioxide). `{element:<symbol>}` names an element.
 - Resting the pointer 0.3 s on a name opens its card beside it, away from the panel: the everyday and scientific names,
   the formula large where its structure will go, and "made of" each element by name. It fades in and out, is held while
   the pointer goes to it, pinned by a press (a press elsewhere or Esc lets it go), and one is open at a time. An

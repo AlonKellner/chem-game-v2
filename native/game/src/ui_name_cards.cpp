@@ -264,6 +264,17 @@ auto Ui::Impl::names_unpin() -> bool {
 	return any;
 }
 
+auto Ui::Impl::names_moving() const -> bool {
+	const double now = a11y_clock;
+	if (!name_resting.empty() && now - name_rest_since < cards::REST_S + 0.05) {
+		return true;
+	}
+	return std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &c) {
+		const float s = c.share(now);
+		return !c.open || (s > 0.0f && s < 1.0f);
+	});
+}
+
 auto Ui::Impl::name_holds(Drawer d, float x, float y) const -> bool {
 	return std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &c) { return c.open && c.drawer == d && (c.pinned || spanning(c.anchor, c.at).has(x, y)); });
 }

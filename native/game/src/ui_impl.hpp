@@ -980,6 +980,7 @@ struct Ui::Impl {
 	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
 	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
 	bool names_unpin(); // (Esc) false where none was pinned
+	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
 	bool name_holds(Drawer d, float x, float y) const; // a card of a word in `d` holds the pointer there (its panel stays open)
 	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
 	void open_card(const NameSpot &word);

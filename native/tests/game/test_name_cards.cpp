@@ -196,7 +196,7 @@ TEST_CASE("name cards: NC1 holds a fade and fires on a card come at once, gone a
 	CHECK(lab::cards::check_NC1(past, frame).rfind("NC1", 0) == 0);
 }
 
-TEST_CASE("names: a {name:...|words} is written as its words, word for word, and kept marked for the card's runs (Stage 1254)") {
+TEST_CASE("names: a {name:...|words} is written as its words, word for word, and kept marked for the card's runs; an {element:...} is its name (Stage 1254)") {
 	const chem::SpeciesTable &table = lab::builtin_table();
 	std::set<const lab::SubstanceName *> told;
 	std::string why, marked, text = "Tip the {name:sodium_chloride|salt} in, then {name:sodium_chloride} and {name:sodium_chloride_aq}.";
@@ -209,6 +209,24 @@ TEST_CASE("names: a {name:...|words} is written as its words, word for word, and
 		runs += r.level == 0 ? r.text : "";
 	}
 	CHECK(runs == "Tip the salt in, then table salt (sodium chloride) and table salt.");
+	// an element by its symbol: its name, or the words shown; a name of its own, with no formula
+	std::string metal = "A {element:Cu} wire in {element:Ag|silver's} salt.", metal_marked;
+	REQUIRE_MESSAGE(lab::names_written(metal, table, told, why, &metal_marked), why);
+	CHECK(metal == "A copper wire in silver's salt.");
+	CHECK(metal_marked == "A {element:Cu|copper} wire in {element:Ag|silver's} salt.");
+	std::vector<std::string> hovers;
+	std::string drawn;
+	for (const lab::typeset::Run &r : lab::typeset::markup(metal_marked, table)) {
+		drawn += r.text;
+		if (!r.hover.empty()) {
+			hovers.push_back(r.hover);
+		}
+	}
+	CHECK(drawn == metal);
+	CHECK(hovers == std::vector<std::string>{ "element:Cu", "element:Ag" });
+	std::string unknown = "{element:Xx}";
+	CHECK_FALSE(lab::names_written(unknown, table, told, why));
+	CHECK(why == "no element \"Xx\"");
 }
 
 TEST_CASE("name cards: fizz's cards, their names marked, read word for word as before, and their reading time is the same (Stage 1254)") {

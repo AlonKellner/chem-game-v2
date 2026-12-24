@@ -672,7 +672,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		s.text = j.value("text", "");
 		s.why = j.value("why", "");
 		for (const auto &[lesson, marked] : { std::pair{ &s.text, &s.text_marked }, std::pair{ &s.why, &s.why_marked } }) {
-			const bool names = lesson->find("{name:") != std::string::npos;
+			const bool names = lesson->find("{name:") != std::string::npos || lesson->find("{element:") != std::string::npos;
 			if (std::string no_name; !names_written(*lesson, table_of(bench.table), told_names, no_name, marked)) {
 				why = "the step \"" + s.title + "\": " + no_name;
 				return nullptr;
