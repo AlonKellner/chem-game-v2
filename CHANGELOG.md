@@ -5,6 +5,11 @@
 - `docs/TDD_1244_TIMES_ARE_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves. A train's records go on where
   its early run fails by the experiments' times or the sessions, which the train itself makes again.
 
+## Unreleased (2026-12-24, Stage 1177; pink rock salt)
+
+- `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
+  colour; in plain water it goes, and leaves a few rust-red specks.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -61,6 +66,17 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1243.0 (2026-12-24, Stage 1243; the ledger says when nobody looks at the requests)
+
+- `docs/TDD_1243_ASKS_OPEN.md`. Tooling only: no behaviour of the lab and no record moves. `make errors` has a row where requests
+  have stood open at the Inbox for twenty minutes.
+
+## 0.1239.3 (2026-12-24, Stage 1168; copper burns black)
+
+- `docs/TDD_1168_COPPER_BURNS_BLACK.md`. Copper heated in air turns to black copper oxide, through its own coat, the slower the thicker: fine powder
+  through and through in minutes over a burner, a thick piece only skinned. At a room's temperature nothing moves.
+- A rate law any metal can use, held to two works' measured constants from 500 to 900 C.
 
 ## 0.1239.2 (2026-12-24, Stage 1236; a sign-off is asked from a branch with a stage number)
 
