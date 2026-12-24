@@ -1,8 +1,8 @@
 # Puzzles that teach chemistry
 
 **Stage:** 677. **Status: iteration 3 (2026-12-23), from the user's notes on every puzzle of iteration 2 (`Puzzle_Feedback.md`), for their
-judgement:** 77 puzzles of four kinds, solved step by step in `PUZZLE_WALKTHROUGHS.md`, by the principles in §2 (P1 to P19). §3, §4, §8 and §9
-still use iteration 2's numbers: they are renumbered once the user approves the set (the walkthrough's last table maps the numbers). More chains,
+judgement:** 77 puzzles of four kinds, solved step by step in `PUZZLE_WALKTHROUGHS.md`, by the principles in §2 (P1 to P19). §8 and §9 use
+iteration 3's numbers (2026-12-24); §3 and §4 still use iteration 2's, and the walkthrough's last table maps them. More chains,
 levels, and how thousands are written and checked wait.
 Evidence: `research/R9_puzzles.md` (how puzzle games teach), `research/R11_elements_on_the_engine.md` and
 `research/R12_acids_and_bases_on_the_engine.md` and `research/R13_reworked_puzzles_on_the_engine.md` (each step tried).
@@ -336,65 +336,66 @@ goals." Smooth designs and builds the bars, with mock-ups to the user first. Thi
 
 **Four rules, so that a bar never solves the puzzle:**
 1. **It counts only the finished thing.** A solid that is asked for counts once it is out of the liquid: on paper, or dry. A bar on
-   the cup itself would say when to stop pouring, and that is the puzzle in 47, 48, 49 and G.
+   the cup itself would say when to stop pouring, and that is the puzzle in 67, 68, 69 and 76.
 2. **It does not point.** Until some vessel holds something that counts, the bar stands at 0 % on the goal line. Then it moves to that
    vessel. A bar on an empty funnel would say "filter".
 3. **It starts at 0 %** at the puzzle's start, whatever is dissolved already, and it names nothing the player has to find out.
-4. **It turns green only if it holds.** Steam fills a balloon for a moment (26), and a crumb is whole for a moment in acid (24). Those bars
+4. **It turns green only if it holds.** Hot air fills a balloon for a moment (35), and a cup passes 12 °C on its way somewhere else (30). Those bars
    wait half a minute of the lab's time.
 
-| Puzzle | 100 % is | On |
+| Puzzle (iteration 3) | 100 % is | On |
 |---|---|---|
-| 3, 4, 10, 16, 28 | all of the solid dissolved | the cup |
-| 11, 17, 25, A | all dissolved, a bar each | both cups |
-| 35 | all of the chalk dissolved | whichever cup got it |
-| 2 | the grams of oil asked for, with no water | the cup poured into |
-| 6, 23 | all of the chalk, with no salt, out of the liquid | the cup it stays in |
-| 7 | the clear water asked for, a bar each; cloudy water counts as none | the cups poured into |
-| 8 | the share of the salt, in water with no sand | the cup poured into |
-| 9, 12, B | the grams of salt asked for, pure | the paper |
-| 18, 19, 37, 42 | the grams of solid asked for | the paper |
-| 20, 29, 50 | the grams of dry salt; 50: pure | the cup, once dry |
-| 33 | the grams of dry salt, pure and white | the cup, once dry |
-| 39 | the grams of saltpetre, solid | whichever cup it comes in |
-| 14, 15 | the balloon's fill | the balloon |
-| 26 | the balloon's gas once cold, held: steam and hot air count as none | the balloon |
-| 21 | the water frozen | the tube |
-| 22 | below 12 °C, held | the cup |
-| 24 | a crumb whole in the acid, held | the acid's cup |
-| 34, 36, 43, 53, F | the grams asked for, pure | the paper |
-| 44 | the grams of red copper | the cup with the iron |
-| 45 | the blue; the water with none left in it | the paper; the flask |
-| 46 | two bars: the rust out, the blue kept | the flask |
-| 47 | the grams of the white asked for | the paper |
-| 48, 49, C, G | a bar for each solid, pure (49: brown and white may lie together) | each paper; in C the salt's may be a dry cup |
-| 51 | the rust; the blue | the paper; the flask |
-| 52 | the blue asked for, with no acid; only what has been filtered | the flask |
-| E | a bar for each of the three | two papers and the dry cup |
-| 41 | all of both cups poured together; it breaks if gas is lost | the cup poured into |
+| 1, 2 | each liquid in its cup, with nothing else in it, a bar each | cups A, B, C |
+| 3, 4, 11, 21, 39 | all of the solid dissolved | the cup |
+| 8, 12, 22, 34 | all dissolved, a bar each | both cups |
+| 52 | all of the chalk dissolved | whichever cup got it |
+| 6, 32, 33 | all of the chalk, with no salt, out of the liquid | the cup it stays in |
+| 7 | the clear water asked for; cloudy water counts as none | the cup poured into |
+| 9 | the sand with less than 1 % of its salt | the dish |
+| 10, 13, 14 | the grams of salt asked for, pure (13, 14: the pink salt) | the paper |
+| 23, 24, 25, 28, 59, 63 | the grams of solid asked for, pure | the paper, or the cup it grows in |
+| 26, 31, 40, 71 | the grams of dry salt; 71: pure | the cup, once dry |
+| 42 | two bars: the sand clean and dry; the salt | the paper; the cup, once dry |
+| 16 | two bars that fill with the minutes held in the band (0 ± 0.5 °C; 100 ± 0.5 °C) | the tube; the cup |
+| 20 | the balloon's fill, held, with nothing boiled | the balloon |
+| 29 | the water frozen | the tube |
+| 30 | below 12 °C, held | the cup |
+| 35 | the balloon's gas at room temperature, held: hot air counts as none | the balloon |
+| 36 | the grams lost, with nothing poured off the scales | the scales |
+| 51, 54, 55, 57, 62, 64, 65, 74, 75, 77 | the grams asked for, pure | the paper |
+| 60 | all of both in beaker A, by weight; it breaks if gas is lost | beaker A |
+| 66 | two bars: the iron out; the copper still dissolved, all of it | the paper; the flask |
+| 67, 68, 69, 76 | a bar for each solid asked for, pure | each paper |
+| 72 | the rust; the copper dissolved | the paper; the flask |
+| 73 | the blue asked for, with no acid; only what has been filtered | the flask |
+| 70 | the smell gone, with both safety bars above their lines | the cup |
 
 **Where a live bar would give the answer away, and what to show instead:**
 
 | Puzzle | What it would tell | Instead |
 |---|---|---|
-| 27, 31 | which cup is which, by a bar standing on it | Nothing on any cup. One box on the goal line, judged once every cup is in a jug. A wrong cup starts the puzzle again with the cups changed round and their heights changed |
-| D | each cup as it is labelled | One box for all four second labels, judged together. It says right or not right, not which |
-| 1, 13, 30 | nothing to measure | A check for each step done (1: both poured and stood; 13: the cup empty, the tube frozen; 30: blue, yellow, blue) |
-| 32, 40 | how near the middle the cup is | No percentage: a check when it is green and clear (32) or blue (40), as the eye sees it |
-| 33 | when the acid is used up | No bar while they count; it starts with the dry salt |
-| 38 | that the water still has salt in it, which they should test for | Judged when handed in |
+| 27, 37, 38, 44, 45, 50 | which cup is which, by a bar standing on it | Nothing on any cup. One box on the goal line, judged once every cup is in a jug. A wrong cup starts the puzzle again with the cups changed round and their heights changed |
+| 41 | each cup as it is labelled | One box for all four second labels, judged together. It says right or not right, not which |
+| 18 | which lump is which | One box, judged when every lump is in a tray |
+| 58 | which pair makes which salt (the signs hide the products) | A box on each cup, judged when handed in |
+| 15, 43 | nothing to measure | A check for each step done (15: the cup empty, the tube frozen; 43: blue, yellow, blue) |
+| 17, 19 | how near the mark, or the middle | A check when it is there and holds half a minute |
+| 46, 47, 48, 61 | how near the pH or the colour is | No percentage: a check at pH 2 (46), pH 4 (47), green (48) or blue (61), as the eye sees it |
+| 49 | when the acid is used up | No bar while they count; it starts with the dry salt |
+| 53 | that the chalk is about to overshoot | One box, judged when the fizz has ended: no chalk left and no acid left |
+| 56 | that the water still has salt in it, which they should find out | Judged when handed in |
 | 5 | which solid is the one nothing takes | A box, judged when the solid is handed in |
-| 47, 48, 49, G | when to stop; in 49, what the brown hides | Rule 1: nothing until it is on the paper |
+| 67, 68, 69, 76 | when to stop; in 69, what the brown hides | Rule 1: nothing until it is on the paper |
 
 **Bars the player attaches** can give away as much. In a puzzle they should offer only what the eye or an instrument on that bench could tell: never the
-grams of a named substance in a cup (49 above all), nor pH without a meter.
+grams of a named substance in a cup (69 above all), nor pH without a meter.
 
 **The conditions these need** (Smooth read the goals' schema, 2026-12-21): "held for so long" and a colour by its name are missing, and want a small
 stage of their own. "Out of the liquid" needs nothing new on one vessel: its solid's grams with its `liquid_ml` under 0.5. On the engine
 the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (33, R12). Whether a goal can follow whichever vessel holds the solid is not checked.
 
-**Smooth's plan for it:** a goal says how it is shown, "bar", "box" (empty, then right or not right: 5, 27, 31, 38, D) or "check" (a check
-alone: 1, 13, 30, 32, 40).
+**Smooth's plan for it:** a goal says how it is shown, "bar", "box" (empty, then right or not right: 5, 18, 27, 37, 38, 41, 44, 45, 50,
+53, 56, 58) or "check" (a check alone: 15, 17, 19, 43, 46, 47, 48, 61).
 
 ## 9. Labels
 
@@ -414,9 +415,12 @@ The user's idea (§6, 7): every vessel in a puzzle starts secret, and its label,
    "cup 1". It leaves things out, but what it says is true. What is missing from a label is often the question itself.
 7. **The player can write a second label** (the user), under the first: "acid?", "salt is in here now". D is solved by writing four of them.
 
-**What weight told freely asks of a puzzle.** Where the player must find out what is in a cup (27, 31, D), the cups are never filled alike.
-At equal heights the heavier one has something dissolved in it, and the numbers alone solve the puzzle. When a wrong answer changes the cups
-round, the heights change too.
+**What weight told freely asks of a puzzle.** Where the player must find out what is in a cup (37, 38, 41, 44, 45, 50), the cups are never
+filled alike. At equal heights the heavier one has something dissolved in it, and the numbers alone would solve the puzzle. When a wrong answer
+changes the cups round, the heights change too. In 27 weight for size is a fair second road, because 18 and 19 taught it.
+
+**pH** (P16) is shown like temperature on a liquid that is not neutral. Whether a secret vessel hides it until solved is with the user
+(q707); until then the sorting puzzles above are built with it hidden, which is the recommendation.
 
 **Names on a label** (P9): each label shows the everyday name, the scientific name and the formula, as the walkthroughs' table of names has them.
 A partial label leaves out whole names ("cup 1", "blue water"), never just a part, so that a formula never gives away what the label hides.
@@ -428,72 +432,90 @@ benches have one, 349 of them with something in them, and tell all. Whether labe
 
 **The labels.** The everyday names below; on the bench each has its other two. "×2" is two alike.
 
-| Puzzle | Labels |
+| Puzzle (iteration 3) | Labels |
 |---|---|
-| 1 | water ×2 · thin hydrochloric acid · oil |
-| 2 | water and oil · blank |
-| 3 | table salt · saltpetre · water |
-| 4 | chalk · water · hydrochloric acid |
+| 1 | hydrochloric acid · oil and water · blank ×3 (A, B, C) |
+| 2 | A: water, wants acid · B: oil, wants water · C: hydrochloric acid, wants oil |
+| 3 | table salt, 6 g · saltpetre, 4 g · water, 20 mL |
+| 4 | chalk in water · hydrochloric acid · blank |
 | 5 | table salt · chalk · sand · water · hydrochloric acid |
 | 6 | table salt and chalk · water · blank |
-| 7 | water with chalk · water with plastic crumbs · blank ×2 |
-| 8 | table salt and sand · water · blank |
-| 9 | table salt and iodine ×2 · water · oil |
-| 10 | table salt · water ×2 |
-| 11 | table salt, 12 g · saltpetre, 8 g · water, 20 mL ×2 |
-| 12 | table salt with saltpetre in it · water · clean table salt |
-| 13 | water ×2 · cold bath: ice and salt, −22 °C |
-| 14 | water · balloon |
-| 15 | blank (the "empty" flask) · balloon |
-| 16 | saltpetre · water |
-| 17 | table salt · saltpetre · water ×3 |
-| 18 | saltpetre in hot water · cold bath |
-| 19 | saltpetre · water · table salt, one grain · saltpetre, one grain · cold bath |
-| 20 | table salt in water · cold bath |
-| 21 | water · crushed ice · table salt |
-| 22 | water · table salt · saltpetre |
-| 23 | table salt and chalk · hydrochloric acid · caustic soda |
-| 24 | hydrochloric acid · water · chalk |
-| 25 | chalk in water ×2 · hydrochloric acid |
-| 26 | water · hydrochloric acid · baking soda |
-| 27 | cup 1 to cup 6 · hydrochloric acid · chalk; the jugs: "base", "water" |
-| 28 | strong hydrochloric acid · saltpetre · water · strong caustic soda |
-| 29 | hydrochloric acid · caustic soda · chalk |
-| 30 | water with the first dye · hydrochloric acid · caustic soda |
-| 31 | cup 1 to cup 4 · first dye · second dye |
-| 32 | hydrochloric acid with the first dye · caustic soda · chalk |
-| 33 | hydrochloric acid · caustic soda · first dye · chalk |
-| 34 | rust and chalk ×2 · strong hydrochloric acid · vinegar · water |
-| 35 | thin hydrochloric acid · vinegar · chalk · rust ×2 |
-| 36 | rust and chalk · strong hydrochloric acid · table salt · saltpetre · vinegar's salt |
-| 37 | chalk with sand · thin hydrochloric acid · washing soda in water |
-| 38 | thin sulfuric acid ×2 · caustic soda · baryta water |
-| 39 | hydrochloric acid · nitric acid · caustic soda · caustic potash · saltpetre, one grain |
-| 40 | weak acid with the first dye · chalk · table salt · saltpetre · washing soda |
-| 41 | washing soda in water ×2 · hydrochloric acid ×2 |
-| 42 | Chile saltpetre · potash salt · water · saltpetre, one grain |
-| 43 | iron and copper dust · water · hydrochloric acid |
-| 44 | blue crystals and sand · water · iron dust |
-| 45 | blue water · caustic soda · hydrochloric acid |
-| 46 | water with copper and iron · chalk · blue flakes |
-| 47 | water with zinc · caustic soda · hydrochloric acid |
-| 48 | water with iron and zinc · caustic soda · hydrochloric acid · first dye |
-| 49 | water with iron and aluminium ×2 · caustic soda · ammonia |
-| 50 | table salt and sal ammoniac · water · caustic soda |
-| 51 | water with iron and copper · caustic soda · ammonia |
-| 52 | hydrochloric acid · black copper powder · caustic soda |
-| 53 | magnesium and aluminium ×2 · hydrochloric acid · caustic soda |
-| A | table salt in strong hydrochloric acid · chalk in water |
-| B | table salt, chalk and saltpetre · thin hydrochloric acid · clean table salt |
-| C | table salt and saltpetre · water · saltpetre, one grain |
-| D | cup 1 to cup 4 · chalk |
-| E | table salt, chalk and rust · water · vinegar · strong hydrochloric acid · washing soda in water |
-| F | black copper powder · hydrochloric acid · iron dust |
-| G | water with iron, copper and aluminium · caustic soda · hydrochloric acid · ammonia · first dye |
+| 7 | water with clay · blank |
+| 8 | table salt in strong hydrochloric acid · chalk in water · blank ×2 |
+| 9 | sand, wet with salt water · blank (the tap's water is water) |
+| 10 | table salt and iodine ×2 · water · oil |
+| 11 | table salt · water ×2 |
+| 12 | table salt, 12 g · saltpetre, 8 g · water, 20 mL ×2 |
+| 13 | pink rock salt with saltpetre · water · white table salt |
+| 14 | pink rock salt, chalk and saltpetre · thin hydrochloric acid · white table salt |
+| 15 | water ×2 · cold bath: ice and salt, −22 °C |
+| 16 | water ×2 · cold bath · crushed ice |
+| 17 | water · glass beads |
+| 18 | lump 1 to lump 5 · water; the trays: aluminium, 2.7 g each mL · iron, 7.9 g · lead, 11.3 g |
+| 19 | water with a nylon bead · table salt · water |
+| 20 | water · blank (the "empty" flask) · balloon ×2 |
+| 21 | saltpetre · water |
+| 22 | table salt · saltpetre · water ×3; the clamped cups: "salt", "saltpetre" |
+| 23 | saltpetre and sand · water |
+| 24 | saltpetre in water · cold bath |
+| 25 | saltpetre in water · table salt, one grain · saltpetre, one grain · cold bath |
+| 26 | table salt in water · cold bath |
+| 27 | cup 1 to cup 6; the jugs: "salt water", "water" |
+| 28 | table salt and saltpetre · water · saltpetre, one grain · cold bath |
+| 29 | water · crushed ice · table salt |
+| 30 | water · table salt · saltpetre |
+| 31 | beach water |
+| 32 | table salt and chalk · hydrochloric acid · caustic soda |
+| 33 | table salt and chalk ×2 · hydrochloric acid |
+| 34 | chalk in water ×2 · hydrochloric acid ×2 |
+| 35 | hydrochloric acid · chalk |
+| 36 | hydrochloric acid · chalk · blank |
+| 37 | cup 1 to cup 6 · chalk; the jugs: "acid", "water" |
+| 38 | cup 1 to cup 6 · chalk · hydrochloric acid; the jugs: "acid", "water", "base" |
+| 39 | strong hydrochloric acid · saltpetre · water · strong caustic soda |
+| 40 | hydrochloric acid · caustic soda · chalk |
+| 41 | cup 1 to cup 4 · chalk |
+| 42 | sand, acid spilled on it · chalk |
+| 43 | water with the first dye (its colours by pH) · hydrochloric acid · caustic soda |
+| 44 | cup 1 to cup 6 · first dye · second dye (its colours, not where they change); the jugs |
+| 45 | cup 1 to cup 4 · first dye · caustic soda; the jugs |
+| 46, 47 | hydrochloric acid, pH 1 · water |
+| 48 | thin hydrochloric acid with the first dye · strong caustic soda · water |
+| 49 | hydrochloric acid · caustic soda · first dye (no strengths on the labels) |
+| 50 | cup 1 to cup 4 · chalk · rust; the jugs: "strong acid", "vinegar" |
+| 51 | rust and chalk · strong hydrochloric acid · vinegar · water |
+| 52 | thin strong hydrochloric acid · thick vinegar · chalk · rust ×2 |
+| 53 | vinegar · chalk |
+| 54 | rust and chalk · strong hydrochloric acid · table salt · saltpetre · vinegar's salt |
+| 55 | chalk with sand · thin hydrochloric acid · washing soda in water |
+| 56 | thin sulfuric acid ×2 · caustic soda · baryta water |
+| 57 | table salt, chalk and rust · water · vinegar · strong hydrochloric acid · washing soda in water |
+| 58 | hydrochloric acid · nitric acid · caustic soda · caustic potash; the cups: NaCl, KCl, NaNO₃, KNO₃ |
+| 59 | Chile saltpetre · potash salt · water · saltpetre, one grain · saltpetre water |
+| 60 | A: hydrochloric acid · B: washing soda in water · C: blank |
+| 61 | vinegar with the first dye · chalk · table salt · saltpetre · washing soda |
+| 62 | iron and copper dust · water · hydrochloric acid |
+| 63 | copper dust · thin sulfuric acid · blue crystals, one grain |
+| 64 | blue crystals and sand · water · iron dust |
+| 65 | blue water · caustic soda · hydrochloric acid |
+| 66 | water with copper and iron · caustic soda |
+| 67 | water with zinc · caustic soda · hydrochloric acid |
+| 68 | water with iron and zinc · caustic soda · hydrochloric acid · first dye |
+| 69 | water with aluminium and iron · caustic soda · ammonia |
+| 70 | ammonia water |
+| 71 | table salt and sal ammoniac · water · caustic soda |
+| 72 | water with iron and copper · caustic soda · ammonia |
+| 73 | hydrochloric acid · black copper powder · caustic soda |
+| 74 | black copper powder · hydrochloric acid · iron dust |
+| 75 | magnesium and aluminium ×2 · hydrochloric acid · caustic soda |
+| 76 | water with iron, copper and aluminium · caustic soda · hydrochloric acid · ammonia · first dye |
+| 77 | copper dust · sulfuric acid · caustic soda · iron dust · hydrochloric acid |
 
 **What the list showed:**
-- **18's label is already out of date** when the puzzle opens: "saltpetre in hot water" with a few grains lying at the bottom. That is right, and
-  a gentle first meeting with rule 3.
-- **15's blank label is the puzzle:** a blank label says "nothing put in", and the flask still holds air.
-- **Amounts** are on a label only where the player needs them (11). Elsewhere a balance and the marks on the glass tell them.
-- **39 and 42 are solved by reading formulas**, so their labels must show all three names.
+- **2's labels carry two lines**, what the cup holds now and what it wants: the goal written on the glass.
+- **20's blank label is the puzzle:** a blank label says "nothing put in", and the flask still holds air.
+- **24's and 26's labels are alike but for the salt**, as their benches are (the user's 18 and 20).
+- **Amounts** are on a label only where the player needs them (3 and 12, whose amounts are the clue). Elsewhere a balance and the marks on the
+  glass tell them.
+- **58 and 59 are solved by reading formulas**, so their labels must show all three names; 58's signs hide the products' formulas.
+- **49's labels give no strengths**, so the count is needed, and the liquids stay secret when mixed.
