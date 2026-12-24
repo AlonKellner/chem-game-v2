@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <sstream>
 #include <memory>
@@ -323,8 +324,10 @@ struct Person {
 		}
 		REQUIRE(on_square());
 		bool met = false;
+		walked.clear();
 		const auto stood = [&]() {
 			met = met || ui.focused() == name || ui.focus_means() == name;
+			walked += ui.focused() + " ";
 			covered += on_square() && !ui.covered(ui.focused()).empty() ? 1 : 0;
 		};
 		const auto where = [&](bool across) {
@@ -351,6 +354,7 @@ struct Person {
 	}
 
 	std::vector<lab::a11y::Element> tree{};
+	std::string walked{};
 };
 
 } // namespace
@@ -366,6 +370,9 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	lab::TextPlayer t(std::move(ui), {}, "test");
 	Person p{ t.ui() };
 	p.frames(30);
+	if (p.find("view:whole") != nullptr) {
+		p.press("view:whole"); // (all the bench: the view stands still as the focus moves over it)
+	}
 	// the flask carried to where the notices open, and stoppered there
 	p.press("item:flask");
 	REQUIRE(p.held("item:flask"));
@@ -379,21 +386,25 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	REQUIRE_FALSE(p.held("item:stopper"));
 	const lab::a11y::Element stopper = *s;
 	const float x = stopper.x + stopper.w / 2, y = stopper.y + stopper.h / 2;
-	const lab::a11y::Element *grid = p.find("square:");
-	REQUIRE(grid != nullptr);
-	const int col = static_cast<int>((x - grid->x) / (grid->w / static_cast<float>(grid->cols))), row = static_cast<int>((y - grid->y) / (grid->h / static_cast<float>(grid->rows)));
+	float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f; // the squares, by two of them
+	REQUIRE(t.ui().locate("square:20,12", x0, y0));
+	REQUIRE(t.ui().locate("square:21,13", x1, y1));
+	const int col = 20 + static_cast<int>(std::lround((x - x0) / (x1 - x0))), row = 12 + static_cast<int>(std::lround((y - y0) / (y1 - y0)));
 	INFO("the stopper at " << x << "," << y << ", square " << col << "," << row);
 	int covered = 0;
-	CHECK(p.reaches("item:stopper", col, row, covered));
+	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
 	CHECK(covered == 0);
 
 	p.press("notices");
 	REQUIRE(p.find("notices:close") != nullptr);
+	float now_x = 0.0f, now_y = 0.0f;
+	REQUIRE(t.ui().locate("item:stopper", now_x, now_y));
+	INFO("with the notices open it is at " << now_x << "," << now_y);
 	REQUIRE(t.ui().covered("item:stopper") == "notices");
 	CHECK(p.find("item:stopper") == nullptr);
-	CHECK_FALSE(p.reaches("item:stopper", col, row, covered));
+	CHECK_MESSAGE(!p.reaches("item:stopper", col, row, covered), p.walked);
 	CHECK(covered == 0);
-	p.press_at(x, y);
+	p.press_at(now_x, now_y);
 	CHECK(p.find("notices:close") != nullptr); // (the panel's, and it stays)
 	CHECK_FALSE(p.held("item:stopper"));
 	const std::string said = t.act("click item:stopper");
@@ -403,7 +414,7 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	CHECK(p.find("notices:close") == nullptr);
 	CHECK(t.ui().covered("item:stopper").empty());
 	CHECK(p.find("item:stopper") != nullptr);
-	CHECK(p.reaches("item:stopper", col, row, covered));
+	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
 	p.press("item:stopper");
 	CHECK(p.held("item:stopper"));
 }
