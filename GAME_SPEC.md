@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1161.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1161.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7620,6 +7620,11 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
   while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
   open panel is past the view: `beyond_view`), and no name of the bench is found there (`Ui::locate`).
+- **What covers the bench hides all of it alike** (Stage 1130, `SM1`; `docs/TDD_1130_TOP_BAR_ALIKE.md`): no flag of a
+  body (in hand, pouring, landing) decides at once whether it is drawn. While the view is closer, a body in hand is hidden
+  over the top bar as every other (it is shown only over the panels, which it is carried over); at 1x a tall thing's top
+  over the top bar is drawn there whether a panel is open or not. A burette or a pipette let go, a bottle that ends its
+  pour, no longer loses its top over the bar at once.
 - **Reached as a hand reaches it** (§13.18): the booknotes are tabs of the tree's group "booknotes"; a shut panel's
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
