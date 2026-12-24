@@ -509,11 +509,12 @@ TEST_CASE("O9: a ray's passing and chords magnified past any tracer are excused 
 		return r;
 	};
 	CHECK(lab::check_O9(scene, 917, 699, 918, 700, 1, far_off).find("O9: the ray at") == 0);
-	// every chord two thousandths longer: an ordinary ray, not magnified, fires at the thousandth as before
+	// every chord longer by two thousandths of itself (of a centimetre, where it is shorter): an ordinary ray, not
+	// magnified, fires at the thousandth as before
 	const auto longer = [](const OpticsScene &of, double x, double y, double nm) {
 		lab::OpticsRay r = lab::optics_ray(of, x, y, nm);
 		for (int k = 0; k < r.bent && k < 3; ++k) {
-			r.chord[k] *= 1.002;
+			r.chord[k] += 0.002 * std::max(std::fabs(r.chord[k]), 1.0);
 		}
 		return r;
 	};
@@ -522,7 +523,8 @@ TEST_CASE("O9: a ray's passing and chords magnified past any tracer are excused 
 	using namespace lab::optics_layout;
 	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
 	const int cx = static_cast<int>(rect[0] + 0.5f * rect[2]), cy = static_cast<int>(rect[1] + 0.7f * rect[3]);
-	CHECK(lab::check_O9(scene, cx - 8, cy - 8, cx + 8, cy + 8, 4, longer).find("O9: the ray at") == 0);
+	const std::string longer_said = lab::check_O9(scene, cx - 8, cy - 8, cx + 8, cy + 8, 4, longer);
+	CHECK_MESSAGE(longer_said.find("O9: the ray at") == 0, longer_said);
 }
 
 TEST_CASE("O9: a ray guided round the ice bath's glass and its crushed ice, its landing magnified a million times, is the truth's to a millionth of a pixel of the screen, and one a hundred-thousandth off is not (Stage 530)") {
