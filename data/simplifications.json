@@ -526,6 +526,42 @@
 			"error": "A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume"
 		},
 		{
+			"id": "front_two_cells",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909) A front between two layers is held on their link, not in thin layers: what crosses it is two uniform media's closed form, D dc / (2 sqrt(pi D t)) at its age t, each species at its own D, its path no longer than the layers' middles are apart; heat the same at k / (rho c_p)",
+			"error": "The two media are taken as deep: a layer thinner than its front's profile exchanges as if it were not, its mean some 16 % short of a fine grid's at h^2/D (a 1 mm layer over 5 cm, test_front.cpp), 8 % at 4 h^2/D; the drive is the two layers' means, not their far faces; an ion's path is its own D's, not its salt's (a few % for an acid)"
+		},
+		{
+			"id": "front_index_stepped",
+			"about": "picture",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer",
+			"error": "Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies"
+		},
+		{
+			"id": "gentle_pour_copper_on_top",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step",
+			"error": "The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held)"
+		},
+		{
+			"id": "stirred_front_merge",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail",
+			"error": "The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held)"
+		},
+		{
 			"id": "vessel_side_side",
 			"about": "model",
 			"touches": [
@@ -1697,6 +1733,15 @@
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		},
 		{
+			"id": "copper_oxide_reduction_rate",
+			"about": "model",
+			"touches": [
+				"reaction:copper_oxide_reduction"
+			],
+			"text": "(Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it",
+			"error": "Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one"
+		},
+		{
 			"id": "membrane_rigid",
 			"about": "model",
 			"touches": ["sides"],
@@ -1709,6 +1754,76 @@
 			"touches": ["sides"],
 			"text": "(Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one",
 			"error": "A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent"
+		},
+		{"id": "foam_from_a_lifetime", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once", "error": "A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam"},
+		{
+			"id": "lead_and_tartrate_species",
+			"about": "model",
+			"touches": [
+				"species:lead_ion",
+				"species:iodate_ion",
+				"species:tartrate_ion",
+				"species:hydrogen_tartrate_ion",
+				"species:tartaric_acid_aq"
+			],
+			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
+			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
+		},
+		{
+			"id": "salts_come_out_at_once",
+			"about": "model",
+			"touches": [
+				"reaction:silver_iodide_precipitation",
+				"reaction:silver_chromate_precipitation",
+				"reaction:barium_chromate_precipitation",
+				"reaction:strontium_sulfate_precipitation",
+				"reaction:silver_sulfate_precipitation",
+				"reaction:silver_carbonate_precipitation",
+				"reaction:zinc_carbonate_precipitation",
+				"reaction:nickel_carbonate_precipitation",
+				"reaction:cobalt_carbonate_precipitation",
+				"reaction:manganese_carbonate_precipitation",
+				"reaction:calcium_hydrogen_phosphate_precipitation",
+				"reaction:magnesium_hydrogen_phosphate_precipitation",
+				"reaction:zinc_phosphate_precipitation",
+				"reaction:nickel_phosphate_precipitation",
+				"reaction:nickel_hydroxide_precipitation",
+				"reaction:manganese_hydroxide_precipitation",
+				"reaction:strontium_carbonate_precipitation",
+				"reaction:iron_ii_carbonate_precipitation",
+				"reaction:barium_hydrogen_phosphate_precipitation",
+				"reaction:cobalt_phosphate_precipitation",
+				"reaction:iron_ii_phosphate_precipitation",
+				"reaction:silver_phosphate_precipitation",
+				"reaction:magnesium_carbonate_precipitation",
+				"reaction:lead_ii_chloride_precipitation",
+				"reaction:silver_iodate_precipitation"
+			],
+			"text": "(Stage 951) A salt entered by its solubility product alone (Stage 539) comes out of its solution the moment it is past saturation, and dissolves at once: no first crystal to wait for, no rate of growth",
+			"error": "A solution a little past saturation gives a powder at once, where a real one stays clear for minutes to days; well past it, as when two solutions are mixed, a real precipitate comes in seconds too. Cream of tartar has its own rate since Stage 951"
+		},
+		{
+			"id": "cream_of_tartar_nucleation",
+			"about": "model",
+			"touches": [
+				"reaction:potassium_hydrogen_tartrate_crystallization"
+			],
+			"text": "(Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found",
+			"error": "The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude"
+		},
+		{
+			"id": "sulfur_dioxide_species",
+			"about": "model",
+			"touches": ["species:sulfur_dioxide_aq", "species:bisulfite_ion", "species:sulfite_ion"],
+			"text": "(Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read)",
+			"error": "Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves"
+		},
+		{
+			"id": "sulfur_unchanged",
+			"about": "model",
+			"touches": ["species:sulfur"],
+			"text": "(Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it",
+			"error": "Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder"
 		}
 	]
 }
