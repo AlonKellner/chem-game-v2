@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1262; puzzles 13 and 14, the pink salt)
+
+- `docs/TDD_1262_THE_PINK_SALT.md`. "The pink salt, washed" and "Save the pink salt": water or acid filled with white
+  salt takes the saltpetre and the chalk and leaves the pink crystals whole. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1259; puzzles 11 and 12, a liquid gets full)
 
 - `docs/TDD_1259_A_LIQUID_GETS_FULL.md`. A new section: "Too much salt" (a cup that has had enough, and a second cup) and
