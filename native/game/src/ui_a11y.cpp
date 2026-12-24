@@ -423,6 +423,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			} else {
 				e.value = headline(v);
 			}
+			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {
+				// (Stage 779) its temperature, as its name's label on the bench writes it while it is chosen (`paint_item`)
+				e.value += (e.value.empty() ? "" : "; ") + text_of("%.0f C", v.celsius);
+			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
 				// flame, named from its light's chromaticity: their glow (as drawn, Stage 82) brought to a lightness of 70

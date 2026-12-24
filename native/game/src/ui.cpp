@@ -2383,7 +2383,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return m.author.on && centre(what == "author:name" ? Impl::author_name_rect() : what == "author:keep" ? Impl::author_keep_rect() : Impl::author_leave_rect());
 	}
 	if (what == "menu:experiments") {
-		return !(m.catalogue.empty() && m.journals_listed.empty()) && centre(Impl::menu_button()); // (Stage 200: or the replays)
+		// (Stage 200: or the replays; Stage 779: in the clock's menu, where it is drawn only while that menu is open)
+		return !(m.catalogue.empty() && m.journals_listed.empty()) && m.drawer_shown(Impl::Drawer::Menu) && centre(Impl::menu_button());
 	}
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
