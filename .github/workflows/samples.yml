@@ -48,3 +48,23 @@ jobs:
       level: every
       linux-shards: 3  # (100 runner-minutes, 58 of them next_body.8's, three parts of an hour side by side)
       godot: false
+
+  # (Stage 1068, docs/TDD_1068_FREE_PLAY_DAILY.md) every experiment played in free mode, which no gate does, with the chem_tool the
+  # job above built; a failure there (or none of its tests to run) does not stop it
+  free:
+    name: free play
+    needs: [decide, every]
+    if: needs.decide.outputs.go == 'true' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+        with:
+          ccache: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-core-every
+          path: .ci
+      - run: tar -xzf .ci/kit.tgz
+      - run: python3 -I tools/free_play.py native/build-core/chem_tool
