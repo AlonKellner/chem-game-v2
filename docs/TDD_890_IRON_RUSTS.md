@@ -97,7 +97,7 @@ worked out: the four would then stand lower than the table says.
 
 ### On the experiments
 
-Against Stage 830's records, on the same main (101 experiments, 119,515 readings; made again 2026-12-23), 27 move beyond their resolution in three: 8 pH readings in two, by one
+Against Stage 830's records, on the same main (101 experiments, 119,515 readings; made again 2026-12-23), 8 move beyond their resolution, pH readings in two, by one
 effect, a bottle of iron(II) sulfate a little more acid: oxygen makes iron(III) hydroxide of a little of it, and that gives acid.
 
 | Experiment | Beyond | Furthest | Before → after | Times its resolution |
@@ -105,8 +105,7 @@ effect, a bottle of iron(II) sulfate a little more acid: oxygen makes iron(III) 
 | `metal_unknown` | 1 | step 12: Iron comes out, iron_sulfate pH | 5.708 → 5.649 | 5.9 |
 | `activity_series` | 7 | step 7: What comes out, iron_sulfate pH; tube d2's, filled from it, alike | 5.719 → 5.687 | 3.1 |
 
-The other 19 are conductivities, whose resolution is 0.005 uS/cm: `activity_series` 12, `metal_unknown` 4, `electroplating` 3. The furthest is 2.44 uS/cm in 327,001 (488
-times the resolution); none moves by more than 1.2 parts in 100,000.
+No conductivity moves beyond its resolution, which is 0.5 % of it: the furthest is 2.44 uS/cm in 327,001. (This said until 2026-12-24 that 19 did, against 0.005 uS/cm: misread.)
 
 In `activity_series` it is 4.7 ug of the hydroxide by step 4, in `metal_unknown` 9.6 ug by step 12. These bottles are near 1 mol/L of iron, far past the micromolar iron the
 constants were measured with: the law is stretched there, its error unknown.
