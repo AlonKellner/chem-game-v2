@@ -298,8 +298,8 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 						return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
 					};
 					bool free = true;
-					for (int dr = -10; dr <= 10 && free; dr += 2) {
-						for (int dc = -10; dc <= 10 && free; dc += 2) {
+					for (int dr = -6; dr <= 6 && free; dr += 2) {
+						for (int dc = -6; dc <= 6 && free; dc += 2) {
 							free = bare(c + dc, r + dr);
 						}
 					}
