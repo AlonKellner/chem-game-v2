@@ -74,8 +74,8 @@ struct Mix {
 	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
 	double gas_kelvin = 0.0; // (Stage 1042) the gas's temperature, which its fugacity is of (0: none known, an ideal gas's activity)
 	double gas_log = 0.0; // ln(gas_kelvin / T0), once a mixture (set_gas_kelvin)
-	void set_gas_kelvin(double kelvin) {
-		gas_kelvin = kelvin > 0.0 ? kelvin : 0.0;
+	void set_gas_kelvin(double at) {
+		gas_kelvin = at > 0.0 ? at : 0.0;
 		gas_log = gas_kelvin > 0.0 ? chem::log(gas_kelvin / T0) : 0.0;
 	}
 	// (Stage 1042, GAME_SPEC §6 A real gas) the virial mixture rule, a cross term nought: the gases' n_j^2 times each's
