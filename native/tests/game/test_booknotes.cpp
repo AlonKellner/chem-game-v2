@@ -749,6 +749,7 @@ TEST_CASE("booknotes: a panel comes in over a few frames as its booknote is reac
 	over(*ui, "booknote:supplies");
 	ui->frame(1.0 / 60.0);
 	const uint32_t first = panel_alpha(*ui);
+	MESSAGE("shut " << none << ", a frame after reached " << first);
 	CHECK_MESSAGE(first < 128u, "the cabinet's panel drawn at " << first << " of 255 a frame after its booknote is reached");
 	std::vector<uint32_t> rising{ first };
 	for (int k = 0; k < 20; ++k) {
