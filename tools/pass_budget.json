@@ -2,51 +2,51 @@
 	"passes": {
 		"BEAMS": {
 			"functions": 353,
-			"instructions": 62520,
+			"instructions": 62543,
 			"reached": 351,
-			"written_out": 533536
+			"written_out": 533668
 		},
 		"BEAMS_GROUPS": {
 			"functions": 373,
-			"instructions": 68753,
+			"instructions": 68776,
 			"reached": 371,
-			"written_out": 607090
+			"written_out": 607222
 		},
 		"BEAMS_GROUPS_LEAN": {
 			"functions": 395,
-			"instructions": 71042,
+			"instructions": 71065,
 			"reached": 268,
-			"written_out": 253852
+			"written_out": 253984
 		},
 		"BEAMS_LEAN": {
 			"functions": 375,
-			"instructions": 64809,
+			"instructions": 64832,
 			"reached": 268,
-			"written_out": 253846
+			"written_out": 253978
 		},
 		"CORNERS": {
 			"functions": 243,
-			"instructions": 43760,
+			"instructions": 43783,
 			"reached": 243,
-			"written_out": 295719
+			"written_out": 295851
 		},
 		"CORNERS_GROUPS": {
 			"functions": 263,
-			"instructions": 49993,
+			"instructions": 50016,
 			"reached": 263,
-			"written_out": 369272
+			"written_out": 369404
 		},
 		"CORRECT": {
 			"functions": 269,
-			"instructions": 48828,
+			"instructions": 48851,
 			"reached": 269,
-			"written_out": 513935
+			"written_out": 514067
 		},
 		"CORRECT_GROUPS": {
 			"functions": 289,
-			"instructions": 55061,
+			"instructions": 55084,
 			"reached": 289,
-			"written_out": 587488
+			"written_out": 587620
 		},
 		"EXPOSE": {
 			"functions": 3,
@@ -68,21 +68,21 @@
 		},
 		"RELAY": {
 			"functions": 293,
-			"instructions": 53824,
+			"instructions": 53847,
 			"reached": 293,
-			"written_out": 550165
+			"written_out": 550561
 		},
 		"RESAMPLE": {
-			"functions": 108,
-			"instructions": 14060,
-			"reached": 108,
-			"written_out": 57149
+			"functions": 109,
+			"instructions": 14163,
+			"reached": 109,
+			"written_out": 57619
 		},
 		"SCREEN": {
 			"functions": 395,
-			"instructions": 68736,
+			"instructions": 68759,
 			"reached": 333,
-			"written_out": 644767
+			"written_out": 645163
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"
