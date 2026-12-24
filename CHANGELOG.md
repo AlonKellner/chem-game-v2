@@ -89,6 +89,37 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1278.0 (2026-12-24, Stage 1278; the 120 Hz census's next three and the screen pass, open)
+
+- `docs/TDD_1278_SCREEN_PASS_OPEN.md`. Docs only: no behaviour of the lab and no record moves. hydrogen_volume, dumas
+  and molar_volume measured pass by pass: dumas's heated bath keeps a quarter of the screen's tiles from rest by the
+  air's shimmer (11.5 ms of 31.6); the screen pass costs 2 to 3.5 ms while a person acts; open, with the next looks.
+
+## 0.1273.1 (2026-12-25, Stage 1272; a branch's pace is held by its gate on GitHub's ARM runners, not at its land on the Mac)
+
+- `docs/TDD_1272_PACE_SWITCHED_TO_ARM.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `land.py`: `LAND_PACE_BRANCH` is 0 by default. A branch whose gate's `pace` job passed is not counted again here; any other is, as before.
+
+## 0.1273.0 (2026-12-24, Stage 1273; a branch is left out of the queue only at the tip it boarded with)
+
+- `docs/TDD_1273_LEFT_OUT_AT_ITS_TIP.md`. Tooling only: no behaviour of the lab and no record moves. A branch mended and queued again while the
+  train that left it out was being made stays queued; a branch made on one left out is not carried without it.
+
+## 0.1270.0 (2026-12-24, Stage 1270; a train's search checks what failed, and ends where a branch was taken out)
+
+- `docs/TDD_1270_THE_SEARCH_CHECKS_WHAT_FAILED.md`. Tooling only: no behaviour of the lab and no record moves. The conductor's search for the
+  branch that breaks a train makes again only the failing experiments' records, and stops when a branch of it leaves the queue.
+
+## 0.1269.1 (2026-12-24, Stage 1268; the SM1 alarm reads the newest walk only)
+
+- `docs/TDD_1268_THE_NEWEST_WALK.md`. Tooling only: no behaviour of the lab and no record moves. The inbox is told the rows of main's newest
+  finished smoothness walk alone; `make errors` tells a search of them that never ends, and a failure of the daily samples.
+
+## 0.1269.0 (2026-12-24, Stage 1269; the search for who made a smoothness row searches only what is new)
+
+- `docs/TDD_1269_BLAME_WHAT_IS_NEW.md`. Tooling only: no behaviour of the lab and no record moves.
+- `smooth-blame.yml` searches the rows that the walk before did not have, and none where they are of more than twelve experiments.
+
 ## 0.1264.4 (2026-12-24, Stage 1250; puzzles 3 and 5, what water takes and what it leaves)
 
 - `docs/TDD_1250_WHAT_WATER_TAKES.md`. Two puzzles in the game's catalogue, a new section: "Two in one cup" (salt and

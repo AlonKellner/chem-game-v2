@@ -354,12 +354,17 @@ def held_alarms(states, queued, now, claims):
 
 def smooth_alarms(state, claims):
 	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
-	[(key, owner branches, summary, question)]."""
+	[(key, owner branches, summary, question)]. (Stage 1268) Only the newest walk's own: an attribution of an older walk
+	says what main was. On 2026-12-24 the rows of 12-22 were told, as every attribution since had been cancelled at its limit
+	(which tools/errors.py now tells: main_unverified). Nor a row "standing" (Stage 1269's word: in the walk before too, told then);
+	the new rows no search placed are told with why (too many to search)."""
 	blame, walk = (state or {}).get("blame"), (state or {}).get("walk")
-	if not blame or not walk or walk[1] != "failure":
+	if not blame or not walk or walk[1] != "failure" or str(blame.get("run")) != str(walk[0]):
 		return []
 	groups = {}
 	for r in blame.get("rows", []):
+		if r.get("standing"):
+			continue
 		if r.get("stage"):
 			who = f"stage-{r['stage']}"
 		elif r.get("first"):
@@ -378,7 +383,7 @@ def smooth_alarms(state, claims):
 			where = f"first at {first['first'][:9]} ({first.get('subject', '')[:80]})"
 		else:
 			owner, owners = "Dev (no land placed: older than the walks read, or its bisect skipped)", []
-			where = "not placed"
+			where = f"not placed ({first['why']})" if first.get("why") else "not placed"
 		rows_said = "; ".join(f"{r['id']} {r['kind']} {r['said']}" for r in rows[:4]) + (
 			f"; and {len(rows) - 4} more" if len(rows) > 4 else "")
 		out.append((f"smooth:{str(blame.get('bad', ''))[:12]}:{who}", owners,
@@ -800,6 +805,11 @@ def self_test():
 	assert "a train's own commit" in got[0][2] and "not placed" in got[2][2], got
 	assert smooth_alarms({"blame": blame, "walk": [8, "success"]}, claims) == []  # (main's newest walk passed)
 	assert smooth_alarms({"walk": [7, "failure"]}, claims) == []
+	stood = [dict(r, standing=True) for r in blame["rows"][:3]] + [dict(blame["rows"][3], standing=False, why="too many to search")]
+	left = smooth_alarms({"blame": dict(blame, rows=stood), "walk": [7, "failure"]}, claims)  # (Stage 1268: the new row alone)
+	assert len(left) == 1 and "1 rows" in left[0][2] and "not placed (too many to search)" in left[0][2], left
+	assert smooth_alarms({"blame": blame, "walk": [8, "failure"]}, claims) == []  # (Stage 1268: an older walk's rows)
+	assert smooth_alarms({"blame": dict(blame, run="7"), "walk": [7, "failure"]}, claims) == got  # (blame.json has it as text)
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
 		try:
