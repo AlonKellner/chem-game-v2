@@ -28,4 +28,11 @@ measuring cylinder, takes its reading from 50.1 to 60.1 mL.
 
 ## 5. Records
 
-Every experiment that holds copper in air meets the law, cold: each one's record is checked before the ask.
+All made again: a state's digest lists the reactions, one more now. Of 113,472 readings of 101 experiments three move beyond their resolution, all in `copper_cycle`:
+
+| Experiment | Readings | The most | Before and after | Of its resolution |
+|---|---|---|---|---|
+| `copper_cycle` | 3 | step 13: The dish on the balance, funnel celsius | 59.80 -> 59.68 | 1.2 |
+
+Its drying copper is warm in air, so the new law gives it a rate; a wait there ends one step later (2,392 against 2,391) while the funnel cools. What the copper
+itself gains is no reading's.
