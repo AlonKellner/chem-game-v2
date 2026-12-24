@@ -252,6 +252,9 @@ def owed_alone(found, ids, known=()):
 	return bool(pairs) and not found.get("why") and all(ok(t, n) for t, n in pairs)
 
 
+KNOWN_ALONE = "main's known failures alone"
+
+
 def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=None, known=None):
 	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`. OWED:
 	`owed_records`; FAILS_OF(id, its failed jobs) what a run failed on, asked only where something could excuse it: a train that
@@ -259,6 +262,10 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 	def excused(r, red):
 		ids = (owed or {}).get(r["headSha"][:9]) or None
 		return bool((ids or known) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, known or {})
+	def causes(r, red, else_):
+		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
+		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
+		return [KNOWN_ALONE] if known and fails_of and owed_alone(fails_of(r["databaseId"], red), None, known) else else_
 	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
 	out, by, asked = {}, {}, [0]
 
@@ -299,7 +306,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], [fin[0]["url"]])
+				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -344,7 +351,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
 					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
-					    [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]])
+					    causes(r, len(red), [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]]))
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
 			if age > bound or slow:
@@ -1146,6 +1153,12 @@ def self_test():
 	known = known_now(kf, now)
 	assert set(known) == {"lab_tests.kept.1", "lab_tests.recorder.1.2", "chem_tests.x.1"} and known_now(dict(kf, at=now - 7 * HOUR), now) == {} == known_now({}, now)
 	assert R([bad], known=known, fails_of=went("lab_tests.kept.1", "lab_tests.recorder.1.2")) == {}
+	# (Stage 1271) main's own run red by those alone: still a row, but one cause, whichever land's run it is
+	mr, rj = run("main", "main", "failure", 60, 30), [job("gate (full) / shard-linux (0)", "completed", "failure")]
+	mg = run("main", "main", "", 65, status="in_progress")
+	of = lambda *n, **k: [R(rs, js, known=known, fails_of=went(*n, **k))["main_red:main"]["causes"] for rs, js in (([mr], ()), ([mg], rj))]
+	assert of("lab_tests.kept.1") == [[KNOWN_ALONE]] * 2
+	assert all(KNOWN_ALONE not in c for c in of("lab_tests.kept.1", "lab_tests.new.1") + of("lab_tests.kept.1", why=["build: failure"]) + of())
 	for f_ in (went("lab_tests.kept.1", "lab_tests.inspector.3"), went("lab_tests.old.1"), went("chem_tests.x.1"), went(), went("lab_tests.kept.1", why=["build: failure"]),
 	           went("lab_tests.times.2"), went("verify_golden.alum.1")):
 		assert kinds(R([bad], known=known, fails_of=f_)) == ["gate_failed"], "its own, too old, another tree's, unread, a build's, or no train's to make"
