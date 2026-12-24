@@ -349,6 +349,9 @@
 		{"id": "bisulfite_ion", "formula": "HSO3-1", "phase": "aq", "ions": {"HSO3-1": 1}, "basis": {"SO3-2": 1, "H+1": 1}, "volume_cm3": 33.3, "thermo": {"hf_kj": -627.41, "cp": 214.35, "s0": 134.17}},
 		{"id": "sulfite_ion", "formula": "SO3-2", "phase": "aq", "ions": {"SO3-2": 1}, "volume_cm3": -3.1, "thermo": {"hf_kj": -631.06, "cp": 168.7, "s0": -15.4}},
 		{"id": "aluminium_sulfate", "formula": "Al2(SO4)3", "phase": "s", "density": 2.857, "thermo": {"hf_kj": -3440.84, "cp": 259.41, "s0": 239.3}},
+		{"id": "potassium_chlorate", "formula": "KClO3", "phase": "s", "density": 2.346, "thermo": {"hf_kj": -397.73, "cp": 100.25, "s0": 143.1}},
+		{"id": "manganese_dioxide", "formula": "MnO2", "phase": "s", "density": 5.195, "thermo": {"hf_kj": -520.03, "cp": 54.14, "s0": 53.05}},
+		{"id": "potassium_perchlorate", "formula": "KClO4", "phase": "s", "density": 2.546, "thermo": {"hf_kj": -432.75, "cp": 112.38, "s0": 151.0}},
 		{"id": "oxygen_aq", "formula": "O2", "phase": "aq", "volume_cm3": 30.38, "thermo": {"hf_kj": -12.134, "cp": 234.304, "s0": 108.951}}
 	]
 }

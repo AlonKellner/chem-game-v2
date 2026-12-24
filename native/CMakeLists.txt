@@ -835,7 +835,10 @@ if(CHEM_BUILD_TESTS)
         string(JSON chem_free_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
         string(JSON chem_free_tutorial ERROR_VARIABLE chem_free_none GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
         string(JSON chem_free_bench ERROR_VARIABLE chem_free_no_bench GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} bench)
-        if(chem_free_none OR chem_free_no_bench OR NOT EXISTS "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}")
+        # (Stage 1160) a tutorial of null is read as an empty name, with no error: data/ itself, which exists, and which
+        # Linux and macOS read as nothing where Windows ends the configure
+        if(chem_free_none OR chem_free_no_bench OR "${chem_free_tutorial}" STREQUAL "" OR "${chem_free_bench}" STREQUAL ""
+           OR NOT EXISTS "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}")
             continue()
         endif()
         list(APPEND chem_free_reads "${CHEM_REPO_ROOT}/data/${chem_free_tutorial}") # (no bench: chemsim's templates list some, and ninja refuses a file listed twice)
