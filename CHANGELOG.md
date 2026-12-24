@@ -57,6 +57,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1239.0 (2026-12-24, Stage 1239; a branch queued again without WITH= is tied to nothing)
+
+- `docs/TDD_1239_TIED_NO_MORE.md`. Tooling only: no behaviour of the lab and no record moves. `make land` on a queued branch without
+  `WITH=` (or `CARRIES=`) takes away the one it was queued with.
+
 ## 0.1238.0 (2026-12-24, Stage 1238; a land's hold goes before other builds)
 
 - `docs/TDD_1238_LANDS_BEFORE_BUILDS.md`. Tooling only: no behaviour of the lab and no record moves. The pace hold of a signed
