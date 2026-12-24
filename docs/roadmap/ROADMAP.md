@@ -442,7 +442,7 @@ numbers are the walkthroughs' since the rework of 2026-12-21.
 | T-PUZ-6 | **A wet solid holds its liquid.** Settled chalk keeps 0.12 mL of 40 mL (`a23.py`) and a filter's paper keeps none (R11); real settled sand holds about a third of its volume, and a filter cake as much. The pore liquid, with what is dissolved in it, going with the solid. **Open.** | M | T-LIQ-20 (a sediment as strata) | **Needs it:** 8 (rinsing). **Better:** every "pure" goal after a pour or a filter (6, 12, 23, 37) |
 | T-PUZ-7 | **Fine grains stay up.** Settling by grain size, so that fine clay clouds water for hours while chalk sinks in a minute (Stokes' law). **Open.** | S-M | T-LIQ-20 (sediments) | **Needs it:** 7 (iteration 3) |
 | T-PUZ-8 | **A colour inside a crystal.** Pink rock salt: sodium chloride carrying a trace of iron oxide that stays in the crystal in full salt water and is set free as specks when the crystal dissolves. **Open.** | S | — | **Needs it:** 13, 14 (iteration 3) |
-| T-PUZ-9 | **Metal lumps, and volume by the level they raise.** Aluminium, iron and lead as solid lumps; a lump in water raises its level by its own volume. **Open.** | S | T-Y1 (densities) | **Needs it:** 17, 18 (iteration 3) |
+| T-PUZ-9 | **Metal lumps, and volume by the level they raise.** Met without an engine change (Chem, 2026-12-24): a lump is `{"g": .., "particles": 1}`, tipped in; a 10 mL piece raises a cylinder's reading by 10.0 mL. **Met** (its test lands with Stage 1168). | — | — | 17, 18 |
 | T-PUZ-10 | **Copper burns black in air.** Copper dust heated in air becomes copper(II) oxide, from measured rates. **Open.** | S-M | Pack's check | **Needs it:** 63, 77 (iteration 3) |
 
 ### T-LIC: licence

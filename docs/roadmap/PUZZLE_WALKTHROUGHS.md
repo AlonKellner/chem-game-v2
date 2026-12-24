@@ -345,7 +345,8 @@ lumps sort: 27 g in 10 mL is aluminium, 39.5 g in 5 mL is iron, 113 g in 10 mL i
 
 The numbers are chosen to divide easily: no pen and paper (P18).
 
-**Run:** only written. The engine needs the three metals as solid lumps, and a lump's volume read by the level it raises (T-PUZ-9).
+**Run:** the lumps work without an engine change (Chem, 2026-12-24, its test lands with Stage 1168): one 10 mL piece of aluminium, iron or
+lead (`{"g": .., "particles": 1}`, put in by `tip`) takes a 100 mL measuring cylinder from 50.1 to 60.1 mL. Only written: this bench.
 
 ### 19. The bead that hangs (R) (the user's 3, made a riddle)
 **Asked:** make the bead hang in the middle of the water, neither on the bottom nor at the top. *Bench: a tall glass of water with a nylon
