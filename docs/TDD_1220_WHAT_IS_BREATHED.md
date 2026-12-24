@@ -5,8 +5,8 @@ design answered in the inbox's q1149, "Perfect, recommendations approved", and i
 
 | Phase | What | Status |
 |---|---|---|
-| 1220.1 | Each gas's exposure limits as NIOSH prints them (`data/exposure.json`), documented and gated | Done |
-| 1220.2 | `lab::exposure`: the lungs' dose law and the room's share, pure | Done |
+| 1220.1 | Each gas's exposure limits as NIOSH prints them (`data/breath.json`), documented and gated | Done |
+| 1220.2 | `lab::breath`: the lungs' dose law and the room's share, pure | Done |
 | 1220.3 | The lab breathes the room each step (`lab_safety.cpp`); the bars saved, said and knobbed | Done |
 | 1220.4 | The two bars on the screen, and a person's test of them | Done |
 | 1220.5 | The stop, its bench reset, the hood and the room's vent | The next stage (q1171: A) |
@@ -23,12 +23,12 @@ its air now against the long-term limits, and the gear and the hood follow.
 
 ## The change
 
-- **The limits are measured, not invented** (`data/exposure.json`, `docs/DATA_SOURCES.md`): NIOSH's Pocket Guide, each
+- **The limits are measured, not invented** (`data/breath.json`, `docs/DATA_SOURCES.md`): NIOSH's Pocket Guide, each
   gas's own page, for the four gases the lab makes that it gives limits for: ammonia, chlorine, sulfur dioxide,
   bromine. A gas with no limits of its own harms nothing; the bench says so and refuses nothing (the standing rule).
   Carbon dioxide and the burner's exhaust wait for the room's vent: a room that never changes its air would fail a
   long burn that a real room clears.
-- **One law for every gas** (`lab/exposure.hpp`, no special cases): over a gas's short-term limit the lungs' bar falls
+- **One law for every gas** (`lab/breath.hpp`, no special cases): over a gas's short-term limit the lungs' bar falls
   by how far over the air is, as a share of the way from that limit to the IDLH, over `empty_s`; under the long-term
   limits it fills over `recover_s`; between, it stands. Harms add; the filling does not, because they are one person's
   lungs. The room's bar is the additive mixture rule, each gas's share of its own long-term limit.

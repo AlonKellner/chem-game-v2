@@ -1,16 +1,16 @@
-// What a gas does to the person at the bench (GAME_SPEC §13.24, Stage 1220): lab/exposure.hpp.
-#include "lab/exposure.hpp"
+// What a gas does to the person at the bench (GAME_SPEC §13.24, Stage 1220): lab/breath.hpp.
+#include "lab/breath.hpp"
 
-#include "lab/exposure_data.hpp"
+#include "lab/breath_data.hpp"
 
 #include <nlohmann/json.hpp>
 
-namespace lab::exposure {
+namespace lab::breath {
 
 const std::vector<Limits> &gases() {
 	static const std::vector<Limits> made = [] {
 		std::vector<Limits> out;
-		const nlohmann::json file = nlohmann::json::parse(exposure_data::EXPOSURE_JSON); // (kept: a range over a temporary's member dangles)
+		const nlohmann::json file = nlohmann::json::parse(breath_data::BREATH_JSON); // (kept: a range over a temporary's member dangles)
 		for (const auto &[id, e] : file.at("limits").items()) {
 			out.push_back(Limits{ id, e.at("rel_ppm").get<double>(), e.at("stel_ppm").get<double>(), e.at("idlh_ppm").get<double>() });
 		}
@@ -30,7 +30,7 @@ const Limits *of(std::string_view species) {
 
 const Law &law() {
 	static const Law made = [] {
-		const nlohmann::json j = nlohmann::json::parse(exposure_data::EXPOSURE_JSON).at("dose");
+		const nlohmann::json j = nlohmann::json::parse(breath_data::BREATH_JSON).at("dose");
 		return Law{ j.at("empty_s").get<double>(), j.at("recover_s").get<double>(), j.at("warn_share").get<double>(), j.at("danger_share").get<double>() };
 	}();
 	return made;
@@ -56,4 +56,4 @@ double lungs_rate(double harm, double share) {
 	return share < 1.0 && law().recover_s > 0.0 ? -1.0 / law().recover_s : 0.0;
 }
 
-} // namespace lab::exposure
+} // namespace lab::breath

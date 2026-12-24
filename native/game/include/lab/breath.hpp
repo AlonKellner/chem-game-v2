@@ -1,6 +1,6 @@
 #pragma once
 // What a gas does to the person at the bench (GAME_SPEC §13.24 "Safety", Stage 1220,
-// docs/TDD_1220_WHAT_IS_BREATHED.md), pure: each gas's own exposure limits as NIOSH gives them (data/exposure.json),
+// docs/TDD_1220_WHAT_IS_BREATHED.md), pure: each gas's own exposure limits as NIOSH gives them (data/breath.json),
 // and the law that turns the air breathed into the lungs' bar and the room's own.
 //   the lungs: a bar full at 1, empty at 0. Over a gas's short-term limit it falls by how far over that limit the air
 //     is, as a share of the way from it to what is immediately dangerous, over the law's empty_s; so air at the IDLH
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lab::exposure {
+namespace lab::breath {
 
 // a gas's limits, ppm by volume in air (NIOSH's REL TWA, its REL STEL, its IDLH; a ceiling's gas: that ceiling as both)
 struct Limits {
@@ -39,4 +39,4 @@ double room_share(const Limits &g, double ppm);
 // negative (it fills, whole in recover_s); between them zero, it stands
 double lungs_rate(double harm, double share);
 
-} // namespace lab::exposure
+} // namespace lab::breath

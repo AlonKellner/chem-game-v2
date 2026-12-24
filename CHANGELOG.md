@@ -4,7 +4,7 @@
 
 - `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design
   q1149, its order q1171). The person at the bench breathes the room: two bars on the screen, their lungs' health and
-  what the room's air is worth. Each gas NIOSH gives limits for carries them (`data/exposure.json`: ammonia, chlorine,
+  what the room's air is worth. Each gas NIOSH gives limits for carries them (`data/breath.json`: ammonia, chlorine,
   sulfur dioxide, bromine); a gas with none harms nothing. Over a gas's short-term limit the lungs fall by how far over
   the air is, of the way to what is immediately dangerous, emptying in thirty seconds at it; under the long-term limits
   they fill again over ten minutes. The room's bar is its air now, each gas's share of its own long-term limit, summed.

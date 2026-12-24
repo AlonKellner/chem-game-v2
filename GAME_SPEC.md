@@ -10233,7 +10233,7 @@ Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person"
 contaminating the air in the room is usually a failure as well"). No scripted hazard: a gas harms by its own measured
 limits and by how much of it is in the air.
 
-- **The limits** (`data/exposure.json`, `lab::exposure`): each gas NIOSH gives limits for carries its long-term limit
+- **The limits** (`data/breath.json`, `lab::breath`): each gas NIOSH gives limits for carries its long-term limit
   (REL TWA), its short-term limit (REL STEL; a ceiling's gas, that ceiling as both) and what is immediately dangerous
   to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
   it.

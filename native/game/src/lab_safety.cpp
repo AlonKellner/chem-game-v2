@@ -1,6 +1,6 @@
 // Safety: what the air does to the person at the bench (GAME_SPEC §13.24, Stage 1220,
-// docs/TDD_1220_WHAT_IS_BREATHED.md). The law and the limits are lab/exposure.hpp's; here is what the lab breathes.
-#include "lab/exposure.hpp"
+// docs/TDD_1220_WHAT_IS_BREATHED.md). The law and the limits are lab/breath.hpp's; here is what the lab breathes.
+#include "lab/breath.hpp"
 #include "lab/knobs.hpp"
 #include "lab_impl.hpp"
 
@@ -29,21 +29,21 @@ auto Lab::Impl::breathe(double seconds) -> void {
 			if (breath.amount[s] <= 0) {
 				continue;
 			}
-			const exposure::Limits *g = exposure::of(table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id);
-			if (g == nullptr) { // no limits of its own: it harms nothing (data/exposure.json)
+			const breath::Limits *g = breath::of(table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id);
+			if (g == nullptr) { // no limits of its own: it harms nothing (data/breath.json)
 				continue;
 			}
 			const double ppm = 1e6 * static_cast<double>(breath.amount[s]) / whole;
-			harm += exposure::harm_rate(*g, ppm);
-			share += exposure::room_share(*g, ppm);
+			harm += breath::harm_rate(*g, ppm);
+			share += breath::room_share(*g, ppm);
 		}
 	}
 	const double lungs_was = lungs, room_was = air_bar;
 	air_bar = std::clamp(1.0 - share, 0.0, 1.0);
-	lungs = std::clamp(lungs - exposure::lungs_rate(harm, share) * seconds, 0.0, 1.0);
+	lungs = std::clamp(lungs - breath::lungs_rate(harm, share) * seconds, 0.0, 1.0);
 	// said once as each bar passes a share of itself, and again where it has filled back over it (Stage 1220)
 	const auto spoke = [&](double now, double was, int &said, const char *whose, const char *falling) {
-		const int level = now <= 0.0 ? 3 : now < exposure::law().danger_share ? 2 : now < exposure::law().warn_share ? 1 : 0;
+		const int level = now <= 0.0 ? 3 : now < breath::law().danger_share ? 2 : now < breath::law().warn_share ? 1 : 0;
 		if (level == said) {
 			return;
 		}

@@ -1,6 +1,6 @@
 // The person's two bars on the screen (GAME_SPEC §13.24, Stage 1220): seen as a person sees them, frame by frame,
 // while ammonia boils in the open beside them.
-#include "lab/exposure.hpp"
+#include "lab/breath.hpp"
 #include "lab/hand.hpp"
 #include "lab/ui.hpp"
 
@@ -49,7 +49,7 @@ Bar painted(lab::Ui &ui, const std::string &name) {
 
 } // namespace
 
-TEST_CASE("safety: a person at the screen sees both bars full, and watches the room's own empty as ammonia boils in the open beside it (Stage 1220)") {
+TEST_CASE("breath: a person at the screen sees both bars full, and watches the room's own empty as ammonia boils in the open beside it (Stage 1220)") {
 	std::string why;
 	auto ui = lab::Ui::open(BENCH, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);

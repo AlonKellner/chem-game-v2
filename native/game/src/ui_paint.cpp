@@ -1,7 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
-#include "lab/exposure.hpp"
+#include "lab/breath.hpp"
 
 namespace lab {
 
@@ -738,7 +738,7 @@ auto Ui::Impl::paint_safety() -> void {
 		rect_fill(r, GRID);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
-			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::exposure::law().danger_share ? BAD : of < lab::exposure::law().warn_share ? WARN : GOOD);
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
 		}
 		outline(r, DIM, 1);
 	};

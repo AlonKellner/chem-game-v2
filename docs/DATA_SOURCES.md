@@ -6168,7 +6168,7 @@ purples).
 
 ## What a gas does to the person at the bench (Stage 1220)
 
-GAME_SPEC §13.24. Read 2026-12-24. `data/exposure.json`; `lab::exposure`.
+GAME_SPEC §13.24. Read 2026-12-24. `data/breath.json`; `lab::breath`.
 
 NIOSH, *Pocket Guide to Chemical Hazards* (a US government work; each page reviewed 30 October 2019), **read** at
 `https://www.cdc.gov/niosh/npg/` for the four gases the lab makes that NIOSH gives limits for. Each page prints its
