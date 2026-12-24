@@ -1242,11 +1242,11 @@ auto Ui::Impl::rotoring_follow() -> void {
 			const auto let_go = landings.find(v.id);
 			const Rect seen = let_go != landings.end() ? let_go->second.from : rect(i);
 			if (seen.x > -9000.0f) {
-				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), id(v.held_by) };
+				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), let_go != landings.end() ? 0.0f : whole_off(seen), id(v.held_by) };
 			}
 			landings.erase(v.id);
 		} else if (!held && was != buckets.end()) { // out: from its bucket
-			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, was->second.holder };
+			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, whole_off(was->second.at), was->second.holder };
 			landings.erase(v.id);
 		}
 		if (held) {
@@ -1258,7 +1258,7 @@ auto Ui::Impl::rotoring_follow() -> void {
 	std::erase_if(rotoring, [this](const auto &r) { return clock - r.second.since >= HAND_S + INTO_S; });
 }
 
-auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
+auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand, float *off) const -> bool {
 	const auto r = index < supply_base ? rotoring.find(id(index)) : rotoring.end();
 	if (r == rotoring.end()) {
 		return false;
@@ -1283,6 +1283,13 @@ auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
 	} else {
 		in_hand = t >= INTO_S;
 		at = !in_hand ? between(o.bucket, over, t / INTO_S) : between(over, rect(index), (t - INTO_S) / HAND_S);
+	}
+	// (Stage 1139, Stage 547's rule) its axis off the whole pixel as the way goes across: from where it went to where it
+	// comes, as it goes (across only to the mouth going in, only from it coming out; up and down it stays). Snapped to the
+	// layout's whole pixel instead, it stepped sideways by one at once, 1 to 3 of the screen's at Stage 679's first view
+	if (off != nullptr) {
+		const double u = std::clamp(o.in ? t / HAND_S : (t - INTO_S) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+		*off = axis_between(o.from_off, whole_off(o.in ? bucket : rect(index)), e);
 	}
 	return true;
 }
@@ -1399,8 +1406,8 @@ auto Ui::Impl::axis_off(int index) const -> float {
 	}
 	const auto at = index == drag ? landings.end() : landings.find(id(index));
 	const double u = std::clamp((clock - (at == landings.end() ? taken_at : at->second.since)) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
-	const float middle = rect(index).cx();
-	return (std::round(middle) - middle) * static_cast<float>(at == landings.end() ? 1.0 - e : e);
+	const float rest = whole_off(rect(index)); // (taken up: from its place's; let go: none, from the hand, to its place's)
+	return at == landings.end() ? axis_between(rest, 0.0f, e) : axis_between(0.0f, rest, e);
 }
 
 double Ui::Impl::Nearness::share(double now) const {
@@ -2303,12 +2310,20 @@ auto Ui::Impl::compose() -> void {
 	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
 	// it (a thing of the lab bends nothing and joins no complex: on a layer, what is given later is in front)
 	std::vector<char> rotor_drawn(view.items.size(), 0);
-	std::vector<std::pair<int, Rect>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	std::vector<std::tuple<int, Rect, float>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	// (Stage 1139) a tube on a rotor's way is on its way as one a hand lets go is (Stage 547): its axis where the way has it
+	const auto on_the_way = [&](size_t first, float off) {
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = off;
+		}
+	};
 	lids_given.clear();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		Rect rotor_at;
 		bool rotor_hand = false;
-		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand) || rotor_hand) {
+		float rotor_off = 0.0f;
+		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand, &rotor_off) || rotor_hand) {
 			continue;
 		}
 		const std::string &holder = rotoring.at(id(i)).holder;
@@ -2338,6 +2353,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		const size_t first = bodies.size();
 		add(i, rotor_at, holder_hand);
+		on_the_way(first, rotor_off); // (with its centrifuge's, below, where that is on its way)
 		if (c >= 0 && c < supply_base) {
 			as_holder(first);
 		}
@@ -2370,15 +2386,18 @@ auto Ui::Impl::compose() -> void {
 	for (const int i : order) {
 		Rect rotor_at;
 		bool rotor_hand = false;
+		float rotor_off = 0.0f;
 		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
 			continue;
 		}
-		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand)) {
+		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand, &rotor_off)) {
 			if (rotor_hand && !rotoring.at(id(i)).in) { // (out of it: after everything on the bench, below)
-				rising_tubes.emplace_back(i, rotor_at);
+				rising_tubes.emplace_back(i, rotor_at, rotor_off);
 				continue;
 			}
+			const size_t first = bodies.size();
 			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth, in hand
+			on_the_way(first, rotor_off);
 			continue;
 		}
 		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
@@ -2422,8 +2441,10 @@ auto Ui::Impl::compose() -> void {
 	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
 	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
 	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
-	for (const auto &[i, at] : rising_tubes) {
+	for (const auto &[i, at, off] : rising_tubes) {
+		const size_t first = bodies.size();
 		add(i, at, false);
+		on_the_way(first, off);
 	}
 	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
 	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
