@@ -3477,7 +3477,16 @@ std::string check_O1(const OpticsScene &scene) {
 					const auto runs = [&](double under_it, double over_it) {
 						return under_it >= 0.0 && under_it <= 1.0 && over_it >= 0.0 && over_it <= 1.0 && !(under_it > 0.0 && !beyond(k - 1, -1.0)) && !(over_it > 0.0 && !beyond(k + 1, 1.0));
 					};
-					if (!(middle >= from && middle <= to) || !runs(down, up) || !runs(scene.rows[e + BAND_INDEX_RUNS], scene.rows[e + BAND_INDEX_RUNS + 1])) { // (Stage 537: its index's too)
+					// (Stage 955) a colour's run below 0 a front's scale (-l, cm) at its boundary: the band's on its other side the same
+					// front, finite; read as no run of a share
+					const auto front = [&](double run, int at, size_t facing) {
+						return run < 0.0 && at >= 0 && at < bands && std::isfinite(run) && scene.rows[table + 1 + BAND_STRIDE * static_cast<size_t>(at) + facing] == run;
+					};
+					if ((down < 0.0 && !front(down, k - 1, 5)) || (up < 0.0 && !front(up, k + 1, 4))) {
+						std::snprintf(text, sizeof text, "O1: body %d: its band %d's front (%g under it, %g over it) is not its neighbour's", i, k, down, up);
+						return text;
+					}
+					if (!(middle >= from && middle <= to) || !runs(std::max(down, 0.0), std::max(up, 0.0)) || !runs(scene.rows[e + BAND_INDEX_RUNS], scene.rows[e + BAND_INDEX_RUNS + 1])) { // (Stage 537: its index's too)
 						std::snprintf(text, sizeof text, "O1: body %d: its band %d's middle %g is not within %g to %g, or it runs on by %g and %g", i, k, middle, from, to, down, up);
 						return text;
 					}

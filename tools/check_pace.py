@@ -15,6 +15,10 @@
                                                        own runs (`chem_tool pace EXPERIMENT --part K`'s JSON)
     python3 tools/check_pace.py --hold TOOL [ID...]        (Stage 676) the instructions of every experiment the record says is
                                                        short (WORK_SHORT; or ID...), side by side, held to their ceilings
+    python3 tools/check_pace.py --hold TOOL --arm [ID...]  (Stage 997) the same on GitHub's ARM runner, each count over its ratio
+                                                       to the Mac's (tools/ci/pace_arm.json); one with no ratio is named, held to nothing
+    python3 tools/check_pace.py --ratios ARM_SAID MAC_SAID ARM_COMPILER MAC_COMPILER   (Stage 997) that table written, from what
+                                                       --hold printed on both machines at one commit
     python3 tools/check_pace.py --work TOOL [ID...] [--why TEXT]   (Stage 676, `make pace-work`) their ceilings written: lower
                                                        ones as they are, one over the margin only with TEXT, kept beside it
     python3 tools/check_pace.py --make-parts TOOL [ID...]  (Stage 299, `make pace-parts`) each parted experiment's
@@ -579,6 +583,32 @@ def row_of(experiments, i):
 	return (part_record(row, int(k)) or {}) if k else row
 
 
+ARM = 'tools/ci/pace_arm.json'  # (Stage 997) what GitHub's ARM runners count of what the Mac does, an experiment each
+
+
+def figures_row(run):
+	"""(Stage 991) RUN's instructions in one flat row: at the 10x cap, and at 100x's (`x100_`)."""
+	return {**{k: run[k] for k in WORK}, **{f'x100_{k}': run['x100'][k] for k in WORK if run.get('x100', {}).get(k)}}
+
+
+def as_the_mac(run, ratio):
+	"""(Stage 997) RUN, counted on another processor, as the Mac would count it: each count over its RATIO (`ARM`'s row of the
+	experiment, figures_row's keys). None where a count has no ratio: it is held to nothing, and said."""
+	row = figures_row(run)
+	if not ratio or any(not ratio.get(k) for k in row):
+		return None
+	out = {**run, **{k: run[k] / ratio[k] for k in WORK}}
+	if any(k.startswith('x100_') for k in row):
+		out['x100'] = {**run['x100'], **{k: run['x100'][k] / ratio[f'x100_{k}'] for k in WORK if f'x100_{k}' in row}}
+	return out
+
+
+def ratios_of(there, here):
+	"""(Stage 997) The ratio of every count of THERE (the ARM runner's figures) to HERE's (the Mac's, the same commit)."""
+	return {i: {k: round(v / here[i][k], 4) for k, v in row.items() if k != 'of_record' and here[i].get(k)}
+		for i, row in sorted(there.items()) if i in here}
+
+
 def beside_main(rec, mains, rules):
 	"""(Stage 1074) REC as a hold beside main's own figures reads it: where MAINS (that experiment's in a hold's `figures`
 	line, played on the main the branch has merged) is over REC's margin, that figure is a slowdown known, as an `owed`
@@ -597,7 +627,7 @@ def beside_main(rec, mains, rules):
 	return {**rec, 'owed': {**was, 'why': was.get('why') or "main's own"}} if new else rec
 
 
-def hold(tool, ids=None, jobs=6, runs=None, beside=None):
+def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
 	over, 0 with none (or none counted: said). (Stage 1074) BESIDE: {"sha", "said", "figures"} of main's own hold on the main
 	the branch has merged (tools/land.py main_pace): an experiment over its record is let through, said, where main is."""
@@ -607,12 +637,20 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None):
 	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
+	unrated = []
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
-		figures[i] = {**{k: run[k] for k in WORK}, **{f'x100_{k}': run['x100'][k] for k in WORK if run.get('x100', {}).get(k)},
+		counts = figures_row(run)  # (as counted, for `--ratios`)
+		if ratios is not None:
+			run = as_the_mac(run, ratios.get(i))
+			if run is None:
+				unrated.append(i)
+				figures[i] = counts
+				continue
+		figures[i] = {**counts,
 			'of_record': round(max([run[k] / rec[k] for k in WORK] + [run['x100'][k] / rec['x100'][k] for k in WORK
 				if run.get('x100', {}).get(k) and rec.get('x100', {}).get(k)]), 3)}
 		every = misses(run, rec, pace['rules'])
@@ -638,7 +676,9 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None):
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
-	said = [f'{bad} dearer'] * bool(bad) + [f'{unseen} not compared'] * bool(unseen)
+	said = [f'{bad} dearer'] * bool(bad) + [f'{len(unrated)} with no ratio'] * bool(unrated) + [f'{unseen} not compared'] * bool(unseen)
+	if unrated:
+		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
 	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -914,6 +954,21 @@ def self_test():
 		if got != (0, 1, 1) or (after['e']['work_all'], after['f']['work_all']) != (800, 1000):
 			print(f'check_pace --self-test: held and written: {got}, {after}')
 			bad += 1
+		# (Stage 997) an ARM runner's counts, 0.8 of the Mac's: as dear held; 1.3 times as dear found, which is 1.04 of the
+		# record as counted; none with no ratio is held or called ok
+		rate = {'work_all': 0.8, 'work_most': 0.8}
+		json.dump({'rules': r9, 'experiments': {'e': dict(w), 'f': dict(w), 'g': dict(w)}}, open(PACE, 'w'))
+		same, slow = ({**good, 'work_all': int(w['work_all'] * 0.8 * k), 'work_most': int(w['work_most'] * 0.8 * k)} for k in (1.0, 1.3))
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = (hold('t', ['e'], runs=lambda t, i, j: {'e': same}, ratios={'e': rate}), hold('t', ['f'], runs=lambda t, i, j: {'f': slow}, ratios={'f': rate}),
+				hold('t', ['f'], runs=lambda t, i, j: {'f': slow}), hold('t', ['g'], runs=lambda t, i, j: {'g': slow}, ratios={}))
+		text = said.getvalue()
+		if got != (0, 1, 0, 0) or not text.rstrip().endswith("0 of 1 experiments' instructions held to " + PACE + ': 1 with no ratio'):
+			print(f'check_pace --self-test: counts of another processor: {got}, {text!r}')
+			bad += 1
+		if ratios_of({'e': {'work_all': 80, 'of_record': 9}, 'z': {'work_all': 1}}, {'e': {'work_all': 100}}) != {'e': {'work_all': 0.8}}:
+			print('check_pace --self-test: the ratios of two machines')
+			bad += 1
 		# (Stage 1074) a hold beside main's own figures: as dear as main (and 5 %) let through, said; dearer than that, or
 		# where main itself holds its record, or another figure than main's dear one: refused; without main's: as before
 		mild = {**good, 'work_all': 1500, 'work_most': 100}
@@ -1061,8 +1116,19 @@ if __name__ == '__main__':
 		print(json.dumps(got) if got is not None else '')
 		sys.exit(0 if got is not None else 1)
 	if len(a) >= 2 and a[0] == '--hold':  # (Stage 676)
+		ratios = None
+		if '--arm' in a:  # (Stage 997)
+			a.remove('--arm')
+			ratios = json.load(open(ARM))['ratios'] if os.path.exists(ARM) else {}
 		beside = os.environ.get('PACE_BESIDE')  # (Stage 1074) a land's: main's own figures (tools/land.py main_pace)
-		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6), beside=json.load(open(beside)) if beside else None))
+		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6), beside=json.load(open(beside)) if beside else None, ratios=ratios))
+	if len(a) == 5 and a[0] == '--ratios':  # (Stage 997) ARM_SAID MAC_SAID ARM_COMPILER MAC_COMPILER
+		sides = []
+		for f in a[1:3]:
+			sides.append({k: v for m in re.finditer(r'^check_pace: figures (\{.*\})$', open(f).read(), re.M) for k, v in json.loads(m[1]).items()})
+		with open(ARM, 'w') as f:
+			f.write(json.dumps({'arm': a[3], 'mac': a[4], 'ratios': ratios_of(*sides)}, indent=1, sort_keys=True) + '\n')
+		sys.exit(0)
 	if len(a) >= 2 and a[0] == '--work':
 		why, owed = None, None
 		for flag in ('--why', '--owed'):

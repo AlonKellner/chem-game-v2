@@ -483,10 +483,14 @@ TEST_CASE("threaded: a frame that finds its steps still running gives its time t
 	unwaited->set_unwaited(true);
 	// a host's frames one upon another, faster than the steps: most find the last still with the thread
 	for (int frame = 0; frame < 240; ++frame) {
+		if (frame == 239) {
+			unwaited->set_unwaited(false); // (Stage 999) the last waits: time kept as a batch ended is owed to the next
+		}
 		plain->frame(1.0 / 120.0);
 		unwaited->frame(1.0 / 120.0);
 		waited->frame(1.0 / 120.0);
 	}
+	unwaited->set_unwaited(true);
 	CHECK(unwaited->frames_kept() > 0);
 	CHECK(waited->frames_kept() == 0);
 	CHECK(unwaited->waits() < waited->waits()); // (a frame that keeps its time asks nothing of the lab)
