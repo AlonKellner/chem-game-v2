@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1184.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1203.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3399,6 +3399,13 @@ any angle about the eye's axis:
   slower, to a heap's packing at most; the lab reads its solids, not their bulk. Calibrated to Guerra et al.'s
   measured flocs (iron(III) hydroxide's at 1.42 mm/s, settling together at 100 mg/L of iron). One floc size a vessel,
   its solids' mean grain; its instruments' turbidity is its grains' (§12.3, §13).
+- **Grains held apart by their charge** (Stage 1166; `data/flocs.json` `charged`). A clay's grains carry a surface charge
+  and part again when they meet, unless what is dissolved with them screens it: each kind of positive ion counts its
+  concentration over the solid's critical concentration (measured, for one charge), times `z^valence` (measured: a
+  more charged ion takes less), and where these sum to `s`, `min(1, s^slope)` of its fine grains' meetings hold (the
+  inverse of the stability ratio). So kaolinite's 1.5 µm grains stay up in clean water, falling as grains, a few
+  millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
+  stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -8486,6 +8493,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   of it, measured live: what is handed in still changes (it cools, it reacts).
 - **The game's goals** come with the bench (`"goals"`, the same form, each with its `id`). They
   are locked: the player cannot change or remove them. A tutorial's goal can name them.
+- **A goal on a bench vessel, held for a time** (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`; puzzle system 2, the
+  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench: it is judged on that vessel
+  where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
+  a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
+  without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
+  starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9551,6 +9564,8 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
   - its *actions*: "press" (what a click at its centre does) and, where a right-click does something, "menu";
   - its *rectangle* on the screen, and its *group* (the top bar, the cabinet, the bench, Storage, the readout, the
     notebook, an open panel, the list).
+  What stands on the bench under an open panel (the notices, the notebook, the debug view, a scan, an editor) is not in it (Stage 1151,
+  `docs/TDD_1151_WHAT_LIES_OVER_IT.md`): a press there is the panel's. `Ui::covered(name)` says which panel.
   Nothing is declared twice: names come from the screen's names (`names_now`, now with the list's, the panels' and the
   library's), rectangles from `locate`, labels and states from what is painted.
 - **The keyboard** (with no text field typed into):
@@ -10805,6 +10820,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
+| (Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out | The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it | Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one |
 | (Stage 911) Where manganese dioxide lies in the same vessel potassium chlorate gives off all its oxygen, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); neither solid melts, neither dissolves in water, and the dioxide does nothing else | Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate melts at about 356 C; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together |

@@ -1840,6 +1840,7 @@ struct Ui::Impl {
 	std::string a11y_group(std::string_view name, const Rect &r) const;
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string covered_by(std::string_view name, float x, float y) const; // (Stage 1151)
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
 	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
 	double kb_plunge_ml = 0.0;

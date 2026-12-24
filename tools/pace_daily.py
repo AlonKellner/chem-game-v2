@@ -2,7 +2,7 @@
 """The long experiments' cost held once a day (Stage 678, docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md).
 
 `make land` holds the short experiments' instructions (Stage 676, `make pace-hold`); the eleven of over 30 s and the parts of
-those in parts are held here: on main's tip, once a day, when this Mac is quiet (no slot held or waited for), and after two
+those in parts are held here, and (Stage 1181) the four longest waits, by `verify --pace-out` as their records were made: on main's tip, once a day, when this Mac is quiet (no slot held or waited for), and after two
 days whether it is or not. GitHub's runners count no instructions. A miss is put to the Inbox as an alarm with the stages
 landed since the last that held (tools/alarms.py).
 

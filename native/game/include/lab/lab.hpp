@@ -663,6 +663,12 @@ struct Goal {
 	bool game = false; // the bench's: locked
 	std::vector<GoalTerm> terms;
 	bool met = false; // now
+	// (Stage 1169, GAME_SPEC §13.5; puzzle system 2) a bench vessel judged where it stands, not what a slot is handed (a
+	// puzzle's jug, a tube held in its bath): "" for the slot's; the slot then shows the goal and takes no hand-in
+	std::string item{};
+	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
+	double for_s = 0.0;
+	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	bool operator==(const Goal &) const = default;
 };
 
@@ -975,6 +981,10 @@ public:
 
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
+	// (Stage 1155) never checked, whatever set_checking asks: a lab that plays again steps already checked as they were
+	// first played (a walk's screen put back and played on, lab/smooth_screen.hpp). Its state is the same checked or not
+	// (GAME_SPEC §18 D1), so only the checks' cost goes. Not state: a copy, a save and a lab loaded from one check.
+	void set_unchecked(bool on);
 	bool failed() const;
 	// (Stage 822) What stopped the lab (JSON: invariant, message, violation, step, ticks, and cell, cell_name, vessel
 	// where known), "" while it runs: kept in a resume point, logged by the host.

@@ -251,6 +251,7 @@ auto Lab::Impl::set_of(const Item &x, bool rising) const -> Set {
 		s.grain_excess = x.grain_excess;
 		s.fine_share = x.fine_share;
 		s.coarse_fall = x.coarse_fall;
+		s.attaches = x.attaches;
 		s.many = x.many;
 		s.of = &x;
 	}
@@ -271,6 +272,7 @@ auto Lab::Impl::put_set(Item &x, const Set &s) const -> void {
 	x.grain_excess = s.grain_excess;
 	x.fine_share = s.fine_share;
 	x.coarse_fall = s.coarse_fall;
+	x.attaches = s.attaches;
 	x.many = s.many;
 }
 
@@ -286,6 +288,7 @@ auto Lab::Impl::suspension(const Set &x, double gives_w, double cloud, const Who
 	sus.viscosity = chem::cell_liquid_viscosity(table(), all.state, sus.kelvin);
 	// (the column profile: at its cloud's concentration, its cohesive grains a cubic metre of the cloud's liquid)
 	sus.grains_m3 = x.fine_share * cloud / (3.14159265358979323846 / 6.0 * x.grain_m * x.grain_m * x.grain_m);
+	sus.attaches = x.attaches;
 	sus.shear_s = gives_w > 0.0 && sus.viscosity > 0.0 ? std::sqrt(gives_w / (sus.viscosity * all.liquid_m3)) : 0.0;
 	return sus;
 }
@@ -373,6 +376,7 @@ auto Lab::Impl::solids_are(const Item &x, const Whole &all, bool every) const ->
 	x.grain_excess = s.grain_excess;
 	x.fine_share = s.fine_share;
 	x.coarse_fall = s.coarse_fall;
+	x.attaches = s.attaches;
 	x.many = s.many;
 }
 
@@ -384,6 +388,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 	// another solid clumps and falls by its own grains (nothing held up: all of them). A set that bands on a denser liquid,
 	// or that rises, keeps no strata: each solid at its mean
 	x.grain_m = x.grain_excess = x.fine_share = x.coarse_fall = 0.0;
+	x.attaches = 1.0;
 	x.many = false;
 	if (!(all.liquid_m3 > 0.0)) {
 		return;
@@ -410,6 +415,21 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 		}
 	}
 	double weight = 0.0, fine = 0.0; // m^3
+	// (Stage 1166) its cohesive grains whose surface charge holds them apart: how many of their meetings hold, by what is
+	// dissolved with them; every other solid's do
+	double apart = 0.0; // m^3
+	std::optional<chem::CellMixtures> dissolved; // (read where a solid asks)
+	const auto holding = [&](const flocs::Constants::Charged &c) {
+		if (!dissolved) {
+			dissolved = chem::cell_mixtures(table(), state);
+		}
+		double screened = 0.0;
+		for (size_t i = 0; i < dissolved->present_count; ++i) {
+			const size_t p = static_cast<size_t>(dissolved->present[i]);
+			screened += flocs::screening(c, table().solution().ions[p].charge, dissolved->particles[p] * MOL_PER_QUANTUM / all.liquid_m3);
+		}
+		return flocs::attachment(c, screened);
+	};
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
@@ -420,12 +440,15 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 		if (!(heavier > 0.0)) {
 			continue; // (what floats is no part of what sinks, and what sinks of what rises)
 		}
+		const flocs::Constants::Charged *charge = flocs::charged(def.id);
+		const double apart_again = charge != nullptr ? 1.0 - holding(*charge) : 0.0; // (the share of its meetings that part again)
 		const auto weigh = [&](double volume, double grain) { // m^3, m
 			const double sticks = flocs::sticks(def.id, grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
 			x.coarse_fall += volume * (1.0 - sticks) * falls;
 			x.grain_m += volume * sticks * grain;
 			x.grain_excess += volume * sticks * heavier;
 			fine += volume * sticks;
+			apart += volume * sticks * apart_again;
 			weight += volume;
 		};
 		if (chem::graded(state, id)) { // (Stage 513: each size as it is: its flocs its fine grains', whatever their mean)
@@ -447,6 +470,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 	x.grain_m = fine > 0.0 ? x.grain_m / fine : 0.0;
 	x.grain_excess = fine > 0.0 ? x.grain_excess / fine : 0.0;
 	x.fine_share = weight > 0.0 ? fine / weight : 0.0;
+	x.attaches = fine > 0.0 ? 1.0 - apart / fine : 1.0;
 	x.coarse_fall = weight > 0.0 ? x.coarse_fall / weight : 0.0;
 }
 
