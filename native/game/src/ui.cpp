@@ -1,4 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -662,7 +663,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	m.names_pointer(names_x, names_y);
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
 		m.booknotes_hover(x, y);
-		m.to_panel(x, y);
+		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
@@ -2293,9 +2294,11 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
-		// (Stage 1254, Screen's review) under a name's open card: a part of it the card leaves seen, as a hand goes for
-		// (Stage 1191's search), and none, not on the screen (a press there would pin the card)
-		if (impl_->card_covers(x, y) && !impl_->part_seen(what, area, x, y, [&](float px, float py) { return impl_->card_covers(px, py); })) {
+		// (Stage 1191) under the right button's held details, or (Stage 1254, Screen's review) a name's open card: a part of
+		// it they leave seen, as a hand goes for (the nearest of a few across it), and none, not on the screen (a press there
+		// would be theirs)
+		const auto covered = [&](float px, float py) { return impl_->right_holds(px, py) || impl_->card_covers(px, py); };
+		if (covered(x, y) && !impl_->part_seen(what, area, x, y, covered)) {
 			return false;
 		}
 	}
