@@ -93,7 +93,19 @@ Results: see §7.
 
 ## 7. Results
 
-(filled from the runs)
+On GitHub's runners (Linux; this Mac's slots were full):
+- **The new cases and the cases this stage turned:** `test_model_identity.cpp` 6 of 6 (137 assertions; the official
+  model's files: 74), `test_journal.cpp` 11 of 11, `test_model_switch.cpp` 4 of 4 (the cup's highest 36.5 C on the
+  official, 37.3 C on the dev model, as Stage 1207 measured), `test_lab.cpp`'s "a save that is not one" (run
+  51638913319). `test_state.cpp`'s second case refused the unknown species until it was turned too.
+- **After main was merged into stage-1207 and it into this:** every case of `model_identity`, `model_switch`, `journal`,
+  `lab`, `level`, `screen_replay`, `schema`, `library`, `resume`, `author`, `ui` (56), `packs`, `settings`, `puzzles`;
+  `game_tables`, `lab_state_declared` and their self-tests: 193 entries, every one passed but `state.2` (above; run
+  51644983833). Then, with `state.2` turned: `state` (6 of 6), the `*_no_engine` and `*_no_libm` ctests,
+  `godot_adapter_includes`, `data_sources` (and its twin and self-test), `capi_c_smoke` (the engine's version),
+  `chem_tool_replay` and every `datagen_*`: 40 entries, every one passed (run 51648221050).
+- **The schemas** were written by `chem_tool schema --write` on the runners (`chem-bench-2`, `chem-experiments-1`,
+  `chem-journal-1`, `chem-save-2`); `lab_tests.schema` holds them.
 
 ## 8. Left over
 
