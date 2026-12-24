@@ -3721,6 +3721,7 @@ def failed_jobs(run, lookup=None):
 # main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
 # LAND_OUT_ENDS=0: only where every branch is out, as before
 OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+LET_GO = []  # (Stage 1090) the threads letting a stacked train being made go (self-tests join them)
 
 
 def remade_from(entries, which, items=None):
@@ -3987,6 +3988,22 @@ def conduct_once(entries, which="game"):
     if stacked and state != "ok":
         unstacked(stacked[0], stacked[1], stacked[2], f"the train {tip[:9]} failed")
         stacked = None
+    if making is not None and (state != "ok" or local != "ok") and OUT_ENDS != "0":
+        # (Stage 1090; Watch, 2026-12-24 00:05) a train being made on one that failed is let go now, not after the
+        # failed one is made again (halved, bisected: a whole train's round, its early run running all the while):
+        # its records stopped (Stage 1089's STOPS), its branches queued again as they were
+        e = L.STOPS.get(scratch_dir(1, which))
+        if e is not None:
+            e.set()
+        let_go, why = making, f"the train {tip[:9]} failed"  # (on a thread: the failed train settles at once, Stage 630)
+
+        def go():
+            let_go.wait()
+            if let_go.result:
+                unmade(let_go.result, why)
+        LET_GO.append(threading.Thread(target=go, daemon=True))
+        LET_GO[-1].start()
+        making = None
     landed = settle(tip, main_tip, carried, names, local, state, url, train_ref(0, which))
     if making is not None:  # (Stage 630) still made when the train below settled: gated once made, and only then
         making.wait()
@@ -8513,6 +8530,8 @@ def self_test_630():
                 assert got == ["stage-1", "stage-3"], (got, order, said)
                 assert order == ["B made from", "A settled on m", "B made", "B gated", "B settled on A"], order
             else:
+                for t in LET_GO:  # (Stage 1090: let go on a thread once made)
+                    t.join(10)
                 assert got == [] and order == ["B made from", "A settled on m", "B made"], order    # B never gated
                 assert ("stage-3", "queued") in said and cancelled == ["B" * 40], (said, cancelled)
             EARLY.pop("B" * 40, None)
