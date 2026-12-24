@@ -62,7 +62,7 @@
 		{
 			"part": "The cell",
 			"title": "Both rods into the solution",
-			"text": "Drag the left graphite rod (the anode) into the beaker, then the right one (the cathode): each stands on its own side.",
+			"text": "Pick up the left graphite rod (the anode) and click the beaker, then pick up the right one (the cathode) and click the beaker: each stands on its own side.",
 			"why": "Graphite conducts but takes no part: what the current does, it does to the solution.",
 			"checks": [
 				{

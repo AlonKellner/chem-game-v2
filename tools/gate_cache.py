@@ -497,6 +497,14 @@ def costs_of(path):
     return out
 
 
+def by_name(costs, ident):
+    """(Stage 1154, docs/TDD_1154_A_COST_IS_ITS_CASES.md) COSTS (ctest's file, by name) without the entries that are a case
+    (IDENT's case:ID): a case put in above moves their names, and the seconds of the case that held the name before were
+    taken for its own. An hour's column case at lab_tests.column_lab.2 had 300 s under the sanitizers for a short one's.
+    A case's own seconds are in the history, by its case (record_history); one with none is not measured."""
+    return {n: c for n, c in costs.items() if not ident.get(n, n).startswith("case:")}
+
+
 UNMEASURED_S = 5.0  # an entry no run has measured: a guess at its cost
 # (Stage 459, docs/TDD_459_TOOLS_TESTED.md) a branch that changed the tooling runs every entry of a tool's script,
 # whatever the budget: 66 entries, some 90 s of CPU, none over 30 s (2026-12-14). Stage 456's own gate failed on
@@ -721,8 +729,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         merged = {name: seed[i] for name, i in ident.items() if i in seed}
         if seeded:  # (Stage 678) then the runners' own, where this machine has measured none
             merged.update({name: theirs[i] for name, i in ident.items() if i in theirs})
-        merged.update(costs_of(shared_costs(spec)))
-        merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
+        merged.update(by_name(costs_of(shared_costs(spec)), ident))
+        merged.update(by_name(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))), ident))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
         merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})
         return floored(merged, ident, spec)  # (Stage 385) an entry cut at its limit: at least that long
