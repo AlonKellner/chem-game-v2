@@ -2375,7 +2375,10 @@ auto Lab::Impl::room_air_m3() const -> double {
 			mol += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM;
 		}
 	}
-	const double kelvin = world().thermal(air).temperature;
+	double kelvin = 0.0;
+	if (!world().temperature(air, kelvin)) {
+		return 0.0;
+	}
 	const double pa = world().room_pressure();
 	return !(mol > 0.0) || !(kelvin > 0.0) || !(pa > 0.0) ? 0.0 : mol * chem::GAS_CONSTANT * kelvin / pa;
 }
