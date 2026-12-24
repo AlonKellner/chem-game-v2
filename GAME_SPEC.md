@@ -2977,6 +2977,8 @@ no cell is ever charged.
   species that take no volume.
 - Stage 19 makes the solutes electrolytes and gives them their volumes, and adds the lower
   hydrates and the stepwise dehydration. Signed off by the user on 2026-11-19 (Stage 19).
+- Stage 1196 gives nickel sulfate the same: its hexahydrate heated dry goes to the tetrahydrate, the monohydrate and the anhydrous salt, three first-order
+  losses at an estimated rate (§20).
 - Stage 43 adds the strong base, its salt, the neutralisation and the pH; Stage 44 the precipitate, its
   dissolving in acid and its turning to oxide, and malachite dissolving in acid.
 - Stage 63 makes dissolved matter its ions: the bisulfate, copper's hydrolysis, the fast equilibria solved

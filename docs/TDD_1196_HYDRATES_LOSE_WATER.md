@@ -75,3 +75,14 @@ not**: the rates far below the peaks, at room temperature most, hang on the ener
 
 **Sound and read in the source**: the steam over the hexahydrate and tetrahydrate, log10(p/Torr) = 9.34 - 2478/T, 313 to 327 K, and the tetrahydrate's Gibbs energy from
 it, -1746.66 kJ/mol (Archer 1999, sections 14 and 15).
+
+## 7. What was built (question 1121, A2)
+
+- **Species**: `nickel_sulfate_tetrahydrate`, `nickel_sulfate_monohydrate`, `nickel_sulfate`; **six reactions**: the three losses, first order, and each salt's crystallization from solution (the way back, by the stand-in
+  every soluble salt has).
+- **The rates are declared an estimate** (GAME_SPEC §20 `nickel_sulfate_dries_by_estimate`): the peaks are one work's, 134, 178 and 345 °C at 5 K/min; the first energy the review's 63 ± 8 kJ/mol (62.76), 4.273e5 /s;
+  the others the thesis's 117.0 and 179.0, 2.026e11 and 6.268e12 /s, their order my assumption. No independent check is claimed. Nandi 1979 or Tomaszewicz and Kotfica 2004, once read, replace them.
+- **Tests**: `test_nickel_dries.cpp`: the steam over the hexahydrate and the tetrahydrate against Archer's line (26.74, 39.82, 58.29 Torr; 26.72, 39.80, 58.28 at 40, 47, 54 °C), which the entropy was set to; the three peaks
+  at 5 K/min, which the prefactors were set to (so both hold the data to its source, and predict nothing). `test_layers_dry.cpp`: the user's save boiled dry; a minute over 320 °C, none of the
+  nickel is still the hexahydrate.
+- **Copper's anhydrous heat**, −771.36 kJ/mol, one of the five the monohydrate's estimate leans on, is the value of the NBS table as `docs/DATA_SOURCES.md` already holds it.

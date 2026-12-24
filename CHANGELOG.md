@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1196; nickel sulfate loses its water when it is heated)
+
+- `docs/TDD_1196_HYDRATES_LOSE_WATER.md`. Green nickel sulfate heated dry gives up its water in three steps, to the tetrahydrate, the monohydrate and the yellow anhydrous
+  salt; until now it stayed the hexahydrate at any heat (found in the user's play). Its rates are an estimate, declared in GAME_SPEC §20: the steps' temperatures are measured, their energies are of other works.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
