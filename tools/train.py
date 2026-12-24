@@ -4811,6 +4811,46 @@ def stowaways(tip, main_tip, carried, git=None):
     return None
 
 
+# (Stage 1132; Watch, 2026-12-24 06:25) the rest of a train given up for a rider taken out (Stage 1035) are kept as one
+# main moved past is (Stages 887, 892): its lane's next train, and the other lanes board nothing over them (1122) nor land
+# over them (892). The game train of ten given up at 05:58 for 1079 had no record; 1027 boarded game-2 beside it, landed
+# at 06:16 over data/pace.json, and its remake 395ca48ad was voided again (about 80 minutes of ten stages that day)
+OUT_KEEPS = os.environ.get("LAND_OUT_KEEPS", "1")
+
+
+def out_kept(ref, rest, tip, main_tip, keep=None, prove=None):
+    """(Stage 1132) REST, a train's branches left when a rider was taken out, kept for its lane (not a stacked one's)."""
+    lane_name, stacked = lane_of_ref(ref)
+    if OUT_KEEPS != "1" or stacked or not rest:
+        return False
+    try:
+        (keep or protect)(lane_name, rest, tip, main_tip)
+        (prove or proven_kept)(lane_name, rest)
+    except OSError as e:
+        log(f"the train {tip[:9]}: its rest not kept ({e})")
+        return False
+    return True
+
+
+@beside
+def self_test_1132():
+    """(Stage 1132) The rest kept for the lane; nothing for a stacked train, an empty rest, or the switch off."""
+    kept = []
+    keep = lambda lane, names, tip, main: kept.append((lane, list(names), tip, main))
+    prove = lambda lane, names: kept.append((lane, list(names)))
+    assert out_kept(train_ref(0, "game"), ["stage-1", "stage-2"], "T", "M", keep, prove)
+    assert kept == [("game", ["stage-1", "stage-2"], "T", "M"), ("game", ["stage-1", "stage-2"])], kept
+    kept.clear()
+    assert not out_kept(train_ref(1, "game"), ["stage-1"], "T", "M", keep, prove) and not kept, "stacked"
+    assert not out_kept(train_ref(0, "game-2"), [], "T", "M", keep, prove) and not kept, "none left"
+    global OUT_KEEPS
+    saved, OUT_KEEPS = OUT_KEEPS, "0"
+    try:
+        assert not out_kept(train_ref(0, "game"), ["stage-1"], "T", "M", keep, prove) and not kept
+    finally:
+        OUT_KEEPS = saved
+
+
 def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, builds=None):
     """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
     else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
@@ -4825,6 +4865,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     "of the queue meanwhile: made a train again without it")
         log(f"the train {tip[:9]}: {', '.join(out)} taken out of the queue while it rode: not landed; "
             + (f"{', '.join(rest)} made a train again without it" if rest else "nothing left: its run ended"))
+        out_kept(ref, rest, tip, main_tip)  # (Stage 1132)
         return []
     if state == "moved":  # (Stage 1076) main moved past it before CI's verdict: made again now, not after the run
         moved_ends(tip, MOVED_WHY.pop(tip, "main moved"), url, ref, names, main_tip)
