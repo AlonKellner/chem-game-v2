@@ -4751,7 +4751,11 @@ const Thermal &Simulation::thermal(CellId cell) {
 	}
 #if CHEM_ASSERT_ABORTS
 	// (Stage 1016) whatever changed the cell since said so (transfer(), transform(), a circuit's conduct)
-	CHEM_ASSERT(thermal_key_[c].same(world_, cell), "a cell changed within a step and its temperature was not derived again (thermal_valid_)");
+	// (Stage 1101) held on the temperature itself: a layer's head, a stirring or a brim draws a revision too, and nothing here is derived of them
+	if (!thermal_key_[c].same(world_, cell)) {
+		const Thermal now = thermal_state(world_.species(), world_.snapshot_cell(cell), &world_.meta(cell));
+		CHEM_ASSERT(now == thermal_[c], "a cell changed within a step and its temperature was not derived again (thermal_valid_)");
+	}
 #endif
 	return thermal_[c];
 }

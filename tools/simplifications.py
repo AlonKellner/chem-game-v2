@@ -72,6 +72,12 @@ def main(argv):
 			print('self-test needs §20 current first: ' + why)
 			return 1
 		rows = data['simplifications']
+		# (Stage 1111, Flow) --write touches §20 alone: the Version line and every other section as they were
+		now, at, end = section(spec)
+		shuffled = dict(data, simplifications=list(reversed(rows)))
+		again = spec[:at] + table(shuffled) + spec[end:]
+		_, at2, end2 = section(again)
+		assert again[:at2] == spec[:at] and again[end2:] == spec[end:] and again != spec, '--write reached past §20'
 		edited = spec.replace('| ' + rows[3]['text'], '| ' + rows[3]['text'] + ' (edited)', 1)
 		dropped = json.loads(json.dumps(data))
 		dropped['simplifications'].pop(5)

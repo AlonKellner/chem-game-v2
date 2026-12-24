@@ -333,6 +333,22 @@ vec4 whole_shown(vec3 a) {
 	return vec4(c, seen);
 }
 
+// (Stage 1085, GAME_SPEC §12.3) whether every pixel the anchor shows a place of the room with had been traced: one no
+// pass has reached yet shows black (no estimate), and folded as seen it is shown at the view's next jump to 1x as a
+// body's picture (a black bar across the bench, for a frame)
+bool anchor_traced(vec3 a) {
+	for (int k = 0; k < 16; k++) {
+		if (k >= anchor_samples(a)) {
+			break;
+		}
+		vec3 at = anchor_sample(a, k);
+		if (at.z > 0.0 && anchor_vec(0, int(at.x), int(at.y)).w < 1.0) {
+			return false;
+		}
+	}
+	return true;
+}
+
 // (Stage 621, GAME_SPEC §12.3 "A view's change resamples the settled pixels") the bare room at a place of the room's
 // picture at 1x (linear; `l` as anchor_place gives it for the view at 1x, its z the span there of a pixel of the view
 // now): the scene's table of the room at 1x with the bench's plate (the first of the wall's tiles, Ui's fixed_room:
@@ -424,7 +440,7 @@ void main() {
 	if (params.mode == 2) {
 		// (Stage 330) a pixel of the room at 1x that the anchor's view holds: what the anchor showed there, kept
 		vec3 w = anchor_place(p, vec4(1.0, 0.0, 0.0, 0.0), params.view_from);
-		if (!still && anchor_covers(w, params.room)) {
+		if (!still && anchor_covers(w, params.room) && anchor_traced(w)) {
 			vec3 c = anchor_shown(w, 3);
 			imageStore(whole_seen, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
 		}

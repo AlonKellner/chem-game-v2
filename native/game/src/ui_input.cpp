@@ -120,6 +120,11 @@ auto Ui::Impl::guided_signal_drop(const std::string &what, int target, float x, 
 			return true;
 		}
 	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == what && g.to.rfind("square:", 0) == 0 && target >= 0) {
+			return not_free(target);
+		}
+	}
 	return not_now();
 }
 
@@ -328,6 +333,10 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 		if (key == Ui::KeyText && (codepoint == 'm' || codepoint == 'M')) {
 			pref_mute = !pref_mute; // (Stage 715, §13.22) the sound muted or not, kept in the settings
 			settings_changed = true;
+			return;
+		}
+		if (key == Ui::KeyText && (codepoint == 'z' || codepoint == 'Z')) {
+			fall_asleep(); // (Stage 1079, §13.23) asleep now (not Ctrl+Z, undo's: the host takes that first)
 			return;
 		}
 		if (key == Ui::KeyEscape && brushing) { // (Stage 360) the brush let go: no area
