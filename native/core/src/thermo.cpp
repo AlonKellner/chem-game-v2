@@ -6,6 +6,7 @@
 #include "thermo_detail.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 
 #include "chem/conduit.hpp"
@@ -779,6 +780,40 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 	}
 	if ((!aqueous || !liquid) && !gas) {
 		return ExcessHeat{};
+	}
+	if (!aqueous || !liquid) {
+		// (Stage 1042) no solution: its gases' residual alone (gas_heat_of), summed as mix_from sums them, species by species
+		// in their order, each once, the same bits, without a whole table's counts
+		std::array<std::pair<int32_t, int64_t>, 16> gases{};
+		size_t held = 0;
+		for (const SpeciesAmount &a : amounts) {
+			const SpeciesDef &def = table.species(a.species);
+			if (def.wall || def.phase != Phase::Gas || a.amount.quanta == 0) {
+				continue;
+			}
+			size_t at = 0;
+			while (at < held && gases[at].first != a.species.index) {
+				++at;
+			}
+			if (at == held) {
+				if (held == gases.size()) {
+					held = gases.size() + 1; // (more gases than it keeps: the whole count, below)
+					break;
+				}
+				gases[held++] = { a.species.index, 0 };
+			}
+			gases[at].second += a.amount.quanta;
+		}
+		if (held <= gases.size()) {
+			std::sort(gases.begin(), gases.begin() + static_cast<std::ptrdiff_t>(held));
+			Mix mix(0);
+			for (size_t k = 0; k < held; ++k) {
+				if (gases[k].second > 0) {
+					mix.add_gas(table.species(SpeciesId{ gases[k].first }), static_cast<double>(gases[k].second));
+				}
+			}
+			return gas_heat_of(mix);
+		}
 	}
 	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
