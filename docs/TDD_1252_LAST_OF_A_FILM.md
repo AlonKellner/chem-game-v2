@@ -36,4 +36,5 @@ With the rule taken out both fail: the first by X3 at 1 to 5 quanta left and at 
 
 ## 4. Records
 
-RECORDS
+`make verify-check` on a22557d81: 101 experiments, each the same digest for digest: no reading moves and no record is made again.
+`make pace-hold`: 84 of 84 experiments' instructions held.
