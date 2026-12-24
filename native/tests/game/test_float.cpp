@@ -424,7 +424,7 @@ TEST_CASE("float: ice that heaps up to its floor as it rises stands on it, its t
 	// drawn flat to the surface from that picture on: the cone over the water gone at once (freezing_point 11, freezing_ideal 8)
 	auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } },
 		{ "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } },
-						 { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", 60 } } } } } },
+						 { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", 50 } } } } } },
 			{ { "id", "jug" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 4, 4 } },
 				{ "contents", json{ { "water", { { "g", 50 } } } } } } } } }
 					 .dump());
