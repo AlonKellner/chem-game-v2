@@ -9,9 +9,9 @@
 			"id": "acid",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				6,
 				22
@@ -30,9 +30,9 @@
 			"id": "layers",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				14,
 				22
@@ -51,9 +51,9 @@
 			"id": "cup_a",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				22,
 				22
@@ -64,9 +64,9 @@
 			"id": "cup_b",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				30,
 				22
@@ -77,9 +77,9 @@
 			"id": "cup_c",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				38,
 				22

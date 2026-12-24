@@ -37,9 +37,25 @@ nlohmann::json pour(const char *from, const char *to, double ml = 0.0) {
 	return c;
 }
 
+// every goal met; where one is not, each vessel's contents told (what to change in the bench's bounds)
 bool all_met(const lab::Lab &l) {
 	const auto &g = l.view().goals;
-	return !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+	const bool met = !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+	if (!met) {
+		for (const lab::ItemView &it : l.view().items) {
+			std::string said;
+			for (const lab::SubstanceView &c : it.contents) {
+				if (!c.wall) {
+					said += " " + c.species + " " + std::to_string(c.g) + " g (" + std::to_string(c.mol) + " mol)";
+				}
+			}
+			MESSAGE(it.id << ":" << said);
+		}
+		for (const lab::Goal &x : g) {
+			MESSAGE(x.id << (x.met ? " met" : " not met"));
+		}
+	}
+	return met;
 }
 
 std::optional<std::string> data_file(const std::string &path) {

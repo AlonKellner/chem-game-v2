@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 2 (Stage 1174; PUZZLE_WALKTHROUGHS.md, iteration 3): one cup short. Three cups of 100 mL, each with 40 mL of the wrong liquid and no other cup; water and acid mixed can never be parted, oil can wait on either.",
+	"note": "Puzzle 2 (Stage 1174; PUZZLE_WALKTHROUGHS.md, iteration 3): one cup short. Three cups, each with 40 mL of the wrong liquid and no other cup; water and acid mixed can never be parted, oil can wait on either.",
 	"room": {
 		"celsius": 20
 	},
@@ -9,9 +9,9 @@
 			"id": "cup_a",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				10,
 				22
@@ -27,9 +27,9 @@
 			"id": "cup_b",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				20,
 				22
@@ -45,9 +45,9 @@
 			"id": "cup_c",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 50,
+			"wall_g": 100,
 			"at": [
 				30,
 				22
