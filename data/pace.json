@@ -349,19 +349,21 @@
 		},
 		"charles": {
 			"all_steps": 531,
-			"most_steps": 78,
+			"most_steps": 82,
 			"samples": 8,
 			"worst": 277.3,
 			"work_all": 2707502650,
 			"work_most": 376632531,
 			"x100": {
 				"all_steps": 143,
-				"most_steps": 37,
+				"most_steps": 45,
 				"samples": 8,
 				"worst": 563.9,
-				"work_all": 703770187,
-				"work_most": 162878382
-			}
+				"work_all": 751831181,
+				"work_most": 215796760
+			},
+			"steps_why": "Stage 830: oxygen dissolves in the bath's water; the worst sample 74 to 82 steps, and 40 to 45 at 100x (the user, 2026-12-23, inbox q694)",
+			"work_why": "Stage 830: oxygen dissolves in the bath's water, 45 steps for 37 in the worst sample at 100x (the inbox, on the user's behalf, 2026-12-23, request 728; owed to the cost work)"
 		},
 		"combustion": {
 			"all_steps": 7841,
