@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <vector>
 
 namespace chem::sediment {
@@ -84,10 +85,21 @@ Relaxing image(double held, double d, double h, double t);
 
 // A concentrated species on its way: p = c / mean = sum a_m psi_m, psi_0 = e^(sb (y - h)), psi_m = e^(sb (y - h) / 2)
 // (cos k y + sb / 2k sin k y), k = m pi / h, y down from the layer's top; a[0] fixed by the mean (the modes' means nought)
+struct WeakForm; // (Stage 1041) a varying section's weak-form matrices, kept while its basis and section stand (not state)
 struct Galerkin {
 	double sb = 0.0, h = 0.0;
 	std::vector<double> a;
 	double at(double down) const;
+	// (Stage 1041) at the RESTS + 1 depths i h / RESTS at once (out[i]): their angles' cosines and sines the same for every
+	// basis, kept once
+	void on_rests(double *out) const;
+	// at depths fraction[i] of its height (out[i]), turns[i] cos and sin of pi fraction[i] (kept by the caller)
+	void at_fractions(const double *fraction, const std::array<double, 2> *turns, size_t count, double *out) const;
+	std::shared_ptr<WeakForm> weak{}; // (made again from sb, h, the modes and the section alone: a pure function of them)
+};
+// sigma(down) = by + per_metre down: a dilute species' exponent, its field's rise with depth (no concentration moves it)
+struct Linear {
+	double by = 0.0, per_metre = 0.0;
 };
 // sigma(down, p): the species' rest exponent (1/m) at a depth in the layer and a concentration over its mean
 using Sigma = std::function<double(double, double)>;
@@ -100,13 +112,24 @@ using Section = std::function<double(double)>;
 // d (p' - sigma p), its tests 1 (what it holds, kept exactly) and w psi_m (the even section's own: there it is the
 // diagonal system above), by Alexander's L-stable two-stage SDIRK on each part's frozen sigma, in parts of at most half
 // the slowest mode's e-fold; its mean 1 by volume
-void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section = {});
-// the trailing modes whose L1 together is under a tenth of the bound, dropped; how many are left
-int galerkin_trim(Galerkin &g);
+// (`linear`, where given: sigma is it, and the weak form's matrices are kept from step to step while the basis and the
+// section stand, each step a few products of them)
+// (`areas`, where given: the section at the weak form's points for its height, weak_areas's, read once for a layer's
+// species of one height)
+void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section = {}, const Linear *linear = nullptr, const std::vector<double> *areas = nullptr);
+std::vector<double> weak_areas(double h, const Section &section);
+// what a Galerkin's series holds over its section by the weak form's points (weak_areas's `area`): the integral of the
+// section times its series, its tests' first row by its modes; and (`whole`) of the section alone. Its kept weak form's
+// row where that is this section's, else made the same way (the same sums in the same order)
+double galerkin_held(const Galerkin &g, const std::vector<double> &area, double &whole);
+// the trailing modes whose L1 together is under a tenth of the bound, dropped; how many are left. Of its structure, or
+// (`least`) of the least departure its column tells from uniform where that is more: what is under it the bound never
+// reads, so a profile far flatter than it keeps no finer modes than one at it
+int galerkin_trim(Galerkin &g, double least = 0.0);
 // (Stage 1041) N by the bound both ways: the tail under it dropped; where none is, its last mode past it, two more from
 // nought (a section's narrowing gathers a foot finer than its first modes), to MOST_GALERKIN; how many are left
 constexpr int MOST_GALERKIN = 32;
-int galerkin_fit(Galerkin &g);
+int galerkin_fit(Galerkin &g, double least = 0.0);
 
 // The equilibrium ODE's rest, d ln p / dy = sigma(y, p), mean 1: ln p at RESTS + 1 depths
 constexpr int RESTS = 64;

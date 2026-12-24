@@ -1880,7 +1880,8 @@ double ions_held(const SpeciesTable &table, const CellState &cell, double temper
 	return zzc > 0.0 ? zc / zzc : 0.0;
 }
 
-std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field, double over, std::vector<double> *factors) {
+std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field, double over, std::vector<double> *factors, const std::vector<char> *slopes, DriftTerms *terms_out,
+		std::vector<double> *per_pa) {
 	const size_t n = cell.amount.size();
 	std::vector<double> sigma(n, 0.0);
 	if (factors != nullptr) {
@@ -1892,6 +1893,9 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 	}
 	DriftTerms terms;
 	drift_terms(table, cell, temperature, volume, terms);
+	if (terms_out != nullptr) {
+		*terms_out = terms;
+	}
 	const double scale = field / (GAS_CONSTANT * temperature);
 	double zc = 0.0, zzc = 0.0;
 	for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
@@ -1931,27 +1935,34 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 		return out;
 	};
 	// RT ln a and its pressure's part, over RT, of one species or (ions) the ions' mean by their amounts, in the state x
-	const auto potential = [&](const CellState &x, bool ions, size_t one) {
-		std::vector<int64_t> amount(n, 0);
-		for (size_t s = x.amount.first(); s < n; s = x.amount.after(s)) {
-			amount[s] = x.amount[s];
-		}
+	// (`per_pa` asked: its pressure's part per pascal apart, the potential straight in the pressure, `pressed`)
+	const bool apart = per_pa != nullptr;
+	const auto potential = [&](const CellState &x, bool ions, size_t one, double *pressed_out) {
+		const SparseCounts &amount = x.amount; // (its mixture of the held amounts: the same sums in the same order)
 		const Mix mix = mix_from(table, amount, temperature);
-		double sum = 0.0, of = 0.0;
+		double sum = 0.0, of = 0.0, by_pa = 0.0;
 		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			double ln = 0.0;
 			if (cell.amount[s] > 0 && (ions ? (d.phase == Phase::Aqueous && d.charge != 0) : s == one) && log_activity(d, static_cast<double>(amount[s]), mix, ln) == Presence::Present) {
-				const double pressed = over != 0.0 ? over * partial_molar_volume(table, x, SpeciesId{ static_cast<int32_t>(s) }, temperature) / (GAS_CONSTANT * temperature) : 0.0;
-				sum += static_cast<double>(cell.amount[s]) * (ln + pressed);
+				if (apart) {
+					by_pa += static_cast<double>(cell.amount[s]) * partial_molar_volume(table, x, SpeciesId{ static_cast<int32_t>(s) }, temperature) / (GAS_CONSTANT * temperature);
+					sum += static_cast<double>(cell.amount[s]) * ln;
+				} else {
+					const double pressed = over != 0.0 ? over * partial_molar_volume(table, x, SpeciesId{ static_cast<int32_t>(s) }, temperature) / (GAS_CONSTANT * temperature) : 0.0;
+					sum += static_cast<double>(cell.amount[s]) * (ln + pressed);
+				}
 				of += static_cast<double>(cell.amount[s]);
 			}
+		}
+		if (pressed_out != nullptr) {
+			*pressed_out = of > 0.0 ? by_pa / of : NAN;
 		}
 		return of > 0.0 ? sum / of : NAN;
 	};
 	// the factor between two states: the potential's span over ln c's, ln n's (the whole quanta each holds, their mean by
 	// amount) less ln V's; a part in a thousand either side, or a hundred quanta of the least where that is more (to 5 %)
-	const auto factor_of = [&](bool ions, size_t one) {
+	const auto factor_of = [&](bool ions, size_t one, double *pressed_out) {
 		double least = 0.0;
 		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
@@ -1971,15 +1982,38 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 		}
 		const double va = cell_liquid_volume(table, up, temperature, true), vb = cell_liquid_volume(table, down, temperature, true);
 		const double span = (of > 0.0 ? grown / of : 0.0) - (va > 0.0 && vb > 0.0 ? log(va / vb) : 0.0);
-		return span > 0.0 ? (potential(up, ions, one) - potential(down, ions, one)) / span : NAN;
+		double pu = 0.0, pd = 0.0;
+		const double out = span > 0.0 ? (potential(up, ions, one, &pu) - potential(down, ions, one, &pd)) / span : NAN;
+		if (pressed_out != nullptr) {
+			*pressed_out = span > 0.0 ? (pu - pd) / span : NAN;
+		}
+		return out;
 	};
-	const double ions_factor = zzc > 0.0 ? factor_of(true, 0) : 0.0;
+	const auto read = [&](size_t s) { return slopes == nullptr || (s < slopes->size() && (*slopes)[s] != 0); };
+	bool ions_read = false;
+	for (size_t s = cell.amount.first(); s < n && slopes != nullptr && !ions_read; s = cell.amount.after(s)) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		ions_read = cell.amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0 && read(s);
+	}
+	ions_read = ions_read || slopes == nullptr;
+	double ions_pa = 0.0;
+	const double ions_factor = zzc > 0.0 && ions_read ? factor_of(true, 0, &ions_pa) : 0.0;
+	if (apart) {
+		per_pa->assign(n, 0.0);
+	}
 	for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (sigma[s] == 0.0 || cell.amount[s] <= 0) {
+		const bool ion = d.phase == Phase::Aqueous && d.charge != 0;
+		if (sigma[s] == 0.0 || cell.amount[s] <= 0 || (ion ? !ions_read : !read(s))) {
 			continue;
 		}
-		const double factor = d.phase == Phase::Aqueous && d.charge != 0 ? ions_factor : factor_of(false, s);
+		double own_pa = 0.0;
+		const double factor = d.phase == Phase::Aqueous && d.charge != 0 ? ions_factor : factor_of(false, s, &own_pa);
+		if (apart) { // (both parts as they are, NaN where the read failed: its caller's to join at its pressure and judge)
+			(*factors)[s] = factor;
+			(*per_pa)[s] = d.phase == Phase::Aqueous && d.charge != 0 ? ions_pa : own_pa;
+			continue;
+		}
 		if (factor > 0.05 && factor < 20.0) { // (a factor no solution has: the activity's read failed; left as it was)
 			sigma[s] /= factor;
 			if (factors != nullptr) {

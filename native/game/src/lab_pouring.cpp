@@ -1005,7 +1005,7 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 		for (size_t k = 0; k < n; ++k) {
 			const double h = column.layer_thickness(cells[k]);
 			const chem::sediment::Band b = h > 0.0 ? column.band(cells[k], id) : chem::sediment::Band{};
-			const double rho_foot = h > 0.0 ? column.density_at(cells[k], 0.0) : rho[k];
+			const double rho_foot = h > 0.0 ? column.floor_density(cells[k]) : rho[k];
 			if (own >= rho_foot) {
 				out.at[s] = k == 0 ? Graded::Floor : Graded::Within;
 				mark[s] = foot[k];
@@ -1022,11 +1022,17 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 			}
 		}
 	}
-	// and in all it holds: the solids under it, and half its own
+	// and in all it holds: the solids under it, and half its own (those it holds alone: few of the species)
+	std::vector<size_t> held;
+	for (size_t s = 0; s < species; ++s) {
+		if (solid[s] > 0.0) {
+			held.push_back(s);
+		}
+	}
 	for (size_t s = 0; s < species; ++s) {
 		double under = 0.0;
-		for (size_t o = 0; o < species; ++o) {
-			under += solid[o] > 0.0 && mark[o] < mark[s] ? solid[o] : 0.0;
+		for (const size_t o : held) {
+			under += mark[o] < mark[s] ? solid[o] : 0.0;
 		}
 		out.centre_m3[s] = mark[s] + under + 0.5 * solid[s];
 	}

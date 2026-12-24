@@ -268,6 +268,9 @@ public:
 	// - its solvent (the liquid it holds most of) the rest of the volume: 1 - what the others' profiles fill.
 	// 1 for a cell in no column, a species it does not hold, or with M9 or M1 off.
 	double profile(CellId layer, SpeciesId s, double height);
+	// (Stage 1041) `profile` of each of `species` at each of `heights` (out[i][j]: species i, height j), the same numbers:
+	// the solvent's from the others' read once at each height
+	void profiles(CellId layer, const std::vector<int32_t> &species, const std::vector<double> &heights, std::vector<std::vector<double>> &out);
 	// (Stage 1041) the largest N a shape has kept since the simulation was made: the series' modes, a Galerkin's
 	int most_modes() const { return most_modes_; }
 	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") a layer's PARTS quadrature points, from its floor up: each one's height
@@ -286,6 +289,8 @@ public:
 	sediment::Band band(CellId layer, SpeciesId solid);
 	// (Stage 1041) the liquid's density `height` m over the layer's floor, kg/m^3 (its species each at its profile)
 	double density_at(CellId layer, double height);
+	// (Stage 1041) density_at its floor, memoised per tick with its band's
+	double floor_density(CellId layer);
 	// (Stage 444) the layer's thickness in its column, m (0 for a cell in none): what `profile`'s heights run over
 	double layer_thickness(CellId layer);
 	// (Stage 444) A column's sedimentation potential, V: its liquid's potential at its foot over its top's, the field each
@@ -862,9 +867,22 @@ private:
 		int32_t solvent = -1;
 		std::map<int32_t, std::function<double(double)>> of; // each species' profile by height over the floor
 		std::map<int32_t, double> filled; // each other species' share of the volume, for the solvent's
+		std::map<double, double> solvent_at; // (Stage 1041) the solvent's, by the heights read (its room filled each)
+		std::map<int32_t, std::pair<sediment::Galerkin, double>> moded; // (Stage 1041) each moded one's modes, and its scale
 	};
-	const Shapes *shapes_of(CellId layer);
+	Shapes *shapes_of(CellId layer);
+	double solvent_profile(CellId layer, const Shapes *shapes, const CellState &c, size_t k, double height, const std::map<int32_t, double> *others = nullptr);
 	std::map<int32_t, Shapes> shapes_;
+	// (Stage 1041) a layer's density at its band's RESTS + 1 heights, memoised per tick as its shapes are (a band read by
+	// the picture, the floor and the stirrer in one frame)
+	struct Densities {
+		uint64_t revision = 0, top_revision = 0;
+		int64_t ticks = -1;
+		double field = 0.0, gradient = 0.0, h = 0.0;
+		std::vector<double> rho;
+		std::map<int32_t, std::vector<double>> grid; // (each profiled species' at the RESTS + 1 heights, as the band first reads past the floor)
+	};
+	std::map<int32_t, Densities> densities_;
 	// what a layer needs read once: its column's place, its thickness and the field at its middle
 	struct Placed {
 		const Column *column = nullptr;
@@ -873,6 +891,16 @@ private:
 		double widening = 0.0; // d ln A / d depth over it, 1/m (its section's at its foot over its top's)
 		double top_height = 0.0; // (Stage 1041) its top over its column's floor, m (its section at a depth: area_at)
 	};
+	Densities &densities_of(CellId layer, const Placed &at);
+	double density_on_rests(CellId layer, Densities &memo, size_t j);
+	struct PlacedMemo {
+		bool set = false, in_step = false;
+		uint64_t columns = 0;
+		const Column *col = nullptr;
+		std::vector<uint64_t> revisions; // (its column's cells', then its top's)
+		Placed at{};
+	};
+	std::vector<PlacedMemo> placed_memo_;
 	bool placed(CellId layer, Placed &out);
 	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's
 	// mean (its amounts read to four figures and its temperature to a hundredth of a kelvin: made again only where they
@@ -880,10 +908,31 @@ private:
 	struct Table {
 		std::vector<double> sigma, pressed; // at f = j / TABLE_STEPS * TABLE_MOST: at its room's pressure, and PRESSED_PA over it
 	};
-	const Table &table_of(const CellState &cell, double kelvin, int32_t species);
+	// (Stage 1041) at its temperature between the tables of the kelvins either side, each made once (its weight over RT
+	// and its liquid's slow change with temperature, to a part in 1e6 over a kelvin)
+	Table table_of(const CellState &cell, double kelvin, int32_t species);
+	const Table &table_at(const CellState &cell, int64_t kelvin, int32_t species);
 	std::map<std::vector<int64_t>, Table> tables_;
-	sediment::Sigma sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2);
+	std::map<std::vector<int64_t>, std::pair<std::vector<double>, std::vector<double>>> factors_; // (Stage 1041) exponents_of's slopes, by their key: at no pressure, and per pascal
+	struct Ideals {
+		bool set = false;
+		uint64_t revision = 0;
+		double kelvin = 0.0, volume = 0.0, field = 0.0, head = 0.0;
+		std::vector<double> ideal;
+		DriftTerms terms; // (what it read: its layer's at its key, shapes_of's own)
+		bool has_terms = false;
+		SparseCounts amount; // (its key: the amounts it was made of, with its temperature and room)
+	};
+	std::map<int32_t, Ideals> ideals_; // (Stage 1041) exponents_of's ideal ones, a layer's
+	// (`own`: the species' exponent in the field now at the layer's middle by volume, where the caller has it: a dilute
+	// one's is that field's alone, no table made)
+	sediment::Sigma sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2, double own = 0.0);
 	void carry_profiles(const Column &column); // (Stage 1041) a step of each field-ordered layer's Galerkin modes
+	// (Stage 1041) a layer's rest exponents in the field `field`, each species' activity slope read only where its order can
+	// show (its rest in the strongest field it has felt, `reach`, past a tenth of the bound at the steepest slope
+	// rest_exponents allows, 1/20) or it keeps modes; `flat`: none can, the layer's profiles its mean (N nought)
+	std::vector<double> exponents_of(CellId layer, const Placed &at, const CellState &c, double kelvin, double volume, double field, double reach, double head,
+			std::vector<double> *factor, bool *flat);
 	bool concentrated(const CellState &cell, int32_t species) const;
 	Profiles profiles_;
 	int most_modes_ = 0;

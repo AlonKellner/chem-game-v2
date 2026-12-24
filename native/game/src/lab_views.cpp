@@ -1921,7 +1921,7 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 // by Gauss's four points); slabs alike to a hundredth of the layer's mean are one. Their whole amounts are the layer's; its
 // solids lie in its lowest slab. A layer whose species stand within a hundredth of their mean from foot to top: as it is.
 auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
-	if (v.split > 0.0) {
+	if (v.split > 0.0 || contents_only) { // (its slabs are its layers' alone: the contents they share out are the view's already)
 		return;
 	}
 	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
@@ -1991,18 +1991,29 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 			std::array<double, SLABS> mean; // its profile's mean over each slab
 		};
 		std::vector<Row> held;
+		// (each ordered species' profile at each slab's points, read together)
+		std::vector<double> heights;
+		for (size_t k = 0; k < SLABS; ++k) {
+			const double lo = o.h * static_cast<double>(SLABS - 1 - k) / SLABS, hi = o.h * static_cast<double>(SLABS - k) / SLABS;
+			for (size_t q = 0; q < X.size(); ++q) {
+				heights.push_back(0.5 * (lo + hi) + 0.5 * (hi - lo) * X[q]);
+			}
+		}
+		std::vector<std::vector<double>> read;
+		column.profiles(o.cell, o.species, heights, read);
 		for (size_t r = 0; r < l.contents.size(); ++r) {
 			const int32_t id = table().find(l.contents[r].species).index;
-			if (std::find(o.species.begin(), o.species.end(), id) == o.species.end()) {
+			const auto at = std::find(o.species.begin(), o.species.end(), id);
+			if (at == o.species.end()) {
 				continue;
 			}
+			const std::vector<double> &of = read[static_cast<size_t>(at - o.species.begin())];
 			Row row{ r, {}, {} };
 			double sum = 0.0;
 			for (size_t k = 0; k < SLABS; ++k) {
-				const double lo = o.h * static_cast<double>(SLABS - 1 - k) / SLABS, hi = o.h * static_cast<double>(SLABS - k) / SLABS;
 				double mean = 0.0;
 				for (size_t q = 0; q < X.size(); ++q) {
-					mean += 0.5 * W[q] * column.profile(o.cell, SpeciesId{ id }, 0.5 * (lo + hi) + 0.5 * (hi - lo) * X[q]);
+					mean += 0.5 * W[q] * of[k * X.size() + q];
 				}
 				row.mean[k] = mean;
 				row.share[k] = mean * slab_room[k];

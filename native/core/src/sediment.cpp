@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -11,6 +12,23 @@
 // against Stage 546's 512-part grid in tools/research/sedimentation_shapes.cpp (docs/TDD_1041_FIELD_PROFILE.md "Shapes
 // against the grid"), each held to BOUND, nothing fitted.
 namespace chem::sediment {
+
+// (Stage 1041) a varying section's weak form for a basis (sb, h, n) and the section at its quadrature's depths: the
+// basis' tables there (aw: the section times the weight), the mass M, and the stiffness' parts K0 (slopes), K1 (sigma's)
+// and K2 (sigma's rise with depth), each row tested by w psi_i (the first, by 1, holds the amount)
+struct WeakForm {
+	double sb = 0.0, h = 0.0;
+	int n = 0;
+	std::vector<double> area, yq, aw, basis, slope, tslope, mass, k0, k1, k2;
+	// a linear step's K and factored M + gamma tau K (its n modes', for its sigma, d and part)
+	struct Map {
+		int n = 0, parts = 0;
+		double by = 0.0, per = 0.0, d = 0.0, tau = 0.0;
+		std::vector<double> stiff, lu;
+		std::vector<int> swaps;
+	};
+	std::vector<Map> maps;
+};
 
 // (Stage 1041) The complementary error function and its scaled form: fdlibm's s_erf.c (its notice in math.cpp), its
 // rational approximations on [0, 0.84375), [0.84375, 1.25), [1.25, 1/0.35) and [1/0.35, 28), exp the core's own
@@ -405,23 +423,10 @@ double norm_m(double sb, double h, int m) {
 	const double k = m * PI / h;
 	return 0.5 * h * (1.0 + sb * sb / (4.0 * k * k));
 }
-double psi(double sb, double h, int m, double y) {
-	if (m == 0) {
-		return exp(sb * (y - h));
-	}
-	const double k = m * PI / h;
-	return exp(0.5 * sb * (y - h)) * (cos(k * y) + sb / (2.0 * k) * sin(k * y));
-}
-// psi_m's slope
-double psi_slope(double sb, double h, int m, double y) {
-	if (m == 0) {
-		return sb * exp(sb * (y - h));
-	}
-	const double k = m * PI / h;
-	return exp(0.5 * sb * (y - h)) * (sb * cos(k * y) + (sb * sb / (4.0 * k) - k) * sin(k * y));
-}
-// x of a x = b by Gauss's elimination with partial pivoting (a n by n, row by row; a and b used up)
-void solve(std::vector<double> &a, std::vector<double> &b, int n) {
+// (Stage 1041) a x = b by Gauss's elimination with partial pivoting (a n by n, row by row), kept: a's factors in place (the multipliers under its diagonal) and the rows' swaps,
+// so that each b after is solved by them
+void factor(std::vector<double> &a, std::vector<int> &swaps, int n) {
+	swaps.assign(static_cast<size_t>(n), 0);
 	for (int c = 0; c < n; ++c) {
 		int best = c;
 		for (int r = c + 1; r < n; ++r) {
@@ -429,25 +434,38 @@ void solve(std::vector<double> &a, std::vector<double> &b, int n) {
 				best = r;
 			}
 		}
+		swaps[static_cast<size_t>(c)] = best;
 		if (best != c) {
 			for (int j = 0; j < n; ++j) {
 				std::swap(a[static_cast<size_t>(c * n + j)], a[static_cast<size_t>(best * n + j)]);
 			}
-			std::swap(b[static_cast<size_t>(c)], b[static_cast<size_t>(best)]);
 		}
 		const double pivot = a[static_cast<size_t>(c * n + c)];
-		if (pivot == 0.0) {
+		for (int r = c + 1; r < n; ++r) {
+			const double f = pivot != 0.0 ? a[static_cast<size_t>(r * n + c)] / pivot : 0.0;
+			if (f != 0.0) {
+				for (int j = c + 1; j < n; ++j) {
+					a[static_cast<size_t>(r * n + j)] -= f * a[static_cast<size_t>(c * n + j)];
+				}
+			}
+			a[static_cast<size_t>(r * n + c)] = f;
+		}
+	}
+}
+void solved(const std::vector<double> &a, const std::vector<int> &swaps, std::vector<double> &b, int n) {
+	for (int c = 0; c < n; ++c) {
+		const int best = swaps[static_cast<size_t>(c)];
+		if (best != c) {
+			std::swap(b[static_cast<size_t>(c)], b[static_cast<size_t>(best)]);
+		}
+		if (a[static_cast<size_t>(c * n + c)] == 0.0) {
 			continue;
 		}
 		for (int r = c + 1; r < n; ++r) {
-			const double f = a[static_cast<size_t>(r * n + c)] / pivot;
-			if (f == 0.0) {
-				continue;
+			const double f = a[static_cast<size_t>(r * n + c)];
+			if (f != 0.0) {
+				b[static_cast<size_t>(r)] -= f * b[static_cast<size_t>(c)];
 			}
-			for (int j = c; j < n; ++j) {
-				a[static_cast<size_t>(r * n + j)] -= f * a[static_cast<size_t>(c * n + j)];
-			}
-			b[static_cast<size_t>(r)] -= f * b[static_cast<size_t>(c)];
 		}
 	}
 	for (int r = n - 1; r >= 0; --r) {
@@ -459,23 +477,108 @@ void solve(std::vector<double> &a, std::vector<double> &b, int n) {
 		b[static_cast<size_t>(r)] = pivot != 0.0 ? v / pivot : 0.0;
 	}
 }
-// the test function's slope, (w psi_m)', w = e^(-sb (y - h))
-double tested(double sb, double h, int m, double y) {
-	const double k = m * PI / h;
-	return -exp(-0.5 * sb * (y - h)) * (k + sb * sb / (4.0 * k)) * sin(k * y);
+// (Stage 1041) every mode's psi, slope, test (w psi) and the test's slope at y at once: one exponential and one cosine
+// and sine, the modes' angles by rotation (cos and sin of m pi y / h from those of pi y / h; a part in 1e14 by m = 32)
+void basis_row(double sb, double h, int n, double y, double *psi_out, double *slope_out, double *test_out, double *tslope_out) {
+	const double e = exp(0.5 * sb * (y - h)), inv = 1.0 / e, theta = PI * y / h, c1 = cos(theta), s1 = sin(theta);
+	if (psi_out != nullptr) {
+		psi_out[0] = e * e;
+	}
+	if (slope_out != nullptr) {
+		slope_out[0] = sb * e * e;
+	}
+	if (test_out != nullptr) {
+		test_out[0] = 1.0;
+	}
+	if (tslope_out != nullptr) {
+		tslope_out[0] = 0.0;
+	}
+	double c = c1, sn = s1;
+	for (int m = 1; m < n; ++m) {
+		const double k = m * PI / h, mix = c + sb / (2.0 * k) * sn;
+		if (psi_out != nullptr) {
+			psi_out[m] = e * mix;
+		}
+		if (slope_out != nullptr) {
+			slope_out[m] = e * (sb * c + (sb * sb / (4.0 * k) - k) * sn);
+		}
+		if (test_out != nullptr) {
+			test_out[m] = inv * mix;
+		}
+		if (tslope_out != nullptr) {
+			tslope_out[m] = -inv * (k + sb * sb / (4.0 * k)) * sn;
+		}
+		const double next = c * c1 - sn * s1;
+		sn = sn * c1 + c * s1;
+		c = next;
+	}
 }
 
 } // namespace
+
+void Galerkin::at_fractions(const double *fraction, const std::array<double, 2> *turns, size_t count, double *out) const {
+	if (a.empty() || !(h > 0.0)) {
+		for (size_t i = 0; i < count; ++i) {
+			out[i] = 1.0;
+		}
+		return;
+	}
+	// (each mode's cosine's and sine's weights, a_m and a_m sb / 2k, made once for all the points)
+	const size_t n = a.size();
+	std::vector<double> sine(n, 0.0);
+	for (size_t m = 1; m < n; ++m) {
+		sine[m] = a[m] * sb * h / (2.0 * PI * static_cast<double>(m));
+	}
+	for (size_t i = 0; i < count; ++i) {
+		const double y = h * fraction[i], e = exp(0.5 * sb * (y - h)), c1 = turns[i][0], s1 = turns[i][1];
+		double sum = 0.0, c = c1, sn = s1;
+		for (size_t m = 1; m < n; ++m) {
+			sum += a[m] * c + sine[m] * sn;
+			const double next = c * c1 - sn * s1;
+			sn = sn * c1 + c * s1;
+			c = next;
+		}
+		const double p = e * (a[0] * e + sum);
+		out[i] = p > 0.0 ? p : 0.0;
+	}
+}
+
+void Galerkin::on_rests(double *out) const {
+	// cos and sin of pi i / RESTS, made once
+	static const std::pair<std::array<double, RESTS + 1>, std::array<std::array<double, 2>, RESTS + 1>> grid = [] {
+		std::pair<std::array<double, RESTS + 1>, std::array<std::array<double, 2>, RESTS + 1>> t{};
+		for (int i = 0; i <= RESTS; ++i) {
+			t.first[static_cast<size_t>(i)] = static_cast<double>(i) / RESTS;
+			t.second[static_cast<size_t>(i)] = { cos(PI * i / RESTS), sin(PI * i / RESTS) };
+		}
+		return t;
+	}();
+	at_fractions(grid.first.data(), grid.second.data(), RESTS + 1, out);
+}
 
 double Galerkin::at(double down) const {
 	if (a.empty() || !(h > 0.0)) {
 		return 1.0;
 	}
 	down = std::clamp(down, 0.0, h);
-	double p = 0.0;
-	for (size_t m = 0; m < a.size(); ++m) {
-		p += a[m] * psi(sb, h, static_cast<int>(m), down);
+	// (one exponential, one cosine and sine, the modes' angles by rotation; their sines' weights by 1/m kept)
+	static const std::array<double, 65> inverse = [] {
+		std::array<double, 65> t{};
+		for (size_t m = 1; m < t.size(); ++m) {
+			t[m] = 1.0 / static_cast<double>(m);
+		}
+		return t;
+	}();
+	const size_t n = a.size();
+	const double e = exp(0.5 * sb * (down - h)), theta = PI * down / h, c1 = cos(theta), s1 = sin(theta), half = sb * h / (2.0 * PI);
+	double sum = 0.0, c = c1, sn = s1;
+	for (size_t m = 1; m < n; ++m) {
+		sum += a[m] * (c + half * (m < inverse.size() ? inverse[m] : 1.0 / static_cast<double>(m)) * sn);
+		const double next = c * c1 - sn * s1;
+		sn = sn * c1 + c * s1;
+		c = next;
 	}
+	const double p = e * (a[0] * e + sum);
 	return p > 0.0 ? p : 0.0;
 }
 
@@ -498,8 +601,10 @@ Galerkin galerkin_of(double sb, double h, int n, const std::function<double(doub
 		for (int q = 0; q < PARTS; ++q) {
 			const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(q)]) * width, wq = 0.5 * width * GAUSS_W[static_cast<size_t>(q)];
 			const double value = p_down(y) * exp(-sb * (y - h));
+			std::vector<double> row(static_cast<size_t>(std::max(n, 1)));
+			basis_row(sb, h, n, y, row.data(), nullptr, nullptr, nullptr);
 			for (int m = 1; m < n; ++m) {
-				g.a[static_cast<size_t>(m)] += wq * value * psi(sb, h, m, y);
+				g.a[static_cast<size_t>(m)] += wq * value * row[static_cast<size_t>(m)];
 			}
 		}
 	}
@@ -514,92 +619,215 @@ namespace {
 // (Stage 1041) In a section that varies: M a' = -K a, M_ij = int A chi_i psi_j, K_ij = int A chi_i' d (psi_j' - sigma
 // psi_j), chi_0 = 1 (its row of K nought: what it holds kept), chi_m = w psi_m; Alexander's SDIRK2 (gamma 1 - 1/sqrt 2)
 // on each part's sigma, frozen at the part's start
-void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section) {
+// (the quadrature the most modes' own, whatever this one's: each entry of the matrices of the first n modes the same
+// sum whichever were made, so they are kept for more modes than it has, and a fit that adds two and takes them away
+// again reads them)
+constexpr int WEAK_PANELS = std::max(8, (MOST_GALERKIN + 1) / 2);
+
+void galerkin_step_in(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section, const Linear *linear, const std::vector<double> *areas) {
 	const int n = static_cast<int>(g.a.size());
 	const double sb = g.sb, h = g.h;
-	const int panels = std::max(8, (n + 1) / 2);
+	constexpr int panels = WEAK_PANELS;
 	const size_t nq = static_cast<size_t>(panels) * PARTS, un = static_cast<size_t>(n);
-	std::vector<double> yq(nq), wq(nq), area(nq), basis(nq * un), slope(nq * un), test(nq * un), tslope(nq * un);
-	for (int p = 0; p < panels; ++p) {
-		for (int i = 0; i < PARTS; ++i) {
-			const size_t q = static_cast<size_t>(p) * PARTS + static_cast<size_t>(i);
-			const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / panels;
-			yq[q] = y;
-			wq[q] = 0.5 * GAUSS_W[static_cast<size_t>(i)] * h / panels;
-			area[q] = std::max(section(y), 0.0);
-			for (int m = 0; m < n; ++m) {
-				const size_t at = q * un + static_cast<size_t>(m);
-				basis[at] = psi(sb, h, m, y);
-				slope[at] = psi_slope(sb, h, m, y);
-				test[at] = m == 0 ? 1.0 : exp(-sb * (y - h)) * basis[at];
-				tslope[at] = m == 0 ? 0.0 : tested(sb, h, m, y);
+	std::vector<double> made_area;
+	if (areas == nullptr || areas->size() != nq) {
+		made_area = weak_areas(h, section);
+	}
+	const std::vector<double> &area = areas != nullptr && areas->size() == nq ? *areas : made_area;
+	if (!g.weak || g.weak->sb != sb || g.weak->h != h || g.weak->n < n || g.weak->area != area) {
+		auto w = std::make_shared<WeakForm>();
+		const int cap = std::max(n, std::min(MOST_GALERKIN, std::max(n + 4, 16)));
+		const size_t uc = static_cast<size_t>(cap);
+		w->sb = sb;
+		w->h = h;
+		w->n = cap;
+		w->area = area;
+		w->yq.resize(nq);
+		w->aw.resize(nq);
+		w->basis.resize(nq * uc);
+		w->slope.resize(nq * uc);
+		w->tslope.resize(nq * uc);
+		std::vector<double> test(nq * uc);
+		for (int p = 0; p < panels; ++p) {
+			for (int i = 0; i < PARTS; ++i) {
+				const size_t q = static_cast<size_t>(p) * PARTS + static_cast<size_t>(i);
+				const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / panels;
+				w->yq[q] = y;
+				w->aw[q] = area[q] * 0.5 * GAUSS_W[static_cast<size_t>(i)] * h / panels;
+				basis_row(sb, h, cap, y, &w->basis[q * uc], &w->slope[q * uc], &test[q * uc], &w->tslope[q * uc]);
 			}
 		}
-	}
-	std::vector<double> mass(un * un, 0.0);
-	for (size_t q = 0; q < nq; ++q) {
-		const double aw = area[q] * wq[q];
-		for (size_t i = 0; i < un; ++i) {
-			for (size_t j = 0; j < un; ++j) {
-				mass[i * un + j] += aw * test[q * un + i] * basis[q * un + j];
+		w->mass.assign(uc * uc, 0.0);
+		w->k0.assign(uc * uc, 0.0);
+		w->k1.assign(uc * uc, 0.0);
+		w->k2.assign(uc * uc, 0.0);
+		for (size_t q = 0; q < nq; ++q) {
+			const double aw = w->aw[q], y = w->yq[q];
+			for (size_t i = 0; i < uc; ++i) {
+				const double ti = aw * test[q * uc + i], si = aw * w->tslope[q * uc + i];
+				for (size_t j = 0; j < uc; ++j) {
+					const double b = w->basis[q * uc + j];
+					w->mass[i * uc + j] += ti * b;
+					w->k0[i * uc + j] += si * w->slope[q * uc + j];
+					w->k1[i * uc + j] += si * b;
+					w->k2[i * uc + j] += si * y * b;
+				}
 			}
 		}
+		g.weak = std::move(w);
 	}
+	const WeakForm &w = *g.weak;
+	const size_t uc = static_cast<size_t>(w.n);
 	const double lam1 = d * (PI * PI / (h * h) + sb * sb / 4.0);
 	const int parts = std::clamp(static_cast<int>(std::ceil(2.0 * dt * lam1)), 1, 64);
 	const double tau = dt / parts, gamma = 1.0 - 0.70710678118654752440;
-	std::vector<double> stiff(un * un), lhs, rhs, y1;
-	for (int s = 0; s < parts; ++s) {
+	std::vector<double> stiff(un * un), lhs(un * un), rhs, y1, ma(un);
+	std::vector<int> swaps;
+	// K = d (K0 - sigma K1) for a sigma of depth alone: by K1 + per_metre K2
+	const auto linear_stiff = [&] {
+		for (size_t i = 0; i < un; ++i) {
+			for (size_t j = 0; j < un; ++j) {
+				const size_t c = i * uc + j;
+				stiff[i * un + j] = d * (w.k0[c] - linear->by * w.k1[c] - linear->per_metre * w.k2[c]);
+			}
+		}
+	};
+	// (sigma frozen at the part's start where it reads p)
+	const auto stiff_at = [&] {
 		stiff.assign(un * un, 0.0);
 		for (size_t q = 0; q < nq; ++q) {
 			double p = 0.0;
 			for (size_t m = 0; m < un; ++m) {
-				p += basis[q * un + m] * g.a[m];
+				p += w.basis[q * uc + m] * g.a[m];
 			}
-			const double sq = sigma(yq[q], p > 0.0 ? p : 0.0), aw = area[q] * wq[q] * d;
+			const double sq = sigma(w.yq[q], p > 0.0 ? p : 0.0), awd = w.aw[q] * d;
 			for (size_t i = 1; i < un; ++i) {
-				const double ti = aw * tslope[q * un + i];
+				const double ti = awd * w.tslope[q * uc + i];
 				for (size_t j = 0; j < un; ++j) {
-					stiff[i * un + j] += ti * (slope[q * un + j] - sq * basis[q * un + j]);
+					stiff[i * un + j] += ti * (w.slope[q * uc + j] - sq * w.basis[q * uc + j]);
 				}
 			}
 		}
-		std::vector<double> ma(un, 0.0);
+	};
+	// M + gamma tau K, factored
+	const auto system = [&] {
 		for (size_t i = 0; i < un; ++i) {
 			for (size_t j = 0; j < un; ++j) {
-				ma[i] += mass[i * un + j] * g.a[j];
+				lhs[i * un + j] = w.mass[i * uc + j] + gamma * tau * stiff[i * un + j];
 			}
 		}
-		const auto system = [&] {
-			lhs = mass;
-			for (size_t k = 0; k < un * un; ++k) {
-				lhs[k] += gamma * tau * stiff[k];
+		factor(lhs, swaps, n);
+	};
+	// (a linear one's K and its factored M + gamma tau K kept for its sigma, d and part: what they are is of these alone,
+	// so a step reads the same numbers whether they were kept or made; a few, a fit's modes coming and going by two)
+	const std::vector<double> *k_used = &stiff;
+	const std::vector<double> *lu_used = &lhs;
+	const std::vector<int> *swaps_used = &swaps;
+	if (linear != nullptr) {
+		WeakForm &form = *g.weak;
+		WeakForm::Map *found = nullptr;
+		for (WeakForm::Map &m : form.maps) {
+			if (m.n == n && m.parts == parts && m.by == linear->by && m.per == linear->per_metre && m.d == d && m.tau == tau) {
+				found = &m;
 			}
-		};
-		system();
+		}
+		if (found == nullptr) {
+			if (form.maps.size() >= 4) {
+				form.maps.erase(form.maps.begin()); // (the oldest)
+			}
+			linear_stiff();
+			system();
+			form.maps.push_back(WeakForm::Map{ n, parts, linear->by, linear->per_metre, d, tau, stiff, lhs, swaps });
+			found = &form.maps.back();
+		}
+		k_used = &found->stiff;
+		lu_used = &found->lu;
+		swaps_used = &found->swaps;
+	}
+	for (int s = 0; s < parts; ++s) {
+		if (linear == nullptr) {
+			stiff_at();
+			system();
+		}
+		const std::vector<double> &k_of = *k_used;
+		for (size_t i = 0; i < un; ++i) {
+			double v = 0.0;
+			for (size_t j = 0; j < un; ++j) {
+				v += w.mass[i * uc + j] * g.a[j];
+			}
+			ma[i] = v;
+		}
 		y1 = ma;
-		solve(lhs, y1, n);
-		system();
+		solved(*lu_used, *swaps_used, y1, n);
 		rhs = ma;
 		for (size_t i = 0; i < un; ++i) {
 			for (size_t j = 0; j < un; ++j) {
-				rhs[i] -= (1.0 - gamma) * tau * stiff[i * un + j] * y1[j];
+				rhs[i] -= (1.0 - gamma) * tau * k_of[i * un + j] * y1[j];
 			}
 		}
-		solve(lhs, rhs, n);
+		solved(*lu_used, *swaps_used, rhs, n);
 		g.a = rhs;
 	}
 }
 
 } // namespace
 
-void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section) {
+std::vector<double> weak_areas(double h, const Section &section) {
+	const size_t nq = static_cast<size_t>(WEAK_PANELS) * PARTS;
+	std::vector<double> area(nq);
+	for (int p = 0; p < WEAK_PANELS; ++p) {
+		for (int i = 0; i < PARTS; ++i) {
+			const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / WEAK_PANELS;
+			area[static_cast<size_t>(p) * PARTS + static_cast<size_t>(i)] = std::max(section(y), 0.0);
+		}
+	}
+	return area;
+}
+
+double galerkin_held(const Galerkin &g, const std::vector<double> &area, double &whole) {
+	constexpr int panels = WEAK_PANELS;
+	const size_t nq = static_cast<size_t>(panels) * PARTS, n = g.a.size();
+	whole = 0.0;
+	if (n == 0 || !(g.h > 0.0) || area.size() != nq) {
+		return 0.0;
+	}
+	const double h = g.h;
+	std::vector<double> ones(n, 0.0);
+	const bool kept = g.weak && g.weak->sb == g.sb && g.weak->h == h && static_cast<size_t>(g.weak->n) >= n && g.weak->area == area;
+	std::vector<double> psi(kept ? 0 : n);
+	for (int p = 0; p < panels; ++p) {
+		for (int i = 0; i < PARTS; ++i) {
+			const size_t q = static_cast<size_t>(p) * PARTS + static_cast<size_t>(i);
+			const double aw = area[q] * 0.5 * GAUSS_W[static_cast<size_t>(i)] * h / panels;
+			whole += aw;
+			if (!kept) {
+				const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / panels;
+				basis_row(g.sb, h, static_cast<int>(n), y, psi.data(), nullptr, nullptr, nullptr);
+				for (size_t j = 0; j < n; ++j) {
+					ones[j] += aw * psi[j]; // (the mass's first row: its test 1)
+				}
+			}
+		}
+	}
+	if (kept) {
+		for (size_t j = 0; j < n; ++j) {
+			ones[j] = g.weak->mass[j];
+		}
+	}
+	double held = 0.0;
+	for (size_t j = 0; j < n; ++j) {
+		held += g.a[j] * ones[j];
+	}
+	return held;
+}
+
+void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const Section &section, const Linear *linear, const std::vector<double> *areas) {
 	const int n = static_cast<int>(g.a.size());
 	if (n < 2 || !(dt > 0.0) || !(d > 0.0) || !(g.h > 0.0)) {
 		return;
 	}
 	if (section) {
-		galerkin_step_in(g, d, dt, sigma, section);
+		galerkin_step_in(g, d, dt, sigma, section, linear, areas);
 		return;
 	}
 	const double sb = g.sb, h = g.h;
@@ -615,11 +843,9 @@ void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const S
 			const size_t q = static_cast<size_t>(p) * PARTS + static_cast<size_t>(i);
 			const double y = (p + 0.5 + 0.5 * GAUSS_X[static_cast<size_t>(i)]) * h / panels, wq = 0.5 * GAUSS_W[static_cast<size_t>(i)] * h / panels;
 			yq[q] = y;
-			for (int m = 0; m < n; ++m) {
-				basis[q * static_cast<size_t>(n) + static_cast<size_t>(m)] = psi(sb, h, m, y);
-				if (m > 0) {
-					slope[q * static_cast<size_t>(n) + static_cast<size_t>(m)] = wq * d / norm_m(sb, h, m) * tested(sb, h, m, y);
-				}
+			basis_row(sb, h, n, y, &basis[q * static_cast<size_t>(n)], nullptr, nullptr, &slope[q * static_cast<size_t>(n)]);
+			for (int m = 1; m < n; ++m) {
+				slope[q * static_cast<size_t>(n) + static_cast<size_t>(m)] *= wq * d / norm_m(sb, h, m);
 			}
 		}
 	}
@@ -657,6 +883,21 @@ void galerkin_step(Galerkin &g, double d, double dt, const Sigma &sigma, const S
 }
 
 double galerkin_structure(const Galerkin &g) {
+	const int n = static_cast<int>(g.a.size());
+	if (g.weak && g.weak->sb == g.sb && g.weak->h == g.h && g.weak->n >= n && n > 0) {
+		// (on its weak form's points, the basis there already: Gauss and Legendre's on its sixteen panels)
+		const WeakForm &w = *g.weak;
+		const size_t uc = static_cast<size_t>(w.n), nq = w.yq.size(), panels = nq / PARTS;
+		double sum = 0.0;
+		for (size_t q = 0; q < nq; ++q) {
+			double p = 0.0;
+			for (size_t m = 0; m < static_cast<size_t>(n); ++m) {
+				p += g.a[m] * w.basis[q * uc + m];
+			}
+			sum += 0.5 * GAUSS_W[q % PARTS] / static_cast<double>(panels) * std::fabs((p > 0.0 ? p : 0.0) - 1.0);
+		}
+		return sum;
+	}
 	double sum = 0.0;
 	constexpr int PANELS = 8;
 	for (int p = 0; p < PANELS; ++p) {
@@ -667,9 +908,9 @@ double galerkin_structure(const Galerkin &g) {
 	return sum;
 }
 
-int galerkin_trim(Galerkin &g) {
+int galerkin_trim(Galerkin &g, double least) {
 	const double env = exp(ln_grown(-0.5 * g.sb * g.h)); // the mean of e^(sb (y - h) / 2) over the layer
-	const double most = 0.1 * BOUND * std::min(1.0, galerkin_structure(g));
+	const double most = 0.1 * BOUND * std::min(1.0, std::max(galerkin_structure(g), least));
 	double tail = 0.0;
 	while (g.a.size() > 1) {
 		const int m = static_cast<int>(g.a.size()) - 1;
@@ -683,9 +924,9 @@ int galerkin_trim(Galerkin &g) {
 	return static_cast<int>(g.a.size());
 }
 
-int galerkin_fit(Galerkin &g) {
+int galerkin_fit(Galerkin &g, double least) {
 	const size_t was = g.a.size();
-	galerkin_trim(g);
+	galerkin_trim(g, least);
 	if (g.a.size() == was && was >= 2 && was < static_cast<size_t>(MOST_GALERKIN)) {
 		g.a.resize(std::min(was + 2, static_cast<size_t>(MOST_GALERKIN)), 0.0);
 	}
@@ -748,22 +989,21 @@ Band band(const std::function<double(double)> &rho, double h, double own, double
 		out.at = Band::At::Floor;
 		return out;
 	}
-	std::vector<double> r(RESTS + 1);
-	for (int j = 0; j <= RESTS; ++j) {
-		r[static_cast<size_t>(j)] = rho(h * j / RESTS);
-	}
-	if (own >= r[0]) {
+	// (from the floor up, each height read as it is reached)
+	double lo = rho(0.0);
+	if (own >= lo) {
 		out.at = Band::At::Floor;
 		return out;
 	}
 	for (int j = 0; j < RESTS; ++j) {
-		const double lo = r[static_cast<size_t>(j)], hi = r[static_cast<size_t>(j + 1)];
+		const double hi = rho(h * (j + 1) / RESTS);
 		if (own <= lo && own > hi) {
 			const double dz = h / RESTS, f = (lo - own) / (lo - hi), slope = (lo - hi) / dz;
 			out.centre = (j + f) * dz;
 			out.width = particle_m3 > 0.0 && field > 0.0 && kelvin > 0.0 ? std::sqrt(BOLTZMANN * kelvin / (particle_m3 * slope * field)) : 0.0;
 			return out;
 		}
+		lo = hi;
 	}
 	out.at = Band::At::Surface;
 	out.centre = h;

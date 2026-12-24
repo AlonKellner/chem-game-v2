@@ -819,11 +819,8 @@ constexpr double PRESSED_PA = 1e8;
 
 // what diffuses for a species of a layer: an ion with its salt (Nernst and Hartley's: its ions' D held together, the
 // harmonic mean by their charges' share), a neutral solute or a liquid its own
-static double drifts(const SpeciesTable &table, const CellState &c, SpeciesId s, double kelvin) {
-	const SpeciesDef &def = table.species(s);
-	if (def.phase != Phase::Aqueous || def.charge == 0) {
-		return diffuses(table, c, s, kelvin);
-	}
+// (the ions' together: every ion's, made once for a layer's loop over its species; -1 where none diffuses)
+static double ions_drift(const SpeciesTable &table, const CellState &c, double kelvin) {
 	double charge = 0.0, over = 0.0;
 	for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
@@ -834,7 +831,23 @@ static double drifts(const SpeciesTable &table, const CellState &c, SpeciesId s,
 			over += z / dk;
 		}
 	}
-	return over > 0.0 ? charge / over : diffuses(table, c, s, kelvin);
+	return over > 0.0 ? charge / over : -1.0;
+}
+static double drifts(const SpeciesTable &table, const CellState &c, SpeciesId s, double kelvin, double *ions = nullptr) {
+	const SpeciesDef &def = table.species(s);
+	if (def.phase != Phase::Aqueous || def.charge == 0) {
+		return diffuses(table, c, s, kelvin);
+	}
+	double together = 0.0;
+	if (ions == nullptr) {
+		together = ions_drift(table, c, kelvin);
+	} else {
+		if (std::isnan(*ions)) {
+			*ions = ions_drift(table, c, kelvin);
+		}
+		together = *ions;
+	}
+	return together > 0.0 ? together : diffuses(table, c, s, kelvin);
 }
 
 // the liquid a layer holds most of, by its quanta: its solvent (-1: none)
@@ -870,7 +883,11 @@ static void fill_room(const SpeciesTable &table, CellState &x, int32_t solvent, 
 			return;
 		}
 		const double q = static_cast<double>(x.amount[w]) + (whole - cell_liquid_volume(table, x, kelvin, true)) / v;
-		x.amount[w] = q > 0.0 ? static_cast<int64_t>(q + 0.5) : 0;
+		const int64_t next = q > 0.0 ? static_cast<int64_t>(q + 0.5) : 0;
+		if (next == x.amount[w]) {
+			return; // (come to it: a round more would make it again)
+		}
+		x.amount[w] = next;
 	}
 }
 
@@ -890,35 +907,99 @@ bool Simulation::concentrated(const CellState &c, int32_t species) const {
 
 bool Simulation::placed(CellId layer, Placed &out) {
 	find_columns();
+	// (Stage 1041) kept while its column's cells and the columns stand: each read of a profile asks it
+	const auto li = static_cast<size_t>(layer.index);
+	if (placed_memo_.size() <= li) {
+		placed_memo_.resize(static_cast<size_t>(world_.cell_count()));
+	}
+	PlacedMemo &memo = placed_memo_[li];
+	if (memo.set && memo.columns == columns_version_ && memo.in_step == in_step_) { // (its temperatures read the step's own in it)
+		bool same = memo.col == nullptr;
+		if (!same) {
+			same = memo.revisions.size() == memo.col->cells.size() + 1 && memo.revisions.back() == world_.revision(memo.col->top);
+			for (size_t q = 0; same && q < memo.col->cells.size(); ++q) {
+				same = memo.revisions[q] == world_.revision(memo.col->cells[q]);
+			}
+		}
+		if (same) {
+			out = memo.at;
+			return memo.col != nullptr;
+		}
+	}
+	memo = PlacedMemo{};
+	memo.set = true;
+	memo.columns = columns_version_;
+	memo.in_step = in_step_;
 	for (const Column &col : columns_) {
 		for (size_t i = 0; i < col.cells.size(); ++i) {
 			if (col.cells[i] != layer) {
 				continue;
 			}
+			memo.col = &col;
+			for (const CellId x : col.cells) {
+				memo.revisions.push_back(world_.revision(x));
+			}
+			memo.revisions.push_back(world_.revision(col.top));
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId x) { return column_kelvin(x); }, [this](CellId x, double t) { return column_m3(x, t); }, col.share);
 			out = Placed{ &col, i, at.thick(i), at.top[0] - at.middle[i], at.top[0] - at.top[i], 0.0 };
 			const CellMeta &m = world_.meta(col.top);
 			const double over = area_at(m, at.top[i]), under = area_at(m, at.bottom[i]);
 			out.widening = out.h > 0.0 && over > 0.0 && under > 0.0 ? log(under / over) / out.h : 0.0;
 			out.top_height = at.top[i];
+			memo.at = out;
 			return true;
 		}
 	}
 	return false;
 }
 
-const Simulation::Table &Simulation::table_of(const CellState &cell, double kelvin, int32_t species) {
-	// its amounts to four figures, its temperature to a hundredth of a kelvin: the table is of these alone
+Simulation::Table Simulation::table_of(const CellState &cell, double kelvin, int32_t species) {
+	const double below = std::floor(kelvin), f = kelvin - below;
+	const Table &lo = table_at(cell, static_cast<int64_t>(below), species);
+	if (f == 0.0) {
+		return lo;
+	}
+	const Table lo_copy = lo; // (the next may clear the store)
+	const Table &hi = table_at(cell, static_cast<int64_t>(below) + 1, species);
+	Table out = lo_copy;
+	for (size_t j = 0; j < out.sigma.size() && j < hi.sigma.size(); ++j) {
+		out.sigma[j] += f * (hi.sigma[j] - lo_copy.sigma[j]);
+		out.pressed[j] += f * (hi.pressed[j] - lo_copy.pressed[j]);
+	}
+	return out;
+}
+
+namespace {
+// (Stage 1041) a cell's amounts to three figures, what is under a part in 1e5 of it all left out but those `kept`, and
+// `more` places after them: what a memo of a slow function of its composition is keyed on
+template <typename Kept> std::vector<int64_t> composition_key(const CellState &cell, Kept kept, size_t more) {
 	const size_t n = cell.amount.size();
-	std::vector<int64_t> key(n + 2, 0);
+	std::vector<int64_t> key(n + more, 0);
+	double all = 0.0;
+	for (size_t k = cell.amount.first(); k < n; k = cell.amount.after(k)) {
+		all += static_cast<double>(std::max<int64_t>(cell.amount[k], 0));
+	}
 	for (size_t k = cell.amount.first(); k < n; k = cell.amount.after(k)) {
 		int64_t q = cell.amount[k], unit = 1;
-		while (q / unit >= 10000) {
+		if (static_cast<double>(q) < 1e-5 * all && !kept(k)) {
+			continue;
+		}
+		while (q / unit >= 1000) {
 			unit *= 10;
 		}
 		key[k] = (q + unit / 2) / unit * unit;
 	}
-	key[n] = static_cast<int64_t>(kelvin * 100.0 + 0.5);
+	return key;
+}
+} // namespace
+
+const Simulation::Table &Simulation::table_at(const CellState &cell, int64_t kelvin, int32_t species) {
+	// its amounts to three figures, what is under a part in 1e5 of it all left out (a trace no species' exponent reads; a
+	// growing one made it again each step), at a whole kelvin: the table is of these alone (its exponents to a part in a
+	// thousand, a tenth of the bound's hundredth)
+	const size_t n = cell.amount.size();
+	std::vector<int64_t> key = composition_key(cell, [species](size_t k) { return static_cast<int32_t>(k) == species; }, 2);
+	key[n] = kelvin;
 	key[n + 1] = species;
 	const auto found = tables_.find(key);
 	if (found != tables_.end()) {
@@ -928,7 +1009,7 @@ const Simulation::Table &Simulation::table_of(const CellState &cell, double kelv
 		tables_.clear(); // (each made again as it was: of its key alone)
 	}
 	const SpeciesTable &table = world_.species();
-	const double t = static_cast<double>(key[n]) / 100.0;
+	const double t = static_cast<double>(key[n]);
 	const SpeciesDef &own = table.species(SpeciesId{ species });
 	const bool ion = own.phase == Phase::Aqueous && own.charge != 0;
 	// (each row the liquid where the species stands at f of its mean: it, or its salt's ions, f times; the solvent what fills
@@ -941,7 +1022,24 @@ const Simulation::Table &Simulation::table_of(const CellState &cell, double kelv
 	}
 	const int32_t solvent = solvent_of(table, rounded);
 	const double whole = cell_liquid_volume(table, rounded, t, true);
-	Table out;
+	// (its own slope alone read: the others' are not asked of the table; an ion's, its salt's ions' together, so each of
+	// them whose key is this one's but for its name has its table of the same rows)
+	std::vector<char> own_slope(n, 0);
+	own_slope[static_cast<size_t>(species)] = 1;
+	std::vector<size_t> also{ static_cast<size_t>(species) };
+	for (size_t k = cell.amount.first(); ion && k < n; k = cell.amount.after(k)) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+		if (static_cast<int32_t>(k) == species || cell.amount[k] <= 0 || d.phase != Phase::Aqueous || d.charge == 0) {
+			continue;
+		}
+		std::vector<int64_t> theirs = composition_key(cell, [k](size_t q) { return q == k; }, 2);
+		theirs[n] = kelvin;
+		theirs[n + 1] = species;
+		if (theirs == key) {
+			also.push_back(k);
+		}
+	}
+	std::vector<Table> made(also.size());
 	for (int j = 0; j <= TABLE_STEPS; ++j) {
 		const double f = TABLE_LEAST + (TABLE_MOST - TABLE_LEAST) * j / TABLE_STEPS;
 		CellState c = rounded;
@@ -953,10 +1051,26 @@ const Simulation::Table &Simulation::table_of(const CellState &cell, double kelv
 			}
 		}
 		fill_room(table, c, solvent, whole, t);
-		out.sigma.push_back(rest_exponents(table, c, t, solution_m3(table, c, t), 1.0)[static_cast<size_t>(species)]);
-		out.pressed.push_back(rest_exponents(table, c, t, solution_m3(table, c, t), 1.0, PRESSED_PA)[static_cast<size_t>(species)]);
+		const double v = solution_m3(table, c, t);
+		// (its slope at no pressure and its rise per pascal read once: at the room's and at PRESSED_PA's, each judged as
+		// rest_exponents judges it)
+		std::vector<double> slope, per_pa;
+		const std::vector<double> ideal = rest_exponents(table, c, t, v, 1.0, 0.0, &slope, &own_slope, nullptr, &per_pa);
+		const auto over = [&](size_t k, double pa) {
+			const double joined = k < slope.size() && k < per_pa.size() ? slope[k] + pa * per_pa[k] : 1.0;
+			return joined > 0.05 && joined < 20.0 ? ideal[k] / joined : ideal[k];
+		};
+		for (size_t a = 0; a < also.size(); ++a) {
+			made[a].sigma.push_back(over(also[a], 0.0));
+			made[a].pressed.push_back(over(also[a], PRESSED_PA));
+		}
 	}
-	return tables_.emplace(std::move(key), std::move(out)).first->second;
+	for (size_t a = 1; a < also.size(); ++a) {
+		std::vector<int64_t> theirs = key;
+		theirs[n + 1] = static_cast<int64_t>(also[a]);
+		tables_.emplace(std::move(theirs), std::move(made[a]));
+	}
+	return tables_.emplace(std::move(key), std::move(made[0])).first->second;
 }
 
 // a table's rest exponent at p of its mean, in a field a0 + w2 depth, `from` the layer's top's depth: at the pressure there,
@@ -971,10 +1085,18 @@ static sediment::Sigma sigma_in(const std::vector<double> &bare_at, const std::v
 	};
 }
 
-sediment::Sigma Simulation::sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2) {
+sediment::Sigma Simulation::sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2, double own) {
+	const CellMeta &top = world_.meta(at.column->top);
+	// (Stage 1041) a dilute species' exponent is its molar buoyancy times the field over RT: no concentration of its own moves
+	// it, and its partial volume's rise with its own concentration, what the pressure reads, is nought; the field's own,
+	// from the one it was read in (the table's 130 activities, made again as the temperature moved, were a rotor's cost)
+	const double read_in = field_at(top, at.depth);
+	if (own != 0.0 && read_in > 0.0 && !concentrated(cell, species)) {
+		const double per = own / read_in, from = at.top_depth;
+		return [per, a0, w2, from](double down, double) { return per * (a0 + w2 * (from + down)); };
+	}
 	// the pressure over the layer's top: its head (at its middle, Stage 428) less its own weight down to its middle, in the
 	// field now; another field's by the ratio of its weight there
-	const CellMeta &top = world_.meta(at.column->top);
 	const SpeciesTable &table = world_.species();
 	double rho = 0.0;
 	if (!liquid_density(table, cell, kelvin, rho)) {
@@ -984,11 +1106,97 @@ sediment::Sigma Simulation::sigma_of(const Placed &at, const CellState &cell, do
 	const double now = psi(top.field, top.field_gradient, at.top_depth), then = psi(a0, w2, at.top_depth);
 	double above = std::max(world_.meta(at.column->cells[at.index]).head - rho * (psi(top.field, top.field_gradient, at.depth) - now), 0.0);
 	above = now > 0.0 ? above * then / now : 0.0;
-	const Table &t = table_of(cell, kelvin, species);
+	const Table t = table_of(cell, kelvin, species);
 	return sigma_in(t.sigma, t.pressed, a0, w2, at.top_depth, above, rho);
 }
 
-const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
+std::vector<double> Simulation::exponents_of(CellId layer, const Placed &at, const CellState &c, double kelvin, double volume, double field, double reach, double head,
+		std::vector<double> *factor, bool *flat) {
+	const SpeciesTable &table = world_.species();
+	std::vector<char> slopes(c.amount.size(), 0);
+	// (the ideal ones, slopes of one: each its molar buoyancy over RT, the ions' held correction with them, times the field,
+	// which no head moves; kept in a field of one while the layer, its temperature and room stand, the step's profiles
+	// and the screen's shapes, in the field now and the one it held, asking them in turn)
+	const bool own = &c == &world_.snapshot_cell(layer);
+	Ideals &kept = ideals_[layer.index];
+	if (!(own && kept.set && kept.amount == c.amount && kept.kelvin == kelvin && kept.volume == volume)) {
+		DriftTerms read;
+		std::vector<double> made = rest_exponents(table, c, kelvin, volume, 1.0, 0.0, nullptr, &slopes, &read);
+		if (!own) {
+			kept = Ideals{};
+			kept.ideal = std::move(made);
+		} else {
+			kept = Ideals{ true, world_.revision(layer), kelvin, volume, 1.0, 0.0, std::move(made), std::move(read), true, c.amount };
+		}
+	}
+	std::vector<double> ideal(kept.ideal.size(), 0.0);
+	for (size_t k = 0; k < ideal.size() && field > 0.0; ++k) {
+		ideal[k] = kept.ideal[k] * field;
+	}
+	// a rest's most from its mean is sigma h / 2, over the slope d ln a / d ln c, which rest_exponents takes within 1/20 and
+	// 20: under a tenth of the bound at the steepest, it is flat within the bound, and under a hundredth (the least a
+	// varying column's modes keep) wherever the slope is past 1/2, as in every solution of the lab's (sucrose 1.1, caesium
+	// chloride at 1.7 g/mL 0.66, haemoglobin 1.0006)
+	const double scale = field > 0.0 ? std::max(reach, field) / field : 0.0;
+	bool any = false;
+	for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
+		const bool shows = std::fabs(ideal[k]) * scale * at.h / 2.0 * 20.0 >= 0.1 * sediment::BOUND;
+		const bool keeps = profiles_.find({ layer.index, static_cast<int32_t>(k) }) != profiles_.end();
+		slopes[k] = shows || keeps ? 1 : 0;
+		any = any || slopes[k] != 0;
+	}
+	if (flat != nullptr) {
+		*flat = !any;
+	}
+	if (!any) {
+		if (factor != nullptr) {
+			factor->assign(c.amount.size(), 1.0);
+		}
+		return ideal;
+	}
+	// the slopes, d ln a / d ln c: a slow function of the composition and its temperature, kept by these to three figures
+	// and a tenth of a kelvin (each a part in a thousand of the slope), and of the species read; each in two parts, at
+	// no pressure and its rise per pascal, joined at the head over it (the potential straight in its pressure)
+	const size_t n = c.amount.size();
+	std::vector<int64_t> key = composition_key(c, [&slopes](size_t k) { return slopes[k] != 0; }, 1);
+	key[n] = static_cast<int64_t>(std::lround(kelvin * 10.0));
+	for (size_t k = c.amount.first(); k < n; k = c.amount.after(k)) {
+		if (slopes[k] != 0) {
+			key.push_back(static_cast<int64_t>(k)); // (the species read, by name)
+		}
+	}
+	auto found = factors_.find(key);
+	if (found == factors_.end()) {
+		if (factors_.size() >= 256) {
+			factors_.clear(); // (each made again as it was: of its key alone)
+		}
+		// (read at the key's own state: what it holds is of the key alone, whichever cell made it)
+		CellState at_key = c;
+		for (size_t k = c.amount.first(); k < n; k = c.amount.after(k)) {
+			at_key.amount[k] = key[k];
+		}
+		std::vector<double> made, per_pa;
+		const double t_key = static_cast<double>(key[n]) / 10.0;
+		const double v_key = solution_m3(table, at_key, t_key);
+		rest_exponents(table, at_key, t_key, v_key, 1.0, 0.0, &made, &slopes, nullptr, &per_pa);
+		found = factors_.emplace(std::move(key), std::make_pair(std::move(made), std::move(per_pa))).first;
+	}
+	std::vector<double> out = ideal, slope(n, 1.0);
+	const auto &[bare, per_pa] = found->second;
+	for (size_t k = 0; k < n && k < bare.size() && k < per_pa.size(); ++k) {
+		const double joined = bare[k] + head * per_pa[k];
+		if (joined > 0.05 && joined < 20.0) { // (a factor no solution has: the activity's read failed; left as it was)
+			slope[k] = joined;
+			out[k] /= joined;
+		}
+	}
+	if (factor != nullptr) {
+		*factor = std::move(slope);
+	}
+	return out;
+}
+
+Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 	Placed at;
 	if (!placed(layer, at)) {
 		return nullptr;
@@ -1021,33 +1229,62 @@ const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 	const double h = at.h;
 	const double head = world_.meta(layer).head; // (its pressure's flattening, Stage 428's head at its middle)
 	std::vector<double> factor; // (each species' d ln a / d ln c: its diffusion's, as its rest's)
-	const std::vector<double> sigma = rest_exponents(table, c, kelvin, volume, field_at(top, at.depth), head, &factor);
 	const bool held_on = top.held_field > 0.0 && top.held_ticks >= top.mixed_ticks;
-	const std::vector<double> held = held_on ? rest_exponents(table, c, kelvin, volume, top.held_field + top.held_gradient * at.depth, head) : std::vector<double>{};
+	const double floor_depth = at.top_depth + h, reach = std::max(field_at(top, floor_depth), held_on ? top.held_field + top.held_gradient * floor_depth : 0.0);
+	// (every species it profiles carried by its modes: its shape is theirs, no exponent read; and it is not flat, which a
+	// species' keeping modes rules out)
+	bool moded_all = false;
+	{
+		const int32_t solvent = solvent_of(table, c);
+		for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
+			if (!profiled(table, c, k, solvent)) {
+				continue;
+			}
+			const auto m = profiles_.find({ layer.index, static_cast<int32_t>(k) });
+			moded_all = m != profiles_.end() && !m->second.shape.a.empty();
+			if (!moded_all) {
+				break;
+			}
+		}
+	}
+	bool flat = false;
+	const std::vector<double> sigma = moded_all ? std::vector<double>{} : exponents_of(layer, at, c, kelvin, volume, field_at(top, at.depth), reach, head, &factor, &flat);
+	if (flat) { // (Stage 1041: within a hundredth of the bound of its mean, every species: no shape, N nought)
+		memo = std::move(out);
+		return &memo;
+	}
+	const std::vector<double> held = held_on && !moded_all ? exponents_of(layer, at, c, kelvin, volume, top.held_field + top.held_gradient * at.depth, reach, head, nullptr, nullptr) : std::vector<double>{};
 	DriftTerms terms;
-	drift_terms(table, c, kelvin, volume, terms);
+	if (const auto kept = ideals_.find(layer.index); kept != ideals_.end() && kept->second.set && kept->second.has_terms && kept->second.amount == c.amount && kept->second.kelvin == kelvin
+			&& kept->second.volume == volume) {
+		terms = kept->second.terms; // (what its exponents read, the same layer at the same key)
+	} else {
+		drift_terms(table, c, kelvin, volume, terms);
+	}
 	out.solvent = solvent_of(table, c);
+	double ions_d = NAN; // (its ions' drift, made as the first asks)
 	for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
 		if (!profiled(table, c, k, out.solvent)) {
 			continue;
 		}
 		const auto s = static_cast<int32_t>(k);
 		out.filled[s] = static_cast<double>(c.amount[k]) * MOL_PER_QUANTUM * terms.partial[k] / volume;
-		const double d = drifts(table, c, SpeciesId{ s }, kelvin) * factor[k];
 		const auto modes = profiles_.find({ layer.index, s });
 		if (modes != profiles_.end()) {
 			// (concentrated) its Galerkin's, or at rest the equilibrium ODE's in the field it rests in
 			const Modes &m = modes->second;
 			if (m.shape.a.empty()) {
-				const auto rest = std::make_shared<sediment::Rest>(sediment::equilibrium(h, sigma_of(at, c, kelvin, s, top.field, top.field_gradient)));
+				const auto rest = std::make_shared<sediment::Rest>(sediment::equilibrium(h, sigma_of(at, c, kelvin, s, top.field, top.field_gradient, sigma[k])));
 				out.of[s] = [rest, h](double z) { return rest->at(h - z); };
 			} else {
 				const sediment::Galerkin g = m.shape;
 				most_modes_ = std::max(most_modes_, static_cast<int>(g.a.size()));
 				out.of[s] = [g, h](double z) { return g.at((h - z) * g.h / h); };
+				out.moded[s] = { g, 1.0 };
 			}
 			continue;
 		}
+		const double d = drifts(table, c, SpeciesId{ s }, kelvin, &ions_d) * factor[k];
 		// (dilute) this epoch's from uniform, aged from its field's last move or its mixing, whichever is later; and what the
 		// field before left, where it is held, relaxing in this one (Mason and Weaver's equation is linear)
 		double age = ticks_seconds(world_.ticks() - std::max(top.mixed_ticks, top.field_since));
@@ -1109,18 +1346,42 @@ const Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 				whole += area[i];
 			}
 		}
+		// (a moded one's by its own weak form's points and section, the step's: what its series holds, its modes by their
+		// integrals, which its step kept)
+		const double top_at = std::round(at.top_height * 1e7) / 1e7;
+		const sediment::Section section([&top, top_at](double down) { return area_at(top, top_at - down); });
+		std::map<double, std::vector<double>> areas_at;
 		for (auto &entry : out.of) {
 			if (profiles_.find({ layer.index, entry.first }) == profiles_.end()) {
 				continue;
 			}
 			std::function<double(double)> &f = entry.second;
 			double by_volume = 0.0;
+			const auto moded = out.moded.find(entry.first);
+			if (moded != out.moded.end()) {
+				const sediment::Galerkin &g = moded->second.first;
+				auto read = areas_at.find(g.h);
+				if (read == areas_at.end()) {
+					read = areas_at.emplace(g.h, sediment::weak_areas(g.h, section)).first;
+				}
+				double series_whole = 0.0;
+				const double series = sediment::galerkin_held(g, read->second, series_whole);
+				if (series > 0.0 && series_whole > 0.0) {
+					const double by = series_whole / series;
+					f = [k = std::move(f), by](double z) { return k(z) * by; };
+					moded->second.second = by;
+				}
+				continue;
+			}
 			for (size_t i = 0; i < area.size(); ++i) {
 				by_volume += area[i] * f(height[i]);
 			}
 			if (by_volume > 0.0 && whole > 0.0) {
 				const double by = whole / by_volume;
 				f = [g = std::move(f), by](double z) { return g(z) * by; };
+				if (moded != out.moded.end()) {
+					moded->second.second = by;
+				}
 			}
 		}
 	}
@@ -1134,7 +1395,7 @@ double Simulation::profile(CellId layer, SpeciesId s, double height) {
 	if (k >= c.amount.size() || c.amount[k] <= 0) {
 		return 1.0;
 	}
-	const Shapes *shapes = shapes_of(layer);
+	Shapes *shapes = shapes_of(layer);
 	if (shapes == nullptr) {
 		return 1.0;
 	}
@@ -1145,12 +1406,72 @@ double Simulation::profile(CellId layer, SpeciesId s, double height) {
 	if (s.index != shapes->solvent || shapes->of.empty()) {
 		return 1.0;
 	}
+	if (const auto was = shapes->solvent_at.find(height); was != shapes->solvent_at.end()) {
+		return was->second; // (read at this height since its shapes were made)
+	}
+	const double made = solvent_profile(layer, shapes, c, k, height);
+	if (shapes->solvent_at.size() < 512) {
+		shapes->solvent_at.emplace(height, made);
+	}
+	return made;
+}
+
+void Simulation::profiles(CellId layer, const std::vector<int32_t> &species, const std::vector<double> &heights, std::vector<std::vector<double>> &out) {
+	out.assign(species.size(), std::vector<double>(heights.size(), 1.0));
+	const CellState &c = world_.snapshot_cell(layer);
+	Shapes *shapes = shapes_of(layer);
+	if (shapes == nullptr) {
+		return;
+	}
+	const bool solvent_asked = std::find(species.begin(), species.end(), shapes->solvent) != species.end() && !shapes->of.empty();
+	std::map<int32_t, double> others;
+	for (size_t j = 0; j < heights.size(); ++j) {
+		const double z = heights[j];
+		if (solvent_asked) {
+			others.clear();
+			for (const auto &[s, f] : shapes->of) {
+				others[s] = f(z);
+			}
+		}
+		for (size_t i = 0; i < species.size(); ++i) {
+			const auto k = static_cast<size_t>(species[i]);
+			if (k >= c.amount.size() || c.amount[k] <= 0) {
+				continue;
+			}
+			const auto own = shapes->of.find(species[i]);
+			if (own != shapes->of.end()) {
+				out[i][j] = solvent_asked ? others[species[i]] : own->second(z);
+			} else if (species[i] == shapes->solvent && !shapes->of.empty()) {
+				if (const auto was = shapes->solvent_at.find(z); was != shapes->solvent_at.end()) {
+					out[i][j] = was->second;
+				} else {
+					out[i][j] = solvent_profile(layer, shapes, c, k, z, &others);
+					if (shapes->solvent_at.size() < 512) {
+						shapes->solvent_at.emplace(z, out[i][j]);
+					}
+				}
+			}
+		}
+	}
+}
+
+double Simulation::solvent_profile(CellId layer, const Shapes *shapes, const CellState &c, size_t k, double height, const std::map<int32_t, double> *others) {
+	const SpeciesId s{ static_cast<int32_t>(k) };
+	// (each other's profile there: read, or as given)
+	const auto value = [&](int32_t other, const std::function<double(double)> &shape) {
+		if (others != nullptr) {
+			if (const auto v = others->find(other); v != others->end()) {
+				return v->second;
+			}
+		}
+		return shape(height);
+	};
 	// the solvent the room the others leave: first by their partial volumes at the layer's mean, then (each species' amount
 	// there) what fills the layer's own room (fill_room)
 	double filled = 0.0, left = 1.0;
 	for (const auto &[other, share] : shapes->filled) {
 		const auto p = shapes->of.find(other);
-		filled += share * (p != shapes->of.end() ? p->second(height) : 1.0);
+		filled += share * (p != shapes->of.end() ? value(other, p->second) : 1.0);
 		left -= share;
 	}
 	double p = left > 1e-6 ? std::max((1.0 - filled) / left, 0.0) : 1.0;
@@ -1161,7 +1482,7 @@ double Simulation::profile(CellId layer, SpeciesId s, double height) {
 	}
 	CellState there = c;
 	for (const auto &[other, shape] : shapes->of) {
-		there.amount[static_cast<size_t>(other)] = static_cast<int64_t>(static_cast<double>(c.amount[static_cast<size_t>(other)]) * shape(height));
+		there.amount[static_cast<size_t>(other)] = static_cast<int64_t>(static_cast<double>(c.amount[static_cast<size_t>(other)]) * value(other, shape));
 	}
 	there.amount[k] = static_cast<int64_t>(static_cast<double>(c.amount[k]) * p);
 	fill_room(table, there, s.index, whole, kelvin);
@@ -1238,6 +1559,70 @@ std::vector<Simulation::LayerPart> Simulation::parts(CellId layer) {
 	return out;
 }
 
+Simulation::Densities &Simulation::densities_of(CellId layer, const Placed &at) {
+	const CellMeta &top = world_.meta(at.column->top);
+	Densities &memo = densities_[layer.index];
+	if (!(memo.ticks == world_.ticks() && memo.revision == world_.revision(layer) && memo.top_revision == world_.revision(at.column->top) && memo.field == top.field &&
+				memo.gradient == top.field_gradient && memo.h == at.h)) {
+		memo = Densities{ world_.revision(layer), world_.revision(at.column->top), world_.ticks(), top.field, top.field_gradient, at.h, {}, {} };
+		memo.rho.assign(1, density_at(layer, 0.0));
+	}
+	return memo;
+}
+
+double Simulation::density_on_rests(CellId layer, Densities &memo, size_t j) {
+	// (Stage 1041) density_at at the j-th of the RESTS + 1 heights: each profiled species' read at all of them at once as
+	// the band first reaches past the floor (its modes' together, sediment::Galerkin::on_rests)
+	Shapes *shapes = shapes_of(layer);
+	if (shapes == nullptr || shapes->of.empty()) {
+		return density_at(layer, memo.h * static_cast<double>(j) / sediment::RESTS);
+	}
+	const double h = memo.h;
+	if (memo.grid.empty()) {
+		std::array<double, sediment::RESTS + 1> down{};
+		for (const auto &[s, f] : shapes->of) {
+			std::vector<double> &row = memo.grid[s];
+			row.resize(sediment::RESTS + 1);
+			if (const auto moded = shapes->moded.find(s); moded != shapes->moded.end()) {
+				moded->second.first.on_rests(down.data()); // (at depth i of its own height: height RESTS - i of the layer's)
+				for (int q = 0; q <= sediment::RESTS; ++q) {
+					row[static_cast<size_t>(q)] = down[static_cast<size_t>(sediment::RESTS - q)] * moded->second.second;
+				}
+			} else {
+				for (int q = 0; q <= sediment::RESTS; ++q) {
+					row[static_cast<size_t>(q)] = f(h * q / sediment::RESTS);
+				}
+			}
+		}
+	}
+	const SpeciesTable &table = world_.species();
+	const CellState &snapshot = world_.snapshot_cell(layer);
+	CellState c = snapshot;
+	std::map<int32_t, double> others;
+	for (const auto &[s, row] : memo.grid) {
+		others[s] = row[j];
+	}
+	for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+		if (d.phase == Phase::Solid || d.phase == Phase::Gas || d.wall) {
+			c.amount[k] = 0;
+		} else if (c.amount[k] > 0) {
+			const auto s = static_cast<int32_t>(k);
+			const auto own = others.find(s);
+			const double p = own != others.end() ? own->second : s == shapes->solvent ? solvent_profile(layer, shapes, snapshot, k, h * static_cast<double>(j) / sediment::RESTS, &others) : 1.0;
+			c.amount[k] = static_cast<int64_t>(static_cast<double>(c.amount[k]) * p);
+		}
+	}
+	double rho = 0.0;
+	const double kelvin = column_kelvin(layer) > 0.0 ? column_kelvin(layer) : T0;
+	return liquid_density(table, c, kelvin, rho) ? rho : 0.0;
+}
+
+double Simulation::floor_density(CellId layer) {
+	Placed at;
+	return placed(layer, at) ? densities_of(layer, at).rho[0] : density_at(layer, 0.0);
+}
+
 sediment::Band Simulation::band(CellId layer, SpeciesId solid) {
 	Placed at;
 	const SpeciesTable &table = world_.species();
@@ -1253,8 +1638,29 @@ sediment::Band Simulation::band(CellId layer, SpeciesId solid) {
 	const double particles = k < c.particles.size() ? static_cast<double>(c.particles[k]) : 0.0;
 	const double particle_m3 = particles > 0.0 ? static_cast<double>(c.amount[k]) * MOL_PER_QUANTUM * def.molar_volume / particles : 0.0;
 	const double kelvin = column_kelvin(layer) > 0.0 ? column_kelvin(layer) : T0;
-	return sediment::band([&](double z) { return density_at(layer, z); }, at.h, own, particle_m3, field_at(world_.meta(at.column->top), at.depth), kelvin,
-			static_cast<double>(c.amount[k]));
+	// (the layer's densities at the band's heights, once a tick; a layer with no shape, its mean's at each)
+	const CellMeta &top = world_.meta(at.column->top);
+	Densities &memo = densities_of(layer, at);
+	// (a solid denser than the liquid at the floor rests on it, as sediment::band has it: the rest unread)
+	if (own >= memo.rho[0]) {
+		out.amount = static_cast<double>(c.amount[k]);
+		return out;
+	}
+	if (memo.rho.size() == 1) {
+		const Shapes *shapes = shapes_of(layer);
+		const bool even = shapes == nullptr || shapes->of.empty();
+		memo.rho.resize(sediment::RESTS + 1, even ? memo.rho[0] : NAN); // (each read as the band reaches it)
+	}
+	const double h = at.h;
+	return sediment::band(
+			[this, &memo, layer, h](double z) {
+				const auto j = static_cast<size_t>(std::clamp(std::lround(z / h * sediment::RESTS), 0L, static_cast<long>(sediment::RESTS)));
+				if (std::isnan(memo.rho[j])) {
+					memo.rho[j] = density_on_rests(layer, memo, j);
+				}
+				return memo.rho[j];
+			},
+			at.h, own, particle_m3, field_at(top, at.depth), kelvin, static_cast<double>(c.amount[k]));
 }
 
 // (Stage 1041, GAME_SPEC §6 "Cells and profiles") A step of a column's layers' Galerkin modes: each concentrated species of a
@@ -1276,7 +1682,12 @@ void Simulation::carry_profiles(const Column &col) {
 		const int32_t solvent = solvent_of(table, c);
 		std::vector<double> sigma, factor;
 		if (here && volume > 0.0) {
-			sigma = rest_exponents(table, c, kelvin, volume, field_at(top, at.depth), world_.meta(layer).head, &factor);
+			// (none can depart past a hundredth of the bound in the field now, nor keeps modes: nothing to carry)
+			bool flat = false;
+			sigma = exponents_of(layer, at, c, kelvin, volume, field_at(top, at.depth), field_at(top, at.top_depth + at.h), world_.meta(layer).head, &factor, &flat);
+			if (flat) {
+				sigma.clear();
+			}
 		}
 		// (Stage 1041) where its section or its field varies past the bound over it, Mason and Weaver's closed form is not
 		// its equation's: a species not too steep for its modes (sigma h under 60; a steeper one's front is thin, its early
@@ -1293,7 +1704,8 @@ void Simulation::carry_profiles(const Column &col) {
 		// field, and no few modes hold it; let go, until its spread is a sixth of the layer, as `let_go` keeps it)
 		std::vector<double> held_sigma;
 		if (varies && top.held_field > 0.0 && top.held_ticks >= top.mixed_ticks) {
-			held_sigma = rest_exponents(table, c, kelvin, volume, top.held_field + top.held_gradient * at.depth, world_.meta(layer).head);
+			std::vector<char> none(c.amount.size(), 0); // (its steepness past 60: the ideal exponent's, the slope's factor near 1 for one so dilute)
+			held_sigma = rest_exponents(table, c, kelvin, volume, top.held_field + top.held_gradient * at.depth, world_.meta(layer).head, nullptr, &none);
 		}
 		const double since_held = ticks_seconds(world_.ticks() - top.held_ticks);
 		const auto young_steep = [&](size_t k) {
@@ -1316,13 +1728,17 @@ void Simulation::carry_profiles(const Column &col) {
 			continue;
 		}
 		const double h = at.h;
-		const sediment::Section section = varies ? sediment::Section([&top, &at](double down) { return area_at(top, at.top_height - down); }) : sediment::Section{};
+		// (the section read from the layer's top to a tenth of a micrometre: its weak form's matrices stand while it does)
+		const double top_at = std::round(at.top_height * 1e7) / 1e7;
+		const sediment::Section section = varies ? sediment::Section([&top, top_at](double down) { return area_at(top, top_at - down); }) : sediment::Section{};
+		std::map<double, std::vector<double>> areas_at;
+		double ions_d = NAN; // (its ions' drift, made as the first asks)
 		for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
 			const auto s = static_cast<int32_t>(k);
 			if (!profiled(table, c, k, solvent) || !by_modes(k)) {
 				continue;
 			}
-			const double d = drifts(table, c, SpeciesId{ s }, kelvin) * factor[k]; // (at its mean: its thermodynamic factor's)
+			const double d = drifts(table, c, SpeciesId{ s }, kelvin, &ions_d) * factor[k]; // (at its mean: its thermodynamic factor's)
 			// (Stage 1041) in a section or field that varies, from a hundredth of the bound: its departure there is what a draw
 			// by height reads (a salt's 1e-3 in a day's spin), and the series it would fall back on is not its own
 			const double least = varies ? 0.01 * sediment::BOUND : sediment::BOUND;
@@ -1353,14 +1769,14 @@ void Simulation::carry_profiles(const Column &col) {
 				it = profiles_.emplace(key, Modes{ top.field, top.field_gradient, sediment::galerkin_of(sigma[k], h, sediment::GALERKIN_MODES, [&](double down) { return stands(h - down); }) }).first;
 			}
 			Modes &m = it->second;
-			const sediment::Sigma by = sigma_of(at, c, kelvin, s, top.field, top.field_gradient);
+			const sediment::Sigma by = sigma_of(at, c, kelvin, s, top.field, top.field_gradient, sigma[k]);
 			const bool moved = std::fabs(m.field - top.field) > 1e-3 * std::max(std::fabs(m.field), 1e-9) || std::fabs(m.gradient - top.field_gradient) > 1e-3 * std::max(std::fabs(m.gradient), 1e-9);
 			if (m.shape.a.empty()) {
 				if (!moved) {
 					continue; // (at rest in its field)
 				}
 				// its rest in the field it was in, on this field's modes, on its way again
-				const sediment::Rest rest = sediment::equilibrium(h, sigma_of(at, c, kelvin, s, m.field, m.gradient));
+				const sediment::Rest rest = sediment::equilibrium(h, sigma_of(at, c, kelvin, s, m.field, m.gradient, sigma[k]));
 				m.shape = sediment::galerkin_of(sigma[k], h, sediment::GALERKIN_MODES, [&](double down) { return rest.at(down); });
 			} else if (std::fabs(m.shape.sb * m.shape.h - sigma[k] * h) > 0.5 || std::fabs(m.shape.h - h) > 1e-3 * h) {
 				// (its basis far from this field's, or its height moved: on this one's modes)
@@ -1370,11 +1786,28 @@ void Simulation::carry_profiles(const Column &col) {
 			m.field = top.field;
 			m.gradient = top.field_gradient;
 			const std::vector<double> before = m.shape.a;
-			sediment::galerkin_step(m.shape, d, step_seconds_, by, section);
+			// (a dilute one's exponent is its field's: the weak form's linear, its matrices kept)
+			const double read_in = field_at(top, at.depth);
+			sediment::Linear lin{};
+			const bool dilute = !concentrated(c, s) && read_in > 0.0;
+			if (dilute) {
+				const double per = sigma[k] / read_in;
+				lin = sediment::Linear{ per * (top.field + top.field_gradient * at.top_depth), per * top.field_gradient };
+			}
+			// (the section at the weak form's points, read once for the layer's species of one height)
+			const std::vector<double> *areas = nullptr;
 			if (varies) {
-				sediment::galerkin_fit(m.shape);
+				auto read = areas_at.find(m.shape.h);
+				if (read == areas_at.end()) {
+					read = areas_at.emplace(m.shape.h, sediment::weak_areas(m.shape.h, section)).first;
+				}
+				areas = &read->second;
+			}
+			sediment::galerkin_step(m.shape, d, step_seconds_, by, section, dilute ? &lin : nullptr, areas);
+			if (varies) {
+				sediment::galerkin_fit(m.shape, least);
 			} else {
-				sediment::galerkin_trim(m.shape);
+				sediment::galerkin_trim(m.shape, least);
 			}
 			most_modes_ = std::max(most_modes_, static_cast<int>(m.shape.a.size()));
 			// at its rest: what is left of its way, the step's move over the share of it a step takes at its slowest mode's
