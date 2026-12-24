@@ -7,7 +7,12 @@
   its own thickness, its own size, drawn long by what it fell in the frame: no flat mask at 3 times its absorbance, no
   clear drop's dark outline (`fall_absorbance_times` removed). Its plume is drawn whole from its landing, the drop just
   under the surface its first frame, no longer coming in from nothing over 0.3 s.
-- Over a stirred liquid the drop meets the stir's cone where it falls, and its plume begins there, not at the level.
+- Over a stirred liquid the drop meets the stir's cone where it falls, and its plume begins there, not at the level,
+  as the run solved for the depth under the cone (at the drop's own size), and fades by the stir's blend time.
+- A falling drop is a layer nearer the eye than its vessel, so it is seen down to the surface, and drawn from rest
+  where it hung (its age caught up by its landing), not a lab step on.
+- One drop with its tap shut behind it lands as a drop and draws its plume: a landing is a drop's by how it left, not
+  by whether the tap still drips (`Air::landed_drops_m3`, derived: no digest moves).
 
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 

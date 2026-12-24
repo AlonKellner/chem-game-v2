@@ -95,10 +95,20 @@ Colour step: the largest change of a channel's transmittance; sizes in px at the
 | tip to air: colour step | 0.28 (darkness 0.14 to 0.42) | 0.007 | 0.28 (0.57 to 0.85) | 0.021 |
 | tip to air: tall, wide | 14 to 17, 10 to 22 | 10 to 10, 14 to 13 | 14 to 17, 14 to 27 | 14 to 14, 14 to 14 |
 | tip to air: moved | (a step of the lab on) | 0.06 | | 0.09 |
-| air to plume: colour step | 0.38 (no plume) | PLUME_STILL | (no plume) | PLUME_STIRRED |
-| the drop's foot against the surface it meets | | | past the window | FOOT_STIRRED |
+| air to plume: colour step | 0.38 (no plume) | 0.010 | 0.28 (no plume) | 0.096 |
+| air to plume: the plume's first frame, tall and wide | (none) | 9, 11 | (none) | 12, 17 |
+| the drop's foot against the surface it meets | | its last frame's foot 31 px over it, a frame's fall (30.5 px) | past the window | 62 px over the cone, a frame's fall (78 px); nothing drawn over it |
+| the stirred plume: summed absorbance down the column, at 1.5 blend times (5.7 s) | | | | 0.023 of its most, 3.22 (0.05^1.5 is 0.011) |
 
-Before: run 51599453846 (the unfixed code, 3bbb48cab). After: AFTER_RUNS.
+Before: run 51599453846 (the unfixed code, 3bbb48cab). After: run 51650771716 (e36a5380), the three tests passing;
+the branch's gate on 654987dae (run 51651012277) passing, the drop body tests among it.
+
+The stirred plume's first frame was 4 px tall at first (a colour step 0.16): its run was the one solved for the still
+depth (16 radii), squeezed into the 1.2 cm under the cone. Its run is now the one for the depth under the surface met
+(8 radii), so it is near the drop's own size.
+
+The digests: with and without the lab's landing change, the records made on the runners of titration,
+titration_curve, redox_titration and glassware are the same byte for byte (runs 15dffe2c7, cde4f524d).
 
 ## 4. Tests
 
@@ -120,9 +130,20 @@ Expectations the behaviour changed:
 
 ## 5. Evidence
 
-`~/Library/Caches/chem-game-v2/evidence/stage-1190/` (not committed).
+`~/Library/Caches/chem-game-v2/evidence/stage-1190/` (not committed): `before_still.png`, `before_stirred.png` (the
+unfixed code), `after_still.png`, `after_stirred.png`, `after_shut.png` (a frame each, 1/60 s, from the last hanging
+frame through the fall to the plume), `after_wide_*.png` (the whole vessel, 6 and 60 frames after landing), the
+numbers in `before.txt` and `after.txt`.
 
-(to be filled)
+Before: the drop let go as a two-tone capsule, twice as dark and some 10 px wider at once, with a dark rim; it was gone
+at the beaker's rim; after it, nothing. After: hanging, falling and plume are one colour; the drop lengthens as it
+speeds up (its smear over the frame) and is seen to the surface; it goes on under the surface as a soft blob that sinks
+and spreads (still) or, stirred, begins at the cone's foot and is gone by the stir's blend time.
+
+Judgement, plainly: the sudden shift in colour, shape and size and the outline are gone; the user would no longer see
+those. The user would likely still call the landing flat: no splash, no crater, no ring forming, and the plume is a
+soft featureless blob; the long smear of the last frames reads as a needle; the truth's lone coloured specks sit on the
+drop. Those are §6.3's order.
 
 ## 6. The realism design (for the inbox; not built)
 
@@ -157,7 +178,13 @@ No picture was downloaded; each source is described as read. "Full": its text (a
 
 ### 6.2 Ours beside them, after the fixes
 
-(to be filled from the strips, §5)
+Against Shi, Brenner and Nagel's Fig. 1: our hanging drop is round and refracts what is behind it, but is not a dark
+silhouette with a bright window (lit from in front, not behind: the room's light). Against Worthington's Series II: at
+9.7 ms a real drop has opened a hollow with a beaded rim and at 39 to 110 ms a column stands out of it; ours, in the
+frame after it lands (17 ms), is a ball just under the surface, which flattens as it sinks: no hollow, no column, no
+rim. Against Peck and Sigurdson, and Thomson and Newall: a real ring forms in the first 70 ms, trails a stalk, and
+splits; ours sinks as one blob that widens, with no stalk and no splitting. The colour holds as a real one does: a
+drop's absorbance through its own thickness, diluting as it spreads.
 
 ### 6.3 What is missing, and the order
 
