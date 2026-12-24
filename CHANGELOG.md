@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1187; a cell dried by its solve is never left at less entropy than it stood)
+
+- `docs/TDD_1187_DRIED_BELOW_THE_CELL.md`. No reading of any experiment moves.
+- The solve's dried shortcut (Stage 562) takes the cell without its liquid only where that answer has no less entropy
+  than the cell: a film that holds dissolved ions keeps its last water. Alum's acid liquor dried at 447 C no longer
+  crystallizes KHSO4 against 19 kJ/mol (invariant T1, main's sanitizer failure `residue_dries.3`).
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
