@@ -1578,7 +1578,10 @@
 				"ppm": 1.9,
 				"source": "Ruth 1986, as PubChem's Odor Threshold quotes it: \"Irritating odor concn: 5.0 mg/cu m\"",
 				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1119#section=Odor-Threshold"
-			}
+			},
+			"species": [
+				"sulfur_dioxide"
+			]
 		},
 		{
 			"id": "hydrogen chloride",

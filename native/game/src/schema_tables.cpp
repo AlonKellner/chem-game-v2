@@ -1174,9 +1174,10 @@ const Object &result() {
 			K("quantity", OBJECT).of_(result_quantity()).d("a quantity followed"),
 			K("item", STRING).d("a species' item"),
 			K("species", STRING).d("the species"),
-			K("show", ARRAY).el(STRING).words({ "start", "least", "most", "now", "g", "purity", "gas_share", "crystals" }).d("which figures"),
+			K("show", ARRAY).el(STRING).words({ "start", "least", "most", "now", "recorded", "g", "purity", "gas_share", "crystals" }).d("which figures"),
+			K("report", STRING).d("(Stage 1032) a report row's label: its truth shown"),
 		},
-		.doc = "a quantity's (quantity) or a species' (item, species) line" };
+		.doc = "a quantity's (quantity), a species' (item, species) or a report row's (report) line" };
 	return o;
 }
 
