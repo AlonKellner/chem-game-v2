@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1121; citations batch 3: the 40 entries added since 1040 cited before its grace ends)
-
-- `docs/TDD_1121_CITATIONS_BATCH_3.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
-- 40 entries from Stages 827, 800, 880 and six others cited (31 cite works, 9 none); 32 works added (262); no entry
-  warns, so nothing fails on 12-26 01:00 UTC; 564 left to migrate.
-
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -56,6 +50,12 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1129.9 (2026-12-24, Stage 1121; citations batch 3: the 40 entries added since 1040 cited before its grace ends)
+
+- `docs/TDD_1121_CITATIONS_BATCH_3.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 40 entries from Stages 827, 800, 880 and six others cited (31 cite works, 9 none); 32 works added (262); no entry
+  warns, so nothing fails on 12-26 01:00 UTC; 564 left to migrate.
 
 ## 0.1129.8 (2026-12-24, Stage 1101; a debug check of the kept temperatures asks for the temperature, not for a revision)
 
