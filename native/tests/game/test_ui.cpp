@@ -3146,7 +3146,8 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 		FAIL("no element " << name);
 		return lab::a11y::Element{};
 	};
-	// the cursor carried from where it rests to a target over half a second, a frame at a time, and clicked there
+	// the cursor carried from where it rests to a target over half a second, a frame at a time, and clicked there (an
+	// item by the right button, which chooses it)
 	float cx = 10.0f, cy = 10.0f;
 	const auto carry_and_click = [&](const std::string &name) {
 		float tx = 0, ty = 0;
@@ -3155,9 +3156,10 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 			p.ui->pointer(cx + (tx - cx) * static_cast<float>(k) / 30.0f, cy + (ty - cy) * static_cast<float>(k) / 30.0f, false, 0);
 			p.ui->frame(1.0 / 60.0);
 		}
-		p.ui->pointer(tx, ty, true, 0);
+		const int mods = name.rfind("item:", 0) == 0 ? lab::Ui::ModRight : 0; // an item is chosen by the right button (Stage 27)
+		p.ui->pointer(tx, ty, true, mods);
 		p.ui->frame(1.0 / 60.0);
-		p.ui->pointer(tx, ty, false, 0);
+		p.ui->pointer(tx, ty, false, mods);
 		p.ui->frame(1.0 / 60.0);
 		cx = tx;
 		cy = ty;
