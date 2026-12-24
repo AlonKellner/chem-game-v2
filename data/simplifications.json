@@ -544,6 +544,26 @@
 			"error": "Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies"
 		},
 		{
+			"id": "overlap_eight_intervals",
+			"about": "model",
+			"touches": [
+				"reaction:crystal_violet_fading",
+				"reaction:peroxide_decomposition",
+				"reaction:persulfate_iodide"
+			],
+			"text": "(Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer",
+			"error": "What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off)"
+		},
+		{
+			"id": "overlap_shared_and_instant",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers",
+			"error": "Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first"
+		},
+		{
 			"id": "gentle_pour_copper_on_top",
 			"about": "model",
 			"touches": [
