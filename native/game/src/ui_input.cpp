@@ -120,6 +120,11 @@ auto Ui::Impl::guided_signal_drop(const std::string &what, int target, float x, 
 			return true;
 		}
 	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == what && g.to.rfind("square:", 0) == 0 && target >= 0) {
+			return not_free(target);
+		}
+	}
 	return not_now();
 }
 
@@ -330,6 +335,10 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			settings_changed = true;
 			return;
 		}
+		if (key == Ui::KeyText && (codepoint == 'z' || codepoint == 'Z')) {
+			fall_asleep(); // (Stage 1079, §13.23) asleep now (not Ctrl+Z, undo's: the host takes that first)
+			return;
+		}
 		if (key == Ui::KeyEscape && brushing) { // (Stage 360) the brush let go: no area
 			brushing = brush_down = brush_in_hand = false;
 			message.clear();
@@ -358,6 +367,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 		if (key == Ui::KeyEscape && making >= 0) {
 			making = -1; // a part in hand goes back in the cabinet
 			making_carried = false;
+			return;
+		}
+		if (key == Ui::KeyEscape && hovering_chips()) {
+			chips_shut = hover_to; // (Stage 738) the chips closed, still in hand: none again until the pointer leaves it
+			hover_to = -1;
 			return;
 		}
 		if (key == Ui::KeyEscape && carrying) {
@@ -585,22 +599,22 @@ auto Ui::Impl::circle(float x, float y, float r, uint32_t color) -> void {
 	list.commands.push_back(DrawCommand{ DrawCommand::Circle, color, 1, 0, 0, x, y, r, 0 });
 }
 
-auto Ui::Impl::polygon(std::initializer_list<float> xy, uint32_t color) -> void {
+auto Ui::Impl::polygon(const float *xy, size_t count, uint32_t color) -> void {
 	const auto first = static_cast<int32_t>(list.points.size() / 2);
-	if (room_paint == 0 || xy.size() < 2) {
-		list.points.insert(list.points.end(), xy.begin(), xy.end());
-		list.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(xy.size() / 2), 0, 0, 0, 0 });
+	if (room_paint == 0 || count < 2) {
+		list.points.insert(list.points.end(), xy, xy + count);
+		list.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(count / 2), 0, 0, 0, 0 });
 		return;
 	}
 	// (Stage 290) its points placed by its middle's part of the screen, as one: the view's or the screen's own
 	float mx = 0.0f, my = 0.0f;
-	const size_t n = xy.size() / 2;
-	for (auto it = xy.begin(); it + 1 < xy.end(); it += 2) {
-		mx += *it / static_cast<float>(n);
-		my += *(it + 1) / static_cast<float>(n);
+	const size_t n = count / 2;
+	for (size_t k = 0; k + 1 < count; k += 2) {
+		mx += xy[k] / static_cast<float>(n);
+		my += xy[k + 1] / static_cast<float>(n);
 	}
 	const bool by_view = in_view(mx, my), clip = clipped_at(mx, my);
-	std::vector<float> pts(xy.begin(), xy.end());
+	std::vector<float> pts(xy, xy + count);
 	if (by_view) {
 		for (size_t k = 0; k + 1 < pts.size(); k += 2) {
 			pts[k] = sx(pts[k]);
@@ -662,7 +676,9 @@ auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, floa
 // a handle (or the body nearer), an item
 std::string Ui::press_takes(float x, float y, float least) const {
 	const Impl &m = *impl_;
-	m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
+	if (!m.to_panel(x, y)) { // (Stage 679: over an open panel, its space's)
+		m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
+	}
 	const float was = m.least_px;
 	m.least_px = least;
 	std::string out;

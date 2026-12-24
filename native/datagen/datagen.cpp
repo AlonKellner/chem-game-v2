@@ -135,6 +135,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_BASIS); ++i) {
 			cpp << (i ? ", " : " ") << "BasisCount{ " << (i < row.basis.size() ? row.basis[i].first : -1) << ", " << (i < row.basis.size() ? row.basis[i].second : 0) << " }";
 		}
+		char tested[120];
+		std::snprintf(tested, sizeof tested, "TestedRange{ %.17g, %.17g, %d, %.17g }", row.tested.least_c, row.tested.most_c, static_cast<int>(row.tested.ion), row.tested.most_molal); // (Stage 880)
 		cpp << " } }, { {"; // (Stage 780) a gas's own viscosity
 		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_GAS_VISCOSITY); ++i) {
 			char point[80];
@@ -142,7 +144,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			std::snprintf(point, sizeof point, "%sViscosityPoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.pascal_seconds);
 			cpp << point;
 		}
-		cpp << " } } },\n";
+		cpp << " } }, " << tested << " },\n";
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {
@@ -238,7 +240,17 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	if (solution.psis.empty()) {
 		cpp << "\t{},\n";
 	}
-	cpp << "};\n\nconstexpr VolumePairDef VOLUME_PAIRS[] = {\n"; // (Stage 427)
+	cpp << "};\n\nconstexpr NeutralDef NEUTRALS[] = {\n"; // (Stage 850)
+	for (const chem::NeutralDef &d : solution.neutrals) {
+		char row[120];
+		std::snprintf(row, sizeof row, "\t{ %d, %.17g, %.17g },\n", d.particle, d.lambda, d.mu);
+		cpp << row;
+	}
+	if (solution.neutrals.empty()) {
+		cpp << "\t{},\n";
+	}
+	cpp << "};\nconstexpr size_t NEUTRAL_COUNT = " << solution.neutrals.size() << ";\n";
+	cpp << "\nconstexpr VolumePairDef VOLUME_PAIRS[] = {\n"; // (Stage 427)
 	for (const chem::VolumePairDef &p : solution.volume_pairs) {
 		char row[240];
 		std::snprintf(row, sizeof row, "\t{ %d, %d, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g },\n", p.cation, p.anion, p.beta0, p.beta1, p.beta2, p.c, p.alpha1, p.alpha2);
@@ -323,6 +335,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 						: row.kinetics.law == chem::Kinetics::Law::Surface	   ? "Kinetics::Law::Surface"
 						: row.kinetics.law == chem::Kinetics::Law::Solution	   ? "Kinetics::Law::Solution"
 						: row.kinetics.law == chem::Kinetics::Law::Gas		   ? "Kinetics::Law::Gas"
+						: row.kinetics.law == chem::Kinetics::Law::Autocatalytic ? "Kinetics::Law::Autocatalytic"
 																			   : "Kinetics::Law::None",
 				row.kinetics.in.index, row.kinetics.prefactor, row.kinetics.activation, row.kinetics.driver.index, row.kinetics.nucleation,
 				row.kinetics.nucleation_order, row.kinetics.driver_order, row.kinetics.dissolves_by_transport ? "true" : "false", row.kinetics.secondary,
@@ -334,7 +347,23 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : "") << " } },\n";
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : row.kinetics.nuclei_share > 0.0 || row.kinetics.catalyst_full > 0.0 || row.kinetics.share_order > 0.0 ? ", false" : "");
+		if (row.kinetics.nuclei_share > 0.0) {
+			char seed[40];
+			std::snprintf(seed, sizeof seed, ", %.17g", row.kinetics.nuclei_share);
+			cpp << seed;
+		}
+		if (row.kinetics.catalyst_full > 0.0) { // (Stage 911; a first order's, which has no nuclei's share)
+			char full[40];
+			std::snprintf(full, sizeof full, ", 0.0, %.17g", row.kinetics.catalyst_full);
+			cpp << full;
+		}
+		if (row.kinetics.share_order > 0.0) { // (Stage 1037)
+			char share[64];
+			std::snprintf(share, sizeof share, "%s, %.17g", row.kinetics.catalyst_full > 0.0 ? "" : ", 0.0, 0.0", row.kinetics.share_order);
+			cpp << share;
+		}
+		cpp << " } },\n";
 	}
 	cpp << "};\n\n"
 		<< "// The compiler's own proof, independent of the generator's: no build holds an\n"
@@ -393,6 +422,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\tsolution.a_phi_by_temperature = { " << a_phi_text << " }; // (Stage 341)\n"
 		<< "\t\tsolution.thetas.assign(THETAS, THETAS + THETA_COUNT); // (Stage 321)\n"
 		<< "\t\tsolution.psis.assign(PSIS, PSIS + PSI_COUNT);\n"
+		<< "\t\tsolution.neutrals.assign(NEUTRALS, NEUTRALS + NEUTRAL_COUNT); // (Stage 850)\n"
 		<< "\t\tsolution.unsymmetrical = UNSYMMETRICAL;\n"
 		<< "\t\tsolution.a_v = A_V; // (Stage 427)\n"
 		<< "\t\tsolution.volume_pairs.assign(VOLUME_PAIRS, VOLUME_PAIRS + VOLUME_PAIR_COUNT);\n"
@@ -598,7 +628,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			more.push_back(flow_law.zukoski_from);
 			more.insert(more.end(), flow_law.zukoski.begin(), flow_law.zukoski.end());
 			more.insert(more.end(), flow_law.tension.begin(), flow_law.tension.end());
-			const int groups[] = { 13, -1, 4, -1, -1, 20, 4 };
+			more.push_back(flow_law.blend); // (Stage 697)
+			more.push_back(flow_law.blend_homogeneity);
+			const int groups[] = { 13, -1, 4, -1, -1, 20, 4, -1, -1 };
 			size_t at = 0;
 			for (const int group : groups) {
 				flow << (group > 0 ? ", { { " : ", ");

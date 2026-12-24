@@ -121,16 +121,16 @@ goldens_unchanged() {
 	# (Stage 358) the shader's budgets both sides changed (tools/merge_budget.sh): written again on the merged source
 	mark="$(git rev-parse --git-dir)/budget_rewrite"
 	if [ -s "$mark" ]; then
-		echo "!! the shader's budgets to write again on the merged source (make budgets):"
+		echo "!! files written from source (the shader's budgets, the credits) to write again on the merged source (make budgets):"
 		sed 's/^/   /' "$mark"
 		return 1
 	fi
 	# (Stage 359) the experiments both sides made records of (tools/merge_records.py): made again on the merged build
+	# (Stage 1008; the inbox's C on q714) a warning, not a failure: the train makes them once on its tip, before its CI
 	mark="$(git rev-parse --git-dir)/records_remake"
 	if [ -s "$mark" ]; then
-		echo "!! experiments' records to make again on the merged build (make remake; make land does it on the train):"
+		echo "!! experiments' records both sides made, the train's to make on its tip (no make records here unless your own code moved them; make remake to see them now):"
 		sed 's/^/   /' "$mark"
-		return 1
 	fi
 }
 

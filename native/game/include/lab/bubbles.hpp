@@ -7,7 +7,9 @@
 // derived each step from the heat the floor took, the bulk's temperature and the liquid's depth: a view of the
 // state, like a vortex (§11), not state. Where the heat goes is the same either way: the bulk is one cell.
 // The data: data/boiling.json (docs/DATA_SOURCES.md, "Boiling's bubbles (Stage 45)").
+#include <array>
 #include <string>
+#include <vector>
 #include <string_view>
 
 namespace chem {
@@ -74,7 +76,10 @@ struct Floor {
 	double heat_w = 0.0; // the heat its floor took this step, W
 	double floor_m2 = 0.0, perimeter_m = 0.0; // the inside floor's area and its edge
 	double depth_m = 0.0; // the liquid over the floor
-	double bulk_c = 0.0; // the bulk's temperature
+	double bulk_c = 0.0; // the bulk's temperature (a layered column's: its lowest layer's, the one on the floor)
+	// (Stage 1077) a layered column's layers, lowest first: each one's top over the floor, m, and its own temperature,
+	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c
+	std::vector<std::array<double, 2>> layers;
 	double pressure_pa = 101325.0; // over the liquid's surface
 	double water_activity = 1.0;
 	std::string surface = "glass";
@@ -124,6 +129,8 @@ struct Bubbles {
 	// the floor (m/s) and the steam bubbles there a cubic metre; a reaction's gas's bubbles' rise and their number a
 	// cubic metre (the extinctions are these numbers times a bubble's cross-section times its efficiency)
 	double rise_floor = 0.0, number_floor = 0.0, gas_rise = 0.0, gas_number = 0.0;
+	// (Stage 768) the steam its bubbles carry off the floor, m^3/s at the floor (what boils over is lifted by it)
+	double vapour_m3_s = 0.0;
 	// the steam bubbles' extinction at a height over the floor, and the gas's; a metre
 	double extinction_at(double z_m) const;
 };
@@ -134,6 +141,36 @@ double saturation_pressure(double kelvin, const chem::SpeciesTable *table = null
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table = nullptr);
 
 Bubbles boil(const Floor &floor);
+
+// (Stage 768, GAME_SPEC §11 Boiling over) what of a boiling liquid's volume its own rising vapour takes where its bore
+// is `bore_m` across and the vapour crosses it at `j` m/s (its volume a second over the section): Zuber and Findlay's
+// drift flux, a = j / (C0 j + v), v the bubbles' drift through the liquid, a bubbly flow's 1.53 (g sigma drho /
+// rho_l^2)^(1/4) (Harmathy) or a slug's in a narrow bore 0.35 sqrt(g D) (Dumitrescu; Davies and Taylor), the faster;
+// the liquid at its boiling point at `celsius`
+double vapour_share(double j, double bore_m, double celsius, const chem::SpeciesTable *table = nullptr);
+// (Stage 768) the drift alone: how fast its vapour rises through the still liquid in that bore, m/s
+double drift(double bore_m, double celsius, const chem::SpeciesTable *table = nullptr);
+// (Stage 768) its parts, for a walk up a vessel that reads its liquid once: a slug's drift in a bore, m/s, and the
+// distribution parameter C0
+double slug_drift(double bore_m);
+double distribution();
+// (Stage 881, GAME_SPEC §11 Foam) a soap's foam on a boiling liquid: how long its gas stays in it on average, s (a first
+// order collapse: its half-life over ln 2, Thakore et al.'s 1 wt% sodium dodecyl sulfate at 100 C), so the most it holds
+// under a steady flow of gas is that flow times it (Bikerman's foaminess); and the share of its volume that is gas
+double foam_lifetime_s();
+double foam_gas_share();
+// (Stage 802, GAME_SPEC §11 "Bumping") how far over its boiling point water stands, held by floors whose cavities have
+// flooded (boiled, cooled, no air in them), before it bursts into boiling at once, K (Chang's degassed water in glass);
+// and the share of its air's saturation its water must hold for its floor's cavities to hold a nucleus (Steinke and
+// Kandlikar's dissolved-air threshold)
+double bump_held_k();
+double bump_air_sites();
+// (Stage 802) how long a liquid's superheat takes to boil off once it bursts, s: as long as a bubble growing in it, its
+// heat drawn from the superheated liquid about it (Plesset and Zwick), takes to grow to half its depth; `jakob` its Jakob
+// number, the heat its superheat holds over what its volume of steam takes
+double burst_s(double depth_m, double jakob);
+// (Stage 768) the steam a joule boils off water at its boiling point at `celsius` under the room's pressure, m^3/J
+double steam_per_joule(double celsius, const chem::SpeciesTable *table = nullptr);
 
 // B1 (GAME_SPEC §18): the bubbles lie in the liquid: where they end is from the floor to the surface, their
 // extinction and holdup are no less than nothing, the holdup under one, and the steam's heat no more than the

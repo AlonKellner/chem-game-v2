@@ -212,9 +212,33 @@ World::Builder &World::Builder::set_side(CellId layer, double share, uint8_t sid
 	return *this;
 }
 
+// (Stage 785) a membrane's terms: a permeability not below nought, a slab under it, a reflection a share
+static bool divider_valid(const CellMeta::Divider &d, int32_t species) {
+	for (size_t i = 0; i < d.solutes.size(); ++i) { // (Stage 882) each solute once, a species, its terms in range
+		const CellMeta::Divider::Solute &x = d.solutes[i];
+		if (x.species < 0 || x.species >= species || !(x.reflection >= 0.0 && x.reflection <= 1.0) || !(x.permeability >= 0.0) || !std::isfinite(x.permeability)) {
+			return false;
+		}
+		for (size_t j = 0; j < i; ++j) {
+			if (d.solutes[j].species == x.species) {
+				return false;
+			}
+		}
+	}
+	return d.water_permeability >= 0.0 && d.holds_above_g >= 0.0 && d.reflection >= 0.0 && d.reflection <= 1.0 && (d.water_permeability == 0.0 || d.thickness > 0.0) &&
+			(d.solutes.empty() || d.water_permeability > 0.0);
+}
+
 World::Builder &World::Builder::set_divider(CellId layer, const CellMeta::Divider &divider) {
-	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0 && divider_valid(divider, table_->species_count())) {
 		meta_[static_cast<size_t>(layer.index)].divider = divider;
+	}
+	return *this;
+}
+
+World::Builder &World::Builder::set_mouth(CellId top, const CellMeta::Mouth &mouth) {
+	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size() && mouth.membrane.formation >= 1.0 && divider_valid(mouth.membrane, table_->species_count())) {
+		meta_[static_cast<size_t>(top.index)].mouth = mouth;
 	}
 	return *this;
 }
@@ -892,6 +916,20 @@ Refusal World::set_stirring(CellId cell, double watts) {
 	return Refusal::None;
 }
 
+Refusal World::set_stirrer(CellId cell, double metres) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(metres)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].stirrer != metres) {
+		meta_[static_cast<size_t>(cell.index)].stirrer = metres;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_field(CellId top, double surface, double gradient) {
 	if (!known(top)) {
 		return Refusal::UnknownCell;
@@ -937,6 +975,20 @@ Refusal World::set_brim(CellId cell, double m3) {
 	}
 	if (meta_[static_cast<size_t>(cell.index)].brim != m3) {
 		meta_[static_cast<size_t>(cell.index)].brim = m3;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_swell(CellId cell, double m3) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(m3)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].swell != m3) {
+		meta_[static_cast<size_t>(cell.index)].swell = m3;
 		touch(static_cast<size_t>(cell.index));
 	}
 	return Refusal::None;
@@ -1990,7 +2042,7 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 		return Refusal::UnknownCell;
 	}
 	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
-	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0))) {
+	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0)) || !divider_valid(divider, table_->species_count())) {
 		return Refusal::BadValue;
 	}
 	m.divider = divider;
@@ -1998,15 +2050,133 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 	return Refusal::None;
 }
 
-Refusal World::set_age(EdgeId edge, double age) {
+Refusal World::set_age(EdgeId edge, double age, std::vector<FrontUse> front) {
 	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!(e.side || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous)) || !(age >= 0.0) || !(age - age == 0.0)) {
+	if (!(e.side || e.column || e.membrane || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous)) || !(age >= 0.0) || !(age - age == 0.0)) { // (Stage 909: a column's)
 		return Refusal::BadValue;
 	}
 	e.age = age;
+	e.front = std::move(front);
+	return Refusal::None;
+}
+
+Refusal World::use_front(EdgeId edge, const FrontUse &use) {
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!e.column || !(use.upper >= 0.0) || !(use.lower >= 0.0) || use.upper - use.upper != 0.0 || use.lower - use.lower != 0.0) {
+		return Refusal::BadValue;
+	}
+	for (FrontUse &had : e.front) {
+		if (had.a == use.a && had.b == use.b) {
+			had.upper += use.upper;
+			had.lower += use.lower;
+			return Refusal::None;
+		}
+	}
+	e.front.push_back(use);
+	return Refusal::None;
+}
+
+// (Stage 900) a column's cells from its top down along the open column edges (each a layer `a` under `b`), the top first
+static std::vector<uint8_t> column_cells(const std::vector<Edge> &edges, size_t n, size_t top) {
+	std::vector<uint8_t> in(n, 0);
+	in[top] = 1;
+	for (bool grew = true; grew;) {
+		grew = false;
+		for (const Edge &e : edges) {
+			if (e.open && e.column && in[static_cast<size_t>(e.b.index)] && !in[static_cast<size_t>(e.a.index)]) {
+				in[static_cast<size_t>(e.a.index)] = 1;
+				grew = true;
+			}
+		}
+	}
+	return in;
+}
+
+Refusal World::set_mouth(CellId inner_top, CellId outer_top, double height, double area, const CellMeta::Divider &membrane) {
+	if (!known(inner_top) || !known(outer_top)) {
+		return Refusal::UnknownCell;
+	}
+	if (inner_top == outer_top) {
+		return Refusal::SameCell;
+	}
+	const auto vessel_top = [&](CellId top) {
+		const CellMeta &m = meta_[static_cast<size_t>(top.index)];
+		if (!(m.column_volume > 0.0) || m.layer || m.frozen || m.reservoir) {
+			return false;
+		}
+		for (const Edge &e : edges_) { // (a split vessel's layers stand at a share: not one column)
+			if (e.open && e.column && e.b == top && meta_[static_cast<size_t>(e.a.index)].share > 0.0) {
+				return false;
+			}
+		}
+		return true;
+	};
+	CellMeta &m = meta_[static_cast<size_t>(inner_top.index)];
+	const CellMeta &outer = meta_[static_cast<size_t>(outer_top.index)];
+	if (!vessel_top(inner_top) || !vessel_top(outer_top) || outer.mouth.into == inner_top.index || (m.mouth.into >= 0 && m.mouth.into != outer_top.index)) {
+		return Refusal::BadValue;
+	}
+	if (!(height >= 0.0) || !(height <= column_height(outer, outer.column_volume)) || !(area > 0.0) || !std::isfinite(area) || !membrane.membrane() || !(membrane.formation >= 1.0) ||
+			!(membrane.conductivity >= 0.0) || !divider_valid(membrane, table_->species_count())) {
+		return Refusal::BadValue;
+	}
+	const bool moved = m.mouth.into != outer_top.index;
+	m.mouth.into = outer_top.index;
+	m.mouth.height = height;
+	m.mouth.area = area;
+	m.mouth.membrane = membrane;
+	touch(static_cast<size_t>(inner_top.index));
+	if (moved) {
+		++topology_version_; // (the columns' mouths are read by Simulation::find_columns)
+	}
+	return Refusal::None;
+}
+
+Refusal World::connect_mouth(CellId a, CellId b, EdgeId *made) {
+	if (!known(a) || !known(b)) {
+		return Refusal::UnknownCell;
+	}
+	if (a == b) {
+		return Refusal::SameCell;
+	}
+	if (meta_[static_cast<size_t>(a.index)].reservoir || meta_[static_cast<size_t>(b.index)].reservoir) {
+		return Refusal::BadValue;
+	}
+	Edge e{ a, b, PHASES_LIQUID, true, 0.0 };
+	e.membrane = true;
+	edges_.push_back(e);
+	adjoin(edges_.size() - 1);
+	++topology_version_;
+	if (made != nullptr) {
+		*made = EdgeId{ static_cast<int32_t>(edges_.size() - 1) };
+	}
+	return Refusal::None;
+}
+
+Refusal World::untie_mouth(CellId inner_top) {
+	if (!known(inner_top)) {
+		return Refusal::UnknownCell;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(inner_top.index)];
+	if (m.mouth.into < 0) {
+		return Refusal::BadValue;
+	}
+	const std::vector<uint8_t> in = column_cells(edges_, cells_.size(), static_cast<size_t>(inner_top.index));
+	for (Edge &e : edges_) {
+		if (e.open && e.membrane && in[static_cast<size_t>(e.a.index)]) {
+			e.open = false;
+			e.conductance = 0.0;
+		}
+	}
+	m.mouth = CellMeta::Mouth{};
+	touch(static_cast<size_t>(inner_top.index));
+	++topology_version_;
 	return Refusal::None;
 }
 

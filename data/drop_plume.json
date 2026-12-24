@@ -1,0 +1,18 @@
+{
+	"note": "(Stage 716, GAME_SPEC §13.4 What it brings, where it lands; lab/drop_plume.hpp) A drop's plume solved at build time about its axis (chem_plumegen), as the flames are: each run a drop of `radius_m` in water at a buoyant Reynolds number sqrt(g' a) a / nu, its ring started at `ring` times sqrt(g' a), its floor `floor_radii` down; kept at its landing and at `ages` - 1 more, log-spaced in sqrt(a / g') from `first_age` to `last_age`, on a grid `across` its half width and as fine down. (Stage 1146) A Reynolds number under nought: g' under nought, a drop lighter than the liquid, its number sqrt(|g'| a) a / nu and its ring's start and times over sqrt(|g'| a). A drop played takes the run nearest it of its own side and scales it by its own radius and time.",
+	"solve": {
+		"cells_per_radius": 19,
+		"box_radii": 6.5,
+		"across": 64,
+		"radius_m": 0.0023,
+		"viscosity_m2_s": 1.0e-6,
+		"diffusivity_m2_s": 1.0e-9,
+		"ages": 48,
+		"first_age": 0.25,
+		"last_age": 60.0
+	},
+	"reynolds": [8, 25, 60, -8, -25, -60],
+	"ring": [3, 15],
+	"floor_radii": [8, 16, 32],
+	"ring_of_landing": 0.17
+}

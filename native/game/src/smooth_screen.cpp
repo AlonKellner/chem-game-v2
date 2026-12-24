@@ -174,7 +174,13 @@ bool SmoothScreen::place(const Place &to) {
 		const Base &base = *to.base;
 		std::string why;
 		again_ = fresh_ ? fresh_() : nullptr;
-		if (!again_ || !base.lab || !again_->resume(base.lab->copy(), base.screen, why) || !again_->set_frame_debt(base.debt, why)) {
+		// (Stage 1155) its lab unchecked: each step it plays again was checked as the playing screen first played it, and a
+		// lab's state is the same checked or not (D1); the checks were a quarter of a replayed step (extraction's walk)
+		std::unique_ptr<Lab> lab = base.lab ? base.lab->copy() : nullptr;
+		if (lab) {
+			lab->set_unchecked(true);
+		}
+		if (!again_ || !lab || !again_->resume(std::move(lab), base.screen, why) || !again_->set_frame_debt(base.debt, why)) {
 			why_ = why_.empty() ? (why.empty() ? "no place to stand at" : why) : why_;
 			at_ = Place{};
 			return false;
@@ -190,7 +196,9 @@ bool SmoothScreen::place(const Place &to) {
 	}
 	while (at_.step < to.step) {
 		const int64_t ticks = to.base->steps[at_.step].ticks;
-		if (at_.pieces.empty() && at_.step > 0 && ticks >= 0 && again_->lab().ticks() != ticks && why_.empty()) {
+		// (Stage 837) a step whose own input acts (a click that pours) had its time told after it, and here it is not given yet:
+		// the step after it says whether it did the same
+		if (at_.pieces.empty() && at_.step > 0 && !to.base->steps[at_.step].acts && ticks >= 0 && again_->lab().ticks() != ticks && why_.empty()) {
 			why_ = "played again, the screen stood at another time than the first had (" + std::to_string(again_->lab().ticks()) + " ticks for " + std::to_string(ticks) + ")";
 		}
 		piece(1.0);

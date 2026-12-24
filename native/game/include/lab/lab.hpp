@@ -13,6 +13,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -91,7 +92,16 @@ struct LayerView {
 	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
 	bool apart = false;
+	// (Stage 955, GAME_SPEC §6, §12.1) and where it meets it miscibly, the front between them (Stage 909: held on their
+	// column's link): its half-width sqrt(D age), mm, D what is dissolved in the two's by its moles at the vessel's
+	// temperature (as `across_mm`'s, Stage 112), the age the link's; 0: a sharp step (no link, a settled one, a boundary
+	// of liquids that do not mix, the lowest layer)
+	double front_mm = 0.0;
 };
+
+// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) a drop's shares of the mixes its plume is drawn by: a quarter
+// apart, the first all drop (lab/drop_plume.hpp's KNOTS: its runs' bands)
+inline constexpr std::array<double, 4> PLUME_SHARES{ 1.0, 0.25, 0.0625, 0.015625 };
 
 struct ItemView {
 	std::string id;
@@ -313,6 +323,11 @@ struct ItemView {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
+	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
+	double strain = 0.0;
+	bool cracked = false;
+	double crack_cm = 0.0, crack_grown = 0.0;
 	// pressure (GAME_SPEC §13, Stage 28): its own (an open one's the room's), kPa; sealed (no way out for its gas);
 	// an upright bottle's screw cap on; what it gives way at, sealed (its stopper's hold over its neck, or its
 	// glass's), kPa; a stopper's hold, N
@@ -362,6 +377,7 @@ struct ItemView {
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
 	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
 	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;
+	double gas_mol_s = 0.0; // (Stage 769) a gas burner's gas through its valve, mol/s (burning or not): what its hiss is
 	// (Stage 380, GAME_SPEC §12.5 Heat shimmer) a vessel's outside over the last step: what its sides and its floor's base
 	// gave the room's air by convection, W (its rings' loss to the room less what they radiated; a cold one's negative),
 	// and its sides' mean temperature, K (0: none known)
@@ -398,6 +414,9 @@ struct ItemView {
 	// pressure (Pa: what crushes a steam bubble that leaves the floor's hot layer)
 	double steam_per_s = 0.0, gas_per_s = 0.0, plume_per_s = 0.0, plume_bubble_cm = 0.0;
 	double liquid_kg_m3 = 0.0, liquid_nu = 0.0, liquid_pa = 0.0, subcooled_pa = 0.0;
+	// (Stage 733) how far its bulk is under the boiling point at its surface (K), and its steam's share of the liquid's
+	// volume over its depth (the floor's share as it falls to where the bubbles end)
+	double subcooled_k = 0.0, steam_void = 0.0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
 	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
 	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
@@ -425,6 +444,13 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g; (Stage 959) a stopper's own mass
+	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
+	// is, its level as high as its liquid and this together would stand
+	double swell_ml = 0.0;
+	// (Stage 881, GAME_SPEC §11 Foam) the foam its soap holds up on its boiling liquid, mL: the top of what swell_ml raises
+	// its liquid to, drawn white
+	double foam_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
 	double solutes_mixing_ml = 0.0, liquids_mixing_ml = 0.0; // (Stages 460, 558) as a layer's (LayerView), the whole of it
@@ -440,6 +466,34 @@ struct ItemView {
 	// surface film (over both) down
 	double split = 0.0;
 	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
+	// (Stage 716, GAME_SPEC §11 What comes in) What lands in it from a stream, for the screen's streak: all that has landed
+	// in it since the lab was made or loaded (mL: it only grows), the item it last came from (its id; empty: none), and
+	// the time its liquid takes to blend what lands (Stage 697's law, s; 0: never): by its stirrer as it turns now
+	// (`blend_s`), and by the last landing's own power, with the stream's width as its stirrer's (`landing_blend_s`)
+	double landed_ml = 0.0, blend_s = 0.0, landing_blend_s = 0.0;
+	double landed_cm = 0.0; // the stream's width as it last landed (cm: its flow over its speed)
+	std::string landed_from;
+	// (Stage 716, GAME_SPEC §13.4) and what a drop's plume is solved by, as the last landed: whether it came as drops (a
+	// stream's plume is the next stage's: none), each drop's volume (mL: its tip's), its speed as it lands (m/s), its
+	// weight in the liquid it lands in (g (rho_drop - rho) / rho, m/s^2: under nought it rises), that liquid's kinematic
+	// viscosity (m^2/s) and its depth under where it lands (cm)
+	bool landed_drops = false;
+	// (Stage 1146) whether the two liquids do not mix (the kernel's: taken together they stand as two): no plume, a bead's
+	// stage's to draw
+	bool landed_apart = false;
+	double landed_drop_ml = 0.0, landed_m_s = 0.0, landed_g = 0.0, landed_nu = 0.0, liquid_cm = 0.0;
+	// and the plumes as the screen draws them (the lab's view leaves it empty): each band's column along a line of sight
+	// (cm) on a grid across the vessel and down its liquid ([z][x][band], `nx` across from `left_cm` of its axis, `nz`
+	// down from its surface, each `cell_cm` by `cell_h_cm`), and the lab's mixes at PLUME_SHARES of what lands (none: no
+	// plume); `half_cm` the vessel's inside half width at its liquid's middle (the chord a ray crosses it by)
+	struct Plume {
+		int nx = 0, nz = 0;
+		double left_cm = 0.0, cell_cm = 0.0, cell_h_cm = 0.0, half_cm = 0.0;
+		std::vector<float> columns;
+		std::vector<LayerView> mixes;
+	};
+	Plume plume;
+	bool split_held = false; // (Stage 758) its sides held apart (a partition stands: nothing runs across)
 	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
 	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
 	// right's (each a half with no divider; the rest across the divider's slab)
@@ -582,6 +636,11 @@ struct Notice {
 std::vector<std::string> command_names();
 const char *level_name(Notice::Level level); // "detail", "event", "warning", "danger"
 bool level_of(std::string_view name, Notice::Level &level);
+// (Stage 1029, GAME_SPEC §13 Notices) a notice told again of one item at one level in the same words, its figures aside (a
+// beaker bumping time after time), folds into the one before: the latest, its words followed by how often (" (180 times)").
+// `notice_kind`: its words with each figure as '#' and that count left off; `notice_times`: how often it has been told
+std::string notice_kind(std::string_view says);
+int notice_times(std::string_view says);
 
 // A goal (GAME_SPEC §13.5): what should be handed in to a slot of the outbox,
 // as terms on what is there; met while a slot holds an item and every term
@@ -603,6 +662,12 @@ struct Goal {
 	bool game = false; // the bench's: locked
 	std::vector<GoalTerm> terms;
 	bool met = false; // now
+	// (Stage 1169, GAME_SPEC §13.5; puzzle system 2) a bench vessel judged where it stands, not what a slot is handed (a
+	// puzzle's jug, a tube held in its bath): "" for the slot's; the slot then shows the goal and takes no hand-in
+	std::string item{};
+	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
+	double for_s = 0.0;
+	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	bool operator==(const Goal &) const = default;
 };
 
@@ -617,6 +682,9 @@ struct NoteEntry {
 	double value = 0.0;
 	std::string unit;
 	bool instrument = false;
+	// (Stage 1027, GAME_SPEC §13.2) an instrument that takes a sample (a balance, a spectrophotometer, a refractometer, a
+	// density meter): the item whose sample it read ("": none). No value: nothing takes one, or a save before the stage
+	std::optional<std::string> of{};
 	bool operator==(const NoteEntry &) const = default;
 };
 // A logger: a quantity recorded every `every_s` seconds, next once the clock reaches `next` ticks (Stage 115; a step
@@ -912,7 +980,14 @@ public:
 
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
+	// (Stage 1155) never checked, whatever set_checking asks: a lab that plays again steps already checked as they were
+	// first played (a walk's screen put back and played on, lab/smooth_screen.hpp). Its state is the same checked or not
+	// (GAME_SPEC §18 D1), so only the checks' cost goes. Not state: a copy, a save and a lab loaded from one check.
+	void set_unchecked(bool on);
 	bool failed() const;
+	// (Stage 822) What stopped the lab (JSON: invariant, message, violation, step, ticks, and cell, cell_name, vessel
+	// where known), "" while it runs: kept in a resume point, logged by the host.
+	std::string failure() const;
 
 	int64_t step() const;
 	// A stamp of the lab's state (Stage 68): another after every command or advance, whatever it did, and no two labs'
@@ -923,6 +998,12 @@ public:
 	bool rang() const;
 	// What is where, measured, as plain data.
 	LabView view() const;
+	// (Stage 716, GAME_SPEC §11 What comes in) What the liquid a stream from `from` brings and the liquid of `into` it lands
+	// in (its top's) make together at each share of the stream's in it (0 to 1, of the volume), each mix taken to its
+	// balance by the kernel's own solve (Stage 161's speciation) at `into`'s temperature: the screen's streak, a drop's
+	// colour where it lands (the indicator's at the base's drop) before the vessel's liquid has blended it. Changes
+	// nothing; empty where either holds no liquid.
+	std::vector<LayerView> mixed(const std::string &into, const std::string &from, std::span<const double> shares) const;
 	// (Stage 174, GAME_SPEC §13, A hand's pace) The tilt (0 to 1, a share of its full tilt) at which a vessel held
 	// over another lets `ml_s` run over its lip as it is filled now (its law's own, with its lip let go): what a hand
 	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over

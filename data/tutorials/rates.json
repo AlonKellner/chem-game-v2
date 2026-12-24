@@ -153,6 +153,7 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
+						"recorded_of": "a25",
 						"recorded_count": 1
 					}
 				}
@@ -197,6 +198,7 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
+						"recorded_of": "a25",
 						"recorded_count": 2
 					}
 				},
@@ -384,7 +386,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 3
+						"recorded_of": "a35",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -428,7 +431,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 4
+						"recorded_of": "a35",
+						"recorded_count": 2
 					}
 				},
 				{
@@ -609,7 +613,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 5
+						"recorded_of": "a45",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -653,7 +658,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 6
+						"recorded_of": "a45",
+						"recorded_count": 2
 					}
 				},
 				{
@@ -834,7 +840,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 7
+						"recorded_of": "h35",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -878,7 +885,8 @@
 					"when": {
 						"item": "spec",
 						"recorded": "absorbance",
-						"recorded_count": 8
+						"recorded_of": "h35",
+						"recorded_count": 2
 					}
 				},
 				{

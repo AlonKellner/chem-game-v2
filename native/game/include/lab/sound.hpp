@@ -7,6 +7,7 @@
 // written as samples by the full scale's pressure; the player's volume and mute over it. Nothing is said by sound
 // alone: each sound has its picture (§11's bubbles). The data: data/sound.json (docs/DATA_SOURCES.md, "The lab's
 // sounds (Stage 715)").
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -28,8 +29,96 @@ struct Data {
 	double steam_excitation = 0.125; // a steam bubble leaving the floor swings less than a gas's pinched off, by this
 	double listener_m = 0.5; // the player's distance from the bench
 	double full_scale_pa = 0.1; // the pressure written as a sample of 1, at full volume (74 dB SPL)
+	// (Stage 948) two ears: head_m apart, ears_m in front of the bench at the cursor (each source's level as listener_m
+	// over its distance to each ear, its delay its distance over the speed of sound), the far ear shadowed by a sphere
+	// (Brown and Duda 1998: its high shelf least shadow_least, at shadow_deg from the ear's axis); the room's
+	// reverberation reverb_s to 60 dB down, reverb_wet of the ears' sound into it. (Stage 1102) head_m the head's
+	// diameter too: a sphere between the ears, a far ear's path round it
+	// (Stage 978; the inbox's q670 A, request 672) ears_m at the experiment's opening view; zoomed from it, as a camera of
+	// a fixed angle would stand to show what is shown (ears_m times the opening zoom over the zoom), between near_m and far_m
+	double near_m = 0.5, far_m = 4.0;
+	double knock_cos = 0.57735; // (Stage 980) a knock's direction to the listener: every direction's rms cosine
+	double head_m = 0.175, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
+	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
+	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
+	double air_kg_m3 = 1.204; // (Stage 725) air at 20 C
+	double air_sound = 343.0, column_end = 0.6133, column_gain = 2.0, least_q = 0.5, most_q = 30.0;
+	// a plunging jet's air (Bin 1993): Qa / Qw = k Fr^fr (h / d)^hd; its bubbles' radii by a power law on [least, most]
+	double bin_k = 0.04, bin_fr = 0.28, bin_hd = 0.4, inception_m_s = 0.5; // (none under its inception speed)
+	// its splash: a share of the stream's kinetic power heard as noise under splash_hz (what rings the column)
+	double splash_efficiency = 1e-5, splash_hz = 4000.0;
+	// (Stage 733) a boil: a subcooled steam bubble's size where it collapses, its floor's departure size times
+	// collapse_subcooling_k over the bulk's subcooling (none larger); the steam's buoyant power as it rises heard at
+	// burble_efficiency, as noise under burble_hz; the bubbly liquid's own quarter wave over its depth (Wood's speed)
+	// at cloud_q, added at cloud_gain
+	// a vessel's wall's own modes, rung by what sounds in it (Aljishi and Tatarkiewicz 1991) and struck (Stage 745): their
+	// Q empty and full (a liquid damps them), each added at mode_gain
+	double mode_q_dry = 300.0, mode_q_wet = 30.0, mode_gain = 4.0;
+	// (Stage 733) the glass's Young's modulus, density and Poisson's ratio: its modes' table is solved with them (Stage 745)
+	double glass_e_pa = 63e9, glass_kg_m3 = 2230.0, glass_poisson = 0.2;
+	// (Stage 745) a blow on glass: its impulse at the listener (Pa s) for a vessel set down (a fall of about 1 cm), and how
+	// long the contact lasts against each thing (s): the impulse the same, the shorter the brighter
+	// (Stage 812) strike_pa_s is the set-down's blow of a vessel of set_down_g (the palette's empty 250 mL beaker, whose
+	// blow Stage 745 was heard by): another's is as its momentum, its mass (its wall and what is in it) over that, set
+	// down as fast
+	double set_down_g = 100.0;
+	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
+	// share of a release's physical pressure heard (the inbox's question 634)
+	double stopper_grip_m = 0.015, release_share = 1.0;
+	double pull_m_s = 0.2; // (Stage 1011) a hand's pull on a stopper (a design number)
+	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
+	// limit_dbfs, back up over limit_release_s
+	double limit_dbfs = -1.0, limit_release_s = 0.08;
+	double set_down_cm = 1.0; // (Stage 956) the fall it was set down from (Stage 745's "about 1 cm"): its speed
+	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
+	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
+	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
+	double tilt_rad = 0.1;
+	std::string modes_kind = "beaker";
+	double modes_ml = 250.0;
+	int modes_n = 2;
+	double strike_pa_s = 2.05e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
+	// (Stage 894) its glass cracking: a burst's blow as the root of its crack's share of its wall's round where it
+	// cracked, its click crack_click_pa of noise dying in crack_click_s; as it grows, crack_ticks ticks each crack_tick
+	// of its blow
+	double crack_click_pa = 0.05, crack_click_s = 5e-4, crack_tick = 0.3;
+	int crack_ticks = 4;
+	// (Stage 769) a burner's flame: its roar a share `roar_efficiency` of its heat release radiated as sound, the more
+	// as it premixes (roar_premix of it with its air shut, all of it at its air open, as the opening to roar_air_power),
+	// band noise peaked where roar_m_s over its flame's height falls (a shorter, premixed flame higher), at roar_q, with
+	// an octave under it at roar_below; a yellow flame's flicker swinging it by flicker_depth (none at its air open);
+	// its gas's hiss hiss_pa at hiss_at_mol_s, growing as the flow's square, band noise at hiss_hz; struck back, its
+	// flame's roar rung in its barrel's quarter wave at barrel_q; its pops: a thump at pop_hz dying in pop_s, with a
+	// crack of noise dying in crack_s, pop_pa lit, strike_back of it struck back, blow_out of it blown out, a match's
+	// strike match_pa of noise over match_s
+	// (Stage 842) a gas burner's heat release roars as a Bunsen's wide open releasing roar_at_w would, scaled by Smith
+	// and Kilham's law (`jet_power`)
+	double roar_at_w = 950.6;
+	double roar_efficiency = 5e-10, roar_premix = 0.4, roar_air_power = 1.5, roar_m_s = 18.0, roar_q = 0.8, roar_below = 0.5;
+	double flicker_depth = 0.45;
+	double hiss_pa = 0.0008, hiss_at_mol_s = 1.2e-3, hiss_hz = 3000.0, hiss_q = 0.5;
+	double barrel_q = 3.0;
+	double pop_pa = 0.15, pop_hz = 70.0, pop_s = 0.012, crack_s = 0.002, strike_back = 0.7, blow_out = 0.3, match_pa = 0.004, match_s = 0.25;
+	// an open boil's surface: one in `merge` of its steam bubbles bursts there grown, its radius the departure's times a
+	// power law's draw on [burst_least, burst_most]: a ring of that size swung at burst_excitation (the cavity it leaves),
+	// and a click of its film, click_s long, click_pa at 1 mm of radius growing as its area
+	// steam bubbles leave the floor scattered about their departure radius: each drawn evenly in its logarithm over
+	// [r / steam_spread, r * steam_spread] (one size would ring as one line)
+	double steam_spread = 1.6;
+	// (the user, request 279: "some of the bubbles make sounds which are wayyy too long") a burst's cavity is open to the
+	// air: it rings out within burst_cycles of its periods, and is no wider than burst_depth of the liquid's depth
+	double burst_cycles = 3.0, burst_depth = 0.25;
+	// (request 279: "the rolling bubble sounds ... louder than expected") a steam bubble that rises whole to an open
+	// surface swings rising_excitation of a gas bubble's (one crushed on its way, steam_excitation)
+	double rising_excitation = 0.012;
+	double merge = 300.0, burst_least = 2.0, burst_most = 10.0, burst_exponent = 2.5, burst_excitation = 0.1, click_s = 0.001, click_pa = 2e-4;
+	double collapse_subcooling_k = 10.0, burble_efficiency = 1e-4, burble_hz = 2000.0, cloud_q = 4.0, cloud_gain = 8.0;
+	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
+	// a drop landing: a bubble of this share of its radius, in this share of the drops
+	double drop_bubble = 0.5, drop_share = 0.6;
 };
 const Data &data();
 
@@ -53,16 +142,136 @@ Collapse collapse(double radius_m, double rho, double dp_pa);
 struct Source {
 	std::string id; // its item's: a vessel's voice from frame to frame
 	double pan = 0.0; // -1 the bench's left end, 1 its right
+	std::array<double, 3> at{}; // (Stage 948) where it sounds, m: across the bench, up from it, toward the ears
 	double steam_per_s = 0.0, steam_radius_m = 0.0; // steam bubbles leaving the floor
 	double steam_surface = 0.0; // the share of them that reach the surface (the rest collapse in the bulk)
 	double subcooled_pa = 0.0; // the pressure over the liquid less the bulk's vapour pressure: what crushes them
 	double gas_per_s = 0.0, gas_radius_m = 0.0; // a reaction's gas's bubbles
 	double rho = 1000.0, nu = 1e-6, pressure_pa = 101325.0; // the liquid's density and kinematic viscosity, the pressure over it
+	// (Stage 725) its open air column over the liquid (m; 0, or shut: none) and its mouth's radius: what rings in it
+	double column_m = 0.0, mouth_m = 0.0;
+	// a stream plunging into it: its flow (mL/s), its speed at the surface (m/s), how far it fell (m)
+	double jet_ml_s = 0.0, jet_m_s = 0.0, jet_fall_m = 0.0;
+	// drops landing in it: a second, a drop's radius (m)
+	double drops_per_s = 0.0, drop_radius_m = 0.0;
+	// (Stage 733) its boil: the bulk's subcooling (K), how high its steam bubbles rise (m), the steam's share of the
+	// liquid over its depth, and that depth (m)
+	double subcooled_k = 0.0, steam_rise_m = 0.0, steam_void = 0.0, depth_m = 0.0;
+	// (Stage 745) its glass wall's modes (Hz, n 2 to 5: data/glass_modes.json at its fill; 0: none) and how full it is
+	std::array<double, 6> wall_hz{}; // (Stage 832: six)
+	double wall_fill = 0.0;
+	// (Stage 769) a burner's flame: its heat release (W; none: no flame; Stage 842: a gas burner's, the heat a Bunsen
+	// wide open would roar as loud at), its air's opening (0 to 1), its roar's peak and
+	// its flicker (Hz), its gas (mol/s), and struck back its barrel's quarter wave (Hz; 0: on its mouth)
+	double flame_w = 0.0, flame_air = 0.0, roar_hz = 0.0, flicker_hz = 0.0, gas_mol_s = 0.0, barrel_hz = 0.0;
+	// (Stage 956) a solid's grains landing in it: a second on its glass (each a blow at the listener, Pa s, on its modes by
+	// `grain_weight`), and into its liquid (mL/s, at m/s, of kg/m3: their splash)
+	double grains_per_s = 0.0, grain_pa_s = 0.0;
+	double grain_tick_pa_s = 0.0; // (Stage 965) each grain's own tick: the glass's near field, at the listener (Pa s)
+	std::array<double, 6> grain_weight{};
+	double grains_ml_s = 0.0, grains_m_s = 0.0, grains_kg_m3 = 0.0;
 };
 
-// Every vessel that sounds, this frame (none: the bench is silent)
+// (Stage 956) a grain's blow on glass at the listener (Pa s): a set-down's (strike_pa_s) as its momentum over the set-down's
+double grain_pa_s(double grain_g, double m_s);
+// (Stage 965) a blow's own tick on glass at the listener (Pa s): a point force on a thin plate under its coincidence
+// radiates as the force itself, p = rho0 F / (2 pi r m''), m'' the glass's mass a square metre (Heckl's infinite plate,
+// Cremer and Heckl, Structure-Borne Sound): in the hearing's band, so short a contact (under a sample: a grain's some
+// microseconds) is the impulse rho0 J / (2 pi r m''), J the blow's momentum (g m/s), whatever the contact's time
+double tick_pa_s(double grain_g, double m_s, double glass_mm);
+// (Stage 980) a body stopped from m_s over contact_s heard at listener_m by its acceleration noise: a rigid sphere of its
+// volume, the dipole's far field rho0 a^3 cos(theta) U''(t) / (2 r c) (Koss and Alfredson 1973), its stop a half sine of
+// force (U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2)), cos(theta) knock_cos (every direction's rms); its time
+// no shorter than the sphere's own 2a/c (past ka of 1 its radiation no longer grows). Returns its peak, and its time.
+double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s);
+
+// (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
+double roar_pa(double w, double air);
+// (Stage 842, Smith and Kilham, J. Acoust. Soc. Am. 35, 1963) a premixed flame's sound power goes as rho U^2 D^2 S_L^2
+// / c (their rho U^4 D^2 / c (S_L / U)^2, a monopole's), each of its ports heard apart: `ports` ports `port_m` across,
+// each `area_m2` open, `mix_mol_s` of its gas and air through them all, burning at `burning_m_s`; up to a constant
+// (a share over another's, their mixtures alike)
+struct Jet {
+	double mix_mol_s = 0.0, port_m = 0.0, area_m2 = 0.0, burning_m_s = 0.0;
+	int ports = 1;
+};
+double jet_power(const Jet &j);
+// its roar's peak, Hz, of its flame's height (m)
+double roar_hz(double flame_m);
+// a struck-back flame's barrel's quarter wave, Hz, of its length (m) and its gas's temperature (K)
+double barrel_hz(double length_m, double kelvin);
+
+// (Stage 769) a burner's pop this frame: its burner (a source of the same scene), its thump's pressure at the listener
+// (Pa) and, for a match's strike, its noise's length (s; 0: a pop)
+struct Pop {
+	std::string id;
+	double pa = 0.0, noise_s = 0.0;
+};
+
+// (Stage 959) a vessel's gas let out at once (a stopper popped): its flow out of its mouth rising and falling over
+// `seconds`, a monopole: one cycle of a sine, its peak `pa` at the listener, into its vessel's sound (its column rings)
+struct Release {
+	std::string id;
+	double pa = 0.0, seconds = 0.0;
+};
+
+// (Stage 959) the gas a sealed vessel lets out as it opens: its own (m3, at p_pa) expanded adiabatically to the room's
+// pressure, less what stays; how long a stopper takes to clear its grip, pushed by the gas's excess over the room's on
+// its mouth; and the peak at the listener of a release of m3 over seconds (rho m3 / (2 r seconds^2))
+double released_m3(double gas_m3, double p_pa, double room_pa);
+double stopper_out_s(double stopper_kg, double over_pa, double mouth_m);
+double release_pa(double m3, double seconds);
+// (Stage 1011) a stopper pulled out by hand: the air its neck lets in as it clears, through the gap it opens at pull_m_s
+// round the mouth's rim, driven by the pressure under it (over_pa below the room's, or above): m3 = pi r v sqrt(2 dP /
+// rho0) t^2 gives the time it takes (s)
+double pulled_s(double m3, double over_pa, double mouth_m);
+
+// (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
+// its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)
+double jet_bubbles_per_s(double ml_s, double m_s, double fall_m);
+double jet_bubble_m3();
+// the root mean square pressure a stream's splash gives at the listener (Pa), of its flow (mL/s), its speed (m/s)
+// and the liquid's density: its kinetic power's share, radiated over a half space
+double splash_pa(double ml_s, double m_s, double rho);
+// the quarter-wave resonance of an open column of air L over a liquid, its mouth of radius a (m): its pitch and Q
+struct Column {
+	double hz = 0.0, q = 0.0;
+};
+Column column(double length_m, double mouth_m);
+// (Stage 733) the speed of sound in a liquid holding a share `void_share` of gas by volume at `pressure_pa` (Wood's
+// equation, the gas isothermal), m/s; and the bubbly liquid's quarter wave over its depth (its floor rigid, its
+// surface free), Hz
+double wood_m_s(double void_share, double rho, double liquid_m_s, double pressure_pa);
+double cloud_hz(double void_share, double depth_m, double rho, double pressure_pa);
+// a subcooled steam bubble's radius where it collapses, of its departure radius and the bulk's subcooling (K)
+double collapse_radius(double departure_m, double subcooled_k);
+// the root mean square pressure at the listener of the steam's buoyant power: its bubbles a second of radius r rising
+// `rise_m` through a liquid of density rho
+double burble_pa(double per_s, double radius_m, double rise_m, double rho);
+
+// (Stage 745) a blow on a vessel's glass this frame: its vessel (a source of the same scene), its impulse at the
+// listener (Pa s), how long the contact lasts (s), and how much it strikes each of its modes (their swing where it
+// lands). A mode rings from it as a mass on a spring struck: the same blow, the same swing whatever the mode's damping
+struct Strike {
+	std::string id;
+	double pa_s = 0.0, contact_s = 5e-4;
+	// (Stage 980) the vessel's own stop, heard straight (its acceleration noise): its peak at listener_m (Pa) and its time
+	double knock_pa = 0.0, knock_s = 0.0;
+	std::array<double, 6> weight{};
+};
+
+// Every vessel that sounds, this frame (none: the bench is silent), and the blows on glass since the last
 struct Scene {
 	std::vector<Source> sources;
+	std::vector<Strike> strikes;
+	std::vector<Pop> pops; // (Stage 769)
+	std::vector<Release> releases; // (Stage 959)
+};
+
+// (Stage 948) the listener's two ears, m (as `Source::at`); off: each source panned by its `pan`
+struct Ears {
+	bool on = false;
+	std::array<double, 3> left{}, right{};
 };
 
 // The sound's own state between frames: each vessel's rates gliding to the frame's, the rings and pulses still
@@ -74,6 +283,8 @@ public:
 	// the frame's scene: each vessel's rates move to it over glide_s (SM1: nothing changes at once); a vessel gone
 	// glides to nothing, its rings ringing out
 	void set_scene(const Scene &scene);
+	// (Stage 948) where the ears are: each source heard by each at its distance and direction (they glide there)
+	void set_ears(const Ears &ears);
 	// the player's volume (0 to 1; the gain its square) and mute; the gain moves over gain_glide_s
 	void set_volume(double volume, bool mute);
 	// `frames` stereo frames (left, right) at `rate` Hz, in [-1, 1]; exactly 0 where nothing sounds
@@ -83,39 +294,101 @@ public:
 	// what it has made: bubbles rung and collapses (a test's counts)
 	uint64_t rings_made() const { return rings_made_; }
 	uint64_t collapses_made() const { return collapses_made_; }
-	size_t voices() const { return rings_.size() + pulses_.size(); }
+	size_t voices() const { return rings_.size() + pulses_.size() + blows_.size() + bursts_.size(); }
 
 private:
-	struct Track {
+	struct Resonator { // a two-pole band-pass, its peak 0 dB (RBJ), what it rings added at `gain`
+		double z1 = 0.0, z2 = 0.0, b0 = 0.0, a1 = 0.0, a2 = 0.0, gain = 0.0;
+		void tune(double hz, double q, double gain_at, int rate);
+		bool rung() const { return gain > 0.0 || ringing(); }
+		bool ringing() const { return z1 != 0.0 || z2 != 0.0; }
+		double run(double x); // what it adds to x
+	};
+	struct Track { // a vessel's slot: its voices add into it, its column rings it, it is panned
 		std::string id;
 		Source now, to; // what it sounds by, and the frame's
-		double steam_due = 0.0, gas_due = 0.0; // unit-rate exponential time left to the next bubble of each
-		bool gone = false;
+		double steam_due = 0.0, gas_due = 0.0, jet_due = 0.0, drop_due = 1.0; // time left to the next of each
+		double grain_due = 1.0; // (Stage 956) its grains' (few a sample)
+		bool gone = false, used = true;
+		int voices = 0;
+		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains
+		// (Stage 948) heard by two ears: its sound's last samples (a ring), each ear's gain, delay (samples) and shadow's
+		// shelf as they are and as they glide to, and each ear's shadow filter's last in and out
+		std::vector<float> line;
+		size_t line_at = 0;
+		std::array<double, 2> gain{}, delay{}, shade{ 1.0, 1.0 }, gain_to{}, delay_to{}, shade_to{ 1.0, 1.0 }, last_in{}, last_out{};
+		bool placed = false;
+		int quiet_for = 0; // samples since it last sounded
+		double splash = 0.0, burble = 0.0; // its splash's and its boil's noise, low-passed
+		Resonator column, cloud; // its open column's, and its bubbly liquid's
+		std::array<Resonator, 6> modes; // its wall's
+		std::array<double, 6> struck{}; // what blows give each mode this sample
+		Resonator roar, roar_low, hiss, barrel; // (Stage 769) its flame's
+		double flicker = 0.0; // its flicker's phase, turns
+		double flame_in = 0.0, hiss_in = 0.0, pops = 0.0; // this sample's noise into its flame's bands, and its pops
 	};
 	struct Voice {
 		double re = 0.0, im = 0.0; // a ring as a rotating phasor: its sample im
 		double step_re = 0.0, step_im = 0.0; // a sample's turn and decay
 		double chirp_re = 0.0, chirp_im = 0.0; // the turn's own turn every TUNE samples: its pitch rising linearly in time
 		double swell_re = 1.0, swell_im = 0.0, swell_step_re = 1.0, swell_step_im = 0.0; // its swell's half turn
-		double left = 0.0, right = 0.0;
+		size_t slot = 0; // its vessel's
 		int until_tune = 0;
 		int n = 0, attack = 1; // its samples made, and its swell's
 	};
+	struct Knock { // (Stage 980) a vessel stopped: half a cosine's cycle over its stop (no mean), straight to the ears
+		size_t slot = 0;
+		double pa = 0.0, at = 0.0, length = 0.0;
+	};
 	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
-		double pa = 0.0, left = 0.0, right = 0.0;
+		double pa = 0.0;
+		size_t slot = 0;
 		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
 		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
 	};
+	struct Blow { // a strike: half a sine over its contact, into its vessel's modes
+		double pa = 0.0, at = 0.0, length = 1.0;
+		std::array<double, 6> weight{};
+		size_t slot = 0;
+	};
+	struct Burst { // (Stage 769) a burner's pop: a thump at pop_hz and a crack of noise, or a match's strike
+		double pa = 0.0, at = 0.0, noise_s = 0.0;
+		size_t slot = 0;
+	};
+	struct Click { // a bubble's film bursting at the surface: noise, falling away over its time
+		double pa = 0.0, fall = 0.0;
+		size_t slot = 0;
+		int left = 0;
+	};
 	double uniform();
 	double exponential();
-	void spawn_ring(const Track &t, double radius, int rate, double excitation = 1.0);
-	void spawn_collapse(const Track &t, double radius, int rate);
+	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0, double cycles = 0.0);
+	void spawn_collapse(size_t slot, double radius, int rate);
+	void tune(Track &t, int rate) const;
 
 	uint64_t state_;
 	uint64_t sample_ = 0; // the samples made: the rates glide on its blocks, however the host asks
 	std::vector<Track> tracks_;
+	// (Stage 948) the ears, and the room's reverberation: Schroeder's four combs and two all-passes a channel, made for
+	// the rate they were made at
+	Ears ears_;
+	std::array<std::vector<float>, 8> combs_;
+	std::array<std::vector<float>, 4> passes_;
+	std::array<size_t, 8> comb_at_{};
+	std::array<size_t, 4> pass_at_{};
+	std::array<double, 8> comb_g_{};
+	int reverb_rate_ = 0;
+	double reverb_peak_ = 0.0; // its loudest lately, falling as it should: none, its state set to exact zero
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
+	std::vector<Knock> knocks_; // (Stage 980)
+	std::vector<Burst> bursts_;
+	std::vector<Pop> pops_due_;
+	std::vector<Release> releases_due_; // (Stage 959)
+	double limit_ = 1.0; // (Stage 959) the limiter's gain
+	std::vector<Blow> blows_;
+	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
+	std::vector<Click> clicks_;
 	double gain_ = 0.0, gain_to_ = 0.25;
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
 };

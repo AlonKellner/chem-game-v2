@@ -42,6 +42,28 @@ jobs:
           echo "main is red by verify-main's run ${{ steps.red.outputs.run }}: verify-main started on ${{ github.sha }}"
           gh workflow run verify-main.yml --ref main -R "${{ github.repository }}"
 
+  # (Stage 857) a stage that landed before its branch's gate ended: that gate is cancelled, `full` below runs its tests
+  # on main (470 runner-minutes in the six hours to 2026-12-23 00:10, and the runners trains waited for)
+  spent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 200  # the landed branches' commits; one not seen here is let go on
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py cancel-landed "${{ github.sha }}"
+      # (Stage 1007) main's compiler caches a newer one replaced: 3.2 of the 10 GB GitHub keeps, while Windows' was dropped
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py caches-trim
+
   landed:
     runs-on: ubuntu-latest
     timeout-minutes: 50

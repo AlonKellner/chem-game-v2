@@ -114,6 +114,11 @@ const Data &data() {
 			o.bunsen.air_per_mol = gas.at("air_mol_per_mol").get<double>();
 			o.bunsen.adiabatic_k = gas.at("adiabatic_k").get<double>();
 			o.bunsen.metered_k = j.at("field").at("air").at("kelvin").get<double>();
+			const auto fastest = [](const nlohmann::json &f) {
+				const std::vector<double> s = f.at("flame_speed").at("cm_s").get<std::vector<double>>();
+				return *std::max_element(s.begin(), s.end());
+			};
+			o.bunsen.burning_m_s = fastest(gas) * 1e-2; // (Stage 842)
 			// (Stage 565) a cartridge burner: the Bunsen's but for its make, its fuel and its can
 			if (j.contains("cartridge") && j.at("field").contains("cartridge")) {
 				const nlohmann::json &c = j.at("cartridge"), &own = j.at("field").at("cartridge");
@@ -128,12 +133,9 @@ const Data &data() {
 				k.bore = own.at("bore_mm").get<double>() * 1e-3;
 				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
 				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
-				const auto fastest = [](const nlohmann::json &f) {
-					const std::vector<double> s = f.at("flame_speed").at("cm_s").get<std::vector<double>>();
-					return *std::max_element(s.begin(), s.end());
-				};
 				const double ratio = fastest(fuel) / fastest(gas);
 				k.back_scale = ratio * ratio;
+				k.burning_m_s = fastest(fuel) * 1e-2;
 				k.can_volume = c.at("can_ml").get<double>() * 1e-6;
 				k.fuel_g = c.at("fuel_g").get<double>();
 				k.rated_pa = c.at("rated_kpa").get<double>() * 1e3;
@@ -158,6 +160,7 @@ const Data &data() {
 				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
 				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
 				k.back_scale = hole.at("bore_mm").get<double>() < head.at("quenching_mm").get<double>() ? 0.0 : 1.0;
+				k.burning_m_s = fastest(fuel) * 1e-2;
 			}
 		}
 		if (j.contains("safety")) { // (Stage 608) a flame-failure device's tip: a cap of a thin wall, its end and its side
@@ -188,8 +191,15 @@ const Data &data() {
 			o.spirit.air_exchange = s.at("air_exchange_m").get<double>();
 			o.spirit.bottle_volume = s.at("bottle_ml").get<double>() * 1e-6;
 			o.spirit.glass_g = s.at("glass_g").get<double>();
-			o.spirit.gap = s.at("gap_mm").get<double>() * 1e-3;
-			o.spirit.flame_diameter = s.at("flame_diameter_mm").get<double>() * 1e-3;
+			// (Stage 1096) its burnt gas's: its flame's field's gap over its wick, its fuel's in "field" "fuels"
+			const auto gas_of_its = [&](Spirit &to, const std::string &field, const std::string &fuel) {
+				const nlohmann::json &f = j.at("field").at("fuels").at(fuel);
+				constexpr double O2_G_MOL = 31.998, AIR_O2 = 0.21;
+				to.gap = j.at("field").at(field).at("bench_gap_mm").get<double>() * 1e-3;
+				to.adiabatic_k = f.at("adiabatic_k").get<double>();
+				to.air_per_mol = f.at("oxygen_per_fuel").get<double>() * f.at("molar_mass").get<double>() / O2_G_MOL / AIR_O2;
+			};
+			gas_of_its(o.spirit, "spirit", o.spirit.fuel);
 			o.spirit.sibulkin = s.at("sibulkin").get<double>();
 			o.spirit.match_w = s.at("match_w").get<double>();
 			o.spirit.match_s = s.at("match_s").get<double>();
@@ -208,6 +218,7 @@ const Data &data() {
 					other.autoignition = f.at("autoignition_c").get<double>() + 273.15;
 					other.radiant_fraction = f.at("radiant_fraction").get<double>();
 					other.plume_mol_s = f.at("plume_mol_s").get<double>();
+					gas_of_its(other, "spirit_" + name, name);
 					o.spirits.emplace(name, other);
 				}
 			}
@@ -460,20 +471,6 @@ double wick_kg_s(const Spirit &s) {
 	return 4.0 * 3.14159265358979323846 * s.wick_radius * s.film_k_over_cp * chem::portable::log(1.0 + s.b_number);
 }
 
-double to_floor_w_k(const Spirit &s, double flame_k, double floor_k) {
-	if (!(flame_k > floor_k) || !(s.flame_diameter > 0.0)) {
-		return 0.0;
-	}
-	constexpr double ROOM_K = 293.15, G = chem::STANDARD_GRAVITY, AIR_KG_MOL = 0.028964, R = 8.314462618, P = 101325.0;
-	const double film = 0.5 * (flame_k + floor_k);
-	const walls::Air a = walls::air_at(film);
-	const double rho = P * AIR_KG_MOL / (R * film), mu = rho * a.nu, cp = a.k / (rho * a.alpha);
-	const double speed = std::sqrt(2.0 * G * s.gap * (flame_k - ROOM_K) / ROOM_K);
-	const double beta = speed / s.flame_diameter;
-	const double h = s.sibulkin * std::sqrt(beta * rho * mu) * chem::portable::pow(a.pr, -0.6) * cp;
-	return h * 3.14159265358979323846 * s.flame_diameter * s.flame_diameter;
-}
-
 const Bunsen &bunsen() {
 	return data().bunsen;
 }
@@ -628,20 +625,31 @@ Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, doubl
 	return burnt(b, gas, j_mol, radiant, air_k, gap_m, b.bore);
 }
 
-Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m, double bore_m) {
+namespace {
+// a burnt gas, whatever burner's: what it releases, carries and radiates; how hot, fast and broad it meets what is over it
+Flame burnt_gas(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m, double adiabatic_k, double air_per_mol) {
 	Flame f;
 	if (!(gas.mol_s > 0.0) || !(air_k > 0.0) || !(bore_m > 0.0)) {
 		return f;
 	}
 	f.released_w = gas.mol_s * j_mol;
 	f.radiant = radiant;
-	f.carries_w_k = f.released_w / (b.adiabatic_k - chem::T0);
+	f.carries_w_k = f.released_w / (adiabatic_k - chem::T0);
 	f.kelvin = air_k + (1.0 - radiant) * f.released_w / f.carries_w_k;
-	const double cold = gas.mol_s * (1.0 + gas.air * b.air_per_mol) * GAS_R * air_k / ATM / (0.25 * PI_ * bore_m * bore_m);
+	const double cold = gas.mol_s * (1.0 + gas.air * air_per_mol) * GAS_R * air_k / ATM / (0.25 * PI_ * bore_m * bore_m);
 	f.speed = std::sqrt(cold * cold + 2.0 * chem::STANDARD_GRAVITY * gap_m * (f.kelvin - air_k) / air_k);
-	const double m3_s = gas.mol_s * (1.0 + b.air_per_mol) * GAS_R * f.kelvin / ATM; // (as many mol burnt as came)
+	const double m3_s = gas.mol_s * (1.0 + air_per_mol) * GAS_R * f.kelvin / ATM; // (as many mol burnt as came)
 	f.across = std::sqrt(4.0 * m3_s / (PI_ * f.speed));
 	return f;
+}
+} // namespace
+
+Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m, double bore_m) {
+	return burnt_gas(gas, j_mol, radiant, air_k, bore_m, gap_m, b.adiabatic_k, b.air_per_mol);
+}
+
+Flame burnt(const Spirit &s, double mol_s, double j_mol, double radiant, double air_k) {
+	return burnt_gas({ mol_s, 0.0 }, j_mol, radiant, air_k, 2.0 * s.wick_radius, s.gap, s.adiabatic_k, s.air_per_mol);
 }
 
 double stagnation_w_m2_k(const Flame &f, double wall_k) {

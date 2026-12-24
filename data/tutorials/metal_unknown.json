@@ -1,0 +1,482 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13, Stage 752) on data/benches/metal_unknown.json: two metals named by density and then a second property.",
+	"title": "Experiment: two unknown metals",
+	"bench": "../benches/metal_unknown.json",
+	"report": [
+		{
+			"label": "the density of A",
+			"unit": "g/cm3",
+			"truth": "7.133",
+			"answer": "(entry(scale.reads_g, 1) - entry(scale.reads_g, 2)) / (entry(cyl_a.liquid_ml, 2) - entry(cyl_a.liquid_ml, 1))",
+			"tolerance": 0.12,
+			"relative": true,
+			"why": "A's mass (the dish with it less the empty dish) over the rise of the water. A volume of about 1.4 mL read on a 25 mL cylinder is known to some tenths of a mL: its density could be zinc's or iron's."
+		},
+		{
+			"label": "the density of B",
+			"unit": "g/cm3",
+			"truth": "8.96",
+			"answer": "(entry(scale.reads_g, 3) - entry(scale.reads_g, 4)) / (entry(cyl_b.liquid_ml, 2) - entry(cyl_b.liquid_ml, 1))",
+			"tolerance": 0.12,
+			"relative": true,
+			"why": "B's mass over the rise of the water. A volume of about 1.3 mL, so known, leaves iron and copper both open."
+		},
+		{
+			"label": "A is",
+			"single": true,
+			"choices": [
+				{
+					"label": "zinc",
+					"truth": "1"
+				},
+				{
+					"label": "iron",
+					"truth": "0"
+				},
+				{
+					"label": "copper",
+					"truth": "0"
+				}
+			],
+			"why": "The reactivity test settled it: A put iron out of iron(II) sulfate, which iron itself cannot. Its density alone could not tell zinc from iron."
+		},
+		{
+			"label": "B is",
+			"single": true,
+			"choices": [
+				{
+					"label": "copper",
+					"truth": "1"
+				},
+				{
+					"label": "iron",
+					"truth": "0"
+				},
+				{
+					"label": "silver",
+					"truth": "0"
+				}
+			],
+			"why": "The reactivity test settled it: B gave no gas in dilute hydrochloric acid, where iron fizzes. Its density, above iron's and below silver's, then makes it copper: silver, which gives no gas either, is 10.5 g/cm3."
+		}
+	],
+	"steps": [
+		{
+			"part": "Unknown A",
+			"title": "Weigh A",
+			"text": "Pick up the dish with unknown A and click the balance. Right-click the balance and click \"+ g\".",
+			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish_a"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_of": "dish_a",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish_a",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The water's level",
+			"text": "Right-click the cylinder for A and click \"+ mL\": the water's level before the metal goes in.",
+			"checks": [
+				{
+					"text": "the level recorded",
+					"when": {
+						"item": "cyl_a",
+						"recorded": "liquid_ml",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cyl_a"
+				},
+				{
+					"click": "record:cyl_a:liquid_ml"
+				}
+			]
+		},
+		{
+			"title": "Into the cylinder",
+			"text": "Pick up the dish and right-click the cylinder for A, then click \"tip in\" for the metal. Put the empty dish back on the balance and record what it reads: the metal's mass is the difference. Then pick up the dish and click a free square, so the balance is free again.",
+			"checks": [
+				{
+					"text": "the metal in the cylinder",
+					"when": {
+						"quantity": {
+							"item": "dish_a",
+							"what": "solid_ml"
+						},
+						"compare": "below",
+						"value": 0.001
+					}
+				},
+				{
+					"text": "the empty dish weighed",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_of": "dish_a",
+						"recorded_count": 2
+					}
+				},
+				{
+					"text": "the balance free again",
+					"when": {
+						"quantity": {
+							"item": "scale",
+							"what": "reads_g"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish_a",
+						"item:cyl_a"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"drag": [
+						"item:dish_a",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				},
+				{
+					"drag": [
+						"item:dish_a",
+						"square:26,23"
+					]
+				}
+			]
+		},
+		{
+			"title": "The level with the metal",
+			"text": "Right-click the cylinder for A and click \"+ mL\" again. The water has risen by the metal's volume.",
+			"why": "A solid under water takes the room of its own volume: the second reading less the first is the metal's volume, and its mass over that is its density.",
+			"checks": [
+				{
+					"text": "the new level recorded",
+					"when": {
+						"item": "cyl_a",
+						"recorded": "liquid_ml",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cyl_a"
+				},
+				{
+					"click": "record:cyl_a:liquid_ml"
+				}
+			]
+		},
+		{
+			"part": "Unknown B",
+			"title": "Weigh B",
+			"text": "Pick up the dish with unknown B and click the balance. Right-click the balance and click \"+ g\".",
+			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish_b"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_of": "dish_b",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish_b",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The water's level",
+			"text": "Right-click the cylinder for B and click \"+ mL\": the water's level before the metal goes in.",
+			"checks": [
+				{
+					"text": "the level recorded",
+					"when": {
+						"item": "cyl_b",
+						"recorded": "liquid_ml",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cyl_b"
+				},
+				{
+					"click": "record:cyl_b:liquid_ml"
+				}
+			]
+		},
+		{
+			"title": "Into the cylinder",
+			"text": "Pick up the dish and right-click the cylinder for B, then click \"tip in\" for the metal. Put the empty dish back on the balance and record what it reads: the metal's mass is the difference. Then pick up the dish and click a free square, so the balance is free again.",
+			"checks": [
+				{
+					"text": "the metal in the cylinder",
+					"when": {
+						"quantity": {
+							"item": "dish_b",
+							"what": "solid_ml"
+						},
+						"compare": "below",
+						"value": 0.001
+					}
+				},
+				{
+					"text": "the empty dish weighed",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_of": "dish_b",
+						"recorded_count": 2
+					}
+				},
+				{
+					"text": "the balance free again",
+					"when": {
+						"quantity": {
+							"item": "scale",
+							"what": "reads_g"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish_b",
+						"item:cyl_b"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"drag": [
+						"item:dish_b",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				},
+				{
+					"drag": [
+						"item:dish_b",
+						"square:30,23"
+					]
+				}
+			]
+		},
+		{
+			"title": "The level with the metal",
+			"text": "Right-click the cylinder for B and click \"+ mL\" again. The water has risen by the metal's volume.",
+			"why": "A solid under water takes the room of its own volume: the second reading less the first is the metal's volume, and its mass over that is its density.",
+			"checks": [
+				{
+					"text": "the new level recorded",
+					"when": {
+						"item": "cyl_b",
+						"recorded": "liquid_ml",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cyl_b"
+				},
+				{
+					"click": "record:cyl_b:liquid_ml"
+				}
+			]
+		},
+		{
+			"part": "A second property",
+			"title": "B into the acid",
+			"text": "Pick up the cylinder for B and right-click the beaker of hydrochloric acid, then click \"tip in\" for the metal alone.",
+			"why": "Iron, zinc and aluminium give off hydrogen in dilute hydrochloric acid; copper and silver do not.",
+			"checks": [
+				{
+					"text": "B in the acid",
+					"when": {
+						"item": "acid",
+						"species": "copper",
+						"above_g": 11.9
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cyl_b",
+						"item:acid"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Watch for gas",
+			"text": "Watch B in the acid for some seconds: does a gas rise from it?",
+			"why": "Iron in this acid fizzes, slowly but to be seen. No bubbles, and nothing of B gone: B does not take the acid's hydrogen.",
+			"checks": [
+				{
+					"text": "B watched for 15 s",
+					"wait": true,
+					"when": {
+						"step_s": 15
+					}
+				},
+				{
+					"text": "no bubbles",
+					"when": {
+						"quantity": {
+							"item": "acid",
+							"what": "bubbles_cm"
+						},
+						"compare": "below",
+						"value": 0.05
+					}
+				},
+				{
+					"text": "B still whole",
+					"when": {
+						"item": "acid",
+						"species": "copper",
+						"above_g": 11.999
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "A into iron(II) sulfate",
+			"text": "Pick up the cylinder for A and right-click the beaker of iron(II) sulfate, then click \"tip in\" for the metal alone.",
+			"checks": [
+				{
+					"text": "A in the solution",
+					"when": {
+						"item": "iron_sulfate",
+						"species": "zinc",
+						"above_g": 9.0
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cyl_a",
+						"item:iron_sulfate"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Iron comes out",
+			"text": "Watch A: a metal more reactive than iron puts the iron out of its solution as grey metal on itself. Iron would change nothing here. Right-click the beaker and click \"stir\", then click \"10x\" at the top: the iron comes slowly on one lump.",
+			"why": "A displaces iron, so it is more reactive than iron: iron could not put itself out of its own solution.",
+			"checks": [
+				{
+					"text": "the beaker stirred",
+					"when": {
+						"item": "iron_sulfate",
+						"stirred": true
+					}
+				},
+				{
+					"text": "iron formed in the beaker",
+					"wait": true,
+					"when": {
+						"item": "iron_sulfate",
+						"species": "iron",
+						"above_g": 0.0005
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:iron_sulfate"
+				},
+				{
+					"click": "stir:iron_sulfate"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		}
+	]
+}

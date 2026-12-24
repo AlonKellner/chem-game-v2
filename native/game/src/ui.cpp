@@ -602,6 +602,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
 	}
+	impl->sound_opening = impl->default_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
 	if (!told.empty()) {
 		impl->message = told;
 	}
@@ -613,6 +614,9 @@ int64_t Ui::pointer_presses() const {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	if (impl_->woken(down)) {
+		return; // (Stage 1079) it woke the screen, no more
+	}
 	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing] { // (Stage 527)
 			const bool was = std::exchange(impl_->kb_pressing, keys);
 			pointer(x, y, down, mods);
@@ -648,6 +652,14 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.kb_shown = false; // (Stage 262: a pointer's press: the keyboard's ring away until a key moves it)
 		++m.pointer_presses; // (Stage 288)
 	}
+	// (Stage 679) a panel opened or shut by where the pointer is, before anything takes it; over an open panel, a point of
+	// its space (on a booknote, the screen's: a press there pins its panel)
+	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
+	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
+		m.booknotes_hover(x, y);
+		m.to_panel(x, y);
+	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}
@@ -657,6 +669,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.hand_py = viewed ? layout_y(m.vw, Impl::VIEW_ROOM, y) : y;
 	}
 	[&] {
+		if (m.mini_press(x, y, down)) {
+			return; // (Stage 1124: the question of the window minimised takes every press while it stands, and records none)
+		}
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
@@ -711,8 +726,19 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			}
 			return;
 		}
+		if (down && !m.down && m.drag < 0 && m.booknote_press(x, y)) { // (Stage 679) a booknote pressed: its panel pinned, or let go
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
+		const float screen_x = x; // (Stage 738: the chips are the screen's)
+		// (Stage 779, inbox request 673: the cards, their bars and a burner's knobs are the screen's, unzoomed; a zoomed view's
+		// pointer, taken for the room's layout, missed them all in the game, whose experiments open zoomed to fit)
+		m.screen_px = screen_x;
+		m.screen_py = screen_y;
 		const bool of_room = m.room_at(x, y);
 		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
@@ -740,8 +766,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.px = x;
 		m.py = y;
 		m.down = down;
+		if (!down) {
+			m.chips_hover(screen_x, screen_y, x, y); // (Stage 738) the pair's chips, under something carried
+		}
 		const float was_y = m.pointer_screen_y;
 		m.pointer_screen_y = screen_y;
+		m.pointer_screen_x = screen_x;
 		if (m.pouring && m.bar_on && down && screen_y != was_y) {
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
@@ -764,6 +794,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.plunge(y);
 			}
 		} else if (released) {
+			if (!m.chip_held.empty()) {
+				m.chip_let_go(); // (Stage 738) a chip let go in time: a click
+				return;
+			}
 			if (m.storage_scrolling) {
 				m.storage_scrolling = false;
 				return;
@@ -1071,6 +1105,9 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	if (m.sleep_frame(seconds)) {
+		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
+	}
 	++m.frames_made; // (Stage 244)
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
@@ -1086,6 +1123,8 @@ void Ui::frame(double seconds) {
 	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
+	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
+	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
 	m.supports_follow();
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
@@ -1131,6 +1170,9 @@ void Ui::frame(double seconds) {
 	}
 	m.shake_frame(seconds); // (Stage 560)
 	int64_t cut = -1; // (Stage 200) the ticks run, where the frame was cut short of what it owed
+	if ((m.paused || m.lab->failed() || m.held()) && seconds > 0.0) {
+		m.paused_s += seconds; // (Stage 764) the lab standing: what changed at once eases by the screen's time
+	}
 	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
 		// (Stage 117, GAME_SPEC §3, The step's length) the frame's span of the clock at its speed, in steps the lab
 		// chooses (Lab::run), each no longer than a frame's span at the speed (1/60 s at 1x; slowed, the speed's share of
@@ -1264,7 +1306,7 @@ const DrawList &Ui::draw() {
 	Impl &m = *impl_;
 	if (m.face_parent != nullptr) { // (Stage 301) a half of a pair side by side: its screen's draw, its face swapped in
 		const Impl::Painting painting(*m.face_parent);
-		return m.face_parent->draw_face(m.face_k, m.flat);
+		return m.face_parent->onto_screen(m.face_parent->draw_face(m.face_k, m.flat)); // (Stage 679)
 	}
 	const Impl::Painting painting(m); // (Stage 164: the view stands while it is painted)
 	if (m.side_by) {
@@ -1278,7 +1320,9 @@ const DrawList &Ui::draw() {
 		return m.sides_list;
 	}
 	m.draw_lab();
-	return m.list;
+	m.onto_screen(m.list); // (Stage 679: the panels where they are open)
+	m.paint_sleep(m.shown_list); // (Stage 1079) and the veil of sleep over it all
+	return m.shown_list;
 }
 
 void Ui::Impl::draw_lab() {
@@ -1289,6 +1333,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_menu();
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
+		m.paint_minimised(); // (Stage 1124)
 		m.paint_preparing(); // (Stage 197)
 		m.paint_focus(); // (Stage 262)
 		return;
@@ -1305,8 +1350,27 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
+	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
+		m.room_paint = 2;
+		m.paint_falls();
+		m.room_paint = 0;
+	}
+	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
+}
+
+std::vector<FallingDrop> Ui::falling_drops() const {
+	const Impl &m = *impl_;
+	std::vector<FallingDrop> out = m.falls;
+	for (FallingDrop &d : out) {
+		if (m.in_view(d.x, d.y)) {
+			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
+			d.x = m.sx(d.x), d.y = m.sy(d.y), d.tail_x = m.sx(d.tail_x), d.tail_y = m.sy(d.tail_y);
+			d.r *= k;
+		}
+	}
+	return out;
 }
 
 const OpticsScene &Ui::optics() {
@@ -1863,6 +1927,9 @@ std::vector<std::string> Ui::selection() const {
 }
 
 void Ui::key(Key key, uint32_t codepoint) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, key, codepoint] { this->key(key, codepoint); })) { // (Stage 527)
 		return;
 	}
@@ -1875,6 +1942,20 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (key == KeyView) {
 		reset_view();
+		return;
+	}
+	if (impl_->mini_asking) { // (Stage 1124) its question by keys: Y, N, and the space bar for its box
+		Impl &m = *impl_;
+		if (codepoint == ' ') {
+			m.mini_never = !m.mini_never;
+		} else if (codepoint == 'y' || codepoint == 'Y' || codepoint == 'n' || codepoint == 'N') {
+			const bool yes = codepoint == 'y' || codepoint == 'Y';
+			if (m.mini_never) {
+				m.pref_minimised = yes ? "pause" : "run";
+				m.settings_changed = true;
+			}
+			m.mini_asking = false;
+		}
 		return;
 	}
 	if (!impl_->keep_question.empty()) {
@@ -1920,6 +2001,9 @@ std::vector<TutorialGesture> Ui::tutorial_recorded() const {
 }
 
 void Ui::zoom(float x, float y, float factor) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, x, y, factor] { zoom(x, y, factor); })) { // (Stage 527)
 		return;
 	}
@@ -1939,6 +2023,8 @@ void Ui::zoom(float x, float y, float factor) {
 		return;
 	}
 	Impl &m = *impl_;
+	m.booknotes_hover(x, y); // (Stage 679: the wheel's point is the pointer's)
+	m.to_panel(x, y);
 	if (CABINET.has(x, y) && factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 		m.cabinet_scroll(factor > 1.0f ? -1 : 1); // the wheel over the cabinet scrolls it, a row a notch (Stage 48)
 		return;
@@ -1954,6 +2040,9 @@ void Ui::zoom(float x, float y, float factor) {
 }
 
 void Ui::pan(float dx, float dy) {
+	if (impl_->woken()) {
+		return; // (Stage 1079)
+	}
 	if (impl_->kept_for_later([this, dx, dy] { pan(dx, dy); })) { // (Stage 527)
 		return;
 	}
@@ -2113,7 +2202,20 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
+		if (impl_->under_panel(x, y, false)) {
+			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
+		}
 	}
+	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
+}
+
+bool Ui::flame_floor(std::string_view burner, double &gap_m, int &over) const {
+	const int i = impl_->item_index(std::string(burner));
+	if (i < 0 || impl_->view.items[static_cast<size_t>(i)].kind != "burner") {
+		return false;
+	}
+	gap_m = impl_->flame_gap_m(i);
+	over = impl_->flame_over(i);
 	return true;
 }
 
@@ -2201,6 +2303,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return centre(j.r);
 	}
 	std::string_view rest;
+	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
+		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details }) {
+			if (rest == Impl::booknote_name(d)) {
+				return centre(Impl::booknote_rect(d));
+			}
+		}
+		return false;
+	}
 	if (what == "cabinet") {
 		x = CABINET.cx();
 		y = TRASH.y - 30; // (over the trash, Stage 34)
@@ -2273,6 +2383,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
+		covers(READOUT);
+		return centre(READOUT);
+	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
 		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
@@ -2318,6 +2432,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "minimised:yes" || what == "minimised:no" || what == "minimised:never") { // (Stage 1124)
+		return m.mini_asking && centre(what == "minimised:never" ? Impl::mini_box() : Impl::mini_button(what == "minimised:yes"));
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
@@ -2525,7 +2642,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("debug:", rest)) {
 		for (int k = 0; k < Impl::DEBUG_BUTTON_COUNT; ++k) {
 			if (rest == Impl::DEBUG_BUTTONS[k]) {
-				return m.debug_open && centre(Impl::debug_rect(k));
+				return m.debug_shown() && centre(Impl::debug_rect(k));
 			}
 		}
 		return false;
@@ -2788,7 +2905,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			const int i = std::atoi(std::string(rest.substr(colon + 1)).c_str());
 			return i >= 0 && i < static_cast<int>(m.tutorial->report()[static_cast<size_t>(k)].choices.size()) && centre(m.report_chip(k, i));
 		}
-		return centre(Impl::report_field(k));
+		return centre(m.report_field(k));
 	}
 	if (after("predict:", rest)) { // (Stage 55) a prediction's field, by its order among them; "make"
 		if (!m.predict_shown()) {
@@ -2834,42 +2951,42 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (m.signal_rect(what, signal)) {
 		return centre(signal);
 	}
-	if (!m.panel) {
-		return false;
+	if (!m.chips_shown()) {
+		return false; // (Stage 738: pinned, or the hovered pair's)
 	}
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
-	const bool pours = m.view.items[static_cast<size_t>(m.from)].liquid_ml > 0.0;
+	const bool pours = m.view.items[static_cast<size_t>(m.pair_from())].liquid_ml > 0.0;
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
-		return pours_or_asked("panel:pour") && centre(Impl::pour_button());
+		return pours_or_asked("panel:pour") && centre(m.pour_button());
 	}
 	if (what == "panel:gentle") {
-		return pours_or_asked("panel:gentle") && centre(Impl::gentle_button());
+		return pours_or_asked("panel:gentle") && centre(m.gentle_button());
 	}
 	if (what == "panel:invert") {
-		return (!m.guided() || m.asks_click("panel:invert")) && centre(Impl::invert_button());
+		return (!m.guided() || m.asks_click("panel:invert")) && centre(m.invert_button());
 	}
 	if (what == "panel:cancel") {
-		return centre(Impl::cancel_button());
+		return centre(m.cancel_button());
 	}
 	if (what == "panel:mark") { // (Stage 52)
-		return pours && Impl::has_mark(m.view.items[static_cast<size_t>(m.to)]) && !Impl::has_mark(m.view.items[static_cast<size_t>(m.from)]) && centre(Impl::mark_button());
+		return pours && Impl::has_mark(m.view.items[static_cast<size_t>(m.pair_to())]) && !Impl::has_mark(m.view.items[static_cast<size_t>(m.pair_from())]) && centre(m.mark_button());
 	}
 	if (what == "panel:tube" || what == "panel:attach") { // (Stage 79)
-		return m.could_join() && (m.view.items[static_cast<size_t>(m.to)].syringe == (what == "panel:tube")) && centre(Impl::join_button());
+		return m.could_join() && (m.view.items[static_cast<size_t>(m.pair_to())].syringe == (what == "panel:tube")) && centre(m.join_button());
 	}
 	if (what == "panel:bridge") { // (Stage 110)
-		return m.could_bridge() && centre(Impl::bridge_button());
+		return m.could_bridge() && centre(m.bridge_button());
 	}
 	if (what == "panel:stand") { // (Stage 71)
-		return m.could_stand() && centre(Impl::stand_button());
+		return m.could_stand() && centre(m.stand_button());
 	}
 	if (what == "panel:amount") { // (Stage 50)
-		return m.panel && centre(Impl::amount_field());
+		return m.panel && centre(m.amount_field());
 	}
 	if (pours_or_asked("panel:slider@") && after("panel:slider@", rest)) {
-		const Rect r = Impl::pour_slider();
+		const Rect r = m.pour_slider();
 		// (Stage 572) a share of the track; its end the track's last pixel, the slider's "all of it" (one past it is off the track)
 		x = std::min(r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str())), r.x + r.w - 0.5f);
 		y = r.cy();

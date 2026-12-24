@@ -89,11 +89,13 @@ inline constexpr int MAX_BODIES = 256;
 // (1 - rho / rho_room: a cold wall's negative), how thick it grows (half widths at one half width from where it
 // begins, as the quarter power of the height), and its outside's radius at its top (a share of its half width); a
 // vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
-inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 5, SOURCES_MOST = 8;
-inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4;
+// (Stage 706) S_TINT the aid's (a mouth's gas, GAME_SPEC §12.5): its colour, and its opacity a unit of its column of
+// index (none: 0)
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 6, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5;
 inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
-inline constexpr int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
+inline constexpr int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
 // their radius there (cm) and their rise (cm/s), and (Stage 281, every body's) its light's tag: everything of it the
 // pass's shading reads, which a kept beam that brought its light as light is held to; its vec4 10: a reaction's gas's bubbles' number a cubic
@@ -110,14 +112,24 @@ inline constexpr int FLOCS_DRAWN = 11; // (Stage 560: or a liquid's drops, z bel
 // (Stage 498) FLAME_X and FLAME_Z (a vessel's plume's and its flocs') its CIE X and Z: a ratio for each, so its hue too.
 // Its field's block in the images: its mean grid, then its harmonics' (FIELD_BLOCKS grids of 16 x 48 vec4s)
 inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN, FLAME_Z = 8, FLAME_X = FLOCS_DRAWN;
+// (Stage 648, GAME_SPEC §12.5 A flame's fields; the inbox, q359 A) A flame is one body whatever its channels, so it takes
+// one layer of a pixel's path whatever overlaps it (five bodies met at a crucible's bottom over a Bunsen: the crucible,
+// its soot film and a flame's mantle, soot and inner cone, and the pass keeps four): FLAME_CYCLE's z how many parts it
+// has besides its own channel (its MORE's), and FLAME_PARTS each one's set of spectra and its code (set FIELD_PART_SETS
+// + MORE's z's code) and its scale (MORE's w's), in the order they lie from the eye's far side (each part's light passes
+// those after it). Its own set and channel are its mantle's (what its shimmer, its metals' light and its narrow lines are
+// of); 0 for any other body.
+inline constexpr int FLAME_PARTS = 12, FIELD_PARTS_MOST = 2, FIELD_PART_SETS = 32;
 inline constexpr int FIELD_BLOCKS = 7;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
 // bodies, in GRID_VECS vec4s. A pixel looks at its square's bodies alone. Where more reach in, the nearest are
 // kept (Stage 26: fifteen, not seven: two signal parts side by side, each a face, a lamp and ports, straddle
-// one square of the screen, and the first of them were left out, half a part unseen).
-inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 15, GRID_VECS = 4;
+// one square of the screen, and the first of them were left out, half a part unseen; Stage 740: thirty-one, not fifteen: at
+// a near view a square is 135 px, and a pipette's falling stream, 16 pieces in one square, left the flask behind it out, its
+// glass gone for three seconds. A pixel reads only as many as its square lists).
+inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 31, GRID_VECS = 8;
 inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // (Stage 518, GAME_SPEC §12.3 "Where a beam's rays flew") After the squares: where bodies moved between the scene before and
 // this one, a box on the screen (x0, y0, x1, y1; x1 under x0: nowhere); whether only bodies of the nearest layer did (what
@@ -569,6 +581,17 @@ struct OpticsBody {
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
 	const char *field_lwir_row = nullptr;
+	// (Stage 648, GAME_SPEC §12.5 A flame's fields) its flame's other channels, drawn in it (one body, one layer of a
+	// pixel's path): each its channel, long-wave channel, scale and long-wave rows as its own field_* are, and what it emits
+	// as a body's light, light_to and toward are, or by heat as its `thermal` (at its kelvin); in the order they lie from
+	// the eye's far side, after its own (a part's light passes those after it, as a body's passes the bodies in front)
+	struct FieldPart {
+		int channel = 0, lwir = -1;
+		double scale = 0.0, toward = 0.0, lwir_factor = 1.0;
+		const char *light = nullptr, *light_to = nullptr, *thermal = nullptr, *lwir_row = nullptr;
+	};
+	std::array<FieldPart, optics_layout::FIELD_PARTS_MOST> field_parts{};
+	int field_part_count = 0;
 	// (Stage 369, GAME_SPEC §11 Steam over a mouth) its field a cloud's (lab/cloud.hpp): its grid across its whole width,
 	// its column an optical depth (field_scale 1) whose fog turns the room's light back by `scatter`'s albedo (a
 	// scatterer's of data/optics/media.json, its set's colour) and glows with nothing
@@ -584,6 +607,7 @@ struct OpticsBody {
 	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
 	// z; all 0: none): on a flame's first body, or a vessel's
 	std::array<double, 15> shimmer{};
+	std::array<double, 4> shimmer_tint{}; // (Stage 706) the aid's (S_TINT: lab/shimmer.hpp's Shape::tint; none: 0)
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)
@@ -823,6 +847,13 @@ double optics_point_drawn(const OpticsScene &scene, double x, double y, double n
 // walked, chosen as the pass chooses; the rest the room's mean (a seed of -1 above: the pass's own)
 double optics_point_truth_beam(const OpticsScene &scene, double x, double y, double nm);
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]);
+// (Stage 665) the vessel that bends the view of a pixel at (x, y), the nearest the eye of those it looks through (the pass's
+// path_of; -1: none, it is the screen's)
+int optics_refractor(const OpticsScene &scene, double x, double y);
+// (Stage 648, the inbox q359 A: a debug counter) how many pixels of the screen, every `step`-th each way, have more bodies
+// reaching them than the pass keeps (optics_pixel.glsl MAX_LAYERS), so their path dropped one (a crucible's bottom drew
+// pale, the wall through it), by the pass's own path_of; the first such pixel at (x, y) where asked (-1: none)
+int64_t optics_dropped(const OpticsScene &scene, int step, int *x = nullptr, int *y = nullptr);
 // A screen's light (Stage 42; GAME_SPEC §12.1: image weights) over a sample `across` by `up` about (x, y), at a
 // wavelength, as a multiple of the room's light over the whole sample (body: which body of the scene): as the pass
 // reads it, from its rows' sums, and as the truth does, pixel by pixel, subpixel by subpixel.
@@ -1296,6 +1327,10 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0, as no ray reads them, so that
 // they tell no change (its content's tag, the rows it changed on). "" when it holds.
 std::string check_O52(const OpticsScene &scene);
+// O53, what stands before the eye is met (GAME_SPEC §18, Stage 652): of the rays aimed at the middle of a vessel (its upright
+// middle, a point at each of nine heights, 550 nm) where no other but its complex's stands in the way, at least half meet it (seen through
+// what it stands in, where its light is bent: some ray of that height does), by the pass's tracer and the truth's, whatever order the bodies were given in (`asked`: how many vessels had rays to judge). "" when it holds.
+std::string check_O53(const OpticsScene &scene, int *asked = nullptr);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
 // of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame

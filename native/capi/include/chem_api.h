@@ -604,6 +604,18 @@ CG_API int cg_ui_speak(cg_ui *ui);
  * every sample exactly 0 where nothing sounds. It waits for nothing. Ask for what the audio device will take next,
  * each frame (the host plays it as it is; it holds no game logic). Returns 0, or -1 for a bad argument. */
 CG_API int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate);
+/* (Stage 1079, GAME_SPEC §13.23) Asleep, the player away. cg_ui_watch_idle(1): a person plays in this window, so it
+ * falls asleep after the settings' `sleep_min` with no input (never while a play runs). cg_ui_sleep(1): asleep now (a
+ * window minimised); 0: awake. cg_ui_asleep: 1 where it sleeps (its veil drawn whole, the sound silent): the host's cue
+ * to draw nothing new and rest (its frames do nothing) until an input, which only wakes it, or cg_ui_sleep(0). */
+CG_API void cg_ui_watch_idle(cg_ui *ui, int32_t on);
+CG_API void cg_ui_sleep(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asleep(cg_ui *ui);
+/* (Stage 1124, GAME_SPEC §13.23) The host's window minimised (1) or shown again (0): asleep or running on as the
+ * player's setting `minimised` says ("ask": asleep, and asked once shown again whether it should pause when minimised,
+ * the answer kept as the setting where its box is ticked). cg_ui_asking_minimised: 1 while that question stands. */
+CG_API void cg_ui_minimised(cg_ui *ui, int32_t on);
+CG_API int cg_ui_asking_minimised(cg_ui *ui);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
@@ -639,6 +651,11 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
+/* (Stage 822) What stopped the screen's lab, where an invariant failed (JSON:
+ * invariant, its id in GAME_SPEC §18's catalogue; message, the readout's;
+ * violation; step; ticks; and cell, cell_name, vessel where known), "" while
+ * it runs: for the host's log. Borrowed until the next call on this ui. */
+CG_API const char *cg_ui_failure(cg_ui *ui);
 /* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
  * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
  * "" when it was not since the last call. Borrowed until the next call on this
@@ -804,7 +821,9 @@ CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
 
 /* The same, after scrolling it into sight as a hand turns the wheel: a row of
  * the experiments' list, an item scrolled out of the cabinet's (lab::scroll_to);
- * (Stage 290) a thing of the bench past the view, the view's "whole" pressed.
+ * (Stage 290) a thing of the bench past the view, the view's "whole" pressed;
+ * (Stage 679) one in a shut panel, the pointer left over the panel's booknote
+ * (it opens), or one the open panels cover, the pointer left off them.
  * 0 when it is nowhere to be scrolled to. */
 CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
 

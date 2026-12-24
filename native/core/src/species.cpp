@@ -379,6 +379,13 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 			return std::nullopt;
 		}
 	}
+	for (const NeutralDef &d : solution.neutrals) { // (Stage 850)
+		if (d.particle < 0 || d.particle >= ion_count || charge_of(d.particle) != 0 || !finite(d.lambda) || !finite(d.mu) ||
+				std::count_if(solution.neutrals.begin(), solution.neutrals.end(), [&](const NeutralDef &e) { return e.particle == d.particle; }) != 1) {
+			set_why(why, "a neutral term of the solution model is not one particle of no charge, once, with finite terms");
+			return std::nullopt;
+		}
+	}
 	for (const PsiDef &p : solution.psis) {
 		if (p.a == p.b || charge_of(p.a) == 0 || charge_of(p.a) * charge_of(p.b) <= 0 || charge_of(p.a) * charge_of(p.c) >= 0 || !finite(p.psi)) {
 			set_why(why, "a psi of the solution model is not two different ions of one sign and one of the other, or not finite");
@@ -569,6 +576,7 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 		model.pairs.clear();
 		model.thetas.clear();
 		model.psis.clear();
+		model.neutrals.clear(); // (Stage 850: a neutral solute's own terms, none)
 		model.unsymmetrical = false;
 	}
 	if (parts.liquids) { // (S2) every pair of liquids mixes ideally: no NRTL pair, none that splits
@@ -677,7 +685,39 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 		set_why(why, "reaction " + name + " does not balance in every element and in charge");
 		return std::nullopt;
 	}
-	if (kinetics.law == Kinetics::Law::FirstOrder) {
+	if (kinetics.law == Kinetics::Law::Autocatalytic) { // (Stage 914) one of its solids turned into another
+		bool from = false, to = false;
+		for (const Term &t : terms) {
+			const bool solid = table.species(t.species).phase == Phase::Solid;
+			from = from || (t.species == kinetics.in && t.nu < 0 && solid);
+			to = to || (t.species == kinetics.driver && t.nu > 0 && solid);
+		}
+		if (!from || !to || !(kinetics.nuclei_share > 0.0) || !std::isfinite(kinetics.nuclei_share)) {
+			set_why(why, "reaction " + name + ": an autocatalytic law goes from a solid it uses up to a solid it makes, with a positive nuclei_share");
+			return std::nullopt;
+		}
+	}
+	if (kinetics.share_order != 0.0) { // (Stage 1037) its own share, exact over a step only where the solids' moles hold
+		int64_t solids = 0;
+		for (const Term &t : terms) {
+			solids += table.species(t.species).phase == Phase::Solid ? t.nu : 0;
+		}
+		if (kinetics.law != Kinetics::Law::FirstOrder || !(kinetics.share_order > 0.0) || !std::isfinite(kinetics.share_order) || solids != 0) {
+			set_why(why, "reaction " + name + ": a share's order is positive, a first-order law's, where as many moles of solid are made as go");
+			return std::nullopt;
+		}
+	}
+	if (kinetics.law == Kinetics::Law::FirstOrder && (table.has(kinetics.driver) || kinetics.catalyst_full != 0.0)) { // (Stage 911) its catalyst
+		bool changed = !table.has(kinetics.driver) || table.species(kinetics.driver).phase != Phase::Solid;
+		for (const Term &t : terms) {
+			changed = changed || t.species == kinetics.driver;
+		}
+		if (changed || !(kinetics.catalyst_full > 0.0 && kinetics.catalyst_full <= 1.0) || !(kinetics.driver_order > 0.0) || !std::isfinite(kinetics.driver_order)) {
+			set_why(why, "reaction " + name + ": a catalyst is a solid the reaction does not change, with a positive order and a full share up to one");
+			return std::nullopt;
+		}
+	}
+	if (kinetics.law == Kinetics::Law::FirstOrder || kinetics.law == Kinetics::Law::Autocatalytic) {
 		bool is_reactant = false;
 		for (const Term &t : terms) {
 			is_reactant = is_reactant || (t.species == kinetics.in && t.nu < 0);

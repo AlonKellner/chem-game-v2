@@ -382,6 +382,12 @@ auto Ui::Impl::paint_under() -> void {
 	for (int r = 0; r <= view.rows; ++r) {
 		ruled(BENCH.x, BENCH.y + static_cast<float>(r) * sq, BENCH.x + static_cast<float>(view.cols) * sq, BENCH.y + static_cast<float>(r) * sq);
 	}
+	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
+	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
+	room_paint = 0;
+	rect_fill(CABINET, WALL);
+	rect_fill(OUTBOX, WALL);
+	room_paint = 1;
 	// (Stage 61) the supplies' pictures, under the pass: the screen's own, never in the way of a ray (what is held
 	// over them is drawn by the pass, over them, seeing the room's wall)
 	for (int i = supply_base; i < static_cast<int>(view.items.size()); ++i) {
@@ -447,9 +453,50 @@ auto Ui::Impl::paint() -> void {
 		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
 	}
 	paint_room_overlays();
+	paint_falls(); // (Stage 1087: over the vessels and the air, under the panels)
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
 	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
+}
+
+// (Stage 1087, GAME_SPEC §11 A falling drop seen) Each drop in the air a mask over what is there: a capsule of its
+// absorption, darker at its head than its smear (laid twice: the whole, then its leading half); a clear liquid's a lens,
+// its rim dark (light turned away from the eye) about a bright middle
+auto Ui::Impl::paint_falls() -> void {
+	std::vector<float> xy;
+	const auto capsule = [&](float hx, float hy, float tx, float ty, float r, uint32_t color) {
+		float ux = hx - tx, uy = hy - ty;
+		float length = std::sqrt(ux * ux + uy * uy);
+		if (length < 0.5f) { // (no two of its points at one place)
+			ux = 0.0f, uy = 1.0f, length = 1.0f;
+			tx = hx, ty = hy - 0.5f;
+		}
+		ux /= length;
+		uy /= length;
+		constexpr int ARC = 8;
+		xy.clear();
+		for (int end = 0; end < 2; ++end) {
+			for (int k = 0; k <= ARC; ++k) {
+				const double a = PI * (static_cast<double>(k) / ARC - 0.5 + end);
+				const float c = static_cast<float>(chem::portable::cos(a)), s = static_cast<float>(chem::portable::sin(a));
+				xy.push_back((end == 0 ? hx : tx) + r * (c * ux - s * uy));
+				xy.push_back((end == 0 ? hy : ty) + r * (c * uy + s * ux));
+			}
+		}
+		polygon(xy.data(), xy.size(), color);
+	};
+	for (const FallingDrop &d : falls) {
+		if (d.lens) {
+			capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, rgba(20, 32, 48, 80));
+			capsule(d.x, d.y, d.tail_x, d.tail_y, 0.55f * d.r, rgba(255, 255, 255, 120));
+			continue;
+		}
+		// (two layers of one share: the leading half's two come to the darkening, the tail's one to less)
+		const double dark = static_cast<double>(d.rgba & 0xff) / 255.0;
+		const uint32_t one = (d.rgba & 0xffffff00u) | static_cast<uint32_t>(std::lround(255.0 * (1.0 - std::sqrt(1.0 - dark))));
+		capsule(d.x, d.y, d.tail_x, d.tail_y, d.r, one);
+		capsule(d.x, d.y, 0.5f * (d.x + d.tail_x), 0.5f * (d.y + d.tail_y), d.r, one);
+	}
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,
@@ -638,12 +685,7 @@ auto Ui::Impl::paint_room_overlays() -> void {
 		paint_item(drag, drawn(drag));
 		paint_tip_mark(); // (Stage 474)
 	}
-	for (const int i : group) {
-		if (i != drag && !(alongside.on && i == alongside.drag) && visible(i)) { // (Stage 527: nor the one the panel pours, tilted)
-			const Rect r = drawn(i);
-			outline(Rect{ r.x - 6, r.y - 6, r.w + 12, r.h + 12 }, WALL_INK, i == selected ? 2.0f : 1.0f);
-		}
-	}
+	paint_focus_outline(); // (Stage 679, §13.1 In focus: what is chosen, by its own shape and what moves with it; Stage 527: not what the panel pours, tilted)
 	if (marquee && down) {
 		outline(marquee_rect(), WALL_INK, 1);
 	}
@@ -715,9 +757,11 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 	}
+	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
 	}
+	rect_fill(READOUT, BACKGROUND); // (Stage 679: the details open over the room, the tutorial's card at their head)
 	if (tutorial) {
 		paint_tutorial();
 	}
@@ -726,8 +770,13 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_scan(); // (Stage 546)
 	paint_notebook();
 	paint_debug();
-	if (panel) {
-		paint_panel();
+	if (chips_shown()) {
+		paint_panel(); // (Stage 738: pinned, or the hovered pair's)
+	}
+	if (pouring && chip_from_ml >= 0.0 && drag >= 0 && pour_over >= 0) {
+		// (Stage 738) a chip held: what has gone, counted as it goes
+		const Rect r = rect(pour_over);
+		text(r.x, r.y - 12, text_of("%.1f mL poured", std::max(0.0, chip_from_ml - view.items[static_cast<size_t>(drag)].liquid_ml)), INK, 16);
 	}
 	if (draft.edit != Draft::None) {
 		paint_editor();
@@ -1216,22 +1265,8 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			buttons.push_back(report_check());
 		}
 		buttons.push_back(speed_rect());
-		if (panel) {
-			buttons.push_back(pour_button());
-			buttons.push_back(gentle_button());
-			buttons.push_back(cancel_button());
-			if (could_stand()) {
-				buttons.push_back(stand_button()); // (Stage 71)
-			}
-			if (could_join()) {
-				buttons.push_back(join_button()); // (Stage 79)
-			}
-			if (could_bridge()) {
-				buttons.push_back(bridge_button()); // (Stage 110)
-			}
-			for (const auto &[species, b] : tip_buttons()) {
-				buttons.push_back(b);
-			}
+		for (const auto &[name, b] : chips()) { // (Stage 738: the pair's chips, each)
+			buttons.push_back(b);
 		}
 		for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 			Rect b;
@@ -1351,6 +1386,12 @@ auto Ui::Impl::paint_guide() -> void {
 		// where the view shows them (Stage 42)
 		a = room_name(g->what) ? on_screen(a) : a;
 		b = g->drag && room_name(g->to) ? on_screen(b) : b;
+		// (Stage 679, GAME_SPEC §13.1) in a shut panel: its booknote stands for it, where the hand opens it
+		for (Rect *r : { &a, &b }) {
+			if (const Drawer d = drawer_in(r->cx()); d != Drawer::None && !drawer_shown(d)) {
+				*r = booknote_rect(d);
+			}
+		}
 		if (drag >= 0 && g->drag) {
 			outline(b, colour, 3); // the item is in hand: only where it goes
 			return;

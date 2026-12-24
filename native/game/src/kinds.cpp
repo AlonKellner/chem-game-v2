@@ -553,6 +553,15 @@ bool build_sampler(Lab::Impl &m, const json &, Item &x, KindBuild &k, std::strin
 	return true;
 }
 
+// (Stage 1027) whose sample: what stands on the pan or in the well, or the vessel a sample was last drawn from
+std::string sample_standing(const Lab::Impl &m, const Item &x) {
+	return x.under >= 0 ? m.items[static_cast<size_t>(x.under)].id : std::string();
+}
+
+std::string sample_drawn(const Lab::Impl &, const Item &x) {
+	return x.sampled_from;
+}
+
 void view_refractometer(const Lab::Impl &m, const Item &x, ItemView &v) {
 	// (its sample's index at its line, at its prisms' temperature, against the room's air; nothing under its least drops)
 	const instruments::Refractometer r = instruments::refractometer();
@@ -638,11 +647,11 @@ const KindDef KINDS[] = {
 	// (Stage 184) a balance: its pan and its display
 	{ .kind = Kind::Balance, .name = "balance", .w = 4, .h = 2, .cell = false, .reads = { "reads_g" }, .build = build_balance, .view = view_balance, .report = report_balance,
 		.stated = stated_balance, .under = true, .lift_cm = tubing::ON_BALANCE_CM, .matter = false, .a = "a balance", .commands = { "weigh", "unweigh", "tare" },
-		.measure = measure_balance, .theme = "instruments" },
+		.measure = measure_balance, .theme = "instruments", .sample_of = sample_standing },
 	// (Stage 184) a spectrophotometer: its well and its displays
 	{ .kind = Kind::Spectro, .name = "spectrophotometer", .w = 5, .h = 3, .cell = false, .reads = { "absorbance", "nm", "holder" }, .build = build_spectro, .view = view_spectro,
 		.report = report_spectro, .under = true, .lift_cm = tubing::IN_SPECTRO_CM, .matter = false, .a = "a spectrophotometer",
-		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .longest = longest_spectro, .theme = "instruments" },
+		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .longest = longest_spectro, .theme = "instruments", .sample_of = sample_standing },
 	{ .kind = Kind::Electrode, .name = "electrode", .w = 1, .h = 4, .cell = true, .rod = true, .build = build_electrode, .view = view_electrode, .report = report_electrode,
 		.theme = "instruments" },
 	{ .kind = Kind::Meter, .name = "multimeter", .w = 3, .h = 4, .cell = false, .ports = { "com", "v", "a" }, .reads = { "volts", "amps" }, .build = build_nothing,
@@ -656,6 +665,9 @@ const KindDef KINDS[] = {
 	// (Stage 423) a test-tube rack: its six places along its foot; what it holds stands on the bench
 	{ .kind = Kind::Rack, .name = "rack", .w = 6, .h = 2, .cell = false, .build = build_nothing, .view = view_rack, .report = report_rack, .matter = false, .a = "a rack",
 		.commands = { "load", "unload" }, .words = { "rack", "tube", "holder", "stand" }, .theme = "glass", .places = 6 },
+	// (Stage 945) a black matte card on a foot: a rack's six places before it, so faint precipitates show against black
+	{ .kind = Kind::BlackCard, .name = "black_card", .w = 6, .h = 5, .cell = false, .build = build_nothing, .view = view_rack, .report = report_rack, .matter = false, .a = "a black card",
+		.commands = { "load", "unload" }, .words = { "black", "card", "tile", "background", "precipitate", "tube" }, .theme = "glass", .places = 6 },
 	// (Stage 468) a bench centrifuge: its housing and lid, six places in its swing-out rotor (data/centrifuges.json)
 	{ .kind = Kind::Centrifuge, .name = "centrifuge", .w = 11, .h = 8, .cell = false, .reads = { "rpm", "rcf" }, .build = build_nothing, .view = view_centrifuge,
 		.report = report_centrifuge, .matter = false, .a = "a centrifuge", .commands = { "load", "unload", "lid", "spin", "stop" },
@@ -663,11 +675,13 @@ const KindDef KINDS[] = {
 	// (Stage 474) an Abbe refractometer (an ATAGO NAR-1T), its prisms' sample a cell of its own
 	{ .kind = Kind::Refractometer, .name = "refractometer", .w = 4, .h = 8, .cell = true, .reads = { "nd" }, .build = build_sampler, .view = view_refractometer,
 		.report = report_sampler, .stated = stated_sampler, .a = "a refractometer", .commands = { "sample", "empty" },
-		.words = { "refractometer", "abbe", "index", "refraction", "concentration", "brix" }, .measure = measure_sampler, .theme = "instruments" },
+		.words = { "refractometer", "abbe", "index", "refraction", "concentration", "brix" }, .measure = measure_sampler, .theme = "instruments",
+		.sample_of = sample_drawn },
 	// (Stage 474) a portable density meter (an Anton Paar DMA 35), its U-tube's sample a cell of its own
 	{ .kind = Kind::DensityMeter, .name = "density_meter", .w = 2, .h = 5, .cell = true, .reads = { "g_cm3", "meter_c" }, .build = build_sampler,
 		.view = view_density_meter, .report = report_sampler, .stated = stated_sampler, .a = "a density meter", .commands = { "sample", "empty" },
-		.words = { "density", "meter", "hydrometer", "u-tube", "specific gravity" }, .measure = measure_sampler, .theme = "instruments" },
+		.words = { "density", "meter", "hydrometer", "u-tube", "specific gravity" }, .measure = measure_sampler, .theme = "instruments",
+		.sample_of = sample_drawn },
 	// (Stage 508) a benchtop ultracentrifuge (an Optima MAX-XP, its rotor MLS-50): four buckets, its chamber's vacuum at its
 	// set temperature, a cell of its own (a reservoir)
 	{ .kind = Kind::Ultracentrifuge, .name = "ultracentrifuge", .w = 22, .h = 11, .cell = true, .reads = { "rpm", "rcf" }, .build = build_ultracentrifuge, .view = view_ultracentrifuge,

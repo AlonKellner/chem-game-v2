@@ -75,7 +75,10 @@ void readout_meter(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 110) what it reads, and what its leads are clipped to
 	// (Stage 405, I1b off: two places more)
-	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	// (Stage 1120, Playtest e3: "a lead off" said above the mA it reads) read on its mA input, it says that alone
+	if (v.place != "bench" || v.volts || !v.amps) {
+		row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	}
 	if (v.amps) {
 		row(text_of(v.read_exact ? "on its mA input: %.4f mA" : "on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
 	}
@@ -527,6 +530,33 @@ void readout_rack(Ui::Impl &ui, const KindReadout &o) {
 	row(any ? "carry a tube off it to take it out; carry the rack and they go with it" : "carry a tube onto it to stand it in the place under it", DIM, 14);
 }
 
+// ------------------------------------------------------------- a black card (Stage 945)
+
+// (Stage 945, GAME_SPEC §13 black card) a black matte card on a foot, 20.4 by 17 cm (the rack's six places, five squares
+// tall, a test tube's height): the card behind what stands in its places (a positive depth), its foot's rail under them
+constexpr float CARD_W = 240, CARD_H = 200;
+
+void body_black_card(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	const instruments::Rack rack = instruments::rack();
+	const float s = r.w / CARD_W, wire = static_cast<float>(rack.wire_mm) * 1.175f * s;
+	thing(who, "card", OpticsBody::Slab, r, 3.0f * s, "black_card", nullptr, in_hand);
+	// (pixels farther from the eye: behind its tubes' axes, by their half width and a wire)
+	bodies.back().depth = 0.5f * static_cast<float>(rack.hole_mm) * 1.175f * s + wire;
+	bar(who, "foot", r.x, r.y + r.h - 0.5f * wire, r.x + r.w, r.y + r.h - 0.5f * wire, wire, "burner_metal", in_hand);
+}
+
+void readout_black_card(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	bool any = false;
+	for (size_t p = 0; p < v.places.size(); ++p) {
+		const int held = v.places[p];
+		any = any || held >= 0;
+		row(text_of("place %.0f: ", static_cast<double>(p + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free")), held >= 0 ? INK : DIM, 15);
+	}
+	row(any ? "carry a tube off it to take it away; carry the card and they go with it" : "carry a tube onto it to stand it before the card", DIM, 14);
+}
+
 // ------------------------------------------------------------- a centrifuge (Stage 468)
 
 // (Stage 468, GAME_SPEC §13 centrifuge) a bench centrifuge, 366 mm wide and 257 mm tall (data/centrifuges.json) at 11.75
@@ -714,6 +744,7 @@ const UiKind KINDS[] = {
 	{ .name = "led", .w = LED_W, .h = LED_H, .jacks = jacks_led, .body = body_led, .readout = readout_led },
 	{ .name = "resistor", .w = RESISTOR_W, .h = RESISTOR_H, .jacks = jacks_resistor, .body = body_resistor, .readout = readout_resistor },
 	{ .name = "rack", .w = RACK_W, .h = RACK_H, .body = body_rack, .readout = readout_rack }, // (Stage 423)
+	{ .name = "black_card", .w = CARD_W, .h = CARD_H, .body = body_black_card, .readout = readout_black_card }, // (Stage 945)
 	{ .name = "centrifuge", .w = CENTRIFUGE_W, .h = CENTRIFUGE_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 468)
 	{ .name = "ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 508)
 	{ .name = "analytical_ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge }, // (Stage 546: each of its readings recorded)

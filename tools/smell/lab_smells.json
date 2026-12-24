@@ -1016,7 +1016,10 @@
 				"ppm": 3.1,
 				"source": "Ruth 1986 (Am Ind Hyg Assoc J 47:A-142), as PubChem's Odor Threshold quotes it: \"Irritating concn= 9.00 mg/cu m\"",
 				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24526#section=Odor-Threshold"
-			}
+			},
+			"species": [
+				"chlorine"
+			]
 		},
 		{
 			"id": "bromine",
@@ -1052,7 +1055,10 @@
 				"value": -0.6,
 				"basis": "estimated from its words (a ridge on Keller's ratings)"
 			},
-			"irritant": true
+			"irritant": true,
+			"species": [
+				"bromine_vapour"
+			]
 		},
 		{
 			"id": "diethyl ether",
@@ -1572,7 +1578,10 @@
 				"ppm": 1.9,
 				"source": "Ruth 1986, as PubChem's Odor Threshold quotes it: \"Irritating odor concn: 5.0 mg/cu m\"",
 				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1119#section=Odor-Threshold"
-			}
+			},
+			"species": [
+				"sulfur_dioxide"
+			]
 		},
 		{
 			"id": "hydrogen chloride",

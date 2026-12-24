@@ -67,9 +67,12 @@ runs:
     # (Stage 505, docs/TDD_505_FLAMES_SHARED.md) the flame fields' rungs a branch solved, from the store every run reads
     # (tools/flame_fields.py): a build takes them where its caches, a branch's own or main's, lack them. A checkout from
     # before this stage has no `pull`: its build solves as it did
+    # (Stage 761) always, not with the compiler cache alone: a remote command building on a shard (--build none) took
+    # none, and its chem_flamegen solved for hours (Dev's run 51050875267)
     - shell: bash
-      if: inputs.ccache == 'true'
-      run: python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      run: |
+        python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+        python3 -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
     # (Stage 543, docs/TDD_543_OBJECTS_SHARED.md) the objects of the builds most like this one: the newest trains', the
     # branch's own, a train's branches' (main's cache above is up to four hours old, and a land that changed a header
     # of the kernel leaves four fifths of it behind)

@@ -105,6 +105,11 @@ public:
 	bool seek(int64_t ticks);
 	// every record: true where each is reproduced
 	bool verify();
+	// (Stage 822) records applied until the lab's clock is `ticks` (a failure's "from_ticks": where its step began): the
+	// run that would pass it is run to it alone (a screen's frames, held open as one run, split where that step began);
+	// a command whose own steps would pass it is left unapplied (the lab as that command began). True where the clock
+	// is then `ticks`
+	bool run_to(int64_t ticks);
 
 	size_t at() const { return at_; } // the records applied
 	size_t size() const { return records_.size(); }

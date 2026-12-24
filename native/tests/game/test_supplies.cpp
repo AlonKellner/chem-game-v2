@@ -6,6 +6,7 @@
 #include "lab/optics_scene.hpp"
 #include "lab/renderer_key.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -221,7 +222,7 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(found(v, "") == std::vector<std::string>{ "flask", "stopper", "balloon", "condenser", "beaker", "waste", "jar", "acid", "burner", "viewer", "camera", "scale",
 			"hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater", "chalk", "salt",
-			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" });
+			"acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "water_bottle", "black_card" }); // (Stage 1033: the free lab's water)
 	CHECK(found(v, "BEAKER") == std::vector<std::string>{ "beaker", "waste", "jar", "phenolphthalein", "bromothymol", "methyl_red", "khp", "soda", "bicarbonate", "eriochrome",
 			"chalk", "salt", "acetate", "ammonium", "sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" }); // (the waste and the jar are beakers; Stage 81: the indicator's; Stage 82: the flame tests' solutions)
 	CHECK(found(v, "conical") == std::vector<std::string>{ "flask" });
@@ -231,7 +232,7 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(found(v, "solution") == std::vector<std::string>{ "acid", "hydrochloric", "hydroxide", "vinegar", "ammonia", "phenolphthalein", "bromothymol", "methyl_red",
 			"silver_nitrate", "barium_chloride", "calcium_chloride", "magnesium_sulfate", "iron_iii_chloride", "iron_ii_sulfate", "zinc_sulfate", "aluminium_chloride", "cobalt_chloride",
 			"thiocyanate", "chromate", "dichromate", "ammonia_strong", "hydrochloric_strong", "hydroxide_strong", "edta", "buffer_10", "eriochrome", "limewater",
-			"sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate" });
+			"sodium_chloride", "potassium_chloride", "lithium_chloride", "strontium_chloride", "copper_sulfate", "water_bottle" }); // (Stage 1033: the free lab's water)
 	CHECK(found(v, "latex") == std::vector<std::string>{ "stopper", "balloon" });
 	CHECK(found(v, "empty glass") == std::vector<std::string>{ "flask", "condenser", "beaker", "waste" });
 	CHECK(found(v, "camera") == std::vector<std::string>{ "camera" });
@@ -333,13 +334,18 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	auto ui = lab::Ui::open(ONE_SUPPLY, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
+	// (Stage 679) Supplies open: the pointer over its booknote, then in the cabinet, which opens 124 px from the edge
+	float nx = 0, ny = 0;
+	REQUIRE(ui->locate("booknote:supplies", nx, ny));
+	ui->pointer(nx, ny, false);
+	ui->pointer(300.0f, ny, false);
 	ui->frame(1.0 / 60.0);
 	// drawn live by the pass until it has its picture
 	const lab::OpticsScene &live_scene = ui->optics();
 	CHECK(lab::optics_body(live_scene, "supply:beaker") >= 0);
 	std::vector<std::array<double, 4>> live;
 	for (int y = 164; y < 260; y += 7) { // (its box: Stage 241, under the cabinet's tabs)
-		for (int x = 12; x < 108; x += 7) {
+		for (int x = 136; x < 232; x += 7) {
 			std::array<double, 4> rgba{};
 			lab::optics_pixel(live_scene, x, y, rgba.data());
 			live.push_back(rgba);
@@ -358,7 +364,7 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	for (int k = 0; k < list.above; ++k) {
 		const lab::DrawCommand &c = list.commands[static_cast<size_t>(k)];
 		// (Stage 246: the beaker's box's, not a part's after it)
-		painted = c.type == lab::DrawCommand::Image && c.x <= 60.0f && c.x + c.w >= 60.0f && c.y <= 212.0f && c.y + c.h >= 212.0f ? &c : painted;
+		painted = c.type == lab::DrawCommand::Image && c.x <= 184.0f && c.x + c.w >= 184.0f && c.y <= 212.0f && c.y + c.h >= 212.0f ? &c : painted;
 	}
 	REQUIRE(painted != nullptr); // under the pass
 	const lab::DrawImage &picture = list.images[static_cast<size_t>(painted->first)];
@@ -366,7 +372,7 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	double worst = 0.0;
 	size_t k = 0;
 	for (int y = 164; y < 260; y += 7) {
-		for (int x = 12; x < 108; x += 7, ++k) {
+		for (int x = 136; x < 232; x += 7, ++k) {
 			if (live[k][3] < 0.999) {
 				continue; // (where the pass drew nothing the picture holds the wall as painted)
 			}
@@ -463,8 +469,8 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
 	float x = 0, y = 0, sx = 0, sy = 0;
-	REQUIRE(ui->locate("item:flask", x, y));
-	REQUIRE(ui->locate("square:26,21", sx, sy));
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
+	REQUIRE(reach::locate(*ui, "square:26,21", sx, sy));
 	// pressed: a copy, in the world, in hand
 	const std::string start = ui->lab().digest(); // (the lab as it is at the press: the clock runs between frames)
 	ui->pointer(x, y, true);
@@ -491,7 +497,7 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	ui->key(lab::Ui::KeyEscape, 0);
 	CHECK(ui->lab().digest() == start);
 	// pressed again and put on a square: it stays, as large as it was in hand
-	REQUIRE(ui->locate("item:flask", x, y));
+	REQUIRE(reach::locate(*ui, "item:flask", x, y));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	ui->pointer(sx, sy, false);
@@ -508,8 +514,8 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	// a second copy pressed and put back over Supplies: nothing more was taken
 	const std::string placed_digest = ui->lab().digest();
 	float cx = 0, cy = 0;
-	REQUIRE(ui->locate("cabinet", cx, cy));
-	REQUIRE(ui->locate("item:beaker", x, y));
+	REQUIRE(reach::locate(*ui, "cabinet", cx, cy));
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false);
 	ui->pointer(cx, cy, false);
@@ -539,7 +545,7 @@ std::vector<double> held_colours(lab::Ui &ui) {
 
 void type(lab::Ui &ui, const std::string &field, const std::string &text) {
 	float x = 0, y = 0;
-	REQUIRE(ui.locate(field, x, y));
+	REQUIRE(reach::locate(ui, field, x, y));
 	ui.pointer(x, y, true);
 	ui.pointer(x, y, false);
 	for (const char c : text) {
@@ -560,7 +566,7 @@ TEST_CASE("supplies: what is held over Supplies sees the room's wall through it,
 	const auto held_over_first_box = [&](const std::string &query) {
 		type(*ui, "search:supplies", query); // (the first box shows what the search leaves)
 		float fx = 0, fy = 0;
-		REQUIRE(ui->locate("item:flask", fx, fy));
+		REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
 		ui->pointer(fx, fy, true);
 		ui->pointer(fx, fy, false);
 		ui->pointer(60.0f, 214.0f, false); // over Supplies' first box (Stage 241: under its tabs)
@@ -573,7 +579,7 @@ TEST_CASE("supplies: what is held over Supplies sees the room's wall through it,
 			ui->frame(1.0 / 60.0);
 		}
 		float sx = 0, sy = 0;
-		REQUIRE(ui->locate("search:supplies", sx, sy));
+		REQUIRE(reach::locate(*ui, "search:supplies", sx, sy));
 		ui->pointer(sx, sy, true);
 		ui->pointer(sx, sy, false);
 		ui->key(lab::Ui::KeyEscape, 0); // the search cleared
@@ -622,7 +628,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 			ui->frame(1.0 / 60.0);
 			const float bodies = ui->optics().table[0];
 			float sx = 0, sy = 0;
-			REQUIRE(ui->locate("search:supplies", sx, sy));
+			REQUIRE(reach::locate(*ui, "search:supplies", sx, sy));
 			ui->pointer(sx, sy, true);
 			ui->pointer(sx, sy, false);
 			for (const char c : std::string("qqqqqqqq")) {
@@ -635,7 +641,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 		REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [34, 16]})", why));
 		ui->frame(1.0 / 60.0);
 		float fx = 0, fy = 0;
-		REQUIRE(ui->locate("item:flask", fx, fy));
+		REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
 		ui->pointer(fx, fy, true);
 		ui->pointer(fx, fy, false);
 		ui->pointer(x, y, false);

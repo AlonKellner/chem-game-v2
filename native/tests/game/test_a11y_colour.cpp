@@ -6,6 +6,7 @@
 #include "lab/spectrometer.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -42,6 +43,13 @@ double setting(pupil::Pupil &p, const std::string &slider, double &stop) {
 	return slider.rfind("valve:", 0) == 0 ? v.valve : slider.rfind("collar:", 0) == 0 ? v.air : v.cap; // (Stage 523: a Bunsen's air)
 }
 
+// (Stage 679) the pointer over the details' booknote: their panel open
+void over_details(lab::Ui &ui) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(ui, "booknote:details", x, y));
+	ui.pointer(x, y, false);
+}
+
 // D29's slider half: `steps` presses of an arrow on a slider (its item chosen) against clicks, one a step, at the value a
 // stop on each time; "" when they leave the same lab. `off`: the clicks a stop further each time (the self-test's)
 std::string stepped_alike(const std::string &bench, const std::string &tutorial, const std::string &item, int steps, bool up, std::string &said, bool off = false, const std::string &of = "") {
@@ -52,6 +60,7 @@ std::string stepped_alike(const std::string &bench, const std::string &tutorial,
 		p->frames(2);
 	}
 	std::string slider;
+	over_details(*a.ui);
 	for (const Element &e : a.ui->elements()) {
 		if (e.role == Role::Slider && e.name.rfind("speed:", 0) != 0 && e.name.find(":" + item + "@") != std::string::npos && (!of.empty() || e.name.rfind("collar:", 0) != 0) && e.name.rfind(of, 0) == 0) {
 			slider = e.name;
@@ -69,6 +78,7 @@ std::string stepped_alike(const std::string &bench, const std::string &tutorial,
 		said = a.ui->take_spoken();
 		const double to = now + (up ? 1 : -1) * stop * (off ? 2 : 1);
 		float x = 0, y = 0;
+		over_details(*b.ui);
 		if (!b.ui->locate(family + share_of(to), x, y)) {
 			return family + share_of(to) + ": not located";
 		}
@@ -223,7 +233,7 @@ TEST_CASE("a11y colour: a focused reading is said once it has held a second, not
 	CHECK(p.ui->take_spoken().empty()); // (said once)
 	// an item's value: the readout's line under its title, as the screen shows it
 	float x = 0, y = 0;
-	REQUIRE(p.ui->locate("item:flask", x, y));
+	REQUIRE(reach::locate(*p.ui, "item:flask", x, y));
 	p.ui->pointer(x, y, false);
 	p.frames(2);
 	bool found = false;
@@ -281,4 +291,37 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard alone at a person's 
 	MESSAGE(heard);
 	CHECK(heard.find("colour: " + lab::colour_words(got.named)) != std::string::npos); // (said as it is now)
 	CHECK(got.named.name != "white"); // (the copper's colour, no longer the water's)
+}
+
+TEST_CASE("a11y colour: the fizz experiment by the keyboard with its clock running: what is said of the flask's colour is what its reader reads, and its colour is told as it settles while its temperature and pH still move (D29) (Stage 922)") {
+	// (Watch, 2026-12-23: with the tutorial strict the clock stood at nought, and the test above heard a flask that never
+	// changed; running, the Storage panel open over the flask was read and said as its colour, "white, lightness 87", and
+	// nothing more was said in 24 s while the copper dissolved: its temperature's digits moved in the same value)
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json", false);
+	lab::Play play;
+	std::string why;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/keyboard_colour.json"), play, why), why);
+	int coloured = 0, told_after = 0;
+	bool listened = false;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		(void)p.ui->optics(); // (as a host does each frame)
+		const std::string said = p.ui->take_spoken();
+		const size_t at = said.find("colour: ");
+		if (at != std::string::npos && said.find("flask") != std::string::npos) {
+			const lab::Ui::ColourRead now = p.ui->colour_read();
+			INFO("frame " << i << ": " << said);
+			CHECK(now.item == "flask");
+			CHECK(said.compare(at + 8, lab::colour_words(now.told).size(), lab::colour_words(now.told)) == 0); // (said as it last read settled)
+			CHECK(now.told.name != "white"); // (the copper's, never a panel's over it)
+			++coloured;
+			told_after += listened ? 1 : 0;
+			MESSAGE("frame " << i << ": " << said);
+		}
+		listened = listened || play.mark() == "listened";
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	MESSAGE(coloured << " colours said of the flask, " << told_after << " of them after the move to it");
+	CHECK(told_after >= 2); // (its colour, darkening as the copper dissolves, told again as it settles: the clock runs)
 }

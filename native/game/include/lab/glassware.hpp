@@ -150,6 +150,11 @@ struct Vessel {
 	static constexpr size_t PATHS = 256; // (Stage 52: a slender pipette's bore changes too fast for 64)
 	std::vector<double> paths; // the table: at k / PATHS of its capacity
 	double capacity_cached = 0.0; // capacity(), kept with the table
+	// (Stage 1110) the boil-over's walk up its inside (lab_boilover.cpp, swell_walk), SWELL_SLICES slices of equal height
+	// from its floor to its brim: the inside's volume under each slice's top and its radius at each slice's middle, made
+	// with the table above (asked afresh at every step, they were a tenth of mountain's boil)
+	static constexpr int SWELL_SLICES = 64;
+	std::vector<double> swell_below, swell_radius;
 	void make_paths();
 };
 // the widest mouth a balloon's or a condenser's fitting seals, cm (data/glassware.json: seals_mm)
@@ -160,6 +165,9 @@ double seals();
 double rests_at(const Vessel &vessel, double mouth_cm);
 // (Stage 437) the gap all round a mouth's rim under a vessel resting on it, cm (data/glassware.json: rest_gap_mm)
 double rest_gap();
+// (Stage 697) the stir bar a stirred vessel turns: its length, cm, and the most of the vessel's width it may be (a share)
+double stir_bar_cm();
+double stir_bar_most_of_width();
 // (Stage 79) the tubing that joins two syringes' nozzles: its bore and length, cm (data/glassware.json: tubing)
 double tubing_bore();
 // (Stage 780, GAME_SPEC §6) a pinhole plate a syringe's nozzle may carry (data/glassware.json: pinholes): its hole's bore

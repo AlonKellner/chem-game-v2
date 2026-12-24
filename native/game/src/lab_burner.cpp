@@ -4,6 +4,7 @@
 // from what its burnt gas carries a kelvin: what stands over it takes a share 1 - exp(-UA / C) of that over its own
 // temperature, its light its radiant share of what it burns, its plume the rest, so the zone stands at its flame's
 // temperature whatever the step's length.
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "lab/flame.hpp"
 #include "lab/flame_field.hpp"
@@ -22,6 +23,14 @@ auto Lab::Impl::heated_k(const Item &x) const -> double {
 	}
 	const Item &v = items[static_cast<size_t>(x.under)];
 	return kelvin(v.rings.empty() || !knob_on(v, knobs::Knob::WallCapacity) ? lowest_cell(v) : v.rings.front());
+}
+
+// what of a vessel over a flame its gas washes, m^2: its glassware's floor and walls (none: its volume's cylinder, as tall
+// as it is wide)
+auto Lab::Impl::reached_m2(const flame::Flame &f, const Item &v) const -> double {
+	const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+	const double radius = chem::portable::cbrt(std::max(v.nominal_ml, 1.0) * 1e-6 / (2.0 * PI));
+	return g != nullptr ? flame::reached_m2(f, *g) : flame::reached_m2(f, radius, 2.0 * radius);
 }
 
 // (Stage 531, GAME_SPEC §7, A flame's limits) where its flame is as its gas and air leave it now: its gas shut, nowhere
@@ -69,7 +78,11 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	}
 	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
 		const flame_field::Point set{ x.valve, x.air_open() };
-		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, make_of(x).gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
+		// (Stage 648) solved under its bottom, at its bench's gap: the gas under its base by how far from the middle, and
+		// what sweeps its side the gas that left its base's edge (the field holds the gas under the gap, not beside the
+		// side over it; soot_laid takes what each piece lays from it on the way up)
+		const double edge_m = g->radius_outside(0.0) * 1e-2;
+		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, std::min(along, edge_m), v->glassware == "crucible" ? flame_field::CRUCIBLE : flame_field::GAUZE); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
 			const std::vector<walls::Ring> shape = rings_now(*v, g); // (Stage 591: as its wall stands)
 			std::vector<double> heights;
 			for (size_t k = 1; k < shape.size(); ++k) {
@@ -217,9 +230,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	if (over) {
 		const Item &v = items[static_cast<size_t>(x.under)];
 		const double wall_k = heated_k(x);
-		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
-		const double radius = chem::portable::cbrt(std::max(v.nominal_ml, 1.0) * 1e-6 / (2.0 * PI)); // (no glassware: its volume's cylinder, as tall as it is wide)
-		const double m2 = g != nullptr ? flame::reached_m2(f, *g) : flame::reached_m2(f, radius, 2.0 * radius);
+		const double m2 = reached_m2(f, v);
 		// (H10 off: its gas leaves at the temperature of what it heats)
 		const double mouth_k = air_k + left * (f.kelvin - air_k), over_wall = in_barrel ? std::max((mouth_k - wall_k) / (f.kelvin - wall_k), 0.0) : 1.0;
 		into = over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);

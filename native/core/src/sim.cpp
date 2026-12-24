@@ -796,6 +796,9 @@ void Simulation::react(bool again) {
 		left_before_.clear();
 		bubbles_next_.assign(cells, 0.0); // (Stage 92) what each cell's gas will stir it by next step, W/kg
 	}
+	if (!again) {
+		read_fronts(); // (Stage 1045)
+	}
 	bubbling_.resize(cells, 0.0);
 	std::vector<double> &bubbles = bubbles_next_;
 	for (const int32_t matter : world_.cells_of(CellRole::Matter)) { // (GAME_SPEC §4.9, Stage 268: no reservoir's)
@@ -950,6 +953,9 @@ void Simulation::react(bool again) {
 				.breeds = !world_.ideal(Ideal::Secondary, cell), // (Stage 270, K4)
 				.fast = equilibria_ };
 			wanted = law.extent(ask, step_seconds_, &sizes);
+			if (!front_shares_.empty()) {
+				wanted *= front_share(c, r); // (Stage 1045: where its species lie apart, it goes on their overlap alone)
+			}
 			double per_second = 0.0;
 			if (law.nuclei != nullptr && law.nuclei(ask, per_second)) {
 				const double nuclei = std::max(per_second * step_seconds_ + nucleation_remainder, 0.0); // (Stage 585: the trapezoid's may be less)
@@ -1177,6 +1183,9 @@ void Simulation::react(bool again) {
 			keep_start();
 			const Refusal refused = transform(cell, reaction, forward ? size : -size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			if (!front_shares_.empty() && forward) {
+				use_fronts(c, r, size);
+			}
 			const auto marks = [&](SpeciesId made) { // (Stage 525: what it made, others may go by)
 				if (!again) {
 					rated_by_.mark(static_cast<size_t>(made.index), could.data());
@@ -2552,7 +2561,8 @@ void Simulation::overflow() {
 			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
 		// (Stage 264) and what stands over its brim
-		const double holds = meta.volume + meta.brim;
+		// (Stage 768) less the room its boiling liquid's vapour takes in it: what that lifts past the brim runs over
+		const double holds = std::max(meta.volume + meta.brim - meta.swell, 0.0);
 		// (Stage 411) read again at the temperature a spill leaves: its solutes rounded to whole quanta, what runs
 		// out is not quite a share of the solution, nor its excess heat the share's; where most of a small vessel's
 		// warm water runs out at once (a syringe's plunger pushed home) the rest's temperature moves by some 3e-7 K, and
@@ -2603,7 +2613,7 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
-		double excess = held - top.column_volume - top.brim; // (Stage 264: and what stands over its brim)
+		double excess = held - std::max(top.column_volume + top.brim - top.swell, 0.0); // (Stage 264: and what stands over its brim; Stage 768: less its vapour's room)
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
@@ -4748,6 +4758,14 @@ const Thermal &Simulation::thermal(CellId cell) {
 		kept_thermal(cell);
 		thermal_valid_[c] = 1;
 	}
+#if CHEM_ASSERT_ABORTS
+	// (Stage 1016) whatever changed the cell since said so (transfer(), transform(), a circuit's conduct)
+	// (Stage 1101) held on the temperature itself: a layer's head, a stirring or a brim draws a revision too, and nothing here is derived of them
+	if (!thermal_key_[c].same(world_, cell)) {
+		const Thermal now = thermal_state(world_.species(), world_.snapshot_cell(cell), &world_.meta(cell));
+		CHEM_ASSERT(now == thermal_[c], "a cell changed within a step and its temperature was not derived again (thermal_valid_)");
+	}
+#endif
 	return thermal_[c];
 }
 
@@ -5044,6 +5062,8 @@ void Simulation::begin_step() {
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
+	blended_.clear(); // (Stage 697)
+	thickened_.clear(); // (Stage 909)
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
@@ -5658,6 +5678,13 @@ void Simulation::guide_after() {
 			}
 			const int64_t whole_gas = std::max(gas_was, gas_is);
 			const bool open_made_up = whole_gas > 0 && made_up_open;
+			// (Stage 998) a vapour of a liquid in the cell itself, most of its gas (a boil): its fraction is its saturation's at
+			// the cell's temperature, set again by the cell's equilibria every step, and so are the other gases', its complement
+			bool pinned = false;
+			for (const int32_t gas : either) {
+				const auto v = static_cast<size_t>(gas);
+				pinned = pinned || (v < n && v < guide_vapour_bit_.size() && guide_vapour_bit_[v] >= 0 && 2 * now[v] >= gas_is && gas_is > 0 && liquid_in(v, now));
+			}
 			// (Stage 342) its gas, the more of before and after, whatever its mouth: what a gas's trace is a part of
 			int64_t cell_gas = whole_gas;
 			if (cell_gas == 0) {
@@ -5721,7 +5748,13 @@ void Simulation::guide_after() {
 							// none, or none where there was: no fraction changed)
 							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
 								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
-								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas), gas_trace })), static_cast<int32_t>(s));
+								// (Stage 998) beside a vapour over its own liquid, most of the gas, a gas that is no such vapour is pushed out (or let
+								// in) as the liquid's temperature sets the vapour's share: held by the gas's measure, its fraction's
+								// change a share of the whole gas, not of itself (the guide's kelvin holds the temperature that sets
+								// it); of itself, the air a boil sweeps out took some 150 steps to its trace however fast it went
+								const bool beside = pinned && gas_limit == guide_limits_.gas && !liquid_in(s, now);
+								const double of = beside ? 1.0 : std::max({ was, is, floor / static_cast<double>(whole_gas), gas_trace });
+								note(std::fabs(is - was) / (gas_limit * of), static_cast<int32_t>(s));
 							}
 						} else {
 							// of itself, what its cell's reactions made of the change; the change as a part of the whole
@@ -5958,6 +5991,11 @@ void Simulation::step(StepTrace &trace) {
 		world_.rebase(); // steps were skipped: this one's trace starts here
 		traced_ = true;
 	}
+	// (Stage 909) each front's age as the step begins (before the step adds any edge), for FP1
+	trace.ages_before.clear();
+	for (const Edge &e : world_.edges()) {
+		trace.ages_before.push_back(e.age);
+	}
 	begin_step();
 	run_processes();
 	world_.close_step(trace);
@@ -5971,6 +6009,8 @@ void Simulation::step(StepTrace &trace) {
 		trace.slid = slid_;
 		trace.fell = fell_;
 		trace.weighed = weighed_; // (Stage 426)
+		trace.blended = blended_; // (Stage 697)
+		trace.thickened = thickened_; // (Stage 909)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)

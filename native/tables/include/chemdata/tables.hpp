@@ -82,6 +82,9 @@ struct SpeciesRow {
 		std::vector<std::pair<double, double>> molality;
 	};
 	Dissolves dissolves;
+	// (Stage 880) where its dissolving was held to measurements ("tested": celsius [from, to], ion, molality)
+	chem::TestedRange tested;
+	std::string tested_ion;
 	// (Stage 563) what gave up a proton to leave this, as its "from_acid" says: the constant at 25 C and the heat it takes
 	struct FromAcid {
 		std::string acid; // its id; none: not given

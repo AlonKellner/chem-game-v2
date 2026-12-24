@@ -65,6 +65,28 @@ TEST_CASE("verify: every experiment of the catalogue checked and opened, without
 	CHECK_FALSE(lab::verify("{}", data, {}, none, out, why));
 }
 
+TEST_CASE("verify: a scene of the optics alone, given by its id, is opened on another entry's bench; an entry with a bench reads no other's (Stage 865)") {
+	lab::VerifyOptions none;
+	none.modes.clear();
+	for (const char *id : { "prism", "tubes" }) { // (no bench of their own: refused since Stage 772)
+		const std::vector<lab::Verified> v = verified(text("experiments.json"), none, { id });
+		REQUIRE(v.size() == 1);
+		CHECK(v[0].id == id);
+		CHECK_MESSAGE(v[0].ok, id << ": " << (v[0].problems.empty() ? std::string() : v[0].problems.front()));
+	}
+	std::vector<std::string> benches;
+	const auto noted = [&benches](const std::string &path) {
+		if (path.rfind("benches/", 0) == 0 && path != "benches/dilution.json") {
+			benches.push_back(path);
+		}
+		return data(path);
+	};
+	std::vector<lab::Verified> out;
+	std::string why;
+	REQUIRE_MESSAGE(lab::verify(text("experiments.json"), noted, { "dilution" }, none, out, why), why);
+	CHECK_MESSAGE(benches.empty(), "dilution alone read " << (benches.empty() ? std::string() : benches.front()));
+}
+
 TEST_CASE("verify: an experiment played to its end strict, at a person's pace and free (Stage 199)") {
 	const std::vector<lab::Verified> v = verified(text("experiments.json"), lab::VerifyOptions{}, { "dilution" });
 	REQUIRE(v.size() == 1);
@@ -118,9 +140,11 @@ namespace {
 // dilution's tutorial with the third beaker's volume recorded at its end, and a report of it
 nlohmann::json recorded(const nlohmann::json &item) {
 	nlohmann::json t = nlohmann::json::parse(text("tutorials/dilution.json"));
-	nlohmann::json &play = t.at("steps").back().at("play");
-	play.push_back({ { "click", "item:thousandth" } });
-	play.push_back({ { "click", "record:thousandth:liquid_ml" } });
+	// (Stage 1047) recorded in a step of its own, as the experiments do: once the last step is done the report is drawn in
+	// the readout's place, and no record button is there to press
+	t.at("steps").push_back({ { "title", "Its volume" }, { "text", "Record the third beaker's volume." },
+			{ "checks", nlohmann::json::array({ { { "text", "its volume recorded" }, { "when", { { "item", "thousandth" }, { "recorded", "liquid_ml" } } } } }) },
+			{ "play", nlohmann::json::array({ { { "click", "item:thousandth" } }, { { "click", "record:thousandth:liquid_ml" } } }) } });
 	t["report"] = nlohmann::json::array({ item });
 	return t;
 }
@@ -269,6 +293,15 @@ TEST_CASE("verify: the golden record: a step a line, the report's last; held to 
 	read[3] = r.dump();
 	CHECK(lab::golden_compare(run, lab::golden_text(other), lab::golden_text(read), report) == 1);
 	CHECK_MESSAGE(report.find("A READING MOVED BEYOND ITS RESOLUTION") != std::string::npos, report);
+	// (Stage 912) the digests the run's own and the readings another build's (a merge that took a file from each side): told
+	CHECK(lab::golden_compare(run, digests, lab::golden_text(read), report) == 1);
+	CHECK_MESSAGE(report.find("its readings another build's") != std::string::npos, report);
+	nlohmann::json within = nlohmann::json::parse(run.readings[3]);
+	nlohmann::json &slight = within.at("readings").begin().value();
+	slight[0] = slight[0].get<double>() + 0.5 * slight[1].get<double>();
+	std::vector<std::string> near = run.readings;
+	near[3] = within.dump();
+	CHECK(lab::golden_compare(run, digests, lab::golden_text(near), report) == 3);
 	// a record of a step more: not to be compared
 	std::vector<std::string> longer = run.readings;
 	longer.push_back(lab::record_line(6, "step 6: more", "{}"));

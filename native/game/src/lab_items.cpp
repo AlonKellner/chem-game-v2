@@ -1,4 +1,5 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "kinds.hpp"
 #include "lab_impl.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
@@ -38,6 +39,15 @@ auto Lab::Impl::tables_key() const -> std::string {
 		put_u64(out, static_cast<uint64_t>(k.law));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.in.index)));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.driver.index)));
+		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
+			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
+		}
+		if (k.catalyst_full > 0.0) { // (Stage 911: a catalysed law's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.catalyst_full));
+		}
+		if (k.share_order > 0.0) { // (Stage 1037)
+			put_u64(out, std::bit_cast<uint64_t>(k.share_order));
+		}
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}
@@ -423,6 +433,13 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 		return false;
 	}
 	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
+	// (Stage 1027) whose sample was read, where the instrument takes one (its kind's entry)
+	if (const int at = find(q.item); at >= 0) {
+		const Item &x = items[static_cast<size_t>(at)];
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->sample_of != nullptr) {
+			notebook.back().of = k->sample_of(*this, x);
+		}
+	}
 	if (notebook.size() > NOTEBOOK_MOST) {
 		notebook.erase(notebook.begin());
 	}
@@ -478,8 +495,8 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
-auto Lab::Impl::goal_met(const Goal &g) const -> bool {
-	const int i = held_in(g.slot);
+auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	if (i < 0 || g.terms.empty()) {
 		return false;
 	}
@@ -492,8 +509,20 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return true;
 }
 
+auto Lab::Impl::goal_met(const Goal &g) const -> bool {
+	if (!goal_holds(g)) {
+		return false;
+	}
+	// (Stage 1169) held this long without a break, on the lab's clock (the clock's speed does not change it)
+	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
+		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
+			const bool holds = goal_holds(g);
+			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
+		}
 		const bool now = goal_met(g);
 		if (now != g.met) {
 			g.met = now;

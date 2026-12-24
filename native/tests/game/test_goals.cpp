@@ -3,6 +3,7 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -220,7 +221,7 @@ TEST_CASE("goals: on the screen: a slot for each, a drop onto a slot, the player
 	auto ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
 		at(what, x, y);
@@ -311,4 +312,59 @@ TEST_CASE("goals: on the screen: a slot for each, a drop onto a slot, the player
 	click("edit:item:crystals");
 	click("edit:set");
 	CHECK(item(ui->lab().view(), "notice1").part.quantity.item == "crystals");
+}
+
+// (Stage 1169) the warm bench with a game goal judged on the bench's own cup where it stands, held for a minute
+std::string held_bench() {
+	nlohmann::json b = nlohmann::json::parse(warm_bench(false));
+	b["goals"] = nlohmann::json::parse(R"([{"id": "kept", "name": "the cup kept warm", "slot": 1, "item": "cup", "for_s": 60, "terms": [
+		{"quantity": {"what": "celsius"}, "compare": "above", "value": 40}]}])");
+	return b.dump();
+}
+
+TEST_CASE("goals: a goal on a bench vessel is judged where it stands, met once its terms have held for its time on the lab's clock; its slot takes no hand-in (Stage 1169)") {
+	auto l = open_text(held_bench());
+	REQUIRE(l->view().goals.size() == 1);
+	CHECK(l->view().goals[0].item == "cup");
+	CHECK(refused(*l, R"({"do": "submit", "item": "cold", "slot": 1})").find("judged on the bench") != std::string::npos);
+	must(*l, R"({"do": "submit", "item": "cold"})"); // with no slot: never the bench vessel's goal's slot
+	CHECK(item(l->view(), "cold").slot == 2);
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*l, R"({"do": "wait_until", "item": "cup", "above_c": 45, "timeout": 600})");
+	CHECK_FALSE(l->view().goals[0].met); // held, not yet for a minute
+	CHECK(l->view().goals[0].since >= 0);
+	must(*l, R"({"do": "wait", "seconds": 30})");
+	CHECK_FALSE(l->view().goals[0].met);
+	// saved and loaded mid-hold: the same since, and the same moment it is met
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->view().goals == l->view().goals);
+	must(*l, R"({"do": "wait", "seconds": 35})");
+	must(*again, R"({"do": "wait", "seconds": 35})");
+	CHECK(l->view().goals[0].met);
+	CHECK(again->view().goals == l->view().goals);
+	CHECK(count(*l, Notice::Event, "goal met: the cup kept warm") == 1);
+	// a break starts its time again
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 0})");
+	REQUIRE(l->advance(60 * 600, why));
+	CHECK(item(l->view(), "cup").celsius < 40.0);
+	CHECK_FALSE(l->view().goals[0].met);
+	CHECK(l->view().goals[0].since == -1);
+}
+
+TEST_CASE("goals: a bench's goal naming no vessel of it, or a time that is not one, is refused (Stage 1169)") {
+	for (const char *bad : { R"({"item": "nothing"})", R"({"item": "burner"})", R"({"item": 3})", R"({"for_s": -1})", R"({"for_s": "a minute"})" }) {
+		nlohmann::json b = nlohmann::json::parse(held_bench());
+		b["goals"][0].erase("item");
+		b["goals"][0].erase("for_s");
+		b["goals"][0].update(nlohmann::json::parse(bad));
+		std::string why;
+		CHECK_MESSAGE(lab::Lab::open(b.dump(), why) == nullptr, bad);
+		// a value of the wrong form the schema refuses first, by its key's name; one of the right form, the bench's goal
+		CHECK_MESSAGE((why.find("the bench's goal \"kept\"") != std::string::npos || why.find("item") != std::string::npos ||
+							  why.find("for_s") != std::string::npos),
+				bad << ": " << why);
+	}
 }

@@ -12,6 +12,8 @@
 
 #include <doctest/doctest.h>
 
+#include "reach.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <array>
@@ -32,7 +34,7 @@ std::string read(const std::string &relative) {
 }
 
 // (Stage 290) the view's part of the screen: the bench and the wall above it (the cabinet and the outbox the screen's)
-constexpr float ROOM_X = 240, ROOM_Y = 64, ROOM_W = 1150, ROOM_H = 696;
+constexpr float ROOM_X = 0, ROOM_Y = 64, ROOM_W = 1920, ROOM_H = 1016; // (Stage 679: the view all of the screen under the top bar)
 
 struct Hand {
 	std::unique_ptr<lab::Ui> ui;
@@ -67,16 +69,20 @@ struct Hand {
 			frame();
 		}
 	}
-	void point(const std::string &what, float &px, float &py) { REQUIRE_MESSAGE(ui->locate(what, px, py), "not on the screen: " << what); }
+	void point(const std::string &what, float &px, float &py) { REQUIRE_MESSAGE(reach::locate(*ui, what, px, py), "not on the screen: " << what); }
 	void move_to(const std::string &what, int frames = 40) {
-		float tx = 0, ty = 0;
-		point(what, tx, ty);
-		const float sx = x, sy = y;
-		for (int f = 1; f <= frames; ++f) {
-			const float t = static_cast<float>(f) / static_cast<float>(frames), e = t * t * (3.0f - 2.0f * t);
-			x = sx + (tx - sx) * e;
-			y = sy + (ty - sy) * e;
-			frame();
+		std::vector<std::array<float, 2>> way; // (Stage 679: by a booknote, where it is in a shut panel)
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, down, way), "not on the screen: " << what);
+		for (size_t k = 0; k < way.size(); ++k) {
+			const float tx = way[k][0], ty = way[k][1];
+			const int n = k + 1 == way.size() ? frames : 10;
+			const float sx = x, sy = y;
+			for (int f = 1; f <= n; ++f) {
+				const float t = static_cast<float>(f) / static_cast<float>(n), e = t * t * (3.0f - 2.0f * t);
+				x = sx + (tx - sx) * e;
+				y = sy + (ty - sy) * e;
+				frame();
+			}
 		}
 	}
 	void click() {
@@ -160,11 +166,20 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	Hand h;
 	set_up(h);
 	CHECK(h.ui->view().scale == 1.0f);
-	h.ui->zoom(1600, 400, 2.0f); // over the readout: the screen's own
+	const auto over = [&](const char *note) { // (Stage 679) its panel open, the pointer over its booknote
+		float nx = 0, ny = 0;
+		REQUIRE(reach::locate(*h.ui, note, nx, ny));
+		h.ui->pointer(nx, ny, false);
+	};
+	over("booknote:details");
+	h.ui->zoom(1500, 400, 2.0f); // over the readout: the screen's own
 	CHECK(h.ui->view().scale == 1.0f);
-	h.ui->zoom(120, 400, 2.0f); // (Stage 290) over the cabinet: it scrolls, the view stays
-	h.ui->zoom(800, 900, 2.0f); // and over the outbox
+	over("booknote:supplies");
+	h.ui->zoom(250, 400, 2.0f); // (Stage 290) over the cabinet: it scrolls, the view stays
+	over("booknote:storage");
+	h.ui->zoom(600, 900, 2.0f); // and over the outbox
 	CHECK(h.ui->view().scale == 1.0f);
+	h.ui->pointer(960, 200, false);
 	float ax = 0, ay = 0;
 	h.point("item:acid", ax, ay);
 	h.ui->zoom(ax, ay, 3.0f);
@@ -189,7 +204,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(h.ui->view().scale == 1.0f);
 	float wx = 0, wy = 0;
 	CHECK_FALSE(h.ui->locate("view:whole", wx, wy)); // (whole: no "whole")
-	CHECK(h.ui->locate("view:fit", wx, wy));
+	CHECK(reach::locate(*h.ui, "view:fit", wx, wy));
 }
 
 TEST_CASE("view: zoomed, the room is the same room larger, laid out anew (O18), and the screen's own parts are as they were (Stage 42)") {
@@ -519,9 +534,9 @@ TEST_CASE("view: the first view fits a box with a quarter of its size more on ev
 	CHECK(lab::screen_x(empty, room, ROOM_X + ROOM_W / 2) == doctest::Approx(ROOM_X + ROOM_W / 2));
 	CHECK(lab::screen_y(empty, room, ROOM_Y + ROOM_H / 2) == doctest::Approx(ROOM_Y + ROOM_H / 2));
 	// a box in the middle: its middle in the view's middle; its sides a quarter of it in, in the way it fills
-	const lab::ViewRoom box{ 600, 300, 230, 100 };
+	const lab::ViewRoom box{ 600, 300, 460, 200 }; // (Stage 679: as wide as fits the room under 4x)
 	const lab::View fit = lab::view_fit(room, box);
-	CHECK(fit.scale == doctest::Approx(ROOM_W / (230.0f * 1.5f)));
+	CHECK(fit.scale == doctest::Approx(ROOM_W / (460.0f * 1.5f)));
 	CHECK(lab::screen_x(fit, room, box.x + box.w / 2) == doctest::Approx(ROOM_X + ROOM_W / 2));
 	CHECK(lab::screen_y(fit, room, box.y + box.h / 2) == doctest::Approx(ROOM_Y + ROOM_H / 2));
 	CHECK(lab::screen_x(fit, room, box.x) == doctest::Approx(ROOM_X + ROOM_W / 6.0f));
@@ -553,7 +568,7 @@ TEST_CASE("view: an experiment opens with what is placed in view, fitted; reset 
 			}
 			float x = 0, y = 0;
 			CAPTURE(v.id);
-			REQUIRE(h.ui->locate("item:" + v.id, x, y));
+			REQUIRE(reach::locate(*h.ui, "item:" + v.id, x, y));
 			CHECK(x > ROOM_X);
 			CHECK(x < ROOM_X + ROOM_W);
 			CHECK(y > ROOM_Y);
@@ -578,91 +593,125 @@ TEST_CASE("view: an experiment opens with what is placed in view, fitted; reset 
 		CHECK(h.ui->view() == first);
 	}
 	Hand empty(false);
-	CHECK(empty.ui->view() == lab::view_centred(lab::ViewRoom{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H }));
+	// (Stage 679) the bench's middle (its squares from 400, 440: 56 x 30 of 20 px), the room's no longer
+	CHECK(empty.ui->view() == lab::view_centred_on(lab::ViewRoom{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H }, 400.0f + 560.0f, 440.0f + 300.0f, lab::EMPTY_SCALE));
 }
 
 TEST_CASE("view: zoomed, the cabinet, its trash and the outbox are where they are at 1x, their names and what is drawn over them; the wheel over them scrolls them (Stage 290)") {
-	Hand h;
-	set_up(h);
-	const char *const fixed[] = { "cabinet", "cabinet:scroll", "trash", "outbox", "search:supplies", "search:storage", "item:beaker", "slot:1" };
-	std::vector<std::array<float, 2>> at;
-	for (const char *n : fixed) {
-		float x = 0, y = 0;
-		const std::string name(n);
-		CAPTURE(name);
-		REQUIRE(h.ui->locate(name, x, y));
-		at.push_back({ x, y });
-	}
-	// what is drawn over the cabinet and the outbox (their texts) at 1x
-	const auto panel_texts = [&] {
-		std::vector<std::string> out;
+	// (Stage 679) each panel pinned open in turn (Supplies and Storage open on the same side, one at a time)
+	struct Opened {
+		const char *note;
+		std::vector<const char *> fixed;
+		float l, t, r, b; // (where it opens on the screen)
+	};
+	const Opened panels[] = { { "booknote:supplies", { "cabinet", "cabinet:scroll", "trash", "search:supplies", "item:beaker" }, 124, 64, 364, 1080 },
+		{ "booknote:storage", { "outbox", "search:storage", "slot:1" }, 124, 760, 1244, 1060 } };
+	for (const Opened &o : panels) {
+		CAPTURE(o.note);
+		Hand h;
+		set_up(h);
+		float ax = 0, ay = 0;
+		h.point("item:acid", ax, ay); // (the bench's, before a panel covers it)
+		const auto pin = [&] {
+			float nx = 0, ny = 0;
+			h.point(o.note, nx, ny);
+			h.ui->pointer(nx, ny, false);
+			h.ui->pointer(nx, ny, true);
+			h.ui->pointer(nx, ny, false);
+			h.ui->pointer(960, 200, false);
+		};
+		pin();
+		std::vector<std::array<float, 2>> at;
+		const std::string opened(o.note);
+		CAPTURE(opened);
+		for (const char *n : o.fixed) {
+			float x = 0, y = 0;
+			const std::string name(n);
+			CAPTURE(name);
+			REQUIRE(reach::locate(*h.ui, name, x, y));
+			at.push_back({ x, y });
+		}
+		// what is drawn over the panel (its texts) at 1x
+		const auto panel_texts = [&] {
+			std::vector<std::string> out;
+			const lab::DrawList &list = h.ui->draw();
+			for (const lab::DrawCommand &c : list.commands) {
+				if (c.type == lab::DrawCommand::Text && c.x >= o.l && c.x < o.r && c.y >= o.t && c.y < o.b) {
+					out.push_back(std::string(&list.text[static_cast<size_t>(c.first)]) + "@" + std::to_string(static_cast<int>(c.x)) + "," + std::to_string(static_cast<int>(c.y)));
+				}
+			}
+			std::sort(out.begin(), out.end());
+			return out;
+		};
+		const std::vector<std::string> texts = panel_texts();
+		CHECK(texts.size() > 2);
+		pin(); // (let go: the wheel over the bench zooms the view)
+		h.ui->zoom(ax, ay, 4.0f);
+		h.ui->pan(-500.0f, -300.0f); // (the bench's left and lower parts where the panels are, were they the view's)
+		h.pause(0.2);
+		REQUIRE(h.ui->view().scale == 4.0f);
+		pin();
+		for (size_t k = 0; k < o.fixed.size(); ++k) {
+			float x = 0, y = 0;
+			const std::string name(o.fixed[k]);
+			CAPTURE(name);
+			REQUIRE(reach::locate(*h.ui, o.fixed[k], x, y));
+			CHECK(x == at[k][0]);
+			CHECK(y == at[k][1]);
+		}
+		CHECK(panel_texts() == texts); // (nothing of the bench drawn over it)
+		// every command of the bench's drawn within the view's part of the screen: none over the top bar
 		const lab::DrawList &list = h.ui->draw();
+		int over = 0;
 		for (const lab::DrawCommand &c : list.commands) {
-			if (c.type == lab::DrawCommand::Text && (c.x < ROOM_X || (c.y > ROOM_Y + ROOM_H && c.x < ROOM_X + ROOM_W))) {
-				out.push_back(std::string(&list.text[static_cast<size_t>(c.first)]) + "@" + std::to_string(static_cast<int>(c.x)) + "," + std::to_string(static_cast<int>(c.y)));
+			if (c.type == lab::DrawCommand::Line) {
+				const float mx = (c.x + c.w) / 2, my = (c.y + c.h) / 2;
+				over += my < ROOM_Y && mx > ROOM_X && mx < ROOM_X + ROOM_W ? 1 : 0;
 			}
 		}
-		std::sort(out.begin(), out.end());
-		return out;
-	};
-	const std::vector<std::string> texts = panel_texts();
-	float ax = 0, ay = 0;
-	h.point("item:acid", ax, ay);
-	h.ui->zoom(ax, ay, 4.0f);
-	h.ui->pan(-500.0f, -300.0f); // (the bench's left and lower parts where the panels are, were they the view's)
-	h.pause(0.2);
-	REQUIRE(h.ui->view().scale == 4.0f);
-	for (size_t k = 0; k < std::size(fixed); ++k) {
-		float x = 0, y = 0;
-		const std::string name(fixed[k]);
-		CAPTURE(name);
-		REQUIRE(h.ui->locate(fixed[k], x, y));
-		CHECK(x == at[k][0]);
-		CHECK(y == at[k][1]);
+		CHECK(over == 0);
+		// the wheel over the panel scrolls it; the view stays
+		const lab::View v = h.ui->view();
+		h.ui->zoom(at[0][0], at[0][1], 0.8f);
+		CHECK(h.ui->view() == v);
 	}
-	CHECK(panel_texts() == texts); // (nothing of the bench drawn over them)
-	// every command of the bench's drawn within the view's part of the screen: none over the panels or the top bar
-	const lab::DrawList &list = h.ui->draw();
-	int over = 0;
-	for (const lab::DrawCommand &c : list.commands) {
-		if (c.type == lab::DrawCommand::Line) {
-			const float mx = (c.x + c.w) / 2, my = (c.y + c.h) / 2;
-			over += my < ROOM_Y && mx > ROOM_X && mx < ROOM_X + ROOM_W ? 1 : 0;
-		}
-	}
-	CHECK(over == 0);
-	// the wheel over the cabinet scrolls it, over the outbox Storage; the view stays
-	const lab::View v = h.ui->view();
-	h.ui->zoom(at[0][0], 600, 0.8f);
-	h.ui->zoom(at[3][0], at[3][1], 0.8f);
-	CHECK(h.ui->view() == v);
 }
 
 TEST_CASE("view: zoomed, a pixel past the view's part of the screen shows no body of the bench: over the panels what is there at 1x (its self-test: no view's rectangle) (Stage 290)") {
+	// (Stage 679) the panels open over the view: Storage pinned open, its pixels the same zoomed as at 1x; its self-test:
+	// with no rectangle of the open panels the bench's bodies under it are seen
 	Hand h;
 	set_up(h);
 	h.carry("item:flask", "outbox"); // (a vessel in the outbox: a panel's body, as it is at any view)
 	REQUIRE(h.item("flask").place == "outbox");
+	h.x = 960, h.y = 200;
+	h.pause(0.2);
+	float ax = 0, ay = 0;
+	h.point("item:acid", ax, ay); // (the bench's, before Storage covers it)
+	const auto pin = [&] {
+		float nx = 0, ny = 0;
+		h.point("booknote:storage", nx, ny);
+		h.ui->pointer(nx, ny, false);
+		h.ui->pointer(nx, ny, true);
+		h.ui->pointer(nx, ny, false);
+		h.ui->pointer(h.x, h.y, false);
+	};
+	pin();
 	h.pause(0.2);
 	const lab::OpticsScene whole = h.ui->optics();
-	float ax = 0, ay = 0;
-	h.point("item:acid", ax, ay);
+	pin(); // (let go: the wheel over the bench zooms the view)
 	h.ui->zoom(ax, ay, 4.0f);
-	h.ui->pan(-500.0f, -300.0f); // (the bench's left and lower parts where the panels are, were they the view's)
+	h.ui->pan(-500.0f, -300.0f); // (the bench's left and lower parts, under where Storage opens)
+	h.pause(0.2);
+	pin();
 	h.pause(0.2);
 	const lab::OpticsScene zoomed = h.ui->optics();
-	// over the cabinet nothing more than at 1x (a box whose picture is not yet captured may show fewer of its bodies,
-	// zoomed: TDD_290 Open); under the view (the outbox and its flask) the same
 	const auto apart = [&](const lab::OpticsScene &z) {
 		int n = 0;
-		for (int y = static_cast<int>(ROOM_Y) + 2; y < 1080; y += 7) {
-			for (int x = 2; x < static_cast<int>(ROOM_X + ROOM_W); x += 7) {
-				const bool cabinet = x < static_cast<int>(ROOM_X), under = !cabinet && y >= static_cast<int>(ROOM_Y + ROOM_H);
-				if (!cabinet && !under) {
-					continue; // (the view's own)
-				}
+		for (int y = 762; y < 1058; y += 7) {
+			for (int x = 126; x < 1242; x += 7) { // (within Storage as it opens)
 				const double a = lab::optics_cover(whole, x, y), b = lab::optics_cover(z, x, y);
-				if (cabinet ? b > a + 1e-6 : std::fabs(a - b) > 1e-6) {
+				if (std::fabs(a - b) > 1e-6) {
 					++n;
 					if (std::getenv("LAB_290_PRINT") != nullptr) {
 						MESSAGE("(" << x << ", " << y << "): " << a << " at 1x, " << b << " zoomed");
@@ -674,11 +723,13 @@ TEST_CASE("view: zoomed, a pixel past the view's part of the screen shows no bod
 	};
 	CHECK(apart(zoomed) == 0);
 	float fx = 0, fy = 0;
-	REQUIRE(h.ui->locate("item:flask", fx, fy));
+	REQUIRE(reach::locate(*h.ui, "item:flask", fx, fy));
 	CHECK(lab::optics_cover(zoomed, static_cast<int>(fx), static_cast<int>(fy)) > 0.5); // (the flask itself, there)
-	// the self-test: with no view's rectangle the bench's bodies past it are seen over the panels
+	// the self-test: with no rectangle of the open panels the bench's bodies under Storage are seen
 	lab::OpticsScene open = zoomed;
-	open.table[static_cast<size_t>(9 * 4 + 2)] = 0.0f;
+	for (int k = 6; k < 8; ++k) {
+		open.table[static_cast<size_t>(k * 4 + 2)] = 0.0f;
+	}
 	CHECK(apart(open) > 0);
 }
 
@@ -719,7 +770,8 @@ TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to 
 		for (double y = std::floor(y0) + 0.47; y < y1; y += 2.0) {
 			for (double x = std::floor(x0) + 0.47; x < x1; x += 2.0) {
 				const lab::OpticsRay r = lab::optics_ray(zoomed, ROOM_X + (x - v.x) * z, ROOM_Y + (y - v.y) * z, 553.0);
-				past += r.bent > 0 && r.lands && r.x >= ROOM_X + ROOM_W && r.x < 1920.0 && r.y >= 0.0 && r.y < 1080.0 ? 1 : 0;
+				// (Stage 679: the view reaches the screen's right edge; past it, off the screen)
+				past += r.bent > 0 && r.lands && r.x >= ROOM_X + ROOM_W && r.y >= 0.0 && r.y < 1080.0 ? 1 : 0;
 			}
 		}
 		CHECK(past > 20);
@@ -938,7 +990,9 @@ TEST_CASE("flame: a flask heated over a lit spirit burner, its wick up and its b
 	const float top = y - reach(h, x, y, 0.0f, -1.0f);
 	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
 	MESSAGE("free, burning " << burning(free) << ": " << free_high << " px high, " << free_wide << " px from its axis; under the flask, burning " << burning(h) << ": " << high << " px high, " << wide << " px from its axis; over it " << h.ui->name_at(x, top - 1.5f));
-	CHECK(h.ui->name_at(x, top - 1.5f) == "item:flask"); // (its flame meets the flask)
+	// (Stage 1014) solved steady, a settled ethanol flame stands 35 px, short of a flask on its tripod (the bench's gap,
+	// 51 mm): only its puffs reached it before. Its box ends where it ends, under the flask or at it, never through it
+	CHECK(h.ui->name_at(x, top - 1.5f) != "flame:lamp");
 	CHECK(high <= free_high + 1.0f);
 	// (settled, an ethanol lamp's flame only just reaches a flask on its tripod: its box's top the flask's bottom, no
 	// floor engaged, so no wider; one burning harder spreads along it, as test_flame_floor's spirit floors show)

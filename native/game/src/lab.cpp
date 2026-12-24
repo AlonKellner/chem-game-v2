@@ -3,11 +3,22 @@
 #include "kinds.hpp"
 #include "schema_check.hpp"
 
+#include "chem/builtin_ids.hpp"
 #include "chem/grades.hpp"
 
 #include <algorithm>
 
 namespace lab {
+
+inline namespace lab_impl {
+
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
+	const walls::Divider &d = walls::divider();
+	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
+		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
+} // namespace lab_impl
 
 // (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
 // thin rod)
@@ -29,6 +40,57 @@ bool level_of(std::string_view name, Notice::Level &level) {
 		}
 	}
 	return false;
+}
+
+namespace {
+
+// (Stage 1029) where a notice's count of how often it was told begins (" (N times)" at its end), or npos
+size_t times_at(std::string_view says) {
+	constexpr std::string_view TAIL = " times)";
+	if (says.size() < TAIL.size() + 3 || says.substr(says.size() - TAIL.size()) != TAIL) {
+		return std::string_view::npos;
+	}
+	size_t k = says.size() - TAIL.size();
+	const size_t digits_end = k;
+	while (k > 0 && says[k - 1] >= '0' && says[k - 1] <= '9') {
+		--k;
+	}
+	return k < digits_end && k >= 2 && says[k - 1] == '(' && says[k - 2] == ' ' ? k - 2 : std::string_view::npos;
+}
+
+} // namespace
+
+std::string notice_kind(std::string_view says) {
+	const size_t at = times_at(says);
+	const std::string_view words = at == std::string_view::npos ? says : says.substr(0, at);
+	std::string out;
+	out.reserve(words.size());
+	for (size_t k = 0; k < words.size(); ++k) {
+		const char c = words[k];
+		const bool digit = c >= '0' && c <= '9';
+		// (a figure: its digits, and a point or sign within it, one '#')
+		const bool within = (c == '.' || c == ',') && !out.empty() && out.back() == '#' && k + 1 < words.size() && words[k + 1] >= '0' && words[k + 1] <= '9';
+		if (digit || within) {
+			if (out.empty() || out.back() != '#') {
+				out.push_back('#');
+			}
+			continue;
+		}
+		out.push_back(c);
+	}
+	return out;
+}
+
+int notice_times(std::string_view says) {
+	const size_t at = times_at(says);
+	if (at == std::string_view::npos) {
+		return 1;
+	}
+	int n = 0;
+	for (size_t k = at + 2; k < says.size() && says[k] >= '0' && says[k] <= '9'; ++k) {
+		n = std::min(n * 10 + (says[k] - '0'), 1000000000);
+	}
+	return std::max(n, 1);
 }
 
 Lab::Lab(std::unique_ptr<Impl> impl) :
@@ -439,9 +501,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air.phases = PHASES_GAS;
 				air.exchange = s.air_exchange;
 				item.spirit.air = b.add_edge_as(air);
-				// the plume's heat: the air it entrains at air's heat capacity, the table's
-				const double air_cp = 0.79 * table.species(builtin::nitrogen).cp + 0.21 * table.species(builtin::oxygen).cp;
-				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * air_cp);
+				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * impl->plume_cp());
 				item.spirit.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 				b.add_edge(item.spirit.wick, item.cell, PHASES_GAS, s.wick_w_k); // its vapour into the zone; the zone's heat boils it
 				// (Stage 483) its zone and its wick's top are what its fuel passes through, the wick fed its step's fuel at
@@ -540,7 +600,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer or density_meter";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -581,6 +641,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				volume = made->capacity() * 1e-6;
+				// (Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes)
+				if (j.contains("membrane")) {
+					item.membrane = j.at("membrane").is_string() ? j.at("membrane").get<std::string>() : std::string();
+					if (walls::membrane(item.membrane) == nullptr || made->syringe || made->thermometer || made->chamber || made->outlet || j.contains("sides")) {
+						why = "item \"" + item.id + "\": no membrane is named " + j.at("membrane").dump() + ", or it is tied over no plain glassware's mouth";
+						return nullptr;
+					}
+				}
 				if (made->thermometer) {
 					// (Stage 100) a thermometer: its bulb as its glass is at its temperature, and brim-full of mercury
 					if (j.contains("contents") || j.contains("layers") || j.contains("sides") || j.contains("one_of")) {
@@ -658,10 +726,16 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						for (size_t k = 0; k < sides.at(name).size(); ++k) {
 							const CellId layer = b.add_layer_cell(item.id + "." + name + std::to_string(k + 1));
 							b.add_column_edge(layer, over);
-							const bool divided = sides.value("divider", false); // (a porous divider between them: held apart)
+							// (a porous divider between them, or (Stage 785) a membrane by its name: held apart)
+							const walls::Membrane *membrane = sides.contains("membrane") ? walls::membrane(sides.at("membrane").get<std::string>()) : nullptr;
+							if (sides.contains("membrane") && membrane == nullptr) {
+								why = "item \"" + item.id + "\": no membrane is named " + sides.at("membrane").dump();
+								return nullptr;
+							}
+							const bool divided = sides.value("divider", false) || membrane != nullptr;
 							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), sides.value("held", false) || divided);
 							if (divided) {
-								b.set_divider(layer, porous_divider(table, room_kelvin));
+								b.set_divider(layer, membrane != nullptr ? membrane_divider(table, room_kelvin, *membrane) : porous_divider(table, room_kelvin));
 							}
 							built.push_back(layer);
 							(side == 0 ? sided_left : sided_right).push_back(layer);
@@ -997,6 +1071,22 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
+			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold
+			if (j.contains("item")) {
+				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
+				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel of the bench";
+					return nullptr;
+				}
+				g.item = j.at("item").get<std::string>();
+			}
+			if (j.contains("for_s")) {
+				if (!j.at("for_s").is_number() || !(j.at("for_s").get<double>() >= 0.0) || j.at("for_s").get<double>() > 1.0e7) {
+					why = "the bench's goal \"" + g.id + "\": its \"for_s\" is a time in seconds, 0 or more";
+					return nullptr;
+				}
+				g.for_s = j.at("for_s").get<double>();
+			}
 			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
@@ -1156,9 +1246,17 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 }
 
 void Lab::set_checking(bool on) {
-	impl_->check = on && checks_allowed();
+	impl_->check = on && checks_allowed() && !impl_->unchecked;
 	if (impl_->shadow.lab) {
 		impl_->shadow.lab->set_checking(on); // (Stage 300) a pair's, both
+	}
+}
+
+void Lab::set_unchecked(bool on) {
+	impl_->unchecked = on;
+	impl_->check = impl_->check && !on;
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_unchecked(on); // (a pair's, both)
 	}
 }
 
@@ -1168,6 +1266,10 @@ uint64_t Lab::stamp() const {
 
 bool Lab::failed() const {
 	return impl_->broken;
+}
+
+std::string Lab::failure() const {
+	return impl_->failure.is_null() ? std::string{} : impl_->failure.dump();
 }
 
 bool Lab::rang() const {

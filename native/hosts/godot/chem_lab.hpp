@@ -92,6 +92,7 @@ public:
 	// The signal parts (§13.3): each {id, kind, out, ringing, left_s}; and whether the clock is paused.
 	godot::Array signals() const;
 	bool paused() const;
+	bool asleep() const; // (Stage 1079) the screen asleep, the host resting
 
 	godot::String build_name() const;
 	// the library's self-check (cg_debug_report): the message reaches push_error
@@ -188,6 +189,8 @@ private:
 	void side_optics_frame(); // (Stage 255) the side-by-side screens' passes, on the render thread
 	void close_side_passes(); // (Stage 255) on the render thread, once they are no longer shown
 	void keep_export(); // the debug panel's export, written to user://saves/
+	void log_failure(); // (Stage 822) what stopped the lab, in Godot's log once (cg_ui_failure)
+	std::string failure_logged_;
 	godot::String exported_;
 	void keep_exports(); // (Stage 145) the notebook's export set, written where the player says (Stage 205), else user://exports/<time>/
 	// (Stage 205, GAME_SPEC §13.9) the files waiting on the dialog's answer; the settings
@@ -262,7 +265,8 @@ private:
 	godot::String voice_, tree_;
 	// (Stage 715, GAME_SPEC §13.22) the lab's sound: a generator at the mix's rate, given each frame what the game makes
 	// of the bench for what it will take (LAB_SOUND=0: none; headless: none, but LAB_SOUND=1)
-	void play_sound();
+	bool play_sound(); // (Stage 1079: true where what it fed was silent, every sample 0)
+	bool rest_quiet_ = false; // (Stage 1079) asleep, its sound fed until silent
 	godot::AudioStreamPlayer *sound_player_ = nullptr;
 	godot::Ref<godot::AudioStreamGeneratorPlayback> sound_playback_;
 	std::vector<float> sound_frames_;
@@ -311,6 +315,16 @@ private:
 	godot::String optics_why_;
 	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled
 	bool quitting_ = false; // (Stage 197) closed while they compiled: quits once they have
+	// (Stage 1079, GAME_SPEC §13.23) asleep: the host rests (Godot's low-processor mode, nothing drawn new) while the
+	// screen sleeps; a window minimised puts it to sleep. `-- --sleep-probe`: awake, asleep, then woken by a key, each
+	// phase's frames and the waking's time said (tools/sleep_cost.py)
+	bool resting_ = false, minimised_ = false, low_processor_was_ = false;
+	int rest_usec_was_ = 0;
+	static constexpr int REST_USEC = 20'000; // an input waits this at most for the loop to take it
+	bool rest();
+	int probe_ = -1;
+	uint64_t probe_usec_ = 0, probe_frames_ = 0;
+	void sleep_probe(uint64_t now);
 	int smoke_frames_ = 0; // (Stage 239) `-- --smoke`: an exported game's check, a line said and a quit after these frames
 	void poll_optics();
 	void quit_game();

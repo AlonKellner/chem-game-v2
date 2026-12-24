@@ -44,7 +44,7 @@ auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
 		if (go != nullptr) {
 			const Fill f = fill(o);
 			const double level = shape_with(x.stands_in, go).level(f.defined ? f.condensed * 1e6 : 0.0);
-			out.stop_cm = std::max(level - go->floor, 0.0);
+			out.stop_cm = std::max(level - (lift_of(x) > 0.0 ? go->floor + lift_of(x) : go->floor), 0.0); // (Stage 900: its base held over it)
 		}
 		return out;
 	}
@@ -129,7 +129,8 @@ auto Lab::Impl::set_brims() -> void {
 				in += e.open && e.drain && e.b == x.cell && e.rate > 0.0 ? e.rate : 0.0;
 			}
 			const Fill f = fill(x);
-			if (f.defined && f.condensed + in * dt >= capacity * (1.0 - 1e-6)) {
+			// (Stage 768) a boiling liquid swollen by its vapour's room
+			if (f.defined && f.condensed + meta.swell + in * dt >= capacity * (1.0 - 1e-6)) {
 				Refusal why = Refusal::None;
 				CellMeta coat = world().open_meta();
 				coat.passing = true;

@@ -1,0 +1,693 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, §20, Stage 759) on data/benches/henry.json: carbon dioxide and air over water in two gas syringes, pushed to 65 and 55 mL; the CO2's P V falls, the air's stands (Henry's law); its constant from the pupil's readings.",
+	"title": "Experiment: Henry's law",
+	"bench": "../benches/henry.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "Each syringe holds 20 g of water under about 60 mL of gas, one carbon dioxide, one air. Pushed to smaller volumes, will the carbon dioxide's pressure times its gas's volume stand? Take P as the gas's own pressure: the reading less 2.34 kPa, water's vapour. Type your guess of that P V's fall, in kPa mL, from 60 mL to 35 mL of gas (0 if it stands), then click \"predict\".",
+			"why": "Boyle's law says P V stands for the same gas. Is it the same gas if some of it can go into the water?",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "200"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "Lock and push",
+			"title": "Let them stand",
+			"text": "The carbon dioxide has just been put over its water: its plunger is moving out. Click 60x on the clock. Wait until it rests near 80 mL and the syringe has warmed back to the room's 20 C: that takes some 40 minutes of the lab's time.",
+			"why": "20 mL of the scale is water: the gas over it is the reading less 19.5 mL (the half millilitre in the nozzle is under the scale). And some of the pressure is water's own vapour, 2.34 kPa at 20 C: take it off each reading to have the gas's pressure (Dalton).",
+			"checks": [
+				{
+					"text": "its plunger at rest near 80 mL",
+					"when": {
+						"all": [
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 78
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 82
+							}
+						]
+					}
+				},
+				{
+					"text": "the syringe back at the room's temperature (19.8 to 20.2 C)",
+					"when": {
+						"all": [
+							{
+								"item": "co2",
+								"below_c": 20.2
+							},
+							{
+								"item": "co2",
+								"above_c": 19.8
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"title": "Lock the CO2's plunger",
+			"text": "Right-click the CO2 syringe, then click \"lock plunger\" in the column on the right.",
+			"checks": [
+				{
+					"text": "its plunger locked",
+					"when": {
+						"quantity": {
+							"item": "co2",
+							"what": "locked"
+						},
+						"compare": "above",
+						"value": 0.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "lock:co2"
+				}
+			]
+		},
+		{
+			"title": "Lock the air's plunger",
+			"text": "Right-click the air syringe, then click \"lock plunger\" in the column on the right.",
+			"checks": [
+				{
+					"text": "its plunger locked",
+					"when": {
+						"quantity": {
+							"item": "ctrl",
+							"what": "locked"
+						},
+						"compare": "above",
+						"value": 0.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ctrl"
+				},
+				{
+					"click": "lock:ctrl"
+				}
+			]
+		},
+		{
+			"title": "The CO2's first reading",
+			"text": "Click the CO2 syringe, then \"+ kPa\" and \"+ mL\".",
+			"checks": [
+				{
+					"text": "its pressure and its volume recorded",
+					"when": {
+						"all": [
+							{
+								"item": "co2",
+								"recorded": "kpa",
+								"recorded_count": 1
+							},
+							{
+								"item": "co2",
+								"recorded": "plunger_ml",
+								"recorded_count": 1
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "record:co2:kpa"
+				},
+				{
+					"click": "record:co2:plunger_ml"
+				}
+			]
+		},
+		{
+			"title": "The air's first reading",
+			"text": "Click the air syringe, then \"+ kPa\" and \"+ mL\".",
+			"checks": [
+				{
+					"text": "its pressure and its volume recorded",
+					"when": {
+						"all": [
+							{
+								"item": "ctrl",
+								"recorded": "kpa",
+								"recorded_count": 1
+							},
+							{
+								"item": "ctrl",
+								"recorded": "plunger_ml",
+								"recorded_count": 1
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ctrl"
+				},
+				{
+					"click": "record:ctrl:kpa"
+				},
+				{
+					"click": "record:ctrl:plunger_ml"
+				}
+			]
+		},
+		{
+			"title": "Push the CO2 to 65 mL",
+			"text": "Drag the CO2 syringe's handle down to 65 mL on its scale and let go.",
+			"checks": [
+				{
+					"text": "its plunger at 65 mL, your hand off it",
+					"when": {
+						"all": [
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 63
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 67
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "hand_n"
+								},
+								"compare": "below",
+								"value": 0.5
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"plunger:co2",
+						"plunger:co2@65"
+					]
+				}
+			],
+			"why": "The gas pushes back with its pressure over the room's on the plunger's area."
+		},
+		{
+			"title": "Push the air to 65 mL",
+			"text": "Drag the air syringe's handle down to 65 mL on its scale and let go.",
+			"checks": [
+				{
+					"text": "its plunger at 65 mL, your hand off it",
+					"when": {
+						"all": [
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 63
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 67
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "hand_n"
+								},
+								"compare": "below",
+								"value": 0.5
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"plunger:ctrl",
+						"plunger:ctrl@65"
+					]
+				}
+			]
+		},
+		{
+			"title": "Let them settle",
+			"text": "Wait for both syringes to come back to the room's temperature.",
+			"why": "Squeezing a gas warms it, and carbon dioxide going into the water gives off a little heat. Both laws are for one temperature: read once both are back at 20 C.",
+			"checks": [
+				{
+					"text": "both back at the room's temperature",
+					"when": {
+						"all": [
+							{
+								"item": "co2",
+								"below_c": 20.2
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 63
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 67
+							},
+							{
+								"item": "ctrl",
+								"below_c": 20.2
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 63
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 67
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"title": "The CO2 at 65 mL",
+			"text": "Record its pressure and its volume again.",
+			"checks": [
+				{
+					"text": "its pressure and its volume recorded",
+					"when": {
+						"all": [
+							{
+								"item": "co2",
+								"recorded": "kpa",
+								"recorded_count": 2
+							},
+							{
+								"item": "co2",
+								"recorded": "plunger_ml",
+								"recorded_count": 2
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "record:co2:kpa"
+				},
+				{
+					"click": "record:co2:plunger_ml"
+				}
+			]
+		},
+		{
+			"title": "The air at 65 mL",
+			"text": "Record its pressure and its volume again.",
+			"checks": [
+				{
+					"text": "its pressure and its volume recorded",
+					"when": {
+						"all": [
+							{
+								"item": "ctrl",
+								"recorded": "kpa",
+								"recorded_count": 2
+							},
+							{
+								"item": "ctrl",
+								"recorded": "plunger_ml",
+								"recorded_count": 2
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ctrl"
+				},
+				{
+					"click": "record:ctrl:kpa"
+				},
+				{
+					"click": "record:ctrl:plunger_ml"
+				}
+			]
+		},
+		{
+			"title": "Push the CO2 to 55 mL",
+			"text": "Drag the CO2 syringe's handle down to 55 mL on its scale and let go.",
+			"checks": [
+				{
+					"text": "its plunger at 55 mL, your hand off it",
+					"when": {
+						"all": [
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 53
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 57
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "hand_n"
+								},
+								"compare": "below",
+								"value": 0.5
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"plunger:co2",
+						"plunger:co2@55"
+					]
+				}
+			]
+		},
+		{
+			"title": "Push the air to 55 mL",
+			"text": "Drag the air syringe's handle down to 55 mL on its scale and let go.",
+			"checks": [
+				{
+					"text": "its plunger at 55 mL, your hand off it",
+					"when": {
+						"all": [
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 53
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 57
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "hand_n"
+								},
+								"compare": "below",
+								"value": 0.5
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"plunger:ctrl",
+						"plunger:ctrl@55"
+					]
+				}
+			]
+		},
+		{
+			"title": "Let them settle",
+			"text": "Wait for both syringes to come back to the room's temperature.",
+			"why": "Squeezing a gas warms it, and carbon dioxide going into the water gives off a little heat. Both laws are for one temperature: read once both are back at 20 C.",
+			"checks": [
+				{
+					"text": "both back at the room's temperature",
+					"when": {
+						"all": [
+							{
+								"item": "co2",
+								"below_c": 20.2
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 53
+							},
+							{
+								"quantity": {
+									"item": "co2",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 57
+							},
+							{
+								"item": "ctrl",
+								"below_c": 20.2
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "above",
+								"value": 53
+							},
+							{
+								"quantity": {
+									"item": "ctrl",
+									"what": "plunger_ml"
+								},
+								"compare": "below",
+								"value": 57
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"title": "The CO2 at 55 mL",
+			"text": "Record its pressure and its volume again.",
+			"checks": [
+				{
+					"text": "its pressure and its volume recorded",
+					"when": {
+						"all": [
+							{
+								"item": "co2",
+								"recorded": "kpa",
+								"recorded_count": 3
+							},
+							{
+								"item": "co2",
+								"recorded": "plunger_ml",
+								"recorded_count": 3
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:co2"
+				},
+				{
+					"click": "record:co2:kpa"
+				},
+				{
+					"click": "record:co2:plunger_ml"
+				}
+			]
+		},
+		{
+			"title": "The air at 55 mL",
+			"text": "Record its pressure and its volume again.",
+			"checks": [
+				{
+					"text": "its pressure and its volume recorded",
+					"when": {
+						"all": [
+							{
+								"item": "ctrl",
+								"recorded": "kpa",
+								"recorded_count": 3
+							},
+							{
+								"item": "ctrl",
+								"recorded": "plunger_ml",
+								"recorded_count": 3
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ctrl"
+				},
+				{
+					"click": "record:ctrl:kpa"
+				},
+				{
+					"click": "record:ctrl:plunger_ml"
+				}
+			],
+			"why": "For each reading, take 19.5 mL from the volume (the water's), and 2.34 kPa from the pressure (water's vapour, which stays 2.34 however hard it is squeezed: the rest of it goes back into the water), and multiply the two. The air's product stands, as Boyle says, and would fall by about 60 with the vapour left in; the carbon dioxide's falls: gas has gone into the water, the more the harder it is pressed (Henry, 1803)."
+		}
+	],
+	"goal": [
+		{
+			"text": "every element, mass and energy unchanged",
+			"when": {
+				"conserved": true
+			}
+		}
+	],
+	"results": [
+		{
+			"label": "the CO2 syringe's pressure",
+			"quantity": {
+				"item": "co2",
+				"what": "kpa"
+			},
+			"show": [
+				"recorded"
+			]
+		},
+		{
+			"label": "the air syringe's pressure",
+			"quantity": {
+				"item": "ctrl",
+				"what": "kpa"
+			},
+			"show": [
+				"recorded"
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the CO2's P V, how much it fell",
+			"unit": "kPa mL",
+			"truth": "(first(co2.kpa) - 2.34) * (first(co2.plunger_ml) - 19.5) - (last(co2.kpa) - 2.34) * (last(co2.plunger_ml) - 19.5)",
+			"answer": "(first(co2.kpa) - 2.34) * (first(co2.plunger_ml) - 19.5) - (last(co2.kpa) - 2.34) * (last(co2.plunger_ml) - 19.5)",
+			"ideal": 810,
+			"tolerance": 40,
+			"predict": true,
+			"why": "P is the gas's own pressure, the reading less water's vapour, 2.34 kPa at 20 C. From the first reading to the last, the carbon dioxide's P V falls: less gas is left over the water."
+		},
+		{
+			"label": "the air's P V, how much it fell",
+			"unit": "kPa mL",
+			"truth": "(first(ctrl.kpa) - 2.34) * (first(ctrl.plunger_ml) - 19.5) - (last(ctrl.kpa) - 2.34) * (last(ctrl.plunger_ml) - 19.5)",
+			"answer": "(first(ctrl.kpa) - 2.34) * (first(ctrl.plunger_ml) - 19.5) - (last(ctrl.kpa) - 2.34) * (last(ctrl.plunger_ml) - 19.5)",
+			"ideal": 0,
+			"tolerance": 30,
+			"why": "Nothing, within the readings: air hardly dissolves. It shows why the vapour is taken off: its pressure does not rise when squeezed, so with it left in, even air's P V would seem to fall."
+		},
+		{
+			"label": "the CO2 dissolved by the push",
+			"unit": "mmol",
+			"truth": "1000 * co2.carbon_dioxide_aq.mol * (1 - (first(co2.kpa) - 2.34) / (co2.kpa - 2.34))",
+			"answer": "((first(co2.kpa) - 2.34) * (first(co2.plunger_ml) - 19.5) - (last(co2.kpa) - 2.34) * (last(co2.plunger_ml) - 19.5)) / (8.314 * 293.15)",
+			"ideal": 0.33,
+			"tolerance": 0.02,
+			"why": "P V = n R T, with water's vapour (2.34 kPa) taken off P: the gas that is missing from P V has gone into the water."
+		},
+		{
+			"label": "Henry's constant",
+			"unit": "mol/(kg bar)",
+			"truth": "(co2.carbon_dioxide_aq.mol / (co2.water.g / 1000)) / (co2.kpa / 100 * co2.carbon_dioxide.mol / (co2.carbon_dioxide.mol + co2.steam.mol))",
+			"answer": "(((first(co2.kpa) - 2.34) * (first(co2.plunger_ml) - 19.5) - (last(co2.kpa) - 2.34) * (last(co2.plunger_ml) - 19.5)) / (8.314 * 293.15)) / 1000 / 0.020 / ((last(co2.kpa) - first(co2.kpa)) / 100)",
+			"ideal": 0.038,
+			"tolerance": 0.05,
+			"relative": true,
+			"why": "The extra carbon dioxide in each kilogram of water for each extra bar over it (the vapour's 2.34 kPa is in both pressures and drops out). Sander's compilation (2023) gives 0.038 at 20 C, and the NIST WebBook's values give 0.039: this water's, 0.039, is within 3 % of Sander's."
+		}
+	]
+}

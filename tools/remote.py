@@ -12,10 +12,13 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
       `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
       tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf).
+      (Stage 901) Of a filter's binary the test files that hold a case it names are compiled, and no others.
       (Stage 417) With no filter (no RE, entries, TC, LTC, LSF, sparse, sanitizers; an area at most), the branch's
       own commit gate on its pushed tip is waited for and said, and nothing more is run: CI's gate on every push runs
       the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
       REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
+      (Stage 1113) A check of over 1000 entries takes a third of their samples, as the gates do, unless --sparse or
+      REMOTE_THOROUGH=1 says otherwise.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] [--again WHY] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
@@ -430,6 +433,79 @@ def documents_since(sha, head, git_):
     return commit_gate.documents(files)
 
 
+# (Stage 789, docs/TDD_789_REMOTE_REUSES_THE_GATE.md) a check of named entries (an area, RE=, ENTRIES=) or a filter on a
+# clean, pushed worktree whose branch gate ran: the run is on that gate's own tree (the branch merged with the main it
+# merged), takes the kit it built (no build: 10 to 25 runner-minutes a run) and its passes (the entries it passed at the
+# same key are not run again), at its sampling (LAB_SPARSE=3; SPARSE=1 asks every sample). THOROUGH=1, a worktree with
+# edits or commits not pushed, the sanitizers: as before
+REUSE_SPARSE = 3
+
+
+def main_of_log(log, expand=None):
+    """(Stage 789) From a branch gate's build log (actions/merge-main's lines): main's commit it merged the branch with,
+    "" where it gated the branch as it is (main in it already, a conflict, records to make again), None unread."""
+    # (its output's lines, not its script's, which the log shows too: those say ${rev:0:9}, not a commit)
+    if re.search(r"main's [0-9a-f]{9} is in the branch already: gated as it is|main's [0-9a-f]{9}[^\n]*: gated alone", log):
+        return ""
+    m = re.search(r"gated on the branch merged with main's ([0-9a-f]{9})", log)
+    if not m:
+        return None
+    full = re.search(rf"\brev: ({m.group(1)}[0-9a-f]{{31}})\b", log)
+    if full:
+        return full.group(1)
+    expand = expand or (lambda short: subprocess.run(["git", "-C", ROOT, "rev-parse", "-q", "--verify", f"{short}^{{commit}}"],
+                                                     capture_output=True, text=True).stdout.strip())
+    return expand(m.group(1)) or None
+
+
+def gated_main(run, api=None, text=None):
+    """(Stage 789) main's commit the branch gate of RUN (stage.yml's run) merged with (main_of_log), None unread."""
+    api = api or (lambda path: json.loads(gh("api", path)))
+    text = text or (lambda path: gh("api", "--allow-escape-sequences", path))  # (a log's colours)
+    try:
+        jobs = api(f"repos/{repo()}/actions/runs/{run}/jobs?per_page=100").get("jobs", [])
+        build = [j for j in jobs if (j.get("name") or "").endswith("build-linux")]
+        return main_of_log(text(f"repos/{repo()}/actions/jobs/{build[0]['id']}/logs")) if build else None
+    except (ci.Offline, ValueError, KeyError, IndexError):
+        return None
+
+
+def gate_reuse(o, git_=None, result=None, main_of=None, say=print):
+    """(Stage 789) What a check O takes of its branch's gate: {"branch", "gate": the commit gated, "run", "main"}, or
+    None (said why) where it runs as before."""
+    if THOROUGH == "1" or o.get("asan") or o.get("os") == "macos":
+        return None
+    git_ = git_ or (lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True))
+    result = result or stage_state
+    main_of = main_of or gated_main
+    branch = git_("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    head = git_("rev-parse", "HEAD").stdout.strip()
+    why = None
+    if git_("status", "--porcelain", "--", *SOURCE_DIRS).stdout.strip():
+        why = "the worktree has edits not committed"
+    elif git_("merge-base", "--is-ancestor", head, f"origin/{branch}").returncode != 0:
+        why = f"{head[:9]} is not on origin/{branch}"
+    if why is None:
+        for c in git_("rev-list", "--first-parent", f"--max-count={GATE_BACK}", head).stdout.split():
+            state, url = result(c)
+            if state in ("none", "cancelled"):
+                continue
+            if c != head and not documents_since(c, head, git_):
+                break
+            run = int(ci.run_id_of(url) or 0) or None if url else None
+            main = main_of(run) if run else None
+            if main is None:
+                why = f"the gate on {c[:9]} ({state}) not read"
+                break
+            say(f"remote: on the tree {branch}'s gate ran on {c[:9]} ({state}, run {run}"
+                + (f", merged with main's {main[:9]}" if main else ", the branch alone")
+                + "): its kit and its passes taken (THOROUGH=1: built here, every entry)")
+            return {"branch": branch, "gate": c, "run": run, "main": main}
+        why = why or f"no gate ran on {head[:9]} or below it through documents alone"
+    say(f"remote: built and run as it is ({why}; a pushed tip's gate gives its kit and passes)")
+    return None
+
+
 def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print, asker=None):
     """(Stage 417) The branch's commit gate on its pushed tip (or the newest of its first parent's last GATE_BACK
     commits that one ran on), waited for: 0 passed, 1 failed, 2 nothing to wait for (an uncommitted edit, an unpushed
@@ -568,16 +644,17 @@ def submit(request, wait_after=True):
     if mac_left:
         print(f"remote: {len(mac_left)} entries left to this Mac (their digests are the Mac's, tools/ci/mac_only.txt): "
               f"check them here by hand, e.g. ctest -R '{'|'.join(sorted(mac_left)[:3])}{'|...' if len(mac_left) > 3 else ''}'")
-    if request.get("build") != ["chem_flamegen"]:  # (Stage 505; that run is the one that solves them)
+    if request.get("build") not in (["chem_flamegen"], ["chem_plumegen"]):  # (Stage 505; that run is the one that solves them)
         import flame_fields
         flame_fields.share_here(say=lambda line: print(f"remote: {line}"))
+        flame_fields.share_here(say=lambda line: print(f"remote: {line}"), k=flame_fields.KINDS["plume"])  # (Stage 716)
     same, jobs = same_of(request), remote_hold.jobs_asked(request, SHARDS_MOST["linux"])
     replace_older(request["branch"], same)
     command = request.get("command") or request["what"]
     items = len(request["items"]) if isinstance(request.get("items"), list) else 1
     cost = expected_minutes(command, items)
     if cost and jobs > 1:
-        print(f"remote: about {cost:.0f} runner-minutes, by the last run of its command (20 runners: {cost / 20:.0f} min of them all)")
+        print(f"remote: about {cost:.0f} runner-minutes, by the last run of its command ({cost / 40:.0f} min of all 40 runners)")
     entry = {"command": command, "items": items, "ref": ref, "sha": sha, "head": head, "what": request["what"], "made": request["made"], "same": same, "jobs": jobs,
              "worktree": request["worktree"], "os": list(request["os_split"])}
     # (Stage 682) more than one job: held on this Mac while a train is at the runners and remote runs have their share
@@ -868,7 +945,9 @@ def runner_plan():
     r = load_request()
     shares = r.get("os_split") or split(r)
     output(linux="true" if "linux" in shares else "false", macos="true" if "macos" in shares else "false",
-           tree=tree_of(r))  # (Stage 235: the Linux build restores that tree's compiler cache)
+           tree=tree_of(r),  # (Stage 235: the Linux build restores that tree's compiler cache)
+           main=(r.get("reuse") or {}).get("main", ""),  # (Stage 789) the Linux jobs merge it, as the branch's gate did
+           reuse="true" if r.get("reuse") else "false")
     print(f"remote: {r['what']} ({r['kind']}), on {', '.join(shares)}")
     return 0
 
@@ -883,12 +962,76 @@ def run_env(r, os_):
                CTEST_JOBS=str(CORES[os_]), JOBS=str(CORES[os_]))
     if os_ == "linux":
         env["ASAN_OPTIONS"] = "detect_leaks=0"  # the Mac's sanitizers find no leaks: the same entries on Linux
+    if r.get("reuse") and os_ == "linux":
+        # (Stage 789) the commit gate's keys (gate.yml's env: what enters an entry's key, CHEM_*/LAB_*, and keys by
+        # reach), its passes in the state its run left
+        env.update(GATE_CACHE="1", GATE_IMPACT="1", GATE_ANY_LEVEL="1", CHEM_GEN_CACHE="on",
+                   GATE_CACHE_FILE=os.path.join(ROOT, ".ci", "gate-state", "gate_cache.json"))
     return env
+
+
+def take_gate(r, tree, env):
+    """(Stage 789) The branch gate's kit of this tree (ci.kit_reuse: any run's of the same kit key, the gate's own the
+    newest), unpacked; its state's passes (ci.branch_states) into GATE_CACHE_FILE; the impact map its keys were made by.
+    Returns whether the kit was taken (else the tree is built)."""
+    key = ci.kit_key(tree, image=env.get("CHEM_CI_IMAGE") or f"{os.environ.get('ImageOS', 'linux')}-{os.environ.get('ImageVersion', '0')}")
+    got = os.path.join(ROOT, ".ci", "reused")
+    taken = False
+    try:
+        if ci.kit_reuse(tree, key, got):
+            taken = sh(f"tar -xzf {got}/kit.tgz native/build-{tree}", env) == 0
+    except Exception as e:  # GitHub unread: built
+        print(f"remote: the gate's kit not had ({str(e)[:160]})", flush=True)
+    subprocess.run(["rm", "-rf", got])
+    os.makedirs(os.path.dirname(env["GATE_CACHE_FILE"]), exist_ok=True)
+    os.environ["GATE_CACHE_FILE"] = env["GATE_CACHE_FILE"]
+    try:
+        ci.branch_states(r["reuse"]["branch"], tree, "commit", os.path.join(ROOT, ".ci", "branch-states"))
+    except Exception as e:
+        print(f"remote: the gate's state not had ({str(e)[:160]}): every entry asked runs", flush=True)
+    sh("python3 -I tools/impact.py fetch --force || true", env)
+    print(f"remote: the gate's kit {'taken: nothing built' if taken else 'not found: built here'}", flush=True)
+    if taken:
+        open(TAKEN, "w").close()
+    return taken
+
+
+TAKEN = os.path.join(ROOT, ".ci", "kit-taken")  # (Stage 789) remote.yml's take step took the gate's kit
+
+
+def runner_take(os_):
+    """(Stage 789) remote.yml's take step, before the runner is set up: the gate's kit and state (take_gate); hit=true
+    where the kit was taken (no compiler cache, objects or generators' outputs then fetched)."""
+    r = load_request()
+    os.makedirs(os.path.join(ROOT, ".ci"), exist_ok=True)
+    output(hit="true" if take_gate(r, tree_of(r), run_env(r, os_)) else "false")
+    return 0
 
 
 def sparse_of(r):
     """LAB_SPARSE: as asked; else every sample (`make check`'s), and the sanitizers' every third (the gates')."""
     return int(r.get("sparse") or (3 if r.get("asan") else 1))
+
+
+# (Stage 1113, docs/TDD_1113_WHOLE_CHECKS_SAMPLE.md) a check of nearly every test takes the gates' sampling: seven of them
+# on 2026-12-23 took 30.8 runner-hours at every sample, and none passed. The daily run looks between (samples.yml, Stage 995)
+WHOLE_ENTRIES = 1000
+WHOLE_SPARSE = 3
+
+
+def whole_sparse(r, entries):
+    """(Stage 1113) The sampling a check of ENTRIES entries takes where the request asked none: the gates', where they are
+    over WHOLE_ENTRIES; None: as sparse_of says (SPARSE=n, THOROUGH=1, the sanitizers' own, a narrower check)."""
+    return WHOLE_SPARSE if entries > WHOLE_ENTRIES and not (r.get("sparse") or r.get("thorough") or r.get("asan")) else None
+
+
+def plan_sampled(path, sparse):
+    """(Stage 1113) The sampling the build chose, kept in its plan for the shards: a request says what was asked alone."""
+    with open(path) as f:
+        plan = json.load(f)
+    plan["remote_sparse"] = sparse
+    with open(path, "w") as f:
+        json.dump(plan, f)
 
 
 def make_vars(r):
@@ -905,9 +1048,53 @@ CONFIGURE = {
 }
 
 
-def build_tree(tree, targets, jobs, env):
-    """The tree configured and its TARGETS built (every one when empty)."""
-    return sh(f"{CONFIGURE[tree]} && cmake --build native/build-{tree} -j {jobs}"
+TEST_DIRS = {"chem_tests": "native/tests", "lab_tests": "native/tests/game"}
+CASE = re.compile(r'\bTEST_CASE\s*\(\s*("(?:[^"\\\n]|\\.)*")\s*(?:\*|\))')
+
+
+def filter_matches(patterns, text):
+    """doctest's match of TEXT against comma-separated PATTERNS: `*` any run, `?` one character, no case."""
+    return any(re.fullmatch("".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in p), text, re.I | re.S)
+               for p in patterns.split(",") if p)
+
+
+def files_of_filter(sources, tc="", lsf=""):
+    """(Stage 901) Of SOURCES {file name: its text}, the files a doctest filter (-tc, -sf='*LSF') can run a case of, with
+    those that hold none (doctest's main) and those with a case whose name cannot be read; [] (every file) where no
+    case is seen to match, or the filter escapes a character."""
+    if "\\" in tc + lsf:
+        return []
+    keep, hit = [], False
+    for f, text in sorted(sources.items()):
+        said = len(re.findall(r"\bTEST_CASE\w*\s*\(", text))
+        names = [None if re.search(r'\\[^"\\]', n) else re.sub(r"\\(.)", r"\1", n[1:-1]) for n in CASE.findall(text)]
+        if lsf and said and not filter_matches("*" + lsf, f):
+            continue
+        read = len(names) == said and None not in names
+        found = bool(said) and (not tc or any(n is not None and filter_matches(tc, n) for n in names))
+        hit = hit or found
+        if not said or not read or found:
+            keep.append(f)
+    return keep if hit else []
+
+
+def build_filter(tree, target, r, jobs, env):
+    """(Stage 901) TARGET with the test files R's filter names alone; every one where they do not link without the rest."""
+    d = os.path.join(ROOT, TEST_DIRS[target])
+    sources = {f: open(os.path.join(d, f), encoding="utf-8").read() for f in os.listdir(d) if f.endswith(".cpp")}
+    files = files_of_filter(sources, r.get("tc") or r.get("ltc") or "", r.get("lsf") or "")
+    if files:
+        print(f"remote: {len(files)} of {target}'s {len(sources)} files hold what the filter names: built alone", flush=True)
+        if build_tree(tree, [target], jobs, env, files) == 0:
+            return 0
+        print("remote: they do not build alone: every file", flush=True)
+    return build_tree(tree, [target], jobs, env)
+
+
+def build_tree(tree, targets, jobs, env, files=()):
+    """The tree configured and its TARGETS built (every one when empty), of the test sources FILES alone (all when empty)."""
+    configure = CONFIGURE[tree].replace(" > /dev/null", f" '-DCHEM_TEST_FILES={';'.join(files)}' > /dev/null")
+    return sh(f"{configure} && cmake --build native/build-{tree} -j {jobs}"
               + "".join(f" --target {t}" for t in targets), env)
 
 
@@ -924,6 +1111,7 @@ def parallel_now(shards, train=None, others=None):
         except Exception as e:
             print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
             return max(1, shards)
+        commit_gate.trains_first(api, shards)  # (Stage 1013)
     k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=max(YIELD_PARALLEL, REMOTE_LEAST),
                                    train=train, held=others, least=min(max(1, shards), REMOTE_LEAST))
     print(f"remote: {why}", flush=True)
@@ -939,7 +1127,9 @@ def runner_build(os_):
     rc = 0
     if r["kind"] == "check":
         target = "chem_tests" if r.get("tc") else ("lab_tests" if r.get("ltc") or r.get("lsf") else "")
-        rc = build_tree(tree, [target] if target else [], jobs, env)
+        taken = bool(r.get("reuse")) and os.path.exists(TAKEN)
+        if not (taken and os.path.exists(os.path.join(ROOT, f"native/build-{tree}", target or "lab_tests"))):
+            rc = build_filter(tree, target, r, jobs, env) if target else build_tree(tree, [], jobs, env)
         if rc == 0 and target:
             json.dump({"kind": "filter", "shards": [[target]]}, open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
         elif rc == 0:
@@ -949,9 +1139,16 @@ def runner_build(os_):
             print(f"remote: {len(share)} entries on {os_}", flush=True)
             with open(os.path.join(ROOT, ".ci", "share.txt"), "w") as f:
                 f.write(entries_regex(share) if share else "^$")
+            chosen = whole_sparse(r, len(share))
+            if chosen:
+                r["sparse"] = chosen
+                print(f"remote: over {WHOLE_ENTRIES} entries: a third of their samples, as the gates "
+                      f"(LAB_SPARSE={chosen}); SPARSE=1 or THOROUGH=1 takes every sample", flush=True)
             run = "asan-run" if tree == "asan" else "core-run"
             rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex @.ci/share.txt --plan-out .ci/plan.json "
                     f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
+            if rc == 0 and chosen:
+                plan_sampled(os.path.join(ROOT, ".ci", "plan.json"), chosen)
     else:
         targets = r.get("build") or ["chem_tool"]
         if targets != ["none"]:
@@ -984,10 +1181,24 @@ def left_to_main(share, listing, patterns):
     return [n for n in share if n not in main], [n for n in share if n in main]
 
 
+def sampled_patterns(tests=None):
+    """(Stage 995) The entries of the test files that sample their comparisons (sparse(), native/tests/support/sparse.hpp):
+    a regex a file. Read from the sources, so that a file that begins to sample is among them."""
+    out = []
+    for where, _, files in os.walk(tests or os.path.join(ROOT, "native", "tests")):
+        for f in sorted(files):
+            if f.startswith("test_") and f.endswith(".cpp"):
+                with open(os.path.join(where, f), encoding="utf-8") as src:
+                    if re.search(r"\bsparse\(\)", src.read()):
+                        out.append(rf"^(chem|lab)_tests\.{re.escape(f[5:-4])}(\.|$)")
+    return sorted(out)
+
+
 def gate_share(os_, build, out, leave=None, only=None):
     """(Stage 224) The CI gate's share of a tree's every entry on OS_ (linux: all but the Mac's closure; macos: the
     closure), as gate_cache.py's --regex @OUT; prints how many. (Stage 299) LEAVE: a file of the entries a land's gate
-    leaves to main's (tools/ci/main_only.txt); (Stage 472) ONLY: those alone (verify-main's six-hourly run of them)."""
+    leaves to main's (tools/ci/main_only.txt); (Stage 472) ONLY: those alone (verify-main's six-hourly run of them);
+    (Stage 995) ONLY "sampled": the entries of the files that sample (samples.yml)."""
     if os_ not in ("linux", "macos"):
         raise SystemExit(f"remote: share needs linux or macos, not {os_}")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], cwd=ROOT,
@@ -995,7 +1206,7 @@ def gate_share(os_, build, out, leave=None, only=None):
     share = share_of({"kind": "check"}, os_, listing)
     left = []
     if leave or only:
-        share, left = left_to_main(share, listing, mac_patterns(leave or only))
+        share, left = left_to_main(share, listing, sampled_patterns() if only == "sampled" else mac_patterns(leave or only))
     if only:
         share, left = left, []
     write_share(out, share)
@@ -1009,7 +1220,7 @@ def gate_share(os_, build, out, leave=None, only=None):
 # smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
 # run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
 # clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
-TOGETHER_WALK = 2
+TOGETHER_WALK = 4  # (Stage 973; two since 732) smooth walks at once on a runner, a thread each: 29 % less than two with two each
 TOGETHER_MOST = 8
 
 
@@ -1028,6 +1239,8 @@ def runner_shard(os_, index):
     os.makedirs(out, exist_ok=True)
     log = os.path.join(out, f"{os_}-{index}.log")
     t0 = time.time()
+    if plan.get("remote_sparse"):
+        r["sparse"] = plan["remote_sparse"]  # (Stage 1113)
     status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
     tree = tree_of(r)
     build = f"native/build-{tree}"
@@ -1046,6 +1259,8 @@ def runner_shard(os_, index):
         status["unit"], status["count"] = "items", len(items)
         k = together_of(r)
         status["together"] = k
+        if k == TOGETHER_WALK and r.get("together") is None:
+            env.setdefault("LAB_THREADS", "1")  # (Stage 973: starting a second thread for each few samples cost more than it gave)
 
         def one(i, item):
             d = os.path.join(out, out_name(item))
@@ -1124,6 +1339,21 @@ def runner_collect(d):
 
 
 # ---------------------------------------------------------------- the self-test (ctest remote_self_test)
+
+def self_test_1113():
+    """(Stage 1113) A check of nearly every test samples as the gates; one that asks its sampling, or is narrow, as before."""
+    import tempfile
+    assert whole_sparse({}, WHOLE_ENTRIES + 1) == WHOLE_SPARSE and whole_sparse({}, WHOLE_ENTRIES) is None
+    for asked in ({"sparse": 1}, {"thorough": True}, {"asan": True}):
+        assert whole_sparse(asked, 5000) is None, asked
+    assert sparse_of({"thorough": True}) == 1 and sparse_of({"sparse": whole_sparse({}, 5000)}) == 3
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "plan.json")
+        with open(path, "w") as f:
+            json.dump({"shards": [["a"]]}, f)
+        plan_sampled(path, 3)
+        assert json.load(open(path)) == {"shards": [["a"]], "remote_sparse": 3}
+
 
 def self_test_417():
     """(Stage 417) An unfiltered check is the branch's gate: waited for and said; nothing to wait for, said."""
@@ -1267,6 +1497,14 @@ def self_test_732():
     """(Stage 732) a walk's items three at once on a runner, each its own log joined in order; others one at a time."""
     global ROOT
     assert together_of({"command": "timeout 3000 $(find . -name chem_tool) smooth {item} --json > $OUT/w.json"}) == TOGETHER_WALK
+    import tempfile as _t  # (Stage 995) the sampled files read from the sources, whole names alone
+    with _t.TemporaryDirectory() as d:
+        for name, text in (("test_a.cpp", "x += sparse();"), ("test_b.cpp", "is_sparse(); // sparse"), ("test_ab.cpp", "for (;; i += 4 * sparse()) {}"), ("notes.txt", "sparse()")):
+            open(os.path.join(d, name), "w").write(text)
+        got = sampled_patterns(d)
+        assert got == [r"^(chem|lab)_tests\.a(\.|$)", r"^(chem|lab)_tests\.ab(\.|$)"], got
+        assert re.search(got[0], "lab_tests.a.3") and not re.search(got[0], "lab_tests.ab.3")
+    assert len(sampled_patterns()) >= 20, "the lab's sampled tests"
     assert together_of({"command": 'chem_tool smooth "{item}" --json'}) == TOGETHER_WALK
     assert together_of({"command": "chem_tool verify {item}"}) == 1 and together_of({"command": "x {item}", "together": 2}) == 2
     assert together_of({"command": "chem_tool smooth {item}", "together": 1}) == 1 and together_of({"command": "x", "together": 99}) == TOGETHER_MOST
@@ -1297,7 +1535,51 @@ def self_test_732():
             ROOT = kept
 
 
+def self_test_789():
+    """(Stage 789) A check on a pushed tip its branch's gate ran on takes that gate's tree, kit and passes."""
+    log = ("2026-12-22T10:00:00Z ##[group]Run ./.github/actions/merge-main\n2026-12-22T10:00:00Z with:\n"
+           "2026-12-22T10:00:00Z   rev: 11c484242" + "a" * 31 + "\n"
+           "2026-12-22T10:00:09Z gated on the branch merged with main's 11c484242: 0123456789\n")
+    assert main_of_log(log) == "11c484242" + "a" * 31
+    assert main_of_log(log.replace("  rev: ", "  r: "), expand=lambda short: short + "-full") == "11c484242-full"
+    assert main_of_log("main's 11c484242 is in the branch already: gated as it is") == ""
+    assert main_of_log("::warning::the branch conflicts with main's 11c484242: gated alone (merge main ...)") == ""
+    assert main_of_log("nothing of the merge") is None
+    script = ('[36;1m  echo "main\'s ${rev:0:9} is in the branch already: gated as it is"[0m\n'
+              '[36;1m  echo "::warning::the branch conflicts with main\'s ${rev:0:9}: gated alone (merge main)"[0m\n')
+    assert main_of_log(script + log) == "11c484242" + "a" * 31  # the script's own lines are not its outcome
+
+    def fake_git(dirty="", pushed=True, parents=("h", "p1"), changed=("docs/TDD_9.md",)):
+        def g(*a):
+            out = {"status": dirty, "rev-list": "\n".join(parents), "diff": "\n".join(changed)}.get(a[0], "")
+            if a[0] == "rev-parse":
+                out = "stage-9" if "--abbrev-ref" in a else "h"
+            return subprocess.CompletedProcess(a, 0 if a[0] != "merge-base" or pushed else 1, out, "")
+        return g
+    url = "https://github.com/o/r/actions/runs/77/job/5"
+    said = []
+
+    def reuse(states, main="m" * 40, **kw):
+        return gate_reuse(kw.pop("o", {"area": "lab", "regex": "x"}), git_=kw.pop("git_", fake_git()),
+                          result=lambda c: states.get(c, ("none", "")), main_of=lambda run: main, say=said.append)
+    assert reuse({"h": ("passed", url)}) == {"branch": "stage-9", "gate": "h", "run": 77, "main": "m" * 40}
+    assert reuse({"h": ("failed", url)}, main="")["main"] == ""  # a failed gate's passes count; gated alone: no merge
+    assert reuse({"p1": ("passed", url)})["gate"] == "p1"  # documents alone since the commit gated
+    assert reuse({"p1": ("passed", url)}, git_=fake_git(changed=("native/core/x.cpp",))) is None
+    assert reuse({"h": ("passed", url)}, main=None) is None and "not read" in said[-1]
+    assert reuse({"h": ("passed", url)}, git_=fake_git(dirty=" M native/x.cpp")) is None and "edits" in said[-1]
+    assert reuse({"h": ("passed", url)}, git_=fake_git(pushed=False)) is None and "origin/stage-9" in said[-1]
+    assert reuse({}) is None and "no gate ran" in said[-1]
+    assert reuse({"h": ("passed", url)}, o={"asan": True}) is None
+    env = run_env({"reuse": {"main": ""}}, "linux")
+    assert (env["GATE_CACHE"], env["GATE_IMPACT"], env["CHEM_GEN_CACHE"]) == ("1", "1", "on")
+    assert run_env({}, "linux")["GATE_CACHE"] == "0"
+    assert ci.kit_key("core", tree_of=lambda r, p: "-") == ci.kit_key("core", tree_of=lambda r, p: "-")
+    assert ".remote" in ci.KIT_FREE_TOP
+
+
 def self_test():
+    self_test_789()
     self_test_682()
     self_test_732()
     assert [poll_after(a) for a in (0, 300, 900, 7200)] == [60, 60, 90, 180]  # (Stage 676)
@@ -1327,6 +1609,7 @@ def self_test():
             raise RuntimeError("HTTP 502")
         assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
     self_test_417()
+    self_test_1113()
     self_test_723()
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
@@ -1357,6 +1640,18 @@ def self_test():
             pass
     assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
+    # (Stage 901) the files a filter names, with doctest's main and one whose case's name is no plain string
+    src = {"test_main.cpp": "#define DOCTEST_CONFIG_IMPLEMENT\n", "test_a.cpp": 'TEST_CASE("Journal: kept (Stage 1)") {}\nTEST_CASE("b") {}',
+           "test_b.cpp": 'TEST_CASE("ghost: x" * doctest::skip()) {}'}
+    assert files_of_filter(src, "journal*") == ["test_a.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "nothing*,*ghost?*") == ["test_b.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "", "test_b.cpp") == ["test_b.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "journal*", "test_b.cpp") == [] and files_of_filter(src, "journal") == []
+    assert files_of_filter({**src, "test_c.cpp": 'TEST_CASE("a " "ghost") {}', "test_d.cpp": 'TEST_CASE_TEMPLATE("t", T, int) {}'}, "b") \
+        == ["test_a.cpp", "test_c.cpp", "test_d.cpp", "test_main.cpp"]
+    assert files_of_filter(src, "a\\,b") == []
+    esc = {"test_e.cpp": 'TEST_CASE("the \\"ghost\\" row") {}', "test_f.cpp": 'TEST_CASE("25 \\u00B0C") {}', "test_g.cpp": 'TEST_CASE("x") {}'}
+    assert files_of_filter(esc, 'the "ghost"*') == ["test_e.cpp", "test_f.cpp"], files_of_filter(esc, 'the "ghost"*')
     # a command: what writes a record refused (the Mac's, by hand), what checks on Linux
     for c in ("native/build-core/chem_tool verify {item} --record", "make verify-record", "make sessions",
               "python3 tools/pace_survey.py --runs 3", "make sessions APPROVED=1"):
@@ -1462,6 +1757,8 @@ def main(argv):
         return runner_plan()
     if cmd == "build" and len(args) == 1:
         return runner_build(args[0])
+    if cmd == "take" and len(args) == 1:
+        return runner_take(args[0])
     if cmd == "shard" and len(args) == 2:
         return runner_shard(args[0], int(args[1]))
     if cmd == "collect" and len(args) == 1:
@@ -1488,6 +1785,13 @@ def main(argv):
             if unfiltered(o) and THOROUGH != "1":
                 return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
+            if THOROUGH == "1":
+                req["thorough"] = True  # (Stage 1113)
+            reuse = gate_reuse(o)
+            if reuse:  # (Stage 789)
+                req["reuse"] = reuse
+                if not any(o.get(k) for k in ("tc", "ltc", "lsf", "sparse")):
+                    req["sparse"] = REUSE_SPARSE  # the gate's sampling, its passes' key (a filter keeps `make check`'s)
             return submit(req, not o.get("no_wait"))
         if cmd == "gate":  # (Stage 723)
             o = parse(args, {"no_wait": bool})

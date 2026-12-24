@@ -1,13 +1,91 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/builtin_ids.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
+#include "lab/shock.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cctype>
+#include <map>
+#include <cstdlib>
 #include <cstring>
 
 namespace lab {
+
+// (Stage 822) An invariant's failure kept by name: its catalogue id (the text's own first word: "C2: step 41: ..."), the
+// lab's step and tick, the cell the text names and that cell's name, the vessel, and the readout's message
+namespace {
+const std::map<std::string, std::string> &catalogue_names() {
+	static const std::map<std::string, std::string> names{
+#include "catalogue_names.inc"
+	};
+	return names;
+}
+bool word_in(const std::string &text, const std::string &word) {
+	for (size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+		const auto part = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; };
+		if ((at == 0 || !part(text[at - 1])) && (at + word.size() == text.size() || !part(text[at + word.size()]))) {
+			return true;
+		}
+	}
+	return false;
+}
+} // namespace
+
+void Lab::Impl::keep_failure(const std::string &violation, const std::string &vessel, const std::string &message) {
+	json f{ { "invariant", "" }, { "message", message }, { "violation", violation }, { "step", static_cast<int64_t>(world().step()) - 1 }, // (the step that failed, as the checks count it: the world has taken it)
+		
+		{ "ticks", static_cast<int64_t>(world().ticks()) }, { "from_ticks", step_began }, { "seconds", chem::ticks_seconds(static_cast<int64_t>(world().ticks())) } };
+	if (const size_t colon = violation.find(':'); colon != std::string::npos && colon > 0 && colon <= 8) {
+		f["invariant"] = violation.substr(0, colon);
+		const auto named = catalogue_names().find(f["invariant"].get<std::string>());
+		f["name"] = named != catalogue_names().end() ? named->second : std::string{}; // (GAME_SPEC §18's own words)
+	}
+	json species = json::array(); // the species the text names, by the table's ids
+	for (int32_t s = 0; s < table().species_count(); ++s) {
+		const std::string id(table().species(SpeciesId{ s }).id);
+		if (word_in(violation, id)) {
+			species.push_back(id);
+		}
+	}
+	if (!species.empty()) {
+		f["species"] = std::move(species);
+	}
+	if (const size_t at = violation.find("cell "); at != std::string::npos) {
+		const char *p = violation.c_str() + at + 5;
+		char *end = nullptr;
+		const long c = std::strtol(p, &end, 10);
+		if (end != p && c >= 0 && c < static_cast<long>(world().cell_count())) {
+			f["cell"] = c;
+			f["cell_name"] = world().cell_name(CellId{ static_cast<int32_t>(c) });
+		}
+	}
+	if (!vessel.empty()) {
+		f["vessel"] = vessel;
+	} else if (f.contains("cell")) {
+		const int32_t c = f["cell"].get<int32_t>();
+		for (const Item &x : items) { // the vessel whose cell, or one of whose wall's rings, it is
+			if (x.cell.index == c || std::any_of(x.rings.begin(), x.rings.end(), [&](CellId r) { return r.index == c; })) {
+				f["vessel"] = x.id;
+				break;
+			}
+		}
+	}
+	failure = std::move(f);
+}
+
+bool Lab::Impl::stop(std::string &why, const std::string &violation, const std::string &vessel, bool noticed) {
+	broken = true;
+	why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", vessel.empty() ? violation : vessel + ": " + violation } });
+	if (noticed) {
+		note(Notice::Danger, "", why + ": the lab stopped");
+	}
+	keep_failure(violation, vessel, why);
+	return false;
+}
 
 namespace {
 
@@ -165,7 +243,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		// room is small, so heat raises it along its saturation and little goes to steam)
 		const bool going = water < water_g[i] - 1e-5;
 		water_g[i] = water;
-		const bool hot = sealed(x) ? steam_share >= 0.97 && going : kelvin_now >= 273.15 + 99.5;
+		const bool hot = sealed(x) ? steam_share >= 0.97 && going : kelvin_now >= 273.15 + 99.5 && !x.bump_held; // (Stage 802: held over its boil, not boiling)
 		const bool cooled = sealed(x) ? steam_share < 0.95 || !going : kelvin_now < 273.15 + 99.0;
 		if (!boiling[i] && water >= 0.05 && hot) {
 			boiling[i] = 1;
@@ -197,6 +275,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 		}
 		// a pour running, stopping, and its vessel run dry (Stage 28)
+		if (!quiet) { // (a bench that opens past a range is told at its first reading)
+			past_tested(x, its);
+		}
 		if (x.kind == Kind::Vessel) {
 			double rate = 0.0;
 			if (x.pours_into >= 0 && x.pour.index >= 0) {
@@ -239,6 +320,53 @@ auto Lab::Impl::detect(bool quiet) -> void {
 	sim->clear_tally();
 }
 
+// (Stage 880, GAME_SPEC §13.4) a vessel past where a salt's dissolving was held to measurements: said once, a warning, and
+// nothing refused; said again only once it has been back within by a tenth of the molality, two degrees
+auto Lab::Impl::past_tested(const Item &x, const std::vector<CellId> &its) -> void {
+	const SpeciesTable &t = table();
+	const SpeciesId water = t.find("water");
+	if (water.index < 0) {
+		return;
+	}
+	for (const auto &[ri, salt] : tested_salts) { // (its dissolving: the salt out of its ions)
+		const Reaction &r = own_reactions[ri];
+		const SpeciesDef &def = t.species(SpeciesId{ salt });
+		const std::string key = x.id + "|" + std::string(def.id);
+		const auto told = std::find(untested.begin(), untested.end(), key);
+		const double slack = told != untested.end() ? 1.0 : 0.0;
+		bool hot = false, strong = false;
+		for (const CellId c : its) {
+			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
+			const double kg = grams(c, water) * 1e-3;
+			if (!(kg > 1e-6)) {
+				continue; // (dry: nothing dissolves)
+			}
+			// the salt itself, or every one of its ions dissolved past a trace
+			bool there = held[static_cast<size_t>(salt)] > 0;
+			if (!there) {
+				there = true;
+				for (const chem::Term &term : r.terms()) {
+					there = there && (term.species.index == salt || term.species == water || static_cast<double>(held[static_cast<size_t>(term.species.index)]) * MOL_PER_QUANTUM > 1e-6 * kg);
+				}
+			}
+			if (!there) {
+				continue;
+			}
+			const double celsius = kelvin(c) - 273.15;
+			hot = hot || (def.tested.most_c > def.tested.least_c && (celsius > def.tested.most_c - 2.0 * slack || celsius < def.tested.least_c + 2.0 * slack - 0.5));
+			strong = strong || (def.tested.ion >= 0 && static_cast<double>(held[static_cast<size_t>(def.tested.ion)]) * MOL_PER_QUANTUM > def.tested.most_molal * (1.0 - 0.1 * slack) * kg);
+		}
+		if (!hot && !strong) {
+			if (told != untested.end()) {
+				untested.erase(told);
+			}
+		} else if (told == untested.end()) {
+			untested.push_back(key);
+			note(Notice::Warning, x.id, x.id + ": how " + named(t, SpeciesId{ salt }) + " dissolves was tested only " + (hot ? text_of("from %g to %g \302\260C", def.tested.least_c, def.tested.most_c) : text_of("up to %g mol/kg of acid", def.tested.most_molal)) + "; here it may be wrong");
+		}
+	}
+}
+
 auto Lab::Impl::water_bits() const -> json {
 	json out = json::array();
 	for (const double g : water_g) {
@@ -258,7 +386,7 @@ auto Lab::Impl::notices_json(bool exact) const -> json {
 		return list;
 	}
 	return { { "list", list }, { "read", notices_read }, { "present", present }, { "running", running }, { "boiling", boiling }, { "full", full }, { "touched", touched },
-		{ "tray_g", bits(tray_g) }, { "tally", sim->tally_all() }, { "pressed", pressed }, { "flowing", flowing }, { "water_g", water_bits() } };
+		{ "tray_g", bits(tray_g) }, { "tally", sim->tally_all() }, { "pressed", pressed }, { "flowing", flowing }, { "water_g", water_bits() }, { "untested", untested } };
 }
 
 auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
@@ -278,6 +406,7 @@ auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 	touched = j.at("touched").get<std::vector<uint8_t>>();
 	pressed = j.value("pressed", std::vector<uint8_t>{});
 	flowing = j.value("flowing", std::vector<uint8_t>{});
+	untested = j.value("untested", std::vector<std::string>{}); // (Stage 880; an older save: told anew)
 	water_g.clear();
 	for (const json &w : j.value("water_g", json::array())) {
 		double g = 0.0;
@@ -422,7 +551,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 			}
 		}
 		double kelvin_now = 0.0;
-		for (int32_t c = 0; c < world().cell_count(); ++c) {
+		for (int32_t c = 0; c < static_cast<long>(world().cell_count()); ++c) {
 			kelvin_now = world().cell_name(CellId{ c }) == probe ? kelvin(CellId{ c }) : kelvin_now;
 		}
 		const double s = seconds_of_ticks(h);
@@ -542,17 +671,22 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	// (Stage 149) the lab's own passes timed around the core's step, where a host set a clock (Lab::costs)
 	const auto now = [&] { return cost_clock != nullptr ? cost_clock() : 0.0; };
 	const double began = now();
+	step_began = static_cast<int64_t>(world().ticks()); // (Stage 822) where a failure's step began
+	set_ideals(); // (Stage 909) the knobs' ideal limits, before anything of the step moves (a pour's landing is the step's)
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
+	set_mouths(); // (Stage 900: a tied vessel's mouth in the liquid it stands in)
 	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)
 	set_stirring();
 	step_kinds(); // (Stage 56: a spectrophotometer's cell holder; Stage 184: each kind's entry's step)
 	follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
 	set_pours();
 	set_outlets();
+	set_cracks(); // (Stage 714) a cracked vessel's slit
 	set_exchanges();
 	set_spirits(); // (Stage 124)
 	set_burners(); // (Stage 514)
+	set_swells(); // (Stage 768: the room a boiling liquid's vapour takes, worked out at the last step's end)
 	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
@@ -579,39 +713,28 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		const Violations violations = check_all(table(), trace, sim->equilibria());
 		checked = now();
 		if (!violations.empty()) {
-			broken = true;
-			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", violations[0] } });
-			note(Notice::Danger, "", why + ": the lab stopped");
-			return false;
+			return stop(why, violations[0]);
 		}
 		// (Stage 591, GAME_SPEC §18 WP1) each wall's profile held its cells as the step began
 		for (const Item &x : items) {
 			if (const std::string wp1 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP1(x.profile, x.profile_wet_k, x.profile_dry_k) : std::string{}; !wp1.empty()) {
-				broken = true;
-				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp1 } });
-				note(Notice::Danger, "", why + ": the lab stopped");
-				return false;
+				return stop(why, wp1, x.id);
 			}
 			// (Stage 591, GAME_SPEC §18 WP3, the maximum principle) and lay between what its glass touches and holds, at
 			// every knot
 			if (const std::string wp3 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP3(x.profile) : std::string{}; !wp3.empty()) {
-				broken = true;
-				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp3 } });
-				note(Notice::Danger, "", why + ": the lab stopped");
-				return false;
+				return stop(why, wp3, x.id);
 			}
 		}
 	}
 	// (Stage 591) where on its wall each face took and gave, each on its side; WP2 by side on a checked step
 	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
-		broken = true;
-		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", wp2 } });
-		note(Notice::Danger, "", why + ": the lab stopped");
-		return false;
+		return stop(why, wp2);
 	}
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning
+	follow_landings(); // (Stage 716) and what it was, for the screen's streak
 	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;
@@ -625,6 +748,27 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_burners(); // (Stage 514)
 	follow_loggers();
 	relieve_pressure(); // its ledger empty: a burst takes its edges off (Stage 28)
+	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its ledger empty: a crack opens its slit next step; read each time the
+	// clock passes a fifteenth of a lab-second (its cost: every fourth step at steps of 1/60 s)
+	if (world().ticks() / (STRAIN_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (STRAIN_EVERY * STEP_TICKS)) {
+		strain_walls();
+	}
+	if (check && traceable) { // (Stage 714, GAME_SPEC §18 CR1) cracked only at its strength, none standing past it
+		std::vector<shock::Row> strained;
+		for (const Item &x : items) {
+			if (x.kind == Kind::Vessel && x.rings.size() == 3 && !x.retired && !x.burst) {
+				strained.push_back(shock::Row{ x.id, x.strain, x.cracked ? x.cracked_at : -1.0, !knob_on(x, knobs::Knob::SafetyBurst) });
+			}
+		}
+		if (const std::string cr1 = shock::check_CR1(strained); !cr1.empty()) {
+			broken = true;
+			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", cr1 } });
+			note(Notice::Danger, "", why + ": the lab stopped");
+			return false;
+		}
+	}
+	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
+	bump_liquids(); // (Stage 802: a liquid with no nucleus held from boiling in its bulk, or let go)
 	if (!trials.empty()) {
 		run_trials();
 	}

@@ -2,7 +2,7 @@
 """(Stage 364) Whether a branch's push runs its commit gate, and on how many shards (stage.yml's `decide` job;
 docs/TDD_364_GATES_YIELD.md).
 
-    commit_gate.py decide SHA BEFORE      # prints go=true|false and shards=N for $GITHUB_OUTPUT, why on stderr
+    commit_gate.py decide SHA BEFORE      # prints go=true|false, shards=N, godot=true|false for $GITHUB_OUTPUT, why on stderr
     commit_gate.py ask [--no-wait]        # (Stage 477) this worktree's branch's gate asked on its pushed tip
     commit_gate.py --self-test
 
@@ -30,6 +30,8 @@ docs/TDD_364_GATES_YIELD.md).
   then), make play-ready of a tip ready to look at, make remote-check of one it is asked to wait for. A tip some gate
   judges already (its own, or one below it through documents alone: `judged`) asks nothing.
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -176,6 +178,47 @@ def train_running(api):
     return False
 
 
+HOLD_MOST_S = float(os.environ.get("CI_HOLD_MOST_S") or 600)  # (Stage 1013) a run's shards held back for trains, at most
+HOLD_POLL_S = 60.0
+
+
+def trains_waiting(api):
+    """(Stage 1013) How many Linux jobs of trains' gates (preland.yml on land/train*) wait for a runner now. A job is made
+    once what it needs has ended, so one that is queued wants a runner and nothing else."""
+    runs = api("actions/workflows/preland.yml/runs?per_page=30").get("workflow_runs", [])
+    return sum(1 for r in runs if r.get("status") != "completed" and (r.get("head_branch") or "").startswith("land/train")
+               for j in api(f"actions/runs/{r['id']}/jobs?filter=latest&per_page=100").get("jobs", [])
+               if j.get("status") == "queued" and linux(j))
+
+
+def trains_first(api, n, waiting=None, sleep=time.sleep, clock=time.time, most=None):
+    """(Stage 1013) A run off land/* about to start its N shards waits here while a train's job waits for a runner,
+    HOLD_MOST_S at most: GitHub gives a free runner to whoever asked first, and knows no priority. This holds the one
+    runner that asks, not N. One shard is not held (it would free nothing). The seconds held; GitHub's silence holds none."""
+    if n < 2:
+        return 0.0
+    most = HOLD_MOST_S if most is None else most
+    waiting = waiting or (lambda: trains_waiting(api))
+    began, said = clock(), False
+    while True:
+        try:
+            jobs = waiting()
+        except Exception as e:
+            print(f"ci: whether a train waits could not be asked ({str(e)[:120]}): not held", file=sys.stderr)
+            break
+        held = clock() - began
+        if not jobs or held + HOLD_POLL_S > most:
+            if said:
+                print(f"ci: {n} shards held {held / 60:.0f} min for the trains" + (f"; {jobs} of theirs wait yet" if jobs else ""),
+                      file=sys.stderr)
+            break
+        if not said:
+            print(f"ci: {jobs} jobs of a train wait for a runner: {n} shards held, {most / 60:.0f} min at most", file=sys.stderr)
+            said = True
+        sleep(HOLD_POLL_S)
+    return clock() - began
+
+
 def linux(job):
     return any("ubuntu" in (label or "") for label in job.get("labels") or [])
 
@@ -300,6 +343,25 @@ def ask_here(wait=True, say=print, branch=None, sha=None):
     return 3 if v is None and said.startswith("not asked") else (2 if v is None else 0)
 
 
+# (Stage 870) what the Godot suite tests of its own: a branch's gate runs the suite only where the branch changes one of
+# them; a train's gate runs it for every other (of 152 branch gates failed from 2026-12-20 to 23, one failed there alone)
+GODOT_OWN = ("engines/", "native/hosts/godot/", "native/capi/", "native/CMakeLists.txt", "run_tests_parallel.sh",
+             ".github/actions/", ".github/workflows/gate.yml")
+FILES_SHOWN = 300  # GitHub's compare names so many files at most
+
+
+def godot_own(api, sha):
+    """Whether SHA's branch changes what the Godot suite tests of its own; so too where its files are not all known."""
+    try:
+        files = api(f"compare/main...{sha}").get("files")
+    except RuntimeError:
+        return True
+    if files is None or len(files) >= FILES_SHOWN:
+        return True
+    names = [n for f in files for n in (f.get("filename"), f.get("previous_filename")) if n]
+    return any(n.startswith(GODOT_OWN) for n in names)
+
+
 def decide(api, sha, before):
     """(go, shards, why)."""
     try:
@@ -341,6 +403,20 @@ def self_test():
             bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
     finally:
         RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
+    # (Stage 870) the Godot suite on a branch's own gate: only where the branch changes what it tests, or that is not known
+    def compared(files):
+        return lambda path: {"files": files if files is None else [{"filename": f} for f in files]}
+
+    def down(path):
+        raise RuntimeError("HTTP 502")
+    own = [godot_own(compared(f), "d") for f in (
+        ["native/core/src/sim.cpp", "data/pace.json", "tools/ci.py"], ["docs/x.md", "engines/godot/main.gd"],
+        ["native/capi/include/chem_api.h"], [], None, ["docs/x.md"] * FILES_SHOWN)] + [godot_own(down, "d")]
+    if own != [False, True, True, False, True, True, True]:
+        bad.append(f"(Stage 870) godot_own: {own}")
+    moved = lambda path: {"files": [{"filename": "docs/a.gd", "previous_filename": "engines/godot/a.gd"}]}
+    if not godot_own(moved, "d"):
+        bad.append("(Stage 870) godot_own: a file moved out of engines/ not seen")
     if [runners_of(v) for v in (None, "", "x", "40", "7", "9999")] != [20, 20, 20, 40, 20, 500]:
         bad.append("(Stage 729) runners_of: 20 unset or not a number, 20 to 500")
     if bad:
@@ -350,8 +426,41 @@ def self_test():
     return 0
 
 
-def self_test_shares():
+def self_test_1013():
+    """(Stage 1013) Shards held while a train's job waits for a runner, no longer than the bound, and never on silence."""
     bad = []
+    u, mac = ["ubuntu-24.04"], ["macos-26"]
+    runs = [{"id": 1, "status": "in_progress", "head_branch": "land/train"}, {"id": 2, "status": "queued", "head_branch": "land/train-tools"},
+            {"id": 3, "status": "completed", "head_branch": "land/train2"}, {"id": 4, "status": "queued", "head_branch": "land/stage-9"}]
+    jobs = {1: [(u, "queued"), (u, "in_progress"), (mac, "queued")], 2: [(u, "queued")], 3: [(u, "queued")], 4: [(u, "queued")]}
+
+    def api(path):
+        if path.startswith("actions/workflows/"):
+            return {"workflow_runs": runs}
+        return {"jobs": [{"labels": l, "status": s} for l, s in jobs[int(path.split("/")[2])]]}
+    if trains_waiting(api) != 2:
+        bad.append(f"trains_waiting: {trains_waiting(api)}, wanted 2")
+
+    def held(n, answers, most=600):
+        now, left = [0.0], list(answers)
+
+        def waiting():
+            a = left.pop(0) if len(left) > 1 else left[0]
+            if a is None:
+                raise RuntimeError("no token")
+            return a
+        with contextlib.redirect_stderr(io.StringIO()):
+            return trains_first(None, n, waiting, lambda s: now.__setitem__(0, now[0] + s), lambda: now[0], most)
+    for name, n, answers, want in [("none waits", 4, [0], 0), ("two minutes", 4, [3, 1, 0], 120), ("to the bound", 4, [3], 600),
+                                   ("one shard", 1, [3], 0), ("GitHub silent", 4, [None], 0), ("silent later", 4, [3, None], 60)]:
+        got = held(n, answers)
+        if got != want:
+            bad.append(f"trains_first, {name}: {got} s, wanted {want}")
+    return bad
+
+
+def self_test_shares():
+    bad = self_test_1013()
 
     def fake(commits, files, verdicts, trains=()):
         def api(path):
@@ -518,10 +627,12 @@ if __name__ == "__main__":
     if a[:1] == ["ask"] and set(a[1:]) <= {"--no-wait"}:
         sys.exit(ask_here(wait="--no-wait" not in a))
     if len(a) == 3 and a[0] == "decide":
-        go, shards, why = decide(gh_api(os.environ["GITHUB_REPOSITORY"]), a[1], a[2])
+        api = gh_api(os.environ["GITHUB_REPOSITORY"])
+        go, shards, why = decide(api, a[1], a[2])
         print(why, file=sys.stderr)
         print(f"go={'true' if go else 'false'}")
         print(f"shards={shards or SHARDS}")
+        print(f"godot={'true' if go and godot_own(api, a[1]) else 'false'}")
         sys.exit(0)
     print(__doc__)
     sys.exit(2)

@@ -70,6 +70,8 @@ const Command COMMANDS[] = {
 	{ "stir", &Lab::Impl::cmd_stir, 0 },
 	{ "shake", &Lab::Impl::cmd_shake, 0 }, // (Stage 560)
 	{ "divider", &Lab::Impl::cmd_divider, 0 },
+	{ "tie", &Lab::Impl::cmd_tie, 0 }, // (Stage 900)
+	{ "untie", &Lab::Impl::cmd_tie, 0 },
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
 	{ "unpour", &Lab::Impl::cmd_unpour, 0 },
@@ -1856,7 +1858,14 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 	}
 	Item &v = items[static_cast<size_t>(at)];
 	const bool on = c.value("on", true);
-	if (!on_bench(v, why) || !boundary(why)) {
+	if (!on_bench(v, why) || refuse_tied(v, why) || !boundary(why)) {
+		return false;
+	}
+	// (Stage 785) a membrane in its place, by its name (data/walls.json "membranes")
+	const std::string named = c.contains("membrane") && c.at("membrane").is_string() ? c.at("membrane").get<std::string>() : std::string();
+	const walls::Membrane *membrane = named.empty() ? nullptr : walls::membrane(named);
+	if (!named.empty() && membrane == nullptr) {
+		why = refuse("no_membrane_named", "no membrane is named \"{name}\"", { { "name", named } });
 		return false;
 	}
 	const bool split = split_share(v) > 0.0;
@@ -1869,9 +1878,61 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 		why = refuse("takes_no_divider_sealed_vessel_one", "\"{id}\" takes no divider (a sealed vessel, or one of no standard shape)", { { "id", v.id } });
 		return false;
 	}
-	const Refusal set = sim->set_divider(v.cell, on ? porous_divider(table(), world().meta(room).reservoir_temperature) : chem::CellMeta::Divider{});
+	const double kelvin = world().meta(room).reservoir_temperature;
+	const Refusal set = sim->set_divider(v.cell, !on ? chem::CellMeta::Divider{} : membrane != nullptr ? membrane_divider(table(), kelvin, *membrane) : porous_divider(table(), kelvin));
 	CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 	mid_step = true; // (moved before the step, as a split divides each layer)
+	return true;
+}
+
+// `tie`, `untie` (GAME_SPEC §13; Stage 900, §6 "A membrane between two vessels")
+bool Lab::Impl::cmd_tie(const json &c, std::string &why) {
+	// a membrane tied over a vessel's mouth (a thistle funnel's bell, stood stem up): stood in another's liquid, water
+	// crosses it by its chemical potential (set_mouths); or untied
+	const std::string what = c.at("do").get<std::string>();
+	int at = -1;
+	if (!item(c, "item", Kind::Vessel, at, why)) {
+		return false;
+	}
+	Item &v = items[static_cast<size_t>(at)];
+	if (!on_bench(v, why)) {
+		return false;
+	}
+	if (v.stands_in >= 0) {
+		why = refuse("tie_before_standing", "\"{id}\" stands in \"{id2}\": a membrane is tied over its mouth before it is stood in another", { { "id", v.id }, { "id2", items[static_cast<size_t>(v.stands_in)].id } });
+		return false;
+	}
+	if (what == "untie") {
+		if (v.membrane.empty()) {
+			why = refuse("untied", "\"{id}\" has no membrane tied over it", { { "id", v.id } });
+			return false;
+		}
+		v.membrane.clear();
+		return true;
+	}
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	if (g == nullptr || g->syringe || g->thermometer || g->chamber || g->outlet) {
+		why = refuse("tie_on_glassware", "a membrane is tied over a piece of glassware's mouth: \"{id}\" is none", { { "id", v.id } });
+		return false;
+	}
+	const std::string named = c.contains("membrane") && c.at("membrane").is_string() ? c.at("membrane").get<std::string>() : std::string();
+	if (walls::membrane(named) == nullptr) {
+		why = refuse("no_membrane_named", "no membrane is named \"{name}\"", { { "name", named } });
+		return false;
+	}
+	if (split_share(v) > 0.0) {
+		why = refuse("tie_on_split", "\"{id}\" is split by a divider: a membrane is tied over a vessel that stands whole", { { "id", v.id } });
+		return false;
+	}
+	v.membrane = named;
+	return true;
+}
+
+bool Lab::Impl::refuse_tied(const Item &x, std::string &why) const {
+	if (x.membrane.empty()) {
+		return false;
+	}
+	why = refuse("tied_over", "\"{id}\" has a membrane tied over its mouth: untie it first", { { "id", x.id } });
 	return true;
 }
 
@@ -1902,7 +1963,7 @@ bool Lab::Impl::cmd_unpour(const json &c, std::string &why) {
 // `cap` (GAME_SPEC §13)
 bool Lab::Impl::cmd_cap(const json &c, std::string &why) {
 	int thing = -1;
-	if (!item(c, "item", Kind::Vessel, thing, why)) {
+	if (!item(c, "item", Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
 		return false;
 	}
 	const double to = number(c, "to", -1.0);
@@ -2053,6 +2114,9 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 	if (what == "pour" || what == "tip") {
 		int from = -1, to = -1;
 		if (!item(c, "from", Kind::Vessel, from, why) || !item(c, "to", Kind::Vessel, to, why)) {
+			return false;
+		}
+		if (refuse_tied(items[static_cast<size_t>(from)], why) || refuse_tied(items[static_cast<size_t>(to)], why)) { // (Stage 900)
 			return false;
 		}
 		touched.resize(items.size(), 0);
@@ -2390,9 +2454,18 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 			why = refuse("bell_jar_stands_own_plate", "a bell jar stands on its own plate");
 			return false;
 		}
+		// (Stage 900) held up off the other's floor `at_mm` (a tied vessel's mouth in its liquid: 10 mm unless said), at most
+		// to half a centimetre under its brim
+		double lift = c.contains("at_mm") ? number(c, "at_mm", 0.0) / 10.0 : !i.membrane.empty() ? 1.0 : 0.0;
+		if (!(lift >= 0.0)) {
+			why = refuse("at_mm_not_below_nought", "a vessel stands \"at_mm\" nought or more over the other's floor");
+			return false;
+		}
+		lift = std::min(lift, std::max(go->height - go->floor - 0.5, 0.0));
+		const double base = lift > 0.0 ? go->floor + lift : go->floor;
 		// it fits: its outside within the other's inside at every height they share, and in its floor beside the others
-		for (double y = 0.0; y < gi->height && go->floor + y < go->height; y += 0.1) {
-			if (gi->radius_outside(y) > go->radius_inside(go->floor + y + 1e-6)) {
+		for (double y = 0.0; y < gi->height && base + y < go->height; y += 0.1) {
+			if (gi->radius_outside(y) > go->radius_inside(base + y + 1e-6)) {
 				why = refuse("does_not_fit", "\"{id}\" does not fit in \"{id2}\"", { { "id", i.id }, { "id2", o.id } });
 				return false;
 			}
@@ -2422,6 +2495,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		const Item was = i;
 		i.stands_in = outer;
 		i.place = Place::In;
+		i.lift_cm = lift; // (Stage 900)
 		i.walls_were.clear();
 		o.walls_were.clear();
 		forget_walls(i);
@@ -3304,12 +3378,18 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			why = refuse("refused_2", "{value}{id}\"", { { "value", text_of("slot %.0f holds \"", slot) }, { "id", items[static_cast<size_t>(held_in(slot))].id } });
 			return false;
 		}
-	} else { // the first free slot without a goal, else the first free one
+		if (const int g = goal_in(slot); g >= 0 && !goals[static_cast<size_t>(g)].item.empty()) { // (Stage 1169)
+			why = refuse("slot_goal_judged_on_bench", "slot {slot} shows a goal judged on the bench's \"{id}\": nothing is handed in there",
+				{ { "slot", std::to_string(slot) }, { "id", goals[static_cast<size_t>(g)].item } });
+			return false;
+		}
+	} else { // the first free slot without a goal, else the first free one (never one whose goal is a bench vessel's)
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
 			slot = held_in(k) < 0 && goal_in(k) < 0 ? k : 0;
 		}
 		for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
-			slot = held_in(k) < 0 ? k : 0;
+			const int g = goal_in(k);
+			slot = held_in(k) < 0 && (g < 0 || goals[static_cast<size_t>(g)].item.empty()) ? k : 0;
 		}
 		if (slot == 0) {
 			why = refuse("outbox_full_every_slot_holds_something", "the outbox is full: every slot holds something");
@@ -3536,13 +3616,14 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	if (!ran && before) {
 		// (Stage 196) what is of the lab object and not of what it holds goes on with it: whether it checks, its journal
 		// (the refusal and what follows recorded, D5), the step's length, the guide's limits, the cost's clock
-		const bool checking = impl_->check;
+		const bool checking = impl_->check, unchecked = impl_->unchecked; // (Stage 1155: and whether it never checks)
 		Journal *journal = impl_->journal;
 		const int64_t step_ticks = impl_->sim->step_ticks();
 		const chem::Simulation::GuideLimits limits = impl_->sim->guide_limits();
 		double (*cost_clock)() = impl_->cost_clock;
 		impl_ = std::move(before->impl_);
 		impl_->check = checking;
+		impl_->unchecked = unchecked;
 		impl_->journal = journal;
 		impl_->sim->set_step_ticks(step_ticks);
 		impl_->sim->set_guide_limits(limits);

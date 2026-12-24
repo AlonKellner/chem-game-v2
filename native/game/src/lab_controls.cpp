@@ -297,7 +297,7 @@ auto Lab::Impl::trial_ended(int at, const Trial &tried) -> void {
 		note(Notice::Warning, p.id, p.id + " is not tuned: nothing it controls moves " + label_of(p.quantity));
 		return;
 	}
-	const double span = m.integrating ? tried.t.back() : m.tau;
+	const double span = tuning_span(m, tried.t.back()); // (Stage 1075)
 	const PiGains g = simc(m, closed_loop_time(m, static_cast<Speed>(p.speed), span), 2.0 * STEP_SECONDS);
 	p.gain = m.gain;
 	p.tau = m.integrating ? 0.0 : m.tau;
@@ -498,9 +498,7 @@ auto Lab::Impl::signals_step(std::string &why) -> bool {
 		failing = check_G1(controls, [this](const std::string &item_id, const std::string &control) { return control_now(item_id, control); });
 	}
 	if (!failing.empty()) {
-		broken = true;
-		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", failing[0] } });
-		return false;
+		return stop(why, failing[0], "", false);
 	}
 	return true;
 }

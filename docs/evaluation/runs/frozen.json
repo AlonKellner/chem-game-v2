@@ -262,18 +262,43 @@
    ]
   },
   "lead-chloride-solubility-25c": {
-   "at": "2026-12-22",
+   "at": "2026-12-24",
    "files": [
-    "lead-chloride-solubility-25c.json"
+    "lead-chloride-solubility-25c.json",
+    "lead-chloride-solubility-25c.session.json",
+    "lead-chloride-solubility-25c.bench.json"
    ],
-   "history": [],
+   "history": [
+    {
+     "E_after": 0.8482005938043345,
+     "E_before": null,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "d3aa05d6a927f86823443dcb660fdc2988df29a87238337488d0240c961f9ec3",
+      "rest": "511d543a498b3bb9bd087451ac1f24de3e94c235203bda38d3836d784b93a42c"
+     },
+     "parts_before": {
+      "frame": "6b63bbe4c9340e52a7f5039916a4bc944487b34973d9873268a38de6cef25a28",
+      "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     },
+     "read": "2026-12-22",
+     "sha256": "83369cfe8ab00eec31a423306d1123cdb04da43f11ac9a1344030e0b71311a71",
+     "values_after": [
+      "((5.0 - {cell lead_ii_chloride s g}) / 278.1) / ({cell water l g} / 1000)"
+     ],
+     "values_before": [],
+     "why": "setup: a gap closed by Stage 827 (the engine holds the species now): the setup written from the paper, before any run of it"
+    }
+   ],
    "parts": {
-    "frame": "6b63bbe4c9340e52a7f5039916a4bc944487b34973d9873268a38de6cef25a28",
-    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "frame": "d3aa05d6a927f86823443dcb660fdc2988df29a87238337488d0240c961f9ec3",
+    "rest": "511d543a498b3bb9bd087451ac1f24de3e94c235203bda38d3836d784b93a42c"
    },
-   "read": "2026-12-22",
-   "sha256": "83369cfe8ab00eec31a423306d1123cdb04da43f11ac9a1344030e0b71311a71",
-   "values": []
+   "read": "2026-12-24",
+   "sha256": "848256fabae13348e483762ec73ef5222dea5b6fa6c1ec4f61cf812e11ddc97a",
+   "values": [
+    "((5.0 - {cell lead_ii_chloride s g}) / 278.1) / ({cell water l g} / 1000)"
+   ]
   },
   "magnesium-cylinder-in-tenth-molar-acetic-acid": {
    "at": "2026-12-22",
@@ -388,20 +413,37 @@
   "potassium-chloride-into-water-0.111-molal": {
    "at": "2026-12-22",
    "files": [
-    "potassium-chloride-into-water-0.111-molal.json",
-    "potassium-chloride-into-water-0.111-molal.session.json",
-    "potassium-chloride-into-water-0.111-molal.bench.json"
+    "potassium-chloride-into-water-0.111-molal.json"
    ],
-   "history": [],
+   "history": [
+    {
+     "E_after": null,
+     "E_before": 5.31,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "3716c232790f297eb692967252df653088f69bd9402ebf9fe77a19ce90fe6c21",
+      "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     },
+     "parts_before": {
+      "frame": "0a08d0dd81ca9d077948a588600a5550d10ae8d2b156ea068c7573b3e38e464f",
+      "rest": "f6d78137f3b8c9169c5b064eb1396edb6677ffd42edaebdccd0147b5152e6822"
+     },
+     "read": "2026-12-22",
+     "sha256": "fa9fc9afa19c28f572c840225f473045af790051d86d1619f66407119ac6e5d6",
+     "values_after": [],
+     "values_before": [
+      "1732.24 * ({calorimeter celsius @ before} - {calorimeter celsius}) / 33.4049"
+     ],
+     "why": "setup: its stand-in (an open 1000 mL beaker whose glass was chosen to give the paper's own 1732 J/K, the formula's 1732.24, no drift corrected) is not the paper's electrically calibrated adiabatic calorimeter, which the lab cannot yet build: an instrument gap (the user's rule, EVALUATION.md \u00a74; inbox q454 A)"
+    }
+   ],
    "parts": {
-    "frame": "0a08d0dd81ca9d077948a588600a5550d10ae8d2b156ea068c7573b3e38e464f",
-    "rest": "f6d78137f3b8c9169c5b064eb1396edb6677ffd42edaebdccd0147b5152e6822"
+    "frame": "3716c232790f297eb692967252df653088f69bd9402ebf9fe77a19ce90fe6c21",
+    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
    },
    "read": "2026-12-22",
-   "sha256": "fa9fc9afa19c28f572c840225f473045af790051d86d1619f66407119ac6e5d6",
-   "values": [
-    "1732.24 * ({calorimeter celsius @ before} - {calorimeter celsius}) / 33.4049"
-   ]
+   "sha256": "cbc817d0e808412d14ae1823a8294f898a06aea7cd5bde82d47dea0c36650eb6",
+   "values": []
   },
   "pure-water-conductivity-closed": {
    "at": "2026-12-21",
@@ -427,18 +469,43 @@
    ]
   },
   "saturated-hydrogen-tartrate-ph-25c": {
-   "at": "2026-12-22",
+   "at": "2026-12-24",
    "files": [
-    "saturated-hydrogen-tartrate-ph-25c.json"
+    "saturated-hydrogen-tartrate-ph-25c.json",
+    "saturated-hydrogen-tartrate-ph-25c.session.json",
+    "saturated-hydrogen-tartrate-ph-25c.bench.json"
    ],
-   "history": [],
+   "history": [
+    {
+     "E_after": -1.336502844265438,
+     "E_before": null,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "b195d4df86aa7a534838cdcafe0170cb82e4eebdcdcb7dd341f135ab2e797a83",
+      "rest": "f477c3571aa8bb6c6f3b564194d3e45ebd17289d8f1b2ee6506dca863d4165fd"
+     },
+     "parts_before": {
+      "frame": "fe6da1352335564be51fc0960a8e962853dd9a6c43877ed99d44991893b1b381",
+      "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     },
+     "read": "2026-12-22",
+     "sha256": "413d7808806d8e4126b20aa30a3d5bfc510db792d0d7cbc58cbb21ea77f68a2c",
+     "values_after": [
+      "{cell pH}"
+     ],
+     "values_before": [],
+     "why": "setup: a gap closed by Stage 827 (the engine holds the species now): the setup written from the paper, before any run of it"
+    }
+   ],
    "parts": {
-    "frame": "fe6da1352335564be51fc0960a8e962853dd9a6c43877ed99d44991893b1b381",
-    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "frame": "b195d4df86aa7a534838cdcafe0170cb82e4eebdcdcb7dd341f135ab2e797a83",
+    "rest": "f477c3571aa8bb6c6f3b564194d3e45ebd17289d8f1b2ee6506dca863d4165fd"
    },
-   "read": "2026-12-22",
-   "sha256": "413d7808806d8e4126b20aa30a3d5bfc510db792d0d7cbc58cbb21ea77f68a2c",
-   "values": []
+   "read": "2026-12-24",
+   "sha256": "0dbaf966bdc9a06cb7c16fa09ead8577692084cf0fa12ed7d2963d44a98c36de",
+   "values": [
+    "{cell pH}"
+   ]
   },
   "silver-100c-into-ice-calorimeter": {
    "at": "2026-12-21",
@@ -458,7 +525,7 @@
    ]
   },
   "silver-chloride-in-ammonia-25c": {
-   "at": "2026-12-22",
+   "at": "2026-12-23",
    "files": [
     "silver-chloride-in-ammonia-25c.json",
     "silver-chloride-in-ammonia-25c.session.json",
@@ -483,31 +550,80 @@
       "(({cell silver_chloride s g @ before} - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + ({cell silver_chloride s g @ before} - {cell silver_chloride s g})) / 1000)"
      ],
      "why": "harness: its 'before' was the flask's first reading, taken after the silver chloride had come to its balance with the ammonia (before less after about 0); before is now the 8.6 g weighed in, the bench's own (Chem's finding, 2026-12-22)"
+    },
+    {
+     "E_after": -1.0504498376713343,
+     "E_before": -1.1,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "09f66dcc960e306f1791c6bf2cae43a4d46263f06b28241c2b5b4e21cd9869f5",
+      "rest": "00e193a625c42c232d106d1a1668c11c559b0263367af3a7079f712494edbb9a"
+     },
+     "parts_before": {
+      "frame": "f98267c89f98a3b0a73cd4f053d7b5dd534f9c0db8aeefd07be570a5950fe825",
+      "rest": "06fec749f4d14afb22125fc8899a678795e995f782f2a0e0fcfb069cccd2f0e4"
+     },
+     "read": "2026-12-22",
+     "sha256": "c40b345e765a7713726cd12894fffa1692ae73c2c0686fb77351bc85e04b75dd",
+     "values_after": [
+      "((10.0 - {cell silver_chloride s g}) / 143.32) / ((96.609 + 0.1991 * 17.031 + (10.0 - {cell silver_chloride s g})) / 1000)"
+     ],
+     "values_before": [
+      "((8.6 - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + (8.6 - {cell silver_chloride s g})) / 1000)"
+     ],
+     "why": "setup: its ammonia's volume and its excess sized with the measured solubility (0.0147 mol dissolving), and an open flask where the paper's vessel was closed: now the ammonia made up to 1.991 mol/L first, a round 10.0 g excess, the flask stoppered (the user's rule, EVALUATION.md \u00a74; inbox request 456)"
     }
    ],
    "parts": {
-    "frame": "f98267c89f98a3b0a73cd4f053d7b5dd534f9c0db8aeefd07be570a5950fe825",
-    "rest": "06fec749f4d14afb22125fc8899a678795e995f782f2a0e0fcfb069cccd2f0e4"
+    "frame": "09f66dcc960e306f1791c6bf2cae43a4d46263f06b28241c2b5b4e21cd9869f5",
+    "rest": "00e193a625c42c232d106d1a1668c11c559b0263367af3a7079f712494edbb9a"
    },
-   "read": "2026-12-22",
-   "sha256": "c40b345e765a7713726cd12894fffa1692ae73c2c0686fb77351bc85e04b75dd",
+   "read": "2026-12-23",
+   "sha256": "ce4e8388079a4228f3ee0df4aaeb4604c5447ba72ad908c53de43c5e96968921",
    "values": [
-    "((8.6 - {cell silver_chloride s g}) / 143.32) / ((96.5 + 0.2030 * 17.031 + (8.6 - {cell silver_chloride s g})) / 1000)"
+    "((10.0 - {cell silver_chloride s g}) / 143.32) / ((96.609 + 0.1991 * 17.031 + (10.0 - {cell silver_chloride s g})) / 1000)"
    ]
   },
   "silver-iodate-both-sides-25c": {
-   "at": "2026-12-22",
+   "at": "2026-12-24",
    "files": [
-    "silver-iodate-both-sides-25c.json"
+    "silver-iodate-both-sides-25c.json",
+    "silver-iodate-both-sides-25c.session.json",
+    "silver-iodate-both-sides-25c.bench.json"
    ],
-   "history": [],
+   "history": [
+    {
+     "E_after": 0.42475478602811173,
+     "E_before": null,
+     "at": "2026-12-22",
+     "parts_after": {
+      "frame": "a3e3aa0271565d2851cc482eb786d75a1ec60b246de0b0ef97ce453b6620dc97",
+      "rest": "55aa7560210d41fd22716fa67da88082299cd45c8a1073d255d15018e94b2d86"
+     },
+     "parts_before": {
+      "frame": "e0a8b7ab0b0a7a83cd91e94be393d6c02106ab09a85fdec60991264fb13307d4",
+      "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     },
+     "read": "2026-12-22",
+     "sha256": "58a0f5b22aa675d520aa8fe9cc8023d45203a3a565d79496a6b3a75dbee6396c",
+     "values_after": [
+      "({water_below iodate_ion a g} / 174.901) / ({water_below water l g} / 997.05) * 1000",
+      "({water_above iodate_ion a g} / 174.901) / ({water_above water l g} / 997.05) * 1000"
+     ],
+     "values_before": [],
+     "why": "setup: a gap closed by Stage 827 (the engine holds the species now): the setup written from the paper, before any run of it"
+    }
+   ],
    "parts": {
-    "frame": "e0a8b7ab0b0a7a83cd91e94be393d6c02106ab09a85fdec60991264fb13307d4",
-    "rest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "frame": "a3e3aa0271565d2851cc482eb786d75a1ec60b246de0b0ef97ce453b6620dc97",
+    "rest": "55aa7560210d41fd22716fa67da88082299cd45c8a1073d255d15018e94b2d86"
    },
-   "read": "2026-12-22",
-   "sha256": "58a0f5b22aa675d520aa8fe9cc8023d45203a3a565d79496a6b3a75dbee6396c",
-   "values": []
+   "read": "2026-12-24",
+   "sha256": "032480c3bc52dd186f006bc0ed4a461b29ac128a5fbefbc55d3bf98065f746c3",
+   "values": [
+    "({water_below iodate_ion a g} / 174.901) / ({water_below water l g} / 997.05) * 1000",
+    "({water_above iodate_ion a g} / 174.901) / ({water_above water l g} / 997.05) * 1000"
+   ]
   },
   "tris-in-sodium-hydroxide-heat": {
    "at": "2026-12-22",
