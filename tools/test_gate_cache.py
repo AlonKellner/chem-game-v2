@@ -243,6 +243,13 @@ with tempfile.TemporaryDirectory() as h:
         check("the plan: a guess at the binary's median", gate_cache.plan_costs(guessed, "build-core").get("c") == 10.0)
         check("a limit's costs: the guess left out (the most, not ten times a median)",
               "c" not in gate_cache.plan_costs(guessed, "build-core", known_only=True))
+        # (Stage 1154) a case put in above another took its name, and the seconds ctest kept by that name: a case's are its own
+        numbers = {"t.column.2": 4.0, "golden": 90.0, "gone": 1.0}
+        cases = {"t.column.2": "case:new", "golden": "golden"}
+        check("costs by name: a case's never, a script's as before",
+              gate_cache.by_name(numbers, cases) == {"golden": 90.0, "gone": 1.0})
+        check("limit: a case at another's old name is not measured",
+              gate_cache.limit_of(gate_cache.by_name(numbers, cases).get("t.column.2")) == gate_cache.LIMIT_MAX_S)
         # (Stage 662) a seed's cost plans an entry but sets no limit: under the sanitizers it was 9 to 46 times short
         seeded = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "s"}]},
                                        run=["a", "s"], ident={"a": "a", "s": "case:s"},

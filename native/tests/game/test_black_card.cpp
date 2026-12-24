@@ -13,7 +13,9 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -197,4 +199,17 @@ TEST_CASE("black card: a faint precipitate shows more against it than the same t
 		return std::abs(cloudy - clear) / clear;
 	};
 	CHECK(contrast(on_card(), "black_card") > contrast(on_rack(), "rack"));
+}
+
+TEST_CASE("black card: the free lab's supplies hold it (Stage 1026)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	auto ui = open(text.str());
+	bool held = false;
+	for (const lab::ItemView &s : ui->lab().view().supplies) {
+		held = held || (s.id == "black_card" && s.kind == "black_card");
+	}
+	CHECK(held);
 }

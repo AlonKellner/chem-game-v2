@@ -759,6 +759,57 @@ RECORDS_CEILING = os.environ.get("LAND_RECORDS_CEILING", "1")
 CEILING = re.compile(r"!! .*the record's .*\bmargin\b")
 
 
+# (Stage 1149, docs/TDD_1149_SESSIONS_BOARD.md; Watch, 2026-12-24 09:00) an own gate red on the sessions' digests alone
+# (chemsim_run, chem_tool_tables_in_play, pressure_session: "the session differs from bench/sessions/pressure.jsonl at
+# command 2", after 944 moved main's at 06:54; branches that had not touched the session, or made it before their last
+# merge of main) boards on 'records', alone or with golden records: its merge is marked as a both-sides change of the
+# sessions is (Stage 277), played on the train's build and re-recorded where every measured result is main's or the
+# branch's or within its instrument's resolution of one; else left out on 'records' and listed, as now. No limit moves:
+# a digest says only that numbers are not bit for bit the same; the train's full gate checks the sessions again. About
+# four gates and three hours of waiting on 12-24. LAND_SESSIONS_BOARD=0: out of the queue, as before
+SESSIONS_BOARD = os.environ.get("LAND_SESSIONS_BOARD", "1")
+SESSION_ENTRY = re.compile(r"^(pressure_session|chem_tool_tables_in_play|chemsim_run|session_record)$"
+                           r"|^lab_tests\.(record|table_set|tables|demo_record)\.")  # (RECORD_ENTRIES' sessions rows)
+SESSIONS_OF = set()  # the tips whose own gate's 'records' verdict was the sessions' digests
+
+
+def sessions_split(entries):
+    """(Stage 1149) ENTRIES less the sessions' digests' checks, and whether any was among them."""
+    if SESSIONS_BOARD == "0":
+        return list(entries), False
+    rest = [n for n in entries if not SESSION_ENTRY.search(n)]
+    return rest, len(rest) < len(entries)
+
+
+def records_or_sessions(entries, tip, show=None):
+    """(Stage 1149) Whether ENTRIES are the records the train makes again: golden records (records_failed), the sessions'
+    digests, or both."""
+    rest, sess = sessions_split(entries)
+    if not sess:
+        return bool(records_failed(entries, tip, show))
+    return not rest or bool(records_failed(rest, tip, show))
+
+
+@beside
+def self_test_1149():
+    """(Stage 1149) The sessions' digests alone, or with golden records, are records the train makes; with any other
+    test, not; off: not."""
+    show = lambda rev, f: "{}"
+    sess = ["chemsim_run", "chem_tool_tables_in_play", "pressure_session"]
+    assert records_or_sessions(sess, "T", show)
+    assert records_or_sessions(sess + ["lab_tests.demo_record.3"], "T", show)
+    assert records_or_sessions(sess + ["verify_golden.kc"], "T", show)
+    assert not records_or_sessions(sess + ["lab_tests.pour.2"], "T", show), "another test: failed"
+    assert not records_or_sessions(["lab_tests.pour.2"], "T", show)
+    assert sessions_split(sess + ["verify_golden.kc"]) == (["verify_golden.kc"], True)
+    global SESSIONS_BOARD
+    saved, SESSIONS_BOARD = SESSIONS_BOARD, "0"
+    try:
+        assert not records_or_sessions(sess, "T", show)
+    finally:
+        SESSIONS_BOARD = saved
+
+
 def ceilings_hit(url, jobs=None, log_of=None):
     """(Stage 1103) Whether a failed shard of run URL said a pace ceiling (check_pace.py's '!! most_steps 96, the
     record's 67 and a 10% margin'): None where its logs could not be read."""
@@ -807,14 +858,17 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
             if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), known if known is not None else main_known()):
                 v = "main"
-            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_failed(sorted(entries), tip):
+            elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
                 if (ceilings or ceilings_hit)(url):  # (Stage 1103) a pace ceiling: no record the train can make
                     note += " (over a pace ceiling: needs the user's word, not a record made again)"
                 else:
                     v = "records"
-                    RECORDS_OF[tip] = records_failed(sorted(entries), tip)  # (Stage 1036)
+                    rest, sess = sessions_split(sorted(entries))  # (Stage 1149) the sessions' digests: re-recorded
+                    RECORDS_OF[tip] = records_failed(rest, tip) if rest else []  # (Stage 1036)
+                    if sess:
+                        SESSIONS_OF.add(tip)
         except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
             pass
     out = (v, judged_sha, url, note)
@@ -1963,6 +2017,8 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                 sh("merge", "--abort", cwd=scratch)
                 left.append((e, "conflict", files))
                 continue
+            if e["tip"] in SESSIONS_OF and not (os.path.exists(mark) and os.path.getsize(mark) > 0):
+                open(mark, "w").write("bench/sessions\n")  # (Stage 1149) its own gate red on the sessions' digests
             if os.path.exists(mark) and os.path.getsize(mark) > 0:
                 # (Stage 277) the sessions played on the train's build and re-recorded, where every reading is one
                 # side's (the train's or the branch's) or within its instrument's resolution of one; else left out
@@ -3237,9 +3293,25 @@ def stacked_doomed(which, tip, base, carried, now_of=None, ancestor=None, doomed
     return (doomed_of or doomed)(which, tip, base, carried)
 
 
-def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
+# (Stage 1150, docs/TDD_1150_MOVED_FAILED.md; Watch, 2026-12-24 08:50) a train main moved past whose early run had
+# already failed entries no record explains (Stage 1089's EARLY_FATAL) has failed: 692's train at 08:47 failed
+# chemsim_run, lab_tests.record.1 and lab_tests.table_set.2 (nine jobs red), main moved at 08:49, and moved_ends kept and
+# protected its set as "the set CI passed before main moved", 692 alone again, 1143 (main's mend) and 911 behind it. It
+# is settled as failed now (its culprit found as any failed train's), not kept nor protected. And a set kept with
+# nothing known (no pass, no failure) is protected once, not at each remake: Stage 1148 makes each protection dearer.
+# LAND_MOVED_FAILED=0: kept and protected each time, as before
+MOVED_FAILED = os.environ.get("LAND_MOVED_FAILED", "1")
+MOVED_PROTECTED = set()  # (lane, the set): protected once by moved_ends
+
+
+def moved_fatal(tip):
+    """(Stage 1150) The entries TIP's early run failed that no record explains (EARLY_FATAL): [] where none or off."""
+    return [] if MOVED_FAILED == "0" else list(EARLY_FATAL.get(tip) or ())
+
+
+def moved_ends(tip, why, url, ref, names, main_tip, cancel=None, keep=None, prove=None):
     """(Stage 1076) A train main moved past: its run cancelled, its branches queued again (the lane's next train), its
-    set kept as settle keeps it."""
+    set kept as settle keeps it. (Stage 1150) Protected once per set, not at each remake."""
     if run_of(url):
         (cancel or cancel_run)(url)
     log(f"the train {tip[:9]}: main moved past it before CI's verdict ({why}): "
@@ -3248,10 +3320,47 @@ def moved_ends(tip, why, url, ref, names, main_tip, cancel=None):
     lane_name, stacked = lane_of_ref(ref)
     if not stacked:
         try:
-            protect(lane_name, names, tip, main_tip)
-            proven_kept(lane_name, names)
+            key = (lane_name, tuple(sorted(names)))
+            if MOVED_FAILED == "0" or key not in MOVED_PROTECTED:
+                MOVED_PROTECTED.add(key)
+                (keep or protect)(lane_name, names, tip, main_tip)
+            else:
+                log(f"the train {tip[:9]}: its set protected once already, with no verdict: not again (Stage 1150)")
+            (prove or proven_kept)(lane_name, names)
         except OSError as e:
             log(f"the train {tip[:9]}: its set not kept ({e})")
+
+
+@beside
+def self_test_1150():
+    """(Stage 1150) An early run's fatal entries make a moved train failed; a set kept with nothing known is protected
+    once; off: as before."""
+    saved_f, saved_p = dict(EARLY_FATAL), set(MOVED_PROTECTED)
+    real_log = globals()["log"]
+    globals()["log"] = lambda *_: None
+    try:
+        EARLY_FATAL["T"] = ["chemsim_run"]
+        assert moved_fatal("T") == ["chemsim_run"] and moved_fatal("U") == []
+        kept, proved = [], []
+        keep = lambda *a: kept.append(a)
+        prove = lambda *a: proved.append(a)
+        for t in ("T1", "T2"):
+            moved_ends(t, "main moved", "", train_ref(0, "game"), ["stage-1", "stage-2"], "M", keep=keep, prove=prove)
+        assert len(kept) == 1 and len(proved) == 2, (kept, proved)
+        global MOVED_FAILED
+        saved, MOVED_FAILED = MOVED_FAILED, "0"
+        try:
+            assert moved_fatal("T") == []
+            moved_ends("T3", "main moved", "", train_ref(0, "game"), ["stage-1", "stage-2"], "M", keep=keep, prove=prove)
+            assert len(kept) == 2
+        finally:
+            MOVED_FAILED = saved
+    finally:
+        globals()["log"] = real_log
+        EARLY_FATAL.clear()
+        EARLY_FATAL.update(saved_f)
+        MOVED_PROTECTED.clear()
+        MOVED_PROTECTED.update(saved_p)
 
 
 def cancel_run(url):
@@ -3683,7 +3792,8 @@ def proven_taken(lane_name, entries, path=None):
     if not all(n in by for n in names):
         log(f"the {lane_name} lane's proven set ({', '.join(names)}) not all queued still: a train as the queue gives")
         return entries
-    log(f"the {lane_name} lane: {', '.join(names)}, the set CI passed before main moved, again alone (Stage 887)")
+    log(f"the {lane_name} lane: {', '.join(names)}, the set kept when main moved past it (passed, or no verdict yet), "
+        "again alone (Stage 887)")
     return [by[n] for n in names]
 
 
@@ -3713,7 +3823,38 @@ def protect(lane_name, names, tip, main_tip, path=None, now=None):
         proven_write(path, got)
 
 
-def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=()):
+# (Stage 1148, docs/TDD_1148_HOLD_BY_REACH.md; Watch, 2026-12-24 08:35) a remade train's hold over another lane's land
+# judges as its void does: a game train is made again where main moves by game files whose reach on its entries is not
+# known (a header, CMake, data, a new test) or is reached (carried_over, game_reached), but the hold looked only for a
+# file both change. From 07:05 to 08:30 the game lane's train was made again six times, each within minutes, as single
+# branches landed beside it (1102, 1045, 1115, 1120, 1144), none sharing a file with it, each "what both reach not
+# known": 7 of the day's 11 remakes. The hold now asks `apart` (Stage 765: the second game lane's test). LAND_HOLD_REACH=0:
+# files alone, as before
+HOLD_REACH = os.environ.get("LAND_HOLD_REACH", "1")
+
+
+@beside
+def self_test_1148():
+    """(Stage 1148) A land over a remade train's reach is held though no file is shared; one apart is not; off: files."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.json")
+        protect("game", ["stage-1"], "T", "M", path, now=1000.0)
+        ch = lambda a, b: ["native/game/src/a.cpp"]
+        apart_of = lambda own, theirs: "native/core/x.hpp" not in own
+        q = {"stage-1"}
+        hit = protected_against("game-2", ["native/core/x.hpp"], q, path, 1010.0, ch, apart_of=apart_of)
+        assert hit and hit[0] == "game", hit
+        assert protected_against("game-2", ["native/game/src/b.cpp"], q, path, 1010.0, ch, apart_of=apart_of) is None
+        global HOLD_REACH
+        saved, HOLD_REACH = HOLD_REACH, "0"
+        try:
+            assert protected_against("game-2", ["native/core/x.hpp"], q, path, 1010.0, ch, apart_of=apart_of) is None
+        finally:
+            HOLD_REACH = saved
+
+
+def protected_against(which, own, queued, path=None, now=None, changed_of=None, carried=(), apart_of=None):
     """(Stage 892) The lane (not WHICH) whose remade train OWN (files) would land over: (lane, the files both change),
     or None. Its record holds while every branch of it is in QUEUED (names) and for PROTECT_MOST_S."""
     path = path or protected_path()
@@ -3736,6 +3877,14 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
         both = sorted(f for f in set(own) & theirs if not merged_apart(f))  # (Stage 993)
         if both:
             return lane_name, both
+        if HOLD_REACH == "1":  # (Stage 1148) what would void it: an entry both reach, or a reach not known
+            try:
+                ok = (apart_of or apart)({f for f in own if not merged_apart(f)} - set(VERSION_FILES),
+                                         {f for f in theirs if not merged_apart(f)})  # (Stage 993's documents apart)
+            except Exception:
+                ok = False
+            if not ok:
+                return lane_name, ["what both reach (a header, CMake, data, a new test, or an entry both read)"]
     return None
 
 
@@ -5026,6 +5175,13 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             + (f"{', '.join(rest)} made a train again without it" if rest else "nothing left: its run ended"))
         out_kept(ref, rest, tip, main_tip)  # (Stage 1132)
         return []
+    if state == "moved" and moved_fatal(tip):  # (Stage 1150) failed already: judged so, not kept
+        MOVED_WHY.pop(tip, None)
+        log(f"the train {tip[:9]}: main moved past it, but its early run had failed {', '.join(moved_fatal(tip)[:4])}, "
+            "which no record explains: settled as failed (Stage 1150)")
+        if run_of(url):
+            cancel_run(url)
+        state = "failed"
     if state == "moved":  # (Stage 1076) main moved past it before CI's verdict: made again now, not after the run
         moved_ends(tip, MOVED_WHY.pop(tip, "main moved"), url, ref, names, main_tip)
         return None
