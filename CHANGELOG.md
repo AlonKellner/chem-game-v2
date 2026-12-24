@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1174; the puzzles' catalogue: sections, each puzzle's kind, section, hints and walk-through)
+
+- `docs/TDD_1174_PUZZLES_CATALOGUE.md`. `data/puzzles.json`, the puzzles' own catalogue, in sections, with puzzles 1 and
+  2 on their benches (`data/puzzles/`), each solved by its walkthrough's steps; `Ui::puzzles`, `sections`, `puzzle_list`.
+
 ## Unreleased (2026-12-24, Stage 1169; a goal on a bench vessel, held for a time: puzzles' jugs and held-for goals)
 
 - `docs/TDD_1169_GOALS_HELD.md`. A game goal may judge a vessel of the bench where it stands (`"item"`), and be met only
