@@ -879,8 +879,8 @@ pace-parts: core
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name "pace-hold$(ONLY_KEY)" --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
-		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
+		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
 		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
