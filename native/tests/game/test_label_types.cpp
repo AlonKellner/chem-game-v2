@@ -226,6 +226,7 @@ TEST_CASE("label types: a labelled vessel carried at a person's pace takes its l
 		}
 	};
 	look();
+	const auto first = last;
 	const auto frame = [&] {
 		ui->frame(1.0 / 60.0);
 		ui->draw();
@@ -264,10 +265,12 @@ TEST_CASE("label types: a labelled vessel carried at a person's pace takes its l
 	for (int k = 0; k < 90; ++k) {
 		frame();
 	}
-	// The pointer goes 5 px a frame across and 2.7 up: the vessel's own picture eases to it (the lift, the set down), and
-	// a label eases at 1500 px/s at most, 25 px a frame, to a new place: the two together are its bound
+	// The pointer goes 5 px a frame across and 2.7 up or down, 5.7 px in all, and the vessel's picture eases to it (the
+	// lift, the set down): twice that is the bound of the carried labels, which keep their place over the mouth. A label
+	// that finds a new place eases to it at 1500 px/s at most, 25 px a frame
 	MESSAGE("carried " << carried_most << " px a frame at most, the other " << most);
-	CHECK(carried_most <= 45.0f);
+	CHECK(carried_most <= 12.0f);
+	CHECK(last.at(names[0]).first - first.at(names[0]).first > 400.0f); // (they went with it)
 	CHECK(most <= 25.5f);
 	const auto settled = last;
 	frame();
