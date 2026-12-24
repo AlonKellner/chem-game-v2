@@ -112,7 +112,7 @@ TEST_CASE("layers boil mix: the user's two-layer beaker in a full boil, its bubb
 		const lab::ItemView *b = beaker_of(view);
 		REQUIRE(b != nullptr);
 		if (b->layers.size() < 2) {
-			one_at = static_cast<double>(view.ticks - start) / chem::TICKS_PER_SECOND;
+			one_at = static_cast<double>(view.ticks - start) / lab::TICKS_PER_SECOND;
 		}
 	}
 	MESSAGE("one layer after " << one_at << " lab s");
