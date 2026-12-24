@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# A merge driver for the shader's budgets (Stage 358, docs/WORKFLOW.md "Merging main"): tools/shader_budget.json and
+# A merge driver for the files written from source (Stage 358, docs/WORKFLOW.md "Merging main"); (Stage 1097) and
+# data/CREDITS.md, written from the data (tools/credits.py --write), the same way. The shader's budgets: tools/shader_budget.json and
 # tools/pass_budget.json are written from the per-pixel source (tools/check_shader_budget.py --write,
 # tools/pass_compile.py --write: six seconds), so two stages that each grew the shader both change the same numbers
 # and git's merge is a conflict (12-07 to 12-09: three branches left out of a train, 40 to 78 minutes each). Neither
