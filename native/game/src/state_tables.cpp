@@ -256,6 +256,7 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("stirred", ITEM(stirred)).always().req());
 	f.push_back(truth<Item>("submitted", ITEM(submitted)).always().req().not_digested());
 	f.push_back(truth<Item>("burst", ITEM(burst)).always().req());
+	f.push_back(truth<Item>("clamped", ITEM(clamped)).when([](const Item &x) { return x.clamped; }).since(1199));
 	f.push_back(whole<Item>("col", ITEM(col)).always().req().not_digested());
 	f.push_back(whole<Item>("row", ITEM(row)).always().req().not_digested());
 	// (written always since they came; read where they are, an older save without them taking their defaults)
