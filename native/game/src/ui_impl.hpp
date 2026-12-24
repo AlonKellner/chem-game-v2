@@ -561,6 +561,19 @@ struct Ui::Impl {
 	double pref_volume = 0.5;
 	bool pref_mute = false;
 	sound::Mixer mixer;
+	// (Stage 1079, §13.23) asleep: the minutes to it with no input (0: never), watched or not, the screen's time since
+	// the last input, awake, dozing or asleep, the veil drawn over the screen (0 to 1), and a press that woke it held
+	// until its button is let go
+	double pref_sleep_min = 5.0;
+	bool idle_watched = false;
+	double idle_s = 0.0;
+	enum class Sleep { Awake, Dozing, Asleep } sleep_state = Sleep::Awake;
+	double sleep_veil = 0.0;
+	bool woke_down = false;
+	bool sleep_frame(double seconds);
+	bool woken(bool pressed = false);
+	void fall_asleep();
+	void paint_sleep(DrawList &out) const;
 	// (Stage 745) what the sound last saw of blows on glass: each vessel's landing under way (its start), each vessel shut
 	// or open, how many of the lab's events it has heard
 	mutable std::map<std::string, double> sound_landings;
@@ -2220,6 +2233,7 @@ struct Ui::Impl {
 	bool report_press(float x, float y);
 	bool type_report(Ui::Key key, uint32_t codepoint);
 	void paint_report();
+	std::string report_says(size_t k) const; // (Stage 1120) what a field's check says, as drawn under it ("" unchecked)
 
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;

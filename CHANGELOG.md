@@ -57,6 +57,162 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1142.1 (2026-12-24, Stage 1120; what a control is for, told)
+
+- `docs/TDD_1120_TOLD_CONTROLS.md`. No behaviour of the lab changes and no record moves.
+- The element tree names a control by what it is for (Playtest's q991, q1013): a report's fields by question and unit, and
+  what the check says; jacks and clips by name, and the lead on them or in the hand; a monitor's port and sensor; record
+  buttons by their own word. The notebook and the notices are buttons. No record button while a hand carries the thing;
+  a multimeter on its mA input says that reading alone.
+
+## 0.1142.0 (2026-12-24, Stage 1142; make land CARRIES=stage-N: a signed stage below, stopped for what the top mends, carried by name)
+
+- `docs/TDD_1142_CARRIES_NAMED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land CARRIES=stage-N` on a stage made on a signed one that was taken out for what this one mends: the one below
+  rides within it, named, its tip held whole (946 carrying 924).
+
+## 0.1141.2 (2026-12-24, Stage 1138; a worktree is dated by its last move)
+
+- `docs/TDD_1138_DATED_BY_ITS_LAST_MOVE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/worktrees.py` reads when a tree last moved from its reflog's last line, not from the file's time, which git's
+  maintenance renews: every tree read as fresh, and none could be pruned.
+
+## 0.1141.1 (2026-12-24, Stage 1115; the cards say what the lab does: right-click the multimeter, water open to the air below pH 7)
+
+- `docs/TDD_1115_CARDS_SAY_WHAT_THE_LAB_DOES.md`. galvanic_cell's card says right-click to record the multimeter; dilution's says why its water reads near pH 5.6.
+
+## 0.1141.0 (2026-12-24, Stage 1141; a branch whose train passed at its tip boards though its own gate failed there)
+
+- `docs/TDD_1141_TRAIN_ANSWERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch a passed train carried at its tip is no longer taken out at its next boarding for its own gate's red there.
+
+## 0.1134.2 (2026-12-23, Stage 1045; two reactants that lie apart react on their overlap)
+
+- `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md` (the user, 2026-12-23). Where two layers have met, a rated reaction in solution goes on the overlap of its two species' profiles,
+  not through the whole of each layer they reached: persulfate over iodide gives 1.02 of the closed form in five minutes, where it gave 1.35. The link keeps what has reacted in
+  each of its layers, and a save with it. Within 6 % of a fine grid over 24 cases; 0.2 % of a step on a bench with a reacting front. It moves no
+  experiment's record.
+
+## 0.1134.1 (2026-12-24, Stage 1102; a head between the ears)
+
+- `docs/TDD_1102_A_HEAD_BETWEEN.md` (the user, through the Inbox). The sound alone changed: no record moves.
+- The listener's ears are 17.5 cm apart about a head, Brown and Duda's sphere: a source the head hides from an ear reaches
+  it round the head (Woodworth's path), later and quieter, and the shadow's angle is taken at the head's middle.
+
+## 0.1134.0 (2026-12-24, Stage 1134; the validation headline is 1 of 22, the two cases held by the game's data shown apart)
+
+- `docs/TDD_1134_VALIDATION_HEADLINE.md`. Documents only: no behaviour of the lab and no record moves.
+
+## 0.1132.1 (2026-12-24, Stage 1127; a land's pace hold asks main before it blames the branch)
+
+- `docs/TDD_1127_MAINS_OR_THE_BRANCHS.md`. Tooling only: no behaviour of the lab and no record moves.
+- An experiment dearer than its record at a land is played on the main the branch has merged where main's own figures are
+  not known yet, and held again beside them: a branch is no longer refused, or taken off its train, for main's slowdown.
+
+## 0.1132.0 (2026-12-24, Stage 1132; a train made again for a rider taken out keeps its rest first, as one main moved past does)
+
+- `docs/TDD_1132_OUT_KEEPS.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train given up because a branch it carried was taken out keeps the rest first: its lane's next train, and no other
+  lane boards or lands over it meanwhile (as for a train main moved past).
+
+## 0.1131.4 (2026-12-23, Stage 1079; the game sleeps when left)
+
+- `docs/TDD_1079_SLEEP.md`, GAME_SPEC §13.23 (new). Left alone for the settings' minutes (`sleep_min`, default 5; 0
+  never), or by Z or the settings' "sleep now", or minimised, the game dozes (a veil over half a second, the sound
+  gliding to silence) and sleeps: its frames do nothing, the lab's clock stands, the Godot host rests in low-processor
+  mode. Any input wakes it and does nothing else; nothing on the bench has moved. Measured (`make sleep-cost`): asleep
+  0 frames and 0.5 % of a core (awake 153 %), a key waking it in 21 ms.
+- C API: `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`. No behaviour of the lab changes and no digest moves.
+
+## 0.1131.3 (2026-12-23, Stage 1075; a lag longer than its trial tuned as the integrator it tends to)
+
+- `docs/TDD_1075_A_LAG_PAST_ITS_TRIAL.md`. A controller whose trial is fitted as a lag longer than the trial is tuned as
+  the integrating process it tends to (SIMC's integrator is its first-order process with tau -> infinity, Skogestad
+  2003 Table 1): the closed loop's time no longer jumps when the fit tips from one to the other, so a flask held at 60 C
+  settles within its degree however its trial is fitted. No experiment holds a controller: no record moves.
+
+## 0.1131.2 (2026-12-23, Stage 1080; a bench for trying the plumes)
+
+- `docs/TDD_1080_PLUME_BENCH.md`. No behaviour of the lab and no record moves.
+- A new experiment, "Drop plumes, to try": eight burettes already over their vessels (copper sulfate, potassium
+  permanganate, iron(III) chloride and a base over phenolphthalein, still, stirred and deep; ethanol and cyclohexane for
+  what draws no plume yet). Open a tap a little and it drips.
+
+## 0.1131.1 (2026-12-24, Stage 1112; three validation cases run on Stage 827's species)
+
+- `docs/TDD_1112_VALIDATION_827_CASES.md`. No behaviour of the lab and no record moves.
+- Lead chloride's solubility (E +0.85) and silver iodate's in water (E +0.42) are reproduced, cream of tartar's pH is not
+  (3.528 against 3.555, E -1.34): 3 of 24, though the first two are held by the game's data already. Silver iodate in
+  nitric acid, not scored, is 18 to 48 % low.
+
+## 0.1131.0 (2026-12-24, Stage 1131; the git upkeep waits for its slots, and is watched)
+
+- `docs/TDD_1131_THE_UPKEEP_WAITS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The one maintenance of the shared repository waits for this Mac's slots where it was refused them, and the errors' ledger
+  tells of a repository not tidied, or of many maintenances at once.
+
+## 0.1129.15 (2026-12-24, Stage 1085; no black bar at the jump back to the whole bench)
+
+- `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md` (Watch, the Inbox; SM1). No record moves.
+- As the view starts to move, the pixels it had not traced yet are no longer folded into the room's picture at 1×: at the
+  first jump from a zoomed view back to the whole bench they showed, for a frame, as a black bar over it.
+
+## 0.1129.14 (2026-12-24, Stage 1104; the text players say no more than they know)
+
+- `docs/TDD_1104_NO_MORE_THAN_IT_KNOWS.md`. No behaviour of the lab and no record moves.
+- After a gesture with nothing to tell, the text players say that nothing that can be told changed, in place of "Nothing on
+  the screen changed"; the player by hand says that a place is a thing's middle.
+
+## 0.1129.13 (2026-12-24, Stage 1094; battery's pace record as Stage 909 recorded it)
+
+- `data/pace.json`: battery's entry as Stage 909 recorded it, approved in inbox request 624: 16.35 G instructions, 4.01 G at 100×. 909's train merge had taken main's side, a record from before Stage 704 (10.57 G), so main read battery 1.63× dear. Main stands at 1.05× of the restored record. The bisect, with Stage 704's 3.11× and 909's halving: docs/TDD_1094_BATTERY_RECORD.md.
+
+## 0.1129.12 (2026-12-23, Stage 1077; a layered vessel boils by each layer's own temperature and depth)
+
+- `docs/TDD_1077_LAYERS_BOIL.md` (GAME_SPEC §11 "A layered vessel"; the user's bug "Two layers, burner lit, no bubbles";
+  Sep's Stage 1051 test its fail-first).
+- A vessel of two or more layers boils from its floor by its lowest layer's temperature and water activity, under the
+  whole column's depth; its bubbles rise through the layers above, each layer's own temperature their subcooling there.
+  A vessel of one layer is drawn as before, to the bit. No record moves.
+
+## 0.1129.11 (2026-12-23, Stage 1070; a coat's change traced again as far as it is drawn)
+
+- `docs/TDD_1070_COAT_CHANGE_AS_DRAWN.md`. `coat::changed` tells the heights to a changed ring's neighbours' far ends
+  and middles (as `coat_face` and `coat::heights` draw it), so a ray kept through a change of dew is traced again.
+  No record moves.
+
+## 0.1129.10 (2026-12-23, Stage 944; a heated liquor dries to its salts: anhydrous aluminium sulfate and burnt alum come out of a solution)
+
+- `docs/TDD_944_RESIDUE_DRIES.md`. Alum's liquor heated in a crucible kept liquid water at 447 C: no solid in the tables
+  took its aluminium, and past an ionic strength of 20 water leaves only as ions crystallize.
+- New: anhydrous Al2(SO4)3(s) (NBS 1982; density from COD 1545122) and two rated crystallizations out of solution,
+  `aluminium_sulfate_crystallization` and `burnt_alum_crystallization`, their rates estimated (KHSO4's).
+- Declared: its heat of solution by the tables' ions, 0.34 % from NBS's (`aluminium_sulfate_heat_of_solution`).
+- A liquor of potassium and acid alone still keeps its water at the edge (ROADMAP T-CORE-PSC).
+
+## 0.1129.9 (2026-12-24, Stage 1121; citations batch 3: the 40 entries added since 1040 cited before its grace ends)
+
+- `docs/TDD_1121_CITATIONS_BATCH_3.md`. No number in data/ changes, no behaviour of the lab, and no record moves.
+- 40 entries from Stages 827, 800, 880 and six others cited (31 cite works, 9 none); 32 works added (262); no entry
+  warns, so nothing fails on 12-26 01:00 UTC; 564 left to migrate.
+
+## 0.1129.8 (2026-12-24, Stage 1101; a debug check of the kept temperatures asks for the temperature, not for a revision)
+
+- `docs/TDD_1101_THE_KEPT_TEMPERATURE.md`. No behaviour of the lab and no record moves: the check is in debug builds alone.
+- Stage 1016's assertion stopped main's sanitizers at 173 entries. No temperature was stale: a layer's weighed head marks its cell as
+  written, and no temperature is derived from a head. It now derives the temperature again there and compares the two exactly.
+
+## 0.1129.7 (2026-12-24, Stage 1105; notices counted by how often they were told)
+
+- `docs/TDD_1105_NOTICES_COUNTED_BY_THEIR_TIMES.md`. Tests only: no behaviour of the lab and no record moves. Main's
+  `controller.4` after Stage 1029: a second tuning's notice folds into the first, so tests count `lab::notice_times`,
+  not lines (the controller's, and the warnings of ideal volumes, instant reactions and volumes mixing).
+
+## 0.1129.6 (2026-12-23, Stage 1071; a node with no slope is closed alone, and Newton goes on)
+
+- `docs/TDD_1071_A_FLAT_NODE_ALONE.md`. Main's pace hold failed on `syringes` at 100x: one step's pressures, a hose giving all it holds to both its syringes,
+  were left to the nested solve after nine vain stages. 283.5 to 202.2 M instructions in its dearest minute; no limit raised. One record made again (`thermometer_ideal`), within its resolution.
+
 ## 0.1129.5 (2026-12-23, Stage 1027; a reading's check names its sample)
 
 - `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`. A tutorial's check ticked on a reading of the wrong cuvette (the last step's,

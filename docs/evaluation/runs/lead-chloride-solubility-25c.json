@@ -1,8 +1,42 @@
 {
 	"format": "chem-evaluation-run/1",
 	"case": "lead-chloride-solubility-25c",
-	"gap": {
-		"kind": "species",
-		"what": "lead chloride and the lead(II) ion: data/species.json holds only lead metal (Pb, s), no PbCl2 or Pb+2(aq), and no solubility reaction for it"
-	}
+	"session": "lead-chloride-solubility-25c.session.json",
+	"readings": [
+		{
+			"name": "PbCl2 dissolved per kg of water",
+			"after": "saturated",
+			"value": "((5.0 - {cell lead_ii_chloride s g}) / 278.1) / ({cell water l g} / 1000)",
+			"measured": 0.03899,
+			"U95": 0.0006,
+			"unit": "mol/kg",
+			"from": "Lichty's 1.0842 g in 100 g of water (cases.json); the salt by the PbCl2 gone from the weighed excess (5.0 g)"
+		}
+	],
+	"conditions": [
+		{
+			"what": "25 C: the thermostat's tolerance not stated, 0.05 K taken",
+			"set": [
+				{
+					"file": "bench",
+					"pointer": "/room/celsius"
+				},
+				{
+					"file": "bench",
+					"pointer": "/items/0/celsius"
+				}
+			],
+			"low": 24.95,
+			"high": 25.05
+		}
+	],
+	"baseline": {
+		"values": [
+			0.0162
+		],
+		"how": "PbCl2 = Pb2+ + 2 Cl-, Ksp 1.70e-5 (CRC), concentrations for activities, no complexes: 4 s^3 = Ksp, s = 0.0162 mol/kg"
+	},
+	"simplifications": [
+		"no thermostat: a room at 25 C"
+	]
 }
