@@ -156,6 +156,7 @@ const Object &shadow_made() {
 std::vector<Key> matter(std::initializer_list<Key> own) {
 	std::vector<Key> keys = {
 		K("label", STRING).d("(Stage 50) what it is called on its glass"),
+		K("clamped", BOOL).d("(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands"),
 		K("wall", STRING).req().d("its wall's species (one with a wall in data/species.json)"),
 		K("wall_g", NUMBER).req().u("g").d("its wall's mass"),
 		K("loss", NUMBER).u("W/K").d("its heat loss to the room (where its wall does not work out its own)"),

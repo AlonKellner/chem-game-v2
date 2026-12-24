@@ -66,6 +66,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		// (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 10; the ions' Cp on the model's footing, less
 		// 216.35 z J/K: HSO3- -2 + 216.35, SO3 2- -264 + 2 x 216.35
 		{ builtin::sulfur, 0.0, 32.054, 22.686 },
+		{ builtin::hematite, -826.2, 87.4, 104.05 }, // (Stage 1177) Robie and Hemingway (1995), USGS Bulletin 2131
 		{ builtin::sulfur_dioxide, -296.81, 248.223, 39.842 },
 		{ builtin::sulfur_dioxide_aq, -323.78, 159.48, 195.0 },
 		{ builtin::bisulfite_ion, -627.41, 134.17, -2.0 + 216.35 },
@@ -155,6 +156,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::potassium_perchlorate, K + CL + 4 * O, 2.546 }, // (Stage 1037) its cell, 361.4 A^3 (COD 1010611)
 		{ builtin::quartz, SI + 2 * O, 2.65 }, // (Stage 727) the Handbook of Mineralogy's D(meas.)
 		{ builtin::sulfur, S, 2.07 }, // (Stage 800) the Handbook of Mineralogy's D(meas.), alpha (rhombic) sulfur
+		{ builtin::hematite, 2 * FE + 3 * O, 5.275 }, // (Stage 1177) Robie and Hemingway (1995): 30.27 cm3/mol
 		{ builtin::sulfur_dioxide, S + 2 * O, 0.0 },
 		{ builtin::sulfur_dioxide_aq, S + 2 * O, 0.0 },
 		{ builtin::bisulfite_ion, H + S + 3 * O, 0.0 },

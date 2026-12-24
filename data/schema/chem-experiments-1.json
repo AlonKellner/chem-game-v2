@@ -333,6 +333,10 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
+            },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
               "type": "string"
@@ -462,6 +466,10 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
+            },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
               "type": "string"
@@ -557,6 +565,10 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
