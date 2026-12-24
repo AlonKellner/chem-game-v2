@@ -187,6 +187,69 @@
 			}
 		},
 		{
+			"id": "grosshandler1993radcal",
+			"type": "report",
+			"title": "RADCAL: A Narrow-Band Model for Radiation Calculations in a Combustion Environment",
+			"author": [
+				{
+					"family": "Grosshandler",
+					"given": "William L."
+				}
+			],
+			"publisher": "National Institute of Standards and Technology",
+			"publisher-place": "Gaithersburg, MD",
+			"number": "NIST Technical Note 1402",
+			"issued": {
+				"date-parts": [
+					[
+						1993
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						19
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand, through the TNF workshop's fits to it",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "tnf2000radiation",
+			"type": "webpage",
+			"title": "Radiation Models (International Workshop on Measurement and Computation of Turbulent Flames)",
+			"publisher": "TNF Workshop",
+			"URL": "https://tnfworkshop.org/radiation/",
+			"issued": {
+				"date-parts": [
+					[
+						2000,
+						6,
+						7
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						19
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (tnfworkshop.org)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "antonpaar2026dma35",
 			"type": "report",
 			"title": "DMA 35 Instruction Manual",

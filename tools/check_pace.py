@@ -65,6 +65,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time  # LOCAL ONLY until Stage 1176
 
 PACE = 'data/pace.json'
 TEN_X = 27.8  # lab seconds a CPU second: ten of the lab's in a host's 0.36 s of steps
