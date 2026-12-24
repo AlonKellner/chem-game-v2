@@ -141,3 +141,24 @@ The play's flask block, frame 1362 (mark "fast"): 1,102 of 1,564,800 samples' es
   corners are held, their rays' rows 984 to 990.2, beyond the coat's drawn change (to 982.6) by more than a row. How a
   ray held there differs is not named.
 - Left to the user's choice (Watch, as with Stage 924): land with `kept.1` red at full sampling, or wait.
+
+The user, 2026-12-24 (inbox q961): "Recommendation approved" (A). 779 lands with `kept.1` as it is, unmarked and not
+loosened; the fault stays open on the ledger under Screen.
+
+## 10. After main merged (Stages 1039, 1054, 1070, 1120 on main)
+
+- **The clock's menu stays open over its gap.** It hangs 6 px under its pill, and a hand going down from the pill into
+  it crossed that gap and shut it (`lab_tests.hand_player.4`, at a person's pace: "menu:experiments -> over nothing").
+  A panel is now kept open over the span between its tab and itself, whichever way it opens (`booknotes_hover`).
+- **The experiments' button is located only while the clock's menu is open** (`Ui::locate`), where it is drawn. Its
+  a11y group is the bench's place ("top"), not the list's layer.
+- **The hand player's test (Stage 1039)**: `Blind::menu()` brings the hand to the clock's pill and rests there
+  0.5 s before each control it points at, since the bar's controls are in that menu. Each element is pointed at where
+  the screen has it at that moment. The click that opens the experiments' list leaves the clock's menu open for a
+  moment; once the hand leaves, it shuts, and there is no pill over the list to open it again.
+- **What the cards say is told**: each hud card is a Region `card:<id>` ("<id>'s card"), its value the texts inside
+  it. A chosen item tells the temperature its name's label writes on the bench (`"; 21 C"`).
+- **1054's lists only fell**: EVERYWHERE lost "no name: speed:#", "not told: #:#", "notebook #" and "notices #";
+  fizz 1, calorimeter 3, titration 2 and galvanic_cell 1 more. Main's 1120 had moved "#:#" into the fizz, titration
+  and calorimeter lists; with 779 it is told everywhere, so those lines go.
+- **1054's self-test** opens the clock's menu before it takes the tree, since pause is in that menu.
