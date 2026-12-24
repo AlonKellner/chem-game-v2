@@ -15,13 +15,18 @@ demo drops two in before its flask boils again.
   bubbles; once boiled and cooled a chip is spent). After the liquor is poured off, "Pick out the chips": the flask tipped into the chips' beaker, its quartz alone (Stage
   513's tip of one solid), as a chemist takes them out with tongs; left in, the crystals fail their 99.9 % purity goal.
   Handing the chips in fails the run, as the jar's does.
-- No kernel or lab code changes: Stage 802's `solids_fresh` already takes any solid brought since the liquid last boiled
+- The pair's tips (`lab::actions`, Stage 738): a chip for every solid in the carried vessel, where it was the first three.
+  The demo's flask, boiled down past the tutorial's 12 g, holds its crystals as three hydrates (penta-, tri- and
+  monohydrate) and its chips: quartz, the fourth, could not be tipped out. The ring widens where its chips meet (Stage
+  738), so a fourth or fifth chip takes its place about the flask.
+- No kernel code changes: Stage 802's `solids_fresh` already takes any solid brought since the liquid last boiled
   and cooled as fresh sites, and spends them as it cools after a boil.
 
 ## Tests (written first)
 
 - `test_ui.cpp`, "ui: the three stages of the demo, played with the pointer alone (Stage 9)": the chips tipped in at
   Stage 3's start (0.2 g of quartz in the flask), and no event at all at its end where Stage 924 allowed bumps.
+- `test_actions.cpp`, "what a pair can do: a vessel of four solids offers a tip of each ...": its four tips.
 - `test_tutorial.cpp`: the tutorial played by its own gestures completes, its new step with them.
 
 ## Records
