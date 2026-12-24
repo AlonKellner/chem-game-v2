@@ -645,16 +645,6 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.2).epsilon(1e-9)); // (Stage 1086) the chips among the crystals
 	CHECK(p.item("chips").place == "bench");
 	p.drag("item:flask", "item:chips"); // the spent chips picked out from among the crystals
-	{
-		std::string solids;
-		for (const lab::SubstanceView &c : p.item("flask").contents) {
-			if (c.phase == 's') {
-				solids += c.species + " " + std::to_string(c.g) + (c.wall ? " (wall)" : "") + "; ";
-			}
-		}
-		float x = 0, y = 0;
-		CHECK_MESSAGE(p.seen("panel:tip:quartz", x, y), "DEBUG solids: " << solids);
-	}
 	p.click("panel:tip:quartz");
 	CHECK(p.grams("flask", "quartz") == 0.0);
 	p.drag("item:beaker", "outbox");

@@ -46,12 +46,12 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 		out.push_back(PairAction{ "gentle", "pour gently", warn, true, true }); // (Stage 47) laid on what is there
 	}
 	if (pours) {
-		int tips = 0;
+		// (Stage 1086) a chip for every solid in it: a flask's crystals of three hydrates and its boiling chips are four, and
+		// a solid past the first three could not be tipped out (the ring widens where its chips meet, Stage 738)
 		for (const SubstanceView &s : v.contents) {
-			if (s.phase == 's' && !s.wall && tips < 3) {
+			if (s.phase == 's' && !s.wall) {
 				const std::string species = instruments ? "solid" : s.species;
 				out.push_back(PairAction{ "tip:" + species, "Tip " + (instruments ? std::string("the solid") : s.species), "", true, true });
-				++tips;
 				if (instruments) {
 					break;
 				}

@@ -76,6 +76,17 @@ TEST_CASE("what a pair can do: a beaker of water over a larger one pours first, 
 	CHECK(over.front().warn.empty()); // 40 mL into 100: room for it
 }
 
+TEST_CASE("what a pair can do: a vessel of four solids offers a tip of each, its boiling chips the fourth among three hydrates' crystals (Stage 1086)") {
+	json held = vessel("held", "conical_flask", 250, 10, 20);
+	held["contents"] = { { "copper_sulfate_pentahydrate", { { "g", 9.0 } } }, { "copper_sulfate_trihydrate", { { "g", 0.6 } } }, { "copper_sulfate_monohydrate", { { "g", 0.4 } } },
+		{ "quartz", { { "g", 0.2 }, { "particles", 2 } } } };
+	const lab::LabView v = view_of({ held, vessel("chips", "beaker", 50, 28, 20) });
+	const std::vector<std::string> n = names(v, "held", "chips");
+	for (const char *s : { "tip:copper_sulfate_pentahydrate", "tip:copper_sulfate_trihydrate", "tip:copper_sulfate_monohydrate", "tip:quartz" }) {
+		CHECK_MESSAGE(has(n, s), s);
+	}
+}
+
 TEST_CASE("what a pair can do: more than it holds is warned of, never refused (Stage 738)") {
 	const lab::LabView v = view_of({ vessel("held", "beaker", 250, 10, 20, 200), vessel("small", "beaker", 50, 28, 20, 20) });
 	const std::vector<lab::PairAction> a = lab::actions(item(v, "held"), item(v, "small"));
