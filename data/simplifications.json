@@ -14,6 +14,17 @@
 			"error": "Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102)"
 		},
 		{
+			"id": "falling_drop",
+			"about": "picture",
+			"touches": [
+				"glassware:burette",
+				"glassware:pipette",
+				"glassware:separating_funnel"
+			],
+			"text": "A falling drop (Stage 1087, §11): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it",
+			"error": "A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear"
+		},
+		{
 			"id": "picture_liquids_that",
 			"about": "picture",
 			"touches": [
@@ -560,6 +571,26 @@
 			],
 			"text": "(Stage 955) A front between two layers is drawn blended by its profile (an error function, sqrt(D t) its half-width, from the link's age), but its refractive index still steps at the boundary, and the blend is no wider than an eighth of the thinner layer",
 			"error": "Rays are not bent by the front's index gradient (a mirage over a fresh front is not drawn); a front older than a thin layer's h^2/D is drawn narrower than it lies"
+		},
+		{
+			"id": "overlap_eight_intervals",
+			"about": "model",
+			"touches": [
+				"reaction:crystal_violet_fading",
+				"reaction:peroxide_decomposition",
+				"reaction:persulfate_iodide"
+			],
+			"text": "(Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer",
+			"error": "What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off)"
+		},
+		{
+			"id": "overlap_shared_and_instant",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers",
+			"error": "Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first"
 		},
 		{
 			"id": "gentle_pour_copper_on_top",

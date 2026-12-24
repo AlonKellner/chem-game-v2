@@ -12,6 +12,7 @@
 //     thin layers; a layer its field orders splits in halves, which then evolve apart;
 //   - the top is the size its layers leave it.
 // Every move is a transfer along the column's own edges: conserved, and checked as any other.
+#include "chem/overlap.hpp"
 #include "chem/sim.hpp"
 
 #include "chem/conduit.hpp" // (Stage 697: the blend time's constant, FlowLaw)
@@ -23,6 +24,7 @@
 #include "chem/thermo.hpp"
 #include "excess.hpp" // (Stage 572) a kilogram of water
 #include "membrane.hpp" // (Stage 900) a membrane's crossing
+#include "rates.hpp" // (Stage 1045) which laws go on an overlap
 
 #include <algorithm>
 #include <array>
@@ -681,6 +683,114 @@ void Simulation::weigh_heads_of(const Column &col) {
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
 		above += rho * (at_top - psi(height_of(m, lo / share)));
+	}
+}
+
+// (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") Two layers that met at a sharp step hold their dissolved reactants
+// apart but for the front between them. Mixed, each layer reacted what had crossed into it through its whole depth; here
+// at the overlap of the two species' profiles, read from the layers' amounts, the front's age and what it has reacted
+void Simulation::read_fronts() {
+	front_shares_.clear();
+	const SpeciesTable &table = world_.species();
+	if (!meets_known_) {
+		meets_known_ = true;
+		meets_.clear();
+		for (size_t r = 0; r < reactions_.size(); ++r) {
+			const Kinetics &k = reactions_[r].kinetics();
+			const rates::Law *law = rates::law_of(k.law);
+			if (law != nullptr && law->meets && k.order_count == 2 && k.orders[0].order == 1.0 && k.orders[1].order == 1.0 &&
+					table.species(k.orders[0].species).phase == Phase::Aqueous && table.species(k.orders[1].species).phase == Phase::Aqueous) {
+				meets_.push_back(static_cast<int32_t>(r));
+			}
+		}
+	}
+	if (meets_.empty() || world_.links(LinkKind::Column).empty()) {
+		return;
+	}
+	find_columns();
+	std::vector<int32_t> here;
+	for (const Column &col : columns_) {
+		if (world_.ideal(Ideal::Mixed, col.top)) {
+			continue;
+		}
+		std::optional<Levels> at;
+		for (size_t i = 0; i < col.up.size(); ++i) {
+			const Edge &e = world_.edges()[static_cast<size_t>(col.up[i].index)];
+			if (!(e.age > 0.0) || !(e.age < SETTLED)) {
+				continue;
+			}
+			const CellId over = col.cells[i], under = col.cells[i + 1];
+			const CellState &u = world_.snapshot_cell(over), &l = world_.snapshot_cell(under);
+			const auto held = [&](SpeciesId s) { return u.amount[static_cast<size_t>(s.index)] > 0 || l.amount[static_cast<size_t>(s.index)] > 0; };
+			here.clear();
+			for (const int32_t r : meets_) {
+				const Kinetics &k = reactions_[static_cast<size_t>(r)].kinetics();
+				if (held(k.orders[0].species) && held(k.orders[1].species)) {
+					here.push_back(r);
+				}
+			}
+			for (const int32_t r : here) {
+				const Reaction &reaction = reactions_[static_cast<size_t>(r)];
+				const SpeciesId a = reaction.kinetics().orders[0].species, b = reaction.kinetics().orders[1].species;
+				// two that share a species in one front go mixed, as before the stage (docs/TDD_1045: known wrong, a later stage's)
+				if (std::any_of(here.begin(), here.end(), [&](int32_t other) {
+						const Kinetics &k = reactions_[static_cast<size_t>(other)].kinetics();
+						return other != r && (k.orders[0].species == a || k.orders[0].species == b || k.orders[1].species == a || k.orders[1].species == b);
+					})) {
+					continue;
+				}
+				if (!at) {
+					at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+				}
+				const double tu = column_kelvin(over), tl = column_kelvin(under), vu = solution_m3(table, u, tu), vl = solution_m3(table, l, tl);
+				Overlap o{ .age = e.age, .reach = at->middle[i] - at->middle[i + 1], .upper = at->thick(i), .lower = at->thick(i + 1) };
+				if (!(vu > 0.0) || !(vl > 0.0) || !(o.upper > 0.0) || !(o.lower > 0.0)) {
+					continue;
+				}
+				o.d_a = diffusion(table, a, 0.5 * (tu + tl));
+				o.d_b = diffusion(table, b, 0.5 * (tu + tl));
+				o.nu_a = std::max(-reaction.nu(a), 0);
+				o.nu_b = std::max(-reaction.nu(b), 0);
+				const auto conc = [](const CellState &c, SpeciesId s, double v) { return static_cast<double>(c.amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM / v; };
+				o.a_upper = conc(u, a, vu);
+				o.a_lower = conc(l, a, vl);
+				o.b_upper = conc(u, b, vu);
+				o.b_lower = conc(l, b, vl);
+				for (const FrontUse &use : e.front) {
+					if (use.a == a && use.b == b) {
+						o.reacted_upper = use.upper;
+						o.reacted_lower = use.lower;
+					}
+				}
+				const OverlapRead read = read_overlap(o);
+				front_shares_.push_back(FrontShare{ over.index, r, col.up[i].index, true, read.upper, read.front_upper, vu / o.upper });
+				front_shares_.push_back(FrontShare{ under.index, r, col.up[i].index, false, read.lower, read.front_lower, vl / o.lower });
+			}
+		}
+	}
+}
+
+// a layer between two fronts: each takes its own part from the whole layer's rate
+double Simulation::front_share(size_t cell, size_t reaction) const {
+	double share = 1.0;
+	for (const FrontShare &f : front_shares_) {
+		if (static_cast<size_t>(f.cell) == cell && static_cast<size_t>(f.reaction) == reaction) {
+			share += f.share - 1.0;
+		}
+	}
+	return std::max(share, 0.0);
+}
+
+void Simulation::use_fronts(size_t cell, size_t reaction, int64_t extent) {
+	const double share = front_share(cell, reaction);
+	for (const FrontShare &f : front_shares_) {
+		if (static_cast<size_t>(f.cell) != cell || static_cast<size_t>(f.reaction) != reaction || !(share > 0.0) || !(f.area > 0.0)) {
+			continue;
+		}
+		const double used = static_cast<double>(extent) * MOL_PER_QUANTUM * std::min(f.share * f.in_front / share, 1.0) / f.area;
+		const Kinetics &k = reactions_[reaction].kinetics();
+		const Refusal r = world_.use_front(EdgeId{ f.edge }, FrontUse{ k.orders[0].species, k.orders[1].species, f.upper ? used : 0.0, f.upper ? 0.0 : used });
+		CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 	}
 }
 
@@ -2319,8 +2429,10 @@ void Simulation::stratify(const Column &col) {
 		bool operator==(const Who &) const = default;
 	};
 	std::vector<double> ages(n - 1); // each link's as the step begins
+	std::vector<std::vector<FrontUse>> fronts(n - 1); // (Stage 1045) and what has reacted in its front
 	for (size_t i = 0; i + 1 < n; ++i) {
 		ages[i] = world_.edges()[static_cast<size_t>(col.up[i].index)].age;
+		fronts[i] = world_.edges()[static_cast<size_t>(col.up[i].index)].front;
 	}
 	std::vector<Who> who(n);
 	for (size_t i = 0; i < n; ++i) {
@@ -3796,8 +3908,11 @@ void Simulation::stratify(const Column &col) {
 			}
 		}
 		const Edge &e = world_.edges()[static_cast<size_t>(col.up[p].index)];
-		if (e.column && now != e.age) {
-			const Refusal set = world_.set_age(col.up[p], now);
+		// (Stage 1045) with it what has reacted in it, where it is the front the step began with
+		const bool kept = now > 0.0 && now < SETTLED && who[p].hi >= 0 && static_cast<size_t>(who[p].hi) < fronts.size() && who[p + 1].lo == who[p].hi + 1;
+		std::vector<FrontUse> front = kept ? fronts[static_cast<size_t>(who[p].hi)] : std::vector<FrontUse>{};
+		if (e.column && (now != e.age || front != e.front)) {
+			const Refusal set = world_.set_age(col.up[p], now, std::move(front));
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
 	}
@@ -4296,13 +4411,16 @@ bool Simulation::make_room(const Column &col, size_t at) {
 	}
 	// (Stage 909) the fronts go down with their layers; the place made faces both its neighbours as at a sharp step
 	std::vector<double> was(n - 1);
+	std::vector<std::vector<FrontUse>> used(n - 1); // (Stage 1045)
 	for (size_t k = 0; k + 1 < n; ++k) {
 		was[k] = world_.edges()[static_cast<size_t>(col.up[k].index)].age;
+		used[k] = world_.edges()[static_cast<size_t>(col.up[k].index)].front;
 	}
 	for (size_t k = 0; k + 1 < n; ++k) {
 		const double now = k + 1 == at || k == at ? 0.0 : k > at ? was[k - 1] : was[k];
-		if (now != was[k] && world_.edges()[static_cast<size_t>(col.up[k].index)].column) {
-			const Refusal set = world_.set_age(col.up[k], now);
+		std::vector<FrontUse> front = k + 1 == at || k == at ? std::vector<FrontUse>{} : k > at ? used[k - 1] : used[k];
+		if ((now != was[k] || front != used[k]) && world_.edges()[static_cast<size_t>(col.up[k].index)].column) {
+			const Refusal set = world_.set_age(col.up[k], now, std::move(front));
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
 	}
@@ -4550,7 +4668,7 @@ Refusal Simulation::split_vessel(CellId top, double share, bool held) {
 	for (size_t i = 0; i + 1 < l.cells.size() && i + 1 < nr; ++i) {
 		const double age = world_.edges()[static_cast<size_t>(l.up[i].index)].age;
 		if (world_.edges()[static_cast<size_t>(r.up[i].index)].column && world_.edges()[static_cast<size_t>(r.up[i].index)].age != age) {
-			const Refusal set = world_.set_age(r.up[i], age);
+			const Refusal set = world_.set_age(r.up[i], age, world_.edges()[static_cast<size_t>(l.up[i].index)].front); // (Stage 1045: a front's use is an area's, each side's the same)
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
 	}

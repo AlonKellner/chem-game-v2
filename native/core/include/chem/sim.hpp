@@ -782,6 +782,20 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (Stage 1045, GAME_SPEC §7 "Reactions on an overlap") as the step's reactions begin, each rated reaction whose two
+	// species meet at a young front beside a layer: the share of its rate mixed that it goes at there, by that front
+	struct FrontShare {
+		int32_t cell = 0, reaction = 0, edge = 0;
+		bool upper = false; // the cell is the front's upper layer
+		double share = 1.0, in_front = 0.0; // and how much of that is in the front
+		double area = 0.0; // m^2
+	};
+	std::vector<FrontShare> front_shares_;
+	std::vector<int32_t> meets_; // the reactions of a rate in solution, first order in each of two dissolved species
+	bool meets_known_ = false;
+	void read_fronts();
+	double front_share(size_t cell, size_t reaction) const;
+	void use_fronts(size_t cell, size_t reaction, int64_t extent);
 	// (Stage 900) a vessel whose mouth is a membrane in another's liquid: the inner's top, its column and the outer's (in
 	// columns_), and the membrane edge between each two of their cells, edge[i * outer's cells + j] (-1: none)
 	struct Mouths {

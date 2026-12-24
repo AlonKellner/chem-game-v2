@@ -796,6 +796,9 @@ void Simulation::react(bool again) {
 		left_before_.clear();
 		bubbles_next_.assign(cells, 0.0); // (Stage 92) what each cell's gas will stir it by next step, W/kg
 	}
+	if (!again) {
+		read_fronts(); // (Stage 1045)
+	}
 	bubbling_.resize(cells, 0.0);
 	std::vector<double> &bubbles = bubbles_next_;
 	for (const int32_t matter : world_.cells_of(CellRole::Matter)) { // (GAME_SPEC §4.9, Stage 268: no reservoir's)
@@ -950,6 +953,9 @@ void Simulation::react(bool again) {
 				.breeds = !world_.ideal(Ideal::Secondary, cell), // (Stage 270, K4)
 				.fast = equilibria_ };
 			wanted = law.extent(ask, step_seconds_, &sizes);
+			if (!front_shares_.empty()) {
+				wanted *= front_share(c, r); // (Stage 1045: where its species lie apart, it goes on their overlap alone)
+			}
 			double per_second = 0.0;
 			if (law.nuclei != nullptr && law.nuclei(ask, per_second)) {
 				const double nuclei = std::max(per_second * step_seconds_ + nucleation_remainder, 0.0); // (Stage 585: the trapezoid's may be less)
@@ -1177,6 +1183,9 @@ void Simulation::react(bool again) {
 			keep_start();
 			const Refusal refused = transform(cell, reaction, forward ? size : -size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			if (!front_shares_.empty() && forward) {
+				use_fronts(c, r, size);
+			}
 			const auto marks = [&](SpeciesId made) { // (Stage 525: what it made, others may go by)
 				if (!again) {
 					rated_by_.mark(static_cast<size_t>(made.index), could.data());

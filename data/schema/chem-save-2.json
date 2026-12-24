@@ -317,6 +317,9 @@
         "age": {
           "type": "string"
         },
+        "front": {
+          "type": "array"
+        },
         "frozen": {
           "type": "boolean"
         },
