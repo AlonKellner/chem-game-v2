@@ -1,5 +1,6 @@
 // chem_tool play (Stage 686, GAME_SPEC §13.21; docs/TDD_686_PLAYED_BY_TEXT.md): the game played by text, a line in for
 // what a hand does, text out for what the screen then shows, by a person, a script or a session at a terminal.
+#include "lab/hand_player.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/text_player.hpp"
 #include "lab/tutorial.hpp"
@@ -72,6 +73,7 @@ int play(int argc, char **argv) {
 	std::string id, catalogue_file = std::string(CHEM_REPO_ROOT) + "/data/experiments.json", script, journal_out, report_out;
 	lab::TextLimits limits;
 	bool framed = false; // (each answer ended by a NUL, for a program that reads it)
+	bool by_hand = false; // (Stage 1039) gestures at places, in place of names
 	bool good = argc >= 1;
 	for (int i = 0; i < argc && good; ++i) {
 		const auto value = [&](std::string &into) {
@@ -95,6 +97,8 @@ int play(int argc, char **argv) {
 			good = good && limits.actions > 0;
 		} else if (std::strcmp(argv[i], "--framed") == 0) {
 			framed = true;
+		} else if (std::strcmp(argv[i], "--hand") == 0) {
+			by_hand = true;
 		} else if (argv[i][0] != '-' && id.empty()) {
 			id = argv[i];
 		} else {
@@ -102,7 +106,7 @@ int play(int argc, char **argv) {
 		}
 	}
 	if (!good || id.empty()) {
-		std::fprintf(stderr, "usage: chem_tool play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--framed]\n%s", lab::TextPlayer::help().c_str());
+		std::fprintf(stderr, "usage: chem_tool play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--hand] [--framed]\n%s", lab::TextPlayer::help().c_str());
 		return 2;
 	}
 	const std::filesystem::path dir = std::filesystem::path(catalogue_file).parent_path();
@@ -133,7 +137,9 @@ int play(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool play: %s does not open: %s\n", id.c_str(), why.c_str());
 		return 2;
 	}
-	lab::TextPlayer player(std::move(ui), limits, "chem_tool play");
+	// (Stage 1039) --hand: gestures at places of the screen, in place of names
+	const std::unique_ptr<lab::TextPlayer> made = by_hand ? std::make_unique<lab::HandPlayer>(std::move(ui), limits, "chem_tool play --hand") : std::make_unique<lab::TextPlayer>(std::move(ui), limits, "chem_tool play");
+	lab::TextPlayer &player = *made;
 	std::ifstream file;
 	if (!script.empty()) {
 		file.open(script);
@@ -152,7 +158,7 @@ int play(int argc, char **argv) {
 		}
 		std::fflush(stdout);
 	};
-	say(title + "\n\n" + player.look() + "\n" + lab::TextPlayer::help());
+	say(title + "\n\n" + player.look() + "\n" + (by_hand ? lab::HandPlayer::help() : lab::TextPlayer::help()));
 	std::string line;
 	while (!player.over() && std::getline(in, line)) {
 		if (!script.empty()) {
