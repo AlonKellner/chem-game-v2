@@ -100,8 +100,9 @@ jobs:
       - name: kit
         if: steps.build.outputs.empty == 'false'  # (Stage 789) no shard, no kit to read
         run: |
+          # (Stage 1034) the compile commands go along: ctest asan_frames reads them, and failed in every remote check
           tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
-            --exclude=compile_commands.json $(ls -d native/build-core native/build-asan 2>/dev/null) .ci/plan.json
+            $(ls -d native/build-core native/build-asan 2>/dev/null) .ci/plan.json
           ls -la .ci/kit.tgz
       - uses: actions/upload-artifact@v4
         if: steps.build.outputs.empty == 'false'
