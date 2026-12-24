@@ -3604,6 +3604,27 @@ auto Lab::Impl::bed_keeps_m3(const Item &x) const -> double {
 	return (bulk - rests) * flocs::drained_share(m3 / over_size, contents::PACKING, bulk / area, chem::cell_liquid_wetting(table(), state, t), mass / volume * GRAVITY);
 }
 
+void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
+	// (a filter's paper and frit hold their cake's liquid by their own rules: scraped off, it leaves them as it did)
+	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+	const double all = solid_m3(x), keeps = bed_keeps_m3(x), liquid = liquid_m3(x.cell);
+	if (!(solids_m3 > 0.0) || !(all > 0.0) || !(keeps > 0.0) || !(liquid > 0.0) || (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0))) {
+		return;
+	}
+	const double part = keeps * std::min(solids_m3 / all, 1.0) / liquid;
+	const CellState &source = world().snapshot_cell(x.cell);
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const Phase phase = table().species(id).phase;
+		if (source.amount[s] > 0 && (phase == Phase::Liquid || phase == Phase::Aqueous) && !table().species(id).wall) {
+			const int64_t moves = part >= 1.0 - 1e-6 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * part);
+			if (moves > 0) {
+				moved.push_back(SpeciesAmount{ id, Amount{ moves } });
+			}
+		}
+	}
+}
+
 auto Lab::Impl::may_run_over(const Item &x, const glass::Vessel &g) const -> bool {
 	if (x.swirl > 0.0) {
 		return true;

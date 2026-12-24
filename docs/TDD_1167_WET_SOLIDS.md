@@ -29,6 +29,9 @@ The first test expected 3 mm gravel to drop most of its water, by guess. The law
 1.3 cm between such grains; the test now asks 10 mm pebbles, and the law is as it was. A vessel tipped steeply stands its bed higher than that, which
 the law does not read (GAME_SPEC §20 `wet_bed_keeps`).
 
+**Found by the records' first check (2026-12-24)**: with the bed keeping its liquid, a solid still tipped bone dry left that liquid behind in an empty beaker (`alum`:
+3.75 mL). A solid tipped now takes its share of what its bed keeps (`wet_with`), except off a filter's paper or frit, whose cakes are the second stage's.
+
 ## 4. Records
 
 Any experiment that pours off a bed may move; each is listed here with its readings before the ask.

@@ -2255,6 +2255,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 				tipped.push_back({ std::string(table().species(a.species).id), m3, static_cast<double>(source.particles[s]) * static_cast<double>(a.amount.quanta) / static_cast<double>(source.amount[s]) });
 			}
 		}
+		wet_with(items[static_cast<size_t>(from)], tipped_m3, amounts);
 		if (!move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why)) {
 			return false;
 		}

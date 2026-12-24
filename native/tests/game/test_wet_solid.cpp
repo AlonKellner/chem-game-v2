@@ -100,3 +100,17 @@ TEST_CASE("wet solid: sand is rinsed of its salt by many small waters, each leav
 		was = salt;
 	}
 }
+
+TEST_CASE("wet solid: tipped out after its liquid is poured off, a bed takes its pores' brine with it, a part of it its part; a dry one nothing (Stage 1167)") {
+	auto l = open(200, 25, 0.0171);
+	ok(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	const double kept = dish(*l).liquid_ml, salt = grams(dish(*l), "sodium_ion");
+	REQUIRE(kept > 5.0);
+	ok(*l, { { "do", "tip" }, { "species", "quartz" }, { "from", "dish" }, { "to", "waste" }, { "g", 10 } });
+	MESSAGE("half tipped: " << kept << " to " << dish(*l).liquid_ml << " mL");
+	CHECK(dish(*l).liquid_ml == doctest::Approx(0.5 * kept).epsilon(0.02));
+	CHECK(grams(dish(*l), "sodium_ion") == doctest::Approx(0.5 * salt).epsilon(0.02));
+	ok(*l, { { "do", "tip" }, { "species", "quartz" }, { "from", "dish" }, { "to", "waste" }, { "all", true } });
+	MESSAGE("all tipped: " << dish(*l).liquid_ml << " mL");
+	CHECK(dish(*l).liquid_ml < 0.02 * kept);
+}
