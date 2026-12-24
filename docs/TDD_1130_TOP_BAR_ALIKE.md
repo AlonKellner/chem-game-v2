@@ -20,7 +20,7 @@ clip is made only while the view is closer (Stage 290's), not because a panel is
 
 ## 3. Tests
 
-`smooth: a burette let go over a flask keeps its top over the top bar as it was (Stage 1130)`
+`smooth: a burette carried at a person's pace and let go over a flask keeps its top over the top bar as it was (Stage 1130)`
 (`test_smooth_screen.cpp`): titration's burette carried over the flask (a click picks it up, a click puts it down) and
 let go; over the second after, of the top bar's tiles none moved at once in a frame. Without the shader's rule: 26
 samples in one frame (run on a branch without it); with it: 0.

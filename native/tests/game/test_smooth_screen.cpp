@@ -1760,7 +1760,7 @@ TEST_CASE("smooth: a syringe standing in a bath, right-clicked and recorded, kee
 // the view is closer whether or not it is in hand (a burette let go over a flask showed its top over the bar while the hand
 // had it, and lost it at once when it landed), and drawn there at 1x whether a panel is open or not (Stage 679 cut it while
 // one was)
-TEST_CASE("smooth: a burette let go over a flask keeps its top over the top bar as it was (Stage 1130)") {
+TEST_CASE("smooth: a burette carried at a person's pace and let go over a flask keeps its top over the top bar as it was (Stage 1130)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/titration.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
