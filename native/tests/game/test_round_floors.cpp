@@ -76,6 +76,9 @@ void boil_and_turn_off(const Glass &g, double valve) {
 			MESSAGE("PROBE7 v" << valve << " step " << s + 1 << ": strain " << v.strain << " walls " << walls << " floor_c " << v.floor_c << " bulk " << v.celsius << " | " << prof);
 		}
 	}
+	for (const lab::Notice &n : l->view().notices) {
+		if (n.says.find("strained") != std::string::npos) MESSAGE("PROBE7 notice " << n.says);
+	}
 	const lab::ItemView v = item(*l, "it");
 	MESSAGE(g.kind << " at " << valve << ": its floor's glass at most " << hottest << " C, its strain at most " << most << "; " << v.liquid_ml << " mL left");
 	CHECK(hottest < STRAIN_POINT_C);
