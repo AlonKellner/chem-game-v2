@@ -486,6 +486,7 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 692 (a wall's vapour in the heat step, `docs/TDD_692_WALL_VAPOUR_HEAT.md`): `Simulation::plan_wall_heat` (`sim.cpp`) makes each face's vapour exchange links of `conduct_heat_once`'s network (`list_faces`, `weigh_vapour` shared with `deposit_on_walls`), solved again about each cell's mean; `StepTrace::vapour_heat` and `dew` (`world.hpp`) for T1 (`invariants.cpp`).
+  Stage 703 (the walls' vapour step cheaper, `docs/TDD_703_WALL_VAPOUR_PACE.md`): `weigh_vapour` reads the coldest dry knot of a gas's faces first and passes every warmer dry knot when that one is over the dew point (the held amount rising with temperature); `list_faces` visits a face once, not once a knot. No digest moves.
   Stage 437 (a vessel resting on another's mouth, `docs/TDD_437_RESTING_FLASK.md`): `glassware.hpp`'s `rests_at` (how deep a vessel sinks in a mouth), `rest_gap` (`data/glassware.json` `rest_gap_mm`); `lab_impl.hpp`'s `rests_on`, `rest_depth` (`attach`'s rest path, `detach`; `set_heights`; `set_facings` a resting vessel's rings under the rim facing the other's column; `set_exchanges` the mouth through the gap as a bore); `ui_impl.hpp`'s `could_rest`, `rests` (the panel's "on its mouth"; drawn sunk); `data/benches/cold_flask.json` (the experiment "cold_flask").
   light brighter than the display keeps its hue.
   Stage 91: redox in solution (manganese, iodine's forms, the sulfur oxyanions;
@@ -689,6 +690,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`, GAME_SPEC §13.22) `sound.hpp`: `Source::events_x` (lab
   seconds a second heard: its bubbles', drops' and grains' rates times it, gliding), `Data::events_speed_most`;
   `ui_sound.cpp`'s `sound_scene`: the clock's speed, to it at the most. Tests: `test_sound.cpp`.
+- (Stage 1189, `docs/TDD_1189_HELD_PAST_60X.md`, GAME_SPEC §13.22) `test_sound.cpp`: the user's choice (q1104) held at
+  a person's pace: past 60x as at 60x, slow motion at its own pitch.
 - (Stage 894, GAME_SPEC §13.22) `sound.hpp`: `Data`'s crack (`crack_click_pa`, `crack_click_s`, `crack_ticks`, `crack_tick`); `ui_sound.cpp`: a crack's blow where it cracked, its click, its ticks on the screen's clock.
 - (Stage 684) `smells.hpp`, `src/smells.cpp`: the table of smells (`docs/roadmap/SMELL.md` step 4): `Smell` (words, look, threshold as a share of the air, pleasantness, irritant, `said`, `guessed`), `Smells::read` (a text to a table, or null and why: the library reads no file), `of_species`, `named`, `odourless`, `without`. `data/smell/` is a part a copy may leave out, under its own licence, never compiled in; `chem_tool smell` (`native/hosts/headless/smell.cpp`) reads it beside the program. `tools/smell_rows.py` holds it, `tools/check_sources.py` `PARTS` lets it be absent.
 - (Stage 273) `colour_names.hpp`, `src/colour_names.cpp`: ISCC–NBS's names (GAME_SPEC §13.18, D29): `ColourBlock` (Kelly 1958's 267 centroids, each a Level 2 name and its L*a*b* by `to_lab`), `colour_blocks`, `colour_names` (the 29), `colour_name` (the nearest centroid by CIEDE2000, its lightness L* rounded), `colour_words`; from `data/colour_names.json` (chem-colour-names/1, embedded: `colour_names_data.hpp.in`; made ahead by `tools/colour_names.py` from `data/colour/`, ctest `colour_names_source`). `src/ui_readout.cpp`: the colour reader (`Impl::ColourReader`, `colour_item`, `colour_point`, `read_colour` in `read_probes` on the `reading` scene, settled at three like reads; `colour_said`, the readout's colour line; `Ui::colour_read`). `src/ui_a11y.cpp`: every slider by the arrows (`slider_at`, `slider_said`: a press at the value a stop on), an item's value its readout's headline and colour, a square's words with what stands on it, a focused value said once it settles (`say_settled` from `Ui::frame`, `focused_element`).
@@ -980,6 +983,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1110, `docs/TDD_1110_SWELL_SLICES_TABLED.md`) `glassware.hpp`: `Vessel::swell_below`, `swell_radius` (`SWELL_SLICES`), made with `make_paths` and written by `chem_glassgen`; `lab_boilover.cpp`'s `swell_walk` reads them.
 - (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`) `lab.hpp`: `Goal::item` (a bench vessel judged where it stands), `Goal::for_s` and `Goal::since` (held for a time on the lab's clock); `src/lab_items.cpp` `goal_holds` (its terms now) beside `goal_met`; `detect_goals` keeps `since`; `src/lab_commands.cpp` `cmd_submit` refuses a slot whose goal is a bench vessel's.
 - (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`) `lab.hpp`: `Goal::progress`, `GoalTerm::started`/`from`; `src/lab_items.cpp` `goal_progress` (in `detect_goals`, and after `Lab::load`).
+- (Stage 1199, `docs/TDD_1199_CLAMPED.md`) `lab.hpp`: `ItemView::clamped`; `src/lab_impl.hpp` `Item::clamped`, `names_clamped` (in `src/lab_trash.cpp`, beside `names_trashed`); `src/lab_commands.cpp` the `LIFTS` mark and `LIFTED`, refused in `run` before a handler; `src/ui.cpp` a clamped vessel chosen, not carried.
 - (Stage 1174, `docs/TDD_1174_PUZZLES_CATALOGUE.md`) `ui.hpp`: `SectionView`, `PuzzleView`, `Ui::puzzles`, `sections`, `puzzle_list` (the puzzles' own catalogue, `data/puzzles.json`); `src/ui_impl.hpp` `Experiment::kind`, `section`, `hints`, `explain`, `Impl::puzzles`, `Impl::sections`; `src/schema_tables.cpp` chem-experiments/1's `sections` and an entry's `kind`, `section`, `hints`, `explain`. `data/puzzles/`: the puzzles' benches.
 - (Stage 1180, `docs/TDD_1180_PUZZLES_LISTED.md`) `src/ui_impl.hpp` `Experiment::puzzle`, `menu_puzzles`, `puzzles_button`, `next_puzzle`, `section_of`; `src/ui_menu.cpp` the list's puzzles (`menu_filter`, `paint_menu`, `menu_press`); `src/ui_reports.cpp` `follow` a puzzle solved; `chem_api.h` `cg_ui_puzzles`; the host's `puzzles.json`.
 - (Stage 1162, `docs/TDD_1162_PLUME_BENCH_BUGS.md`) `ui_impl.hpp`: `Flowing::cloud`, `note_cloud` (the solids a drop makes drawn as the drop is blended); a lab placed or set back clears the screen's notes of its vessels (`Ui::Impl::flowing`)
@@ -1010,6 +1014,7 @@ header. The clauses stage by stage follow, a section a layer.
   `ui_impl.hpp`: `pref_minimised`, `mini_asking`, `mini_never`, `mini_release`, `mini_slept`, `mini_card`, `mini_button`,
   `mini_box`, `mini_press`, `paint_minimised` (`ui_sleep.cpp`); the names `minimised:yes`, `minimised:no`,
   `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
+- (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
@@ -1057,6 +1062,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `cg_ui_failure`: what stopped the screen's lab, as JSON ("" while it runs).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
 - (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`) `cg_ui_minimised`, `cg_ui_asking_minimised`: a window minimised, as the player's setting says.
+- (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `cg_ui_window`: the host's window as it is (its mode minimised, drawn), the screen deciding (`Ui::window`).
 
 ## `native/hosts/headless/`
 
@@ -1212,6 +1218,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
   sleeps; Stage 1124: as the player's setting says, `cg_ui_minimised`), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
+- (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `chem_lab.cpp`: `rest` gives the window's mode and
+  `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
+  `tools/minimise_probe.py`, `make minimise-probe`).
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 
 ## `engines/godot/`
@@ -1247,7 +1256,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 243: chem-settings/1's `replay_folders`.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 786 (`docs/TDD_786_MGO_IN_ACID.md`): `reactions.json`'s `magnesium_oxide_dissolution` (MgO in acid at its surface, half order in H+), its rows in `sources.json` and `simplifications.json` (`magnesium_oxide_rate_secondhand`); its test in `native/tests/test_measured.cpp`.
+  Stage 1168 (`docs/TDD_1168_COPPER_BURNS_BLACK.md`): `reactions.json`'s `copper_oxidation`, by `native/core/src/rate_scale.cpp` (`Kinetics::Law::Scale`, `film`); `simplifications.json`'s `copper_scale_black`; `native/tests/test_copper_scale.cpp`.
   Stage 1166 (`docs/TDD_1166_CLAY_STAYS_UP.md`): `species.json`'s `kaolinite`; `flocs.json`'s `charged` (`lab/flocs.hpp` `Constants::Charged`, `charged`, `screening`, `attachment`; `Suspension::attaches`, read in `solids_are`); `palette.json`'s `own_grains`; `simplifications.json`'s `clay_by_salt`; `native/tests/game/test_clay_lab.cpp`.
+  Stage 1177 (`docs/TDD_1177_PINK_ROCK_SALT.md`): `species.json`'s `hematite`, `pink_rock_salt`; `reactions.json`'s `pink_rock_salt_dissolution`; `simplifications.json`'s `pink_salt_one_make`; `native/tests/test_pink_rock_salt.cpp`.
   Stage 727 (`docs/TDD_727_SAND.md`): `species.json`'s `quartz` (sand: SiO2, its form `quartz`, beside `glass`), its rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sand_inert`); `native/tests/game/test_sand.cpp`.
   Stage 800 (`docs/TDD_800_SULFUR_FAMILY.md`): `species.json`'s `sulfur`, `sulfur_dioxide`, `sulfur_dioxide_aq`, `bisulfite_ion`, `sulfite_ion`; `reactions.json`'s `sulfur_dioxide_dissolution`, `sulfurous_acid_dissociation`, `bisulfite_deprotonation`; their rows in `optics/media.json`, `grains.json`, `sources.json`, `simplifications.json` (`sulfur_dioxide_species`, `sulfur_unchanged`).
   Stage 827 (`docs/TDD_827_LEAD_CHLORIDE_IODATE_TARTAR.md`): `species.json`'s lead(II) and its chloro complexes, iodate, the tartrates and their three salts; `reactions.json`'s six steps; lead's pairs in `solutions.json`; `salts.cpp`'s `pairs_ions` (a solid's ions are never such a complex).
@@ -1684,6 +1695,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.
+- (Stage 1224, `docs/TDD_1224_WITHDRAWN.md`) `tools/train.py`: `taken_out` withdraws a branch the train put out (`withdrawable`; state "withdrawn", no alarm), `make land-out`.
 - (Stage 1030, `docs/TDD_1030_HIDDEN_RUNS_SILENT.md`) `tools/quiet_godot.py`: a GPU run is silent (`--audio-driver Dummy`; `GPU_AUDIO=1`: heard).
 - (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`) `tools/quiet_godot.m`: `shown_behind` (`QUIET_GODOT_SHOWN=1`, the shim's for `GPU_WINDOW=1`): shown behind every window, never key nor active; `GPU_WINDOW=front` the real one. `quiet_godot.py --self-test --shown`: the one-off that opens it.
 - (Stage 1015, `docs/TDD_1015_CITED_RUNS_CHECKED.md`) `tools/ask_runs.py`: a cited gate run's reach, said in the ask.
