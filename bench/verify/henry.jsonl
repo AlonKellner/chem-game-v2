@@ -1,15 +1,15 @@
-{"digest":"9e6c2b8b50947f52b386c7eac41c256873e5c5ca401ed12712f35a31b614043e","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"36f25df0ff253fffe31b1ce189808f0d62b12bf807a242086df8a5a841a17f21","do":"step 2: Let them stand","i":1,"step":151022}
-{"digest":"b2a91417540ce7ecbe4570a11a039d4aafcea03cabf1f9fee1d251e5267f5117","do":"step 3: Lock the CO2's plunger","i":2,"step":151022}
-{"digest":"64a8db4dac7098ff6fcc4d5e591f172e473ec8ba1e0725fc724363637ddc10aa","do":"step 4: Lock the air's plunger","i":3,"step":151022}
-{"digest":"64a8db4dac7098ff6fcc4d5e591f172e473ec8ba1e0725fc724363637ddc10aa","do":"step 5: The CO2's first reading","i":4,"step":151022}
-{"digest":"64a8db4dac7098ff6fcc4d5e591f172e473ec8ba1e0725fc724363637ddc10aa","do":"step 6: The air's first reading","i":5,"step":151022}
-{"digest":"eec607f55ab383d5edd0d995b35a98e23669c275a7720e018ebf6997d5aa15a4","do":"step 7: Push the CO2 to 65 mL","i":6,"step":151112}
-{"digest":"1defd8a9b5c962b0cc29560c98262460c0510780a9518fa8c099cca9cc77a5f1","do":"step 8: Push the air to 65 mL","i":7,"step":151202}
-{"digest":"1defd8a9b5c962b0cc29560c98262460c0510780a9518fa8c099cca9cc77a5f1","do":"step 10: The CO2 at 65 mL","i":8,"step":151202}
-{"digest":"1defd8a9b5c962b0cc29560c98262460c0510780a9518fa8c099cca9cc77a5f1","do":"step 11: The air at 65 mL","i":9,"step":151202}
-{"digest":"6023a450e14e83da3b2249d6ff3aedc741d12dab96ac87fd3a01ee361103031b","do":"step 12: Push the CO2 to 55 mL","i":10,"step":151292}
-{"digest":"f0af372af9df1c3352c41b2a2d2e720d835a20546b31e83ee0b92f6038867431","do":"step 13: Push the air to 55 mL","i":11,"step":151382}
-{"digest":"f0af372af9df1c3352c41b2a2d2e720d835a20546b31e83ee0b92f6038867431","do":"step 15: The CO2 at 55 mL","i":12,"step":151382}
-{"digest":"f0af372af9df1c3352c41b2a2d2e720d835a20546b31e83ee0b92f6038867431","do":"step 16: The air at 55 mL","i":13,"step":151382}
-{"digest":"f0af372af9df1c3352c41b2a2d2e720d835a20546b31e83ee0b92f6038867431","do":"the report","i":14,"step":151382}
+{"digest":"82f3a4d6762619c5f78d30cbd8466fc618dee1cfa144b2cc35121054270ef73a","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"30549f7ffc72db0035b6869ea0b3abb3b92e7a485ea290a224133151261103ef","do":"step 2: Let them stand","i":1,"step":151022}
+{"digest":"457f77ff8ca196688e8e75c409fc843ced09eba61539e2ca952428ca50caca6c","do":"step 3: Lock the CO2's plunger","i":2,"step":151022}
+{"digest":"98706cd7a5a28b5fac77d7a870690efa30614c195f49a3c4fade20af786ad221","do":"step 4: Lock the air's plunger","i":3,"step":151022}
+{"digest":"98706cd7a5a28b5fac77d7a870690efa30614c195f49a3c4fade20af786ad221","do":"step 5: The CO2's first reading","i":4,"step":151022}
+{"digest":"98706cd7a5a28b5fac77d7a870690efa30614c195f49a3c4fade20af786ad221","do":"step 6: The air's first reading","i":5,"step":151022}
+{"digest":"b3c41f5771a88d05e16d3b3128f910476130266d95664e6f74e5ce99a0cf808c","do":"step 7: Push the CO2 to 65 mL","i":6,"step":151112}
+{"digest":"9e3b3aa88f001a8a66676e41fabd3a4e1bcd6e6f2d6cfb54c18b5e708381fff9","do":"step 8: Push the air to 65 mL","i":7,"step":151202}
+{"digest":"9e3b3aa88f001a8a66676e41fabd3a4e1bcd6e6f2d6cfb54c18b5e708381fff9","do":"step 10: The CO2 at 65 mL","i":8,"step":151202}
+{"digest":"9e3b3aa88f001a8a66676e41fabd3a4e1bcd6e6f2d6cfb54c18b5e708381fff9","do":"step 11: The air at 65 mL","i":9,"step":151202}
+{"digest":"0336cec9b676d12fe98989ab0a1dabf926b8dc457b03fff93723924db629b367","do":"step 12: Push the CO2 to 55 mL","i":10,"step":151292}
+{"digest":"53b5d03a12c4671dc772eff72e884dceaa7a2f5bd537e8fe1c1f6976343e53bc","do":"step 13: Push the air to 55 mL","i":11,"step":151382}
+{"digest":"53b5d03a12c4671dc772eff72e884dceaa7a2f5bd537e8fe1c1f6976343e53bc","do":"step 15: The CO2 at 55 mL","i":12,"step":151382}
+{"digest":"53b5d03a12c4671dc772eff72e884dceaa7a2f5bd537e8fe1c1f6976343e53bc","do":"step 16: The air at 55 mL","i":13,"step":151382}
+{"digest":"53b5d03a12c4671dc772eff72e884dceaa7a2f5bd537e8fe1c1f6976343e53bc","do":"the report","i":14,"step":151382}

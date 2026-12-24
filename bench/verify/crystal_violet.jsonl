@@ -1,9 +1,9 @@
-{"digest":"998078cc5b800d9ee11c575ca70582ca3e145c59bec7db617f30e752b2ec2573","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"f8c86e7384eded96df576ac4d7dc89616e1a8f3273a667b4fbeb8642f0cdc903","do":"step 2: Blank the first spectrophotometer","i":1,"step":0}
-{"digest":"e0634be7b4e5397d176757de32243d567e58b8cfb2ef646265b12c6e777000dc","do":"step 3: Blank the second","i":2,"step":0}
-{"digest":"b03dada3dd84375ac46e9b01bd1c49029643f9e917f179f40e018602eaaeac13","do":"step 4: The dye in both wells, held at 25 C","i":3,"step":0}
-{"digest":"c4078a8e93dfd7a55a87c221a9e8b5871c9e088380edeab4715970ba9d7840d2","do":"step 5: Warming to 25 C","i":4,"step":611}
-{"digest":"664091acf29716c7bfe3b1d85f1c482a2925b19d7c47bd0c66434257cc68ef76","do":"step 6: The hydroxide in, stirred","i":5,"step":643}
-{"digest":"664091acf29716c7bfe3b1d85f1c482a2925b19d7c47bd0c66434257cc68ef76","do":"step 7: Log both absorbances","i":6,"step":643}
-{"digest":"adf4f8a6b60f7236f1b03fed096bb21e89e10d12f49d5ca459997b02f1e4e186","do":"step 8: The violet fades","i":7,"step":36264}
-{"digest":"adf4f8a6b60f7236f1b03fed096bb21e89e10d12f49d5ca459997b02f1e4e186","do":"the report","i":8,"step":36264}
+{"digest":"470be6cc851425d7f23c9b080491945122764b214ca1d09ad369e278f07474dc","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"9ee1e259c0c9f6f01350f7b5560e5931eff2a76fd1af8a53f6ea863b57c1b67d","do":"step 2: Blank the first spectrophotometer","i":1,"step":0}
+{"digest":"81a405728061e23b28db35d4f22b521ccb7398090c6bac68bd7254832c90425d","do":"step 3: Blank the second","i":2,"step":0}
+{"digest":"9768a208d98c026a1870ab03a99b6cfa8133b4281a1448524554224f3883defd","do":"step 4: The dye in both wells, held at 25 C","i":3,"step":0}
+{"digest":"2b0b510623d844f39f854e7032f8cdf8975840d96240a030d868fcdec3021847","do":"step 5: Warming to 25 C","i":4,"step":611}
+{"digest":"35b58777dd06cb14aed9216fa6c9d79fbaa20fffee8a0441fdec457f44d83e81","do":"step 6: The hydroxide in, stirred","i":5,"step":643}
+{"digest":"35b58777dd06cb14aed9216fa6c9d79fbaa20fffee8a0441fdec457f44d83e81","do":"step 7: Log both absorbances","i":6,"step":643}
+{"digest":"fa451bea86ca0a7b4bfe97262d2949dd22b31a72b4fda3bc8fd7537e319a0463","do":"step 8: The violet fades","i":7,"step":36264}
+{"digest":"fa451bea86ca0a7b4bfe97262d2949dd22b31a72b4fda3bc8fd7537e319a0463","do":"the report","i":8,"step":36264}

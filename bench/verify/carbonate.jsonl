@@ -1,8 +1,8 @@
 {"digest":"43c9b2ad0bdad91ae118e2f5e759cba31e3fe654a23ab06fd06236d19b550de9","do":"step 1: The empty dish","i":0,"step":0}
 {"digest":"79cb68d67ca480e442c718f14581d9e294f6bc7a7a18d587a88c6465e24a6a9f","do":"step 2: About 1.5 g of malachite","i":1,"step":0}
-{"digest":"a27620b5ac9d4018252b9d2eda81490561ce1aeb861274d486413429a3b25549","do":"step 3: Off the balance, a burner under it","i":2,"step":1}
-{"digest":"e06aaf522456e8d12d73964fc86333aab79f1cbaf9f1b3454c3a01b2f50f7317","do":"step 4: Full flame","i":3,"step":1}
-{"digest":"b9efc926af04cfda09d419d13d3036f9c69ee81b4c3ff8fbda29e56c79967d5e","do":"step 5: Until it is black","i":4,"step":1106}
-{"digest":"ee9965368acce477795e1b9313636780c5d9f71b9867350b5fe04023d1eda3fa","do":"step 6: Flame off, burner away, cold again","i":5,"step":3403}
-{"digest":"7928a068ada8d994aca8984c671adcd709da4b61eab2b02dccd408720e09f2f7","do":"step 7: Back on the balance","i":6,"step":3403}
-{"digest":"7928a068ada8d994aca8984c671adcd709da4b61eab2b02dccd408720e09f2f7","do":"the report","i":7,"step":3403}
+{"digest":"5f079ee20cc46ef33fb80fcda46273a614d2288bd9c279e7a13b147946168881","do":"step 3: Off the balance, a burner under it","i":2,"step":1}
+{"digest":"1a3de5eaac54959422673f3c40544535775383abaeadca77134be0f15b9d9d11","do":"step 4: Full flame","i":3,"step":1}
+{"digest":"543a45e5e531ecb7b6ba486b26a95fb6d8e0d5af832d32affb3b68735cd82472","do":"step 5: Until it is black","i":4,"step":1106}
+{"digest":"f484fa21bd48cf71b300d2a8d4575fccb58ec738aef8269976004576c609bb45","do":"step 6: Flame off, burner away, cold again","i":5,"step":3403}
+{"digest":"fa771141027c932f059368c151a1c8f76797daaf0c8a854c225102197ac1441c","do":"step 7: Back on the balance","i":6,"step":3403}
+{"digest":"fa771141027c932f059368c151a1c8f76797daaf0c8a854c225102197ac1441c","do":"the report","i":7,"step":3403}
