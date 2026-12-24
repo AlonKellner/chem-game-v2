@@ -2331,6 +2331,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(TUTOR);
 		return centre(TUTOR);
 	}
+	if (what.substr(0, 5) == "card:") { // (Stage 779) an item's card, where it is drawn
+		for (const auto &[i, r] : m.hud_cards) {
+			if (i >= 0 && i < static_cast<int>(m.view.items.size()) && m.view.items[static_cast<size_t>(i)].id == what.substr(5)) {
+				covers(r);
+				return centre(r);
+			}
+		}
+		return false;
+	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}

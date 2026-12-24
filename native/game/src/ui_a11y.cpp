@@ -508,6 +508,34 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			out.push_back(std::move(e));
 		}
 	}
+	// (Stage 779, D28) each item's card the pointer shows (its readings by the item, on the screen): one region by its item,
+	// its value every row it reads, in order, as who reads the screen needs them
+	if (layer == LabLayer) {
+		for (const auto &[i, r] : hud_cards) {
+			if (i < 0 || i >= static_cast<int>(view.items.size())) {
+				continue;
+			}
+			std::string rows;
+			for (const DrawCommand &c : drawn.commands) {
+				if (c.type != DrawCommand::Text || !r.has(c.x + 1.0f, c.y - 0.3f * c.h)) {
+					continue;
+				}
+				const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+				rows += t.empty() ? std::string() : (rows.empty() ? "" : "; ") + t;
+			}
+			a11y::Element e;
+			e.name = "card:" + view.items[static_cast<size_t>(i)].id;
+			e.role = a11y::Role::Region;
+			e.group = "cards";
+			e.x = r.x;
+			e.y = r.y;
+			e.w = r.w;
+			e.h = r.h;
+			e.label = a11y::words_of(view.items[static_cast<size_t>(i)].id) + "'s card";
+			e.value = std::move(rows);
+			out.push_back(std::move(e));
+		}
+	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {
 		a11y::Element g;

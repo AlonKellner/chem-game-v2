@@ -89,11 +89,7 @@ std::string differs(const std::map<std::string, int> &found, const std::set<std:
 // (the lists: what the tree does not tell today, # a number and * a thing's own name. They only fall: a gap mended is taken
 // out, and none is put in but with its reason in the TDD of the stage that makes it)
 const std::set<std::string> EVERYWHERE = {
-	"no name: speed:#",
-	"not told: #:#",
 	"not told: #x",
-	"not told: notebook #",
-	"not told: notices #",
 };
 
 // (its `more` beside those of everywhere)
@@ -106,7 +102,6 @@ void held(const std::string &id, std::set<std::string> more) {
 
 TEST_CASE("a11y gaps: fizz's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("fizz", {
-		"not told: #:#  CO#(aq) appeared in *",
 	});
 }
 
@@ -116,8 +111,6 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 		"no name: panel:slider@#",
 		"no name: report:#",
 		"not told: #-# nm",
-		"not told: #:#  HSO#-(aq) is used up in *",
-		"not told: #:#  Na+(aq) appeared in *",
 		"not told: * (vessel, bench)",
 		"not told: * (vessel, on)",
 		"not told: * into *",
@@ -178,7 +171,6 @@ TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (S
 		"no name: report:#",
 		"no name: stir:*",
 		"not told: #-# nm",
-		"not told: #:#  * is empty: nothing more..",
 		"not told: *  # C",
 		"not told: * (vessel, bench)",
 		"not told: * into *",
