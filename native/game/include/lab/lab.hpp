@@ -673,6 +673,9 @@ struct NoteEntry {
 	double value = 0.0;
 	std::string unit;
 	bool instrument = false;
+	// (Stage 1027, GAME_SPEC §13.2) an instrument that takes a sample (a balance, a spectrophotometer, a refractometer, a
+	// density meter): the item whose sample it read ("": none). No value: nothing takes one, or a save before the stage
+	std::optional<std::string> of{};
 	bool operator==(const NoteEntry &) const = default;
 };
 // A logger: a quantity recorded every `every_s` seconds, next once the clock reaches `next` ticks (Stage 115; a step

@@ -31,7 +31,8 @@
 							},
 							{
 								"item": "scale",
-								"recorded": "reads_g"
+								"recorded": "reads_g",
+								"recorded_of": "crucible"
 							}
 						]
 					}
@@ -562,6 +563,7 @@
 							{
 								"item": "scale",
 								"recorded": "reads_g",
+								"recorded_of": "crucible",
 								"recorded_count": 2
 							}
 						]
@@ -671,6 +673,7 @@
 							{
 								"item": "scale",
 								"recorded": "reads_g",
+								"recorded_of": "crucible",
 								"recorded_count": 3
 							}
 						]
