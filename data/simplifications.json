@@ -670,8 +670,8 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel",
-			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
+			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs of its own side (18 for a denser drop, 18 for a lighter one), scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a drop of a liquid that does not mix with what it lands in, a stirred flow solved or a split vessel; a clear drop in a clear liquid shows nothing (no refraction)",
+			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands, or rising under the surface; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
 		},
 		{
 			"id": "one_temperature_per",
@@ -1047,6 +1047,19 @@
 			"error": "Argon (0.9%) and the rest are left out"
 		},
 		{
+			"id": "gas_viscosity_air",
+			"about": "model",
+			"touches": [
+				"species:ethanol_vapour",
+				"species:acetone_vapour",
+				"species:isopropanol_vapour",
+				"species:mercury_vapour",
+				"species:iodine_vapour"
+			],
+			"text": "A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's",
+			"error": "Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929)"
+		},
+		{
 			"id": "steam_ideal_gas",
 			"about": "model",
 			"touches": [
@@ -1119,6 +1132,13 @@
 			],
 			"text": "A vessel's wall is at its contents' temperature",
 			"error": "The balloon's rubber and the flask's glass add heat capacity and nothing else"
+		},
+		{
+			"id": "air_heat_capacity_ideal",
+			"about": "model",
+			"touches": ["all"],
+			"text": "Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere",
+			"error": "Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside"
 		},
 		{
 			"id": "every_optical_spectrum",
@@ -1804,6 +1824,13 @@
 			"touches": ["reaction:magnesium_oxide_dissolution"],
 			"text": "(Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um",
 			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
+		},
+		{
+			"id": "clay_by_salt",
+			"about": "model",
+			"touches": ["species:kaolinite"],
+			"text": "(Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out",
+			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
 		},
 		{
 			"id": "sand_inert",

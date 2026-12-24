@@ -124,8 +124,8 @@ the steps are the same, digest for digest.
 | in all, at 100x | 1.04 | 1.32 | 1.18 |
 | its worst step, at 100x | 1.04 | 1.41 | 1.24 |
 
-- **A mixture's activities once** (`KeptActivities`, `thermo.hpp`): each rated reaction of a cell worked out the whole solution's activities for itself, as the step began, as it ran and as it closed. Kept by what
-  they are of, to the bit, and asked again only of another mixture.
+- **A mixture's activities once**: each rated reaction of a cell worked out the whole solution's activities for itself, as the step began, as it ran and as it closed. This stage kept them (`KeptActivities`) until
+  main had the same of Stage 1202 (`ExcessRest`): main's is kept, and given the solution as the step began too.
 - **A metal that would not melt** (`settled_reach`): 19,841 whole solves in one play asked whether zinc melts at room temperature. Where no fast equilibrium names a reaction's species, its affinity after the least
   of it answers. Held beside the solve at every call of four experiments: the same answer each time.
 - **A drying film rusted at once**: the solve of a drying film's crystals took in every reaction that makes a solid of the solution, and so this stage's five oxidations, to their balance. Now those at a crystal's

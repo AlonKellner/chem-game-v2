@@ -244,6 +244,18 @@
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
             },
+            "pinhole": {
+              "description": "(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)",
+              "type": "string"
+            },
+            "weight_g": {
+              "description": "(Stage 780) a weight on a gas syringe's plunger, pressing it in [g]",
+              "type": "number"
+            },
+            "fill": {
+              "description": "(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)",
+              "$ref": "#/$defs/fill"
+            },
             "membrane": {
               "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
               "type": "string"
@@ -1523,6 +1535,14 @@
       ],
       "additionalProperties": false
     },
+    "fill": {
+      "type": "object",
+      "description": "a gas's species by their mole fractions (any scale)",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
     "goal": {
       "type": "object",
       "description": "a goal",
@@ -1547,6 +1567,14 @@
           "items": {
             "$ref": "#/$defs/goal_s_term"
           }
+        },
+        "item": {
+          "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in",
+          "type": "string"
+        },
+        "for_s": {
+          "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
+          "type": "number"
         }
       },
       "required": [
