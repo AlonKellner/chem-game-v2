@@ -177,7 +177,7 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   added at one place: main's first (a table's order is its ids, and main's are given out already). What both sides
   changed unlike: git's markers, as before. On the merges of the last 30 stages it agreed with the hand resolution
   51 times in 51, 16 of them merges git's line merge could not make.
-- **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
+- **A session's record** (`bench/sessions/*.jsonl`, and since Stage 1098 its `*.results.txt`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
 - (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
   `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
