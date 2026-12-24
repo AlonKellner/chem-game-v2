@@ -51,6 +51,13 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1153.3 (2026-12-23, Stage 911; potassium chlorate gives off its oxygen beside manganese dioxide)
+
+- `docs/TDD_911_POTASSIUM_CHLORATE.md`. Potassium chlorate and manganese dioxide are on the shelf; heated together, the chlorate gives
+  up its oxygen, potassium chloride stays and the dioxide is not used up. The rate is one thesis's, 260 to 339 °C, and within a factor
+  of two; the chlorate alone does not come apart (no two sources agree on it).
+- A first-order law may name a solid catalyst, whose share of the moles sets its pace up to a full share.
+
 ## 0.1153.2 (2026-12-24, Stage 1136; ksp and triiodide are walked to their end)
 
 - `docs/TDD_1136_LONG_WALKS_WHOLE.md`. Tooling only: no behaviour of the lab and no record moves.
