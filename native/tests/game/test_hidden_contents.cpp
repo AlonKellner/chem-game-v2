@@ -186,3 +186,19 @@ TEST_CASE("secret: what is noticed of a secret vessel names nothing it holds (St
 		CHECK(seen == secret);
 	}
 }
+
+TEST_CASE("secret: a goal of the player's own names no substance until the bench is solved (Stage 1170)") {
+	const std::string salty = R"({"do": "goal", "slot": 2, "name": "probe", "terms": [{"quantity": {"what": "sodium_chloride", "measure": "g"}, "compare": "at_least", "value": 1}]})";
+	const std::string warm = R"({"do": "goal", "slot": 3, "name": "warm", "terms": [{"quantity": {"what": "celsius"}, "compare": "at_least", "value": 30}]})";
+	auto l = opened(salt_bench(true));
+	std::string why;
+	CHECK_FALSE(l->command(salty, why)); // it would tell what a vessel holds
+	CHECK(why.find("names no substance") != std::string::npos);
+	must(*l, warm); // what a thermometer reads may be a goal
+	auto open_bench = opened(salt_bench(false));
+	must(*open_bench, salty);
+	must(*l, R"({"do": "submit", "item": "cup", "slot": 1})");
+	REQUIRE(l->advance(1, why));
+	REQUIRE_FALSE(l->view().secret);
+	must(*l, salty); // solved: it tells all, and a goal may name what it likes
+}

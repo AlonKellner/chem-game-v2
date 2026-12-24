@@ -3362,6 +3362,16 @@ bool Lab::Impl::cmd_goal(const json &c, std::string &why) {
 	if (!terms_from(c.value("terms", json()), g.terms, why)) {
 		return false;
 	}
+	// (Stage 1170, R-LESSON-2) on a secret bench a goal of the player's own names no substance: it would tell what a
+	// vessel holds
+	if (secret_now()) {
+		for (const GoalTerm &t : g.terms) {
+			if (table().has(table().find(t.quantity.what))) {
+				why = refuse("secret_goal_names_no_substance", "a secret bench: a goal of your own names no substance ({what})", { { "what", t.quantity.what } });
+				return false;
+			}
+		}
+	}
 	if (there >= 0) {
 		g.id = goals[static_cast<size_t>(there)].id;
 		g.met = goals[static_cast<size_t>(there)].met;
