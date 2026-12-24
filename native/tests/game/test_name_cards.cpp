@@ -271,18 +271,27 @@ TEST_CASE("name cards: at a person's pace, resting on a name opens its card afte
 	hand.open_details();
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE_MESSAGE(hand.seen("name:malachite", nx, ny), "malachite named on the tutorial's card, in sight");
-	hand.glide(nx, ny, 0.5);
-	REQUIRE(hand.ui->name_at(nx, ny) == "name:malachite");
-	std::vector<float> shares{ hand.share("name:malachite") };
-	int frames_on = 0;
-	while (hand.card("name:malachite") == nullptr && frames_on < 60) {
+	hand.glide(nx, ny + 40.0f, 0.5); // (beside it, then onto it: the rest counts from the frame it is on the word)
+	CHECK(hand.card("name:malachite") == nullptr);
+	// onto it over a fifth of a second, eased: the frames from the first the pointer is on the word
+	int frames_on = -1;
+	std::vector<float> shares{ 0.0f };
+	const float from_y = hand.y;
+	for (int k = 1; k <= 60 && hand.card("name:malachite") == nullptr; ++k) {
+		const double t = std::min(1.0, k / 12.0);
+		hand.y = from_y + (ny - from_y) * static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
 		hand.frame();
-		++frames_on;
+		if (frames_on < 0 && hand.ui->name_at(hand.x, hand.y) == "name:malachite") {
+			frames_on = 0;
+		} else if (frames_on >= 0) {
+			++frames_on;
+		}
 		shares.push_back(hand.share("name:malachite"));
 	}
+	REQUIRE(hand.ui->name_at(nx, ny) == "name:malachite");
 	REQUIRE(hand.card("name:malachite") != nullptr);
-	// (the glide's last frame is on the word: 0.3 s of rest is 18 frames, opened at the 17th or 18th after it)
-	CHECK(frames_on >= 16);
+	// (0.3 s of rest is 18 frames: not one before)
+	CHECK(frames_on >= 17);
 	CHECK(frames_on <= 19);
 	for (int k = 0; k < 15; ++k) {
 		hand.frame();
