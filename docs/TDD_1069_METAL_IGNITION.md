@@ -116,7 +116,10 @@ both of the pressure. Against the half assumed first it moves the oxygen's figur
    none read (2026-12-24): density, Stankus and others, *Trans. Nonferrous Met. Soc. China* 2019, and Grosse, *J. Phys. Chem.* 1962; the rest, Yamdb (arXiv 2402.10922), whose site refuses programs.
 2. One reaction, magnesium's vapour with oxygen to the oxide as smoke, at a new law among the rate laws: a hot surface's vapour burning in the gas over it. Its rate is the
    vapour's own diffusion while that is slow, and the three zones' once oxygen limits it; its heat is shared as above. No ignition temperature, no flag "lit".
-3. The smoke goes to the air as the lab's other smokes do.
+3. **Corrected 2026-12-24, after the design was accepted (question 978).** It said "the smoke goes to the air as the lab's other smokes do". The lab has none: a vessel's mouth passes gases
+   alone, and no solid is ever in the air (`lab.cpp`, `PHASES_GAS`; the clouds are pictures of gases). So this stage leaves the oxide in the vessel where it is made, as Stage 111 does
+   today: **known wrong in the open**, where some 82 % leaves (Coffin), small under a crucible's lid. A solid carried by a gas is a stage of its own, for every smoke (this one,
+   ammonium chloride's, soot's). Nothing else in the design changes: the burning's rate and its heat do not depend on where the oxide goes.
 4. The emissivity is the one the engine has: 0.9 for the oxide's powder, 0.038 for the bare metal (both at 10 um). In the oxygen test above they give 1067 K and some 970 K, the measured
    1050 K between; hot magnesium is covered, so the oxide's is taken.
 
