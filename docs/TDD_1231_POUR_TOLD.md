@@ -6,7 +6,7 @@ were painted and never told, so an exact pour by hand could not be known of with
 
 | | Before | Now |
 |---|---|---|
-| the tree, while a hand pours | nothing of the bars | `bar:pour` ("pour bar, layers") and `bar:into` ("target bar, cup c"): the mL in each, its liquids' boundaries, the target, its foot and its top |
+| the tree, while a hand pours | nothing of the bars | `bar:pour` ("pour bar, layers") and `bar:into` ("target bar, cup c"): the mL in each, its liquids' boundaries, the target, and what the foot and the top of its part on the screen read (a cup low on the bench has its bar's foot past the screen's) |
 | a pour stops | nothing | said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers" |
 
 The bars are told from what `paint_bar` last painted, so the words and the picture cannot differ. A pour has stopped when no more than 0.05 mL/s

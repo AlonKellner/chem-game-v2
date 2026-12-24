@@ -643,7 +643,6 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
 	told.held = v.held_ml() * bar.scale;
-	told.brim = capacity * bar.scale;
 	told.bounds.clear();
 	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
 		told.bounds.push_back(bounds[k] * bar.scale);

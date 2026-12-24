@@ -1387,7 +1387,7 @@ struct Ui::Impl {
 	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
 	// pour by hand stops, what went over and what is left, said
 	struct BarSaid {
-		double held = 0.0, brim = 0.0; // as its marks read, mL
+		double held = 0.0; // as its marks read, mL
 		std::vector<double> bounds; // its liquids' boundaries from the bottom, its surface left out
 		std::string target; // "to be left: 51 mL", "after the pour: 28 mL"
 	};

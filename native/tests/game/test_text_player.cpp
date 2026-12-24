@@ -505,15 +505,25 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	CHECK(boundary == doctest::Approx(50.0).epsilon(0.02)); // the water under the oil
 	CHECK(has(held, "\"target bar, cup c\""));
 	CHECK(has(held, "to be left: none"));
+	// the target bar runs past the screen's foot: the part on it is told, and what that part's foot reads
+	place(held, "\"target bar, cup c\"", x, y, w, h);
+	double foot = -1.0, top = 0.0;
+	const size_t f = held.find("its foot ", held.find("\"target bar, cup c\""));
+	REQUIRE(f != std::string::npos);
+	REQUIRE(std::sscanf(held.c_str() + f, "its foot %lf mL, its top %lf mL", &foot, &top) == 2);
+	CHECK(y + 0.5 * h <= 1081.0);
+	CHECK(h < 299.0);
+	CHECK(foot == doctest::Approx(top * (1.0 - h / 300.0)).epsilon(0.03)); // (300 pixels from nothing to its brim)
 	place(held, "\"pour bar, layers\"", x, y, w, h);
 	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
 	const std::string aimed = took(t, to(over_x, y + 0.5 * h - (boundary + 1.0) / brim * h));
 	INFO(aimed);
-	CHECK(has(aimed, "to be left: 51 mL"));
+	const std::string left = std::to_string(std::lround(boundary + 1.0)) + " mL";
+	CHECK(has(aimed, "to be left: " + left));
 	const std::string poured = took(t, "wait 20");
 	INFO(poured);
 	CHECK(has(poured, "The pour has stopped: ")); // (said as it stops, the button still down, and the wait ends there)
-	CHECK(has(poured, " mL poured into cup c, 51 mL left in layers"));
+	CHECK(has(poured, " mL poured into cup c, " + left + " left in layers"));
 	CHECK(!has(poured, "Waited 20.0 s"));
 	took(t, "wait 5"); // (held on: no more runs)
 	CHECK(grams_in(t, "cup_c", "cyclohexane") >= 20.0);
