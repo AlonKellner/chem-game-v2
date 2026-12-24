@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 978; the ears follow the zoom)
-
-- `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
-- Zoomed from the experiment's opening view (where the ears stand at the user's 2 m), the sound is heard nearer or
-  farther as a camera of a fixed angle would stand: 1 m at twice the opening zoom, 0.5 m at four times and closer, up
-  to 4 m zoomed out (the inbox's q670 A, provisional, and request 672), gliding, never a step.
-
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
@@ -43,6 +36,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1107.1 (2026-12-23, Stage 978; the ears follow the zoom)
+
+- `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
+- Zoomed from the experiment's opening view (where the ears stand at the user's 2 m), the sound is heard nearer or
+  farther as a camera of a fixed angle would stand: 1 m at twice the opening zoom, 0.5 m at four times and closer, up
+  to 4 m zoomed out (the inbox's q670 A, provisional, and request 672), gliding, never a step.
 
 ## 0.1107.0 (2026-12-24, Stage 1107; points the recorder chose again are kept where the old ones do not hold)
 
