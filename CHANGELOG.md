@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1264; no alarm for a branch renamed to one that is queued)
-
-- `docs/TDD_1264_RENAMED_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch taken out of the queue as
-  "renamed stage-N" raises no alarm while stage-N is queued or once it has landed.
-
 ## Unreleased (2026-12-24, Stage 1177; pink rock salt)
 
 - `docs/TDD_1177_PINK_ROCK_SALT.md`. Pink rock salt: table salt with a trace of iron oxide shut in its crystals. Whole in water full of salt, it keeps its
@@ -66,6 +61,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1264.0 (2026-12-24, Stage 1264; no alarm for a branch renamed to one that is queued)
+
+- `docs/TDD_1264_RENAMED_BRANCH.md`. Tooling only: no behaviour of the lab and no record moves. A branch taken out of the queue as
+  "renamed stage-N" raises no alarm while stage-N is queued or once it has landed.
 
 ## 0.1261.0 (2026-12-24, Stage 1261; no alarm for a branch whose stage has landed since)
 
