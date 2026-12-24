@@ -3212,7 +3212,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
 	// command's transfers (already the next step's, in its ledger) a vessel that has no air cell yet lets nothing leave
 	// in this step; what would have left is owed, and leaves in the next, its cell made at that step's boundary
-	const bool waits = into.index >= 0 && x.aloft_cell.index < 0 && world().stepping();
+	const bool waits = into.index >= 0 && x.aloft_cell.index < 0 && world().mid_step();
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
