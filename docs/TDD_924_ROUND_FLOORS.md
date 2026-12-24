@@ -151,3 +151,11 @@ specific_heat, sulfate, thermometer, thermometer_ideal, titration, torricelli, t
 magnesium_oxide's pace (the user, inbox request 695, A): its steps and instructions recorded at 924's, 9650 steps in 121
 samples (main 6339 in 62), its work 29.9 G instructions: the crucible's carbon dioxide, hydroxide and pinned heat held
 step by step as its floor takes the flame. Owed to Mishap's cost stage (`work_why` in `data/pace.json`).
+
+## The wall cell's cost (the inbox, request 1196)
+
+Speed measured what the floor ring's extra wall cell costs them: **yield +33 %, quota +22 %**. I am not paying it back in
+this stage, and say so here rather than leave it to be found. It is one more cell on every vessel, so paying it back
+means making a cell's step cheaper for every cell in the lab: a kernel change, Speed's lane, not something to improvise
+inside a stage about a floor's geometry. This stage's own pace parts are recorded at that cost (magnesium_oxide, rate,
+antacid above), and Speed profiles it on main once this lands, as the inbox put it.
