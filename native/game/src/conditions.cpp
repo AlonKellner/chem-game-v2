@@ -842,8 +842,9 @@ std::string shown(const Quantity &q, double value) {
 	if (q.measure == "mol" && !fixed(q.what)) {
 		return fmt("%.5f mol", value);
 	}
-	if (fixed(q.what)) {
-		return fmt("%.2f mL", value);
+	if (fixed(q.what)) { // (Stage 1158) in its own unit: a flame's load in umol, a head in mm, a share suspended in % (not all mL)
+		const std::string u = unit(q);
+		return fmt("%.2f", value) + (u.empty() ? "" : " " + u);
 	}
 	if (q.measure == "count") {
 		return grouped(value);
