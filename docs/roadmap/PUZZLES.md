@@ -411,6 +411,39 @@ the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (33, R12). Whether
 
 ## 9. Labels
 
+### Label types (the user, 2026-12-24; proposed, waiting on their answer)
+
+The user's words, which replace the playtest's proposal B: "Perhaps instead of making labels only for given items, let's have types of
+labels, which are somehow different visually. One type is given materials, where the labels say something about the contents which are
+already there. Another type is a mystery label, with a question mark near something that needs to be figured out, like "salt water?"
+or stuff like that. Another type is a goal label, which commands stuff like "put lead here (11.3g/ml)" and stuff like that. And another
+type is just a marker, like "A" or "B". There could be more types, but at least I want some system to tell these ones apart. It could
+be just color, or shape, or form of attachment (sticker vs tied string), or whatever. They should be distinct."
+
+The mock-up: `docs/roadmap/labels/labels.png` (drawn by `labels/make_labels.py`). Each type differs in four ways at once, so no one of
+them is needed alone: shape, attachment, colour, and a sign. The element tree speaks the type's word first.
+
+| Type | Looks | Says | Heard |
+|---|---|---|---|
+| given | a printed white sticker, flat on the glass, square corners, a dark band | what is in it already, perhaps in part ("salt water, 5 %") | `given label: "salt water, 5 %"` |
+| mystery | a brown card tag on a string tied at the neck, a "?" in a circle | a guess to check ("salt water") | `guess, to check: "salt water?"` |
+| goal | a blue card clipped over the rim, pointed down into the cup, a target sign, a tick box | what to put here ("put lead here (11.3 g/mL)") | `goal, not met: "put lead here (11.3 g/mL)"` |
+| marker | a round yellow dot, one bold letter or number | a name only ("A") | `marker: "A"` |
+| your own | a torn strip of masking tape, written in pencil | the player's note (Stage 1170's second label) | `your label: "acid?"` |
+
+- **How a puzzle declares them:** an item's `"labels": [{"type": "given", "text": "..."}, {"type": "marker", "text": "A"}, {"type":
+  "mystery", "text": "salt water", "right": true}]`. A vessel may wear several (a marker and a given label). The old `"label"` stays
+  the vessel's name in its readout; without it, the marker or the given text names it.
+- **Goal labels are the bench goals themselves**, never written twice: a goal that names a vessel (`"item"`, Stage 1169) puts its card
+  on that vessel, in the goal's own words (Flow's slot text, Stage 1223), and its box is ticked when the goal is met, on the cup and in
+  the goal slot alike. This is the playtest's proposal C: what is wanted is on the bench.
+- **A mystery tag turns over once the bench is solved** (Stage 1170's latch): a tick if the guess was right, a cross and what the
+  vessel held if not. Whether it was right is the author's `"right"`.
+- **The player's own label** is the masking tape: any vessel takes one, typed on its readout (Stage 1170).
+- **A label never changes** (point 3 below): a given label stays as written after a pour. Only the goal's box and the mystery's turning
+  over move, and they move by a fade, not at once (SM1).
+- **Others, for later:** a hazard label (a red-bordered diamond, "corrosive"), for the safety track to decide.
+
 The user's idea (§6, 7): every vessel in a puzzle starts secret, and its label, written in advance, says what was in it at the start.
 
 **What follows from it:**
