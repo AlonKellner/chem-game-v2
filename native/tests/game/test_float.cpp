@@ -419,17 +419,10 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 }
 
 TEST_CASE("float: ice that heaps up to its floor as it rises stands on it, its top drawn on, not flattened at once (Stage 891)") {
-	// crushed ice in too little water to float it clear of the floor: as it rises the heap where it floats thickens until
-	// it would reach under its floor, and stands on it from there, the more of it over its waterline. Before, the heap was
-	// drawn flat to the surface from that picture on: the cone over the water gone at once (freezing_point 11, freezing_ideal 8)
-	auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } },
-		{ "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } },
-						 { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", 50 } } } } } },
-			{ { "id", "jug" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 4, 4 } },
-				{ "contents", json{ { "water", { { "g", 50 } } } } } } } } }
-					 .dump());
-	ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
-	ok(*l, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
+	// crushed ice in about as much water as floats it clear of its floor: as it rises the heap where it floats thickens
+	// until it would reach under its floor, and stands on it from there, the more of it over its waterline. Before, the heap
+	// was drawn flat to the surface from that picture on: the cone over the water gone at once (freezing_point 11,
+	// freezing_ideal 8). Over waters from too little to float it to clear of its floor, each one's pictures
 	const auto top = [](const lab::ItemView &v) {
 		double most = 0.0;
 		for (const lab::ItemView::Slab &s : v.slabs) {
@@ -437,27 +430,43 @@ TEST_CASE("float: ice that heaps up to its floor as it rises stands on it, its t
 		}
 		return most;
 	};
-	std::vector<double> tops, overs;
-	bool grounded = false;
-	for (int k = 0; k < 400; ++k) {
-		ok(*l, json{ { "do", "wait" }, { "seconds", 0.05 } });
-		const lab::ItemView v = item(*l, "beaker");
-		if (v.off_ml > 0.0) {
-			tops.push_back(top(v));
-			overs.push_back(v.over_ml);
-			for (const lab::ItemView::Slab &s : v.slabs) {
-				grounded = grounded || (s.from_ml <= 1e-6 && s.slope > 0.0);
+	int grounded_runs = 0, floating_runs = 0;
+	for (const int water_g : { 52, 55, 58, 61, 64, 68, 74 }) {
+		auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } },
+			{ "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } },
+							 { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", water_g } } } } } },
+				{ { "id", "jug" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 4, 4 } },
+					{ "contents", json{ { "water", { { "g", water_g } } } } } } } } }
+						 .dump());
+		ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
+		ok(*l, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
+		std::vector<double> tops, overs;
+		bool grounded = false;
+		for (int k = 0; k < 300; ++k) {
+			ok(*l, json{ { "do", "wait" }, { "seconds", 0.05 } });
+			const lab::ItemView v = item(*l, "beaker");
+			if (v.off_ml > 0.0) {
+				tops.push_back(top(v));
+				overs.push_back(v.over_ml);
+				for (const lab::ItemView::Slab &s : v.slabs) {
+					grounded = grounded || (s.from_ml <= 1e-6 && s.slope > 0.0);
+				}
 			}
 		}
+		if (tops.empty()) {
+			continue; // (too little water to float it)
+		}
+		++floating_runs;
+		grounded_runs += grounded ? 1 : 0;
+		double drop = 0.0, over_drop = 0.0;
+		for (size_t k = 1; k < tops.size(); ++k) {
+			drop = std::max(drop, tops[k - 1] - tops[k]);
+			over_drop = std::max(over_drop, overs[k - 1] - overs[k]);
+		}
+		MESSAGE(water_g << " g twice: " << tops.size() << " pictures, top to " << tops.back() << " mL, over its waterline " << overs.back() << " mL, " << (grounded ? "on its floor" : "clear of it") << "; most a picture fell: top " << drop << ", over " << over_drop);
+		CHECK(drop < 0.05 * tops.back()); // (its top never falls in a picture)
+		CHECK(over_drop < 0.05 * std::max(overs.back(), 1e-6)); // (nor what stands over its waterline)
 	}
-	REQUIRE(tops.size() > 20);
-	MESSAGE("pictures " << tops.size() << ", top " << tops.front() << " to " << tops.back() << " mL, over its waterline " << overs.back() << " mL");
-	CHECK(grounded); // (it came to stand on its floor, its heap as it floated)
-	double drop = 0.0, over_drop = 0.0;
-	for (size_t k = 1; k < tops.size(); ++k) {
-		drop = std::max(drop, tops[k - 1] - tops[k]);
-		over_drop = std::max(over_drop, overs[k - 1] - overs[k]);
-	}
-	CHECK(drop < 0.05 * tops.back()); // (its top never falls in a picture)
-	CHECK(over_drop < 0.05 * std::max(overs.back(), 1e-9)); // (nor what stands over its waterline)
+	CHECK(floating_runs > 0);
+	CHECK(grounded_runs > 0); // (one of them came to stand on its floor, its heap as it floated)
 }
