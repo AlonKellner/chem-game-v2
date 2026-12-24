@@ -24,7 +24,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -99,7 +99,7 @@ bool control_of(std::string_view name, std::string_view id) {
 } // namespace
 
 auto Ui::Impl::a11y_layer() const -> int {
-	if (!keep_question.empty()) {
+	if (!keep_question.empty() || mini_asking) {
 		return QuestionLayer;
 	}
 	if (side_by) {
@@ -115,7 +115,7 @@ auto Ui::Impl::a11y_layer() const -> int {
 auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
-	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard",
+	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}

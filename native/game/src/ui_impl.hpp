@@ -570,6 +570,15 @@ struct Ui::Impl {
 	enum class Sleep { Awake, Dozing, Asleep } sleep_state = Sleep::Awake;
 	double sleep_veil = 0.0;
 	bool woke_down = false;
+	// (Stage 1124) when the window is minimised: "ask" (asleep, asked when it is shown again), "pause" (asleep), "run";
+	// the question's card, its "don't ask again" box, the press that answered it; whether minimising put it to sleep
+	std::string pref_minimised = "ask";
+	bool mini_asking = false, mini_never = false, mini_release = false, mini_slept = false;
+	static Rect mini_card() { return Rect{ 560, 380, 800, 270 }; }
+	static Rect mini_button(bool yes) { return Rect{ mini_card().x + (yes ? 140.0f : 420.0f), mini_card().y + 120, 240, 50 }; }
+	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
+	bool mini_press(float x, float y, bool pressed);
+	void paint_minimised();
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();
