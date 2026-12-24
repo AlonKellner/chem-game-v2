@@ -1164,6 +1164,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	f.water_kg = static_cast<double>(cell.amount[static_cast<size_t>(builtin::water.index)]) * chem::MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(builtin::water)) * 1e-9; // (Stage 1192)
 	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
 		std::vector<CellId> up = layers_of(item);
 		std::reverse(up.begin(), up.end());

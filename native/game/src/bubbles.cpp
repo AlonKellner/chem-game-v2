@@ -393,11 +393,17 @@ Bubbles boil(const Floor &f) {
 	const auto boiled = [&](double t_c) { return f.floor_m2 * rohsenow(t_c - sat_c, at_sat, sigma, h_fg, rho_v, surf); };
 	b.floor_c = root([&](double t) { return carried(t) + boiled(t) - f.heat_w; }, std::max(floor_lo, sat_c), onset + 200.0);
 	b.boiling_w = std::min(boiled(b.floor_c), f.heat_w);
+	const double d0 = departure(surf.contact_deg, sigma, at_sat.rho - rho_v);
+	// (Stage 1192) a bubble leaves a pool at least as deep as it is wide: a shallower film of liquid boils off its
+	// surface without departing bubbles (thin-film boiling). The user's beaker boiled dry, its salts at 540 C, said
+	// 13,000 bubbles a second over micrograms of water
+	if (f.water_kg >= 0.0 && f.water_kg / at_sat.rho < d0 * f.floor_m2) {
+		b.boiling_w = 0.0;
+	}
 	if (!(b.boiling_w > 0.0)) {
 		return b;
 	}
 	b.boiling = true;
-	const double d0 = departure(surf.contact_deg, sigma, at_sat.rho - rho_v);
 	b.diameter_m = d0;
 	b.vapour_m3_s = b.boiling_w / h_fg / rho_v;
 	b.per_second = b.vapour_m3_s / (PI * d0 * d0 * d0 / 6.0);

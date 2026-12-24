@@ -44,7 +44,8 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/two_layers_boil_hard_line.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	int boiling = 0, at_line = 0, first_surface = -1, short_of = 0;
+	int boiling = 0, at_line = 0, first_surface = -1, short_of = 0, dry_boil = 0;
+	const double DRY_G = 0.01; // a beaker holding under 10 mg of liquid water boils no bubbles a second it cannot make
 	const int MOST = 60 * 60 * 8; // eight minutes of frames
 	for (int f = 0; f < MOST; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -57,6 +58,14 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 			all += l.solution_ml();
 		}
 		const double boundary = b->layers.size() >= 2 && all > 0.0 ? b->depth_cm * b->layers.back().solution_ml() / all : -1.0;
+		double water_g = 0.0;
+		for (const lab::SubstanceView &x : b->contents) {
+			water_g += x.species == "water" && x.phase == 'l' ? x.g : 0.0;
+		}
+		if (b->boiling && water_g < DRY_G) {
+			++dry_boil; // (the user's play: dry salts at 540 C said boiling, 13,000 bubbles a second)
+			continue;
+		}
 		if (b->boiling) {
 			++boiling;
 			const bool line = boundary > 0.0 && !b->bubbles_surface && std::abs(b->bubbles_end_cm - boundary) < LINE_CM;
@@ -71,22 +80,14 @@ TEST_CASE("layers boil line: the user's two-layer beaker boiling on, each layer 
 			for (const lab::LayerView &l : b->layers) {
 				layers << " [" << l.solution_ml() << " mL " << l.celsius << " C]";
 			}
-			std::ostringstream held; // PROBE1192 (to be removed): what it holds where its floor runs hot
-			if (b->floor_c > 130.0) {
-				for (const lab::SubstanceView &x : b->contents) {
-					if (x.g > 1e-3) {
-						held << " " << x.species << "(" << x.phase << ") " << x.g << " g";
-					}
-				}
-			}
-			MESSAGE("held:" << held.str() << " condensed " << b->condensed_ml << " mL");
 			MESSAGE("frame " << f << ": boiling " << b->boiling << " floor " << b->floor_c << " C boils at " << b->floor_boils_c << " bubbles end " << b->bubbles_end_cm << " cm (surface "
 							 << b->bubbles_surface << ") boundary " << boundary << " cm depth " << b->depth_cm << " cm subcooled " << b->subcooled_k << " K steam " << b->steam_per_s
 							 << "/s; layers (top first)" << layers.str());
 		}
 	}
-	MESSAGE(boiling << " frames boiling; at the boundary in " << at_line << "; short of the surface in " << short_of << "; at the surface from boiling's frame " << first_surface);
+	MESSAGE(dry_boil << " frames boiling with under " << DRY_G << " g of water; " << boiling << " frames boiling; at the boundary in " << at_line << "; short of the surface in " << short_of << "; at the surface from boiling's frame " << first_surface);
 	CHECK(boiling > 0);
+	CHECK(dry_boil == 0);
 	CHECK(at_line <= LINE_S * 60.0);
 	CHECK(first_surface >= 0);
 	CHECK(first_surface <= SURFACE_S * 60.0);

@@ -82,6 +82,7 @@ struct Floor {
 	// (0: water_activity's): each layer boils at its own boiling point, its solution's, at the pressure at its height
 	std::vector<std::array<double, 3>> layers;
 	double pressure_pa = 101325.0; // over the liquid's surface
+	double water_kg = -1.0; // (Stage 1192) the liquid water on the floor (its lowest layer's), kg; under nought: not said
 	double water_activity = 1.0;
 	std::string surface = "glass";
 	// a gas a reaction gives off in the liquid, m^3/s at the bulk's temperature and pressure (Stage 44's fizz)
