@@ -20,6 +20,11 @@ TEST_CASE("experiment henry: followed with its own gestures, strict, the carbon 
 		}
 	}
 	MESSAGE("dissolved at the end, mol: CO2(aq) ", value_of(p, "co2.carbon_dioxide_aq.mol"), ", HCO3- ", value_of(p, "co2.bicarbonate_ion.mol"));
+	// (Stage 1032) the end card gives the pupil's readings, not the syringe as the bench first stood (790 kPa)
+	REQUIRE(p.tutorial().results.size() == 3);
+	char want[64];
+	std::snprintf(want, sizeof want, "recorded %.1f kPa then %.1f kPa", value_of(p, "first(co2.kpa)"), value_of(p, "last(co2.kpa)"));
+	CHECK(p.tutorial().results[0] == std::string("the CO2 syringe's pressure: ") + want);
 	report(p, mine);
 	CHECK(p.drawn("yours is within it"));
 }
