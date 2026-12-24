@@ -228,3 +228,11 @@ Seen:
   level of 255 at 1 %). The design's lavender (red up 20 at 1 %) used the feed's atoms (3.2e14 /cm²). The built depth
   is potassium's measured colour's, which asks for 0.0037 of them (§2.1), so its lines are fainter. Making potassium
   show is a question of the depth's path (an AA slot's against a bore's), not of the eye.
+
+### 2.5 Records
+
+- `flames` made again on GitHub's runners (`make verify-record ID=flames`). 3,362 readings moved, the most by 1.19 of
+  their resolution, so the list waits for the user (`make approvals`; land first, approve after). The moves are the
+  solutions' pH after their flame tests, 0.011 to 0.012 up (5.566 to 5.578 for strontium's; calcium's 5.643 to 5.654).
+  A loop now carries 10 µL, not 20, so less of each solution leaves with it. `qualitative` and `metal_unknown` stand as
+  recorded (`verify_golden` on the runners).
