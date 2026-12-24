@@ -22,6 +22,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1088.11 (2026-12-23, Stage 1068; every experiment played in free mode, once a day on main)
+
+- `docs/TDD_1068_FREE_PLAY_DAILY.md`. Tooling only: no behaviour of the lab and no record moves.
+- `samples.yml`'s job `free play`: a wrong answer in free play, which no gate holds for every experiment, is named within a day.
+
 ## 0.1088.10 (2026-12-23, Stage 956; a solid tipped or poured is heard landing)
 
 - `docs/TDD_956_GRAINS_LAND.md`. The sound alone changed: no record moves.
