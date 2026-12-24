@@ -334,6 +334,7 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		CHECK(g("cup_c", "cyclohexane") >= 20.0); // (the puzzle's goal: oil in C, 20 g or more, water 0.5 g or less)
 		CHECK(g("cup_c", "water") <= 0.5);
 	}
+}
 
 // (Stage 1242) puzzle 22, one burner and a little water: the walkthrough's two ways, as R11 ran them (q1.py d). Its cups
 // are clamped (Stage 1199): the water goes to the salt and the fire to the saltpetre, not the other way round
