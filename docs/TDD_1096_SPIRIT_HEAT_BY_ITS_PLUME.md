@@ -121,11 +121,21 @@ diameter, `data/flame.json` `spirit` `gap_mm` and `flame_diameter_mm`. The drawn
   1,370 K against the law's 1,773 K. So the flask takes some quarter less than the law's full heat.
 - The factor 1.5 and the fall are methane's, premixed; none was read for a small diffusion flame.
 - The flask takes nearly all of the carried heat (share near 0.95), so the plume edge carries some 2 %.
-- **A test fails**: `converge: the spirit lamp ... at steps of 1/30 s as at 1/240 s` (Stage 483) reads 1.33 resolutions
-  (limit 1; 0.72 before): 37.38 C against 37.52 C. Coarser steps leave the zone 15 K cooler and burn 0.5 % less of the
-  same fuel (the kernel's splitting of burning and gas exchange, not of this law); the flask now takes over twice the
-  heat, so the same relative error is twice as many kelvins. At 1/60 s, the longest step a lit lamp takes, it is 0.54
-  resolutions, and the guided steps read 0.60. Not changed: moving its step would widen its limit.
+- **Known wrong: the flame zone's step split** (Torch's decision: not fixed here, a stage of its own since it moves every
+  flame's records). `converge: the spirit lamp ... at steps of 1/30 s as at 1/240 s` (Stage 483) reads 1.33 resolutions
+  (limit 1, kept; 0.72 before): 37.38 C against 37.52 C. It is printed and not held. Declared in
+  `data/simplifications.json` (`flame_zone_step_split`, GAME_SPEC §20); the fix is `docs/roadmap/ROADMAP.md` T-BURN-14.
+  The diagnosis, the same bench at three steps, 210 s after lighting:
+
+  | Steps | Zone, C | Released, kJ | To the vessel, kJ | Water, C |
+  |---|---|---|---|---|
+  | 1/240 s | 1104.7 | 17.519 | 9.367 | 37.52 |
+  | 1/60 s | 1098.5 | 17.481 | 9.338 | 37.46 |
+  | 1/30 s | 1090.0 | 17.432 | 9.296 | 37.38 |
+
+  The fuel drawn is the same (0.6322 g). The zone's offset is there at 10 s and stays while the floor warms from 36 to
+  62 C, so it is not the floor's or a wall's stiffness, nor a lookup (the gap is a constant). Inferred, not isolated: a
+  step burns, conducts and exchanges the zone's gas in turn.
 - The tutorial's "most of the rest went up past the flask in the hot gases" still holds, narrowly (gases some 25 % of the
   release, light 22 %).
 
@@ -155,4 +165,4 @@ were not walked (main's).
 | 1 | The comparison | done |
 | 2 | The gate, then one law for both burners | done |
 | 3 | Records, texts | done |
-| 4 | The Stage 483 converge test at 1/30 s | open |
+| 4 | The Stage 483 converge test at 1/30 s | declared known wrong (T-BURN-14) |
