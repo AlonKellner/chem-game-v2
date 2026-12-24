@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1179",
+ "command": "make check TC='*' && make check LTC='*'",
+ "kind": "cmd",
+ "made": 1798110343,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check TC='*' && make check LTC='*'",
+ "worktree": "plumes-p6"
+}
