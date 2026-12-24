@@ -1152,7 +1152,8 @@ bool holds(const Cond &c, const CondContext &x) {
 		}
 		int count = 0;
 		for (const NoteEntry &e : x.view.notebook) {
-			count += c.recorded && e.quantity.item == c.item && e.quantity.what == *c.recorded ? 1 : 0;
+			// (Stage 1027) of the named sample alone; an entry that says none (a save before the stage) is any's
+			count += c.recorded && e.quantity.item == c.item && e.quantity.what == *c.recorded && (!c.recorded_of || !e.of || *e.of == *c.recorded_of) ? 1 : 0;
 		}
 		written = written || count >= c.recorded_count.value_or(1);
 		if (!logged || !written) {
@@ -1162,6 +1163,12 @@ bool holds(const Cond &c, const CondContext &x) {
 	if ((c.place && v.place != *c.place) || (c.on && (v.place != "on" || id_at(x.view, v.on) != *c.on)) || (c.under && (v.place != "under" || id_at(x.view, v.under) != *c.under)) ||
 		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.held_by && id_at(x.view, v.held_by) != *c.held_by) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
+	}
+	if (c.probe_in_flame) { // (Stage 1027)
+		const ItemView *burner = item_of(x.view, *c.probe_in_flame);
+		if (burner == nullptr || !probe_in_flame(v, *burner)) {
+			return false;
+		}
 	}
 	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.spinning && v.spin.turning != *c.spinning) || (c.turning && (v.stirred || v.swirl_j > 0.0) != *c.turning) || (c.shaken && (v.shaken_w_kg > 0.0) != *c.shaken) || (c.cloudy && v.drops.has_value() != *c.cloudy) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.caught_up && (std::fabs(v.read_lag_k) < 0.05) != *c.caught_up) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
 		return false;

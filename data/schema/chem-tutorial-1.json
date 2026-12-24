@@ -169,6 +169,10 @@
           "description": "(Stage 85) a viewer's probe rests on this",
           "type": "string"
         },
+        "probe_in_flame": {
+          "description": "(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth",
+          "type": "string"
+        },
         "on": {
           "description": "it sits on this",
           "type": "string"
@@ -200,6 +204,10 @@
         "recorded_count": {
           "description": "at least this many records",
           "type": "integer"
+        },
+        "recorded_of": {
+          "description": "(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it",
+          "type": "string"
         },
         "noted_count": {
           "description": "(Stage 56) at least this many numbers noted",

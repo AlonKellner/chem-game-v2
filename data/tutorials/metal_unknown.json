@@ -79,6 +79,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "dish_a",
 						"recorded_count": 1
 					}
 				}
@@ -140,6 +141,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "dish_a",
 						"recorded_count": 2
 					}
 				},
@@ -225,7 +227,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 3
+						"recorded_of": "dish_b",
+						"recorded_count": 1
 					}
 				}
 			],
@@ -286,7 +289,8 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
-						"recorded_count": 4
+						"recorded_of": "dish_b",
+						"recorded_count": 2
 					}
 				},
 				{
