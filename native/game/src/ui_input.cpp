@@ -120,6 +120,11 @@ auto Ui::Impl::guided_signal_drop(const std::string &what, int target, float x, 
 			return true;
 		}
 	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == what && g.to.rfind("square:", 0) == 0 && target >= 0) {
+			return not_free(target);
+		}
+	}
 	return not_now();
 }
 
