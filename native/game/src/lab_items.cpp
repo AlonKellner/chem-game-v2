@@ -490,8 +490,8 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
-auto Lab::Impl::goal_met(const Goal &g) const -> bool {
-	const int i = held_in(g.slot);
+auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	if (i < 0 || g.terms.empty()) {
 		return false;
 	}
@@ -504,8 +504,20 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return true;
 }
 
+auto Lab::Impl::goal_met(const Goal &g) const -> bool {
+	if (!goal_holds(g)) {
+		return false;
+	}
+	// (Stage 1169) held this long without a break, on the lab's clock (the clock's speed does not change it)
+	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
+		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
+			const bool holds = goal_holds(g);
+			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
+		}
 		const bool now = goal_met(g);
 		if (now != g.met) {
 			g.met = now;
