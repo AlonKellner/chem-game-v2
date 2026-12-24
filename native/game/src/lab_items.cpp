@@ -517,6 +517,45 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
 }
 
+// (Stage 1227, GAME_SPEC §13.5 "A goal's progress") a term's way from where it was first read to what it compares with:
+// 1 where it is met; 0 where it has not moved toward it, or cannot (outside two values: met or not)
+static double term_progress(const GoalTerm &t, double v) {
+	if (meets(t.comparison, v, std::nullopt)) {
+		return 1.0;
+	}
+	const Comparison &c = t.comparison;
+	double target = c.a;
+	if (c.op == Comparison::Outside) {
+		return 0.0;
+	}
+	if (c.op == Comparison::Between) {
+		target = v < c.a ? c.a : c.b; // the nearer bound
+	}
+	const double way = target - t.from;
+	return way == 0.0 ? 0.0 : std::clamp((v - t.from) / way, 0.0, 1.0);
+}
+
+auto Lab::Impl::goal_progress(Goal &g) const -> void {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
+	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	for (GoalTerm &t : g.terms) {
+		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
+		if (v && !t.started) {
+			t.started = true;
+			t.from = *v;
+		}
+		least = std::min(least, v ? term_progress(t, *v) : 0.0);
+	}
+	if (g.met) {
+		g.progress = 1.0;
+	} else if (g.for_s > 0.0) { // (Stage 1169's held goals) half its terms, half its time
+		const double held = g.since >= 0 ? std::clamp(static_cast<double>(world().ticks() - g.since) / (g.for_s * TICKS_PER_SECOND), 0.0, 1.0) : 0.0;
+		g.progress = std::min(0.5 * least + 0.5 * held, 0.999);
+	} else {
+		g.progress = std::min(least, 0.999); // (1 only when met)
+	}
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
 		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
@@ -530,6 +569,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 				note(now ? Notice::Event : Notice::Warning, g.id, (now ? "goal met: " : "goal no longer met: ") + g.name);
 			}
 		}
+		goal_progress(g); // (Stage 1227)
 	}
 }
 
