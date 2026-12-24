@@ -165,3 +165,12 @@ were not stood at on this build, so each part played on to the experiment's end 
 (part 0 3.33 of its record: the whole); `make records` put the points back (Stage 816's guard: Watch mends it), so they
 were made by `make verify-record LOCAL=only ID=solubility`; its parts now 23.6, 20.7 and 23.8 G, as recorded. For whoever
 next touches `tools/check_pace.py`: a part that does not reach its point could say so, not "dearer" (Watch).
+
+## The wall cell's cost (the inbox, request 1196)
+
+Speed measured what this stage's extra wall cell costs them: **yield +33 %, quota +22 %**. I am not paying it back here,
+and I say so rather than leave it to be found. The cost is one more cell on every vessel, so paying it back means making
+a cell's step cheaper for every cell in the lab, which is a kernel change and Speed's own lane, not something to
+improvise inside a stage about a floor's geometry. Nothing in these two stages wastes work that I can see: the ring is
+stepped like any other, and a run of the catalogue found no other mover. Speed profiles it on main once these land, as
+the inbox put it; both stages' pace parts are recorded at this cost, with the figures above beside them.
