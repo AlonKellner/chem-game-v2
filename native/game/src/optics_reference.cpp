@@ -2011,10 +2011,21 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 	// digit of where it met one moves it: such rays, one in fifty at most, may be a thousand times further out
 	// (a thousandth of a pixel of the screen, and a twenty-thousandth of how far the ray is sent).
 	constexpr double LOOSE = 1000.0;
-	int64_t rays = 0, astray = 0, loose = 0;
-	char buffer[320];
-	for (int y = y0; y < y1; y += step > 0 ? step : 1) {
-		for (int x = x0; x < x1; x += step > 0 ? step : 1) {
+	// (Stage 1100) a row of rays a piece, on the reference's threads (in_pieces), joined in the rows' order: the first ray
+	// that fails is the one a single thread meets first, and the counts are the same sums
+	struct Row {
+		int64_t rays = 0, astray = 0, loose = 0;
+		std::string failed;
+	};
+	const int by = step > 0 ? step : 1, rows_of = y1 > y0 ? (y1 - y0 + by - 1) / by : 0;
+	std::vector<Row> rows(static_cast<size_t>(rows_of));
+	in_pieces(rows_of, [&](int row_k) {
+		const shader::Use mine_scene(scene);
+		Row &out = rows[static_cast<size_t>(row_k)];
+		int64_t &rays = out.rays, &astray = out.astray, &loose = out.loose;
+		char buffer[320];
+		const int y = y0 + row_k * by;
+		for (int x = x0; x < x1 && out.failed.empty(); x += by) {
 			for (const double at : { 0.5, 0.0 }) {
 				for (const double nm : { 400.0, 550.0, 700.0 }) {
 					const double px = x + at, py = y + at;
@@ -2055,12 +2066,23 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 						std::snprintf(buffer, sizeof buffer, "O9: the ray at (%.1f, %.1f), %.0f nm lands at (%.6f, %.6f), the truth's at (%.6f, %.6f); it passes %.8f, the truth's %.8f; its chord %.7f cm, the truth's %.7f", px,
 								py, nm, mine.x, mine.y, exact.x, exact.y, mine.bent > 0 ? mine.pass[0] : 1.0, exact.bent > 0 ? exact.pass[0] : 1.0, mine.bent > 0 ? mine.chord[0] : 0.0,
 								exact.bent > 0 ? exact.chord[0] : 0.0);
-						return buffer;
+						out.failed = buffer;
+						return;
 					}
 				}
 			}
 		}
+	});
+	int64_t rays = 0, astray = 0, loose = 0;
+	for (const Row &r : rows) {
+		if (!r.failed.empty()) {
+			return r.failed;
+		}
+		rays += r.rays;
+		astray += r.astray;
+		loose += r.loose;
 	}
+	char buffer[320];
 	if (astray * 100 > rays || loose * 50 > rays) {
 		std::snprintf(buffer, sizeof buffer, "O9: of %lld rays, %lld go another way than the truth's and %lld are not where the truth's are", static_cast<long long>(rays), static_cast<long long>(astray),
 				static_cast<long long>(loose));
