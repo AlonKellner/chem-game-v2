@@ -2233,6 +2233,7 @@ struct Ui::Impl {
 	bool report_press(float x, float y);
 	bool type_report(Ui::Key key, uint32_t codepoint);
 	void paint_report();
+	std::string report_says(size_t k) const; // (Stage 1120) what a field's check says, as drawn under it ("" unchecked)
 
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;

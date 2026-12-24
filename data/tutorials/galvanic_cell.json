@@ -168,7 +168,7 @@
 		},
 		{
 			"title": "Record it",
-			"text": "Click the multimeter and record its reading.",
+			"text": "Right-click the multimeter and record its reading.",
 			"why": "A voltmeter of ten megohms draws so little current that the cell reads at its open-circuit voltage: its two halves' potentials' difference.",
 			"checks": [
 				{

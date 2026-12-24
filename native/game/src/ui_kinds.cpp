@@ -75,7 +75,10 @@ void readout_meter(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 110) what it reads, and what its leads are clipped to
 	// (Stage 405, I1b off: two places more)
-	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	// (Stage 1120, Playtest e3: "a lead off" said above the mA it reads) read on its mA input, it says that alone
+	if (v.place != "bench" || v.volts || !v.amps) {
+		row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	}
 	if (v.amps) {
 		row(text_of(v.read_exact ? "on its mA input: %.4f mA" : "on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
 	}
