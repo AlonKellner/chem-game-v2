@@ -1260,17 +1260,64 @@ def carried_below(board, queued, load=None, signed=None, holds=None):
     return got
 
 
+# (Stage 1145; Watch, 2026-12-24 08:10) a stage carried below is said once a carrier, not each time the lanes look:
+# BELOW_SAID kept the last carrier alone, and 1106, 980, 959 and 965, each held whole by several queued branches, were
+# said 48 times at 08:10. One on main already (959 and 965 rode 1045 at 07:42, their states still "conflict") is not
+# carried again: its state is settled landed, once
+CARRIED_LANDED = set()
+
+
+def carried_once(carried, landed, load=None, settle=None):
+    """(Stage 1145) CARRIED ({stage: its carrier}) less the stages on main (LANDED), those settled landed once; the
+    rest said once a carrier."""
+    load, settle = load or L.load_state, settle or (lambda b: outcome(b, "landed", train_note="on main within the "
+                                                                          "stage that carried it (Stage 1145)"))
+    kept = {}
+    for n, by in sorted(carried.items()):
+        if n in landed:
+            b = f"stage-{n}"
+            if n not in CARRIED_LANDED and (load(b) or {}).get("train") not in ("landed", None):
+                CARRIED_LANDED.add(n)
+                settle(b)
+                log(f"Stage {n}: on main already, within the stage that carried it: settled landed (Stage 1145)")
+            continue
+        kept[n] = by
+        if ("carried", n, by) not in BELOW_SAID:
+            BELOW_SAID[("carried", n, by)] = True
+            log(f"Stage {n}: left by a conflict, signed, and held whole by {by}: carried by it (Stage 1060)")
+    return kept
+
+
+@beside
+def self_test_1145():
+    """(Stage 1145) Each carrier said once, whatever order the lanes look in; one on main settled landed once."""
+    said, settled = [], []
+    real_log = globals()["log"]
+    globals()["log"] = said.append
+    saved = dict(BELOW_SAID), set(CARRIED_LANDED)
+    try:
+        load = lambda b: {"train": "conflict"}
+        for carried in ({"980": "stage-1102", "959": "stage-1045"}, {"980": "stage-1111"}, {"980": "stage-1102"}):
+            got = carried_once(carried, {"959"}, load, settled.append)
+            assert "959" not in got
+        assert len([x for x in said if x.startswith("Stage 980")]) == 2, said
+        assert settled == ["stage-959"], settled
+    finally:
+        globals()["log"] = real_log
+        BELOW_SAID.clear()
+        BELOW_SAID.update(saved[0])
+        CARRIED_LANDED.clear()
+        CARRIED_LANDED.update(saved[1])
+
+
 def hold_stacked(board, aboard=()):
     """`by_below` on main as it is, the held said once a tip."""
     if not board or LAND_BELOW == "0":
         return board
     main = L.out("rev-parse", L.MAIN)
-    carried = carried_below(board, queued_stages())  # (Stage 1060)
-    for n, by in sorted(carried.items()):
-        if BELOW_SAID.get(("carried", n)) != by:
-            BELOW_SAID[("carried", n)] = by
-            log(f"Stage {n}: left by a conflict, signed, and held whole by {by}: carried by it (Stage 1060)")
-    ride, held = by_below(board, on_main(main), list(aboard) + list(carried))
+    landed_ = on_main(main)
+    carried = carried_once(carried_below(board, queued_stages()), landed_)  # (Stage 1060; 1145)
+    ride, held = by_below(board, landed_, list(aboard) + list(carried))
     queued = queued_stages() if held else set()
     for e, under in held:
         lost = [n for n in under if n not in queued]  # (Stage 794) a stage below left the queue: none lands it for this one
