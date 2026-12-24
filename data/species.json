@@ -330,6 +330,19 @@
 		{"id": "hypobromite_ion", "formula": "BrO-1", "phase": "aq", "ions": {"BrO-1": 1}, "volume_cm3": 0.4, "thermo": {"hf_kj": -94.1, "cp": 99.2, "s0": 42}},
 		{"id": "hypobromous_acid", "formula": "HBrO", "phase": "aq", "basis": {"BrO-1": 1, "H+1": 1}, "volume_cm3": 28.3, "thermo": {"hf_kj": -113.0, "cp": 37.66, "s0": 142}},
 		{"id": "pentabromide_ion", "formula": "Br5-1", "phase": "aq", "ions": {"Br5-1": 1}, "volume_cm3": 103.0, "thermo": {"hf_kj": -142.3, "cp": 315.47, "s0": 316.7}},
+		{"id": "lead_ion", "formula": "Pb+2", "phase": "aq", "ions": {"Pb+2": 1}, "volume_cm3": -15.6, "thermo": {"hf_kj": -1.7, "cp": -485.8368, "s0": 10.5}},
+		{"id": "lead_chloro", "formula": "PbCl+1", "phase": "aq", "ions": {"PbCl+1": 1}, "basis": {"Pb+2": 1, "Cl-1": 1}, "volume_cm3": 2.224, "thermo": {"hf_kj": -160.159, "cp": -392.6668, "s0": 124.5333}},
+		{"id": "lead_dichloro", "formula": "PbCl2", "phase": "aq", "basis": {"Pb+2": 1, "Cl-1": 2}, "volume_cm3": 20.048, "thermo": {"hf_kj": -324.018, "cp": -299.4968, "s0": 206.3453}},
+		{"id": "lead_trichloro", "formula": "PbCl3-1", "phase": "aq", "ions": {"PbCl3-1": 1}, "basis": {"Pb+2": 1, "Cl-1": 3}, "volume_cm3": 37.872, "thermo": {"hf_kj": -499.177, "cp": -206.3268, "s0": 228.0872}},
+		{"id": "lead_tetrachloro", "formula": "PbCl4-2", "phase": "aq", "ions": {"PbCl4-2": 1}, "basis": {"Pb+2": 1, "Cl-1": 4}, "volume_cm3": 55.696, "thermo": {"hf_kj": -655.5665, "cp": -113.1568, "s0": 286.8221}},
+		{"id": "lead_hydroxo_ion", "formula": "PbOH+1", "phase": "aq", "ions": {"PbOH+1": 1}, "from_acid": {"acid": "lead_ion", "log_k": -7.597, "kj": 53.92}},
+		{"id": "lead_ii_chloride", "formula": "PbCl2", "phase": "s", "density": 5.914, "grain_um": 10.0, "dissolves": {"log_k": -4.77, "kj": 23.392}},
+		{"id": "iodate_ion", "formula": "IO3-1", "phase": "aq", "ions": {"IO3-1": 1}, "volume_cm3": 25.9, "thermo": {"hf_kj": -221.3, "cp": 148.5692, "s0": 118.4}},
+		{"id": "silver_iodate", "formula": "AgIO3", "phase": "s", "density": 5.891, "grain_um": 1.0, "dissolves": {"log_k": -7.505, "kj": 55.67, "cp": 102.93}},
+		{"id": "tartrate_ion", "formula": "C4H4O6-2", "phase": "aq", "ions": {"C4H4O6-2": 1}, "thermo": {"hf_kj": 0, "cp": 412.42, "s0": 0}},
+		{"id": "hydrogen_tartrate_ion", "formula": "HC4H4O6-1", "phase": "aq", "ions": {"HC4H4O6-1": 1}, "basis": {"C4H4O6-2": 1, "H+1": 1}, "thermo": {"hf_kj": -0.93, "cp": 414.07, "s0": 80.4668}},
+		{"id": "tartaric_acid_aq", "formula": "H2C4H4O6", "phase": "aq", "basis": {"C4H4O6-2": 1, "H+1": 2}, "thermo": {"hf_kj": -4.12, "cp": 344.72, "s0": 127.8909}},
+		{"id": "potassium_hydrogen_tartrate", "formula": "KHC4H4O6", "phase": "s", "density": 1.984, "grain_um": 10.0, "dissolves": {"log_k": -3.277, "kj": 44.3}},
 		{"id": "helium", "formula": "He", "phase": "g", "thermo": {"hf_kj": 0, "cp": 20.786, "s0": 126.153}, "viscosity": {"kelvin": [200, 250, 300, 350, 400, 450, 500, 550, 600], "upa_s": [15.142, 17.603, 19.930, 22.154, 24.292, 26.359, 28.363, 30.313, 32.215]}}
 	]
 }

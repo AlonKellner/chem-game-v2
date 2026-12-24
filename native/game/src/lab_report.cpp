@@ -79,6 +79,9 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		}
 		return text_of("fast: half of it goes in %.3g s", 0.6931471805599453 * tau);
 	}
+	if (k.law == Kinetics::Law::Autocatalytic) { // (Stage 914) from a clean start to half of it: ln((a + 1/2) / (a/2)) / ((1 + a) k)
+		return text_of("speeds up as it goes: half of it goes in %.3g s from its start", chem::portable::log((k.nuclei_share + 0.5) / (0.5 * k.nuclei_share)) / ((1.0 + k.nuclei_share) * rate_constant * f));
+	}
 	if (k.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases: how fast, at its temperature
 		const Thermal held = thermal_state(table, state, &world.meta(cell)); // (Stage 101: at its pressure, as the simulation's)
 		const double burns = chem::gas_rate(table, state, k, kelvin, held.defined && held.pressure > 0.0 ? held.pressure : world.room_pressure()) * f;

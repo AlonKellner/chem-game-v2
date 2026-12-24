@@ -483,6 +483,26 @@ def queued_again(items, carried):
     return {e["branch"]: now[e["branch"]] for e, _ in carried if e["branch"] in now and now[e["branch"]] != e["tip"]}
 
 
+# (Stage 1078; Watch, 2026-12-23 22:02) a train's failure takes a branch out only at the tip that rode: 1074 rode
+# 99eb60a96 at ac61dee1e, failed there by its own fault, was mended and queued again at d570f7d45 (21:59:22); at 22:00:35
+# the old train's verdict ("failed alone: out of the queue") took the new tip out with it. One queued again since is
+# said and left in, as the ledger does (Stage 1058). LAND_FAILED_TIP=0: out whatever its tip, as before
+FAILED_TIP = os.environ.get("LAND_FAILED_TIP", "1")
+
+
+def failed_out(e, why):
+    """(Stage 1078) E (a branch a failed train carried) out of the queue where it is queued at the tip that rode: True.
+    Queued again at another tip meanwhile (mended): left in, said, False."""
+    with Queue() as q:
+        again = queued_again(q.items, [(e, None)]) if FAILED_TIP == "1" else {}
+        if not again:
+            q.items = dequeued(q.items, {e["branch"]})
+            return True
+    log(f"{e['branch']}: {why} at {str(e.get('tip') or '')[:9]}; queued again at {again[e['branch']][:9]} meanwhile: "
+        "left in, its new tip waits for its train (Stage 1078)")
+    return False
+
+
 # (Stage 318) a train's outcomes for a branch that end its wait: 'version' (its CHANGELOG refused once versioned),
 # 'stopped' (the conductor stopped on its train twice running)
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
@@ -4447,8 +4467,8 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         return again_moved
     if len(carried) == 1:
         e = carried[0][0]
-        with Queue() as q:
-            q.items = dequeued(q.items, {e["branch"]})
+        if not failed_out(e, "failed alone"):  # (Stage 1078)
+            return []
         outcome(e["branch"], "failed", train_url=url, train_rerun=None,
                 train_hint=(f"its log: gh run view {run_of(url)} --log-failed" if run_of(url) else
                             f"the train's local tier failed: its log {url}") + "; fixed on the branch, make land again")
@@ -4478,8 +4498,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     if found:
         e, new, logf = found
         others = [x["branch"] for x, _ in carried if x is not e]
-        with Queue() as q:
-            q.items = dequeued(q.items, {e["branch"]})
+        if not failed_out(e, "its merge brings the failures"):  # (Stage 1078)
+            failed_run_ends(tip, url, local)
+            return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
         where = (f"CI's log: gh run view {run_of(url)} --log-failed" if local == "ok" and run_of(url) else
                  f"the train's log: {url}")
         kept = moved_ids(sorted(new)) if RECORDS_LEFT_KEEP == "1" else []  # (Stage 1056) golden records alone: kept
@@ -5822,6 +5843,7 @@ def self_tests():
     self_test_904()
     self_test_979()
     self_test_1067()
+    self_test_1078()
     self_test_1076()
     self_test_1062()
     self_test_1064()
@@ -7193,6 +7215,27 @@ def self_test_1064():
     with contextlib.redirect_stdout(io.StringIO()) as out:
         got = still_queued(es, "tools", [{"branch": "stage-9", "tip": "b"}, {"branch": "stage-8", "tip": "c2"}])
     assert [e["branch"] for e in got] == ["stage-9"] and "stage-1063, stage-8" in out.getvalue(), got
+
+
+def self_test_1078():
+    """(Stage 1078) A failed branch out of the queue at the tip that rode; queued again at another tip since: left in."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = L.cache_dir
+        L.cache_dir = lambda: d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": "stage-1", "tip": "a" * 40}, {"branch": "stage-2", "tip": "n" * 40}]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                assert failed_out({"branch": "stage-1", "tip": "a" * 40}, "failed alone")
+                assert not failed_out({"branch": "stage-2", "tip": "o" * 40}, "failed alone")
+            with Queue() as q:
+                assert [it["branch"] for it in q.items] == ["stage-2"], q.items
+            assert "left in" in out.getvalue(), out.getvalue()
+        finally:
+            L.cache_dir = saved
 
 
 def self_test_1076():

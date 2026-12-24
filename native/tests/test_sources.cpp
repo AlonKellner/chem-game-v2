@@ -61,6 +61,10 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		{ builtin::copper_sulfate_pentahydrate, -2279.7, 300.4, 280.0 }, // Atkins (NBS 1982 rounded)
 		{ builtin::copper_sulfate_trihydrate, -1684.31, 221.3, 205.0 }, // NBS 1982, p. 2-156
 		{ builtin::copper_sulfate_monohydrate, -1085.83, 146.0, 134.0 },
+		{ builtin::lead_ion, -1.7, 10.5, -485.8368 }, // (Stage 827) NBS 1982, p. 2-119; OBIGT's Cp -12.7 cal less 216.35 x 2
+		{ builtin::iodate_ion, -221.3, 118.4, 148.5692 }, // NBS 1982, p. 2-52; OBIGT's -16.2 cal and 216.35
+		{ builtin::hydrogen_tartrate_ion, -0.93, 80.4668, 414.07 }, // Goldberg et al. 2002, Table 7.63, from tartrate's nought
+		{ builtin::tartaric_acid_aq, -4.12, 127.8909, 344.72 },
 		// Atkins's SO4 2-(aq); Cp its ions' sum (Stage 64: H+ on the ions' footing; NBS's -293, where it was the pure
 		// liquid acid's 138.9, a stand-in)
 		{ builtin::sulfuric_acid_aq, -909.27, 20.1, -293.8 },
