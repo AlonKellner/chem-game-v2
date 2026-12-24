@@ -1109,6 +1109,7 @@ struct Ui::Impl {
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
 	static constexpr int PLUME_NX = 48, PLUME_NZ = 96;
 	void note_plumes(const ItemView &v, Flowing &f);
+	auto plume_met(const ItemView &at, const glass::Vessel &g, const std::string &source_id, double &x_cm, double &top) const -> double;
 	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
 	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it
 	// and as its run ends

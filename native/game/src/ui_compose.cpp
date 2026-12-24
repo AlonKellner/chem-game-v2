@@ -484,6 +484,35 @@ static double vortex_dip(const contents::Lying &l, double x_cm) {
 	return l.vortex.height * std::max(1.0 - std::fabs(x_cm - l.vortex.x) / l.vortex.across, 0.0);
 }
 
+// (Stage 1190; the user: "it should start at the bottom of the stir cone") where a drop from `source_id` meets the liquid of
+// `at`: across it (`x_cm` from its axis: a tip's drops on the screen's column of the tip as it is drawn now, a lip's on
+// the axis), and under the level by the vortex's cone there (returned, cm; `top` the surface it meets, cm up the
+// vessel; still: its level, nought under it)
+auto Ui::Impl::plume_met(const ItemView &at, const glass::Vessel &g, const std::string &source_id, double &x_cm, double &top) const -> double {
+	x_cm = 0.0;
+	if (const int source = item_index(source_id), self = item_index(at.id); source >= 0 && self >= 0 && source < supply_base) {
+		const ItemView &u = view.items[static_cast<size_t>(source)];
+		const Rect from_r = seen(source), to_r = seen(self);
+		if (to_r.w > 0.0f && (u.drains_to == self || (u.pours_into == self && u.inverted))) {
+			x_cm = static_cast<double>(from_r.cx() - to_r.cx()) * 2.0 * g.widest() / static_cast<double>(to_r.w);
+		}
+	}
+	if (!(at.vortex > 0.0)) {
+		return 0.0;
+	}
+	const double sediment = at.sediment_ml();
+	const SedimentLie lies_as = sediment_lie(g, at, sediment, contents::REPOSE);
+	const contents::Lying l = contents::lying(g, 0.0, std::max(at.condensed_ml - sediment, 0.0) + at.displaced_ml + at.swell_ml, sediment, at.vortex, 1,
+			optics_liquid(at.capillary_cm, at.wall_cos, at.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
+	if (!l.liquid) {
+		return 0.0;
+	}
+	// (a stirred surface stands higher at the glass than its level would, and dips at its cone)
+	const double dip = vortex_dip(l, x_cm);
+	top = l.liquid_level - dip;
+	return dip;
+}
+
 // the share of the way to the lab's gone in `dt` of its seconds at the blend time `theta` (Stage 697's law)
 static double blended_in(double dt, double theta) {
 	return theta > 0.0 ? 1.0 - chem::portable::exp(-std::max(dt, 0.0) / theta * 2.995732273553991) : 1.0; // (0.05^x: ln 20)
@@ -630,7 +659,14 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
 		const double a = p.a_cm / 100.0, sinks = std::sqrt(std::fabs(v.landed_g) * a); // (its buoyant speed, m/s)
 		p.unit_s = a / sinks;
-		p.run = &dp::nearest(std::copysign(sinks * a / v.landed_nu, v.landed_g), dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
+		// (Stage 1190) its floor under the surface it met: a stirred liquid's cone stands nearer the floor than its level,
+		// and the run drawn there is the one solved for that depth (so the drop goes on at its own size)
+		double dip = 0.0;
+		if (const glass::Vessel *g = glass_of(v); g != nullptr) {
+			double x_cm = 0.0, top = 0.0;
+			dip = plume_met(v, *g, v.landed_from, x_cm, top);
+		}
+		p.run = &dp::nearest(std::copysign(sinks * a / v.landed_nu, v.landed_g), dp::ring_of_landing() * v.landed_m_s / sinks, std::max(v.liquid_cm - dip, p.a_cm) / p.a_cm);
 		// (its own: a hash of the second it landed at, so the same drop is drawn alike at every frame and in every run)
 		uint64_t h = 1469598103934665603ULL;
 		const unsigned char *b = reinterpret_cast<const unsigned char *>(&p.at);
@@ -926,26 +962,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		// falling drop have it), so that the drop goes on as its plume from where it met the liquid
 		// (Stage 1190) and across it where they fell: a tip's drops on its own upright (the screen's column of its tip, as
 		// the falling drop is drawn, where it is drawn now), a lip's on the vessel's axis
-		double x_cm = 0.0;
-		if (const int source = item_index(s.from), self = item_index(at.id); source >= 0 && self >= 0 && source < supply_base) {
-			const ItemView &u = view.items[static_cast<size_t>(source)];
-			const Rect from_r = seen(source), to_r = seen(self);
-			if (to_r.w > 0.0f && (u.drains_to == self || (u.pours_into == self && u.inverted))) {
-				x_cm = static_cast<double>(from_r.cx() - to_r.cx()) * 2.0 * g->widest() / static_cast<double>(to_r.w);
-			}
-		}
-		grid.top_cm = 0.0;
-		double top = g->level(at.liquid_ml);
-		if (at.vortex > 0.0 && !s.plumes.empty()) {
-			const double sediment = at.sediment_ml();
-			const SedimentLie lies_as = sediment_lie(*g, at, sediment, contents::REPOSE);
-			const contents::Lying l = contents::lying(*g, 0.0, std::max(at.condensed_ml - sediment, 0.0) + at.displaced_ml + at.swell_ml, sediment, at.vortex, 1,
-					optics_liquid(at.capillary_cm, at.wall_cos, at.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
-			if (l.liquid) { // (a stirred surface stands higher at the glass than its level would, and dips at its cone)
-				grid.top_cm = vortex_dip(l, x_cm);
-				top = l.liquid_level - grid.top_cm;
-			}
-		}
+		double x_cm = 0.0, top = g->level(at.liquid_ml);
+		grid.top_cm = !s.plumes.empty() ? plume_met(at, *g, s.from, x_cm, top) : 0.0;
 		const double level = top, floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
 		grid.half_cm = g->radius_inside(0.5 * (level + floor));
 		grid.nx = PLUME_NX;
