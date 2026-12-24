@@ -2598,10 +2598,8 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	const auto rises = [&] {
 		rise_of(x.lift);
 	};
-	// (Stage 891) the drawn lift goes on as it is drawn (Lab::Impl::shown_on, at each view); none where nothing is off its floor
-	if (!(floored.off_m3 > 0.0)) {
-		x.shown = Item::Lift{};
-	}
+	// (Stage 891) the drawn lift goes on as it is drawn (Lab::Impl::shown_on, at each view), back on its floor a moment
+	// too: as the lab's own lift does (made again there, the whole of what is off its floor drew at once)
 	if (!(floored.off_m3 > 0.0)) {
 		x.afloat = Item::Stratum{};
 		if (x.lift.rise_s > 0.0) {
