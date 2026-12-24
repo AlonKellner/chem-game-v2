@@ -70,7 +70,7 @@
 		{ "id": "resistor", "kind": "resistor", "ohms": 10 }
 	],
 	"jars": {
-		"solid": { "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "g": 5, "particles": 2500000 },
+		"solid": { "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "g": 5, "particles": 2500000, "own_grains": ["kaolinite"] },
 		"liquid": { "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "g": 100 },
 		"aqueous": { "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 250, "water_g": 249, "mol": 0.025, "heavy_g_mol": 10000, "heavy_g": 1},
 		"gas": { "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "mol": 0.01 }
