@@ -42,6 +42,37 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1107.6 (2026-12-24, Stage 1098; the sessions' results merged as their records, never a conflict)
+
+- `docs/TDD_1098_SESSION_RESULTS_MERGED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `bench/sessions/*.results.txt` merge as the records beside them (`merge=golden`): ours kept, marked, played again on
+  the merged build. They were in nearly every hold of the sessions in the train's log.
+
+## 0.1107.5 (2026-12-24, Stage 1097; data/CREDITS.md never a conflict: written again on the merged data)
+
+- `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `data/CREDITS.md` merges as the shader's budgets do (`tools/merge_budget.sh`): ours kept and marked, written again by
+  `tools/credits.py --write` on the merged data (the train, or `make budgets` in a worktree). Its conflicts said nothing
+  the data does not, yet held branches out of trains (693 and nine stages, 2026-12-24).
+
+## 0.1107.4 (2026-12-24, Stage 1095; an accepted cost survives a merge)
+
+- `docs/TDD_1095_APPROVED_PACE_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where a branch and main both changed an experiment's pace, its work ceilings and why they were accepted stay with the
+  side that alone changed them. Stage 909's accepted `battery` had been put back to main's old one by a merge.
+
+## 0.1107.3 (2026-12-23, Stage 1083; a signed stage its land did not queue is told at once, with why)
+
+- `docs/TDD_1083_SIGNED_REFUSED_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` names a signed stage whose own land refused it five minutes after its sign-off, with the reason (an hour
+  after before, and without it), and looks at branches such as `stage-914-alone` too.
+
+## 0.1107.2 (2026-12-23, Stage 1084; a tooling train whose scratch has moved on lists its entries from a tree of its own tip)
+
+- `docs/TDD_1084_LIST_APART.md`. Tooling only: no behaviour of the lab and no record moves.
+- A passed tooling train held past its lane's next train keeps its verdict where main's move reaches none of its
+  entries: they are listed from a worktree of its tip (about 4 s), not gated again in full (seven on 12-23).
+
 ## 0.1107.1 (2026-12-23, Stage 978; the ears follow the zoom)
 
 - `docs/TDD_978_EARS_FOLLOW_THE_ZOOM.md`. The sound alone changed: no record moves.
