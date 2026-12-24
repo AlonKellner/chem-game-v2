@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1153.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1184.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2036,6 +2036,12 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the amount of one reactant, `r = k(T) · n_in · f(A)`. Over one step `h` the extent is the exact
   solution of that decay, `(n_in / |ν_in|)(1 − e^(−k |f| h))` in the direction of `f`: any rate is
   stable, and a reaction that could finish many times over in one step simply finishes.
+  - **A solid catalyst** (Stage 911: `catalyst`, `catalyst_order`, `catalyst_full`): `k` is multiplied by `min(1, (s / catalyst_full)^catalyst_order)`,
+    `s` the catalyst's share of the moles of itself and the reaction's own solids in the cell (what is left and what is made, so that `s`
+    holds as it runs). With none of it there the reaction does not go; it is in no term of the equation, so it cannot be used up.
+  - **Its own share** (Stage 1037: `share_order` q): `k` is multiplied by `x^q`, `x` the share of `in` in the moles of the reaction's solids, which
+    must hold as it runs (as many made as go, checked where the reaction is made). The extent is the exact solution of `dx/dt = −k f x^(1 + q)`:
+    `(n_in / |ν_in|)(1 − (1 + q k f x^q h)^(−1/q))`. With q = 1 it is second order.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
@@ -2209,10 +2215,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   air's heat capacity (calibrated: its zone alone, radiating nothing, stands at ethanol's adiabatic flame temperature,
   2196 K; the table's constant heat capacities would burn a stoichiometric mixture at 2840 K). A share of the heat its
   burning released over the step before leaves as radiation, to the room (0.22, methanol's measured radiant fraction).
-  What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
-  0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
-  radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
-  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
+  (Stage 1096) What stands over it is heated by the law of **a gas burner's flame** (below): the fuel's vapour from the
+  wick, its burnt gas's heat over its adiabatic rise (the fuel's), its speed buoyancy's over the gap the bench draws
+  (51.05 mm over the wick) and its mixture's at the wick's breadth, its breadth by what it is; the vessel's floor and
+  walls take `1 − exp(−UA / C)` of the heat it carries over their temperature (the floor's), U Sibulkin's
+  stagnation-point law (`h = 0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`) times 1.5, falling along the wall as
+  `(1 + s / D)^−1.5`. Its plume carries that much less. One law for both burners; nothing of it is the spirit's own.
+  What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a flask.
+  While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
   zone and its wick's top are what its fuel passes through (`passing`, as the air between a pour's lip and what it
   fills): the wick's top is fed its step's fuel at once and boils it at once, its vapour 739 K at steps of 1/240 s and
   594 K at 1/60 s, a state of the step's length, not its own; the guide measures what they heat and burn, not them.
@@ -3080,9 +3090,11 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - Molality is per kilogram of the liquids that dissolve: each liquid's moles weighted by its molar mass over water's
   (`SpeciesDef::solvent_weight`, water exactly 1, so water alone is unchanged to the bit), the same weight in its
   activity's `−φ n_particles / n_liquid` term.
-- The mixture's dielectric constant `ε` at 20 C: a pair's measured table where the liquids are water and one other
-  (`liquids.json` `pairs` `dielectric`, ethanol's Mohsen-Nia and Amiri's), read straight between its rows; else the
-  liquids' mole-fraction mean of their own (`dielectric`). Held at every temperature.
+- The mixture's dielectric constant `ε` at 20 C: the liquids' mole-fraction mean of their own (`dielectric`), and each
+  measured pair's deviation from its own two's mean (`liquids.json` `pairs` `dielectric`, ethanol and water's Mohsen-Nia
+  and Amiri's, read straight between its rows at the pair's own fraction) times the square of the pair's share of the
+  liquids (Kohler's rule, Stage 1135): two liquids alone read the table, and a trace of a third moves `ε` by a trace.
+  Held at every temperature.
 - Each ion's ln γ gains Born's `z² e² N_A / (8π ε0 R T0 r) (1/ε − 1/ε_w)`, `r` its Born radius (`solutions.json`
   `born`: Marcus's radius in water; the ions of a salt measured in water-ethanol fitted to it), T0 25 C as A_φ.
   Debye-Hückel's A and Pitzer's β stay water's (scaling A by ε^-3/2 over-corrected every salt measured).
@@ -5547,7 +5559,8 @@ depths (the wall's distance, a layer's gap, the room's cube and its middle) scal
 is the same room larger (`O18`: for what lands on the view's own screen) and shows what is finer (a
 screen's subpixels). The wall's ruling is drawn as the pixel strips 1× paints, and a glassware
 vessel's axis stands on a whole pixel of the layout (Stage 547: at rest; in hand, and on its way from it, it is where
-it is), so 1× is unchanged and every view is its
+it is; Stage 1139: on any way from one place to another, a rotor's in and out too, its axis goes from one end's whole
+pixel to the other's by the way's own ease), so 1× is unchanged and every view is its
 geometry scaled. **A view's change resamples the settled pixels** (the user's word: pixels start
 from the settled ones, a small change settles almost at once, nothing is traced while the view
 moves, and each pixel is computed once after it stops). While the view moves (it changed within the
@@ -7613,6 +7626,11 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
   while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
   open panel is past the view: `beyond_view`), and no name of the bench is found there (`Ui::locate`).
+- **What covers the bench hides all of it alike** (Stage 1130, `SM1`; `docs/TDD_1130_TOP_BAR_ALIKE.md`): no flag of a
+  body (in hand, pouring, landing) decides at once whether it is drawn. While the view is closer, a body in hand is hidden
+  over the top bar as every other (it is shown only over the panels, which it is carried over); at 1x a tall thing's top
+  over the top bar is drawn there whether a panel is open or not. A burette or a pipette let go, a bottle that ends its
+  pour, no longer loses its top over the bar at once.
 - **Reached as a hand reaches it** (§13.18): the booknotes are tabs of the tree's group "booknotes"; a shut panel's
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
@@ -8107,7 +8125,8 @@ gestures, and a run with a tutorial is the same lab as one without.
   An item marked `predict` (Stage 55) is also asked for before the run, as a prediction.
 - **On the screen** the card stands above the readout: the part, the step's number and a progress
   bar, the title, what to do and why, and each check with a box, ticked when it holds, with the
-  value it waits on ("now 1.509 g"). A pulsing outline points at the last of the step's gestures
+  value it waits on ("now 1.509 g"), in the unit its quantity is named in (a flame's load "now 2.00 umol", a head
+  "now 12.00 mm"; Stage 1158). A pulsing outline points at the last of the step's gestures
   that is on the screen now (for a drag, both ends and an arrow), while a check that is not waited
   on is still open; with the item in hand, only where it goes.
 
@@ -10112,6 +10131,12 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   a fifth of a second and the sound glides back.
 - **Measured** (`make sleep-cost`, `tools/sleep_cost.py`): the game in a window, silent, 15 s awake, 20 s asleep, then
   a key: each phase's frames drawn and share of a core, and the waking's milliseconds.
+- **Minimised** (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`; the user, 2026-12-24: "a player always knows
+  whether it's paused"): the window minimised, the game sleeps or runs on as the setting `minimised` says: "ask" (the
+  default) sleeps, and once the window is shown again a card asks "Should the game pause when minimised?" with Yes,
+  No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
+  setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
+  recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
 
 ## 14. C API and hosts
 
@@ -10646,6 +10671,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1045) A reaction in a front between two layers goes on their overlap at eight intervals of two error functions, one dose a layer | What reacts is within 6 % of a fine grid's over five decades of k C t (24 cases, orders 1 and 1; mixed layers were up to 142 % off) |
 | (Stage 1045, known wrong) Two rated reactions that share a species in one front (iodide with persulfate and with peroxide), and equilibria (acid under base), go as in mixed layers | Too fast by some 1.4 times while little is used, more where one reactant is in excess; each a later stage, measured first |
 | (Stage 909, known wrong, the user's request 624) While a liquid is gently poured over a denser one, what crosses their front is two deep media's from a sharp step | The layered bench's gentle pour of 40 mL leaves 2.7e-4 mol of the copper in the top layer, 2.7 times the 1e-4 mol it was held under (printed by test_column_lab.cpp, not held) |
+| (Stage 1096, known wrong) A step burns in a flame's zone, conducts its heat and exchanges its gas with the room one after another, so what a spirit flame heats depends a little on the step's length | A lit spirit lamp's zone stands at 1090.0 C at steps of 1/30 s against 1104.7 C at 1/240 s on the same fuel, and 100 g of water over it reads 1.33 resolutions (0.13 K) low after three and a half minutes, past the 1 held (printed by test_converge.cpp, not held); 0.54 at 1/60 s, a lit lamp's longest step |
 | (Stage 909, known wrong, the user's request 624) A stirred column's last two layers become one only once what tells them apart is under a merge's contrast, the blend's tail | The layered bench, stirred, is one layer at about 16 s, 1 s past the 15 s it was held to (printed by test_column_lab.cpp, not held) |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; (Stage 589) a bed's grain with none measured by its class's middle (the metals' or the rest's); a bed's side conducts as its floor does, over half the wall's radius; what lies in a vessel radiates from its top alone, a flat disc at its top's height, to each ring over it by the view between coaxial discs and out of its mouth to a black room at the air's temperature, grey surfaces each taking its emittance of what the other gives (what each reflects goes nowhere), a powder's top as flat as a pool's (no cavities), a lid's underside reflecting all it gets back | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
@@ -10777,6 +10803,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it | Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one |
+| (Stage 911) Where manganese dioxide lies in the same vessel potassium chlorate gives off all its oxygen, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); neither solid melts, neither dissolves in water, and the dioxide does nothing else | Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate melts at about 356 C; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together |
+| (Stage 1037) Potassium chlorate alone goes to chloride, perchlorate and a third of its oxygen, second order in its share, at one rate read off a plot at 480 C and carried by 51 kcal/mol; the perchlorate it makes stands at any heat, neither melts nor dissolves in water | Against the same authors' runs, the oxygen lost in ten minutes gives a rate 1.10 and 1.03 times the measured at 535 and 560 C, and misses the 25 % at 550 C (2.7 times) and 555 C (1.5 times): their 550 C run loses less than their 535 C run, so no law that rises with temperature meets all four. Real perchlorate comes apart too above some 500 C: past three quarters of the first stage the oxygen comes some six times faster than here (their nine rates, 535 to 637 C), and two thirds of it never comes here. The order measured is about 2.3, the chloride's own effect is left out, and the crystal's density is some 1 % over the handbooks' |
 | (Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold | A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean) |
 | (Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one | A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent |
 | (Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once | A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam |
@@ -10787,3 +10815,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read) | Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves |
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
+| (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
