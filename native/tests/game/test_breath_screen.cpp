@@ -17,6 +17,13 @@ const char *BENCH = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_m
 		"contents": {"water": {"g": 100}, "ammonia_aq": {"mol": 1.0}}},
 	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
 
+// the same bench with nothing in the beaker but water: its air stays the room's own (an open ammonia solution scents
+// a room as soon as it stands in it, so a bench holding one is no test of a full bar)
+const char *CLEAN = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+	{"id": "pot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+		"contents": {"water": {"g": 100}}},
+	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+
 // the bar painted for the person now, found where the screen says it is (Ui::locate): the track it is drawn in (the
 // widest rectangle the bar's middle stands in) and, in that track, the filled part painted over it
 struct Bar {
@@ -54,18 +61,31 @@ Bar painted(lab::Ui &ui, const std::string &name) {
 
 TEST_CASE("breath: a person at the screen sees both bars full, and watches the room's own empty as ammonia boils in the open beside it (Stage 1220)") {
 	std::string why;
+	// a person's second at a clean bench, sixty frames of it: both bars whole, and painted as one another
+	auto clean = lab::Ui::open(CLEAN, why);
+	REQUIRE_MESSAGE(clean != nullptr, why);
+	for (int f = 0; f < 60; ++f) {
+		clean->frame(lab::hand::FRAME_S);
+	}
+	const Bar clean_lungs = painted(*clean, "safety:lungs"), clean_room = painted(*clean, "safety:room");
+	MESSAGE("at a clean bench: the lungs " << clean_lungs.wide << " px, the room " << clean_room.wide << " px of " << clean_room.track);
+	REQUIRE(clean_room.track > 0.0f);
+	CHECK(clean_lungs.wide == doctest::Approx(clean_lungs.track));
+	CHECK(clean_room.wide == doctest::Approx(clean_room.track));
+	CHECK(clean_lungs.colour == clean_room.colour); // both well: one colour
+	// and the same second at the bench of ammonia solution: its room is scented by the open beaker alone, all but whole
 	auto ui = lab::Ui::open(BENCH, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	// a person's second at the screen, sixty frames of it, before anything is lit: both bars whole and green
 	for (int f = 0; f < 60; ++f) {
 		ui->frame(lab::hand::FRAME_S);
 	}
 	const Bar lungs = painted(*ui, "safety:lungs"), room = painted(*ui, "safety:room");
-	MESSAGE("at the start: the lungs " << lungs.wide << " px, the room " << room.wide << " px of " << room.track);
+	MESSAGE("beside the open ammonia: the lungs " << lungs.wide << " px, the room " << room.wide << " px of " << room.track);
 	REQUIRE(room.track > 0.0f);
-	REQUIRE(lungs.wide == doctest::Approx(lungs.track));
-	REQUIRE(room.wide == doctest::Approx(room.track));
-	CHECK(lungs.colour == room.colour); // both well: one colour
+	CHECK(lungs.wide == doctest::Approx(lungs.track)); // nothing is breathed in that second worth a pixel
+	CHECK(room.wide < room.track);                     // the solution alone is in the air
+	CHECK(room.wide > 0.9f * room.track);
+	CHECK(room.colour == clean_room.colour); // and no warning of it yet
 	// the burner lit under the open beaker, at six hundred times (a person watching the bars, not the clock)
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "pot"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0.5})", why), why);
