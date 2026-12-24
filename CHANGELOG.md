@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1088.12 (2026-12-23, Stage 1047; the screen tells the truth)
+
+- `docs/TDD_1047_SCREEN_TELLS_THE_TRUTH.md`. A taken square in a step that asks a free one names what stands there (not
+  "Not now"); a volume's measure button is named "volume" (it was "purity"); no record button is in the element tree
+  under a report; a burner's flame coloured by its metals is named in words. No record moves.
+
 ## 0.1088.11 (2026-12-23, Stage 1068; every experiment played in free mode, once a day on main)
 
 - `docs/TDD_1068_FREE_PLAY_DAILY.md`. Tooling only: no behaviour of the lab and no record moves.
