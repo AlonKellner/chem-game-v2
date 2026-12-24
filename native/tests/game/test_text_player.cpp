@@ -266,11 +266,12 @@ TEST_CASE("text player: hold keeps the button down: what is in hand pours by han
 		}
 		return -1.0;
 	};
-	const double a_second = poured("hold item:empty 1"), three = poured("hold item:empty 3");
-	INFO("held 1 s " << a_second << " mL, 3 s " << three << " mL");
-	CHECK(a_second > 0.0);
-	CHECK(three > a_second + 5.0);
-	CHECK(poured("click item:empty") < a_second);
+	// (a second is spent in turning it until its liquid is at its lip)
+	const double shorter = poured("hold item:empty 2.5"), longer = poured("hold item:empty 3.5");
+	INFO("held 2.5 s " << shorter << " mL, 3.5 s " << longer << " mL");
+	CHECK(shorter > 0.0);
+	CHECK(longer > shorter + 5.0);
+	CHECK(poured("click item:empty") == 0.0);
 	auto t = played("fizz");
 	for (const char *line : { "hold item:jar", "hold item:jar 0", "hold item:jar long", "hold item:jar 61", "hold" }) {
 		CHECK_MESSAGE(has(t->act(line), "Say it as: hold NAME SECONDS"), line);
