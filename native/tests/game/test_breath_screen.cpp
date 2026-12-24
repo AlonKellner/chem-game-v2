@@ -90,7 +90,13 @@ TEST_CASE("breath: a person at the screen sees both bars full, and watches the r
 	// the burner lit under the open beaker, at six hundred times (a person watching the bars, not the clock)
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "pot"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0.5})", why), why);
-	REQUIRE(ui->press("speed:600"));
+	{ // the speed's slider pressed where it stands, as a hand presses it (a key press focuses a stop, it does not take it)
+		float sx = 0.0f, sy = 0.0f;
+		REQUIRE(ui->locate("speed:600", sx, sy));
+		ui->pointer(sx, sy, true);
+		ui->pointer(sx, sy, false);
+	}
+	REQUIRE(ui->speed() == doctest::Approx(600.0));
 	float narrowest = room.track;
 	uint32_t last = 0;
 	const int64_t began = ui->lab().ticks();
