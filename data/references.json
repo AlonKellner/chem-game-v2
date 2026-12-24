@@ -571,6 +571,34 @@
 			"DOI": "10.1016/j.jcrysgro.2017.03.024"
 		},
 		{
+			"id": "baur1976rutile",
+			"type": "article-journal",
+			"title": "Rutile-type compounds. V. Refinement of MnO2 and MgF2",
+			"author": [
+				{
+					"family": "Baur",
+					"given": "W. H."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1976
+					]
+				]
+			},
+			"container-title": "Acta Crystallographica Section B",
+			"volume": "32",
+			"page": "2200-2204",
+			"DOI": "10.1107/S0567740876007371",
+			"URL": "https://www.crystallography.net/cod/2105790.cif",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
 			"id": "beckman2008mls50",
 			"type": "report",
 			"title": "MLS-50 Rotor",
@@ -2315,6 +2343,31 @@
 			"DOI": "10.1063/1.1416902"
 		},
 		{
+			"id": "goldblatt1998manganese",
+			"type": "thesis",
+			"title": "The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts",
+			"author": [
+				{
+					"family": "Goldblatt",
+					"given": "N. Z."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"publisher": "Brunel University",
+			"URL": "http://bura.brunel.ac.uk/handle/2438/5260",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
 			"id": "hagemann1999lead",
 			"type": "report",
 			"title": "[Pitzer parameters and constants of lead(II) in salt solutions]",
@@ -3217,6 +3270,36 @@
 			"volume": "16",
 			"page": "229-262",
 			"issue": "2-3"
+		},
+		{
+			"id": "kato1979aluminium",
+			"type": "article-journal",
+			"title": "Crystal structure of anhydrous aluminum sulfate",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "E."
+				},
+				{
+					"family": "Daimon",
+					"given": "K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1979
+					]
+				]
+			},
+			"container-title": "Yogyo-Kyokai-Shi",
+			"volume": "87",
+			"page": "590",
+			"URL": "https://www.crystallography.net/cod/1545122.html",
+			"custom": {
+				"access": "second-hand: the cell as the Crystallography Open Database gives it (COD 1545122)",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "kell1975water",
@@ -5039,6 +5122,36 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1002/recl.19470660906"
+		},
+		{
+			"id": "reiner2019potassiumchlorate",
+			"type": "report",
+			"title": "On Potassiumchlorate, KClO3, Rubidiumchlorate, RbClO3, and Cesiumchlorate, CsClO3. II. Crystal structure of high-temperature KClO3 at 296 K",
+			"author": [
+				{
+					"family": "Reiner",
+					"given": "G."
+				},
+				{
+					"family": "Wartchow",
+					"given": "R."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"publisher": "Institutionelles Repositorium der Leibniz Universität Hannover",
+			"DOI": "10.15488/4740",
+			"URL": "https://www.crystallography.net/cod/3000226.cif",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
 		},
 		{
 			"id": "roald1950magnesium",
