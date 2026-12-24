@@ -1,5 +1,6 @@
 // probe (Stage 1085, not kept): Year1's play natively, each frame's draw list scanned for a black box over the bench
 #include "lab/play.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -19,6 +20,24 @@ TEST_CASE("probe: the black bar (Stage 1085)") {
 	while (play.next(*p.ui, 1.0 / 120.0) && frame < 1500) {
 		p.ui->frame(1.0 / 120.0);
 		++frame;
+		const lab::OpticsScene &sc = p.ui->optics();
+		const auto shapes = [&](const std::vector<float> &v, const char *what) {
+			for (size_t k = 0; k + 4 < v.size(); k += 5) {
+				if (v[k + 2] > 300.0f && v[k + 3] < 60.0f && v[k + 1] > 300.0f && v[k + 1] < 700.0f) {
+					MESSAGE("frame " << frame << " view " << p.ui->view().scale << " scene_view " << p.ui->scene_view().scale << " " << what << " shape at " << v[k] << "," << v[k + 1] << " " << v[k + 2] << "x" << v[k + 3] << " radiance " << v[k + 4]);
+				}
+			}
+		};
+		if (frame > 300) {
+			shapes(sc.drawn, "drawn");
+			shapes(sc.drawn_glass, "glass");
+			shapes(sc.screen_drawn, "screen_drawn");
+			for (size_t k = 0; k + 3 < sc.rectangles.size(); k += 4) {
+				if (sc.rectangles[k + 2] - sc.rectangles[k] > 300.0f && sc.rectangles[k + 3] - sc.rectangles[k + 1] < 60.0f) {
+					MESSAGE("frame " << frame << " rectangle " << sc.rectangles[k] << "," << sc.rectangles[k + 1] << " to " << sc.rectangles[k + 2] << "," << sc.rectangles[k + 3]);
+				}
+			}
+		}
 		const lab::DrawList &list = p.ui->draw();
 		for (size_t k = 0; k < list.commands.size(); ++k) {
 			const lab::DrawCommand &c = list.commands[k];
