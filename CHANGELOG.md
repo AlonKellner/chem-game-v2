@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1116; a queued tip whose branch moved on by its empty sign-off commit alone is asked and carried at that commit)
+
+- `docs/TDD_1116_SIGNED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
+- A signed stage whose sign-off commit was pushed after the inbox queued it no longer waits for its owner's land: the
+  queue takes the pushed head where it changes no file, and its gate is asked there (713 refusals tonight).
+
 ## Unreleased (2026-12-23, Stage 959; a stopper pops)
 
 - `docs/TDD_959_STOPPER_POPS.md`. The sound alone changed (a stopper's view now gives its mass, read only by the
