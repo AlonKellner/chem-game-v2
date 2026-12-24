@@ -14,6 +14,7 @@ an experiment, kept per experiment, and made again by a run of that build.
   (Stage 1095) A pace entry's work ceilings and why they were accepted (WORK) go together, three-way: where one side
   alone changed them they are that side's, whichever side the rest is. 909's battery, accepted at 16.35 G, landed at
   main's old 10.57 G as main had changed that entry's `worst` alone, a CPU's figure; no run makes an acceptance again.
+  (Stage 1263) An accepted debt (`owed`) likewise, by itself, and steps accepted with a why (`steps_why`).
 - bench/verify/ID.jsonl, ID.readings.jsonl, ID.points.jsonl: a golden record, its readings and points. Ours kept (the
   file well formed: its check holds the merged build to its readings, Stage 204's keep), the experiment marked.
 
@@ -82,11 +83,12 @@ def both_changed(b, o, t, same):
 
 
 WORK = ("work_all", "work_most", "work_why")
+STEPS = ("all_steps", "most_steps", "steps_why")  # (Stage 1263) kept together only where a branch says why (`steps_why`)
 
 
-def work_of(e):
-    """A pace entry's work ceilings and why (WORK), at 10x and at 100x."""
-    return [{k: x[k] for k in WORK if k in x} for x in (e or {}, (e or {}).get("x100") or {})]
+def work_of(e, keys=WORK):
+    """A pace entry's work ceilings and why (WORK), at 10x and at 100x; or its other KEYS."""
+    return [{k: x[k] for k in keys if k in x} for x in (e or {}, (e or {}).get("x100") or {})]
 
 
 WORK_NOISE = 0.005  # (Stage 1144) an instruction count measured again on the same code: 0.02 to 0.2 % off, on 12-24
@@ -108,18 +110,27 @@ def work_kept(entry, base, branch, main):
     them since BASE (BRANCH's or MAIN's entry); where both did, or neither, main's. A copy; ENTRY itself where its
     ceilings are those already, or a side has no such entry. (Stage 1144) A side that only measured them again
     (`measured_again`) has not changed them; one whose code moved them has, and main's stand, as an acceptance beside
-    another cost says nothing."""
+    another cost says nothing. (Stage 1263) An accepted debt (`owed`: why, and the figures it was accepted at) goes by
+    itself: the side's that alone changed it, main's where both did. Its figures are a ceiling of their own, not beside
+    main's, so it lets nothing past that was not accepted, whatever main's ceilings became."""
     if not all(isinstance(e, dict) for e in (entry, base, branch, main)):
         return entry
     want = work_of(branch if measured_again(main, base) else main)
-    if work_of(entry) == want:
+    debt = (branch if main.get("owed") == base.get("owed") else main).get("owed")
+    # (Stage 1263) steps accepted with a why, main's steps and why the base's still: the branch's. Any others: main's, made again
+    said = branch.get("steps_why") != base.get("steps_why") and work_of(main, STEPS) == work_of(base, STEPS)
+    steps = work_of(branch if said else main, STEPS)
+    if work_of(entry) == want and entry.get("owed") == debt and work_of(entry, STEPS) == steps:
         return entry
     out = json.loads(json.dumps(entry))
-    for at, work in ((out, want[0]), (out.get("x100"), want[1])):
+    out.pop("owed", None)
+    if debt is not None:
+        out["owed"] = json.loads(json.dumps(debt))
+    for at, work, step in ((out, want[0], steps[0]), (out.get("x100"), want[1], steps[1])):
         if isinstance(at, dict):
-            for k in WORK:
+            for k in WORK + STEPS:
                 at.pop(k, None)
-            at.update(work)
+            at.update({**work, **step})
     return out
 
 
@@ -223,6 +234,31 @@ def self_test():
         got = work_kept(mains_, y, paid, mains_)
         if work_of(got) != work_of(want_ or mains_):
             bad.append(f"main's ceiling {name}: {got}")
+    # (Stage 1263) 1167's separate: main made it 3 % cheaper, the branch's accepted debt was dropped and its cost read as new
+    sep, debt = {"work_all": 4363790371, "work_most": 589047896}, {"why": "Chem owes the fix", "work_most": 953130524}
+    cheaper, older = {"work_all": 4229630067, "work_most": 580615557}, {"why": "older", "work_most": 7}
+    for name, b_, branch_, mains_, want_ in (
+            ("the branch's debt, main cheaper", sep, dict(sep, owed=debt), cheaper, dict(cheaper, owed=debt)),
+            ("the branch's debt paid", dict(sep, owed=older), sep, dict(cheaper, owed=older), cheaper),
+            ("main's debt alone", sep, dict(sep, n=1), dict(cheaper, owed=older), dict(cheaper, owed=older)),
+            ("main's paid", dict(sep, owed=older), dict(sep, owed=older, n=1), cheaper, cheaper),
+            ("both sides'", sep, dict(sep, owed=debt), dict(cheaper, owed=older), dict(cheaper, owed=older))):
+        for way, args in (("a branch merges main", (branch_, mains_, False)), ("main merges a branch", (mains_, branch_, True))):
+            text, ids = merge_experiments(doc({"separate": b_}), doc({"separate": args[0]}), doc({"separate": args[1]}), args[2])
+            got = json.loads(text)["experiments"]["separate"] if text else None
+            if ids != ["separate"] or got != want_:
+                bad.append(f"{name}, {way}: {ids} {got}")
+    # 830's charles: steps accepted with a why, main's `worst` alone changed; no why, or main's steps moved: main's
+    ch = {"most_steps": 78, "worst": 277.3, "x100": {"all_steps": 143, "worst": 563.9}}
+    more, slow = {"most_steps": 82, "x100": {"all_steps": 159, "worst": 563.9}}, {"worst": 203.8, "x100": {"all_steps": 143, "worst": 485.8}}
+    for name, branch_, mains_, want_ in (
+            ("accepted", dict(ch, **more, steps_why="q694"), dict(ch, **slow),
+             {"most_steps": 82, "steps_why": "q694", "worst": 203.8, "x100": {"all_steps": 159, "worst": 485.8}}),
+            ("no why", dict(ch, **more), dict(ch, **slow), dict(ch, **slow)),
+            ("main's moved", dict(ch, **more, steps_why="q694"), dict(ch, **slow, most_steps=70), dict(ch, **slow, most_steps=70))):
+        got = work_kept(mains_, ch, branch_, mains_)
+        if got != want_:
+            bad.append(f"steps {name}: {got}")
     if work_kept(mains, None, accepted, mains) is not mains:
         bad.append("no base: not main's as it is")
     with tempfile.TemporaryDirectory() as d:
