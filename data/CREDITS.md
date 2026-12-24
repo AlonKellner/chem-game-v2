@@ -484,6 +484,10 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: the NBS tables (Wagman et al. 1982), read off the scan: p. 2-331 KClO3(cr) -397.73 kJ/mol, S 143.1, Cp 100.25 J/(mol K); p. 2-191 MnO2(cr) -520.03, 53.05, 54.14 (Stage 911)
 - `species.json`: 2.346 g/cm3 from the crystal's cell at 296 K (346.98 A^3, four formulas; Reiner and Wartchow 2019, COD 3000226) (Stage 911)
 - `species.json`: 5.195 g/cm3 from pyrolusite's cell (55.578 A^3, two formulas; Baur 1976, COD 2105790) (Stage 911)
+- `species.json`: the NBS tables (Wagman et al. 1982), read off the scan: p. 2-331 KClO4(cr) -432.75 kJ/mol, S 151.0, Cp 112.38 J/(mol K) (Stage 1037)
+- `species.json`: 2.546 g/cm3 from the crystal's cell (361.4 A^3, four formulas; Gottfried and Schusterius 1932, COD 1010611; its temperature is not stated, taken as the room's) (Stage 1037)
+- `reactions.json`: 51 kcal/mol for the start of the pure salt's decomposition, worked out as if first order (Freeman and Rudloff 1967, AD0814879, p. 110) (Stage 1037)
+- `reactions.json`: the second-order line of the pure salt at 480 C (Freeman and Rudloff 1968, AD0832051, Fig. 10, p. 51), its slope over its intercept read off the plot, 7.95e-5 /s, carried by 51 kcal/mol: 5.00e10 /s; nothing fitted to the runs it is checked against (Stage 1037)
 - `reactions.json`: a line by least squares through ln k of eight stretches at one temperature (260 to 339 C) in four of the five runs of Goldblatt's Table 4C (thesis, Brunel University, 1998, p. 4-19; 80 : 20 by weight, 7 to 9 mg, nitrogen), each read as first order between its two shares: 268.3 /s and 63.70 kJ/mol, the worst stretch 2.06 times off the line; its fifth run (316 C) left out, and its rate there is 0.64 of the line's (Stage 911)
 - `reactions.json`: from the temperatures at which half had gone, heated at 10 C a minute, with 0.14 to 4.05 mol % of the dioxide against 8 to 26 % (Goldblatt's Table 4A, p. 4-17): the constant that gives each, over the law's own, 0.30, 0.52, 0.95 and 2.05 at 0.14, 0.42, 1.55 and 4.05 %, and about 3.0 from 8 % up: a power of 0.56, level from 9.6 mol % (Stage 911)
 
