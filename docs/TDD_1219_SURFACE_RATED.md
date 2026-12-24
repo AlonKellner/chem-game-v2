@@ -34,8 +34,12 @@ nothing the liquid gives nothing, and dry gas leaves at Q.
 
 ## 4. Tests, limits set before any number
 
-- A source's own open beaker of hot water, its loss by weight, at that source's conditions and within its scatter. To be
-  found. Without one, the law is held only to its parts' own sources, and the TDD says so.
+- The surface's law against Bower and Saylor 2009 (Int J Heat Mass Transfer 52, 3055, eq. 26, read in the authors' own
+  copy): Sh = 0.230 Sc^(1/3) Ra^0.321 over a square tank's width W, 63 runs, Ra 9.6e5 to 5.7e8, W 15.2 to 60.9 cm, the
+  water at the rim and warmer than still air. Limit, set 2026-12-24 before the two were compared: within 17 % over that
+  range, their own prefactor's uncertainty (0.0383 in 0.230). No other number of theirs is used, and nothing is fitted.
+- What no source found holds: water well under its rim (a beaker's), and water over about 43 C. The mouth in series is
+  the lab's own reasoning there, and the TDD's end says so. Boelter 1946 (17 to 93 C) was read only as others quote it.
 - The copper cycle's drying beaker: its end temperature the same within 0.5 C at steps halved and doubled.
 - No jump: the mouth's flow against the liquid left, over ten decades, changes by no more than its neighbours allow.
 
