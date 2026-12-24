@@ -298,14 +298,14 @@
 			"all_steps": 369,
 			"most_steps": 127,
 			"samples": 3,
-			"worst": 94.1,
+			"worst": 73.6,
 			"work_all": 2936096769,
 			"work_most": 1170708561,
 			"x100": {
-				"all_steps": 260,
+				"all_steps": 256,
 				"most_steps": 88,
 				"samples": 3,
-				"worst": 99.3,
+				"worst": 115.5,
 				"work_all": 1991253612,
 				"work_most": 816408680
 			}
@@ -362,14 +362,14 @@
 			"all_steps": 4861,
 			"most_steps": 655,
 			"samples": 15,
-			"worst": 69.6,
+			"worst": 72.6,
 			"work_all": 11343766812,
 			"work_most": 1348463403,
 			"x100": {
 				"all_steps": 4459,
 				"most_steps": 655,
 				"samples": 15,
-				"worst": 68.5,
+				"worst": 68.1,
 				"work_all": 9768819349,
 				"work_most": 1287778976
 			}
@@ -379,16 +379,16 @@
 			"most_steps": 655,
 			"samples": 6,
 			"worst": 44.5,
-			"work_all": 11004507017,
-			"work_most": 2468312434,
 			"x100": {
 				"all_steps": 2618,
 				"most_steps": 655,
 				"samples": 6,
 				"worst": 43.1,
-				"work_all": 10191570011,
+				"work_all": 10183752249,
 				"work_most": 2372895600
-			}
+			},
+			"work_all": 10998848623,
+			"work_most": 2468312434
 		},
 		"conductivity": {
 			"all_steps": 974,
@@ -778,14 +778,14 @@
 			"all_steps": 4424,
 			"most_steps": 288,
 			"samples": 62,
-			"worst": 155.5,
+			"worst": 109.4,
 			"work_all": 16732170224,
 			"work_most": 892931953,
 			"x100": {
 				"all_steps": 1428,
 				"most_steps": 288,
 				"samples": 62,
-				"worst": 149.5,
+				"worst": 110.3,
 				"work_all": 4402621642,
 				"work_most": 800130851
 			}
@@ -931,14 +931,14 @@
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 558.9,
+			"worst": 413.2,
 			"work_all": 589344844,
 			"work_most": 214962671,
 			"x100": {
 				"all_steps": 81,
 				"most_steps": 33,
 				"samples": 3,
-				"worst": 982.4,
+				"worst": 453.4,
 				"work_all": 256674231,
 				"work_most": 109904625
 			}
@@ -980,14 +980,14 @@
 			"all_steps": 1262,
 			"most_steps": 452,
 			"samples": 6,
-			"worst": 43.2,
+			"worst": 44.3,
 			"work_all": 6064393183,
 			"work_most": 2184355394,
 			"x100": {
 				"all_steps": 1156,
 				"most_steps": 452,
 				"samples": 6,
-				"worst": 50.0,
+				"worst": 44.2,
 				"work_all": 5129404205,
 				"work_most": 2072976983
 			}
@@ -1076,14 +1076,14 @@
 			"all_steps": 508,
 			"most_steps": 65,
 			"samples": 8,
-			"worst": 100.3,
+			"worst": 97.5,
 			"work_all": 6437218563,
 			"work_most": 924175989,
 			"x100": {
 				"all_steps": 186,
 				"most_steps": 34,
 				"samples": 8,
-				"worst": 271.6,
+				"worst": 232.7,
 				"work_all": 1891566477,
 				"work_most": 352418568
 			}
@@ -1323,14 +1323,14 @@
 			"all_steps": 414,
 			"most_steps": 91,
 			"samples": 5,
-			"worst": 113.4,
-			"work_all": 2591666207,
+			"worst": 96.6,
+			"work_all": 2568585252,
 			"work_most": 811643963,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
 				"samples": 5,
-				"worst": 112.7,
+				"worst": 110.3,
 				"work_all": 1804970375,
 				"work_most": 679684171
 			}
@@ -1451,15 +1451,13 @@
 			"most_steps": 80,
 			"samples": 19,
 			"worst": 122.9,
-			"work_all": 11231322594,
-			"work_most": 643673234,
 			"x100": {
 				"all_steps": 426,
 				"most_steps": 37,
 				"samples": 19,
 				"worst": 271.1,
-				"work_all": 2482906902,
-				"work_most": 219561197
+				"work_all": 3871739897,
+				"work_most": 386870366
 			},
 			"owed": {
 				"why": "since Stage 591; Wall owes the fix",
@@ -1469,7 +1467,10 @@
 					"work_all": 3373855034,
 					"work_most": 316529419
 				}
-			}
+			},
+			"work_all": 11231322594,
+			"work_most": 835507759,
+			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them"
 		},
 		"spectra": {
 			"all_steps": 567,
@@ -1587,16 +1588,16 @@
 			"all_steps": 317,
 			"most_steps": 65,
 			"samples": 5,
-			"worst": 90.2,
-			"work_all": 4359934441,
-			"work_most": 1045303784,
+			"worst": 110.0,
+			"work_all": 4241628086,
+			"work_most": 904166190,
 			"x100": {
 				"all_steps": 62,
 				"most_steps": 14,
 				"samples": 5,
-				"worst": 300.2,
-				"work_all": 909284676,
-				"work_most": 204090308
+				"worst": 398.4,
+				"work_all": 874800069,
+				"work_most": 199983315
 			}
 		},
 		"thermometer": {
@@ -1664,20 +1665,21 @@
 			}
 		},
 		"torricelli": {
-			"all_steps": 568,
+			"all_steps": 629,
 			"most_steps": 279,
 			"samples": 3,
-			"worst": 39.4,
-			"work_all": 3520098902,
-			"work_most": 2275702236,
+			"worst": 35.6,
+			"work_all": 4777881343,
+			"work_most": 2200753245,
 			"x100": {
-				"all_steps": 517,
+				"all_steps": 579,
 				"most_steps": 279,
 				"samples": 3,
-				"worst": 39.5,
-				"work_all": 3068907153,
-				"work_most": 2166819930
-			}
+				"worst": 38.0,
+				"work_all": 4308306914,
+				"work_most": 2088216276
+			},
+			"work_why": "Stage 780: the air comes back through the stopcock, not a hole: +36 % work, +45 % at 100x, accepted at its real cost (the user, 2026-12-23; inbox q544, request 597)"
 		},
 		"triiodide": {
 			"all_steps": 5889,
