@@ -49,6 +49,31 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1107.7 (2026-12-24, Stage 1099; a train's merges skip a branch taken out of the queue since it boarded)
+
+- `docs/TDD_1099_SKIP_OUT.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch taken out of the queue after its train boarded it is no longer merged and recorded for a train that 1035
+  then ends; the train is made without it (951 at 00:22, 830 at 01:47 tonight).
+
+## 0.1107.6 (2026-12-24, Stage 1098; the sessions' results merged as their records, never a conflict)
+
+- `docs/TDD_1098_SESSION_RESULTS_MERGED.md`. Tooling only: no behaviour of the lab and no record moves.
+- `bench/sessions/*.results.txt` merge as the records beside them (`merge=golden`): ours kept, marked, played again on
+  the merged build. They were in nearly every hold of the sessions in the train's log.
+
+## 0.1107.5 (2026-12-24, Stage 1097; data/CREDITS.md never a conflict: written again on the merged data)
+
+- `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `data/CREDITS.md` merges as the shader's budgets do (`tools/merge_budget.sh`): ours kept and marked, written again by
+  `tools/credits.py --write` on the merged data (the train, or `make budgets` in a worktree). Its conflicts said nothing
+  the data does not, yet held branches out of trains (693 and nine stages, 2026-12-24).
+
+## 0.1107.4 (2026-12-24, Stage 1095; an accepted cost survives a merge)
+
+- `docs/TDD_1095_APPROVED_PACE_KEPT.md`. Tooling only: no behaviour of the lab and no record moves.
+- Where a branch and main both changed an experiment's pace, its work ceilings and why they were accepted stay with the
+  side that alone changed them. Stage 909's accepted `battery` had been put back to main's old one by a merge.
+
 ## 0.1107.3 (2026-12-23, Stage 1083; a signed stage its land did not queue is told at once, with why)
 
 - `docs/TDD_1083_SIGNED_REFUSED_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
