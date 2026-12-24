@@ -85,6 +85,12 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
   cancelling. Step 9's target, 101.2 °C, set 0.22 K over the old first flat, now asks 1.6 K of elevation: about 35 g of
   the 100 g boil away (14 g before) and the run is longer; its pace for the inbox.
 
+- **The pressure session** (the user, 2026-12-24, by the inbox: "Recommendation approved, wait until 5 g boiled off"):
+  its script boiled the flask until it read over 100.3 °C, set over the old plateau of 100.4. Under steam's real gas the
+  plateau stands under 100.3 while there is water, so the flask boiled dry (0.29 g of 100 left) and the session lost its
+  story. It now waits until the flask holds under 95 g of water, then its 30 s: the same boil, by the water lost, not by a
+  temperature. Its readings made again, listed for approval.
+
 ## Found
 
 - The first gate test bisected the boiling point to the solve's last bit, and its solve failed at 373.1672036 K and
