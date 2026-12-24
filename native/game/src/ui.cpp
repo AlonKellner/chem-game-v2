@@ -1350,11 +1350,6 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
-	if (m.flat || m.rays_unready()) { // (Stage 1087: the drops over what was painted flat)
-		m.room_paint = 2;
-		m.paint_falls();
-		m.room_paint = 0;
-	}
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
