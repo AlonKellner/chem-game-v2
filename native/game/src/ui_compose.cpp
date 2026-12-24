@@ -3154,6 +3154,9 @@ auto Ui::Impl::compose() -> void {
 			a.ml = ml * (a.began_s - a.ended_s) / leaves_s;
 			a.turn = TIP_TURN;
 			a.head_cm = TIP_HEAD_CM;
+			if (std::getenv("TIPDBG") != nullptr) {
+				std::fprintf(stderr, "TIPDBG3 lab %.4f i %d into %d t %.4f falls %.4f leaves %.4f fall_cm %.2f from_row %.1f land %.1f held %d ml %.5f open %d\n", seconds_of_ticks(view.ticks), i, into, t, a.falls_s, leaves_s, fall_cm, from_row, lands_at(into, into_r), h.held_over, a.ml, a.open);
+			}
 			tipped.aloft = { a };
 			tipped.solid_ml = ml;
 			tipped.lands_into = into;
