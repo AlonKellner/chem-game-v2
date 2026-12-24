@@ -107,3 +107,7 @@ Its land's gate found it (`residue_dries.3`): a gram of alum and 15 mg of its ac
 - **The cause**: a film at the edge of the activity model's range is crystallized by a solve of the crystallizations alone, with no gas in it (Stages 256 and 562). That solve may take the liquid to nothing only where all that is dissolved can leave by a reaction it has. Some 20 quanta (2e-11 mol) of dissolved oxygen could not, so it was never tried.
 - **The mend** (`sim.cpp`, `dry_gases_`): a dissolved gas that no crystallization names goes back to its gas before that solve, both taken as one move, and the liquid left dissolves its own of it in the solve that follows. Tried first and left: the exchange given to that solve itself, where 258 of 959 solves came to no rest.
 - **Held by** `invariant: a film dries out whether or not the air over it holds a gas that dissolves in it, and no solve of it is given up (Stage 830)`: in nitrogen, air and oxygen, with 0.7, 1 and 1.3 times the liquor.
+
+**The corpus with Stage 1135 (2026-12-24)**: this stage's harvest (1,608 settlings) made again on main with 1135's three liquids: 61 leave another state,
+59 of `ammine`'s and 2 of `alum`'s, as 1135 found of its own fifty; the most of any species is 0.14 mmol of dissolved ammonia (0.7 % of its cell's). The
+other 1,547 are the same to the quantum.
