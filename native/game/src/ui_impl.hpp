@@ -1845,8 +1845,9 @@ struct Ui::Impl {
 		std::string path; // its manifest's, beside the catalogue ("": the official)
 		std::string refused; // why it cannot be chosen ("": it can)
 		std::shared_ptr<const chemdata::TableSet> set; // read when first chosen; kept (tables_kept)
+		std::string modified; // (Stage 1225, MODELS.md §3.2) its files' hash is not the one its manifest records: said ("": as made)
 	};
-	std::vector<InstalledModel> models{ InstalledModel{ chemdata::official_model(), {}, {}, nullptr } };
+	std::vector<InstalledModel> models{ InstalledModel{ chemdata::official_model(), {}, {}, nullptr, {} } };
 	int model_k = 0; // the one the bench runs on
 	bool menu_models = false;
 	// what a choice said ("The bench opened again, fresh, on ..."), on the top bar for MODEL_SAID_S of the screen's clock

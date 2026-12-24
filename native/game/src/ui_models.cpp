@@ -3,7 +3,12 @@
 // own tables) and then each the catalogue names (its chem-model/1 manifest beside it, data/models/<id>/model.json), the
 // one the bench runs on marked; one chosen opens the bench again, fresh, on it (its tables read through the catalogue's
 // reader, chemdata::load_model, and kept), and says so; while it is not the official, the top bar names it.
+// (Stage 1225, MODELS.md §3.2: the check at load) A model this engine does not read (chemdata::engine_reads), or whose
+// data chem_tables refuses when it is first chosen, is listed with the reason and cannot be chosen; one whose files'
+// hash is not the one its manifest records is listed and said "modified since it was made", and opens.
 #include "ui_impl.hpp"
+
+#include "lab/sha256.hpp"
 
 #include <cstdio>
 
@@ -41,10 +46,17 @@ auto Ui::Impl::read_models(const json &doc, const std::function<std::optional<st
 			// (refused: listed with the reason, never chosen)
 		} else {
 			m.model = std::move(read_in);
+			m.model.identity = manifest_sha256(*text); // (Stage 1225) its identity: its files' bytes
+			if (std::string why; !chemdata::engine_reads(m.model.engine, why)) {
+				m.refused = why; // ("needs engine 2.x; this is 1.0")
+			}
+			if (!m.model.hash.empty() && m.model.hash != m.model.identity) {
+				m.modified = "modified since it was made";
+			}
 		}
 		// one read before of the same manifest keeps its tables (the labs on them stand on them)
 		for (const InstalledModel &was : models) {
-			if (was.path == m.path && was.set && was.model.id == m.model.id && was.model.patches.size() == m.model.patches.size()) {
+			if (was.path == m.path && was.set && was.model.id == m.model.id && was.model.identity == m.model.identity) {
 				m.set = was.set;
 			}
 		}
@@ -75,7 +87,7 @@ auto Ui::Impl::models_layout() const -> std::vector<InspectWidget> {
 		const bool current = static_cast<int>(k) == model_k;
 		out.push_back(Widget{ "models:" + e.model.id, Rect{ x, y, w * 0.75f, 34 }, Widget::Button, (current ? "[current] " : "") + named(e.model), "", current });
 		y += 52;
-		label(y - 6, e.refused.empty() ? e.model.summary : "cannot be chosen: " + e.refused, e.refused.empty() ? DIM : BAD);
+		label(y - 6, !e.refused.empty() ? "cannot be chosen: " + e.refused : e.model.summary + (e.modified.empty() ? std::string() : " (" + e.modified + ")"), !e.refused.empty() ? BAD : e.modified.empty() ? DIM : WARN);
 		y += 18;
 		for (const chemdata::Patch &p : e.model.patches) {
 			label(y, "  " + p.at + ": " + number(p.from) + " to " + number(p.to) + " (" + p.why + ")", DIM, 13);
@@ -165,6 +177,8 @@ auto Ui::Impl::choose_model(int k, std::string &why) -> bool {
 		};
 		e.set = chemdata::load_model(files, e.model, why, &warnings);
 		if (!e.set) {
+			e.refused = why; // (Stage 1225, MODELS.md §3.2: the reader's words, listed from now on)
+			why = "the model " + e.model.title + " cannot be chosen: " + why;
 			return false;
 		}
 		tables_kept.push_back(e.set);
@@ -175,7 +189,8 @@ auto Ui::Impl::choose_model(int k, std::string &why) -> bool {
 	}
 	model_k = k;
 	set_menu(false);
-	model_said = "The bench opened again, fresh, on the " + e.model.title + " model (" + e.model.summary + ")." + (warnings.empty() ? std::string() : " " + warnings.front());
+	model_said = "The bench opened again, fresh, on the " + e.model.title + " model (" + e.model.summary + ")." + (e.modified.empty() ? std::string() : " It is " + e.modified + ".") +
+			(warnings.empty() ? std::string() : " " + warnings.front());
 	model_said_at = a11y_clock;
 	return true;
 }

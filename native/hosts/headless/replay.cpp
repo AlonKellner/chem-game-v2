@@ -176,13 +176,16 @@ int replay(int argc, char **argv) {
 	if (r->build() != cg_build_name()) {
 		std::printf("recorded by %s, replayed by %s: advisory (another build's steps may differ)\n", r->build().c_str(), cg_build_name());
 	}
+	if (!r->warning().empty()) {
+		std::printf("%s\n", r->warning().c_str()); // (Stage 1225: another model is warned of, played and not compared)
+	}
 	r->set_checking(checking);
 	const bool ok = r->step_to(std::min(to, r->size()));
 	if (!ok) {
 		std::printf("record %zu (line %zu) differs: %s\n  the last that agreed: line %zu; the checkpoint before it: line %zu\n", r->differs_at(), r->line_of(r->differs_at()), r->difference().c_str(),
 				r->line_of(r->last_agreed()), r->line_of(r->checkpoint_before()));
 	} else {
-		std::printf("%zu of %zu records reproduced%s; the lab at %.3f s, step %lld\n", r->at(), r->size(), checking ? ", every step checked" : "",
+		std::printf("%zu of %zu records %s%s; the lab at %.3f s, step %lld\n", r->at(), r->size(), r->compares() ? "reproduced" : "played (not compared)", checking ? ", every step checked" : "",
 				r->lab() != nullptr ? static_cast<double>(r->lab()->ticks()) / 6.0e7 : 0.0, r->lab() != nullptr ? static_cast<long long>(r->lab()->step()) : 0LL);
 	}
 	if (save != nullptr && r->lab() != nullptr && !write(save, r->lab()->save())) {

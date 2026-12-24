@@ -158,6 +158,11 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 	set_menu(false);
 	shown_scene.reset();
 	follow();
+	// (Stage 1225, MODELS.md §6) a level made with another model: said on the top bar as a model chosen is, and it opens
+	if (const std::string said = level_model_warning(e.bench, model_of(lab->tables())); !said.empty()) {
+		model_said = said;
+		model_said_at = a11y_clock;
+	}
 	return true;
 }
 
