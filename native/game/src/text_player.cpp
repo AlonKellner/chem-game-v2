@@ -3,6 +3,7 @@
 #include "lab/play.hpp"
 
 #include "lab/a11y.hpp"
+#include "lab/a11y_gaps.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -97,7 +98,7 @@ std::string TextPlayer::help() {
 		   "hover NAME              move the pointer over it; its readout follows; a booknote's panel opens\n"
 		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
 		   "type TEXT               into the field you clicked\n"
-		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, undo\n"
+		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo\n"
 		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes\n"
 		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
 		   "quit                    stop playing\n"
@@ -253,16 +254,16 @@ std::string TextPlayer::changed() {
 			continue; // (said as it comes)
 		}
 		const a11y::Element *was = find(seen_, e.name);
-		if (was != nullptr && line_of(*was) == line_of(e) && was->group == e.group) {
+		if (was != nullptr && told(*was) == told(e) && was->group == e.group) {
 			continue;
 		}
 		if (++lines <= MOST) {
-			(was == nullptr ? come : other) += (was == nullptr ? "+ " : "~ ") + line_of(e) + "\n";
+			(was == nullptr ? come : other) += (was == nullptr ? "+ " : "~ ") + told(e) + "\n";
 		}
 	}
 	for (const a11y::Element &e : seen_) {
 		if (find(now, e.name) == nullptr) {
-			gone += (gone.empty() ? "- " : ", ") + e.name;
+			gone += (gone.empty() ? "- " : ", ") + called(e);
 		}
 	}
 	seen_ = std::move(now);
@@ -277,29 +278,43 @@ std::string TextPlayer::changed() {
 	return out;
 }
 
+std::string TextPlayer::told(const a11y::Element &e) const {
+	return line_of(e);
+}
+
+std::string TextPlayer::called(const a11y::Element &e) const {
+	return e.name;
+}
+
+// from the first square in sight with one below and to its right in sight
+bool TextPlayer::squares(const a11y::Element &g, float &x0, float &y0, float &pitch) const {
+	for (int r = 0; r + 1 < g.rows; ++r) {
+		for (int c = 0; c + 1 < g.cols; ++c) {
+			float x = 0.0f, y = 0.0f, x1 = 0.0f, y1 = 0.0f;
+			if (ui_->locate("square:" + std::to_string(c) + "," + std::to_string(r), x, y) && ui_->locate("square:" + std::to_string(c + 1) + "," + std::to_string(r + 1), x1, y1) && x1 > x) {
+				pitch = x1 - x;
+				x0 = x - static_cast<float>(c) * pitch;
+				y0 = y - static_cast<float>(r) * pitch;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 std::string TextPlayer::look() {
 	seen_ = ui_->elements();
 	std::string out, group;
-	// the bench's squares as the view has them now: the first in sight with one below and to its right in sight
 	float out_x = 0.0f, out_y = 0.0f, pitch = 0.0f;
 	if (const a11y::Element *g = bench_of(seen_); g != nullptr) {
-		for (int r = 0; r + 1 < g->rows && pitch <= 0.0f; ++r) {
-			for (int c = 0; c + 1 < g->cols && pitch <= 0.0f; ++c) {
-				float x = 0.0f, y = 0.0f, x1 = 0.0f, y1 = 0.0f;
-				if (ui_->locate("square:" + std::to_string(c) + "," + std::to_string(r), x, y) && ui_->locate("square:" + std::to_string(c + 1) + "," + std::to_string(r + 1), x1, y1) && x1 > x) {
-					pitch = x1 - x;
-					out_x = x - static_cast<float>(c) * pitch;
-					out_y = y - static_cast<float>(r) * pitch;
-				}
-			}
-		}
+		squares(*g, out_x, out_y, pitch);
 	}
 	for (const a11y::Element &e : seen_) {
 		if (e.group != group) {
 			group = e.group;
 			out += "[" + group + "]\n";
 		}
-		out += line_of(e);
+		out += told(e);
 		if (e.name.rfind("item:", 0) == 0 && e.group == "bench") {
 			if (const std::string square = square_of(e, out_x, out_y, pitch); !square.empty()) {
 				out += ", at " + square;
@@ -313,30 +328,8 @@ std::string TextPlayer::look() {
 std::string TextPlayer::read() {
 	seen_ = ui_->elements();
 	const DrawList &d = ui_->draw();
-	struct Word {
-		float x, y, h;
-		std::string text;
-	};
-	std::vector<Word> words;
-	for (size_t k = 0; k < d.commands.size(); ++k) {
-		const DrawCommand &c = d.commands[k];
-		if (c.type != DrawCommand::Text) {
-			continue;
-		}
-		const std::string t(d.text.data() + c.first, static_cast<size_t>(c.count));
-		if (t.empty() || (c.color & 0xffu) < 0x20u) {
-			continue;
-		}
-		const float px = c.x + 1.0f, py = c.y - 0.3f * c.h;
-		bool hidden = false; // (under a panel painted after it)
-		for (size_t j = k + 1; j < d.commands.size() && !hidden; ++j) {
-			const DrawCommand &r = d.commands[j];
-			hidden = r.type == DrawCommand::Rect && (r.color & 0xffu) >= 0xe0u && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
-		}
-		if (!hidden) {
-			words.push_back({ c.x, c.y, c.h, t });
-		}
-	}
+	using Word = a11y::Painted;
+	std::vector<Word> words = a11y::painted_words(d);
 	// the screen's columns: the cabinet and the bench on the left, the card and the readout on the right, each from the top
 	const auto column = [](const Word &w) { return w.x >= 1400.0f ? 1 : 0; };
 	std::stable_sort(words.begin(), words.end(), [&](const Word &a, const Word &b) {
@@ -385,7 +378,7 @@ std::string TextPlayer::act(std::string_view line) {
 		return "Noted. Play on.\n";
 	}
 	static const std::map<std::string_view, Ui::Key> KEYS = { { "enter", Ui::KeyEnter }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace }, { "tab", Ui::KeyTab },
-		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo } };
+		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo }, { "menu", Ui::KeyMenu }, { "view", Ui::KeyView } };
 	std::string why, first;
 	bool done = false;
 	if (verb == "click" || verb == "right") {
@@ -436,7 +429,7 @@ std::string TextPlayer::act(std::string_view line) {
 	} else if (verb == "key") {
 		const auto it = KEYS.find(rest);
 		done = it != KEYS.end();
-		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right and undo.";
+		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view and undo.";
 		if (done) {
 			ui_->key(it->second);
 			frames(12);
@@ -452,6 +445,10 @@ std::string TextPlayer::act(std::string_view line) {
 	if (!done) {
 		return why + "\n";
 	}
+	return finish(first);
+}
+
+std::string TextPlayer::finish(const std::string &first) {
 	++actions_;
 	std::string out = first + changed();
 	if (limits_.actions > 0 && actions_ >= limits_.actions) {

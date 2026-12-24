@@ -42,6 +42,7 @@ cat > data/sources.json << 'EOF'
 }
 EOF
 printf '{"digest": "aaaa", "i": 0}\n' > bench/sessions/demo.jsonl
+printf 'pour 1 g\n' > bench/sessions/demo.results.txt
 tools/setup_git.sh > /dev/null
 git add -A
 git commit -qm base
@@ -57,6 +58,7 @@ s = open("data/sources.json").read().replace("{water,salt}", "{water,salt,lime}"
 open("data/sources.json", "w").write(s)
 EOF
 printf '{"digest": "bbbb", "i": 0}\n' > bench/sessions/demo.jsonl
+printf 'pour 2 g\n' > bench/sessions/demo.results.txt
 git commit -qam "Stage 3"
 # the branch
 git switch -q stage-2
@@ -69,6 +71,7 @@ s = open("data/sources.json").read().replace("{water,salt}", "{water,salt,soda}"
 open("data/sources.json", "w").write(s)
 EOF
 printf '{"digest": "cccc", "i": 0}\n' > bench/sessions/demo.jsonl
+printf 'pour 3 g\n' > bench/sessions/demo.results.txt
 git commit -qam "Stage 2"
 git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "the merge conflicted"; }
 grep -q "Stage 3" CHANGELOG.md && grep -q "Stage 2" CHANGELOG.md || fail "CHANGELOG lost an entry"
@@ -82,6 +85,9 @@ assert "lime from main" in e["design"] and "soda from the branch" in e["design"]
 EOF
 grep -q cccc bench/sessions/demo.jsonl || fail "the golden is not ours"
 grep -qx "bench/sessions/demo.jsonl" "$(git rev-parse --git-dir)/golden_rerecord" || fail "the golden is not marked"
+# (Stage 1098; Watch: the results beside the records, written by the same play, held nearly every sessions' hold)
+grep -q "pour 3 g" bench/sessions/demo.results.txt || fail "the session's results are not ours"
+grep -qx "bench/sessions/demo.results.txt" "$(git rev-parse --git-dir)/golden_rerecord" || fail "the session's results are not marked"
 # an edit both sides made unlike: a conflict, git's markers
 git switch -q main
 sed -i.bak 's/"H2O"/"OH2"/' data/species.json && rm data/species.json.bak

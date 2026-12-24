@@ -23,6 +23,9 @@ data/*.json merge=tables
 data/**/*.json merge=tables
 # A session's record: kept, marked, re-recorded on the merged build.
 bench/sessions/*.jsonl merge=golden
+# (Stage 1098; Watch, 2026-12-24) its results, written by the same play beside it and never read merged (land.py's
+# rerecord writes them again on the merged build and holds them to both sides' by revision): the same
+bench/sessions/*.results.txt merge=golden
 # (Stage 204) an experiment's golden record: ours kept; its check (verify_golden.ID, the long tier) holds the merged
 # build to it by its readings. (Stage 359) And marked: an experiment both sides made records of, its golden record,
 # pace floor, time or shares, is made again on the merged build (the train; `make remake` in a worktree), its
