@@ -542,6 +542,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `species.json`: (Stage 827) the NBS tables (Wagman et al. 1982), p. 2-161: AgIO3 cr, 102.93 J/(mol K)
 - `species.json`: (Stage 827) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366, 3.19 and 0.93 kJ/mol; from tartrate at nought
 - `species.json`: (Stage 827) their differences: Goldberg, Kishore and Lennen 2002, Table 7.63, -147 and -218 J/(mol K); their level sets cream of tartar's dissolving to no change of heat capacity, its crystal's 206 J/(mol K) being Kopp's
+- `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, each gas's own page (reviewed 30 October 2019): its NIOSH REL's long-term value (TWA) and short-term value (ST), and its IDLH, in ppm by volume; chlorine is given a fifteen-minute ceiling and no mean, so that ceiling stands as both its limits
 
 ## CC BY-NC 4.0
 
@@ -816,6 +817,11 @@ The terms of the copy that was read forbid passing it on, or allow it for no com
 - [nicol2018cupric] Nicol; Akilan (2018). The kinetics of the dissolution of chrysocolla in acid solutions. Hydrometallurgy 178, 7-11. https://doi.org/10.1016/j.hydromet.2018.04.001
 - [nicol2018malachite] Nicol (2018). The kinetics of the dissolution of malachite in acid solutions. Hydrometallurgy 177, 214-217. https://doi.org/10.1016/j.hydromet.2018.03.017
 - [nie2016magnesium] Nie; Schoenitz; Dreizin (2016). Oxidation of Magnesium: Implication for Aging and Ignition. The Journal of Physical Chemistry C 120, 974-983. https://doi.org/10.1021/acs.jpcc.5b08848
+- [niosh1994idlh] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (1994). NIOSH Documentation for Immediately Dangerous to Life or Health Concentrations (IDLH). https://www.cdc.gov/niosh/idlh/intridl4.html (accessed 2026-12-24)
+- [niosh2007ammonia] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Ammonia. https://www.cdc.gov/niosh/npg/npgd0028.html (accessed 2026-12-24)
+- [niosh2007bromine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Bromine. https://www.cdc.gov/niosh/npg/npgd0064.html (accessed 2026-12-24)
+- [niosh2007chlorine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Chlorine. https://www.cdc.gov/niosh/npg/npgd0115.html (accessed 2026-12-24)
+- [niosh2007sulfurdioxide] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide. https://www.cdc.gov/niosh/npg/npgd0575.html (accessed 2026-12-24)
 - [nist2026srd46] National Institute of Standards and Technology (2026). NIST Critically Selected Stability Constants of Metal Complexes (SRD 46) (46).
 - [nist2026thermoml] National Institute of Standards and Technology (2026). NIST/TRC ThermoML Archive. https://doi.org/10.18434/mds2-2422 (accessed 2026-11-28)
 - [nist2026webbook] National Institute of Standards and Technology (2026). NIST Chemistry WebBook, NIST Standard Reference Database 69. https://webbook.nist.gov (accessed 2026-11-15)
