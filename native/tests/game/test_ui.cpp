@@ -3132,12 +3132,10 @@ TEST_CASE("ui: the target bar counts what it pours into as it stands: its bed in
 	s.frames(5, s.fx, s.fy, false);
 }
 
-TEST_CASE("ui: a second label typed on a secret vessel, key by key, is told under its own (Stage 1170)") {
+TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the cursor carried to the cup and to its label button, the keys a few a second, each frame's field holding what was typed so far (Stage 1170)") {
 	Player p(std::string(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": true}, "items": [
 		{"id": "cup", "at": [20, 20], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "label": "unknown A",
 			"contents": {"water": {"g": 20}}}]})"));
-	p.click("item:cup");
-	p.click("relabel:cup");
 	const auto element = [&](const std::string &name) {
 		p.ui->draw();
 		for (const lab::a11y::Element &e : p.ui->elements()) {
@@ -3148,23 +3146,53 @@ TEST_CASE("ui: a second label typed on a secret vessel, key by key, is told unde
 		FAIL("no element " << name);
 		return lab::a11y::Element{};
 	};
-	CHECK(element("relabel:cup").role == lab::a11y::Role::TextField);
-	for (const char c : std::string("acid?x")) {
+	// the cursor carried from where it rests to a target over half a second, a frame at a time, and clicked there
+	float cx = 10.0f, cy = 10.0f;
+	const auto carry_and_click = [&](const std::string &name) {
+		float tx = 0, ty = 0;
+		REQUIRE_MESSAGE(p.ui->locate(name, tx, ty), name);
+		for (int k = 1; k <= 30; ++k) {
+			p.ui->pointer(cx + (tx - cx) * static_cast<float>(k) / 30.0f, cy + (ty - cy) * static_cast<float>(k) / 30.0f, false, 0);
+			p.ui->frame(1.0 / 60.0);
+		}
+		p.ui->pointer(tx, ty, true, 0);
 		p.ui->frame(1.0 / 60.0);
-		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		p.ui->pointer(tx, ty, false, 0);
+		p.ui->frame(1.0 / 60.0);
+		cx = tx;
+		cy = ty;
+	};
+	carry_and_click("item:cup");
+	carry_and_click("relabel:cup");
+	CHECK(element("relabel:cup").role == lab::a11y::Role::TextField);
+	// "acid?x", then a Backspace, eight keys a second: each frame between, the field holds the keys so far, no more
+	std::string typed;
+	const auto key_then_wait = [&](lab::Ui::Key key, uint32_t c, const std::string &after) {
+		p.ui->key(key, c);
+		for (int f = 0; f < 7; ++f) {
+			p.ui->frame(1.0 / 60.0);
+			REQUIRE(element("relabel:cup").value == after);
+		}
+	};
+	for (const char c : std::string("acid?x")) {
+		typed += c;
+		key_then_wait(lab::Ui::KeyText, static_cast<uint32_t>(c), typed);
 	}
-	p.ui->key(lab::Ui::KeyBackspace);
-	CHECK(element("relabel:cup").value == "acid?");
+	typed.pop_back();
+	key_then_wait(lab::Ui::KeyBackspace, 0, typed);
 	CHECK(p.item("cup").second_label.empty()); // (not yet kept)
 	p.ui->key(lab::Ui::KeyEnter);
 	p.ui->frame(1.0 / 60.0);
 	CHECK(p.item("cup").second_label == "acid?");
 	CHECK(element("item:cup").value.find("your label: \"acid?\"") != std::string::npos);
 	CHECK(p.ui->draw().text.find("your label: \"acid?\"") != std::string::npos);
+	CHECK(element("item:cup").value.find("H2O") == std::string::npos); // (secret: what it holds is not told)
 	// Escape leaves it as it was
-	p.click("relabel:cup");
+	carry_and_click("relabel:cup");
 	p.ui->key(lab::Ui::KeyText, 'z');
+	p.ui->frame(1.0 / 60.0);
 	p.ui->key(lab::Ui::KeyEscape);
+	p.ui->frame(1.0 / 60.0);
 	CHECK(p.item("cup").second_label == "acid?");
 	CHECK(element("relabel:cup").role == lab::a11y::Role::Button);
 }
