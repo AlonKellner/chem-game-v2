@@ -776,7 +776,9 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit, Drawer::Menu }) {
 		share[static_cast<size_t>(d)] = panel_share(d);
 	}
-	const auto drawn = [&](Drawer d) { return d != Drawer::None && share[static_cast<size_t>(d)] > 0.0f; };
+	// (an open panel's every command, from its first frame (where nothing of it is seen yet), as the tree and the ring read it;
+	// a shut one's while it fades)
+	const auto drawn = [&](Drawer d) { return d != Drawer::None && (drawer_shown(d) || share[static_cast<size_t>(d)] > 0.0f); };
 	const auto faded = [&](DrawCommand &c, Drawer d) {
 		const float s = share[static_cast<size_t>(d)];
 		if (s < 1.0f) {
