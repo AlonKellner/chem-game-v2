@@ -232,7 +232,8 @@ def cited_text(text, key, ids):
     (one line an entry, or one a key)."""
     lines = text.split("\n")
     mark = json.dumps(key, ensure_ascii=False)
-    at = [i for i, l in enumerate(lines) if l.lstrip().startswith(('{"data": [' + mark, '"data": [' + mark))]
+    at = [i for i, l in enumerate(lines) if l.lstrip().startswith(('{"data": [' + mark, '"data": [' + mark))
+          or (l.strip() == '"data": [' and i + 1 < len(lines) and lines[i + 1].lstrip().startswith(mark))]  # (its patterns a line each)
     if len(at) != 1:
         raise ValueError(f"{key}: {len(at)} entries start with it")
     i = at[0]
@@ -314,6 +315,8 @@ def self_test():
     assert names(many) == "A; et al."
     assert CITE.findall("as [@wagman1982nbs] and [@iso1998borosilicate] say, cited as [@id]") == ["wagman1982nbs", "iso1998borosilicate"]
     one = '\t"entries": [\n\t\t{"data": ["a.json/x"], "licence": "facts"},\n\t\t{\n\t\t\t"data": ["b.json/{y,z}"],\n\t\t\t"licence": "own"\n\t\t}\n\t]'
+    three = '\t\t{\n\t\t\t"data": [\n\t\t\t\t"c.json/q",\n\t\t\t\t"c.json/r"\n\t\t\t],\n\t\t\t"licence": "own"\n\t\t}'
+    assert cited_text(three, "c.json/q", []) == three.replace('"licence": "own"', '"licence": "own",\n\t\t\t"refs": []'), cited_text(three, "c.json/q", [])
     two = cited_text(cited_text(one, "a.json/x", ["wagman1982nbs"]), "b.json/{y,z}", [])
     assert two == '\t"entries": [\n\t\t{"data": ["a.json/x"], "licence": "facts", "refs": ["wagman1982nbs"]},\n\t\t{\n\t\t\t"data": ["b.json/{y,z}"],\n\t\t\t"licence": "own",\n\t\t\t"refs": []\n\t\t}\n\t]', two
     for k in ("a.json/x", "q.json/q"):
