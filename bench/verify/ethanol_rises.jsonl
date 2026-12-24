@@ -1,10 +1,10 @@
 {"digest":"f4ca80852508c1382ddc5a724dbfe394337f6aba4dc060ca22409d443885236e","do":"step 1: Two tubes into the rotor","i":0,"step":0}
 {"digest":"2c16768e80179e05c074b0b49f63623832dd22bfcaf240e06e5db366ddb0ca7c","do":"step 2: 50 000 rpm","i":1,"step":0}
-{"digest":"4572116c8774d2ce48b4f652626561e372619cb401b7421b0ae853a41f35bffb","do":"step 3: Ten days","i":2,"step":5206}
-{"digest":"1aba3ce9b03f23a3eff521d563f8c4c5230990de7d415a93cf1471079b5601e2","do":"step 4: Stop it","i":3,"step":5451}
-{"digest":"7ccd18f6d26279d04ff27855472f1ad464a46f988081385c0bcb161050bfa5c5","do":"step 5: Out of the rotor","i":4,"step":5451}
-{"digest":"89021aa40c0edbbbbf99ec2caf5737cc259c870b03885da73a0291f0964988be","do":"step 6: A drop from the top","i":5,"step":5451}
-{"digest":"a4e77e8a59d607fc9d393e391d2c692b621164b93b864290e7be7f059e9667ee","do":"step 7: Its index","i":6,"step":5451}
-{"digest":"56bf50e7c0c8d31ea6dc81e4fbbb6b76b87cf7075dedd9b73de87bf773f55e1e","do":"step 8: A drop from the foot","i":7,"step":5451}
-{"digest":"02a919eae8ef92ae91aeeaebab8ac292e3aefe88c0acf216cfc295651c453707","do":"step 9: Its index","i":8,"step":5451}
-{"digest":"02a919eae8ef92ae91aeeaebab8ac292e3aefe88c0acf216cfc295651c453707","do":"the report","i":9,"step":5451}
+{"digest":"c88139091c4007c261e6965c401bf0c39bde59b14bc4ed9cbbbac5a3aa2dd0fd","do":"step 3: Ten days","i":2,"step":5206}
+{"digest":"ba65860d7c61f82512cd1c28f20c602ef97c74ca5a40faffd96f48260b2d3e1d","do":"step 4: Stop it","i":3,"step":5451}
+{"digest":"de53f63736ad1ef2a693c716550fff6b51cdb3027f941a3ecc66292e88de06aa","do":"step 5: Out of the rotor","i":4,"step":5451}
+{"digest":"e5a513026f19556e9df567076776198de7b4e8fbe162c7db78c503715eaa3edf","do":"step 6: A drop from the top","i":5,"step":5451}
+{"digest":"44c317d51de44e1ab53a24acd1edc7bd067032e1f42c980c287c19efb8d9499b","do":"step 7: Its index","i":6,"step":5451}
+{"digest":"efac768bedfdd2b6a6c02778f9b6cb037b2c7b8a55e86d604f9bb09253eeb360","do":"step 8: A drop from the foot","i":7,"step":5451}
+{"digest":"2a32d7b8f6d9d1869ba33cd5f1e5c2cdff174c9484650801891051dab6484834","do":"step 9: Its index","i":8,"step":5451}
+{"digest":"2a32d7b8f6d9d1869ba33cd5f1e5c2cdff174c9484650801891051dab6484834","do":"the report","i":9,"step":5451}

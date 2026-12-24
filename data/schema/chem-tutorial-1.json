@@ -740,7 +740,7 @@
     },
     "result": {
       "type": "object",
-      "description": "a quantity's (quantity) or a species' (item, species) line",
+      "description": "a quantity's (quantity), a species' (item, species) or a report row's (report) line",
       "properties": {
         "label": {
           "description": "its label",
@@ -768,12 +768,17 @@
               "least",
               "most",
               "now",
+              "recorded",
               "g",
               "purity",
               "gas_share",
               "crystals"
             ]
           }
+        },
+        "report": {
+          "description": "(Stage 1032) a report row's label: its truth shown",
+          "type": "string"
         }
       },
       "required": [
