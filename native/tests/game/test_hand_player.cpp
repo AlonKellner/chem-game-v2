@@ -150,9 +150,7 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 			if ((e.role != lab::a11y::Role::Button && e.role != lab::a11y::Role::Item && e.role != lab::a11y::Role::Row) || e.actions.empty() || e.label == lab::a11y::words_of(e.name) || told >= 30) {
 				continue;
 			}
-			if (e.group == "top") {
-				b.menu(); // (a hand goes back by the pill to what is in its menu: the menu shuts when it leaves)
-			}
+			b.menu(); // (a hand comes by the pill each time, the screen as the tree was taken: the menu shuts when it leaves)
 			char line[64];
 			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
 			const std::string out = b.say(line);
