@@ -261,6 +261,19 @@ whether there is a story, what rewards a player beyond solving, who judges that 
 
 10. **The user's notes on iteration 2 (2026-12-23):** in `Puzzle_Feedback.md` as written, committed unchanged. How each was answered is in
     the walkthrough's last table and in the inbox question that sent iteration 3.
+11. **Playtest on puzzles 1 and 2 as built (2026-12-24, by the inbox):** four fresh beginners, no hints; none solved either. Proposed
+    through the inbox, not yet decided (q707's iteration stands until then):
+    - **Labels read as contents.** Puzzle 1's empty cup "A: the acid" was taken as proof the acid was in it; in puzzle 2, "wants the
+      acid" was not read as the goal. Proposed: a label says what a vessel holds now, in its own words, and never what is wanted
+      ("A", "B", "C" alone on the empty cups of 1; "holds water" etc. on 2). What is wanted moves to the goal (next point). P-rule:
+      *a label is a claim about the contents, never a task.*
+    - **The bench does not say what is wanted.** The sentence is only in the puzzle list; one player stopped at "no goal was found".
+      Proposed: every puzzle bench shows its goals on the bench in plain words, in the goal slots (Flow's slot text, Stage 1223), e.g.
+      "cup A: the acid", "cup B: the water", "cup C: the oil", met or not, and the help card opens with the same sentence.
+    - **The oil's window.** In puzzle 1 the oil passes in one hold only if let go between about 2.3 and 2.4 s. Proposed, for a person's
+      hand to try before any tolerance moves: (a) several short holds are the intended way, each stopping the pour, the line seen in the
+      glass between them; (b) the layers' cup narrow and tall (a 100 mL cylinder rather than a 250 mL beaker), so the oil layer is
+      deep and the line falls slowly at the lip; (c) only if (a) and (b) are not enough, a little water allowed in C.
 
 ## 7. For the session that builds this
 
