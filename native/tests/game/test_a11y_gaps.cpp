@@ -90,10 +90,7 @@ std::string differs(const std::map<std::string, int> &found, const std::set<std:
 // out, and none is put in but with its reason in the TDD of the stage that makes it)
 const std::set<std::string> EVERYWHERE = {
 	"no name: speed:#",
-	"not told: #:#",
 	"not told: #x",
-	"not told: notebook #",
-	"not told: notices #",
 };
 
 // (its `more` beside those of everywhere)
@@ -106,15 +103,16 @@ void held(const std::string &id, std::set<std::string> more) {
 
 TEST_CASE("a11y gaps: fizz's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("fizz", {
+		"not told: #:#", // (Stage 1120: from the list of everywhere, which galvanic_cell no longer needs)
 		"not told: #:#  CO#(aq) appeared in *",
 	});
 }
 
 TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("titration", {
+		"not told: #:#", // (Stage 1120: from the list of everywhere, which galvanic_cell no longer needs)
 		"no name: cap:*@#",
 		"no name: panel:slider@#",
-		"no name: report:#",
 		"not told: #:#  HSO#-(aq) is used up in *",
 		"not told: #:#  Na+(aq) appeared in *",
 		"not told: * into *",
@@ -124,12 +122,7 @@ TEST_CASE("a11y gaps: titration's, no more than the list and no fewer (D28) (Sta
 
 TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("galvanic_cell", {
-		"no name: clip:*",
-		"no name: jack:*.a",
-		"no name: jack:*.com",
-		"no name: jack:*.v",
 		"no name: panel:slider@#",
-		"no name: report:#",
 		"no name: tubing:bridge",
 		"not told: *  # C",
 	});
@@ -137,9 +130,9 @@ TEST_CASE("a11y gaps: galvanic_cell's, no more than the list and no fewer (D28) 
 
 TEST_CASE("a11y gaps: calorimeter's, no more than the list and no fewer (D28) (Stage 1054)") {
 	held("calorimeter", {
+		"not told: #:#", // (Stage 1120: from the list of everywhere, which galvanic_cell no longer needs)
 		"no name: divider:*",
 		"no name: panel:slider@#",
-		"no name: report:#",
 		"no name: stir:*",
 		"not told: #:#  * is empty: nothing more..",
 		"not told: *  # C",

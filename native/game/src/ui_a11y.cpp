@@ -66,7 +66,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
 	}
-	if (name == "cabinet" || name == "trash" || name == "outbox" || name == "notebook" || name == "notices") {
+	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
 	}
 	return Role::Button;
@@ -444,6 +444,62 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "clip:") || starts(name, "jack:")) {
+			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
+			// electrode, a jack by its instrument and its name as the instrument reads it ("a" its mA), each valued by the
+			// lead on it, or a lead begun there and in the hand
+			const std::string end = name.substr(5);
+			const auto said = [](const std::string &at) { // a lead's end in words: "meter.a" the meter's mA jack, "zinc" the zinc's clip
+				const size_t d = at.rfind('.');
+				const std::string j = d == std::string::npos ? std::string() : at.substr(d + 1);
+				return d == std::string::npos ? "the " + at + "'s clip" : at.substr(0, d) + "'s " + (j == "a" ? std::string("mA") : j) + " jack";
+			};
+			e.label = said(end);
+			std::string led;
+			for (const auto &[one, two] : view.leads) {
+				const std::string other = one == end ? two : two == end ? one : std::string();
+				led += other.empty() ? std::string() : (led.empty() ? "led to " : ", ") + said(other);
+			}
+			e.value = lead_from == end ? "a lead begun here, in the hand: click an electrode's clip or a jack to lay it" : led;
+			if (!lead_from.empty() && lead_from != end) {
+				e.value += (e.value.empty() ? "" : "; ") + std::string("a lead in the hand from ") + said(lead_from) + ": click to lay it here";
+			}
+		}
+		if (starts(name, "record:")) {
+			// (Stage 1120, Playtest h3: a readout's row drawn over "+ T" was told as its words) a record button by its own word
+			const size_t colon = name.rfind(':');
+			e.label = record_name(name.substr(colon + 1));
+		}
+		if (starts(name, "port:") || starts(name, "sense:")) {
+			// (Stage 1120, Playtest q1013: a monitor's two ends had no name) its signal's port, dragged to what shows it, and its
+			// sensor, dragged to what it senses
+			e.label = starts(name, "port:") ? name.substr(5) + "'s signal port: drag it to what shows its signal" : name.substr(6) + "'s sensor: drag it to what it senses";
+		}
+		if (starts(name, "report:") && tutorial) {
+			// (Stage 1120, Playtest q991: a report can't be filled in without seeing it) a field told by its question and
+			// unit, its value what is typed and what its check says; a choice by its question too; the check button by
+			// what the report asks
+			const std::vector<TutorialReport> &items = tutorial->report();
+			const std::string rest = name.substr(7);
+			if (rest == "check") {
+				e.value = "Your report: type or choose each result, then check it";
+			} else if (const size_t k = static_cast<size_t>(std::atoi(rest.c_str())); k < items.size()) {
+				const TutorialReport &q = items[k];
+				if (const size_t colon = rest.find(':'); colon != std::string::npos) {
+					e.label = q.label + ": " + e.label;
+				} else {
+					e.label = q.label + (q.unit.empty() ? std::string() : ", in " + q.unit);
+					e.role = q.choices.empty() ? a11y::Role::TextField : e.role;
+					e.value = k < answers.size() && q.choices.empty() ? answers[k] : std::string();
+					for (size_t i = 0; i < q.choices.size(); ++i) {
+						e.value += picked(k, i) ? (e.value.empty() ? "chosen: " : ", ") + q.choices[i].label : std::string(); // (its chips)
+					}
+				}
+				if (const std::string says = report_says(k); !says.empty() && rest.find(':') == std::string::npos) {
+					e.value += (e.value.empty() ? "" : "; ") + says;
+				}
+			}
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
