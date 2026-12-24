@@ -477,6 +477,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		def.grain = row.grain;
 		def.tested = row.tested;
+		def.hf_estimated = row.hf_estimated; // (Stage 1165)
 		def.air_diffusion = row.air_diffusion;
 		def.air_exponent = row.air_exponent;
 		def.air_inverse_t = row.air_inverse_t;

@@ -98,7 +98,7 @@ std::optional<double> heat_j_mol(const chem::SpeciesTable &table, const chem::Re
 	double dh = 0.0;
 	for (const chem::Term &t : reaction.terms()) {
 		const chem::SpeciesDef &def = table.species(t.species);
-		if (!def.has_thermo) {
+		if (!def.has_thermo || def.hf_estimated) { // (an estimated formation enthalpy is no known heat)
 			return std::nullopt;
 		}
 		dh += t.nu * def.hf;
