@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 800; sulfur and sulfur dioxide join the tables)
-
-- `docs/TDD_800_SULFUR_FAMILY.md`. Behaviour: new substances only, which no bench uses. Two records move by digest
-  alone, 0 readings (pressure and demo: the three listed equilibria come before the generated ones, which move down).
-- **Sulfur** (`sulfur`, rhombic) and **sulfur dioxide** (`sulfur_dioxide`; in solution `sulfur_dioxide_aq`,
-  `bisulfite_ion`, `sulfite_ion`), on Goldberg and Parker 1985's one consistent set (J. Res. NBS 90, 341): Henry's law
-  and sulfurous acid's two steps, fast equilibria at the constants the rows give (1.229 mol/kg/bar, pKa 1.857 and
-  7.173 against their 1.23, 1.86 and 7.17). OBIGT's volumes; the Handbook of Mineralogy's density (2.07 g/cm3) and
-  grains' index (2.080); a pale sulfur-yellow placed by eye; SO2 in air Tang, Cox and Kalberer's. The cabinet gives a
-  jar of sulfur, as every solid with a thermodynamic row. GAME_SPEC §20 `sulfur_dioxide_species`, `sulfur_unchanged`.
-  The first of three stages for the thiosulfate and acid experiment.
-
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
@@ -33,6 +21,18 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.1088.14 (2026-12-22, Stage 800; sulfur and sulfur dioxide join the tables)
+
+- `docs/TDD_800_SULFUR_FAMILY.md`. Behaviour: new substances only, which no bench uses. Two records move by digest
+  alone, 0 readings (pressure and demo: the three listed equilibria come before the generated ones, which move down).
+- **Sulfur** (`sulfur`, rhombic) and **sulfur dioxide** (`sulfur_dioxide`; in solution `sulfur_dioxide_aq`,
+  `bisulfite_ion`, `sulfite_ion`), on Goldberg and Parker 1985's one consistent set (J. Res. NBS 90, 341): Henry's law
+  and sulfurous acid's two steps, fast equilibria at the constants the rows give (1.229 mol/kg/bar, pKa 1.857 and
+  7.173 against their 1.23, 1.86 and 7.17). OBIGT's volumes; the Handbook of Mineralogy's density (2.07 g/cm3) and
+  grains' index (2.080); a pale sulfur-yellow placed by eye; SO2 in air Tang, Cox and Kalberer's. The cabinet gives a
+  jar of sulfur, as every solid with a thermodynamic row. GAME_SPEC §20 `sulfur_dioxide_species`, `sulfur_unchanged`.
+  The first of three stages for the thiosulfate and acid experiment.
 
 ## 0.1088.13 (2026-12-23, Stage 1014; a spirit flame calm in still air)
 
