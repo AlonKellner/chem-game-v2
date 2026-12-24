@@ -139,7 +139,7 @@ inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // before had it, four to a vec4 (-1: none that a kept beam may stand on); and so its SET's z (-1 too where any of what it
 // signs looks otherwise than it did: then a pixel is coloured again).
 inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
-inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
+inline constexpr int STOOD_VECS = 4, MOVED_COLS = 12, MOVED_ROWS = 8;
 inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
 // (Stage 550, GAME_SPEC §12.3 "A tile at rest") Last, what the squares say of themselves: two numbers a square, two
 // squares a vec4, that change whenever anything a pixel there reads of the scene to find what it looks through does

@@ -42,7 +42,7 @@ const int GRID_SLOTS = 31; // a square's bodies, at most
 const int GRID_VECS = 8; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
-const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
+const int LAY_BASE = STOOD_BASE + 4 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
 const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
@@ -7318,7 +7318,7 @@ float stood_before(Path q) {
 	if (q.refractor < 0) {
 		return 0.0;
 	}
-	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	float was = scene_vec(STOOD_BASE + 4 + q.refractor / 4)[q.refractor % 4];
 	if (bent_waits(vec2(q.x, q.y)) && scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] > -0.5) {
 		was = scene_vec(BENT_BASE + MAX_BODIES / 2 + q.refractor / 4)[q.refractor % 4]; // (Stage 564)
 	}
@@ -10389,7 +10389,7 @@ vec4 key_stood(Path q, vec4 key) {
 	if (lay_stood(q, key)) {
 		return q.key;
 	}
-	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	float looks = scene_vec(STOOD_BASE + 4 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
 	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
 		return key;
 	}
@@ -11758,7 +11758,16 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// back. (One whose rays move at every frame, beside a carried tube, takes no batch between: the third frame, it starts again)
 				bool young = points < SETTLED_POINTS;
 				float moved_by = apart(prox, now);
-				bool halved = rays_moved && (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25);
+				// (Stage 1241) One whose rays moved at its tile's turn to a slight move of an index (Stage 564: a liquid's surface
+				// drawn anew by a fraction of a pixel) has its history halved too, however far its estimate moved: it waited,
+				// idle, while the colour along its rays changed, and that change came with the turn; one stepped every frame
+				// took the colour by the drift rule and the turn's move as a halving (kept.1 on 946: started again, its young
+				// history a frame's noise redder than the fresh run's)
+				float waited = scene_vec(STOOD_BASE + 3).x;
+				float waits_now = max(scene_vec(STOOD_BASE + 1).w, 0.0);
+				float first = lift_first(vec2(q.x, q.y));
+				bool bent_turn = waited > 0.0 && !(first < 1.0 - waited) && first < 1.0 - waits_now;
+				bool halved = rays_moved && (bent_turn || (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25));
 				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
