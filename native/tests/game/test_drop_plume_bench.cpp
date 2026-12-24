@@ -90,6 +90,33 @@ double middle_cm(const lab::OpticsScene &scene, const std::string &id) {
 	return -1.0;
 }
 
+// (Stage 1146) the vessel's picture as the truth draws it, at nx x ny points over a part of its body's rect (some 28 ms
+// a point: kept few)
+std::vector<double> traced(const lab::OpticsScene &scene, const std::string &id, int nx, int ny) {
+	using namespace lab::optics_layout;
+	const int b = lab::optics_body(scene, id);
+	REQUIRE(b >= 0);
+	const float *r = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+	std::vector<double> out;
+	for (int j = 0; j < ny; ++j) {
+		for (int i = 0; i < nx; ++i) {
+			double c[3] = {};
+			const double u = 0.4 + 0.2 * (i + 0.5) / nx, v = 0.2 + 0.77 * (j + 0.5) / ny;
+			lab::optics_area_truth(scene, static_cast<int>(r[0] + u * r[2]), static_cast<int>(r[1] + v * r[3]), 1, c);
+			out.insert(out.end(), c, c + 3);
+		}
+	}
+	return out;
+}
+
+double most_changed(const std::vector<double> &a, const std::vector<double> &b) {
+	double m = 0.0;
+	for (size_t i = 0; i < a.size(); ++i) {
+		m = std::max(m, std::fabs(a[i] - b[i]));
+	}
+	return m;
+}
+
 } // namespace
 
 TEST_CASE("drop plumes' bench, person-paced: from the experiments' list, each burette's tap opened draws a plume as its first drop lands in water or an indicator, ethanol's too, and none for an immiscible liquid (Stage 1080) (Stage 1146)") {
@@ -163,4 +190,58 @@ TEST_CASE("drop plumes' bench, person-paced: ethanol dripped from a burette into
 	CHECK(*lowest > 2.0 * deep.front());
 	CHECK(at + 6 < deep.size());
 	CHECK(deep.back() < 0.75 * *lowest);
+}
+
+// (ethanol into water is clear into clear: its plume is in the scene and nothing of it is seen. So the picture is held
+// on a coloured light drop: permanganate in water into strong brine)
+TEST_CASE("drop plumes' bench, person-paced: a purple drop lighter than the brine it lands in is seen in the picture, going in and rising (Stage 1146)") {
+	const double frame = 1.0 / 60.0;
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> {
+		std::string text = pupil::read("data/" + path);
+		if (path == "benches/drop_plumes.json") {
+			const auto put = [&text](const std::string &item, const std::string &contents) {
+				const size_t at = text.find("\"id\": \"" + item + "\""), from = text.find("\"contents\": ", at), to = text.find("}}}", from);
+				REQUIRE(to != std::string::npos);
+				text.replace(from, to + 3 - from, "\"contents\": " + contents + "}");
+			};
+			put("burette_ethanol", R"({"water": {"g": 40}, "potassium_permanganate_aq": {"mol": 0.002}})");
+			put("for_ethanol", R"({"water": {"g": 200}, "sodium_chloride_aq": {"mol": 1.0}})");
+		}
+		return text;
+	}), why);
+	REQUIRE_MESSAGE(p.ui->choose("drop_plumes", why), why);
+	p.click("item:burette_ethanol");
+	for (int k = 0; k < 60; ++k) {
+		p.ui->frame(frame);
+	}
+	p.click("cap:burette_ethanol@0.05");
+	const std::vector<double> before = traced(p.ui->optics(), "for_ethanol", 8, 30);
+	int frames = 0;
+	while (frames < 60 * 60 && !(p.item("for_ethanol").landed_ml > 0.0)) {
+		p.ui->frame(frame);
+		++frames;
+	}
+	REQUIRE(p.item("for_ethanol").landed_ml > 0.0);
+	p.click("cap:burette_ethanol@0");
+	CHECK(p.item("for_ethanol").landed_g < 0.0);
+	std::vector<double> deep;
+	double seen = 0.0;
+	for (int k = 0; k < 90; ++k) {
+		p.ui->frame(frame);
+		const double d = middle_cm(p.ui->optics(), "for_ethanol");
+		if (d >= 0.0) {
+			deep.push_back(d);
+		}
+		if (k == 8) { // (on its way down)
+			seen = most_changed(before, traced(p.ui->optics(), "for_ethanol", 8, 30));
+		}
+	}
+	REQUIRE(deep.size() > 20);
+	const double lowest = *std::max_element(deep.begin(), deep.end());
+	MESSAGE("its middle " << deep.front() << " cm down as it lands, " << lowest << " cm at its deepest, " << deep.back() << " cm as it goes; its picture changed by at most " << seen);
+	CHECK(lowest > 2.0 * deep.front());
+	CHECK(deep.back() < 0.75 * lowest);
+	CHECK(seen > 0.05);
 }
