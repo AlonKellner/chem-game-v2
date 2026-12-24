@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1243.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1278.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3933,6 +3933,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   liquid fills them to (its capillary fringe within it: a vessel does not drain), dry over it. Crushed ice
   in its meltwater all but vanishes, a faint haze; out of it, white. Every bed past it (every precipitate's) is
   opaque, as before.
+- **A thin sediment covers its floor by its depth** (Stage 891, `docs/TDD_891_THIN_SEDIMENT.md`). An opaque sediment
+  lying level covers the share of its floor its grains' shadows do over its flat section's depth h, 1 − e^−(φ S/V h)
+  (S/V 1.5/D for grains of one size), in 20 µm cells on its level plane each covered or not by a hash against the share
+  left open (lie 19 = 1 + 0.49 × that share, to a 1024th): its first grains a scatter, not a slab. Past e^−16 it covers
+  all, as before.
 - **A sediment as strata** (Stage 473, `docs/TDD_473_SEDIMENT_STRATA.md`; T-LIQ-20; the user's scope, 2026-12-14:
   shapes first, one colour for the whole). What lies is a pile its own size: at its slope s its base is no wider than
   its height over s (a spatula's dose a small cone at its repose where it landed, not one as wide as the floor),
@@ -8538,6 +8543,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
+  inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
+  1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
+  with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
+  term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
+  never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -10238,6 +10249,48 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   too: on macOS Cmd+H leaves the window's mode as it was and only stops it being drawn, as a window covered whole or on
   another desktop is; the host takes a window it cannot draw as minimised. A window shown behind another app's runs on.
 
+### 13.25 Text in runs
+
+The screen's text in one bundled font, measured as the host draws it (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`;
+the compendium's design, `docs/roadmap/COMPENDIUM.md`, row a: "one bundled open font, the file the Godot host draws
+with, its advances precomputed at build, a gate holding the native widths to the host's within 1 px").
+
+- **The font**: Open Sans 3.003 under the SIL Open Font License 1.1 (`data/fonts/`, its licence beside it, cited as
+  `opensans2023` and credited; packed beside the game as `FONT_LICENSE.txt`). Two faces: the regular, SemiBold, the face
+  Godot itself falls back to; and the bold of names. The host draws a Text command in the font its `w` names, each
+  with the fallback's antialiasing and hinting, kerning off: 0 the screen's own text, its glyphs placed as the fallback
+  places them, so it draws as it did (past 20 px on whole pixels, each advance as the hinter rounds it); 1 a run in the
+  regular face and 2 a run in the bold, each glyph on a quarter pixel at every size, so a run is as wide as its
+  advances.
+- **Its measure** (`lab/text_metrics.hpp`, `lab::typeset`): each face's advances, read from the font files at build
+  (`tools/font_metrics.py` writes `data/font_metrics.json`, embedded; ctest `font_metrics_source` holds it to the files).
+  A character's advance at a size is its units scaled to the size, on a 64th of a pixel (a font engine's fixed point); a
+  string's width is the sum of its characters' advances (TX1). A character the face lacks (Open Sans has no arrows, nor
+  the superscript minus ⁻: the host draws those from another font) is measured by the face's .notdef, about right. `cg_text_width` gives the measure
+  to a host.
+- **Runs** (`lab/text_spans.hpp`): a line is made of runs, each its text, face, colour, script level, a hover name or
+  none, glued to the run before or not, and a gap before it. Level 0 is the line's size; each level is `SUB_SCALE` (0.70)
+  of the one above, its baseline lowered `SUB_DROP` (0.20) of that one's size, or, raised (an ion's charge), lifted
+  `SUPER_RISE` (0.35, the face's own superscript offset). A digit at 0.70 is half under its baseline, as printed chemistry
+  sets a count, and its foot within the face's descender, so subscripts never reach the next line. Each run is one Text
+  command at its measured x, the next run where it ends.
+- **Wrapping** by measured width: a run breaks only at its spaces; a run with a hover name never; a glued run never
+  from the one before (a name from its formula, a word from its subscript); the spaces at a break are dropped. A word
+  wider than the line alone has a line of its own; lines are `LINE_EM` (1.5) of the size apart. The screen's plain text
+  wraps as before (by characters, `wrapped`): no screen draws runs yet.
+- **Names** (the markup, for the compendium's stage b): `{name:<species>}` or `{name:<species>|<words>}` in a text
+  becomes the name, bold in the accent, its hover name `name:<species>`, and glued after it, a 0.15 em gap away, its
+  formula from the species table in grey at level 1, each count (a digit after an element or a bracket) a level under,
+  a charge raised ("SO₄²⁻", its sign a minus), a hydrate's dot a middle dot. A species the table does not have is its
+  words alone.
+- **On the screen**: `Ui::show_text` shows a block of runs over the screen until it is shown again empty; each hover
+  run's box (its face's ascender over its baseline to its descender under) is a name `Ui::locate` and `Ui::name_at`
+  find (the first, where a name is shown twice).
+- **The 1 px gate** (`engines/godot/tests/test_text_widths.gd`, in the Godot suite CI's gate runs): sample lines of the
+  game's kinds of text, as runs in each face at sizes 11 to 48, are as wide by `cg_text_width` as by the host's own
+  `get_string_size` within a pixel (Godot gives a width in whole pixels, the sum rounded up); a kerned pair's width is
+  its two characters'; and the screen's own text is as wide as Godot's fallback draws it, to the pixel.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -10589,6 +10642,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
+| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
@@ -10923,3 +10977,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
 | (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
+| (Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies | A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is |
