@@ -360,6 +360,9 @@ struct ItemView {
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
 	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
+	// (Stage 1152) a burner whose zone burned nothing over the lab's last step, as one lit on a stopped clock has not yet:
+	// its `celsius` is then no flame's
+	bool unburnt = false;
 	// (Stage 565) its make ("": a Bunsen on a main; "cartridge"), and a cartridge's can: its temperature, its pressure, kPa,
 	// and the liquid fuel left in it, g
 	std::string make;
@@ -479,6 +482,9 @@ struct ItemView {
 	// weight in the liquid it lands in (g (rho_drop - rho) / rho, m/s^2: under nought it rises), that liquid's kinematic
 	// viscosity (m^2/s) and its depth under where it lands (cm)
 	bool landed_drops = false;
+	// (Stage 1146) whether the two liquids do not mix (the kernel's: taken together they stand as two): no plume, a bead's
+	// stage's to draw
+	bool landed_apart = false;
 	double landed_drop_ml = 0.0, landed_m_s = 0.0, landed_g = 0.0, landed_nu = 0.0, liquid_cm = 0.0;
 	// and the plumes as the screen draws them (the lab's view leaves it empty): each band's column along a line of sight
 	// (cm) on a grid across the vessel and down its liquid ([z][x][band], `nx` across from `left_cm` of its axis, `nz`
