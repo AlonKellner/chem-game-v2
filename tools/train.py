@@ -1196,9 +1196,19 @@ DRY = L.MAIN != "main"  # (a dry run: LAND_MAIN another ref, LAND_STATE_DIR its 
 TRAIN_REF = "land/train" if not DRY else "land/train-" + re.sub(r"[^\w.-]", "-", L.MAIN)
 
 
+# (Stage 1119; Watch, 2026-12-24 04:45) a self-test's scratches never the conductor's: Stage 318's conductor case queues
+# the tree's own HEAD and ran the direct lane (Stage 811's self-tested path) on it, which checked that HEAD out in the
+# real .claude/worktrees/train-tools-3 while the conductor's recheck ran there: 1099's trains 261cfb657 and 612f5e8e1
+# were rechecked on 1108's and 1116's trees (04:39-04:50). In --self-test the real primary is a temporary folder.
+SELF_TEST_PRIMARY = None
+REAL_WORKTREES = L.worktrees
+
+
 def scratch_dir(n=0, lane="game"):
     """The train's scratch worktree; (Stage 309) N=1 the one stacked on it; (Stage 375) the tooling lane's apart."""
     _, primary = L.worktrees()
+    if SELF_TEST_PRIMARY and L.worktrees is REAL_WORKTREES:  # (Stage 1119)
+        primary = SELF_TEST_PRIMARY
     return os.path.join(primary, ".claude", "worktrees", ("train" if not DRY else "train-dry")
                         + lane_suffix(lane) + ("2" if n else ""))
 
@@ -6008,6 +6018,8 @@ def self_tests():
             # (Stage 456) the conductor's cases queue this tree's own HEAD: its own gate never asked of GitHub (Stage
             # 447's boarding took the entry out where that commit's gate had failed, and the case failed with it)
             globals()["LAND_OWN_GATE"] = globals()["LAND_BELOW"] = "0"  # (Stage 687: nor held for a stage this branch is made on)
+            saved_direct = globals()["DIRECT"]
+            globals()["DIRECT"] = "0"  # (Stage 1119) this HEAD never landed alone, in a real scratch or any
             with Queue() as q:
                 q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
             calls = []
@@ -6058,6 +6070,7 @@ def self_tests():
         finally:
             globals()["conduct_once"], globals()["STOP_RETRY_S"] = saved_once, saved_retry
             globals()["LAND_OWN_GATE"], globals()["LAND_BELOW"] = saved_own, saved_below
+            globals()["DIRECT"] = saved_direct
             if saved_dir is None:
                 os.environ.pop("LAND_STATE_DIR")
             else:
@@ -7760,6 +7773,19 @@ def self_test_1084():
         globals()["listed_reached"], globals()["apart_gone"] = saved
 
 
+def self_test_1119():
+    """(Stage 1119) In a self-test no scratch is the real primary's; one made under patched worktrees still is theirs."""
+    real = os.path.join(REAL_WORKTREES()[1], ".claude")
+    assert not scratch_dir(0, "tools-3").startswith(real), scratch_dir(0, "tools-3")
+    assert scratch_dir(0, "tools-3").startswith(SELF_TEST_PRIMARY)
+    saved = L.worktrees
+    L.worktrees = lambda: ([], "/elsewhere")
+    try:
+        assert scratch_dir(1, "tools").startswith("/elsewhere/.claude/worktrees/")
+    finally:
+        L.worktrees = saved
+
+
 def self_test_1067():
     """(Stage 1067) A failed train's run is cancelled once it is made again."""
     import contextlib
@@ -9368,6 +9394,8 @@ def main(argv):
         # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
         # `by_below`'s own cases hold the stacked stages' rule
         globals()["LAND_BELOW"] = "0"
+        globals()["SELF_TEST_PRIMARY"] = tempfile.mkdtemp(prefix="train-primary.")  # (Stage 1119)
+        self_test_1119()
         self_test_775()
         self_test_774()  # (with the defaults: the cases after it run as they were written)
         return self_test()
