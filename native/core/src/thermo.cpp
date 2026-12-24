@@ -25,6 +25,7 @@ using excess::heat_of;
 using excess::gas_heat_of; // (Stage 1042)
 using excess::real_enthalpy;
 using excess::real_gibbs;
+using excess::real_gibbs_at;
 using excess::INFINITE;
 using excess::Mix;
 using excess::mixing_volume;
@@ -685,7 +686,7 @@ template <typename Amounts>
 Mix mix_from(const SpeciesTable &table, const Amounts &amount, double kelvin) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin > 0.0 ? kelvin : T0;
-	mix.gas_kelvin = kelvin > 0.0 ? kelvin : 0.0; // (Stage 1042)
+	mix.set_gas_kelvin(kelvin); // (Stage 1042)
 	for (size_t s = held_from(amount, 0); s < amount.size(); s = held_from(amount, s + 1)) {
 		if (amount[s] <= 0) {
 			continue;
@@ -778,6 +779,32 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 	}
 	if ((!aqueous || !liquid) && !gas) {
 		return ExcessHeat{};
+	}
+	if (!aqueous || !liquid) {
+		// (Stage 1042) no solution: its gas's residual alone, the mixture rule's sums over its gases (each species once, as
+		// mix_from counts them), without a whole cell's counts
+		double all = 0.0, h0 = 0.0, cp = 0.0;
+		for (size_t k = 0; k < amounts.size(); ++k) {
+			const SpeciesDef &def = table.species(amounts[k].species);
+			if (def.wall || def.phase != Phase::Gas || amounts[k].amount.quanta <= 0) {
+				continue;
+			}
+			bool seen = false;
+			double q = 0.0;
+			for (size_t j = 0; j < amounts.size(); ++j) {
+				if (amounts[j].species == amounts[k].species) {
+					seen = seen || j < k;
+					q += static_cast<double>(amounts[j].amount.quanta);
+				}
+			}
+			if (seen) {
+				continue;
+			}
+			all += q;
+			h0 += q * q * def.real_h0;
+			cp += q * q * def.real_cp;
+		}
+		return all > 0.0 && (h0 != 0.0 || cp != 0.0) ? ExcessHeat{ h0 / all * MOL_PER_QUANTUM, cp / all * MOL_PER_QUANTUM } : ExcessHeat{};
 	}
 	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
@@ -926,8 +953,8 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 				// (Stage 1042, GAME_SPEC §6 A real gas) its fugacity coefficient by the virial mixture rule, a cross term
 				// nought, at the standard pressure: RT ln phi_i = 2 y_i g_i - sum y_j^2 g_j, each g its residual's
 				const double t = mix.gas_kelvin, y = quanta / mix.gas;
-				const double own = real_gibbs(def.real_h0, def.real_cp, def.real_s0, t);
-				const double all = (mix.gas_h0 + mix.gas_cp * (t - T0) - t * (mix.gas_s0 + mix.gas_cp * chem::log(t / T0))) / (mix.gas * mix.gas);
+				const double own = real_gibbs_at(def.real_h0, def.real_cp, def.real_s0, t, mix.gas_log);
+				const double all = (mix.gas_h0 + mix.gas_cp * (t - T0) - t * (mix.gas_s0 + mix.gas_cp * mix.gas_log)) / (mix.gas * mix.gas);
 				ln += (2.0 * y * own - all) / (GAS_CONSTANT * t);
 			}
 			return Presence::Present;
@@ -984,7 +1011,7 @@ namespace detail {
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin;
-	mix.gas_kelvin = kelvin; // (Stage 1042)
+	mix.set_gas_kelvin(kelvin); // (Stage 1042)
 	for (size_t s = 0; s < quanta.size(); ++s) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {
@@ -1025,7 +1052,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		std::span<const size_t> held, std::span<const size_t> wanted) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin;
-	mix.gas_kelvin = kelvin; // (Stage 1042)
+	mix.set_gas_kelvin(kelvin); // (Stage 1042)
 	for (const size_t s : held) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {
@@ -1100,7 +1127,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 	}
 	mix.kelvin = heat.kelvin;
-	mix.gas_kelvin = heat.kelvin; // (Stage 1042)
+	mix.set_gas_kelvin(heat.kelvin); // (Stage 1042)
 	excess::at_kelvin(table, mix);
 	const SolutionDef &model = table.solution();
 	for (const size_t s : wanted) {
@@ -3001,7 +3028,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 		}
 	}
 	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
-	mix.gas_kelvin = temperature; // (Stage 1042)
+	mix.set_gas_kelvin(temperature); // (Stage 1042)
 	excess::at_kelvin(*table_, mix, listed);
 	mix.pressure_ratio = ratio;
 	const double ln_t = log(temperature / T0);

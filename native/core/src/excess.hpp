@@ -73,6 +73,11 @@ struct Mix {
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
 	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
 	double gas_kelvin = 0.0; // (Stage 1042) the gas's temperature, which its fugacity is of (0: none known, an ideal gas's activity)
+	double gas_log = 0.0; // ln(gas_kelvin / T0), once a mixture (set_gas_kelvin)
+	void set_gas_kelvin(double kelvin) {
+		gas_kelvin = kelvin > 0.0 ? kelvin : 0.0;
+		gas_log = gas_kelvin > 0.0 ? chem::log(gas_kelvin / T0) : 0.0;
+	}
 	// (Stage 1042, GAME_SPEC §6 A real gas) the virial mixture rule, a cross term nought: the gases' n_j^2 times each's
 	// residual's terms (quanta^2 J/mol, J/(mol K)); over the gas's quanta, the mixture's residual (gas_heat_of)
 	double gas_h0 = 0.0, gas_cp = 0.0, gas_s0 = 0.0;
@@ -134,6 +139,10 @@ inline double real_enthalpy(double h0, double cp, double kelvin) {
 }
 inline double real_gibbs(double h0, double cp, double s0, double kelvin) {
 	return h0 + cp * (kelvin - T0) - kelvin * (s0 + cp * chem::log(kelvin / T0));
+}
+// the same, ln(kelvin / T0) given
+inline double real_gibbs_at(double h0, double cp, double s0, double kelvin, double ln_ratio) {
+	return h0 + cp * (kelvin - T0) - kelvin * (s0 + cp * ln_ratio);
 }
 // its gases' residual, J at 25 °C and J/K: the mixture rule's sum over n_j^2, over the gas's moles
 inline ExcessHeat gas_heat_of(const Mix &mix) {
