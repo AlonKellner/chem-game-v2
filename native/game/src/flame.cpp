@@ -67,11 +67,13 @@ struct Data {
 // over x > 0 of 1 - exp(-tau phi(x)); (Stage 1222) phi a Voigt profile of damping `a` (its Lorentz half width over its
 // Doppler 1/e width, van Trigt, Hollander and Alkemade's a'), H(a, x), exp(-x^2) at a = 0: a line's collisional wings, which
 // let a deep line grow as the root of its atoms, not of their logarithm. Tabled in ln tau (a tenth apart, from e^-12 to
-// e^14) at each of a few dampings (0 and an eighth to 4, doubling), each made at its first use; read straight between
+// e^14; past it on as the last tenth goes) at each of a few dampings (0, then 1/16 to 4 by the root of 2), each made at
+// its first use; read straight between depths, and between dampings in the logarithms of both (a deep line's W goes as
+// the root of its damping: so read, exactly); under 1/16, straight from no damping
 namespace {
 constexpr double KEPT_FROM = -12.0, KEPT_STEP = 0.1;
 constexpr int KEPT_N = 261;
-constexpr double KEPT_A[] = { 0.0, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0 };
+constexpr double KEPT_A[] = { 0.0, 0.0625, 0.0883883476483184, 0.125, 0.1767766952966369, 0.25, 0.3535533905932738, 0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0 };
 constexpr int KEPT_AS = static_cast<int>(sizeof KEPT_A / sizeof KEPT_A[0]);
 
 std::array<double, KEPT_N> kept_table(double a) {
@@ -136,8 +138,12 @@ const std::array<double, KEPT_N> &kept_at(int k) {
 
 double kept_read(const std::array<double, KEPT_N> &table, double tau) {
 	const double at = (chem::portable::log(tau) - KEPT_FROM) / KEPT_STEP;
-	const int i = std::min(static_cast<int>(at), KEPT_N - 2);
-	const double f = std::min(at - i, 1.0);
+	if (at >= KEPT_N - 1) { // (past the table: on as its last tenth goes, a power of tau)
+		const double last = table[KEPT_N - 1], slope = chem::portable::log(last / table[KEPT_N - 2]);
+		return last * chem::portable::exp(slope * (at - (KEPT_N - 1)));
+	}
+	const int i = static_cast<int>(at);
+	const double f = at - i;
 	return table[static_cast<size_t>(i)] + (table[static_cast<size_t>(i + 1)] - table[static_cast<size_t>(i)]) * f;
 }
 } // namespace
@@ -151,9 +157,11 @@ double kept(double tau, double a = 0.0) {
 	while (k + 2 < KEPT_AS && KEPT_A[k + 1] < d) {
 		++k;
 	}
-	const double f = (d - KEPT_A[k]) / (KEPT_A[k + 1] - KEPT_A[k]);
-	const double lo = kept_read(kept_at(k), tau);
-	return f > 0.0 ? lo + (kept_read(kept_at(k + 1), tau) - lo) * f : lo;
+	const double lo = kept_read(kept_at(k), tau), hi = kept_read(kept_at(k + 1), tau);
+	if (k == 0) {
+		return lo + (hi - lo) * d / KEPT_A[1];
+	}
+	return lo * chem::portable::exp(chem::portable::log(hi / lo) * chem::portable::log(d / KEPT_A[k]) / chem::portable::log(KEPT_A[k + 1] / KEPT_A[k]));
 }
 
 // (Stage 1222) an element's lines' damping at a temperature: its measured one (or the stand-in's) as T to its power
