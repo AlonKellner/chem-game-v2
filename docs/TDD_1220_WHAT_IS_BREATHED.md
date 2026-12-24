@@ -86,4 +86,15 @@ experiment that works today made impossible.
 
 ## Records
 
-<!-- no behaviour of a recorded experiment changes: the bars are new, and nothing yet stops -->
+The digests made again on the runners over the whole catalogue (114 experiments): **one moves, `ammine`**, and in one
+way only. Its bench stands an open beaker of ammonia solution in a room with no vent, so from step 23 the room's air
+is under half of what it is worth and the bench says so: `warnings 0 -> 1 by the end` (15 readings, all of them that
+one warning seen at the steps it stands through; the most 2.7e+03 of its resolution, which is the seconds it stands
+for). Nothing else of the experiment moves: no amount, no temperature, no reading of its report. It is listed for the
+user (`make approvals`, entry 266), and the record is made again here, to be approved after the land.
+
+The experiment still runs to its end, as q1171 requires: the warning is said, nothing stops, and its answer is
+unchanged.
+
+`data/times.json`: made again over all 114 experiments (the Mac's), **no entry moved** — a step's breathing costs no
+measurable time. No pace part of this stage's own, and no golden of any other kind moves.
