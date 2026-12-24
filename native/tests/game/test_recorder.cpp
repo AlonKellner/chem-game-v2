@@ -271,6 +271,42 @@ double celsius(pupil::Pupil &p, const std::string &id) {
 
 } // namespace
 
+TEST_CASE("recorder: an item chosen by a click where the details shown before lay over it is recorded as that click, and found where it is (seed, gesture 8: item:stirred; Stage 1028 left it out) (Stage 1185)") {
+	Tutorial seed;
+	for (const Tutorial &tu : tutorials()) {
+		seed = tu.id == "seed" ? tu : seed;
+	}
+	REQUIRE(seed.id == "seed");
+	pupil::Pupil p(seed.bench, seed.tutorial);
+	p.ui->record_tutorial(true);
+	std::vector<lab::TutorialGesture> played;
+	std::string why;
+	bool reached = false;
+	while (!reached && p.tutorial().state == lab::TutorialView::Running) {
+		const int step = p.tutorial().step;
+		for (const lab::TutorialGesture &g : p.ui->tutorial()->gestures()) {
+			if (g.what == "item:stirred" && !g.drag) {
+				float x = 0, y = 0;
+				REQUIRE(p.ui->locate(g.what, x, y));
+				CHECK_MESSAGE(p.ui->name_at(x, y, "") == "item:stirred", "found as \"" << p.ui->name_at(x, y, "") << "\"");
+				reached = true;
+			}
+			played.push_back(g);
+			REQUIRE_MESSAGE(p.lab::Pupil::play(g, why), why);
+			if (reached) {
+				break;
+			}
+		}
+		if (!reached) {
+			REQUIRE_MESSAGE(p.lab::Pupil::watch([&] { return p.tutorial().step != step; }, lab::VerifyOptions{}.wait_s, 1.0 / 3.0, why), why);
+		}
+	}
+	REQUIRE(reached);
+	const std::vector<std::string> a = written(played), b = written(p.ui->tutorial_recorded());
+	REQUIRE(!b.empty());
+	CHECK_MESSAGE(same_gesture(a.back(), b.back()), "played \"" << a.back() << "\", recorded last \"" << b.back() << "\" (" << b.size() << " of " << a.size() << ")");
+}
+
 TEST_CASE("recorder: a tutorial recorded on the author's bar: the file played with its clock running, each step ended and its checks proposed and ticked, stopped, played back from the bench and kept with it; listed and played (Stage 234)") {
 	pupil::Pupil p;
 	author_demo(p);
