@@ -585,7 +585,7 @@ TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and
 TEST_CASE("name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254)") {
 	Hand hand("fizz");
 	float jx = 0.0f, jy = 0.0f;
-	REQUIRE(hand.ui->locate_screen("item:jar", jx, jy));
+	REQUIRE(hand.ui->locate("item:jar", jx, jy));
 	REQUIRE(hand.ui->name_at(jx, jy) == "item:jar");
 	// the bench's squares on the screen, before any card
 	std::map<std::string, std::pair<float, float>> squares;
@@ -593,7 +593,7 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 		for (int j = 0; j < 30; ++j) {
 			const std::string s = "square:" + std::to_string(i) + "," + std::to_string(j);
 			float sx = 0.0f, sy = 0.0f;
-			if (hand.ui->locate_screen(s, sx, sy)) {
+			if (hand.ui->locate(s, sx, sy)) {
 				squares[s] = { sx, sy };
 			}
 		}
@@ -615,7 +615,7 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
 	// the jar where the card leaves it seen: a press there is the jar's
 	float lx = 0.0f, ly = 0.0f;
-	REQUIRE_MESSAGE(hand.ui->locate_screen("item:jar", lx, ly), "the jar's left, beside the card");
+	REQUIRE_MESSAGE(hand.ui->locate("item:jar", lx, ly), "the jar's left, beside the card");
 	CHECK_FALSE(in_card(lx, ly));
 	CHECK(hand.ui->name_at(lx, ly) == "item:jar");
 	CHECK(lx < jx);
@@ -635,7 +635,7 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	}
 	REQUIRE_MESSAGE(!hidden.empty(), "a square well inside the card");
 	float hx = 0.0f, hy = 0.0f;
-	CHECK_FALSE_MESSAGE(hand.ui->locate_screen(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
+	CHECK_FALSE_MESSAGE(hand.ui->locate(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
 	// to the jar's seen part at a person's pace and pressed: the card is not pinned by it
 	hand.glide(lx, ly, 0.5);
 	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:jar");
