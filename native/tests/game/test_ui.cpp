@@ -619,6 +619,10 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.drag("item:chips", "square:30,27");
 	CHECK(p.item("chips").place == "bench");
 	p.drag("item:chips", "item:flask");
+	{
+		float x = 0, y = 0;
+		CHECK_MESSAGE(p.seen("panel:tip:quartz", x, y), "DEBUG message: " << p.ui->message() << " | malachite tip seen: " << p.seen("panel:tip:malachite", x, y) << " | pour seen: " << p.seen("panel:pour", x, y) << " | chips grams " << p.grams("chips", "quartz") << " | chips place " << p.item("chips").place << " held " << p.item("chips").holds);
+	}
 	p.click("panel:tip:quartz");
 	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.2).epsilon(1e-9));
 	p.drag("item:condenser", "item:flask");
