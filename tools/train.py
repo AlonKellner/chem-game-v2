@@ -2677,6 +2677,8 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if L.stopped(scratch):  # (Stage 1089) its early run failed an entry no record explains: judged on it
         return tip, []
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
+    if L.stopped(scratch):  # (Stage 1214) stopped as it built: not a build that failed
+        return tip, []
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
     floors_beside(scratch, main_tip, run, measure_floors)  # (Stage 974)
