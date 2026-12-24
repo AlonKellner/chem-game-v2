@@ -58,9 +58,9 @@ struct Blind {
 		const std::string now = say("screen");
 		std::istringstream in(now);
 		for (std::string line; std::getline(in, line);) {
-			const size_t at = line.rfind(", at ");
+			const size_t at = line.rfind(", middle at ");
 			float x = 0.0f, y = 0.0f;
-			if (has(line, words) && at != std::string::npos && line.rfind("The pointer", 0) != 0 && std::sscanf(line.c_str() + at, ", at %f,%f", &x, &y) == 2) {
+			if (has(line, words) && at != std::string::npos && line.rfind("The pointer", 0) != 0 && std::sscanf(line.c_str() + at, ", middle at %f,%f", &x, &y) == 2) {
 				return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
 			}
 		}

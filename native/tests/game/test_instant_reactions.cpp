@@ -61,7 +61,11 @@ std::string law(const lab::Lab &l, const std::string &reaction) {
 
 int warnings(const lab::Lab &l) {
 	const lab::LabView v = l.view();
-	return static_cast<int>(std::count_if(v.notices.begin(), v.notices.end(), [](const lab::Notice &n) { return n.level == lab::Notice::Warning; }));
+	int told = 0; // (Stage 1105) how often: a warning told again folds into the one before (Stage 1029)
+	for (const lab::Notice &n : v.notices) {
+		told += n.level == lab::Notice::Warning ? lab::notice_times(n.says) : 0;
+	}
+	return told;
 }
 
 const char *const KCL = "potassium_chloride_crystallization";

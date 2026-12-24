@@ -195,7 +195,8 @@
 					"text": "one index recorded",
 					"when": {
 						"item": "refractometer",
-						"recorded": "nd"
+						"recorded": "nd",
+						"recorded_of": "micro1"
 					}
 				}
 			],
@@ -250,7 +251,8 @@
 					"when": {
 						"item": "refractometer",
 						"recorded": "nd",
-						"recorded_count": 2
+						"recorded_of": "micro2",
+						"recorded_count": 1
 					}
 				}
 			],
