@@ -1742,7 +1742,7 @@
 			"samples": 16,
 			"worst": 148.6,
 			"work_all": 7711049857,
-			"work_most": 602057904,
+			"work_most": 800789729,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 59,
@@ -1750,7 +1750,8 @@
 				"worst": 192.6,
 				"work_all": 3544103658,
 				"work_most": 406888897
-			}
+			},
+			"work_why": "Stage 924/946: +8 % against 946's own earlier record (0.74 G), the floor ring's one more wall cell on its dish and paper, as specific_heat's (q973); 1.33 of main's record since Speed lowered it to 0.60 G; owed to Speed's optimization debt, Speed profiles step 14 (the inbox on the user's behalf, question 1048, 2026-12-24)"
 		}
 	}
 }
