@@ -698,6 +698,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1120, `docs/TDD_1120_TOLD_CONTROLS.md`) `src/ui_a11y.cpp` `elements_now`: a report's fields, jacks, clips, a monitor's
   port and sensor and record buttons labelled by what they are for (GAME_SPEC §13.18); `Impl::report_says`, a field's check
   in words, drawn and told alike. Tests: `test_told_controls.cpp`.
+- (Stage 1158, `docs/TDD_1158_OWN_UNITS.md`) `src/conditions.cpp` `shown`: a quantity the lab reads itself with no format of its
+  own is shown in its `unit` (GAME_SPEC §13, the card's checks). Tests: `test_card_verbs.cpp`.
   (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`) `tools/beginner.py`: a model plays `chem_tool play` as a beginner, in a run of
   Claude Code apart from every session, its one tool the game's; by hand only.
 - (Stage 566, `docs/TDD_566_KEYS_WAIT_FASTER.md`) `src/verify.cpp` `play_by_keys`: a long wait's clock sped up by keys (`LONG_WAITS`, `clock_to`).

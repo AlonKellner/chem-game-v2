@@ -8106,7 +8106,8 @@ gestures, and a run with a tutorial is the same lab as one without.
   An item marked `predict` (Stage 55) is also asked for before the run, as a prediction.
 - **On the screen** the card stands above the readout: the part, the step's number and a progress
   bar, the title, what to do and why, and each check with a box, ticked when it holds, with the
-  value it waits on ("now 1.509 g"). A pulsing outline points at the last of the step's gestures
+  value it waits on ("now 1.509 g"), in the unit its quantity is named in (a flame's load "now 2.00 umol", a head
+  "now 12.00 mm"; Stage 1158). A pulsing outline points at the last of the step's gestures
   that is on the screen now (for a drag, both ends and an arrow), while a check that is not waited
   on is still open; with the item in hand, only where it goes.
 
