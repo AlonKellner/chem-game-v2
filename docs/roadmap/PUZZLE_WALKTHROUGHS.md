@@ -279,7 +279,7 @@ another. The white salt is there to fill the water.
 filter. The saltpetre has gone through, and the pink crystals lie whole on the paper.
 *Fill a liquid with what you want to keep, and it leaves it alone.*
 
-**Run:** both, with plain salt (iteration 2's 12). The pink salt is Chem's `pink_rock_salt` (Stage 1177, a branch): 6 g gone in 50 g of water
+**Run:** both, with plain salt (iteration 2's 12). The pink salt is Chem's `pink_rock_salt` (Stage 1177, on main): 6 g gone in 50 g of water
 within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full salt water. Only written: its colour on the screen.
 
 ### 14. Save the pink salt (T)
@@ -921,7 +921,7 @@ grain of blue crystals.*
 water turns blue. Boil down, cool, the grain (25): blue crystals.
 *Copper burnt in air is no longer a metal. Acid takes what it has become.*
 
-**Run:** Chem's Stage 1168 (a branch): at 800 °C for ten minutes, 20 µm powder turns wholly to black CuO, 100 µm about half, a 2 mm
+**Run:** Chem's Stage 1168 (on main): at 800 °C for ten minutes, 20 µm powder turns wholly to black CuO, 100 µm about half, a 2 mm
 piece 3 %: so fine powder and a real flame. Black copper powder into hot acid ran in iteration 2's 52.
 
 ### 64. Red copper out of blue crystals (R) (the user's 44)
