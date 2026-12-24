@@ -199,7 +199,8 @@ drop is gone from the air, and from the screen, in the step the liquid takes it.
 1/30 s) to where it is, its radius the drop's (at least 1.5 px of the room). A lip's is as long as what stood out over
 the lip and rounds off as before. A coloured liquid's (what was in the drop, `made`) lets through, per sRGB channel,
 what `fall_absorbance_times` = 3 (`data/drops.json`) times its absorbance over the drop's width does, laid as two
-polygons so that its head is darker than its tail. A clear liquid's (darkening under 4 %) is a lens: a dark rim and a
+polygons so that its head is darker than its tail, and at most 0.8 opaque, so that it stays a filter over what is
+behind it. A clear liquid's (darkening under 4 %) is a lens: a dark rim and a
 bright middle. A liquid metal's is a dark silver. What hangs at a tip, what stands out over a lip and a raised foot's
 drops are bodies of the pass as before.
 
@@ -212,6 +213,10 @@ drop in the air. The draw list gains two polygons of 18 points a drop, at most 6
 **Limits.** The mask lies over whatever is in front of the drop (a vessel in hand passing before it). The walk of SM1
 reads the pass's scene, so it does not see the mask; the mask's own smoothness is held by the fall's test (its foot
 never back up).
+
+**Evidence.** Frame strips of one fall, the truth's picture with the mask laid over it, into water from a burette of
+water and of 0.5 M copper sulfate: `~/Library/Caches/chem-game-v2/evidence/stage-1087/fall/`. The tests failed on main
+first (run 51510564852: the ball is there, no mask).
 
 **Tests** (`native/tests/game/test_falling_drop.cpp`; the Stage 174 and 208 tests that read the ball now read the mask,
 `Ui::falling_drops`).
