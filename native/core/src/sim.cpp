@@ -3668,14 +3668,35 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						// layer that gives a sizeable share of its liquid in a step is no longer that (a wet salt's film given whole
 						// dried past its balance, T2: separate's tipped powder; a micromole's film in a pumped jar cooled by its own
 						// evaporation under 0 K, T3: torricelli's). A share under a thousandth moves neither past its resolution
+						// (Stage 838) out of a shut vessel's layer under (or over) the room's pressure, as the closure lifts a
+						// layer's matter (closure.cpp): its enthalpy less that pressure's share of the liquid's volume, the
+						// volume itself lifted to the top. Its energy holds U + P_room V as it was sized: a pumped bell jar's
+						// beaker given its water so kept a millijoule its last quanta had no temperature for (T3)
+						const CellMeta &layer_meta = world_.meta(e.a);
+						const bool shut_layer = e.column && layer_meta.layer && layer_meta.pressed;
+						const auto leaving = [&](int64_t given, double &m3) {
+							const SpeciesAmount out_gas[] = { SpeciesAmount{ vapour, Amount{ given } } };
+							const Energy h = enthalpy_carried(table, out_gas, cell_kelvin[i]);
+							m3 = 0.0;
+							if (!shut_layer) {
+								return h;
+							}
+							const Thermal &lt = thermal(e.a);
+							const double at_pa = lt.defined && lt.pressure > 0.0 ? lt.pressure : layer_meta.room + layer_meta.over;
+							const SpeciesAmount as_liquid[] = { SpeciesAmount{ solid, Amount{ given } } };
+							m3 = held_at(table, content_of(table, as_liquid), cell_kelvin[i], at_pa, layer_meta.room).volume;
+							return Energy{ h.quanta - std::llround((at_pa - layer_meta.room) * m3 / JOULE_PER_QUANTUM) };
+						};
 						if (e.column && (brine || static_cast<double>(q) * 1000.0 > static_cast<double>(on.amount[static_cast<size_t>(solid.index)]))) {
 							const double vapour_now = static_cast<double>(world_.snapshot_cell(gas).amount[x]);
 							const auto holds_at = [&](int64_t given) {
 								CellState trial = on;
 								trial.amount[static_cast<size_t>(solid.index)] -= given;
-								const SpeciesAmount out_gas[] = { SpeciesAmount{ vapour, Amount{ given } } };
-								trial.energy -= enthalpy_carried(table, out_gas, cell_kelvin[i]).quanta;
-								const Thermal t = thermal_state(table, trial, &world_.meta(e.a));
+								double m3 = 0.0;
+								trial.energy -= leaving(given, m3).quanta;
+								CellMeta trial_meta = world_.meta(e.a);
+								trial_meta.volume = std::max(trial_meta.volume - m3, 0.0);
+								const Thermal t = thermal_state(table, trial, &trial_meta);
 								if (!t.defined || !(t.temperature > 0.0)) {
 									return false;
 								}
@@ -3699,9 +3720,15 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, cell_kelvin[i]));
+						double lifted_m3 = 0.0;
+						const Energy carried = leaving(q, lifted_m3);
+						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, carried);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i], wt.activity[i] });
+						if (lifted_m3 > 0.0) {
+							lift_volume(e.a, gas, lifted_m3);
+						}
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i], wt.activity[i],
+								enthalpy_carried(table, as_gas, cell_kelvin[i]).quanta - carried.quanta });
 					}
 				}
 			}

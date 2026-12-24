@@ -1165,16 +1165,6 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const Thermal t = thermal_state(table, cell, meta_of(trace, c));
 		if (!t.defined) {
-			{ // PROBE838 (to be removed)
-				const CellMeta *m = meta_of(trace, c);
-				std::fprintf(stderr, "PROBE838 T3 step %lld cell %lld energy %lld sealed %d rigid %d layer %d pressed %d volume %g room %g over %g cushion %g\n", static_cast<long long>(trace.step), static_cast<long long>(c), static_cast<long long>(cell.energy),
-						m ? m->sealed : -1, m ? m->rigid : -1, m ? m->layer : -1, m ? m->pressed : -1, m ? m->volume : 0.0, m ? m->room : 0.0, m ? m->over : 0.0, m ? m->cushion : 0.0);
-				for (size_t sp = cell.amount.first(); sp < cell.amount.size(); sp = cell.amount.after(sp)) {
-					if (cell.amount[sp] != 0) {
-						std::fprintf(stderr, "PROBE838   %.*s %lld\n", static_cast<int>(table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.size()), table.species(SpeciesId{ static_cast<int32_t>(sp) }).id.data(), static_cast<long long>(cell.amount[sp]));
-					}
-				}
-			}
 			out.push_back(text("T3: step %lld: cell %lld has no temperature (a species without thermodynamic data, or no heat capacity, or sealed with no room for its gas)",
 					static_cast<long long>(trace.step), static_cast<long long>(c)));
 		} else if (!(t.temperature > 0.0)) {
@@ -2085,6 +2075,10 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		// (Stage 838) a layer's surface at its condensed species' activity in the layer's solution, as the face read it
 		// (Stage 838) a layer's surface at the activity its condensed had as the face was weighed: the layer as it stood then
 		// (a drain's liquid in, a brine's water out, earlier in the step), within what an activity is
+		if (x.pressed != 0 && !(e->column && trace.meta[wall].layer && trace.meta[wall].pressed)) {
+			say("kept a pressure's share off other than a shut vessel's layer", x.edge.index);
+			continue;
+		}
 		if (e->column && !(x.activity >= 0.0 && x.activity <= 1.0 + 1e-9)) {
 			say("weighed a layer's surface at no activity", x.edge.index);
 			continue;
@@ -2113,7 +2107,7 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 			if (same(y)) {
 				const SpeciesAmount as_gas[] = { SpeciesAmount{ y.species, Amount{ y.quanta } } };
 				rows += y.quanta;
-				carried += enthalpy_carried(table, as_gas, y.kelvin).quanta;
+				carried += enthalpy_carried(table, as_gas, y.kelvin).quanta - y.pressed; // (Stage 838: a shut layer's pressure's share kept)
 			}
 		}
 		int64_t moved = 0, energy = 0;
