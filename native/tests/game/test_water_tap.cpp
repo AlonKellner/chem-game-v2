@@ -1,6 +1,7 @@
 // A water tap (Stage 1164, GAME_SPEC §13 water tap; docs/TDD_1164_WATER_TAP.md): water from the main, counted.
 #include <doctest/doctest.h>
 
+#include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 
 #include "chem/species.hpp"
@@ -46,6 +47,7 @@ TEST_CASE("water tap: open over a vessel it fills it at its flow, shut it stops,
 	CHECK(item(*l, "dish").liquid_ml == doctest::Approx(0.0));
 	const double main_was = item(*l, "tap").liquid_ml;
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0.5})"); // 50 mL a second
+	CHECK(lab::measure(l->view(), lab::Quantity{ "tap", "tap", "g" }).value_or(-1.0) == doctest::Approx(50.0)); // %, as a burette's
 	must(*l, R"({"do": "wait", "seconds": 2})");
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
 	must(*l, R"({"do": "wait", "seconds": 2})");

@@ -675,7 +675,7 @@ void report_tap(const Lab::Impl &m, const Item &x, json &j) {
 }
 
 std::optional<double> measure_tap(const ItemView &v, std::string_view what) {
-	return what == "open" ? std::optional<double>(v.cap) : std::nullopt;
+	return what == "tap" ? std::optional<double>(100.0 * v.cap) : std::nullopt; // how far open, %, as a burette's (Stage 52)
 }
 
 const KindDef KINDS[] = {
@@ -736,7 +736,7 @@ const KindDef KINDS[] = {
 		.words = { "ultracentrifuge", "analytical", "centrifuge", "spin", "rotor", "sedimentation", "svedberg", "protein", "scan" }, .measure = measure_analytical,
 		.theme = "instruments", .places = 4 },
 	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
-	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 3, .h = 12, .cell = true, .reads = { "open" }, .build = build_tap, .view = view_tap, .report = report_tap,
+	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 3, .h = 12, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
 		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
 };
 

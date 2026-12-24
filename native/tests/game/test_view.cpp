@@ -1032,6 +1032,9 @@ TEST_CASE("water tap: at a person's pace, chosen and its handle dragged open in 
 	hand.down = false;
 	hand.frame();
 	CHECK(open == doctest::Approx(0.4).epsilon(0.05));
+	float bx = 0.0f, by = 0.0f;
+	CHECK(hand.ui->locate("record:tap:tap", bx, by)); // the notebook takes how far open it is, not its main's mL
+	CHECK_FALSE(hand.ui->locate("record:tap:liquid_ml", bx, by));
 	double was = hand.item("dish").liquid_ml;
 	int back = 0;
 	for (int f = 0; f < 90; ++f) { // it only rises, in every frame
