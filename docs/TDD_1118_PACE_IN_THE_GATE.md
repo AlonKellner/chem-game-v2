@@ -27,6 +27,16 @@ instructions (Stage 997), and a gate's runners stand side by side.
 Main's own is counted there and then, not read from `pace-arm.yml`'s last report: that ends some 12 minutes after a land, and a
 branch merged with a newer main would find no figures of it. It costs only where something is dearer.
 
+**Two trials on GitHub** (12-24, never merged), each with `pace.cpp` changed:
+
+| | the job | what it said |
+|---|---|---|
+| no slowdown, the whole branch gate (run 51513069077) | passed, 12.6 min, ended 14 s after the last shard | `syringes` and `mountain` over the margin, main at f58fa4324 as dear on the same runner |
+| three tenths of each sample's work planted, the job's steps alone (run 51513063403) | failed, 26 min | every one of the 84 counted dearer, main's own beside them; each count 1.30 times the clean one in the median (1.27 to 1.31) |
+
+Stage 997's plant found 69 of 83: the others then cost less than their records. On f294065b4 none of the 83 is under 0.977 of its
+record, so 1.3 times is over the margin in each.
+
 **The switch** (the inbox's answer to question 1019): after a whole day of reports (00:16 UTC, 12-25), if ARM missed nothing the
 Mac found, its figures shown to the inbox first; `CI_PACE_ARM` 1 and `LAND_PACE_BRANCH=0` in the same hour, never both. The Mac
 counts main after each land as before (`main_holds.py`).
