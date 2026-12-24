@@ -150,7 +150,8 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 	CHECK_FALSE(ui->locate("experiment:pour_apart", x, y)); // not among the experiments
 	// an experiment's row in sight (the list opens about the one shown)
 	std::vector<std::string> experiment_ids;
-	for (const nlohmann::json &e : nlohmann::json::parse(pupil::read("data/experiments.json"))["experiments"]) {
+	const nlohmann::json experiments = nlohmann::json::parse(pupil::read("data/experiments.json")); // (kept: a loop over a temporary's member reads freed memory)
+	for (const nlohmann::json &e : experiments["experiments"]) {
 		experiment_ids.push_back(e["id"].get<std::string>());
 	}
 	const auto in_sight = [&] {
