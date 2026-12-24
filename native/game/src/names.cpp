@@ -62,9 +62,9 @@ std::string name_words(const SubstanceName &name) {
 	return name.everyday.empty() ? name.scientific : name.everyday + " (" + name.scientific + ")";
 }
 
-bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why) {
+bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why, std::string *marked) {
 	static constexpr std::string_view OPENS = "{name:";
-	std::string out;
+	std::string out, kept;
 	size_t at = 0;
 	for (size_t open = text.find(OPENS); open != std::string::npos; open = text.find(OPENS, at)) {
 		const size_t close = text.find('}', open);
@@ -72,23 +72,37 @@ bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<
 			why = "a \"{name:\" has no \"}\"";
 			return false;
 		}
-		const std::string id = text.substr(open + OPENS.size(), close - open - OPENS.size());
+		const std::string inside = text.substr(open + OPENS.size(), close - open - OPENS.size());
+		const size_t bar = inside.find('|'); // (Stage 1254) the words shown, as written
+		const std::string id = inside.substr(0, bar);
 		const SubstanceName *name = name_of(id);
 		const chem::SpeciesId species = table.find(id);
 		if (name == nullptr || !table.has(species)) {
 			why = "no name for \"" + id + "\"";
 			return false;
 		}
-		out += text.substr(at, open - at);
-		if (told.insert(name).second) {
+		const std::string before = text.substr(at, open - at);
+		out += before;
+		kept += before;
+		std::string said, runs; // what the text says, and the name's words in runs (its formula theirs)
+		if (bar != std::string::npos) {
+			said = runs = inside.substr(bar + 1);
+		} else if (told.insert(name).second) {
 			const std::string formula = chem::written(table.species(species).formula);
-			out += name->everyday.empty() ? name->scientific + " (" + formula + ")" : name->everyday + " (" + name->scientific + ", " + formula + ")";
+			said = name->everyday.empty() ? name->scientific + " (" + formula + ")" : name->everyday + " (" + name->scientific + ", " + formula + ")";
+			runs = name_words(*name);
 		} else {
-			out += name->first();
+			said = runs = name->first();
 		}
+		out += said;
+		kept += "{name:" + id + "|" + runs + "}";
 		at = close + 1;
 	}
-	text = out + text.substr(at);
+	const std::string rest = text.substr(at);
+	text = out + rest;
+	if (marked != nullptr) {
+		*marked = kept + rest;
+	}
 	return true;
 }
 
