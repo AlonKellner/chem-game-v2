@@ -85,6 +85,15 @@ void solve(std::vector<Piece> &pieces, double foot_k) {
 		}
 		foot = p.far + p.theta1;
 	}
+	for (Piece &p : pieces) {
+		p.ml = p.m * p.length;
+		p.up_wave = p.down_wave = 0.0;
+		if (p.along > 0.0 && p.ml >= 1.0) {
+			const double e = exp(-p.ml), det = 1.0 - e * e;
+			p.up_wave = (p.theta0 - p.theta1 * e) / det;
+			p.down_wave = (p.theta1 - p.theta0 * e) / det;
+		}
+	}
 }
 
 const Piece &piece_at(const std::vector<Piece> &pieces, const std::vector<double> &ends, double s) {
@@ -98,13 +107,12 @@ double value(const Piece &p, double x) {
 		return p.far + p.theta0;
 	}
 	x = std::clamp(x, 0.0, p.length);
-	const double ml = p.m * p.length;
+	const double ml = p.ml;
 	if (ml < 1.0) {
 		return p.far + p.theta0 * (1.0 + p.m * p.m * chm(p.m, x)) - p.flux0 / along_of(p) * shm(p.m, x) - p.src * x * x / 2.0;
 	}
 	// as two decaying waves, one from either end: nothing grows past what a double holds
-	const double e = exp(-ml), det = 1.0 - e * e;
-	const double a = (p.theta0 - p.theta1 * e) / det, b = (p.theta1 - p.theta0 * e) / det;
+	const double a = p.up_wave, b = p.down_wave;
 	return p.far + a * exp(-p.m * x) + b * exp(-p.m * (p.length - x));
 }
 
@@ -128,10 +136,9 @@ void extremes(const Piece &p, double &lo, double &hi) {
 			take(x);
 		}
 	};
-	const double ml = p.m * p.length;
+	const double ml = p.ml;
 	if (ml >= 1.0) {
-		const double e = exp(-ml), det = 1.0 - e * e;
-		const double a = (p.theta0 - p.theta1 * e) / det, b = (p.theta1 - p.theta0 * e) / det;
+		const double a = p.up_wave, b = p.down_wave;
 		if (a != 0.0 && b != 0.0 && (a > 0.0) == (b > 0.0)) {
 			within((chem::portable::log(a / b) + ml) / (2.0 * p.m));
 		}
@@ -157,13 +164,12 @@ double flux(const Piece &p, double x) {
 		return 0.0;
 	}
 	x = std::clamp(x, 0.0, p.length);
-	const double ml = p.m * p.length;
+	const double ml = p.ml;
 	if (ml < 1.0) {
 		// F = -K theta', theta = theta0 cosh(m x) - F0/K sinh(m x)/m - src x^2 / 2
 		return -p.along * p.theta0 * p.m * p.m * shm(p.m, x) + p.flux0 * (1.0 + p.m * p.m * chm(p.m, x)) + p.along * p.src * x;
 	}
-	const double e = exp(-ml), det = 1.0 - e * e;
-	const double a = (p.theta0 - p.theta1 * e) / det, b = (p.theta1 - p.theta0 * e) / det;
+	const double a = p.up_wave, b = p.down_wave;
 	return -p.along * p.m * (-a * exp(-p.m * x) + b * exp(-p.m * (p.length - x)));
 }
 
@@ -171,13 +177,12 @@ double integral_of(const Piece &p, double x0, double x1) {
 	if (!(p.along > 0.0)) {
 		return (p.far + p.theta0) * (x1 - x0);
 	}
-	const double ml = p.m * p.length;
+	const double ml = p.ml;
 	double theta = 0.0;
 	if (ml < 1.0) {
 		theta = p.theta0 * (shm(p.m, x1) - shm(p.m, x0)) - p.flux0 / along_of(p) * (chm(p.m, x1) - chm(p.m, x0)) - p.src * (x1 * x1 * x1 - x0 * x0 * x0) / 6.0;
 	} else {
-		const double e = exp(-ml), det = 1.0 - e * e;
-		const double a = (p.theta0 - p.theta1 * e) / det, b = (p.theta1 - p.theta0 * e) / det;
+		const double a = p.up_wave, b = p.down_wave;
 		theta = (a * (exp(-p.m * x0) - exp(-p.m * x1)) + b * (exp(-p.m * (p.length - x1)) - exp(-p.m * (p.length - x0)))) / p.m;
 	}
 	return theta + p.far * (x1 - x0);
@@ -222,6 +227,16 @@ Profile::Profile(std::vector<Segment> segments, double foot_k, double split, dou
 	// the glass touches and holds: its foot, its cells, what each stretch exchanges with inside and out
 	low_ = std::min({ foot_k, wet_k, dry_k });
 	high_ = std::max({ foot_k, wet_k, dry_k });
+	// (Stage 992) a split within a picometre of where a stretch ends is that end: the lengths' sum rounds, and a sliver
+	// cut between the two stood in one cell with the other's surroundings, its glass passing 7e9 W/K at the junction
+	double end = 0.0;
+	for (const Segment &g : segments) {
+		end += g.length > 0.0 ? g.length : 0.0;
+		if (std::fabs(split - end) < 1e-12) {
+			split = end;
+			break;
+		}
+	}
 	double s = 0.0;
 	for (const Segment &g : segments) {
 		if (!(g.length > 0.0)) {
@@ -291,6 +306,52 @@ Profile::Profile(std::vector<Segment> segments, double foot_k, double split, dou
 	bound(wet_k, dry_k);
 }
 
+// the parts Simpson's rule reads a stretch by, over each piece's stretch of it, cut where the shares' ramp starts and
+// ends (the same parts wherever it is read, so that a cell's mean is what its shares were found by): part(the piece, from,
+// to, how many, how wide)
+template <typename Part>
+void Profile::each_part(double from, double to, const Part &part) const {
+	// (a ramp narrower than a part lay between two nodes, or on one: read by them, a ramp of a hundredth of a millimetre
+	// took a third of a part's glass to the other cell's share, and a sealed beaker's shares, there to be found, were not)
+	const double ramp_from = ramp_dry_ ? split_ : split_ - ramp_, cuts[2] = { ramp_from, ramp_from + ramp_ };
+	for (size_t piece = 0; piece < steady_.size(); ++piece) {
+		const Piece &p = steady_[piece];
+		const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
+		if (!(b > a)) {
+			continue;
+		}
+		double at[4] = { a, 0.0, 0.0, 0.0 };
+		int n = 1;
+		for (const double c : cuts) {
+			if (ramp_ > 0.0 && c > at[n - 1] && c < b) {
+				at[n++] = c;
+			}
+		}
+		at[n] = b;
+		for (int k = 0; k < n; ++k) {
+			const double u = at[k], v = at[k + 1];
+			// (eight parts, or two to each decay length where the stretch is longer: its profile's turns all seen; Stage 653,
+			// four in 591: two hold the burner-warmed flask's 14 cm piece as well)
+			const int N = std::clamp(2 * static_cast<int>(std::ceil(p.m * (v - u))), 8, 128);
+			part(piece, u, v, N, (v - u) / N);
+		}
+	}
+}
+
+// over a stretch, the integral of f, weighted by the glass's heat capacity or plain, by those parts
+template <typename Read>
+double Profile::quad(double from, double to, const Read &f, bool weighted_by_heat) const {
+	double sum = 0.0;
+	each_part(from, to, [&](size_t piece, double u, double v, int n, double h) {
+		double part = f(u) + f(v);
+		for (int i = 1; i < n; ++i) {
+			part += (i % 2 == 1 ? 4.0 : 2.0) * f(u + h * i);
+		}
+		sum += (weighted_by_heat ? steady_[piece].heat : 1.0) * part * h / 3.0;
+	});
+	return sum;
+}
+
 // (Stage 591, WP3: the maximum principle) one source a cell is the shape of a wall warming or cooling evenly; a wall
 // warmed fast from its foot is far from that, and the one source over its dry cell that brings the cell's mean down
 // takes its brim below anything it touches (a crucible's rim at -58 C over a burner, its gas at 270 C, the room at
@@ -320,19 +381,70 @@ void Profile::bound(double wet_k, double dry_k) {
 	}
 	// with the ramp in the dry wall (or the wet), `width` wide: each cell's pull at a share of one, [cell][wet up, dry
 	// up, wet down, dry down], and the shares that give back what the clamp took, if each is within [0, 1]
+	// (Stage 680) a part's heights' clamped temperatures, kept for the parts the next ramp leaves as they are
+	struct Part {
+		size_t piece = 0, first = 0;
+		double u = 0.0, v = 0.0;
+	};
+	std::vector<Part> parts_read;
+	std::vector<double> temperatures;
+	const auto read_at = [&](size_t piece, double u, double v, int n, double h) -> const double * {
+		for (const Part &q : parts_read) {
+			if (q.piece == piece && q.u == u && q.v == v) {
+				return &temperatures[q.first];
+			}
+		}
+		const size_t first = temperatures.size();
+		parts_read.push_back({ piece, first, u, v });
+		temperatures.push_back(clamped(u));
+		for (int i = 1; i < n; ++i) {
+			temperatures.push_back(clamped(u + h * i));
+		}
+		temperatures.push_back(clamped(v));
+		return &temperatures[first];
+	};
 	const auto shares_at = [&](bool dry_side, double width) {
 		ramp_dry_ = dry_side;
 		ramp_ = has_wet && has_dry ? width : 0.0;
-		// (what the clamp took, read by the same parts as the pulls: the ramp's own among them)
-		double want[2] = { 0.0, 0.0 }, pull[2][4];
+		// (what the clamp took, read by the same parts as the pulls: the ramp's own among them. Stage 680: each height read
+		// once for the five, its clamped temperature once for every ramp tried, each sum the one quad makes, term for term)
+		double want[2] = { 0.0, 0.0 }, pull[2][4] = {};
 		for (int c = 0; c < 2; ++c) {
-			want[c] = cap[c] > 0.0 ? (c == 0 ? wet_k : dry_k) * cap[c] - quad(bounds[c][0], bounds[c][1], [&](double x) { return clamped(x); }, true) : 0.0;
-		}
-		for (int c = 0; c < 2; ++c) {
+			if (!(cap[c] > 0.0)) {
+				continue;
+			}
+			double sum[5] = {};
+			each_part(bounds[c][0], bounds[c][1], [&](size_t piece, double u, double v, int n, double h) {
+				const double *held_at = read_at(piece, u, v, n, h);
+				double part[5];
+				const auto five = [&](double x, double t, double (&out)[5]) {
+					const double hx = h_of(x), wet = 1.0 - hx;
+					out[0] = t;
+					out[1] = wet * (high_ - t);
+					out[2] = hx * (high_ - t);
+					out[3] = wet * (low_ - t);
+					out[4] = hx * (low_ - t);
+				};
+				double first[5], last[5], at[5];
+				five(u, held_at[0], first);
+				five(v, held_at[n], last);
+				for (int q = 0; q < 5; ++q) {
+					part[q] = first[q] + last[q];
+				}
+				for (int i = 1; i < n; ++i) {
+					const double weight = i % 2 == 1 ? 4.0 : 2.0;
+					five(u + h * i, held_at[i], at);
+					for (int q = 0; q < 5; ++q) {
+						part[q] += weight * at[q];
+					}
+				}
+				for (int q = 0; q < 5; ++q) {
+					sum[q] += steady_[piece].heat * part[q] * h / 3.0;
+				}
+			});
+			want[c] = (c == 0 ? wet_k : dry_k) * cap[c] - sum[0];
 			for (int j = 0; j < 4; ++j) {
-				const bool dry = j % 2 == 1;
-				const double bound_k = j < 2 ? high_ : low_;
-				pull[c][j] = cap[c] > 0.0 ? quad(bounds[c][0], bounds[c][1], [&](double x) { return (dry ? h_of(x) : 1.0 - h_of(x)) * (bound_k - clamped(x)); }, true) : 0.0;
+				pull[c][j] = sum[1 + j];
 			}
 		}
 		for (int way = 0; way < 4; ++way) {
@@ -406,8 +518,14 @@ double Profile::slope_of(double x) const {
 	const double u = (x - (ramp_dry_ ? split_ : split_ - ramp_)) / ramp_;
 	return u > 0.0 && u < 1.0 ? 6.0 * u * (1.0 - u) / ramp_ : 0.0;
 }
-double Profile::share_up(double x) const { return up_[0] * (1.0 - h_of(x)) + up_[1] * h_of(x); }
-double Profile::share_down(double x) const { return down_[0] * (1.0 - h_of(x)) + down_[1] * h_of(x); }
+double Profile::share_up(double x) const {
+	const double h = h_of(x);
+	return up_[0] * (1.0 - h) + up_[1] * h;
+}
+double Profile::share_down(double x) const {
+	const double h = h_of(x);
+	return down_[0] * (1.0 - h) + down_[1] * h;
+}
 // the cells' own profile within the bounds
 double Profile::clamped(double x) const { return std::clamp(fitted(x), low_, high_); }
 // the bounded profile at a height: the clamped one drawn toward a bound by its share of the room there
@@ -415,43 +533,6 @@ double Profile::held(double x) const {
 	const double c = clamped(x), a = share_up(x), b = share_down(x);
 	return c + a * (high_ - c) + b * (low_ - c);
 }
-// over a stretch, the integral of f, weighted by the glass's heat capacity or plain: Simpson's rule over each piece's
-// stretch of it, cut where the shares' ramp starts and ends (the same parts wherever it is read, so that a cell's mean
-// is what its shares were found by)
-double Profile::quad(double from, double to, const std::function<double(double)> &f, bool weighted_by_heat) const {
-	// (a ramp narrower than a part lay between two nodes, or on one: read by them, a ramp of a hundredth of a millimetre
-	// took a third of a part's glass to the other cell's share, and a sealed beaker's shares, there to be found, were not)
-	const double ramp_from = ramp_dry_ ? split_ : split_ - ramp_, cuts[2] = { ramp_from, ramp_from + ramp_ };
-	double sum = 0.0;
-	for (const Piece &p : steady_) {
-		const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
-		if (!(b > a)) {
-			continue;
-		}
-		double at[4] = { a, 0.0, 0.0, 0.0 };
-		int n = 1;
-		for (const double c : cuts) {
-			if (ramp_ > 0.0 && c > at[n - 1] && c < b) {
-				at[n++] = c;
-			}
-		}
-		at[n] = b;
-		for (int k = 0; k < n; ++k) {
-			const double u = at[k], v = at[k + 1];
-			// (eight parts, or two to each decay length where the stretch is longer: its profile's turns all seen; Stage 653,
-			// four in 591: two hold the burner-warmed flask's 14 cm piece as well)
-			const int N = std::clamp(2 * static_cast<int>(std::ceil(p.m * (v - u))), 8, 128);
-			const double h = (v - u) / N;
-			double part = f(u) + f(v);
-			for (int i = 1; i < N; ++i) {
-				part += (i % 2 == 1 ? 4.0 : 2.0) * f(u + h * i);
-			}
-			sum += (weighted_by_heat ? p.heat : 1.0) * part * h / 3.0;
-		}
-	}
-	return sum;
-}
-
 // (WP1) its glass conducts along it on both sides of the split: else nothing passes there, and its two sides are each
 // their own
 bool Profile::joined() const {

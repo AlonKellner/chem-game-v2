@@ -36,6 +36,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ALARM_KNOWN_H = float(os.environ.get("ALARM_KNOWN_H", "3"))
 ALARM_OUT_H = float(os.environ.get("ALARM_OUT_H", "3"))
+# (Stage 1003; Flow's measure of 2026-12-23: six signed stages (701, 880, 939, 951, 924, 946) queued 4 to 23 h behind
+# bases nobody had queued: 827, 675, 693) a queued branch held behind a base not queued, past ALARM_HELD_H
+ALARM_HELD_H = float(os.environ.get("ALARM_HELD_H", "1"))
 ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "24"))
 ALARM_OLDEST_H = 72.0  # a branch out longer than three days is let go (the train's banner's own horizon)
 PENDING_MOST_H = float(os.environ.get("ALARM_PENDING_MOST_H", "6"))  # a newer run waited for this long at most
@@ -56,7 +59,40 @@ def asked_path():
 	"""(Stage 728) Every alarm put to the Inbox, {key: {"raised", "id", "what"}}: a file of its own, which a worktree on
 	older tools (a make there checks too, with its own alarms.py) never rewrites: requests 200, 209, 231 and 235 asked the
 	same rows four times as such a make dropped the alarm from alarms.json."""
-	return os.path.join(land_dir(), "alarms_asked.json")
+	return os.path.join(SCRATCH or land_dir(), "alarms_asked.json")
+
+
+# (Stage 1018; the inbox, after 1018's first build put 105 false alarms in the live inbox from a make in its worktree) a
+# checkout whose alarms.py or inbox.py is not main's (an unlanded branch's, or one on older tools) writes to a scratch
+# inbox and ledger of its own, never the live ones: only main's tools, or a branch landing (LAND_LANDING=1), write there
+SCRATCH = ""
+LIVE_TOOLS = ("tools/alarms.py", "tools/inbox.py")
+
+
+def live_tools(blob=None, main_blob=None):
+	"""(Stage 1018) Whether these tools may write to the live inbox and ledger: main's own (LIVE_TOOLS, blob for blob),
+	or a branch landing."""
+	if os.environ.get("LAND_LANDING") == "1":
+		return True
+	blob = blob or (lambda f: subprocess.run(["git", "hash-object", os.path.join(ROOT, f)], capture_output=True,
+	                                         text=True).stdout.strip())
+	main_blob = main_blob or (lambda f: subprocess.run(["git", "rev-parse", "-q", "--verify", f"origin/main:{f}"], cwd=ROOT,
+	                                                   capture_output=True, text=True).stdout.strip())
+	try:
+		return all(blob(f) and blob(f) == main_blob(f) for f in LIVE_TOOLS)
+	except OSError:
+		return False
+
+
+def scratch_inbox():
+	"""(Stage 1018) This checkout's own inbox and ledger, where its tools are not main's: their directory, set."""
+	global SCRATCH
+	name = re.sub(r"[^A-Za-z0-9._-]", "-", subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=ROOT,
+	                                                       capture_output=True, text=True).stdout.strip() or "detached")
+	SCRATCH = os.path.join(os.path.dirname(land_dir()), "inbox-scratch", name)
+	os.makedirs(SCRATCH, exist_ok=True)
+	os.environ["CHEM_INBOX"] = SCRATCH
+	return SCRATCH
 
 
 def same_alarm(what):
@@ -85,7 +121,7 @@ def asked_before(key, what, now, asked=None, requests=None):
 
 
 def state_path():
-	return os.path.join(land_dir(), "alarms.json")
+	return os.path.join(SCRATCH or land_dir(), "alarms.json")
 
 
 def known_path():
@@ -130,7 +166,43 @@ def owner_said(stage, claims):
 	return f"Stage {stage}" + (f" ({c.get('who')}, worktree {os.path.basename(c.get('cwd') or '') or '?'})" if c else "")
 
 
-def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambda wf, sha: False):
+def files_of(stages):
+	"""(Stage 788) {stage: the files its land changed} for STAGES on main ("Merge Stage N"); one not found here, left out."""
+	out = {}
+	log = subprocess.run(["git", "-C", ROOT, "log", "--first-parent", "-n", "400", "--format=%H %s", "origin/main"],
+	                     capture_output=True, text=True).stdout
+	for sha, n in re.findall(r"^(\w{40}) Merge Stage (\d+)\b", log, re.M):
+		if int(n) in stages and int(n) not in out:
+			got = subprocess.run(["git", "-C", ROOT, "diff", "--name-only", f"{sha}^1", sha], capture_output=True, text=True)
+			if got.returncode == 0:
+				out[int(n)] = set(got.stdout.split())
+	return out
+
+
+# a change the map of an entry does not name but may reach it: a header's constants (no line of it run), what builds the
+# tree, the data made into its tables
+MAY_REACH = re.compile(r"^native/(?!tests/).*(\.(h|hpp|inc|cmake)|CMakeLists\.txt)$|^native/(datagen|tables)/|^data/[^/]+\.json$|^Makefile$")
+
+
+def reached_by(names, stages, reach=None, changed=None):
+	"""(Stage 788, docs/TDD_788_WHOSE_FAILURE.md) STAGES in two: those whose land changed what one of the entries NAMES
+	reaches (the impact map: the sources it ran, the files it read, its test file), or what may (MAY_REACH), or whose files
+	are not known; and the rest. An entry the map lacks tells nothing: every stage may have broken it."""
+	if len(stages) < 2:
+		return list(stages), []
+	if reach is None:
+		import impact
+		reach = impact.load()
+	maps = [reach.get(n) for n in names]
+	if not all(maps):
+		return list(stages), []
+	files = set().union(*(set(m.get("sources", [])) | set(m.get("data", [])) | {m.get("test_file")} for m in maps))
+	changed = (changed or files_of)(stages)
+	may = [s for s in stages if s not in changed or any(f in files or MAY_REACH.match(f) for f in changed[s])]
+	return (may, [s for s in stages if s not in may]) if may else (list(stages), [])
+
+
+def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambda wf, sha: False, reached=lambda names, stages: (stages, [])):
 	"""Main's known failures open past ALARM_KNOWN_H: [(key, owner branches, summary, question)], one per run that
 	first failed them (its entries together). (The Inbox, 2026-12-20) One whose workflow runs again on a newer main
 	(PENDING(workflow, the failing run's commit): when that run was made, else None) waits for that run's verdict, while
@@ -157,6 +229,7 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 		if newer is not None and newer is not False and now - float(newer) < PENDING_MOST_H * 3600:
 			continue
 		stages = [int(s) for s in info.get("stages") or [] if str(s).isdigit()]
+		stages, others = reached(names, stages)  # (Stage 788)
 		hours = (now - g["at"]) / 3600
 		lands = lands_since(info.get("since", ""))
 		if len(stages) == 1:
@@ -166,6 +239,10 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 			         + (f" and Stages {', '.join(str(s) for s in stages[6:])}" if len(stages) > 6 else "")
 			         + " (bisect: which one broke it)")
 			owners = [f"stage-{s}" for s in stages]
+		if stages and others:
+			owner += f"; {len(others)} more landed between and changed nothing it reaches: {', '.join(str(s) for s in others[:12])}"
+		if stages:
+			pass
 		elif info.get("passed"):
 			owner, owners = "Dev (no stage landed between its last pass and its failure: a runner's or the tooling's)", []
 		else:
@@ -192,6 +269,77 @@ def out_alarms(states, queued, now, claims):
 		            f"{(s.get('train_hint') or '')[:200]}){' ' + s['train_url'] if s.get('train_url') else ''}. "
 		            f"Owner: {owner}.", "Tell the owner to fix it and make land again (or withdraw it); or bring it to "
 		            "the user."))
+	return out
+
+
+ALARM_UNQUEUED_H = 0.5  # (Stage 1018; the inbox's answer to q734)
+
+
+ALARM_UNQUEUED_OLDEST_H = 24.0  # (a sign-off older is the owner's to have dropped, or the inbox's to have seen)
+
+
+def unqueued_alarms(signed, states, queued, now, claims, landed=()):
+	"""(Stage 1018) Stages signed off past ALARM_UNQUEUED_H and not queued since (SIGNED: [(branch, stage, signed at)]; no
+	land state of theirs since, and not in the queue): [(key, owner branches, summary, question)]."""
+	out = []
+	for b, n, at in signed:
+		s = states.get(b) or {}
+		if b in queued or s.get("train_at", 0) >= at or not (ALARM_UNQUEUED_H * 3600 <= now - at <= ALARM_UNQUEUED_OLDEST_H * 3600):
+			continue
+		if n in landed:  # (a landed stage's state is cleaned after: it is never unqueued)
+			continue
+		out.append((f"unqueued:{b}:{int(at)}", [b], f"ALARM: {b} signed off {(now - at) / 3600:.1f} h ago and not "
+		            f"queued. Owner: {owner_said(n, claims) if n else b}.", "Tell the owner to make land (the sign-off "
+		            "queues the tip asked itself, Stage 1018; this one moved on or could not be queued); or bring it to the user."))
+	return out
+
+
+def landed_stages():
+	"""(Stage 1018) The stages merged into main in its last four days: {n}."""
+	try:
+		got = subprocess.run(["git", "log", "origin/main", "--merges", "--since=4 days ago", "--format=%s"], cwd=ROOT,
+		                     capture_output=True, text=True, timeout=60).stdout
+		return {int(m) for m in re.findall(r"^Merge Stage (\d+)", got, re.M)}
+	except (OSError, subprocess.SubprocessError):
+		return set()
+
+
+def signed_requests(now):
+	"""(Stage 1018) The inbox's signed sign-offs of the last ALARM_OLDEST_H: [(branch, stage, signed at)]."""
+	try:
+		import inbox
+		got = []
+		for e in inbox.requests():
+			if inbox.kind_of(e) != "signoff" or not e.get("branch"):
+				continue
+			if not (e.get("status") == "signed" or (e.get("status") == "escalated" and e.get("provisional"))):
+				continue
+			at = max([h.get("at", 0) for h in e.get("history", []) if h.get("verdict") in ("signed", "escalated")] or [0])
+			if at and now - at <= ALARM_UNQUEUED_OLDEST_H * 3600:
+				got.append((e["branch"], e.get("stage"), at))
+		newest = {}
+		for b, n, at in got:  # the newest sign-off of a branch alone
+			newest[b] = max(newest.get(b, (b, n, 0)), (b, n, at), key=lambda x: x[2])
+		return list(newest.values())
+	except Exception:
+		return []
+
+
+def held_alarms(states, queued, now, claims):
+	"""(Stage 1003) Queued branches held past ALARM_HELD_H behind a base that is not queued (the conductor's train_held,
+	"made on Stage N, ..., Stage M not queued"): [(key, owner branches, summary, question)], the base's owners first."""
+	out = []
+	for b, s in sorted(states.items()):
+		held, at = s.get("train_held") or "", s.get("train_held_at", 0)
+		if b not in queued or "not queued" not in held or not (ALARM_HELD_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
+			continue
+		gone = re.search(r", (Stage [\d, ]+) not queued", held)
+		bases = [int(x) for x in re.findall(r"\d+", gone.group(1))] if gone else []
+		owners = [f"stage-{n}" for n in bases] + [b]
+		said = ", ".join(owner_said(n, claims) for n in bases)
+		out.append((f"held:{b}:{int(at)}", owners, f"ALARM: {b}, signed and queued, held {(now - at) / 3600:.1f} h behind "
+		            f"{said or held}, not queued: it lands only when they do.", "Tell the bases' owners to make land on "
+		            "them, or to take " + b + " out (make land-out) and land it on main alone; or bring it to the user."))
 	return out
 
 
@@ -298,8 +446,10 @@ def answered_stage_failed(h, run_sha, answer=None, merges=None):
 def lands_since_of(sha):
 	if not sha:
 		return None
+	# (Stage 964) a commit not here is not fetched: a runner's clone holds no blobs, and asked GitHub for the self-test's
+	# made-up one until the entry's 300 s limit, twice (953's gate, 2026-12-23)
 	r = subprocess.run(["git", "-C", ROOT, "rev-list", "--count", "--first-parent", "--merges", f"{sha}..origin/main"],
-	                   capture_output=True, text=True)
+	                   capture_output=True, text=True, env=dict(os.environ, GIT_NO_LAZY_FETCH="1"))
 	return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
 
 
@@ -364,10 +514,16 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 				save(smooth_path(), smooth)
 			except OSError:
 				pass
-	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run) + out_alarms(
-		states, queued, now, claims) + smooth_alarms(smooth, claims)
+	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
+		states, queued, now, claims) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
+		signed_requests(now), states, queued, now, claims, landed_stages())
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
+	import errors  # (Stage 1044) queued branches that hold each other
+	try:
+		alarms += errors.cycle_alarms(errors.hold_cycles(load(os.path.join(d, "queue.json"), [])), lambda b: owner_said(int(re.sub(r"\D", "", b) or 0), claims))
+	except Exception as e:  # (the other alarms are said all the same; the errors' ledger says a source it cannot read)
+		print(f"alarms: the queue's holds not read ({type(e).__name__}: {e})", file=sys.stderr)
 	return alarms, claims
 
 
@@ -398,6 +554,8 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
+	if ask is None and not SCRATCH and not live_tools():  # (Stage 1018) a branch's own tools: its scratch inbox alone
+		scratch_inbox()
 	path = state_path()
 	with open(path + ".lock", "a") as lock:
 		try:
@@ -453,7 +611,23 @@ def banner(branch, now=None, say=None):
 	return 0
 
 
+def self_test_1018():
+	"""(Stage 1018) Only main's tools, or a branch landing, write to the live inbox."""
+	saved = os.environ.pop("LAND_LANDING", None)
+	try:
+		assert live_tools(lambda f: "a", lambda f: "a")
+		assert not live_tools(lambda f: "a" if f.endswith("inbox.py") else "b", lambda f: "a"), "a branch's alarms.py"
+		assert not live_tools(lambda f: "a", lambda f: ""), "no main to compare with"
+		os.environ["LAND_LANDING"] = "1"
+		assert live_tools(lambda f: "b", lambda f: "a"), "a branch landing"
+	finally:
+		os.environ.pop("LAND_LANDING", None)
+		if saved is not None:
+			os.environ["LAND_LANDING"] = saved
+
+
 def self_test():
+	self_test_1018()
 	import tempfile
 	global land_dir
 	saved = land_dir
@@ -471,6 +645,19 @@ def self_test():
 	         "z.none": {"workflow": "verify-main.yml", "tree": "asan", "run": 8, "since": "f" * 40,
 	                    "since_at": iso(t0 - 5 * 3600), "passed": "f" * 40, "stages": []}}
 	got = known_alarms(known, t0, claims, lambda sha: 7)
+	# (Stage 788) of the stages landed between, those that changed what the entry reaches; none said to reach it: all
+	reach = {"y.two": {"sources": ["native/game/src/a.cpp"], "data": ["data/benches/b.json"], "test_file": "native/tests/t.cpp"}}
+	changed = lambda files: (lambda stages: files)
+	by = lambda files, names=("y.two",), stages=(1, 2, 3): reached_by(names, list(stages), reach, changed(files))
+	assert by({1: {"native/game/src/a.cpp"}, 2: {"docs/x.md", "native/game/src/b.cpp"}, 3: {"tools/x.py"}}) == ([1], [2, 3])
+	assert by({1: {"native/game/include/lab/c.hpp"}, 2: {"data/sources.json"}, 3: {"data/benches/z.json"}}) == ([1, 2], [3])
+	assert by({1: {"docs/x.md"}, 2: {"docs/y.md"}, 3: {"native/tests/t.cpp"}}) == ([3], [1, 2])
+	assert by({1: {"docs/x.md"}, 3: {"docs/y.md"}}) == ([2], [1, 3])       # (2's files not known: it may be)
+	assert by({1: set(), 2: set(), 3: set()}) == ([1, 2, 3], [])           # (none reaches it: the map is wrong, all)
+	assert by({1: {"docs/x.md"}}, names=("y.two", "not.mapped")) == ([1, 2, 3], [])
+	told = next(a for a in known_alarms(known, t0, claims, reached=lambda n, s: (s[:1], s[1:]) if len(s) > 1 else (s, []))
+	            if "y.two" in a[2])
+	assert told[1] == ["stage-601"] and "one of" not in told[2] and "1 more landed between" in told[2] and "602" in told[2], told
 	# (Stage 728) a remote check's failure is no alarm (request 234: a branch's run, main's own verification passing it)
 	assert known_alarms({"carry_record": dict(known["z.none"], workflow="remote.yml")}, t0, claims) == []
 	keys = [k for k, _, _, _ in got]
@@ -497,6 +684,22 @@ def self_test():
 	          "stage-613": {"train": "conflict", "train_at": t0 - 5 * 86400}}              # let go after three days
 	out = out_alarms(states, {"stage-610"}, t0, claims)
 	assert [o[1] for o in out] == [["stage-605"]] and "Dense" in out[0][2] and "4.0 h" in out[0][2], out
+	# (Stage 1003) held behind a base not queued, past ALARM_HELD_H: told, the base's owner first; waiting for one
+	# queued, or held under the hour, or not queued itself: not
+	held = {"stage-701": {"train": "queued", "train_held": "made on Stage 616, 692, Stage 616 not queued: make land on it",
+	                      "train_held_at": t0 - 5 * 3600},
+	        "stage-702": {"train": "queued", "train_held": "made on Stage 692, not landed: waits for it", "train_held_at": t0 - 5 * 3600},
+	        "stage-703": {"train": "queued", "train_held": "made on Stage 616, Stage 616 not queued: make land on it",
+	                      "train_held_at": t0 - 600},
+	        "stage-704": {"train": "failed", "train_held": "made on Stage 616, Stage 616 not queued", "train_held_at": t0 - 5 * 3600}}
+	got = held_alarms(held, {"stage-701", "stage-702", "stage-703"}, t0, claims)
+	assert [g[1] for g in got] == [["stage-616", "stage-701"]] and "Stage 616 (Torch" in got[0][2] and "5.0 h" in got[0][2], got
+	# (Stage 1018) signed and not queued past ALARM_UNQUEUED_H: told to its owner; queued, landed since, or under it: not
+	signed = [("stage-801", 801, t0 - 3600), ("stage-802", 802, t0 - 3600), ("stage-803", 803, t0 - 3600),
+	          ("stage-804", 804, t0 - 600), ("stage-805", 805, t0 - 5 * 86400)]
+	got = unqueued_alarms(signed + [("stage-806", 806, t0 - 3600)], {"stage-803": {"train": "landed", "train_at": t0 - 60}},
+	                      {"stage-802"}, t0, claims, landed={806})
+	assert [g[1] for g in got] == [["stage-801"]] and "1.0 h" in got[0][2] and got[0][0].startswith("unqueued:"), got
 	# raised once; not again while open; again after the Inbox answered it, once ALARM_AGAIN_H passed
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
@@ -508,8 +711,9 @@ def self_test():
 			ask = lambda w, q, o: (asked.append((w, o)), len(asked))[1]
 			st = lambda n: statuses.get(n, "open")
 			import land as L
-			real_cache = L.cache_dir
-			L.cache_dir = lambda: d
+			import pace_daily
+			real_cache, real_pace = L.cache_dir, pace_daily.folder
+			L.cache_dir = pace_daily.folder = lambda: d  # (Stage 908: this Mac's own pace alarm failed the test, and every tooling train)
 			try:
 				nope = lambda wf, sha: False
 				held = check(t0, ask=ask, status=st, say=said.append, pending=nope)
@@ -562,7 +766,7 @@ def self_test():
 				check(later + 2 * CHECK_EVERY_S + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append, pending=nope, requests=reqs)
 				assert len(asked) > n                                                     # a day on: asked again
 			finally:
-				L.cache_dir = real_cache
+				L.cache_dir, pace_daily.folder = real_cache, real_pace
 		finally:
 			land_dir = saved
 	# (Stage 657) a red walk's rows by their owners, while main's newest walk is red

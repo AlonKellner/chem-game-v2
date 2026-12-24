@@ -71,6 +71,8 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	CHECK(has(t->look(), "[in your hand]"));
 	CHECK(has(took(*t, "right item:flask"), "+ panel:tip:malachite"));
 	CHECK(has(took(*t, "click panel:tip:malachite"), "Step 2 of 3: Close it with the balloon"));
+	CHECK(!has(t->look(), "item:balloon")); // (Stage 679: Supplies shut behind its booknote; hovered, it opens, as a hand opens it)
+	CHECK(has(took(*t, "hover booknote:supplies"), "item:balloon"));
 	took(*t, "click item:balloon");
 	CHECK(has(took(*t, "click item:flask"), "Step 3 of 3"));
 	CHECK(t->act("report confused: which powder is green?") == "Noted. Play on.\n");
@@ -87,7 +89,7 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	REQUIRE(t->reports().size() == 1);
 	CHECK(t->reports()[0].kind == "confused");
 	CHECK(t->reports()[0].step == "Step 3 of 3: It fizzes and fills");
-	CHECK(t->reports()[0].action == 5);
+	CHECK(t->reports()[0].action == 6); // (Stage 679: Supplies hovered open before the balloon is taken)
 
 	const int64_t told_at = t->reports()[0].frame, frames = t->frames();
 	std::string why;
@@ -144,9 +146,10 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	CHECK(has(took(*t, "right item:burette"), "+ panel:amount"));
 	CHECK(has(took(*t, "type 55"), "55 mL"));
 	CHECK(has(took(*t, "click panel:pour"), "the burette filled\", row: done"));
-	CHECK(has(took(*t, "right item:burette"), "cap:burette@0"));
+	took(*t, "right item:burette");
+	CHECK(has(took(*t, "hover booknote:details"), "cap:burette@0")); // (Stage 679: what is told of the chosen item, behind its booknote)
 	CHECK(!has(t->look(), "item: tap"));
-	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 11"));
+	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 12")); // (Stage 697: its titration one step more, "Stirred")
 }
 
 TEST_CASE("text player: no button of the pour menu or of a chosen item in the element tree that is not drawn: a powder's, a guided pour's, a burette's (Stage 686)") {
@@ -174,7 +177,8 @@ TEST_CASE("text player: no button of the pour menu or of a chosen item in the el
 	CHECK(undrawn(t->ui()) == "");
 	took(*t, "type 55");
 	took(*t, "click panel:pour");
-	const std::string chosen = took(*t, "right item:burette");
+	took(*t, "right item:burette");
+	const std::string chosen = took(*t, "hover booknote:details"); // (Stage 679: its controls behind the booknote)
 	CHECK(has(chosen, "cap:burette@0"));
 	CHECK(!has(chosen, "stir:burette")); // (it lay under the word "tap")
 	CHECK(!has(chosen, "divider:burette"));
@@ -208,4 +212,26 @@ TEST_CASE("text player: a thing put down and refused in the same words again is 
 	CHECK(has(took(*t, "click square:20,20"), "The screen says: Not now."));
 	CHECK(has(took(*t, "click item:base"), "[in your hand]"));
 	CHECK(has(took(*t, "click square:20,20"), "The screen still says: Not now."));
+}
+
+TEST_CASE("text player: a plunger set by the tutorial's own name, plunger:co2@65, as henry's play says it (Stage 1025)") {
+	// (Playtest, through the inbox, 2026-12-23) henry's step 7 wants the CO2's plunger at 65 mL; by squares it reached 57
+	// or 86 mL, and plunger:co2@65, the name the tutorial's own play uses, was refused: no text player could finish henry
+	auto t = played("henry");
+	CHECK(has(t->act("help"), "drag plunger:co2 to plunger:co2@65"));
+	CHECK(has(t->look(), "plunger:co2, slider: 20 mL (drag plunger:co2 to plunger:co2@65 sets it at 65 mL)"));
+	CHECK(has(t->act("drag plunger:nothing to plunger:nothing@65"), "There is no"));
+	// (step 1 holds the bench still while strict: the tutorial's strict off, free; a plunger is pushed only locked, as
+	// henry's own steps 3 and 7 do it: a free one floats back on its gas)
+	for (const char *line : { "click booknote:details", "click tutorial:strict", "click item:co2", "click lock:co2", "click item:co2" }) {
+		took(*t, line);
+	}
+	const std::string said = took(*t, "drag plunger:co2 to plunger:co2@65");
+	INFO(said);
+	const std::string look = t->look();
+	const size_t at = look.find("plunger:co2, slider: ");
+	REQUIRE(at != std::string::npos);
+	const double ml = std::stod(look.substr(at + 21));
+	CHECK(ml >= 61.0); // (its graduation's few mL either side: the gas pushes on the plunger as it is let go)
+	CHECK(ml <= 69.0);
 }

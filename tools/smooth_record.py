@@ -321,7 +321,7 @@ def walk_reach(last, head="HEAD", main="origin/main", git_=None, ids=None):
 
 def full_walk_guard(branch, sha, now, again=None, path=None, reach=None):
     """(Stage 724; the user's rule, Stage 678: one full walk a stage, on its final commit) (whether this full walk of
-    SHA goes, what to say). A stage's first goes and is noted; a second is refused, naming what the changes since the
+    SHA goes, what to say). (Stage 787) A stage's first is refused too, but with AGAIN; a second is refused, naming what the changes since the
     last reach (REACH(last sha): walk_reach), unless AGAIN gives the reason, noted with it and said. Main's, and any
     branch not a stage's, go unnoted."""
     path = path or walks_path()
@@ -352,6 +352,10 @@ def full_walk_guard(branch, sha, now, again=None, path=None, reach=None):
                       ": walk what the fix reaches alone (make smooth-check ID=a,b)")
         return False, (f"!! smooth: refused: {head}. One a stage, on its final commit (docs/WORKFLOW.md); {since}; "
                        "a whole walk again only with its reason: make smooth-check AGAIN='why' (said in the ask)")
+    if not last and not again:  # (Stage 787; the user, 2026-12-22: main walks them all, a stage its own few)
+        return False, ("!! smooth: refused: no stage walks every experiment before it lands (docs/WORKFLOW.md): main does, "
+                       "every six hours, and each row it finds is told to the land that made it, fixed forward. Walk the "
+                       "few this change reaches: make smooth-check ID=a,b; every one only with a reason: AGAIN='why'")
     kept = {b: w for b, w in kept.items() if now - w[-1]["at"] < 30 * 86400}
     kept[branch] = before + [dict({"at": now, "sha": sha}, **({"again": again} if again else {}))]
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -372,7 +376,7 @@ def full_walk_here(ids, again=None):
 
 def walk(ids, write, approved, again=None):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
-    command = ("timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
+    command = ("timeout 4500 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
                "|| echo \"{item}: exit $?\"")
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
@@ -523,7 +527,9 @@ def self_test():
         walks_kept = os.path.join(d, "walks", "full.json")
         reach = lambda last: (["beer"], ["native/game/src/ui.cpp"])
         g = lambda b, sha, at, again=None, r=reach: full_walk_guard(b, sha, at, again, walks_kept, r)
-        assert g("stage-9", "a" * 40, 1e9) == (True, "") and g("main", "b" * 40, 1e9) == (True, "")
+        goes, said = g("stage-9", "a" * 40, 1e9)  # (Stage 787) nor its first, but with a reason; main's goes
+        assert not goes and "no stage walks every experiment" in said and not os.path.exists(walks_kept), said
+        assert g("stage-9", "a" * 40, 1e9, "asked") == (True, "") and g("main", "b" * 40, 1e9) == (True, "")
         goes, said = g("stage-9", "c" * 40, 1e9 + 7200)
         assert not goes and "refused: stage-9 had a full walk already (1, the last of aaaaaaaaa, 2.0 h ago)" in said, said
         assert "names beer" in said and "ui.cpp" in said and "ID=beer" in said and "AGAIN=" in said
@@ -532,7 +538,7 @@ def self_test():
         goes, said = g("stage-9", "d" * 40, 1e9 + 7300, "the full walk's fix reaches every experiment")
         assert goes and "walked again: the full walk's fix" in said and "(1, the last of aaaaaaaaa" in said
         assert json.load(open(walks_kept))["stage-9"][-1]["again"].startswith("the full walk's fix")
-        assert g("stage-10", "e" * 40, 1e9 + 40 * 86400) == (True, "") and "stage-9" not in open(walks_kept).read()
+        assert g("stage-10", "e" * 40, 1e9 + 40 * 86400, "asked") == (True, "") and "stage-9" not in open(walks_kept).read()
         # what a walk runs, the stage's own since the last walk: an experiment's file names it; code names none;
         # documents, tests, tools and main's files are none
         files = {"bench/smooth/beer.json": ("x", "m"), "data/ksp_tables.json": ("y", "m"), "native/game/src/ui.cpp": ("z", "m"),

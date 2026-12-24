@@ -1,7 +1,7 @@
 {"digest":"53c65310248a699c648bdfb8239fbd9c9a7b819fd8fa8edec9b74879318960ac","do":"step 1: The flask on the balance","i":0,"step":0}
 {"digest":"e8b15f5f88021d8dc6fd85b1ef505ff7b7b5be6949deb3199aa16cdfbb25404a","do":"step 2: 25 mL of ethanol in the pipette","i":1,"step":0}
-{"digest":"150e2b5e75203a943211d0a7ef522620f64e3153b5800f00de024b3ea1da11f1","do":"step 3: Into the flask","i":2,"step":1}
-{"digest":"11e9b8b338ea6f668036d97f7e06f2aca12894b9dc4c457a794a3b85f64d436c","do":"step 4: Until it is empty","i":3,"step":2155}
-{"digest":"cb8f2d06cd6cfb3fe38f782cd6303e7ddca53d85a57645973e279f5b41f59d30","do":"step 5: The ethanol's mass","i":4,"step":2155}
-{"digest":"525ca9ed2aeac363b6192714ea6ef217291214a1890a3dac128881e44f8e36ef","do":"step 6: Water to the mark","i":5,"step":2155}
-{"digest":"525ca9ed2aeac363b6192714ea6ef217291214a1890a3dac128881e44f8e36ef","do":"the report","i":6,"step":2155}
+{"digest":"296c32832fe3c474a10a06c6818a180c6a7a283eb5a5cc2db4ed7da7776aa5da","do":"step 3: Into the flask","i":2,"step":1}
+{"digest":"af7ec86d95369ed29daebd0964616830fd99ba401b0a9691110d87e065fab39a","do":"step 4: Until it is empty","i":3,"step":2155}
+{"digest":"34d59b8c2eb5aeb599905a64edee5dccd5198faef73968ec6afe72b7f6072bcf","do":"step 5: The ethanol's mass","i":4,"step":2155}
+{"digest":"d143ffb82fab4d6b3823cb761e5551323087126ffe95fc58e0d7e2724756f028","do":"step 6: Water to the mark","i":5,"step":2155}
+{"digest":"d143ffb82fab4d6b3823cb761e5551323087126ffe95fc58e0d7e2724756f028","do":"the report","i":6,"step":2155}

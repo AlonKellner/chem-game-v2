@@ -15,6 +15,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <vector>
 
 using lab::ItemView;
 using lab::LabView;
@@ -283,8 +284,8 @@ TEST_CASE("thermometer ui: picked up and carried by hand, at a person's pace, th
 		bottom = -1e9f;
 		for (const lab::OpticsSection &sec : s.sections) {
 			const float *r = &s.table[static_cast<size_t>(HEADER_VECS + sec.body * BODY_VECS + RECT) * 4];
-			if (r[0] + r[2] <= 255.0f) {
-				continue; // (Stage 246) the cabinet's glass tubing, across its box left of the bench
+			if (r[0] + r[2] <= 255.0f || r[0] >= 3000.0f) {
+				continue; // (Stage 246) the cabinet's glass tubing, across its box left of the bench (Stage 679: in its panel's space)
 			}
 			left = std::min(left, r[0]);
 			right = std::max(right, r[0] + r[2]);
@@ -328,4 +329,39 @@ TEST_CASE("thermometer ui: picked up and carried by hand, at a person's pace, th
 		CHECK(std::fabs(ex - dx) < 6.0f);
 		CHECK(p.ui->lab().view().conserved);
 	}
+}
+
+TEST_CASE("thermometer ui: standing in a beaker, clicked (pressed and let go where it is), its stem is drawn as it stands, at the press and after it (Stage 985: it was drawn in hand, unlifted, for the click's length, at once both ways; SM1)") {
+	using namespace lab::optics_layout;
+	pupil::Pupil p("data/benches/thermometer.json", "data/tutorials/thermometer.json", false);
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"stand","item":"thermo","in":"cold"})", why), why);
+	p.frames(60);
+	// the stem's sections as drawn: each one's rectangle (on the bench, not the cabinet's)
+	const auto stem = [&]() {
+		std::vector<float> out;
+		const lab::OpticsScene &s = p.ui->optics();
+		for (const lab::OpticsSection &sec : s.sections) {
+			const float *r = &s.table[static_cast<size_t>(HEADER_VECS + sec.body * BODY_VECS + RECT) * 4];
+			if (r[0] + r[2] <= 255.0f || r[0] >= 3000.0f) {
+				continue;
+			}
+			out.insert(out.end(), r, r + 4);
+		}
+		return out;
+	};
+	const std::vector<float> stands = stem();
+	REQUIRE_FALSE(stands.empty());
+	float bx = 0, by = 0;
+	p.at("item:thermo", bx, by);
+	p.ui->pointer(bx, by, false);
+	p.frames(1);
+	p.ui->pointer(bx, by, true); // pressed
+	p.frames(1);
+	CHECK(stem() == stands);
+	p.frames(20); // (a person's click: a third of a second down)
+	CHECK(stem() == stands);
+	p.ui->pointer(bx, by, false); // let go
+	p.frames(1);
+	CHECK(stem() == stands);
 }

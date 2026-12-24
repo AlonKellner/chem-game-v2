@@ -44,7 +44,7 @@ written under a lock, so gates in several worktrees share what passed.
       each to the least loaded; an entry's cost its quietest measured, else tools/ci/costs_seed.json's, else its
       binary's median), with every key and the binaries' contents; nothing run
   gate_cache.py ctest BUILD_DIR --plan PLAN --index I [--jobs N] [--results-out FILE]
-      (Stage 191) shard I of PLAN, on a kit of the tree it was made on (its binaries, environment and level checked)
+      (Stage 191; "first": the quick checks --quick-first set apart, Stage 938) shard I of PLAN, on a kit of the tree it was made on (its binaries, environment and level checked)
   gate_cache.py merge-state [--plan PLAN]... [--summary MD] RESULTS...
       (Stage 191) shards' --results-out files into this machine's cache, history and costs; fails when an entry
       failed or (with PLAN) never ran
@@ -69,6 +69,7 @@ written under a lock, so gates in several worktrees share what passed.
 import glob
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -76,6 +77,8 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -97,8 +100,41 @@ LEVEL = os.environ.get("GATE_LEVEL", "commit")
 # has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
 # their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
 REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
+MUST_LINE = "Gate-Must:"
+MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
+
+
+def must_of(message):
+    """(Stage 815, docs/TDD_815_GATE_MUST.md) What a train's last merge MESSAGE says no limit leaves out: `Gate-Must: REGEX`
+    on a line of its own, as a compiled regex; None where it has no such line. One that is empty, given twice, of other
+    characters or no regex is not guessed at: everything (no entry is left out, the full tier)."""
+    said = [l[len(MUST_LINE):].strip() for l in (message or "").splitlines() if l.startswith(MUST_LINE)]
+    if not said:
+        return None
+    try:
+        if len(said) == 1 and MUST_CHARS.fullmatch(said[0]):
+            return re.compile(said[0])
+    except re.error:
+        pass
+    print(f"gate_cache: !! {MUST_LINE} not understood ({said!r}): no entry is left out by a limit", flush=True)
+    return re.compile("")
+
+
+def must_names(listing, must):
+    """The entries of LISTING (ctest's) that MUST names, and those that set up a fixture one of them needs."""
+    if must is None:
+        return set()
+    props = {t["name"]: {p["name"]: p["value"] for p in t.get("properties", [])} for t in listing["tests"]}
+    names = {n for n in props if must.search(n)}
+    more = names
+    while more:
+        need = {f for n in more for f in (props[n].get("FIXTURES_REQUIRED") or [])}
+        more = {n for n, p in props.items() if n not in names and need & set(p.get("FIXTURES_SETUP") or [])}
+        names |= more
+    return names
 KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
 #   32, not 16: a pass keeps two keys (its reach and its binary)
+UNION_KEEP = 64  # (Stage 846) and in a union of states: a train of ten's joins some sixteen, two generations of each
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -567,18 +603,49 @@ def reached_chosen(reached, cost_of, most):
     return chosen, over, took
 
 
+# (Stage 899, docs/TDD_899_THE_CHANGE_ALONE.md) what the game, its tests and its records are made of. A gate whose tree
+# differs from main's (GATE_BASE) in none of it runs main's own binaries on main's own data
+GAME = ("native/", "data/", "engines/", "bench/", ".gitmodules")
+
+
+def changed_since(base):
+    """(Stage 899) The files that differ between commit BASE and this checkout, or None where it cannot be told."""
+    if not base:
+        return None
+    r = subprocess.run(["git", "diff", "--name-only", base, "--"], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.split("\n")[:-1] if r.returncode == 0 else None
+
+
+def reached_by(reached, changed, reads):
+    """(Stage 899) Of REACHED [(name, key)], long entries with no pass at their inputs, (those this change can have
+    moved, the names of the rest). CHANGED None or with a file of GAME: all of them. Else those that read a file changed
+    (READS(name)): the others have no pass because of what landed before, and main's gate runs them."""
+    if changed is None or any(f.startswith(GAME) for f in changed):
+        return reached, []
+    changed = set(changed)
+    own = [(n, k) for n, k in reached if changed & set(reads(n))]
+    mine = {n for n, _ in own}
+    return own, [n for n, _ in reached if n not in mine]
+
+
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
     map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
+    also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
+        # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
+        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        if not cmd or not also or not tree_binaries(cmd[1:], build):
+            return None
+        also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
+    case = None if also else impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)  # (Stage 919)
+    key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else [])
+    if not key:
         return None
-    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
-    if reach is None:
-        return None
-    key = "reach:" + reach
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
 
 
@@ -620,6 +687,17 @@ def read_outside(name, impact_map, root=None):
     if tuple(outside) not in _outside:
         _outside[tuple(outside)] = fingerprint(outside)
     return [_outside[tuple(outside)]]
+
+
+CASES = ("lab_tests.", "chem_tests.")
+
+
+def cover_pool(run, held, build):
+    """The entries of RUN the cover chooses among (HELD: those its map holds). (Stage 889) In the release tree the C++ test
+    cases alone: an experiment's record, a script, a tool's run judge what they print, not the lines they run (the map
+    holds them since Stage 772, and a branch's gate, Stage 870's, left them out). The sanitizers' tree: all it holds."""
+    asan = os.path.basename(build) == "build-asan"
+    return [n for n in run if n in held and (asan or n.startswith(CASES))]
 
 
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
@@ -664,7 +742,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         import remote
         left_main = remote.mac_closure(listing, remote.mac_patterns(os.environ["GATE_LEAVE"]))
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
-    too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
+    must = must_names(listing, must_of(os.environ.get("GATE_MESSAGE"))) if measured else set()  # (Stage 815)
+    if must:
+        print(f"gate_cache: {len(must)} entries no limit leaves out ({MUST_LINE[:-1]}): " + ", ".join(sorted(must)[:8])
+              + (", ..." if len(must) > 8 else ""), flush=True)
+    too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
     # run a fixture's setup for any entry that needs it
@@ -716,8 +798,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             key = binary
             if deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
-                if reach is not None:
-                    key, by_reach = ["reach:" + reach, binary], by_reach + 1
+                # (Stage 919) and by its case's own text, where the map has the case: its key once its file has changed
+                case = impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else []) + [binary]
+                by_reach += reach is not None or case is not None
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -731,7 +815,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                                              fingerprint(reads), given]).encode()).hexdigest()
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
-                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
+                                      [r for r in reads if os.path.isfile(os.path.join(ROOT, r))])
                 if reach is not None:
                     key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
@@ -741,6 +826,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         run.append(name)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
         cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+                  for t in listing["tests"]}
+        reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
+                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+        left += before
+        if before:
+            print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
+                  "earlier lands are main's gate's", flush=True)
         chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
         keys.update({n: k for n, k in reached if n in chosen})
         left += over
@@ -767,17 +860,18 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
         cost_of = lambda n: quiet.get(n, UNMEASURED_S)
-        pool = [n for n in run if n in held]
+        pool = cover_pool(run, held, build)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
-            run = [n for n in run if n not in held or n in chosen]
+            left_out = set(spared)
+            run = [n for n in run if n not in left_out]
             heavy = sorted(spared, key=lambda n: -cost_of(n))[:6]
             longest = max(chosen, key=cost_of) if chosen else None
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
+                  + f"), {len(run) - len(chosen)} run that it does not hold or choose among; {len(spared)} left to a run without the cover (a branch's: its train; main's: the backstop): "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
@@ -926,9 +1020,150 @@ def write_limits(build, names, cost):
     return limits
 
 
-def run_ctest(build, names, jobs, tag=""):
+# (Stage 760) A hang names itself: an entry still running near its time limit (Stage 346) has its process's threads'
+# stacks taken (gdb, else eu-stack) before ctest kills it, printed and kept in Testing/hangs/<entry>.txt. On 2026-12-22
+# smooth_screen.18 was cut at 300 s under the sanitizers, a hundred times its 3.2 s, and nothing said where it stood.
+# Linux alone (its /proc); GATE_STACKS=0: off. Taken LEAD_S before the limit (a tenth of it where that is less).
+STACKS = os.environ.get("GATE_STACKS", "1")
+STACKS_LEAD_S = float(os.environ.get("GATE_STACKS_LEAD_S", "30"))
+STACKS_MOST_LINES = 600  # (printed of a process; the file has all)
+
+
+def stacks_at(limit):
+    """(Stage 760) The seconds an entry with LIMIT has run when its stacks are taken."""
+    return limit - min(STACKS_LEAD_S, 0.1 * limit)
+
+
+def commands_of(listing, names):
+    """(Stage 760) {argv tuple: entry} of NAMES, from ctest's --show-only=json-v1 LISTING."""
+    wanted = set(names)
+    return {tuple(t["command"]): t["name"] for t in listing.get("tests", []) if t["name"] in wanted and t.get("command")}
+
+
+def procs(proc="/proc"):
+    """(Stage 760) {pid: (ppid, argv tuple)} of this machine's processes, from PROC."""
+    out = {}
+    for d in os.listdir(proc):
+        if not d.isdigit():
+            continue
+        try:
+            stat = open(os.path.join(proc, d, "stat")).read()
+            argv = open(os.path.join(proc, d, "cmdline"), "rb").read().split(b"\0")
+        except OSError:
+            continue
+        ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+        out[int(d)] = (ppid, tuple(a.decode(errors="replace") for a in argv if a))
+    return out
+
+
+def tree_of(pid, table):
+    """(Stage 760) PID and every process under it, in TABLE ({pid: (ppid, argv)}), parents first."""
+    out, frontier = [pid], [pid]
+    while frontier:
+        frontier = [p for p, (pp, _) in sorted(table.items()) if pp in frontier and p not in out]
+        out += frontier
+    return out
+
+
+def due(running, commands, limits, now):
+    """(Stage 760) Of RUNNING ({pid: (argv, first seen)}), the (pid, entry, seconds, limit) whose entry (COMMANDS) has run
+    to its stacks' time under LIMITS."""
+    out = []
+    for pid, (argv, since) in sorted(running.items()):
+        name = commands.get(argv)
+        if name in limits and now - since >= stacks_at(limits[name]):
+            out.append((pid, name, now - since, limits[name]))
+    return out
+
+
+def stack_command(pid):
+    """(Stage 760) The command that prints PID's threads' stacks, or None: gdb (else eu-stack); through sudo where Yama
+    lets only a process's ancestors trace it (a runner's default: ctest's child is no child of gdb's)."""
+    import shutil
+    if shutil.which("gdb"):
+        cmd = ["gdb", "-batch", "-nx", "-p", str(pid), "-ex", "set pagination off", "-ex", "thread apply all bt", "-ex", "detach"]
+    elif shutil.which("eu-stack"):
+        cmd = ["eu-stack", "-p", str(pid)]
+    else:
+        return None
+    try:
+        scope = open("/proc/sys/kernel/yama/ptrace_scope").read().strip()
+    except OSError:
+        scope = "0"
+    if scope != "0" and os.geteuid() != 0 and shutil.which("sudo"):
+        cmd = ["sudo", "-n"] + cmd
+    return cmd
+
+
+class StackWatch:
+    """(Stage 760) While a ctest runs (CTEST, its Popen): each of its entries' processes near its limit has its stacks
+    taken, once, into BUILD's Testing/hangs/."""
+
+    def __init__(self, build, ctest, commands, limits, every=2.0, table=procs, command=stack_command, say=print):
+        self.build, self.ctest, self.commands, self.limits = build, ctest, commands, limits
+        self.every, self.table, self.command, self.say = every, table, command, say
+        self.taken, self.stop = [], threading.Event()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join(timeout=120)
+
+    def run(self):
+        running, done = {}, set()
+        while not self.stop.wait(self.every):
+            try:
+                table = self.table()
+            except OSError:
+                continue
+            now = time.monotonic()
+            children = {p: argv for p, (pp, argv) in table.items() if pp == self.ctest.pid}
+            running = {p: running.get(p, (argv, now)) for p, argv in children.items()}
+            for pid, name, ran, limit in due(running, self.commands, self.limits, now):
+                if pid not in done:
+                    done.add(pid)
+                    self.take(pid, name, ran, limit, table)
+
+    def take(self, pid, name, ran, limit, table):
+        head = f"!! gate_cache: {name} still running at {ran:.0f} s of its {limit:.0f} s limit: its threads' stacks"
+        parts = []
+        for p in tree_of(pid, table):
+            cmd = self.command(p)
+            if cmd is None:
+                parts.append(f"(no gdb or eu-stack here: process {p} not read)")
+                break
+            try:
+                done = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+                text = done.stdout + done.stderr
+            except (OSError, subprocess.TimeoutExpired) as e:
+                text = f"({' '.join(cmd[:3])}: {e})"
+            parts.append(f"== process {p}: {' '.join(table.get(p, (0, ()))[1])[:300]}\n{text}")
+        folder = os.path.join(self.build, "Testing", "hangs")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, re.sub(r"[^\w.-]", "_", name) + ".txt")
+        with open(path, "w") as f:
+            f.write(head + "\n" + "\n".join(parts))
+        self.taken.append((name, path))
+        shown = []
+        for part in parts:
+            lines = part.splitlines()
+            shown += lines[:STACKS_MOST_LINES] + ([f"... ({len(lines) - STACKS_MOST_LINES} lines more in {path})"] if len(lines) > STACKS_MOST_LINES else [])
+        self.say(head + f" (all in {path}):\n" + "\n".join(shown), flush=True)
+
+
+# (Stage 958, docs/TDD_958_A_SHARD_ENDS_ITSELF.md) a shard of a plan ends itself after this many seconds, before its job's
+# two hours are up (0: never; tools/ci/gate_env.sh): what it did not end is not passed, and what it measured is kept. Cut by
+# the job, a shard left no results at all, so the entries that made it long were planned unmeasured at every run after
+SHARD_MOST_S = float(os.environ.get("GATE_SHARD_MOST_S", "0"))
+
+
+def run_ctest(build, names, jobs, tag="", limits=None, stop_at=None):
     """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds, (Stage 385) the failed
-    ones' seconds), from its junit."""
+    ones' seconds), from its junit. (Stage 958) STOP_AT (time.time()'s): nothing started past it, what runs then cut."""
     junit = os.path.join(build, "Testing", f"gate_cache_junit{tag}.xml")
     # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
     # ctest's expression is "too big", it finds no tests and returns 0 (main's verification ran no release entry
@@ -945,8 +1180,16 @@ def run_ctest(build, names, jobs, tag=""):
     # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
     # waited out another worktree's whole run
     most_load = os.environ.get("GATE_TEST_LOAD", "")
-    code = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
-                          + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
+    argv = (["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
+            + (["--stop-time", time.strftime("%H:%M:%S", time.localtime(stop_at))] if stop_at else [])
+            + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit])
+    if limits and STACKS == "1" and os.path.isdir("/proc"):  # (Stage 760) a hang names itself
+        listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], capture_output=True, text=True).stdout or "{}")
+        p = subprocess.Popen(argv)
+        with StackWatch(build, p, commands_of(listing, names), limits):
+            code = p.wait()
+    else:
+        code = subprocess.run(argv).returncode
     seen, ok, times, failed_times = set(), set(), {}, {}
     try:
         text = open(junit).read()
@@ -970,11 +1213,29 @@ def pace_said(junit):
     return sorted({html.unescape(l) for l in re.findall(r"(?:^|>)(!! pace: [^<\n]*)", junit, re.M)})
 
 
-def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
+def cut_by_the_end(failed_times, limits):
+    """(Stage 958) Of the entries that failed in a run that reached its stop time (their seconds, ctest's "Timeout" alone),
+    those not at their own limit: cut by the run's end, neither passed nor failed."""
+    return {n: t for n, t in failed_times.items() if n not in timed_out(failed_times, limits)}
+
+
+def timeouts_in(junit):
+    """(Stage 958) The entries a junit file says ctest cut ("Timeout"), at their own limit or at the run's stop time."""
+    try:
+        text = open(junit).read()
+    except OSError:
+        return set()
+    return {m.group(1) for m in re.finditer(r'<testcase name="([^"]+)"(?:(?!</testcase>).)*?<failure message="Timeout"', text, re.S)}
+
+
+def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0.0):
     """Runs RUN in BUILD's ctest (a file of their names), records each entry's pass or failure by its key at this
     run's level, its time in the history, the tree's costs; (Stage 191) RESULTS_OUT: the same as a file, for
     merge-state (a CI shard's). (Stage 346) COST, each entry's seconds: their time limits (GATE_LIMITS=1); a failed
-    entry run once more (GATE_RETRY=1)."""
+    entry run once more (GATE_RETRY=1). (Stage 958) MOST_S: the run ends itself after that many seconds (0: never), and
+    fails: what it cut or never started is left out of the results' "ran" (merge-state: "never ran")."""
+    stop_at = time.time() + most_s if most_s > 0 else None
+    unended = set()
     status = 0
     ok, times, flaky, cut = set(), {}, [], {}
     limits = {}
@@ -984,12 +1245,21 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
-        status, seen, ok, times, failed_times = run_ctest(build, run, jobs)
-        failed = [n for n in run if n in seen and n not in ok]
-        if RETRY == "1" and failed and len(failed) <= RETRY_MOST:
+        status, seen, ok, times, failed_times = run_ctest(build, run, jobs, limits=limits, stop_at=stop_at)
+        ended = {}
+        if stop_at and time.time() >= stop_at - 2:
+            at_end = timeouts_in(os.path.join(build, "Testing", "gate_cache_junit.xml"))
+            ended = cut_by_the_end({n: t for n, t in failed_times.items() if n in at_end}, limits)
+            unended = set(ended) | {n for n in run if n not in seen}
+            print(f"!! gate_cache: ended after {most_s:.0f} s, before its job is cut: {len(ok)} passed, {len(ended)} cut while "
+                  f"they ran ({', '.join(f'{n} {t:.0f} s' for n, t in sorted(ended.items())) or 'none'}), "
+                  f"{len(unended) - len(ended)} not started; the times measured are kept for the next plan", flush=True)
+            status = status or 1
+        failed = [n for n in run if n in seen and n not in ok and n not in unended]
+        if RETRY == "1" and failed and len(failed) <= RETRY_MOST and not unended:
             print(f"gate_cache: {len(failed)} failed: run once more ({', '.join(failed[:6])}"
                   + (", ..." if len(failed) > 6 else "") + ")", flush=True)
-            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry")
+            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry", limits=limits)
             flaky = sorted(n for n in failed if n in again_ok)
             for n in flaky:
                 print(f"!! flaky: {n} failed, then passed", flush=True)
@@ -1007,15 +1277,16 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
         if cut:
             print(f"!! gate_cache: {len(cut)} cut at their time limits, their next limits from those seconds: "
                   + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(timed_out(failed_times, limits).items())[:6]), flush=True)
+        cut.update({ident.get(n, n): t for n, t in ended.items()})  # (Stage 958) it takes at least that long
         record_timeouts(os.path.basename(build), cut, {ident.get(n, n) for n in times})
         def changes(cache):
             for name in run:
-                if name in keys:
+                if name in keys and name not in unended:
                     record(cache, entry_of(build, name), keys[name], name in ok)  # (a flake's pass is not kept)
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, run, keys, ident, ok, times, flaky, cut)
+        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut)
     return status
 
 
@@ -1193,7 +1464,28 @@ def binaries_of(build, listing, names):
     return dict(sorted(out.items()))
 
 
-def write_plan(path, chosen, shards, cores):
+# (Stage 938, docs/TDD_938_QUICK_CHECKS_FIRST.md) a branch gate's quick checks: what its build job runs before a shard starts
+QUICK_S = 3.0        # an entry no longer than this, by a time measured
+QUICK_ALL_S = 150.0  # and no more than this together, the cheapest first (100 s of CPU on 2026-12-23: half a minute there)
+QUICK_NOT = ("godot_api_matches_binary",)  # (reads a submodule, which the build job has not)
+
+
+def quick_of(run, groups, known, processors):
+    """Of RUN, the entries that check the repository's lists, records and tools: no test case, alone in its fixture group,
+    of one core, KNOWN to take QUICK_S at most; the cheapest first, QUICK_ALL_S together. In RUN's order."""
+    alone = {g[0] for g in groups if len(g) == 1}
+    can = [n for n in run if n in alone and not re.match(r"(lab|chem)_tests\.", n) and n not in QUICK_NOT
+           and processors.get(n, 1) <= 1 and known.get(n, QUICK_S + 1) <= QUICK_S]
+    held, total = set(), 0.0
+    for n in sorted(can, key=lambda n: (known[n], n)):
+        total += known[n]
+        if total > QUICK_ALL_S:
+            break
+        held.add(n)
+    return [n for n in run if n in held]
+
+
+def write_plan(path, chosen, shards, cores, quick=False):
     kind = os.path.basename(chosen.build)
     cost = plan_costs(chosen, kind)
     processors = {}
@@ -1203,17 +1495,22 @@ def write_plan(path, chosen, shards, cores):
         except (TypeError, ValueError):
             processors[t["name"]] = 1
     groups = fixture_groups(chosen.listing, chosen.run)
+    known = plan_costs(chosen, kind, known_only=True)
+    first = quick_of(chosen.run, groups, known, processors) if quick else []
+    groups = [g for g in groups if g[0] not in set(first)]
     shards = shards_needed(groups, cost, processors, shards, cores)
     parts, loads = shard_plan(groups, cost, processors, shards, cores)
     plan = {"version": 1, "kind": kind, "level": LEVEL, "env": rc_env(), "cores": cores,
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(c, 3) for n, c in plan_costs(chosen, kind, known_only=True).items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
-    print(f"gate_cache: a plan of {len(chosen.run)} entries in {shards} shards of {cores} cores, their loads "
+    if quick:
+        print(f"gate_cache: {len(first)} quick checks before a shard starts ({sum(known[n] for n in first):.0f} s of their measured cost)", flush=True)
+    print(f"gate_cache: a plan of {len(chosen.run) - len(first)} entries in {shards} shards of {cores} cores, their loads "
           + ", ".join(f"{l:.0f} s" for l in loads) + f" ({path})", flush=True)
     return 0
 
@@ -1267,15 +1564,18 @@ def run_plan(build, path, index, jobs, results_out):
         f = os.path.join(build, rel)
         if not os.path.isfile(f) or sha_binary(f) != sha:
             wrong.append(f"{rel} is not the plan's")
-    if not 0 <= index < len(plan["shards"]):
+    if index != "first" and not 0 <= index < len(plan["shards"]):
         wrong.append(f"no shard {index} of {len(plan['shards'])}")
     if wrong:
         print("!! gate_cache: the kit is not the plan's: " + "; ".join(wrong), flush=True)
         return 2
+    if index == "first":  # (Stage 938)
+        print(f"gate_cache: {len(plan.get('first', []))} quick checks first", flush=True)
+        return execute(build, plan["first"], plan["keys"], plan["ident"], jobs, results_out, plan.get("cost")) if plan.get("first") else 0
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"))
+    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
 
 
 def union_history(files):
@@ -1314,9 +1614,10 @@ def union_history(files):
 
 
 def union(files):
-    """(Stage 285) Other gate states' passes added to this one's: an entry's keys, the others' new ones first (the
-    newest), at most KEEP. Nothing is taken away: a pass of a key elsewhere is a pass of what the key names. Returns
-    the passes added."""
+    """(Stage 285) Other gate states' passes added to this one's: a pass of a key elsewhere is a pass of what the key
+    names. (Stage 846) An entry's keys by turns, each state's newest, then each one's next, at most UNION_KEEP: a state
+    holds KEEP of an entry already, so one put before the others cut them all off, and only the last state joined was
+    left (2026-12-22: Stage 840's train, three states joined, 474 entries of theirs run again). Returns the passes added."""
     others = []
     for f in files:
         try:
@@ -1326,15 +1627,16 @@ def union(files):
     added = []
 
     def changes(cache):
-        for other in others:
-            for entry, value in other.items():
-                if not isinstance(value, (list, str)):
-                    continue
-                ours = keys_of(cache, entry)
-                new = [k for k in ([value] if isinstance(value, str) else value) if isinstance(k, str) and k not in ours]
-                if new:
-                    cache[entry] = (new + ours)[:KEEP]
-                    added.extend(new)
+        for entry in dict.fromkeys(e for other in others for e, v in other.items() if isinstance(v, (list, str))):
+            ours = keys_of(cache, entry)
+            states = [ours] + [keys_of(other, entry) for other in others if isinstance(other.get(entry), (list, str))]
+            turns = dict.fromkeys(k for turn in itertools.zip_longest(*states) for k in turn if isinstance(k, str))
+            kept = list(turns)[:UNION_KEEP]
+            had = set(ours)
+            new = [k for k in kept if k not in had]
+            if new:
+                cache[entry] = kept
+                added.extend(new)
     update(changes)
     print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
     union_history(files)  # (Stage 346) and their entries' times where we have none
@@ -1392,7 +1694,7 @@ def merge_state(files, plan_path=None, summary=None):
     missing = []
     for path in ([plan_path] if isinstance(plan_path, str) else plan_path or []):
         plan = json.load(open(path))
-        missing += [n for shard in plan["shards"] for n in shard if n not in ran]
+        missing += [n for shard in plan["shards"] + [plan.get("first", [])] for n in shard if n not in ran]
     slowest = sorted(times.items(), key=lambda kv: -kv[1])[:10]
     print(f"gate_cache: merged {len(results)} results: {len(ran)} entries ran, {len(failed)} failed"
           + (f", {len(missing)} of the plan's never ran" if missing else "") + f"; {sum(times.values()):.0f} s summed",
@@ -1539,7 +1841,7 @@ def main(argv):
         jobs, regex, args = int(os.environ.get("SLOTS_HELD") or 0) or os.cpu_count() or 4, None, argv[2:]
         limits, budget, cover, local = [], 0.0, False, 0.0
         plan_out, shards, cores, plan_in, index, results_out = None, 0, 3, None, None, None
-        estimate_out, ci_cores = None, 4
+        estimate_out, ci_cores, quick = None, 4, False
         while args:
             if args[0] == "--estimate-out":  # (Stage 307)
                 estimate_out, args = args[1], args[2:]
@@ -1556,7 +1858,9 @@ def main(argv):
             elif args[0] == "--plan":
                 plan_in, args = args[1], args[2:]
             elif args[0] == "--index":
-                index, args = int(args[1]), args[2:]
+                index, args = args[1] if args[1] == "first" else int(args[1]), args[2:]
+            elif args[0] == "--quick-first":
+                quick, args = True, args[1:]
             elif args[0] == "--results-out":
                 results_out, args = args[1], args[2:]
             elif args[0] == "--jobs":
@@ -1591,7 +1895,7 @@ def main(argv):
             print("gate_cache: estimate " + json.dumps(got), flush=True)
             return 0
         if plan_out is not None:
-            return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores)
+            return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores, quick)
         return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out, local)
     if argv[0] == "merge-state" and len(argv) >= 2:
         args, plan_path, summary, files = argv[1:], [], None, []

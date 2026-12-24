@@ -301,8 +301,8 @@ void Simulation::conduct() {
 				if (world_.meta(other).reservoir || !holds_liquid(table, world_.snapshot_cell(other))) {
 					continue;
 				}
-				const bool column = world_.meta(other).layer && world_.meta(at).layer;
-				if (!e.side && !column && port_of(EdgeId{ static_cast<int32_t>(x) }) == nullptr && !run_of(e)) {
+				const bool column = !e.membrane && world_.meta(other).layer && world_.meta(at).layer; // (Stage 900: no current across a membrane yet)
+				if (e.membrane || (!e.side && !column && port_of(EdgeId{ static_cast<int32_t>(x) }) == nullptr && !run_of(e))) {
 					continue;
 				}
 				// each edge once (Stage 139: one found first from its higher cell was walked again from its lower)
@@ -1167,6 +1167,11 @@ void Simulation::conduct() {
 	}
 	for (const Leg &leg : legs) { // (Stage 161: the guide's: a rate read these cells)
 		for (const CellId end : { leg.a, leg.b }) {
+			// (Stage 1016) and what each implies is derived again, as after transfer() and transform(): the heat solve
+			// that follows began at the temperatures from before the current's heat (T1, T-CORE-18)
+			if (end.index >= 0 && static_cast<size_t>(end.index) < thermal_valid_.size()) {
+				thermal_valid_[static_cast<size_t>(end.index)] = 0;
+			}
 			if (end.index >= 0 && static_cast<size_t>(end.index) < guide_conducted_.size() && leg.kind != Leg::Kind::Energy) {
 				guide_conducted_[static_cast<size_t>(end.index)] = 1;
 			}

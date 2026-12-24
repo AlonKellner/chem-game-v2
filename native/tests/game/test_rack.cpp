@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -230,7 +231,7 @@ TEST_CASE("rack: a tube carried onto a rack stands in the place under it; carrie
 	auto ui = lab::Ui::open(bench(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
-	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what); };
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what); };
 	// a click to pick it up, frames at a person's pace while it is carried, a click to put it down (Stage 27)
 	const auto carry_to = [&](const std::string &what, float x1, float y1) {
 		float x0 = 0, y0 = 0;
@@ -289,7 +290,7 @@ TEST_CASE("rack: a picture of tubes in a rack, by the truth's own rays (written 
 		ui->frame(1.0 / 60.0);
 	}
 	float rx = 0, ry = 0;
-	REQUIRE(ui->locate("item:rack", rx, ry));
+	REQUIRE(reach::locate(*ui, "item:rack", rx, ry));
 	const lab::OpticsScene scene = ui->optics();
 	const int w = 360, h = 300, x0 = static_cast<int>(rx) - w / 2, y0 = static_cast<int>(ry) - h + 60;
 	std::vector<double> rgb(static_cast<size_t>(w) * h * 3, 0.0);

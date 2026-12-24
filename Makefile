@@ -47,7 +47,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -61,9 +61,14 @@ core-config:
 	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON > /dev/null
 # (Stage 190) one binary of the tree, not every one: the inner loop's build (`make lab-tests`, then a filter)
-lab-tests chem-tests chem-tool: core-config
+lab-tests chem-tests chem-tool chemsim: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
+# (Stage 739, T-HEAD-6) chemsim's tarball from this build: build/chemsim/chemsim-<v>-<os>-<arch>.tar.gz, unpacked and
+# used away from the repository (nothing published: tools/chemsim_dist.py)
+.PHONY: chemsim-dist
+chemsim-dist: chemsim
+	@python3 -I tools/chemsim_dist.py --smoke
 
 # (Stage 242, docs/WORKFLOW.md "The pass's digest") the optical pass's own frames through the plays, on the CPU: each
 # mark's digest (every sampled pixel's bits, in double and in single precision) and the work its frames took
@@ -72,7 +77,7 @@ lab-tests chem-tests chem-tool: core-config
 #   make pass-ab BASE=main PICTURE=1        # ... or the same picture (no pixel over WITHIN=1 on the eye metric)
 #   make pass-ab BASE=main WHOLE=1          # BASE built whole (Stage 242 on), not its shader in this tree
 pass-study: chem-tool
-	@$(SLOT) --slots 6 --kind test --name "study pass" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
+	@$(SLOT) --slots 6 --kind test --name "study pass$(ONLY_KEY)" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
 # (Stage 312) what composing the optical scene costs the CPU, a play's marks (a census play: build/census/plays/)
 .PHONY: compose-study
 compose-study: chem-tool
@@ -233,6 +238,16 @@ flame-share: core-config
 	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
 		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
 	@python3 -I tools/flame_fields.py share
+# (Stage 716) a drop's plumes' runs the same way (tools/flame_fields.py --kind plume): solved on the runners, a run a
+# shard, kept here and shared
+plume-fields: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume $(if $(filter 0,$(WAIT)),--no-wait,)
+plume-share: core-config
+	$(SLOT) --slots 2 --kind build --name plumegen --build $(BUILD_CORE) --targets chem_plumegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_plumegen
+	@python3 -I tools/flame_fields.py --kind plume share
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile
@@ -264,7 +279,9 @@ PICTURES ?= 1
 native:
 	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
+	@touch $(BUILD_EXT)/.asked
 	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
+	@python3 -I tools/gpu_snapshot.py built $(GODOT_PROJECT) $(BUILD_EXT)/.asked
 	@$(MAKE) -s godot-data
 	@if [ "$(PICTURES)" != 0 ]; then $(MAKE) -s pictures; fi
 	@if [ ! -s $(GODOT_PROJECT)/.godot/extension_list.cfg ] || [ $(GODOT_PROJECT)/chem.gdextension -nt $(GODOT_PROJECT)/.godot/extension_list.cfg ]; then \
@@ -349,7 +366,7 @@ asan-run:
 	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,) $(GATE_ARGS)
 # (Stage 191) the release tree's run alone, as the commit gate runs it (gates.sh): LAB_SPARSE at the gate's sampling
 core-run:
-	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(GATE_ARGS)
+	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(if $(filter 1,$(GATE_CORE_COVER)),--cover,) $(GATE_ARGS)
 
 # the release ctest (build-core; `make core` first)
 ctest:
@@ -408,6 +425,11 @@ branches:
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
+# (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
+# WAIT=1: until one asks for something (in the background; MOST= seconds)
+.PHONY: errors
+errors:
+	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -437,10 +459,15 @@ kpi-trend:
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
+	@python3 -I tools/records_scope.py check
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) LAND_WITH=$(WITH) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)
+# (Stage 987) a queued branch out of the queue by its owner: make land-out B=stage-N WHY='...' [WHO=]
+land-out:
+	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
@@ -499,17 +526,29 @@ verify-check: core
 # (Stage 458) the records made with the experiments side by side (tools/records_fan.py), RECORD_JOBS at a time: the same
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
+RECORDS_REMOTE ?= 1
+# (Stage 801; the user, 2026-12-22, inbox q371) on GitHub's runners by default, the records written back here (the lab is
+# Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
+ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
+verify-record:
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
+		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
+		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make records makes them here (LOCAL=only ID=...)"
+else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
+endif
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
-# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
+# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3). (Stage 1000) ID=a,b: those
+# alone (make records: the stage's own, its tutorials', or every one where the screen's person run changed)
 times-record: core
 	@$(SLOT) --slots $(RECORD_JOBS) --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) > $(BUILD_CORE)/times_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) > $(BUILD_CORE)/times_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator's hold-out on the data's own rows kept in bench/estimates/
 # (ctest estimates_holdout holds it); a method gone worse than its record is refused until the user approved (APPROVED=1)
@@ -753,12 +792,14 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
+	@$(if $(filter-out signoff,$(or $(KIND),signoff)),true,python3 -I tools/records_scope.py check) && $(if $(RUNS_SAID),RUNS_SAID=1 )python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff) $(if $(INCOMPLETE),--incomplete $(call text,INCOMPLETE))
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
+# (Stage 864, docs/TDD_864_SIGNOFF_BY_THE_TOOL.md) COMMIT=1: signed, the sign-off commit made by the tool itself, and none
+# otherwise: make ask-wait ID=n COMMIT=1 && make land, in the background (no pipe after the wait: it hides a rejection)
 ask-wait:
-	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H)) $(if $(filter 1,$(COMMIT)),--commit)
 # (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
 .PHONY: status status-clear sessions-status sessions-stuck
@@ -768,6 +809,9 @@ status-clear:
 	@python3 -I tools/status.py clear
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
+# (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
+efficiency:
+	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 # (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
@@ -793,9 +837,11 @@ approvals:
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
-	@$(MAKE) -s verify-record LOCAL=only REASON='records' $(if $(APPROVED),APPROVED=$(APPROVED)) \
-		&& $(MAKE) -s pace-parts LOCAL=only REASON='records' \
-		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
+	@$(MAKE) -s verify-record $(if $(filter only,$(LOCAL)),LOCAL=only REASON='records') $(if $(APPROVED),APPROVED=$(APPROVED)) \
+		&& python3 -I tools/records_scope.py keep \
+		&& parted="$$(python3 -I tools/records_scope.py own --parted)" && { [ -z "$$parted" ] || [ "$(LOCAL)" = only ] || $(MAKE) -s verify-record LOCAL=only REASON='records: the points of parted experiments are the Mac s' ID="$$parted" $(if $(APPROVED),APPROVED=$(APPROVED)); } \
+		&& ids="$$(python3 -I tools/records_scope.py own)" && { [ -z "$$ids" ] || $(MAKE) -s pace-parts LOCAL=only REASON='records' ONLY="$$ids"; } \
+		&& times="$$(python3 -I tools/records_scope.py times)" && { [ -z "$$times" ] || $(MAKE) -s times-record LOCAL=only REASON='records' $$([ "$$times" = all ] || echo ID="$$times"); } \
 		&& $(MAKE) -s shares-pending \
 		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 545, GAME_SPEC §12.8, SM1) what changes at once in each experiment, walked on the runners (some 7 runner-hours
@@ -808,19 +854,29 @@ smooth-record:
 	@python3 -I tools/smooth_record.py walk $(if $(ID),--ids $(ID)) --write $(if $(filter 1,$(APPROVED)),--approved) $(if $(AGAIN),--again $(call text,AGAIN))
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
+comma := ,
+# (Stage 940; the user's re-cut rule, inbox q529) RECUT=1 ONLY='ids' WHY='the user's words': a re-cut's part ceilings
+# made again, each held to main's build played on this tree's cut (25 %), WHY written beside them; the whole judges it
+# (Stage 1063; Playtest's 1039, the inbox: make pace-hold ONLY='hydrate fizz' was refused on the whole catalogue's 437 s)
+# a run of some experiments alone is its own key in the slots' history, by how many it names: estimated as such runs
+# are, not as the whole catalogue's (none yet: not refused on an estimate)
+ONLY_KEY = $(if $(strip $(ONLY) $(ID)), [$(words $(ONLY) $(subst $(comma), ,$(ID))) only])
 pace-parts: core
-	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
+	@$(if $(filter 1,$(RECUT)),{ [ -n "$(ONLY)$(ID)" ] && [ -n "$(WHY)" ] || { echo "make pace-parts RECUT=1: ONLY='ids' and WHY='the user's words' both" >&2; exit 2; }; } \
+		&& beside="$$(python3 -I tools/train.py main-parts $(ONLY) $(subst $(comma), ,$(ID)))" && [ -n "$$beside" ] &&) \
+	$(SLOT) --slots 4 --kind test --name "pace-parts$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool $(ONLY) $(subst $(comma), ,$(ID)) \
+		$(if $(filter 1,$(RECUT)),--recut "$$beside" --why $(call text,WHY))
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
+	@$(SLOT) --slots $(JOBS) --kind test --name "pace-hold$(ONLY_KEY)" --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
 		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
-	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
+	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
 		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
@@ -846,6 +902,10 @@ prism-shots: native
 # played a tutorial already fixed)
 # (Stage 118) at once when `make play-ready` built it from what the tree holds now (tools/play_ready.py's stamp),
 # else built first
+# (Stage 792) the user's own runs take the slots first, over the cap after SLOTS_FIRST_WAIT_S (10 s): never a wait on a build
+run play-ready: export SLOTS_FIRST := 1
+# (Stage 988) and every job it asks for, none other starting while it builds
+run play-ready: export SLOTS_USER := 1
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)

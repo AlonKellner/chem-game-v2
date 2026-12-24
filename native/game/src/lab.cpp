@@ -3,11 +3,22 @@
 #include "kinds.hpp"
 #include "schema_check.hpp"
 
+#include "chem/builtin_ids.hpp"
 #include "chem/grades.hpp"
 
 #include <algorithm>
 
 namespace lab {
+
+inline namespace lab_impl {
+
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
+	const walls::Divider &d = walls::divider();
+	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
+		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
+} // namespace lab_impl
 
 // (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
 // thin rod)
@@ -540,7 +551,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer or density_meter";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -581,6 +592,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				volume = made->capacity() * 1e-6;
+				// (Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes)
+				if (j.contains("membrane")) {
+					item.membrane = j.at("membrane").is_string() ? j.at("membrane").get<std::string>() : std::string();
+					if (walls::membrane(item.membrane) == nullptr || made->syringe || made->thermometer || made->chamber || made->outlet || j.contains("sides")) {
+						why = "item \"" + item.id + "\": no membrane is named " + j.at("membrane").dump() + ", or it is tied over no plain glassware's mouth";
+						return nullptr;
+					}
+				}
 				if (made->thermometer) {
 					// (Stage 100) a thermometer: its bulb as its glass is at its temperature, and brim-full of mercury
 					if (j.contains("contents") || j.contains("layers") || j.contains("sides") || j.contains("one_of")) {
@@ -647,10 +666,16 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						for (size_t k = 0; k < sides.at(name).size(); ++k) {
 							const CellId layer = b.add_layer_cell(item.id + "." + name + std::to_string(k + 1));
 							b.add_column_edge(layer, over);
-							const bool divided = sides.value("divider", false); // (a porous divider between them: held apart)
+							// (a porous divider between them, or (Stage 785) a membrane by its name: held apart)
+							const walls::Membrane *membrane = sides.contains("membrane") ? walls::membrane(sides.at("membrane").get<std::string>()) : nullptr;
+							if (sides.contains("membrane") && membrane == nullptr) {
+								why = "item \"" + item.id + "\": no membrane is named " + sides.at("membrane").dump();
+								return nullptr;
+							}
+							const bool divided = sides.value("divider", false) || membrane != nullptr;
 							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), sides.value("held", false) || divided);
 							if (divided) {
-								b.set_divider(layer, porous_divider(table, room_kelvin));
+								b.set_divider(layer, membrane != nullptr ? membrane_divider(table, room_kelvin, *membrane) : porous_divider(table, room_kelvin));
 							}
 							built.push_back(layer);
 							(side == 0 ? sided_left : sided_right).push_back(layer);
@@ -1135,6 +1160,10 @@ uint64_t Lab::stamp() const {
 
 bool Lab::failed() const {
 	return impl_->broken;
+}
+
+std::string Lab::failure() const {
+	return impl_->failure.is_null() ? std::string{} : impl_->failure.dump();
 }
 
 bool Lab::rang() const {

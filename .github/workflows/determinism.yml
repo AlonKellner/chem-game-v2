@@ -3,10 +3,11 @@
 # (Stage 254) And wasm32: chem_tool built as the page's extension is (Emscripten, threads, wasm's exceptions, musl's
 # libm) and run by Node, against the same records. (Stage 257) Since the lab computes through chem::portable, every
 # build's bits are the Mac's: any difference, a drift within resolution too, turns a job red. It never blocks a land.
+# (Stage 893) And the run too: its jobs no longer continue on error, or a web build broken read as a run that passed.
 name: determinism
 on:
   workflow_dispatch:
-  workflow_call:   # (Stage 275) from verify-main.yml once main is quiet (it ran after every land: Stage 192); never a gate
+  workflow_call:   # (Stage 893) from platforms.yml, every six hours; never a gate
 
 concurrency:
   group: determinism-${{ github.ref }}
@@ -16,7 +17,6 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    continue-on-error: true
     env:
       CC: clang
       CXX: clang++
@@ -72,7 +72,6 @@ jobs:
   wasm:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    continue-on-error: true
     env:
       GATE_QUEUE: "0"
     steps:
@@ -97,7 +96,7 @@ jobs:
         run: |
           cmake -S native -B native/build-host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M > /dev/null
-          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen chem_flamegen
+          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen chem_flamegen chem_plumegen
           emcmake cmake -S native -B native/build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M > /dev/null
           cmake --build native/build-wasm -j 4 --target chem_tool

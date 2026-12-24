@@ -18,7 +18,7 @@ on:
         type: string
         default: macos
   push:
-    branches: ["smoke/**"]  # (Stage 275: main's from verify-main.yml once main is quiet, not after every land)
+    branches: ["smoke/**"]  # (Stage 893: main's from platforms.yml, every six hours; macOS's from verify-main.yml)
 
 concurrency:
   group: smoke-${{ github.ref }}-${{ inputs.os || 'push' }}
@@ -60,7 +60,9 @@ jobs:
           restore-keys: ccache-windows-
       # (Stage 655) the flame fields' rungs from the store, as the other runners take them (Stage 505): without them
       # chem_flamegen solved every burner's here, past the build's whole limit, and nothing it had not ended was kept
-      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      - run: |
+          python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+          python -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
       - name: build
         id: build
         timeout-minutes: 100
@@ -139,7 +141,9 @@ jobs:
           restore-keys: ccache-ext-windows-
       # (Stage 655) the flame fields' rungs from the store, as the other runners take them (Stage 505): without them
       # chem_flamegen solved every burner's here, past the build's whole limit, and nothing it had not ended was kept
-      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+      - run: |
+          python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+          python -I tools/flame_fields.py --kind plume pull ~/.cache/chem-game-v2/ccache/chem-gen/plume-rungs || true
       - name: extension
         id: build
         timeout-minutes: 100

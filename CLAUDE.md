@@ -49,15 +49,12 @@ make play-ready                 # before a look: the game built and warmed; make
 - Tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`),
   names ending `(Stage N)`; Godot's own (GUT) in `engines/godot/tests/`; the screen is tested natively
   (`test_ui.cpp`, `Ui::locate`). How they are split into ctest entries: `docs/WORKFLOW.md`.
-- **No session waits more than five minutes for this machine** (Stage 210, `docs/WORKFLOW.md` "Local runs and remote
-  runs"): every build and test run takes the machine's slots (`tools/slots.py`); one that would pass `LOCAL_MOST_S`
-  (300 s) is refused with its remote run said: run it with `make remote-check` / `make remote` and wait in the
-  background. Only the GPU's runs (`LOCAL=gpu`) and what must read this machine (`LOCAL=only REASON='...'`) run here
-  longer. Records are the Mac's and are written here; runners (Linux alone) only check. **macOS on CI is the smoke in
-  main's verification and nothing more** (Stage 263, the user), anything more on macOS by hand; since Stage 257
-  the lab calls `chem::portable`, never libm (ctest `lab_no_libm`), so Linux checks the Mac's digests bit for bit.
-- **A script that runs on Godot's own thread never waits unbounded**: every loop in `engines/godot/tools/` has a limit, and a windowed Godot started from a shell is given a time limit (`perl -e 'alarm 90; exec @ARGV' godot …`). An unbounded wait froze the window once. (Stage 516) Such a Godot runs under `tools/slots.py gpu`, which shows no window and takes no focus (`GPU_WINDOW=1`: shown).
-- **GitHub is asked through one reader** (Stage 626): a session's own watch or loop on CI runs `python3 -I tools/ci.py gh ARGS...` (cached for every session, backing off at GitHub's rate limit, the conductor first), never `gh` in a loop; `make ci-reads` shows who asks how much.
+- **Local runs**: no session waits more than 5 min for this machine (`tools/slots.py`; past 300 s a run is refused with
+  its remote form: `make remote-check` / `make remote`). Digest records are made on GitHub's runners; timing records
+  (times, pace, points) and sessions' records are the Mac's. macOS on CI is main's smoke only. In full: `docs/SESSIONS.md`.
+- **Godot from a shell** is time-limited (`perl -e 'alarm 90; exec @ARGV' godot …`) under `tools/slots.py gpu`;
+  every loop in `engines/godot/tools/` has a limit (Stage 516).
+- **GitHub** is asked through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop (Stage 626).
 - **Invariants over examples**: a property goes in the catalogue (GAME_SPEC §18) as a named check with a self-test that proves it fires on a corrupted trace.
 - **Fetched data is documented and held to its source**: `docs/DATA_SOURCES.md` in full, and a gate test at the
   source's own conditions; every number in `data/` has an entry in `data/sources.json` (ctest `data_sources`). In full:
@@ -66,60 +63,30 @@ make play-ready                 # before a look: the game built and warmed; make
 
 ## Stage Workflow
 
-1. Spec first: the stage's section of `GAME_SPEC.md`, its invariants, its rows of `docs/DATA_SOURCES.md` verified
-2. Tests, then the kernel green under `make check`; `make gate` before each commit (small green commits on a branch)
-3. The lab layer, the C API, the hosts, as the stage needs
-4. Records: a stage that says it changes no behaviour leaves every digest as it is. Where a digest moves, the record's readings judge it (`chem_tool bench SESSION --check RECORD`): every reading within its instrument's resolution, the record is made again and the readings that moved go in the stage's TDD; a reading beyond it is a behaviour change: (Stage 597, the user, 2026-12-19: land first, approve after) the record is made and its moved readings listed for the user (`make approvals`), the stage's own shown at its sign-off, and none waited for after it (a merge's or a train's re-record lands; one the user does not take becomes a fix-forward stage); any other golden changed (smooth, carry, estimates) waits for the user's approval as before
-5. Docs: the stage's TDD doc (`docs/TDD_NN_<TOPIC>.md`, phase table), its CHANGELOG entry headed `## Unreleased
-   (DATE, Stage N; ...)` (not GAME_SPEC's Version line: landing sets both), its lines in `docs/ARCHITECTURE.md`;
-   the commit gate closes the stage (Stage 119: the full run is main's verification's, after the land;
-   `make gates` only when the stage wants the long tier or the sanitizers before it lands)
-6. The sign-off is asked of the inbox (Stage 599, the user, 2026-12-19), not of the user in the session: `make ask
-   SUMMARY='...'` (what the stage does, what moved, what to look at: `LOOK='cd <worktree> && make run'`, `QUESTION=`,
-   `EVIDENCE=` pictures), then `make ask-wait` in the background. The inbox session signs it off on the user's behalf,
-   rejects it (its why: fix and ask again), or brings it to the user, who tests interactively (or reviews the headless
-   report). (Stage 737, the user, 2026-12-22: "Proceed with your recommendation about Flows proposals") One brought to
-   the user with the inbox's provisional recommendation is gone on with at once: `make ask-wait` exits 0 and says
-   PROVISIONALLY; commit the sign-off and land (an overrule after is a fix-forward stage); a question goes on with the
-   option given. Where a look is asked, start `make play-ready` in the background first: the user never waits on a build.
-   Every other question for the user goes to the inbox first too (Stage 609, below). At the sign-off,
-   `make land` (in the background) queues the stage: the train's CI full gate is its one full gate (Stage 306; `make
-   pre-land` is optional). Trust it and go on: a train's failure is fixed on the branch and queued again, no new
-   sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert. The remote is
-   cleaned up (Stage 726): a landed branch is deleted there by the train; `make branches` lists the rest
-7. Failing interactive tests become automated tests; fix and re-run until all pass
+The rules in full, with the user's words and dates: `docs/SESSIONS.md` (read it before your first stage).
 
-**The user reads the inbox session alone** (Stage 617, the user, 2026-12-20: "by default I will no longer read sessions
-except for the Inbox session"). Never assume the user reads your session: write nothing there for them to act on.
-Everything for the user goes to the inbox, which decides on their behalf or relays it: sign-offs and questions by `make
-ask`, anything else (a finding, a status, a warning, a problem) by SendMessage to "Inbox". Only when the inbox points
-the user to your session do they talk to you there.
+1. Spec first: the stage's section of `GAME_SPEC.md`, its invariants, its `docs/DATA_SOURCES.md` rows.
+2. Tests, then the kernel green (`make check`); small green commits on a branch, from main (stack only where the code needs it).
+3. The lab, the C API, the hosts, as the stage needs.
+4. Records: a stage that changes no behaviour moves no digest. A moved reading within its resolution: the record is made
+   again, listed in the TDD; beyond it: made and listed for the user (`make approvals`; land first, approve after). Any
+   other golden waits for the user's approval.
+5. Docs: `docs/TDD_NN_<TOPIC>.md`, a CHANGELOG `## Unreleased (DATE, Stage N; ...)` entry, its `docs/ARCHITECTURE.md`
+   lines. Before its land a stage runs its build, the tests it reaches and its own experiments' records; walks, ASan
+   and the long tier run on main after, and their failures are fixed forward by the land's owner.
+6. Sign-off: `make ask SUMMARY='...'` (LOOK, QUESTION, EVIDENCE), then `make ask-wait` in the background; signed (or
+   escalated with a provisional recommendation): commit the sign-off and `make land` at once, in the background.
+   A train's failure is fixed on the branch and queued again; a failure on main is fixed forward, never reverted.
+7. Failing interactive tests become automated tests.
 
-**Every question for the user is asked of the inbox first, and waited for** (Stage 609, the user, 2026-12-20: "everything
-should first get your own opinion before it comes to me"). Not only sign-offs: a design choice, an option, a look, a
-"proceed?", anything AskUserQuestion would ask. `make ask KIND=question SUMMARY='...' QUESTION='the options, your
-recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: answered (by
-the inbox on the user's behalf, or by the user through it); go on. One the inbox brings to the user is still waited for,
-unless it gave a provisional recommendation (Stage 737): then go on with it; the user answers through the inbox. (Stage 614) Once `make ask-wait` says signed, commit
-the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you say you are
-waiting, name on what**: the inbox's request N (open or brought to the user), a run's URL, or the user's answer to a
-question the inbox gave them. Never "waiting" alone. (Stage 617, the user, 2026-12-20) **When you have no active work**
-(nothing claimed and building: only waiting on the train, or a track ended), tell the inbox: `make ask KIND=question
-SUMMARY='no active work: <what is queued or landed>' QUESTION='next? <your proposal, or that your track is done>'`, and
-wait. The inbox gives you the next work or tells you to stop (the user then closes the session), or brings it to the
-user. Start no new work of your own after a track ends.
-**Keep your status line** (Stage 629): `make status DOING='...' WAITING='...' WHO=<your session's name>` in your
-worktree whenever what you do or wait on changes (WAITING named as above); `make sessions-status` shows every
-session's, with its branch's train and open inbox requests, so the inbox sees all of them without asking.
+**Sessions** (in full: `docs/SESSIONS.md`): the user reads only the Inbox session; everything for the user goes there
+(`make ask`, `make ask KIND=question`, or SendMessage to "Inbox"), and every question is waited for. Name what you wait
+on. Always be working: while waiting, build the next backlog item in another worktree and check `make land-status`; an
+empty backlog is told to the inbox (`make ask KIND=question SUMMARY='no active work: ...'`). Keep `make status
+DOING= WAITING= WHO=` current. No stage is complete without its sign-off.
 
-**No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
-which).**
-
-Commits: `Stage N: <behaviour sentence>` on a branch; the sign-off a commit `Stage N: signed off by the user ...` (or `by
-the inbox, on the user's behalf (DATE; inbox request R)`);
-then `make land` (docs/WORKFLOW.md, "Landing") merges it to `main` as `Merge Stage N: <summary> (GAME_SPEC x.y.z)`.
-A land passes the fast tier; main's full verification runs after, once merges stop for half an hour and the machine is quiet
-(`tools/verify_main.py`). **When make prints `!! main's verification failed`, fix it on a branch and land the fix.**
+Commits: `Stage N: <behaviour sentence>`; the sign-off `Stage N: signed off by ...`; `make land` merges as `Merge Stage
+N: <summary> (GAME_SPEC x.y.z)`. When make prints `!! main's verification failed`, fix it on a branch and land the fix.
 
 ## Code Style
 

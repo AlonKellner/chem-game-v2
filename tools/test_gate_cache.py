@@ -97,6 +97,11 @@ check("the cover holds every line", set().union(*(items[n] for n in chosen)) == 
 check("the cover: what passed already ran is not run again", impact.cover_select(pool, items, cost, done={7}) == ["a", "b", "c"])
 check("the cover: none of the dearest whose every line another chosen runs",
       impact.cover_select(["d", "a", "c"], items, {"d": 1.0, "a": 1.0, "c": 1.5}.get) == ["d", "a"])
+mixed = ["lab_tests.a.1", "verify_golden.ksp", "chem_tests.b.2", "chem_tool_replay", "lab_tests.new.1"]
+in_map = dict.fromkeys(mixed[:4])
+check("the cover: a branch's gate chooses among the test cases alone, records and scripts all run (Stage 889)",
+      gate_cache.cover_pool(mixed, in_map, "native/build-core") == ["lab_tests.a.1", "chem_tests.b.2"])
+check("the cover: the sanitizers choose among all the map holds", gate_cache.cover_pool(mixed, in_map, "/x/native/build-asan") == mixed[:4])
 check("the cover: nothing to run, nothing chosen", impact.cover_select([], items, cost) == [])
 check("the cover: every line done, nothing chosen", impact.cover_select(pool, items, cost, done=set(range(10))) == [])
 check("the cover's items as stored", impact.decode_items(impact.encode_items({5, 2**32 - 1, 0, 77})) == {0, 5, 77, 2**32 - 1})
@@ -309,10 +314,19 @@ with tempfile.TemporaryDirectory() as home:
                "odd": {"not": "keys"}}, open(other, "w"))
     check("union: two new passes", gate_cache.union([other, os.path.join(home, "missing.json")]) == 2)
     cache = gate_cache.load()
-    check("union: an entry's keys theirs then ours", cache.get("merge|ctest:build-core:a") == ["k-a2", "k-a"])
+    check("union: an entry's keys ours and theirs", cache.get("merge|ctest:build-core:a") == ["k-a", "k-a2"])
     check("union: an entry new to us taken", cache.get("merge|ctest:build-core:e") == ["k-e"])
     check("union: our passes kept where theirs has none", "k-c" in gate_cache.keys_of(cache, "merge|ctest:build-core:c"))
     check("union: the same again adds nothing", gate_cache.union([other]) == 0)
+    # (Stage 846) full states joined together: the newest passes of each are left, not the last one's alone
+    fulls = []
+    for n in range(16):
+        fulls.append(os.path.join(home, f"full{n}.json"))
+        json.dump({"ctest:build-core:f": [f"s{n}-{k}" for k in range(gate_cache.KEEP)]}, open(fulls[-1], "w"))
+    gate_cache.union(fulls)
+    left = gate_cache.keys_of(gate_cache.load(), "ctest:build-core:f")
+    check("union: of sixteen full states each one's two newest left", all(f"s{n}-{k}" in left for n in range(16) for k in range(2)))
+    check("union: no more kept than said", len(left) <= gate_cache.UNION_KEEP)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
 # (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level
@@ -330,6 +344,26 @@ with tempfile.TemporaryDirectory() as home:
         json.dump({**plan, **changes}, open(path, "w"))
         return gate_cache.run_plan(build, path, 0, 1, None)
     check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
+    # (Stage 938) a branch gate's quick checks: listed by their measured time, run as a part of the plan of their own
+    known = {"lint": 0.5, "drift": 2.0, "slow": 9.0, "wide": 1.0, "fix": 0.1, "uses": 0.1, "lab_tests.a.1": 0.1, "godot_api_matches_binary": 0.1}
+    names = ["uses", "lab_tests.a.1", "drift", "fix", "lint", "new", "slow", "wide", "godot_api_matches_binary"]
+    groups_of = [[n] for n in names if n not in ("fix", "uses")] + [["fix", "uses"]]
+    check("quick checks: short by a measured time, alone, of one core, no test case",
+          gate_cache.quick_of(names, groups_of, known, {"wide": 2}) == ["drift", "lint"])
+    many = {f"c{n:03d}": 2.9 for n in range(100)}
+    held = gate_cache.quick_of(sorted(many), [[n] for n in sorted(many)], many, {})
+    check("quick checks: no more than QUICK_ALL_S together", 0 < sum(many[n] for n in held) <= gate_cache.QUICK_ALL_S)
+    ran_first = []
+    was = gate_cache.execute
+    gate_cache.execute = lambda build, run, *a: ran_first.append(run) or 0
+    try:
+        path = os.path.join(home, "first.json")
+        json.dump({**plan, "first": ["lint"]}, open(path, "w"))
+        check("quick checks: the plan's first part runs alone", gate_cache.run_plan(build, path, "first", 1, None) == 0 and ran_first == [["lint"]])
+        json.dump(plan, open(path, "w"))
+        check("quick checks: a plan with none passes", gate_cache.run_plan(build, path, "first", 1, None) == 0 and len(ran_first) == 1)
+    finally:
+        gate_cache.execute = was
     check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
     check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
     # (Stage 364) the runner's image alone differs: run as the build's
@@ -356,6 +390,30 @@ cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+
+# (Stage 899) a change that touches nothing of the game leaves main the long entries earlier lands left unproven
+long899 = [("lab_tests.a.1", "k"), ("verify_golden.b", "k"), ("pass_limits", "k")]
+reads899 = {"lab_tests.a.1": ["native/game/src/ui.cpp"], "verify_golden.b": ["bench/b.jsonl"], "pass_limits": ["tools/limits.py"]}.get
+own899 = lambda changed: gate_cache.reached_by(long899, changed, reads899)
+check("reached: a tooling change, main's debt left to main", own899(["tools/train.py", "docs/x.md"]) == ([], [n for n, _ in long899]))
+check("reached: the one that reads the tool changed runs", own899(["tools/limits.py"]) == (long899[2:], ["lab_tests.a.1", "verify_golden.b"]))
+for f in ("native/game/src/bench.cpp", "data/species.json", "bench/b.jsonl", "engines/godot/project.godot", "native/CMakeLists.txt"):
+    check(f"reached: {f} changed, all as before", own899(["tools/train.py", f]) == (long899, []))
+check("reached: a change not known, all as before", own899(None) == (long899, []) and gate_cache.changed_since(None) is None
+      and gate_cache.changed_since("0" * 40) is None)
+check("reached: the same commit, nothing changed is told from unknown", isinstance(gate_cache.changed_since("HEAD"), list))
+
+# (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
+L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}
+listing815 = {"tests": [L815("verify_golden.alum.0"), L815("verify_golden.alum.person", FIXTURES_REQUIRED=["alum_play"]),
+                        L815("play_alum", FIXTURES_SETUP=["alum_play"], FIXTURES_REQUIRED=["deep"]), L815("deepest", FIXTURES_SETUP=["deep"]),
+                        L815("pace_alum.1"), L815("verify_golden.alumina"), L815("lab_tests.ghost.1")]}
+line815 = "Merge Stage 9: x\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)\n"
+check("must: the entries named and what they need", gate_cache.must_names(listing815, gate_cache.must_of(line815))
+      == {"verify_golden.alum.0", "verify_golden.alum.person", "play_alum", "deepest", "pace_alum.1"})
+check("must: no line, nothing", gate_cache.must_of("Merge Stage 9\n\nsee Gate-Must: x") is None and gate_cache.must_names(listing815, None) == set())
+for bad in ("Gate-Must: a;b", "Gate-Must:", "Gate-Must: (a", "Gate-Must: a\nGate-Must: b"):
+    check(f"must: {bad!r} leaves nothing out", len(gate_cache.must_names(listing815, gate_cache.must_of(bad))) == 7)
 check("reached: an entry that sets up or needs a fixture is not run alone",
       gate_cache.reached_key("f.1", {}, {"FIXTURES_SETUP": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None
       and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
@@ -401,7 +459,7 @@ with tempfile.TemporaryDirectory() as home:
                 ({"a"}, {"b", "c"}, "1", 1, 1, [], 1)):                 # more failed than RETRY_MOST: none again
             calls = []
 
-            def fake(build_, names, jobs, tag="", first=first, again=again):
+            def fake(build_, names, jobs, tag="", first=first, again=again, limits=None, stop_at=None):
                 calls.append(list(names))
                 ok = first if not tag else again & set(names)
                 return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}, {}
@@ -426,6 +484,44 @@ with tempfile.TemporaryDirectory() as home:
     finally:
         gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = saved
 
+# (Stage 958) a shard that ends itself, by a real ctest: what passed is kept with its times, the entry cut is neither passed
+# nor failed and has a floor, the one never started is "never ran", a real failure stays one, and the run fails
+with tempfile.TemporaryDirectory() as home:
+    import contextlib
+    import io
+    import json
+    saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.RETRY, gate_cache.LIMITS_ON
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    gate_cache.RETRY, gate_cache.LIMITS_ON = "1", "1"
+    build = os.path.join(home, "build-asan")
+    os.makedirs(build)
+    open(os.path.join(build, "CTestTestfile.cmake"), "w").write("".join(
+        f'add_test([=[{n}]=] "sh" "-c" "{c}")\n'
+        for n, c in (("good", "exit 0"), ("bad", "exit 3"), ("long", "sleep 30"), ("late", "exit 0"))))
+    try:
+        run, out = ["good", "bad", "long", "late"], os.path.join(home, "r.json")
+        keys = {n: "k-" + n for n in run}
+        status = gate_cache.execute(build, run, keys, {}, 1, out, cost={n: 1.0 for n in run}, most_s=4.0)
+        r = json.load(open(out))
+        check("ends itself: the run fails, its results written", status != 0 and r["ok"] == ["good"])
+        check("ends itself: the cut and the never started are not among those that ran", r["ran"] == ["good", "bad"])
+        check("ends itself: the cut entry's floor, no other's",
+              list(r["timeouts"]) == ["long"] and 1.0 < r["timeouts"]["long"] < 10.0)
+        plan = os.path.join(home, "plan.json")
+        json.dump({"shards": [run]}, open(plan, "w"))
+        gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "merged.json"), os.path.join(home, "costs2")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            merged = gate_cache.merge_state([out], plan)
+        said = said.getvalue()
+        check("ends itself: merged, still a failure, naming what never ran", merged == 1 and "!! failed: bad" in said
+              and "!! failed: long" not in said and "!! never ran: long, late" in said)
+        check("ends itself: the next plan knows the floor", gate_cache.timeouts_of("build-asan").get("long", 0) > 1.0)
+        gate_cache.execute(build, ["good", "late"], keys, {}, 1, out, cost={}, most_s=60.0)
+        check("ends itself: a run inside its time is as any", json.load(open(out))["ok"] == ["good", "late"])
+    finally:
+        gate_cache.CACHE, gate_cache.COSTS, gate_cache.RETRY, gate_cache.LIMITS_ON = saved
+
 # (Stage 385) an entry cut at its time limit: its cost's floor the seconds it was cut at, until it passes
 with tempfile.TemporaryDirectory() as home:
     import json
@@ -442,7 +538,7 @@ with tempfile.TemporaryDirectory() as home:
               gate_cache.timed_out({"a.1": 599.0, "b.1": 100.0, "c.1": 9.0}, {"a.1": 606.0, "b.1": 606.0}) == {"a.1": 599.0})
         outcome = {"ok": set(), "times": {}, "failed": {"a.1": 606.1, "b.1": 5.0}}
 
-        def fake(build_, names, jobs, tag=""):
+        def fake(build_, names, jobs, tag="", limits=None, stop_at=None):
             return (8 if outcome["failed"] else 0), set(names), set(outcome["ok"]), dict(outcome["times"]), dict(outcome["failed"])
         gate_cache.run_ctest = fake
         out = os.path.join(home, "results.json")
@@ -579,5 +675,55 @@ check("a CPU floor missed is said from the junit, once, its text as it was", gat
     "<system-out>golden e: the same\n!! pace: e: at 100x&apos;s cap: 99.1 (Until it&apos;s white), under 113\ne: 9 steps\n"
     "</system-out><system-out>!! pace: f: 1 &lt; 2</system-out>\n!! pace: f: 1 &lt; 2\n")
       == ["!! pace: e: at 100x's cap: 99.1 (Until it's white), under 113", "!! pace: f: 1 < 2"])
+
+# (Stage 760) a hang names itself: an entry's process near its limit has its stacks taken, once, kept and said
+check("stacks taken a tenth before a short limit, 30 s before a long one",
+      gate_cache.stacks_at(300) == 270 and gate_cache.stacks_at(3600) == 3570)
+listing = {"tests": [{"name": "a.1", "command": ["/b/lab_tests", "--first=1"]}, {"name": "b", "command": ["sh", "-c", "x"]},
+                     {"name": "c", "command": ["/b/c"]}]}
+commands = gate_cache.commands_of(listing, ["a.1", "b"])
+check("an entry known by its command", commands == {("/b/lab_tests", "--first=1"): "a.1", ("sh", "-c", "x"): "b"})
+running = {10: (("/b/lab_tests", "--first=1"), 0.0), 11: (("sh", "-c", "x"), 50.0), 12: (("/b/other",), 0.0)}
+check("due: past its stacks' time alone", gate_cache.due(running, commands, {"a.1": 300, "b": 300}, 280.0) == [(10, "a.1", 280.0, 300)])
+check("a tree: a process and those under it, parents first",
+      gate_cache.tree_of(5, {5: (1, ()), 7: (5, ()), 9: (7, ()), 8: (1, ())}) == [5, 7, 9])
+if os.path.isdir("/proc/self"):
+    table = gate_cache.procs()
+    check("this machine's processes read: this one's parent and argv", table[os.getpid()][0] == os.getppid() and "python" in table[os.getpid()][1][0])
+
+
+# and on a machine with /proc and a debugger (GitHub's runners), a real process's stacks read
+if os.path.isdir("/proc/self") and gate_cache.stack_command(os.getpid()) is not None:
+    sleeper = subprocess.Popen(["sleep", "30"])
+    try:
+        got = subprocess.run(gate_cache.stack_command(sleeper.pid), capture_output=True, text=True, timeout=90)
+        check("a real process's stacks read (" + " ".join(gate_cache.stack_command(sleeper.pid)[:3]) + ")",
+              "#0" in got.stdout or "TID" in got.stdout or (print(got.stdout[-800:], got.stderr[-800:]) and False))
+    finally:
+        sleeper.kill()
+
+
+class Fake:
+    pid = 1
+
+
+with tempfile.TemporaryDirectory() as d:
+    said = []
+    table = lambda: {20: (1, ("/b/lab_tests", "--first=1")), 21: (20, ("/b/helper",)), 22: (2, ("/b/lab_tests", "--first=1"))}
+    watch = gate_cache.StackWatch(d, Fake(), commands, {"a.1": 0.3}, every=0.02, table=table,
+                                  command=lambda pid: ["sh", "-c", f"echo '#0 frame of {pid}'"], say=lambda t, flush=True: said.append(t))
+    import time as time_
+    with watch:
+        time_.sleep(0.6)
+    text = open(os.path.join(d, "Testing", "hangs", "a.1.txt")).read() if watch.taken else ""
+    check("a process near its limit: its stacks and its child's taken once, kept and said",
+          len(watch.taken) == 1 and "#0 frame of 20" in text and "#0 frame of 21" in text and "#0 frame of 22" not in text
+          and len(said) == 1 and said[0].startswith("!! gate_cache: a.1 still running at"))
+    said.clear()
+    none = gate_cache.StackWatch(d, Fake(), commands, {"a.1": 0.3}, every=0.02, table=table, command=lambda pid: None,
+                                 say=lambda t, flush=True: said.append(t))
+    with none:
+        time_.sleep(0.5)
+    check("no debugger: said so, not a failure", len(said) == 1 and "no gdb or eu-stack" in said[0])
 
 sys.exit(1 if failed else 0)

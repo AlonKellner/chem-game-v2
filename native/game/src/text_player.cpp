@@ -1,5 +1,6 @@
 // The game played by text (Stage 686, GAME_SPEC §13.21; lab/text_player.hpp)
 #include "lab/text_player.hpp"
+#include "lab/play.hpp"
 
 #include "lab/a11y.hpp"
 
@@ -62,6 +63,9 @@ std::string line_of(const a11y::Element &e) {
 	if (!e.value.empty()) {
 		s += ": " + e.value;
 	}
+	if (e.name.rfind("plunger:", 0) == 0 && e.name.find('@') == std::string::npos) { // (Stage 1025)
+		s += " (drag " + e.name + " to " + e.name + "@65 sets it at 65 mL)";
+	}
 	if (e.name.rfind("speed:", 0) == 0) { // (Stage 688: it is drawn with marks and no numbers)
 		s += " (it slides from a millionth to a million times; click speed:60 presses it at 60x)";
 	}
@@ -90,14 +94,15 @@ std::string TextPlayer::help() {
 		   "click NAME              press and let go of the left button on it (an item: picks it up; again elsewhere: puts it down)\n"
 		   "right NAME              the right button (an item: chooses it, or its menu while you hold another)\n"
 		   "drag NAME to NAME       press on the first, let go on the second\n"
-		   "hover NAME              move the pointer over it; its readout follows\n"
+		   "hover NAME              move the pointer over it; its readout follows; a booknote's panel opens\n"
 		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
 		   "type TEXT               into the field you clicked\n"
 		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, undo\n"
 		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes\n"
 		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
 		   "quit                    stop playing\n"
-		   "A slider or a tap takes a setting from 0 to 1: click valve:burner@0.5. The bench's squares: square:20,18.\n";
+		   "A slider or a tap takes a setting from 0 to 1: click valve:burner@0.5; a plunger its mL: drag plunger:co2 to plunger:co2@65.\n"
+		   "The bench's squares: square:20,18.\n";
 }
 
 void TextPlayer::frame(double seconds) {
@@ -134,7 +139,9 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 	const bool square = name.substr(0, 7) == "square:" && name.size() > 7;
 	const bool there = square ? bench_of(tree) != nullptr
 							  : find(tree, name) != nullptr || (!setting.empty() && std::any_of(tree.begin(), tree.end(), [&](const a11y::Element &e) {
-									return e.role == a11y::Role::Slider && setting_of(e.name) == setting;
+									// (Stage 1025) or a slider the tree names without a setting: plunger:co2's plunger:co2@65, as a
+									// tutorial's own play says it
+									return e.role == a11y::Role::Slider && (setting_of(e.name) == setting || e.name + "@" == setting);
 								}));
 	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
 		why = "There is no \"" + std::string(name) + "\" on the screen now. `look` lists what is there.";
@@ -143,15 +150,31 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 	return true;
 }
 
+// (Stage 679, GAME_SPEC §13.1) a name the tree holds that the pointer cannot go straight to (in a shut panel, or under an
+// open one): the pointer glides by the panel's booknote into the panel, as a hand opens it, or off the panels first
+bool TextPlayer::reach(std::string_view name, bool down) {
+	const std::vector<a11y::Element> tree = ui_->elements();
+	if (find(tree, name) == nullptr) {
+		return false;
+	}
+	const std::vector<float> way = way_by_note(*ui_, name, x_, y_, down);
+	ui_->pointer(x_, y_, down);
+	for (size_t i = 0; i + 1 < way.size(); i += 2) {
+		move(way[i], way[i + 1], down);
+	}
+	return !way.empty();
+}
+
 bool TextPlayer::click(std::string_view name, bool right, std::string &why) {
 	float x = 0.0f, y = 0.0f;
-	if (!point(name, x, y, why)) {
+	if (!point(name, x, y, why) && !(reach(name, false) && point(name, x, y, why))) {
 		return false;
 	}
 	move(x, y, false);
-	if (!point(name, x, y, why)) { // (it moved as the pointer came: a row that opened)
+	if (!point(name, x, y, why) && !(reach(name, false) && point(name, x, y, why))) { // (it moved as the pointer came: a row that opened; Stage 679: a panel shut as the pointer left its reach)
 		return false;
 	}
+	move(x, y, false);
 	const int mods = right ? Ui::ModRight : 0;
 	ui_->pointer(x, y, true, mods);
 	frames(4);
@@ -164,13 +187,13 @@ bool TextPlayer::click(std::string_view name, bool right, std::string &why) {
 
 bool TextPlayer::drag(std::string_view from, std::string_view to, std::string &why) {
 	float x = 0.0f, y = 0.0f;
-	if (!point(from, x, y, why)) {
+	if (!point(from, x, y, why) && !(reach(from, false) && point(from, x, y, why))) {
 		return false;
 	}
 	move(x, y, false);
 	ui_->pointer(x, y, true);
 	frames(4);
-	if (!point(to, x, y, why)) {
+	if (!point(to, x, y, why) && !(reach(to, true) && point(to, x, y, why))) {
 		ui_->pointer(x_, y_, false);
 		frames(4);
 		return false;
