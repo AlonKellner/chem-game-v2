@@ -334,8 +334,8 @@ auto Ui::Impl::paint_report() -> void {
 
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
-		return out;
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active()) {
+		return out; // (Stage 1047, Playtest: none under a report, which is drawn in the readout's place)
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
 	std::vector<std::string> whats;
@@ -603,6 +603,7 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	// (Stage 290, the user's word) an experiment begins with what is placed in view: fitted, or the bench's middle at
 	// 2x (a resume point's own view, where it has one, set after)
 	set_view(default_view());
+	sound_opening = vw.scale; // (Stage 978) the ears at ears_m here
 }
 
 } // namespace lab
