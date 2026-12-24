@@ -18,3 +18,18 @@ again: what was accepted was a cost beside main's old one. Nothing is loosened: 
 
 Replayed on 946's merge (its two parents and their base): four entries changed on both sides, no why lost, and the four
 ceilings are those its author restored by hand. On main no why has been lost since 2026-12-23 20:00.
+
+## The driver every session runs is main's
+
+The drivers run from one copy, `.git/chem-drivers/`, which every worktree shares, and every `make` in any of them ran
+`tools/setup_git.sh`, which installed that worktree's own version. So one `make` in a branch from before Stage 1095
+put the driver without it back, for every session: `merge_records.py` was installed again at 08:02 and `merge_tables.py` at 08:03
+on 2026-12-24, though neither had changed on main since the night. An approval lost at a merge may be from either cause.
+
+`setup_git.sh` now installs `origin/main`'s version where main has the file, and the worktree's own only where it has not. A
+branch that changes a driver tests it in `test_merge_drivers.sh`'s own repository; every session gets it once it has landed.
+Branches from before this stage still run the old script until they merge main; the next `make` in any other tree puts
+main's back.
+
+Test: `merge_drivers`: an older tree's setup leaves main's driver, a changed copy is put back, and without a main the tree's
+own is installed.
