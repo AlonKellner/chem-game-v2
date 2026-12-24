@@ -86,6 +86,38 @@
 			}
 		},
 		{
+			"id": "albers1983loop",
+			"type": "article-journal",
+			"title": "Accuracy of calibrated-loop transfer",
+			"author": [
+				{
+					"family": "Albers",
+					"given": "A. C."
+				},
+				{
+					"family": "Fletcher",
+					"given": "R. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1983
+					]
+				]
+			},
+			"container-title": "Journal of Clinical Microbiology",
+			"volume": "18",
+			"issue": "1",
+			"page": "40-42",
+			"DOI": "10.1128/jcm.18.1.40-42.1983",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract: loops calibrated to deliver 0.001 and 0.01 mL (2026-12-24)"
+			}
+		},
+		{
 			"id": "alluard1865solubility",
 			"type": "article-journal",
 			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
@@ -2423,6 +2455,31 @@
 			"page": "659"
 		},
 		{
+			"id": "harvey2016analytical",
+			"type": "book",
+			"title": "Analytical Chemistry 2.1",
+			"author": [
+				{
+					"family": "Harvey",
+					"given": "David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"publisher": "DePauw University (LibreTexts)",
+			"URL": "https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "section 10.4, atomic absorption: as much as 95 % of a nebulised solution never reaches the flame (2026-12-24)"
+			}
+		},
+		{
 			"id": "harvie1984mineral",
 			"type": "article-journal",
 			"title": "The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C",
@@ -3105,6 +3162,25 @@
 			"custom": {
 				"access": "second-hand: NIST's ThermoML file",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "jenway2011pfp7",
+			"type": "report",
+			"title": "PFP7 Flame Photometer Manual",
+			"publisher": "Jenway (Bibby Scientific)",
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"URL": "https://assets.wolflabs.co.uk/AssetsStore/Jenway_Flame-Photometer_PFP7_manual.pdf",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts",
+				"checked": "the full text (the copy of 2011-10-05), p. 7, specification: sample uptake 2 to 6 mL/min, air 6 L/min (2026-12-24)"
 			}
 		},
 		{

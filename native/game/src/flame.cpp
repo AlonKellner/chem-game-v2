@@ -542,7 +542,6 @@ static double chloride(const std::vector<std::pair<std::string, double>> &elemen
 
 std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin) {
 	std::array<double, NM> out{};
-	const Data &d = data();
 	const chem::optics::Spectrum &room = chem::optics::d65();
 	const double bound = chloride(elements_mol);
 	const double white = room[180]; // the room's light at 560 nm: the unit
@@ -590,7 +589,6 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 		double from, to, light;
 	};
 	std::vector<Run> runs;
-	const Data &d = data();
 	const double bound = chloride(elements_mol);
 	for (const auto &[el, mol] : elements_mol) {
 		if (!(mol > 0.0) || !shows(el)) {
