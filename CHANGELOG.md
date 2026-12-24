@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1281; puzzle 4, no room for water)
+
+- `docs/TDD_1281_NO_ROOM_FOR_WATER.md`. Chalk under a brim-full cup of water, and a little acid: pour the water off into
+  the empty cup, then the acid onto the chalk. The chalk gone and all of the water kept clean. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1276; puzzles 21, 29 and 30, heat makes room and cold from salt)
 
 - `docs/TDD_1276_HEAT_AND_COLD_FROM_SALT.md`. "Too little water" (heat makes room for saltpetre), and a new section,

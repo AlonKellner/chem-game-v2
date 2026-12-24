@@ -80,6 +80,17 @@
 			"explain": ""
 		},
 		{
+			"id": "no_room",
+			"title": "No room for water",
+			"summary": "Make the chalk disappear, and keep all of the water clean.",
+			"kind": "R",
+			"section": "water_takes",
+			"bench": "puzzles/no_room.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "nothing_takes",
 			"title": "What nothing takes",
 			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
