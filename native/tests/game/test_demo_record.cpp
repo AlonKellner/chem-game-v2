@@ -198,10 +198,12 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 			MESSAGE("the beaker's distillate: " << s << " " << g << " g");
 		}
 	}
-	// a flask whose only solid or liquid, beside a trace of undecomposed malachite, is the pentahydrate
+	// a flask whose only solid, beside a trace of undecomposed malachite, is the pentahydrate, wet with the liquor its
+	// crystals' gaps keep (Stage 1167: it was poured off and never filtered; until then handed in dry): 4.18 g of water
 	const double crystals = grams(flask, "copper_sulfate_pentahydrate");
 	CHECK(crystals > 8.0);
-	CHECK(grams(flask, "water") == 0.0);
+	CHECK(grams(flask, "water") > 3.5);
+	CHECK(grams(flask, "water") < 5.0);
 	CHECK(grams(flask, "copper_sulfate_aq") == 0.0);
 	CHECK(grams(flask, "sulfuric_acid_aq") == 0.0);
 	CHECK(grams(flask, "copper_sulfate") == 0.0); // not overheated

@@ -755,7 +755,9 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 		// (Stage 82) the flame tests' solutions
 		{ "sodium_chloride", "beaker" }, { "potassium_chloride", "beaker" }, { "lithium_chloride", "beaker" }, { "strontium_chloride", "beaker" }, { "copper_sulfate", "beaker" },
 		// (Stage 1033) the free lab's water
-		{ "water_bottle", "bottle" } };
+		{ "water_bottle", "bottle" },
+		// (Stage 1167) and its filter funnel: crystals poured off are wet
+		{ "funnel", "filter_funnel" } };
 	int vessels = 0;
 	std::set<std::string> met;
 	for (const char *bench : { "data/benches/demo.json", "data/benches/lab.json" }) {

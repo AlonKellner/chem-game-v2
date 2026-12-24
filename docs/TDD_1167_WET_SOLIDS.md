@@ -76,3 +76,5 @@ of water and its copper sulfate and acid. Its commands are left as they are: tha
 - **separate**: the sample after "Pour it through" is 0.90 G at the 100x step where the record is 0.40 G (0.95 against 0.59 at 10x), and the lesson 2.89 G against 2.09 G. Timed side by side with main, the game
   holds 35x there where it held 119x, short of the 100x it met. The powder keeps 0.15 mL, and the last 0.08 mg of crystals dissolves in it over 89 short steps, 2 % of itself each. **A debt, not accepted**: its
   ceiling stays, the cost beside it, and Stage 1205 owes the mend (a crystal too small to read is measured by its cell).
+  Its steps are the same debt: 878 in all and 145 at the most (787 and 88), 548 and 141 at the 100x step (451 and 72). A step's record has no `owed` beside it, so these were raised, with `steps_why`; 1205 puts them back.
+- **Two tests changed with it**: the bench's list of glassware has the shelf's funnel; the recorded session `demo` is held to wet crystals (3.5 to 5 g of water, 4.18 g made) where it was held to none.
