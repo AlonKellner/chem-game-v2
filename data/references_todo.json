@@ -87,7 +87,6 @@
 		"electrodes.json/materials/graphite/couples/iodine/alpha_c",
 		"electrodes.json/materials/graphite/couples/water_hydrogen/alpha_c",
 		"electrodes.json/materials/zinc/couples/zinc/alpha_c",
-		"elements.json/elements/{H,C,N,O,Si,S,Cu,Na,Ni,Cl,K,P,Br,Ca,Mg,Ba,Ag,Fe,Zn,Al,Co,Hg,Cr,Li,Sr,I,Mn,Pb,Cs}/mass",
 		"estimators.json/fuller/**",
 		"estimators.json/hydrate/*",
 		"estimators.json/ion_volumes/atom_nm3",
