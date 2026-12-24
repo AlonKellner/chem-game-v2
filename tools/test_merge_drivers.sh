@@ -253,4 +253,16 @@ for f in docs/DATA_SOURCES.md docs/roadmap/ROADMAP.md GAME_SPEC.md; do
 done
 # (Stage 1097) the credits are written from the data: kept, marked, written again (merge_budget.sh)
 [ "$(git check-attr merge -- data/CREDITS.md | sed 's/.*: //')" = budget ] || fail "data/CREDITS.md is not merged by budget"
+# (Stage 1144) a branch from before a driver's change runs setup: main's driver stays; a driver main has not: the branch's
+git update-ref refs/remotes/origin/main main
+echo "# an old one" >> tools/merge_lines.py
+tools/setup_git.sh > /dev/null
+git show main:tools/merge_lines.py | cmp -s - .git/chem-drivers/merge_lines.py || fail "an older branch's setup put its own driver back"
+echo "# someone's" >> .git/chem-drivers/merge_lines.py
+tools/setup_git.sh > /dev/null
+git show main:tools/merge_lines.py | cmp -s - .git/chem-drivers/merge_lines.py || fail "main's driver not put back"
+git update-ref -d refs/remotes/origin/main
+tools/setup_git.sh > /dev/null
+cmp -s tools/merge_lines.py .git/chem-drivers/merge_lines.py || fail "no main known: the tree's own driver not installed"
+[ -z "$(find .git/chem-drivers -name '*.tmp.*')" ] || fail "setup left a file half made"
 echo "merge drivers: ok"

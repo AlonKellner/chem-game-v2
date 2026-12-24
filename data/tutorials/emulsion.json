@@ -32,7 +32,7 @@
 		{
 			"part": "Two liquids",
 			"title": "Pour the oil on",
-			"text": "Drag the beaker of cyclohexane onto the cylinder, set the slider to all of it, and pour.",
+			"text": "Pick up the beaker of cyclohexane, right-click the cylinder, set the slider to all of it, and pour.",
 			"why": "Cyclohexane weighs 0.78 g/mL and the blue solution 1.03: it stays on top.",
 			"checks": [
 				{
@@ -61,7 +61,7 @@
 		},
 		{
 			"title": "Close the cylinder",
-			"text": "Drag the stopper onto the cylinder.",
+			"text": "Pick up the stopper and click the cylinder.",
 			"why": "Open, it would spill as you shake it.",
 			"checks": [
 				{
