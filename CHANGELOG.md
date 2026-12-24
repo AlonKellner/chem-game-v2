@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1213; a lattice corner kept by the pixel's rule)
+
+- A lattice corner (one of the points a pixel shares with its three neighbours) was kept through a
+  change of what lies in a vessel when the rows that changed came within 0.05 px of the rows its ray
+  passed; a pixel's kept beams need a row and a quarter of their rays' spread. So, where dew changed the
+  rows just above a corner, its pixels were traced again and read the corner traced for what was there
+  before (ledger `kept.1`, which held Stages 946, 924 and 1179). The corner now keeps the pixel's margin.
+  `tools/shader_budget.json` written: one line of code, `corner_step` one more line written out.
+  `docs/TDD_1213_CORNER_BESIDE.md`.
+
 ## Unreleased (2026-12-24, Stage 1106; a failure is forgiven only by main's known failure of the same tree)
 
 - `docs/TDD_1106_KNOWN_BY_TREE.md`. Tooling only: no behaviour of the lab and no record moves.
