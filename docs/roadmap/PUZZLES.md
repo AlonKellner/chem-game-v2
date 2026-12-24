@@ -268,7 +268,7 @@ whether there is a story, what rewards a player beyond solving, who judges that 
       ("A", "B", "C" alone on the empty cups of 1; "holds water" etc. on 2). What is wanted moves to the goal (next point). P-rule:
       *a label is a claim about the contents, never a task.*
     - **The bench does not say what is wanted.** The sentence is only in the puzzle list; one player stopped at "no goal was found".
-      Proposed: every puzzle bench shows its goals on the bench in plain words, in the goal slots (Flow's slot text, Stage 1223), e.g.
+      Proposed: every puzzle bench shows its goals on the bench in plain words, in the goal slots (the goal's "name"; Flow's Stage 1169 puts a goal on a vessel), e.g.
       "cup A: the acid", "cup B: the water", "cup C: the oil", met or not, and the help card opens with the same sentence.
     - **The oil's window: withdrawn.** It was measured with the pointer held still, which misses the pour bar (Stage 345). Held 9 s with
       the pointer raised, the pour stops by itself at 20.0 g of oil with no water over it. Whether a beginner finds the pour bar is
@@ -435,7 +435,7 @@ them is needed alone: shape, attachment, colour, and a sign. The element tree sp
   "mystery", "text": "salt water", "right": true}]`. A vessel may wear several (a marker and a given label). The old `"label"` stays
   the vessel's name in its readout; without it, the marker or the given text names it.
 - **Goal labels are the bench goals themselves**, never written twice: a goal that names a vessel (`"item"`, Stage 1169) puts its card
-  on that vessel, in the goal's own words (Flow's slot text, Stage 1223), and its box is ticked when the goal is met, on the cup and in
+  on that vessel, in the goal's own words (the goal's "name"; Flow's Stage 1169 puts a goal on a vessel), and its box is ticked when the goal is met, on the cup and in
   the goal slot alike. This is the playtest's proposal C: what is wanted is on the bench.
 - **A mystery tag turns over once the bench is solved** (Stage 1170's latch): a tick if the guess was right, a cross and what the
   vessel held if not. Whether it was right is the author's `"right"`.
