@@ -224,7 +224,7 @@ def shared(costs, n):
 # what they found late: each its own limit, in smooth.yml's shard `long`, two threads each. One made cheap enough goes out
 # of this table, and is walked with the rest again (Speed makes them cheaper)
 WALK_LIMIT_S = 4500
-LONG_WALKS = {"ksp": 7200, "triiodide": 7200}
+LONG_WALKS = {"ksp": 5400, "triiodide": 10500}
 
 
 def limit_of(name):

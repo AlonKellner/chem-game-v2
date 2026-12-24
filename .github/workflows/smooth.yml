@@ -68,7 +68,7 @@ jobs:
   walk:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: ${{ matrix.shard == 'long' && 190 || 150 }}
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(vars.CI_RUNNERS || '20') >= 40 && 9 || 4 }}  # (Stage 722/729: every shard at once on 40 runners, 4 on twenty: vars.CI_RUNNERS)
