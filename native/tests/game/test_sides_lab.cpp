@@ -72,7 +72,9 @@ TEST_CASE("sides: the split bench reads as a left and a right column; the blue r
 	MESSAGE("five seconds on: " << std::string(v.split > 0.0 ? "still two sides" : "one column") << ", " << v.layers.size() << " layers");
 	CHECK(v.split == 0.0);
 	REQUIRE(v.layers.size() >= 2);
-	const lab::LayerView &top = v.layers[1], &bottom = v.layers.back();
+	// (Stage 909: two layers, the water over the blue, their boundary a front on their link; it was the second of the many
+	// thin layers its boundary was resolved into)
+	const lab::LayerView &top = v.layers.front(), &bottom = v.layers.back();
 	CHECK(lab::mol_of(top.contents, "copper_sulfate_aq") / std::max(top.liquid_ml, 1e-9) < 0.5 * lab::mol_of(bottom.contents, "copper_sulfate_aq") / std::max(bottom.liquid_ml, 1e-9));
 }
 

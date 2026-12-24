@@ -1,0 +1,618 @@
+{
+ "arm": "Ubuntu clang 20.1.2, libc++",
+ "mac": "Apple clang 21.0.0",
+ "ratios": {
+  "activity_series": {
+   "work_all": 0.9328,
+   "work_most": 0.9488,
+   "x100_work_all": 0.9282,
+   "x100_work_most": 0.9133
+  },
+  "alkaline_earths": {
+   "work_all": 0.9392,
+   "work_most": 0.9333,
+   "x100_work_all": 0.933,
+   "x100_work_most": 0.9274
+  },
+  "alum:0": {
+   "work_all": 0.9395,
+   "work_most": 0.9371,
+   "x100_work_all": 0.9367,
+   "x100_work_most": 0.9336
+  },
+  "alum:1": {
+   "work_all": 0.9417,
+   "work_most": 0.9457,
+   "x100_work_all": 0.9422,
+   "x100_work_most": 0.9423
+  },
+  "alum:2": {
+   "work_all": 0.9396,
+   "work_most": 0.938,
+   "x100_work_all": 0.9417,
+   "x100_work_most": 0.935
+  },
+  "alum:3": {
+   "work_all": 0.9502,
+   "work_most": 0.9541,
+   "x100_work_all": 0.9524,
+   "x100_work_most": 0.9541
+  },
+  "ammine": {
+   "work_all": 0.9454,
+   "work_most": 0.9376,
+   "x100_work_all": 0.94,
+   "x100_work_most": 0.9364
+  },
+  "antacid": {
+   "work_all": 0.9229,
+   "work_most": 0.903,
+   "x100_work_all": 0.9217,
+   "x100_work_most": 0.898
+  },
+  "batch_settling": {
+   "work_all": 0.9115,
+   "work_most": 0.9149,
+   "x100_work_all": 0.9085,
+   "x100_work_most": 0.9182
+  },
+  "battery": {
+   "work_all": 0.9904,
+   "work_most": 0.9952,
+   "x100_work_all": 0.984,
+   "x100_work_most": 0.9804
+  },
+  "beer": {
+   "work_all": 0.9487,
+   "work_most": 0.9493,
+   "x100_work_all": 0.9381,
+   "x100_work_most": 0.9359
+  },
+  "bell_jar": {
+   "work_all": 0.9702,
+   "work_most": 0.9735,
+   "x100_work_all": 0.9702,
+   "x100_work_most": 0.9725
+  },
+  "boiling": {
+   "work_all": 0.8971,
+   "work_most": 0.9008,
+   "x100_work_all": 0.8936,
+   "x100_work_most": 0.895
+  },
+  "boiling_point": {
+   "work_all": 0.93,
+   "work_most": 0.9302,
+   "x100_work_all": 0.9247,
+   "x100_work_most": 0.9253
+  },
+  "boyle": {
+   "work_all": 0.8336,
+   "work_most": 0.835,
+   "x100_work_all": 0.834,
+   "x100_work_most": 0.8689
+  },
+  "buffer": {
+   "work_all": 0.9133,
+   "work_most": 0.9165,
+   "x100_work_all": 0.9169,
+   "x100_work_most": 0.9187
+  },
+  "calorimeter": {
+   "work_all": 0.9337,
+   "work_most": 0.9344,
+   "x100_work_all": 0.9302,
+   "x100_work_most": 0.9298
+  },
+  "capillary": {
+   "work_all": 0.9586,
+   "work_most": 0.9637,
+   "x100_work_all": 0.9604,
+   "x100_work_most": 0.9656
+  },
+  "carbonate": {
+   "work_all": 0.8417,
+   "work_most": 0.8331,
+   "x100_work_all": 0.8322,
+   "x100_work_most": 0.8247
+  },
+  "carbonate_curve": {
+   "work_all": 0.9256,
+   "work_most": 0.9207,
+   "x100_work_all": 0.9216,
+   "x100_work_most": 0.9234
+  },
+  "charles": {
+   "work_all": 0.9114,
+   "work_most": 0.9083,
+   "x100_work_all": 0.9097,
+   "x100_work_most": 0.907
+  },
+  "combustion": {
+   "work_all": 0.9073,
+   "work_most": 0.9024,
+   "x100_work_all": 0.9056,
+   "x100_work_most": 0.8999
+  },
+  "combustion_ideal": {
+   "work_all": 0.9177,
+   "work_most": 0.9166,
+   "x100_work_all": 0.916,
+   "x100_work_most": 0.9147
+  },
+  "conductivity": {
+   "work_all": 0.9244,
+   "work_most": 0.9159,
+   "x100_work_all": 0.9197,
+   "x100_work_most": 0.9156
+  },
+  "copper_cycle": {
+   "work_all": 0.9239,
+   "work_most": 0.9139,
+   "x100_work_all": 0.9223,
+   "x100_work_most": 0.913
+  },
+  "crystal_violet": {
+   "work_all": 0.9141,
+   "work_most": 0.9173,
+   "x100_work_all": 0.9112,
+   "x100_work_most": 0.9153
+  },
+  "demo": {
+   "work_all": 0.9181,
+   "work_most": 0.9244,
+   "x100_work_all": 0.9019,
+   "x100_work_most": 0.9222
+  },
+  "density_column": {
+   "work_all": 0.9623,
+   "work_most": 0.9716,
+   "x100_work_all": 0.9578,
+   "x100_work_most": 0.9654
+  },
+  "dilution": {
+   "work_all": 0.9284,
+   "work_most": 0.9284,
+   "x100_work_all": 0.9235,
+   "x100_work_most": 0.9215
+  },
+  "divider": {
+   "work_all": 0.9821,
+   "work_most": 0.9871,
+   "x100_work_all": 0.9851,
+   "x100_work_most": 0.9885
+  },
+  "dumas": {
+   "work_all": 0.907,
+   "work_most": 0.9179,
+   "x100_work_all": 0.9055,
+   "x100_work_most": 0.917
+  },
+  "electroplating": {
+   "work_all": 0.9616,
+   "work_most": 0.9651,
+   "x100_work_all": 0.9594,
+   "x100_work_most": 0.9618
+  },
+  "emulsion": {
+   "work_all": 0.9223,
+   "work_most": 0.9214,
+   "x100_work_all": 0.9213,
+   "x100_work_most": 0.9216
+  },
+  "entropy": {
+   "work_all": 0.9437,
+   "work_most": 0.9537,
+   "x100_work_all": 0.9439,
+   "x100_work_most": 0.953
+  },
+  "extraction": {
+   "work_all": 0.8722,
+   "work_most": 0.8668,
+   "x100_work_all": 0.872,
+   "x100_work_most": 0.8669
+  },
+  "fizz": {
+   "work_all": 0.9237,
+   "work_most": 0.9213,
+   "x100_work_all": 0.9187,
+   "x100_work_most": 0.9207
+  },
+  "flames": {
+   "work_all": 0.9411,
+   "work_most": 0.9409,
+   "x100_work_all": 0.9362,
+   "x100_work_most": 0.9339
+  },
+  "freezing_ideal": {
+   "work_all": 0.931,
+   "work_most": 0.9315,
+   "x100_work_all": 0.9308,
+   "x100_work_most": 0.9305
+  },
+  "freezing_point": {
+   "work_all": 0.9306,
+   "work_most": 0.9299,
+   "x100_work_all": 0.9281,
+   "x100_work_most": 0.9285
+  },
+  "galvanic_cell": {
+   "work_all": 0.9734,
+   "work_most": 0.9804,
+   "x100_work_all": 0.9755,
+   "x100_work_most": 0.9776
+  },
+  "glassware": {
+   "work_all": 0.9109,
+   "work_most": 0.9201,
+   "x100_work_all": 0.9112,
+   "x100_work_most": 0.9193
+  },
+  "gravimetric": {
+   "work_all": 0.9265,
+   "work_most": 0.9655,
+   "x100_work_all": 0.9159,
+   "x100_work_most": 0.9111
+  },
+  "hardness": {
+   "work_all": 0.9421,
+   "work_most": 0.9288,
+   "x100_work_all": 0.9352,
+   "x100_work_most": 0.9316
+  },
+  "heating_curve": {
+   "work_all": 0.9209,
+   "work_most": 0.9177,
+   "x100_work_all": 0.9188,
+   "x100_work_most": 0.9176
+  },
+  "henry": {
+   "work_all": 0.9466,
+   "work_most": 0.9562,
+   "x100_work_all": 0.9502,
+   "x100_work_most": 0.9622
+  },
+  "hydrate": {
+   "work_all": 0.8392,
+   "work_most": 0.8174,
+   "x100_work_all": 0.8253,
+   "x100_work_most": 0.8046
+  },
+  "hydrogen_volume": {
+   "work_all": 0.9255,
+   "work_most": 0.9329,
+   "x100_work_all": 0.9248,
+   "x100_work_most": 0.9319
+  },
+  "iodide_electrolysis": {
+   "work_all": 0.9506,
+   "work_most": 0.9509,
+   "x100_work_all": 0.9457,
+   "x100_work_most": 0.9453
+  },
+  "iodine_clock": {
+   "work_all": 0.9342,
+   "work_most": 0.9359,
+   "x100_work_all": 0.9285,
+   "x100_work_most": 0.9264
+  },
+  "job": {
+   "work_all": 0.9604,
+   "work_most": 0.9637,
+   "x100_work_all": 0.9531,
+   "x100_work_most": 0.9498
+  },
+  "kc": {
+   "work_all": 0.9512,
+   "work_most": 0.951,
+   "x100_work_all": 0.9407,
+   "x100_work_most": 0.9408
+  },
+  "ksp": {
+   "work_all": 0.9289,
+   "work_most": 0.9349,
+   "x100_work_all": 0.9188,
+   "x100_work_most": 0.9263
+  },
+  "lechatelier": {
+   "work_all": 0.9497,
+   "work_most": 0.955,
+   "x100_work_all": 0.9443,
+   "x100_work_most": 0.9452
+  },
+  "magnesium_oxide": {
+   "work_all": 0.8773,
+   "work_most": 0.8918,
+   "x100_work_all": 0.873,
+   "x100_work_most": 0.891
+  },
+  "manometer": {
+   "work_all": 0.9025,
+   "work_most": 0.9074,
+   "x100_work_all": 0.9013,
+   "x100_work_most": 0.9048
+  },
+  "metal_unknown": {
+   "work_all": 0.9218,
+   "work_most": 0.9293,
+   "x100_work_all": 0.9186,
+   "x100_work_most": 0.9252
+  },
+  "mixtures": {
+   "work_all": 0.9176,
+   "work_most": 0.9193,
+   "x100_work_all": 0.9132,
+   "x100_work_most": 0.9151
+  },
+  "molar_volume": {
+   "work_all": 0.9581,
+   "work_most": 0.9622,
+   "x100_work_all": 0.9593,
+   "x100_work_most": 0.9614
+  },
+  "mountain": {
+   "work_all": 0.8697,
+   "work_most": 0.8698,
+   "x100_work_all": 0.8631,
+   "x100_work_most": 0.8586
+  },
+  "nernst": {
+   "work_all": 0.9731,
+   "work_most": 0.9774,
+   "x100_work_all": 0.9691,
+   "x100_work_most": 0.9743
+  },
+  "neutralisation": {
+   "work_all": 0.9279,
+   "work_most": 0.9273,
+   "x100_work_all": 0.9275,
+   "x100_work_most": 0.9278
+  },
+  "oil_and_water": {
+   "work_all": 0.8885,
+   "work_most": 0.8728,
+   "x100_work_all": 0.8852,
+   "x100_work_most": 0.8726
+  },
+  "partial_molar_volume": {
+   "work_all": 0.9078,
+   "work_most": 0.9068,
+   "x100_work_all": 0.905,
+   "x100_work_most": 0.9073
+  },
+  "peroxide": {
+   "work_all": 0.9409,
+   "work_most": 0.9446,
+   "x100_work_all": 0.9403,
+   "x100_work_most": 0.9414
+  },
+  "precipitate": {
+   "work_all": 0.9354,
+   "work_most": 0.9358,
+   "x100_work_all": 0.9332,
+   "x100_work_most": 0.9344
+  },
+  "prepare": {
+   "work_all": 0.9066,
+   "work_most": 0.9164,
+   "x100_work_all": 0.9118,
+   "x100_work_most": 0.9137
+  },
+  "qualitative": {
+   "work_all": 0.9473,
+   "work_most": 0.9455,
+   "x100_work_all": 0.9439,
+   "x100_work_most": 0.9427
+  },
+  "quota": {
+   "work_all": 0.913,
+   "work_most": 0.9234,
+   "x100_work_all": 0.9155,
+   "x100_work_most": 0.9234
+  },
+  "rate": {
+   "work_all": 0.9551,
+   "work_most": 0.9385,
+   "x100_work_all": 0.9526,
+   "x100_work_most": 0.9493
+  },
+  "rates": {
+   "work_all": 0.9345,
+   "work_most": 0.941,
+   "x100_work_all": 0.9315,
+   "x100_work_most": 0.9386
+  },
+  "redox_titration": {
+   "work_all": 0.9393,
+   "work_most": 0.9389,
+   "x100_work_all": 0.9354,
+   "x100_work_most": 0.9392
+  },
+  "salts_ph": {
+   "work_all": 0.9304,
+   "work_most": 0.9298,
+   "x100_work_all": 0.9242,
+   "x100_work_most": 0.9235
+  },
+  "sedimentation_velocity": {
+   "work_all": 0.9149,
+   "work_most": 0.9075,
+   "x100_work_all": 0.9012,
+   "x100_work_most": 0.8662
+  },
+  "seed": {
+   "work_all": 0.9307,
+   "work_most": 0.9325,
+   "x100_work_all": 0.9292,
+   "x100_work_most": 0.9313
+  },
+  "separate": {
+   "work_all": 0.9169,
+   "work_most": 0.9302,
+   "x100_work_all": 0.9176,
+   "x100_work_most": 0.9246
+  },
+  "separating_funnel": {
+   "work_all": 0.9093,
+   "work_most": 0.9084,
+   "x100_work_all": 0.9095,
+   "x100_work_most": 0.9114
+  },
+  "settle_or_spin": {
+   "work_all": 0.9153,
+   "work_most": 0.9141,
+   "x100_work_all": 0.9107,
+   "x100_work_most": 0.906
+  },
+  "siphon": {
+   "work_all": 0.939,
+   "work_most": 0.9556,
+   "x100_work_all": 0.9414,
+   "x100_work_most": 0.9578
+  },
+  "size_by_settling": {
+   "work_all": 0.8915,
+   "work_most": 0.8957,
+   "x100_work_all": 0.8857,
+   "x100_work_most": 0.8853
+  },
+  "soap": {
+   "work_all": 0.9052,
+   "work_most": 0.9045,
+   "x100_work_all": 0.9038,
+   "x100_work_most": 0.9038
+  },
+  "solubility:0": {
+   "work_all": 0.9499,
+   "work_most": 0.9489,
+   "x100_work_all": 0.9467,
+   "x100_work_most": 0.9461
+  },
+  "solubility:1": {
+   "work_all": 0.9389,
+   "work_most": 0.9405,
+   "x100_work_all": 0.9331,
+   "x100_work_most": 0.9292
+  },
+  "solubility:2": {
+   "work_all": 0.9461,
+   "work_most": 0.9457,
+   "x100_work_all": 0.94,
+   "x100_work_most": 0.9394
+  },
+  "solution_heat": {
+   "work_all": 0.931,
+   "work_most": 0.9408,
+   "x100_work_all": 0.9365,
+   "x100_work_most": 0.9391
+  },
+  "specific_heat": {
+   "work_all": 0.9197,
+   "work_most": 0.9182,
+   "x100_work_all": 0.9147,
+   "x100_work_most": 0.9137
+  },
+  "spectra": {
+   "work_all": 0.7687,
+   "work_most": 0.8152,
+   "x100_work_all": 0.7007,
+   "x100_work_most": 0.6982
+  },
+  "spin_law": {
+   "work_all": 0.9145,
+   "work_most": 0.9185,
+   "x100_work_all": 0.9103,
+   "x100_work_most": 0.8934
+  },
+  "standard": {
+   "work_all": 0.9096,
+   "work_most": 0.9063,
+   "x100_work_all": 0.9104,
+   "x100_work_most": 0.9027
+  },
+  "standard_addition": {
+   "work_all": 0.9462,
+   "work_most": 0.9478,
+   "x100_work_all": 0.94,
+   "x100_work_most": 0.9392
+  },
+  "standardise": {
+   "work_all": 0.9179,
+   "work_most": 0.9079,
+   "x100_work_all": 0.9118,
+   "x100_work_most": 0.9055
+  },
+  "sulfate": {
+   "work_all": 0.9292,
+   "work_most": 0.9224,
+   "x100_work_all": 0.9206,
+   "x100_work_most": 0.915
+  },
+  "syringes": {
+   "work_all": 0.8018,
+   "work_most": 0.8208,
+   "x100_work_all": 0.8041,
+   "x100_work_most": 0.8136
+  },
+  "thermometer": {
+   "work_all": 0.9294,
+   "work_most": 0.934,
+   "x100_work_all": 0.9312,
+   "x100_work_most": 0.9331
+  },
+  "thermometer_ideal": {
+   "work_all": 0.9285,
+   "work_most": 0.9308,
+   "x100_work_all": 0.9289,
+   "x100_work_most": 0.9289
+  },
+  "titration": {
+   "work_all": 0.9159,
+   "work_most": 0.9106,
+   "x100_work_all": 0.9132,
+   "x100_work_most": 0.9122
+  },
+  "titration_curve": {
+   "work_all": 0.9173,
+   "work_most": 0.9131,
+   "x100_work_all": 0.9151,
+   "x100_work_most": 0.9138
+  },
+  "torricelli": {
+   "work_all": 0.9027,
+   "work_most": 0.9117,
+   "x100_work_all": 0.901,
+   "x100_work_most": 0.9106
+  },
+  "triiodide": {
+   "work_all": 0.8791,
+   "work_most": 0.8792,
+   "x100_work_all": 0.8783,
+   "x100_work_most": 0.8794
+  },
+  "vacuum": {
+   "work_all": 0.9333,
+   "work_most": 0.9544,
+   "x100_work_all": 0.9406,
+   "x100_work_most": 0.9515
+  },
+  "vapour": {
+   "work_all": 0.9335,
+   "work_most": 0.9402,
+   "x100_work_all": 0.9405,
+   "x100_work_most": 0.8868
+  },
+  "vinegar": {
+   "work_all": 0.9172,
+   "work_most": 0.911,
+   "x100_work_all": 0.9133,
+   "x100_work_most": 0.9127
+  },
+  "yield": {
+   "work_all": 0.9113,
+   "work_most": 0.9101,
+   "x100_work_all": 0.9141,
+   "x100_work_most": 0.9189
+  }
+ }
+}
