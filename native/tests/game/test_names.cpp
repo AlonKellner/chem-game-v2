@@ -1,5 +1,5 @@
 // The substances' names for a reader (Stage 1163, docs/TDD_1163_SUBSTANCE_NAMES.md): lab/names.hpp, data/names.json.
-#include "doctest.h"
+#include <doctest/doctest.h>
 
 #include "lab/lab.hpp"
 #include "lab/names.hpp"
@@ -72,4 +72,19 @@ TEST_CASE("names: a jar is found by any name of what it holds: everyday, scienti
 		CHECK_MESSAGE(lab::search::matches(typed, words), typed);
 	}
 	CHECK_FALSE(lab::search::matches("saltpetre", words));
+}
+
+TEST_CASE("names: a lesson's {name:...} is told in full the first time and by its first name after; an unknown one is refused (Stage 1163)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	std::set<const SubstanceName *> told;
+	std::string why, text = "Tip the {name:sodium_chloride} in. The {name:sodium_chloride_aq} is gone; {name:zinc_chloride_aq} {stays}.";
+	REQUIRE_MESSAGE(lab::names_written(text, table, told, why), why);
+	CHECK(text == "Tip the table salt (sodium chloride, NaCl) in. The table salt is gone; zinc chloride (ZnCl2) {stays}.");
+	std::string next = "More {name:sodium_chloride}.";
+	REQUIRE(lab::names_written(next, table, told, why));
+	CHECK(next == "More table salt.");
+	std::string unknown = "{name:unobtainium}", open = "{name:water";
+	CHECK_FALSE(lab::names_written(unknown, table, told, why));
+	CHECK(why == "no name for \"unobtainium\"");
+	CHECK_FALSE(lab::names_written(open, table, told, why));
 }

@@ -1,5 +1,6 @@
 #include "lab/tutorial.hpp"
 #include "schema_check.hpp"
+#include "lab/names.hpp"
 #include "lab/notebook.hpp"
 
 #include "chem/species.hpp"
@@ -15,6 +16,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <optional>
+#include <set>
 #include <utility>
 
 namespace lab {
@@ -646,6 +648,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		return nullptr;
 	}
 	std::string part;
+	std::set<const SubstanceName *> told_names; // (Stage 1163) those a step before has told in full
 	for (const json &j : steps) {
 		Step s;
 		if (!j.is_object() || !j.contains("title") || !j.contains("text") || !j.contains("checks")) {
@@ -663,6 +666,12 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		s.title = j.value("title", "");
 		s.text = j.value("text", "");
 		s.why = j.value("why", "");
+		for (std::string *lesson : { &s.text, &s.why }) {
+			if (std::string no_name; !names_written(*lesson, table_of(bench.table), told_names, no_name)) {
+				why = "the step \"" + s.title + "\": " + no_name;
+				return nullptr;
+			}
+		}
 		if (!r.checks(j["checks"], "checks", s.checks) || (s.checks.empty() && !r.fail("the step \"" + s.title + "\" has no checks"))) {
 			why = r.why;
 			return nullptr;
