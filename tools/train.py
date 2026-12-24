@@ -136,11 +136,29 @@ def note_write(before, after):
 
 def enqueued(items, entry):
     """ITEMS with ENTRY in its place: a branch queued again keeps its place, at its new tip (and, Stage 371, its
-    priority, unless ENTRY gives one)."""
+    priority, unless ENTRY gives one). (Stage 1239) A "with" or "carries" ENTRY gives empty (a land without WITH=, CARRIES=)
+    takes the one before away; one it does not give at all (its sign-off, queueing it) is kept."""
     for i, it in enumerate(items):
         if it["branch"] == entry["branch"]:
-            return items[:i] + [{**it, **{k: v for k, v in entry.items() if k != "at" and not (k == "priority" and v is None)}}] + items[i + 1:]
-    return items + [{k: v for k, v in entry.items() if not (k == "priority" and v is None)}]
+            now = {**it, **{k: v for k, v in entry.items() if k != "at" and not (k == "priority" and v is None)}}
+            return items[:i] + [{k: v for k, v in now.items() if v or k not in ("with", "carries")}] + items[i + 1:]
+    return items + [{k: v for k, v in entry.items() if not (k == "priority" and v is None) and (v or k not in ("with", "carries"))}]
+
+
+# (Stage 1239, docs/TDD_1239_TIED_NO_MORE.md; Watch, 2026-12-24 18:05) make land on a branch again without WITH= is what the
+# conductor's own line asks for where its top is not queued, and it changed nothing: 1177 stayed tied to 890 from 17:33 on
+@beside
+def self_test_1239():
+    """(Stage 1239) A branch queued with a top, then again without one: tied no more, its place and priority kept; queued again
+    by its sign-off, which says nothing of a top: tied as before."""
+    e = {"branch": "stage-1", "tip": "a", "at": 1, "priority": 1, "with": "stage-9", "carries": ["7"]}
+    q = enqueued([], e)
+    assert q == [e] and enqueued([], {**e, "with": "", "carries": []}) == [{"branch": "stage-1", "tip": "a", "at": 1, "priority": 1}]
+    by_land = enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "priority": None, "with": "", "carries": []})
+    assert by_land == [{"branch": "stage-1", "tip": "b", "at": 1, "priority": 1}], by_land
+    signed = enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "priority": None})
+    assert signed == [{**e, "tip": "b"}], signed
+    assert enqueued(q, {"branch": "stage-1", "tip": "b", "at": 5, "with": "stage-8"})[0]["with"] == "stage-8"
 
 
 # (Stage 371) Priorities, the user's (2026-12-09: "some PRs are more important than other and should go first on
@@ -593,8 +611,8 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False, behind=
                                      "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
                                      "behind": sorted(behind), **({"lane": lane_given} if lane_given else {}),
                                      **({"signoff": signoff} if signoff else {}),  # (Stage 1018) queued by it
-                                     **({"with": with_top} if with_top else {}),  # (Stage 1038) boards beside it alone
-                                     **({"carries": list(carries)} if carries else {})})  # (Stage 1142) named
+                                     **({"with": with_top} if with_top is not None else {}),  # (Stage 1038) boards beside it alone
+                                     **({"carries": list(carries)} if carries is not None else {})})  # (Stage 1142) named
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None,
             train_behind=sorted(behind) or None)  # (Stage 859: land-status says whom it waits behind)

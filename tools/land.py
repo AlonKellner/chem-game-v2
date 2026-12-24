@@ -1821,6 +1821,12 @@ def git_json(rev):
 def self_test_1153():
     """(Stage 1153) Owned files hold their owners alone; every owner of a shared bench; an experiments.json entry its id;
     anything else, or experiments.json changed outside its entries, None; an unowned bench nothing, named."""
+    assert land_env().get("SLOTS_LAND") == "1"  # (Stage 1238)
+    os.environ["LAND_SLOTS_FIRST"] = "0"
+    try:
+        assert land_env().get("SLOTS_LAND") == os.environ.get("SLOTS_LAND")
+    finally:
+        del os.environ["LAND_SLOTS_FIRST"]
     exps = {"format": 1, "experiments": [{"id": "demo", "bench": "benches/lab.json", "tutorial": "tutorials/demo.json"},
                                          {"id": "free_lab", "bench": "benches/lab.json", "tutorial": "tutorials/free.json"},
                                          {"id": "alum", "bench": "benches/alum.json", "tutorial": "tutorials/alum.json"}]}
@@ -1844,6 +1850,12 @@ def self_test_1153():
         assert pace_owned(["data/tutorials/alum.json"], tip, base) is None
     finally:
         PACE_OWNED = saved
+
+
+def land_env():
+    """(Stage 1238) The environment of a land's own hold: its slots asked after the train's and ahead of other sessions'
+    builds. LAND_SLOTS_FIRST=0: by when it asked, as before."""
+    return dict(os.environ, **({"SLOTS_LAND": "1"} if os.environ.get("LAND_SLOTS_FIRST", "1") != "0" else {}))
 
 
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
@@ -1885,7 +1897,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
               + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
             return True
-    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
+    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT, env=land_env()).returncode)  # (Stage 1238)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "pace-held")
 
@@ -2181,8 +2193,8 @@ def land(args):
         carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
                               lane if lane in train.LANES else None, red=red, behind=behind,
-                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}),
-                              **({"carries": carries} if carries else {}))
+                              with_top=top if re.fullmatch(r"stage-\d+", top) and top != b else "",  # (Stage 1239: "": tied to none)
+                              carries=carries)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
