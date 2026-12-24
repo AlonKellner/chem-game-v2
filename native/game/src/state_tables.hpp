@@ -116,6 +116,7 @@ const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
 const Record<Item::Aloft> &aloft_record(); // (Stage 174) what has left a tip and not landed
 const Record<Item::Aloft::Part> &aloft_part_record(); // (Stage 208) what it is made of
+const Record<VesselLabel> &vessel_label_record(); // (Stage 1245)
 const Record<Item::Stratum> &stratum_record();
 const Record<Item::Stratum::Solid> &stratum_solid_record(); // (Stage 476) // (Stage 473) a deposit of what lies
 const Record<Lab::Impl::Puddle> &puddle_record(); // (Stage 265) a puddle on the floor

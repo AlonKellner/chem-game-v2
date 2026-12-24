@@ -2954,6 +2954,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
 	}
+	if (what.substr(0, 6) == "label:") { // (Stage 1245) a vessel's HUD label: the screen's own, at no view
+		const Impl::HudLabel *l = m.hud_label(what);
+		return l != nullptr && centre(l->rect());
+	}
 	if (after("relabel:", rest)) { // (Stage 1170) the chosen vessel's "label" button, its field while typed
 		const int i = index_of(rest);
 		Rect r;
