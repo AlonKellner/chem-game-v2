@@ -537,15 +537,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
-			const bool room = name == "safety:room";
-			const double of = room ? view.room_air : view.lungs;
-			e.label = room ? "the room's air" : "your lungs' health";
+			const bool whose_room = name == "safety:room";
+			const double left = whose_room ? view.room_air : view.lungs;
+			e.label = whose_room ? "the room's air" : "your lungs' health";
 			char at[96];
-			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * of,
-					of <= 0.0                                ? ", gone"
-							: of < lab::breath::law().danger_share ? ", in danger"
-							: of < lab::breath::law().warn_share   ? ", warned"
-																   : "");
+			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
+					left <= 0.0                                ? ", gone"
+							: left < lab::breath::law().danger_share ? ", in danger"
+							: left < lab::breath::law().warn_share   ? ", warned"
+																	 : "");
 			e.value = at;
 		}
 		if (starts(name, "speed:")) {
