@@ -268,7 +268,13 @@ order; T-MODEL adds to each what a model needs of it, and takes no T-PACK stage 
 - **Another model, an older engine or a missing species is warned of, never refused.**
 - **Nothing is published.** The models ship with the build; a person adds one by a folder.
 
-## 11. Open questions for the user
+## 11. The user's answers (2026-12-24, inbox question 1128)
+
+"Recommendations approved, fresh reopen is seamless enough". All four stand as recommended below: the MAJOR.MINOR rule,
+a fresh reopen at a switch, aluminium's heat capacity +20 % seen in `specific_heat`, and a second model's records only
+where its patch reaches.
+
+### The questions as they were asked
 
 | # | Question | Recommended |
 |---|---|---|

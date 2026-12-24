@@ -63,3 +63,9 @@ session moves.
 
 The four questions of `MODELS.md` §11 are the user's: the compatibility rule; a fresh open or the state carried; the
 dev model's patch; golden records per model or the official's alone.
+
+## The user's answers (2026-12-24, inbox question 1128)
+
+"Recommendations approved, fresh reopen is seamless enough": the compatibility rule (an engine reads a model of its own
+MAJOR and its own MINOR or less), a fresh reopen of the bench at a switch, the dev model as aluminium's heat capacity
++20 % (seen in `specific_heat`), and golden records per model only where a model's patch reaches. T-MODEL-1 builds on them.
