@@ -44,10 +44,12 @@ godot::Ref<godot::ImageTexture> texture_of(const cg_draw_image &picture, Texture
 }
 
 // (Stage 1240, GAME_SPEC §13.24) a face of the screen's font, the bundled file (data/fonts/), drawn as Godot draws its
-// own fallback (the same Open Sans SemiBold): its antialiasing, hinting and subpixel placing; kerning off, so a string
-// is as wide as its characters' advances, as the screen measures it (cg_text_width). The raw file where the project
-// has it (a run from the tree), else its import (an exported game); neither, the fallback itself
-godot::Ref<godot::Font> bundled(const char *file) {
+// own fallback (the same Open Sans SemiBold): its antialiasing and hinting; kerning off. Its glyphs placed as the
+// fallback places them (`quarter` false: on whole pixels past 20 px, each advance as the hinter rounds it: the screen's
+// own text, as it was), or on a quarter pixel at every size (a run: as wide as its advances, cg_text_width, within a
+// pixel). The raw file where the project has it (a run from the tree), else its import (an exported game); neither,
+// the fallback itself
+godot::Ref<godot::Font> bundled(const char *file, bool quarter) {
 	const godot::Ref<godot::Font> fallback = godot::ThemeDB::get_singleton()->get_fallback_font();
 	const godot::String path = godot::String("res://data/fonts/") + file;
 	godot::Ref<godot::FontFile> face;
@@ -68,7 +70,7 @@ godot::Ref<godot::Font> bundled(const char *file) {
 	if (like.is_valid()) {
 		face->set_antialiasing(like->get_antialiasing());
 		face->set_hinting(like->get_hinting());
-		face->set_subpixel_positioning(like->get_subpixel_positioning());
+		face->set_subpixel_positioning(quarter ? godot::TextServer::SUBPIXEL_POSITIONING_ONE_QUARTER : like->get_subpixel_positioning());
 		face->set_multichannel_signed_distance_field(like->is_multichannel_signed_distance_field());
 		face->set_generate_mipmaps(like->get_generate_mipmaps());
 		face->set_force_autohinter(like->is_force_autohinter());
@@ -89,24 +91,26 @@ godot::Ref<godot::Font> bundled(const char *file) {
 } // namespace
 
 namespace {
-godot::Ref<godot::Font> faces[2]; // (made at the first draw, let go as the extension is: release_fonts)
+godot::Ref<godot::Font> fonts[3]; // (made at the first draw, let go as the extension is: release_fonts)
 } // namespace
 
-godot::Ref<godot::Font> screen_font(int32_t face) {
-	if (faces[0].is_null()) {
-		faces[0] = bundled("OpenSans-SemiBold.ttf");
-		faces[1] = bundled("OpenSans-Bold.ttf");
+godot::Ref<godot::Font> screen_font(int32_t w) {
+	if (fonts[0].is_null()) {
+		fonts[0] = bundled("OpenSans-SemiBold.ttf", false);
+		fonts[1] = bundled("OpenSans-SemiBold.ttf", true);
+		fonts[2] = bundled("OpenSans-Bold.ttf", true);
 	}
-	return faces[face == 1 ? 1 : 0];
+	return fonts[w == 1 || w == 2 ? w : 0];
 }
 
 void release_fonts() {
-	faces[0].unref();
-	faces[1].unref();
+	for (godot::Ref<godot::Font> &f : fonts) {
+		f.unref();
+	}
 }
 
 void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Textures *textures) {
-	const godot::Ref<godot::Font> regular = screen_font(0), bold = screen_font(1);
+	const godot::Ref<godot::Font> own = screen_font(0), regular = screen_font(1), bold = screen_font(2);
 	for (int32_t i = above ? list.above : 0; i < (above ? list.command_count : list.above); ++i) {
 		const cg_draw_command &c = list.commands[i];
 		const godot::Color color = colour(c.color);
@@ -133,7 +137,7 @@ void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Tex
 				on->draw_circle(godot::Vector2(c.x, c.y), c.w, color);
 				break;
 			case CG_DRAW_TEXT: {
-				const godot::Ref<godot::Font> &font = c.w >= 0.5f ? bold : regular; // (Stage 1240: w its face)
+				const godot::Ref<godot::Font> &font = c.w >= 1.5f ? bold : c.w >= 0.5f ? regular : own; // (Stage 1240: w its font)
 				if (font.is_valid()) {
 					on->draw_string(font, godot::Vector2(c.x, c.y), godot::String::utf8(list.text + c.first, c.count), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
 							static_cast<int>(c.h), color);

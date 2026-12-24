@@ -10229,9 +10229,11 @@ with, its advances precomputed at build, a gate holding the native widths to the
 
 - **The font**: Open Sans 3.003 under the SIL Open Font License 1.1 (`data/fonts/`, its licence beside it, cited as
   `opensans2023` and credited; packed beside the game as `FONT_LICENSE.txt`). Two faces: the regular, SemiBold, the face
-  Godot itself falls back to, so the screen's text draws as it did; and the bold of names. The host draws a Text
-  command in its face (the command's `w`: 0 the regular, 1 the bold; the screen's own text 0) with the fallback's
-  antialiasing, hinting and subpixel placing, kerning off.
+  Godot itself falls back to; and the bold of names. The host draws a Text command in the font its `w` names, each
+  with the fallback's antialiasing and hinting, kerning off: 0 the screen's own text, its glyphs placed as the fallback
+  places them, so it draws as it did (past 20 px on whole pixels, each advance as the hinter rounds it); 1 a run in the
+  regular face and 2 a run in the bold, each glyph on a quarter pixel at every size, so a run is as wide as its
+  advances.
 - **Its measure** (`lab/text_metrics.hpp`, `lab::typeset`): each face's advances, read from the font files at build
   (`tools/font_metrics.py` writes `data/font_metrics.json`, embedded; ctest `font_metrics_source` holds it to the files).
   A character's advance at a size is its units scaled to the size, on a 64th of a pixel (a font engine's fixed point); a
@@ -10257,9 +10259,9 @@ with, its advances precomputed at build, a gate holding the native widths to the
   run's box (its face's ascender over its baseline to its descender under) is a name `Ui::locate` and `Ui::name_at`
   find (the first, where a name is shown twice).
 - **The 1 px gate** (`engines/godot/tests/test_text_widths.gd`, in the Godot suite CI's gate runs): sample lines of the
-  game's kinds of text, in each face at sizes 11 to 36, are as wide by `cg_text_width` as by the host's own
-  `get_string_size` within a pixel (Godot gives a width in whole pixels: the sum rounded up at sizes to 20 px, rounded
-  to the nearest above), and a kerned pair's width is its two characters'.
+  game's kinds of text, as runs in each face at sizes 11 to 48, are as wide by `cg_text_width` as by the host's own
+  `get_string_size` within a pixel (Godot gives a width in whole pixels, the sum rounded up); a kerned pair's width is
+  its two characters'; and the screen's own text is as wide as Godot's fallback draws it, to the pixel.
 
 ## 14. C API and hosts
 

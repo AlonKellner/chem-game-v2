@@ -7,8 +7,9 @@
 - The screen's font is bundled: Open Sans 3.003 (SIL OFL 1.1, `data/fonts/`), SemiBold (the face Godot falls back to)
   and Bold; cited, credited, its licence packed beside the game. Its advances are read at build
   (`tools/font_metrics.py`, `data/font_metrics.json`) and a string's width is the sum of them (`lab::typeset::width`,
-  `cg_text_width`). The Godot host draws with the same files, kerning off; its widths are held to the native ones within
-  a pixel in each face and size (GUT `test_text_widths.gd`).
+  `cg_text_width`). The Godot host draws with the same files, kerning off: the screen's own text as Godot's fallback
+  placed it (its widths the fallback's to the pixel), a run with its glyphs on quarter pixels, its widths held to the
+  native ones within a pixel in each face and size (GUT `test_text_widths.gd`).
 - Text in runs (`lab/text_spans.hpp`): face, colour, subscript and superscript levels (0.70 of the size, lowered 0.20 em;
   raised 0.35), hover names, wrapping by measured width that never parts a name from its formula, and the
   `{name:species}` markup (the name bold in the accent, its formula after it in grey, counts as subscripts).

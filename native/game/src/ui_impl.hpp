@@ -594,7 +594,7 @@ struct Ui::Impl {
 	};
 	ShownText shown_text;
 	void paint_shown_text();
-	// a run's text drawn in its face (the Text command's w: 0 regular, 1 bold)
+	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);

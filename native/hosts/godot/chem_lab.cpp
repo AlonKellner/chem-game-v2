@@ -657,8 +657,8 @@ double ChemLab::text_width(const godot::String &text, double size, int face) con
 	return cg_text_width(text.utf8().get_data(), static_cast<float>(size), face);
 }
 
-double ChemLab::drawn_width(const godot::String &text, int size, int face) const {
-	const godot::Ref<godot::Font> font = screen_font(face);
+double ChemLab::drawn_width(const godot::String &text, int size, int w) const {
+	const godot::Ref<godot::Font> font = screen_font(w);
 	return font.is_valid() ? font->get_string_size(text, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, size).x : 0.0;
 }
 
@@ -2224,7 +2224,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("asleep"), &ChemLab::asleep);
 	godot::ClassDB::bind_method(godot::D_METHOD("build_name"), &ChemLab::build_name);
 	godot::ClassDB::bind_method(godot::D_METHOD("text_width", "text", "size", "face"), &ChemLab::text_width);
-	godot::ClassDB::bind_method(godot::D_METHOD("drawn_width", "text", "size", "face"), &ChemLab::drawn_width);
+	godot::ClassDB::bind_method(godot::D_METHOD("drawn_width", "text", "size", "w"), &ChemLab::drawn_width);
 	godot::ClassDB::bind_method(godot::D_METHOD("debug_report", "message"), &ChemLab::debug_report);
 	godot::ClassDB::bind_method(godot::D_METHOD("pointer", "x", "y", "down", "mods"), &ChemLab::pointer, DEFVAL(0));
 	godot::ClassDB::bind_method(godot::D_METHOD("frame", "seconds"), &ChemLab::frame);

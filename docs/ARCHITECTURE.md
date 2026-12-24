@@ -1018,8 +1018,8 @@ header. The clauses stage by stage follow, a section a layer.
   `advance`, `advance_units`, `holds`, `decode`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`
   (`data/font_metrics.json` embedded as `lab/font_metrics_data.hpp`, read once); `text_spans.hpp` (`Run`, `lay`, `Placed`,
   `box_of`, `wrap`, `lay_block`, `Laid`, `formula_runs`, `markup`, `Inks`, `check_TX1`), `src/text_spans.cpp`; `ui.hpp`:
-  `Ui::show_text`; `ui_impl.hpp`: `ShownText`, `shown_text`, `paint_shown_text`, `text_in` (`src/ui_text.cpp`; a Text
-  command's `w` its face), its hover runs in `locate_area` (`ui.cpp`) and `names_now` (`ui_names.cpp`). Tests:
+  `Ui::show_text`; `ui_impl.hpp`: `ShownText`, `shown_text`, `paint_shown_text`, `text_in` (`src/ui_text.cpp`; a run's Text
+  command's `w` 1 + its face, the screen's own 0), its hover runs in `locate_area` (`ui.cpp`) and `names_now` (`ui_names.cpp`). Tests:
   `test_text_spans.cpp`.
 - (Stage 1027, `docs/TDD_1027_READING_OF_ITS_SAMPLE.md`, GAME_SPEC §13.2) `lab.hpp`: `NoteEntry::of` (whose sample an
   instrument read: `lab_items.cpp`'s `record_note`, by its kind's entry, `kinds.hpp`: `sample_of`); `lab_impl.hpp`: `Item::sampled_from` (`lab_samplers.cpp`);
@@ -1069,7 +1069,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `cg_ui_watch_idle`, `cg_ui_sleep`, `cg_ui_asleep`: the screen asleep, a host's cue to rest.
 - (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`) `cg_ui_minimised`, `cg_ui_asking_minimised`: a window minimised, as the player's setting says.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `cg_ui_window`: the host's window as it is (its mode minimised, drawn), the screen deciding (`Ui::window`).
-- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `cg_text_width`: a string's width in the bundled font as the screen measures it (`lab::typeset::width`); `CG_DRAW_TEXT`'s `w` its face (0 regular, 1 bold). Test: `tests/capi/smoke.c`.
+- (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `cg_text_width`: a string's width in the bundled font as the screen measures it (`lab::typeset::width`); `CG_DRAW_TEXT`'s `w` its font (0 the screen's own text, 1 a run's regular, 2 a run's bold). Test: `tests/capi/smoke.c`.
 
 ## `native/hosts/headless/`
 
@@ -1229,8 +1229,9 @@ header. The clauses stage by stage follow, a section a layer.
   `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
   `tools/minimise_probe.py`, `make minimise-probe`).
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `draw_list.cpp`: `screen_font` (the bundled Open Sans from
-  `res://data/fonts/`, raw or imported, with the fallback font's rendering settings, kerning off: a `FontVariation`; let go
-  by `release_fonts` as the extension is), a Text command drawn in its face (`w`); `chem_lab.cpp`: `text_width`
+  `res://data/fonts/`, raw or imported, with the fallback font's rendering settings, kerning off: a `FontVariation`; three,
+  the screen's own text placed as the fallback (`w` 0) and runs' regular and bold on quarter pixels (`w` 1, 2); let go by
+  `release_fonts` as the extension is), a Text command drawn in the font its `w` names; `chem_lab.cpp`: `text_width`
   (`cg_text_width`) and `drawn_width` (bound for GUT: `engines/godot/tests/test_text_widths.gd`, the 1 px gate).
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 

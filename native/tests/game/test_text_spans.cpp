@@ -182,23 +182,28 @@ TEST_CASE("a hover run is a name the screen locates by its id (Stage 1240)") {
 	ui->show_text(runs, 700.0f, 300.0f, 20.0f, 600.0f);
 	ui->frame(1.0 / 60.0);
 	REQUIRE(ui->locate("name:calcium_carbonate", x, y));
-	// where the word is drawn: its box about its Text command, which carries the bold face in w
+	// where the word is drawn: its box about its Text command, a run in the bold face (w 2)
 	const lab::DrawList &d = ui->draw();
-	bool drawn = false;
+	bool drawn = false, own = false;
 	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == "supplies") {
+			own = true;
+			CHECK(c.w == 0.0f); // (the screen's own text, drawn as it was)
+		}
 		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == "chalk") {
 			drawn = true;
-			CHECK(c.w == 1.0f);
+			CHECK(c.w == 2.0f);
 			CHECK(c.x == doctest::Approx(700.0 + lab::typeset::width("Add the ", 20.0f)));
 			CHECK(x == doctest::Approx(c.x + 0.5 * lab::typeset::width("chalk", 20.0f, Face::Bold)));
 			CHECK(y < c.y);
 		}
 		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == "3") {
-			CHECK(c.w == 0.0f);
+			CHECK(c.w == 1.0f); // (a run in the regular face)
 			CHECK(c.h < 20.0f * lab::typeset::SUB_SCALE);
 		}
 	}
 	CHECK(drawn);
+	CHECK(own);
 	CHECK(ui->name_at(x, y) == "name:calcium_carbonate");
 	ui->show_text({}, 0.0f, 0.0f, 20.0f, 600.0f);
 	ui->frame(1.0 / 60.0);
