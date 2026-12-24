@@ -1,0 +1,16 @@
+{
+ "branch": "stage-1205",
+ "build": [
+  "chem_tests",
+  "lab_tests"
+ ],
+ "command": "native/build-core/chem_tests -tc=\"*converge*,*guide*,*trace*,*dissol*,*crystal*\" > $OUT/chem.txt 2>&1 & native/build-core/lab_tests -tc=\"*converge*,*guided*,*dissol*\" > $OUT/lab.txt 2>&1 & wait; true",
+ "kind": "cmd",
+ "made": 1798121909,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tests -tc=\"*converge*,*guide*,*trace*,*dissol*,*crystal*\" > $OUT/chem.txt 2>&1 & native/build-cor",
+ "worktree": "stage-1205"
+}
