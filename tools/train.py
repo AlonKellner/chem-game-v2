@@ -4369,37 +4369,77 @@ def reached_both(listing, root, build, own, moved, impact_map, read):
     return sorted(scripts), sorted(binaries)
 
 
-def gated_reached(tip, own, moved, scratches=None):
+# (Stage 1084) a tooling train whose lane's scratch had moved on (held for another lane's train, 9fe1c31c2 5,291 s on
+# 12-23) had no tree to list its entries from: made again in full ("no scratch at its tip", seven on 12-23). Its tip is
+# checked out apart for the listing (a detached worktree: about 3 s with the configure) and removed after.
+# LAND_LIST_APART=0: made again, as before
+LIST_APART = os.environ.get("LAND_LIST_APART", "1")
+
+
+def tip_apart(tip):
+    """(Stage 1084) A detached worktree of TIP under the cache (its path), None where it cannot be made."""
+    import tempfile
+    path = tempfile.mkdtemp(prefix="list_apart.", dir=L.cache_dir())
+    r = subprocess.run(["git", "worktree", "add", "-q", "--detach", path, tip], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        shutil.rmtree(path, ignore_errors=True)
+        log(f"the train {tip[:9]}: no tree of its tip made to list its entries from ({r.stderr.strip()[-120:]})")
+        return None
+    return path
+
+
+def apart_gone(path):
+    shutil.rmtree(path, ignore_errors=True)
+    subprocess.run(["git", "worktree", "prune"], cwd=ROOT, capture_output=True)
+
+
+def gated_reached(tip, own, moved, scratches=None, apart=None):
     """(Stage 656) The entries a tooling train's change (OWN, gated on TIP) reaches that main's change (MOVED) reaches
     too, by the ctest listing of TIP's tree (its scratch, configured in LISTING_DIR: about a second, nothing built) and
-    the impact map. None where they cannot be told (no scratch at TIP, the configure or the listing failed)."""
+    the impact map. None where they cannot be told (the configure or the listing failed). (Stage 1084) No scratch at
+    TIP: a tree of its own (APART(tip) -> path, removed after)."""
+    found = [s for s in (scratches if scratches is not None else
+                         [scratch_dir(n, w) for w in LANES + ("game-3", "tools-3") for n in (0, 1)])
+             if os.path.isdir(s) and sh("rev-parse", "HEAD", cwd=s).stdout.strip() == tip]
+    if found:
+        return listed_reached(tip, own, moved, found[0])
+    if LIST_APART == "0":
+        log(f"the train {tip[:9]}: no scratch at its tip to list its entries from")
+        return None
+    path = (apart or tip_apart)(tip)
+    if path is None:
+        return None
+    try:
+        log(f"the train {tip[:9]}: no scratch at its tip: its entries listed from a tree of its own (Stage 1084)")
+        return listed_reached(tip, own, moved, path)
+    finally:
+        apart_gone(path)
+
+
+def listed_reached(tip, own, moved, scratch):
+    """(Stage 656) gated_reached's, from SCRATCH (a tree at TIP)."""
     import impact
     # (Stage 765) every lane's scratches: a second lane's tooling train (land/train-tools-2) had none listed, and 755's
     # train 7b8de5b2d, CI ok at 14:43, was gated again in full (40 minutes, 109 runner-minutes) for it
-    for scratch in (scratches if scratches is not None else [scratch_dir(n, w) for w in LANES + ("game-3", "tools-3") for n in (0, 1)]):
-        if not os.path.isdir(scratch) or sh("rev-parse", "HEAD", cwd=scratch).stdout.strip() != tip:
-            continue
-        build = os.path.join(scratch, "native", LISTING_DIR)
-        try:
-            subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
-                            "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
-                           capture_output=True, timeout=300)
-            got = subprocess.run(["ctest", "--show-only=json-v1"], cwd=build, check=True, capture_output=True,
-                                 text=True, timeout=120)
-            listing = json.loads(got.stdout)["tests"]
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
-            log(f"the train {tip[:9]}: its entries not listed ({e})")
-            return None
+    build = os.path.join(scratch, "native", LISTING_DIR)
+    try:
+        subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
+                        "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
+                       capture_output=True, timeout=300)
+        got = subprocess.run(["ctest", "--show-only=json-v1"], cwd=build, check=True, capture_output=True,
+                             text=True, timeout=120)
+        listing = json.loads(got.stdout)["tests"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+        log(f"the train {tip[:9]}: its entries not listed ({e})")
+        return None
 
-        def read(p):
-            try:
-                with open(os.path.join(scratch, p), errors="replace") as f:
-                    return f.read()
-            except OSError:
-                return None
-        return reached_both(listing, scratch, build, own, moved, impact.load() or {}, read)
-    log(f"the train {tip[:9]}: no scratch at its tip to list its entries from")
-    return None
+    def read(p):
+        try:
+            with open(os.path.join(scratch, p), errors="replace") as f:
+                return f.read()
+        except OSError:
+            return None
+    return reached_both(listing, scratch, build, own, moved, impact.load() or {}, read)
 
 
 def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=None):
@@ -5969,6 +6009,7 @@ def self_tests():
     self_test_1067()
     self_test_1089()
     self_test_1090()
+    self_test_1084()
     self_test_1078()
     self_test_1076()
     self_test_1062()
@@ -7483,6 +7524,24 @@ def self_test_1089():
     with contextlib.redirect_stdout(io.StringIO()):
         early_fatal_watch("U" * 40, "M", "scr", done, state_of=lambda t: 1 / 0, look_s=0.001)
     assert "U" * 40 not in EARLY_FATAL
+
+
+def self_test_1084():
+    """(Stage 1084) No scratch at a tooling train's tip: listed from a tree of its own, removed after; none where it
+    cannot be made; a scratch at the tip still used first."""
+    import contextlib
+    import io
+    made, listed, saved = [], [], (listed_reached, apart_gone)
+    globals()["listed_reached"] = lambda tip, own, moved, scratch: listed.append(scratch) or ([], [])
+    globals()["apart_gone"] = lambda path: made.append(("gone", path))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert gated_reached("T" * 40, ["tools/x.py"], ["tools/y.py"], scratches=[],
+                                 apart=lambda tip: made.append(tip) or "/tmp/apart") == ([], [])
+            assert listed == ["/tmp/apart"] and made == ["T" * 40, ("gone", "/tmp/apart")], (listed, made)
+            assert gated_reached("T" * 40, [], [], scratches=[], apart=lambda tip: None) is None
+    finally:
+        globals()["listed_reached"], globals()["apart_gone"] = saved
 
 
 def self_test_1067():
