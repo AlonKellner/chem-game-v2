@@ -109,6 +109,15 @@ funnel's work 33.02e9 again. `test_pour_all.cpp` holds it: after a pour of "all"
 all, exactly none (a limit set before any figure: a tolerance passed the hair), for the blue solution and for the liquor
 that gains on its way; both read 0 g.
 
+## Specific heat's pace raised, as a debt (2026-12-24, the inbox's q1161)
+
+The pour that ends when its last is given puts the warm cylinder down at once in `specific_heat` (step 6): wet (8.5e-6 g
+of film) and at 48.4 C, where main's pour ran on tilted to its 60 s allowance and left it at 31.3 C with 7.4e-8 g. Its
+humid air dews on it as it cools (5.7 mg by step 8), and the lab solves that wet warm glass: 1431 steps against 1316, its
+longest command 156 against 82, work_most 1.13e9 instructions against 0.84e9 (1.36), at 100x 0.97e9 against 0.39e9
+(2.52). With main's pour on this tree it reads 692's figures exactly. The inbox raised the ceilings to this stage's
+figures under its pace authority, as a debt owed to Wall's Stage 1049 (q1053), beside 692's (`data/pace.json`'s `owed`).
+
 ## It needs Stage 1135 (found at the land, 2026-12-24)
 
 With the pour's mend, ammine's strict run failed P1 on 693 alone (ammonia_dissolution, 19.6 J/mol, step 3911, the
