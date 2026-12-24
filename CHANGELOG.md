@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1205; the last specks of a crystal dissolve in fewer steps)
+
+- `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`. A crystal that shrinks is measured by a ten-thousandth of its cell where it
+  is less than that; one that grows, by itself as before. The last of it is gone when it was, within a step.
+- `separate`'s steps are back within their records from before Stage 1167. Two readings of 113,699 move past their
+  resolution: the crucible at magnesium's flare, 1200.0 to 1201.8 °C, its cause not traced.
+
 ## Unreleased (2026-12-24, Stage 1167; a wet solid keeps its liquid when poured off)
 
 - `docs/TDD_1167_WET_SOLIDS.md`. What lies on a vessel's floor keeps the liquid of its pores when the rest is poured off:
