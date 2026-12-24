@@ -27,10 +27,13 @@ struct Bar {
 Bar painted(lab::Ui &ui, const std::string &name) {
 	float x = 0.0f, y = 0.0f;
 	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+	// the bar's own track: the first rectangle of a bar's height the middle stands in, which is painted before its fill
+	// (a whole screen's background stands there too, and is no bar)
 	const lab::DrawCommand *track = nullptr;
 	for (const lab::DrawCommand &c : ui.draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && y > c.y && y < c.y + c.h && x > c.x && x < c.x + c.w && (track == nullptr || c.w > track->w)) {
+		if (c.type == lab::DrawCommand::Rect && c.h <= 32.0f && y > c.y && y < c.y + c.h && x > c.x && x < c.x + c.w) {
 			track = &c;
+			break;
 		}
 	}
 	if (track == nullptr) {

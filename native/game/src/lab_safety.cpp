@@ -16,6 +16,10 @@ namespace lab {
 // safe). The plume at their face is the next stage's (T-SMELL-6): a gas is as strong here as the room's own air is.
 auto Lab::Impl::breathed_air(double &harm) const -> double {
 	harm = 0.0;
+	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
+	if (set != knobs.end() && !set->second) { // the knob off: nobody breathes, and both bars read full (W5)
+		return 1.0;
+	}
 	const chem::CellState &breath = world().snapshot_cell(air);
 	double whole = 0.0;
 	for (size_t s = breath.amount.first(); s < breath.amount.size(); s = breath.amount.after(s)) {
@@ -43,7 +47,7 @@ auto Lab::Impl::breathed_air(double &harm) const -> double {
 // have taken in, which only time and cleaner air give back.
 auto Lab::Impl::breathe(double seconds) -> void {
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
-	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and neither bar moves
+	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and neither bar moves (W5)
 		lungs = 1.0;
 		lungs_said = room_said = 0;
 		return;
