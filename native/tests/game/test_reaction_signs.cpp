@@ -1,6 +1,6 @@
-// The reaction signs' lab side (GAME_SPEC §13.24, docs/TDD_1165_REACTION_SIGNS.md): each vessel's processes that turned
-// over the last lab second, from the kernel's own extents; running by a share of its scarcer reactant a lab minute; its
-// equation as a student writes it, its heat per mole and the watts it gives now.
+// The reaction signs' lab side (GAME_SPEC §13.24, docs/TDD_1165_REACTION_SIGNS.md): each vessel's net processes over the
+// last lab second, from the kernel's own extents; running by a share of its scarcer consumed species a lab minute; its
+// equation in least whole numbers, in ions and in formula units; its heat per mole and the watts it gives now; RS1.
 #include "lab/calculator.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
@@ -40,112 +40,188 @@ const lab::ItemView &item(const lab::LabView &v, const std::string &id) {
 	return *at;
 }
 
-const lab::ReactionSign *sign(const lab::ItemView &v, const std::string &id) {
-	const auto at = std::find_if(v.reactions.begin(), v.reactions.end(), [&](const lab::ReactionSign &r) { return r.id == id; });
+// the sign a reaction of the kernel's is part of
+const lab::ReactionSign *sign(const lab::ItemView &v, const std::string &reaction) {
+	const auto at = std::find_if(v.reactions.begin(), v.reactions.end(),
+			[&](const lab::ReactionSign &r) { return std::find(r.reactions.begin(), r.reactions.end(), reaction) != r.reactions.end(); });
 	return at != v.reactions.end() ? &*at : nullptr;
+}
+
+// the sign that changes a species
+const lab::ReactionSign *changing(const lab::ItemView &v, const std::string &species) {
+	const int32_t s = lab::builtin_table().find(species).index;
+	const auto at = std::find_if(v.reactions.begin(), v.reactions.end(), [&](const lab::ReactionSign &r) {
+		return std::any_of(r.changes.begin(), r.changes.end(), [&](const lab::ReactionSign::Change &c) { return c.species == s; });
+	});
+	return at != v.reactions.end() ? &*at : nullptr;
+}
+
+bool has(const std::string &text, const std::string &part) {
+	return text.find(part) != std::string::npos;
 }
 
 std::string signs_said(const lab::ItemView &v) {
 	std::string out;
 	for (const lab::ReactionSign &r : v.reactions) {
-		out += "\n  " + r.id + ": " + r.equation + (r.written ? " (written)" : "") + (r.reversed ? " (reversed)" : "") + " rate " + std::to_string(r.rate_mol_s) +
-				" mol/s, heat " + (r.heat_j_mol ? std::to_string(*r.heat_j_mol) : std::string("not known")) + " J/mol, " +
-				(r.watts ? std::to_string(*r.watts) : std::string("?")) + " W" + (r.running ? ", running" : "");
+		std::string of;
+		for (const std::string &id : r.reactions) {
+			of += (of.empty() ? "" : ", ") + id;
+		}
+		out += "\n  " + r.equation + " [" + r.ionic + "] rate " + std::to_string(r.rate_mol_s) + " mol/s, heat " +
+				(r.heat_j_mol ? std::to_string(*r.heat_j_mol) : std::string("not known")) + " J/mol, " + (r.watts ? std::to_string(*r.watts) : std::string("?")) + " W" +
+				(r.whole ? "" : ", not whole") + (r.running ? ", running" : "") + " (" + of + ")";
 	}
-	return out;
+	return out + "\n  all: " + std::to_string(v.reactions_w) + " W";
 }
 
 int running(const lab::ItemView &v) {
 	return static_cast<int>(std::count_if(v.reactions.begin(), v.reactions.end(), [](const lab::ReactionSign &r) { return r.running; }));
 }
 
+// pours the beaker into the flask and waits a quarter second at a time (a pour by hand runs over a few seconds) until a
+// sign changing `species` is there, running
+void pour_until(lab::Lab &l, const std::string &species) {
+	must(l, R"({"do": "pour", "from": "beaker", "to": "flask", "ml": 25})");
+	for (int k = 0; k < 120; ++k) {
+		must(l, R"({"do": "wait", "seconds": 0.25})");
+		const lab::LabView view = l.view(); // (kept: an item's view is a part of it)
+		const lab::ReactionSign *r = changing(item(view, "flask"), species);
+		if (r != nullptr && r->running) {
+			return;
+		}
+	}
+}
+
 } // namespace
 
-TEST_CASE("reaction signs: chalk in hydrochloric acid dissolves, running, its heat given out (Stage 1165)") {
+TEST_CASE("reaction signs: chalk in hydrochloric acid is one net process, written in formula units, running, its heat given out (Stage 1165)") {
 	auto l = bench(R"({"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}})", R"({"water": {"g": 100}})");
 	must(*l, R"({"do": "wait", "seconds": 5})");
 	must(*l, R"({"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 2})");
 	must(*l, R"({"do": "wait", "seconds": 0.5})");
 	const lab::LabView v = l->view();
 	const lab::ItemView &flask = item(v, "flask");
-	MESSAGE("flask:", signs_said(flask), "\n  all: ", flask.reactions_w, " W");
-	// the chalk dissolving: in the equilibria the kernel solves together, calcium carbonate's precipitation run backward
-	// (its listed dissolution by the acid is their sum, no reaction of its own in the simulation)
-	const lab::ReactionSign *chalk = sign(flask, "calcium_carbonate_precipitation");
+	MESSAGE("flask:", signs_said(flask));
+	// the equilibria the kernel solves together (the carbonate's precipitation backward, the bicarbonate's, carbonic acid's,
+	// water's ions meeting, the carbon dioxide leaving the water): one sign
+	CHECK(std::count_if(flask.reactions.begin(), flask.reactions.end(), [](const lab::ReactionSign &r) { return has(r.ionic, "CaCO3"); }) == 1);
+	const lab::ReactionSign *chalk = changing(flask, "calcium_carbonate");
 	REQUIRE(chalk != nullptr);
 	CHECK(chalk->running);
-	CHECK(chalk->reversed);
-	CHECK(chalk->rate_mol_s < 0.0);
-	// written as a student writes it (data/reactions.json "written"), as it runs: the chalk first
-	const lab::Tables tables = lab::builtin_tables();
-	const auto found = std::find_if(tables.reactions.begin(), tables.reactions.end(), [](const chem::Reaction &r) { return r.id() == "calcium_carbonate_precipitation"; });
-	REQUIRE(found != tables.reactions.end());
-	CHECK(lab::calc::written_terms(*found).data() != found->terms().data());
-	CHECK(chalk->written);
-	CHECK(chalk->equation.rfind("CaCO3(s) ", 0) == 0);
-	// its heat per mole as shown, CaCO3(s) -> Ca2+ + CO3 2-: -542.83 - 677.14 + 1206.92 kJ/mol (Wagman's formation
-	// enthalpies, data/species.json); it gives heat
+	CHECK(chalk->whole);
+	CHECK(chalk->reactions.size() >= 3);
+	CHECK(sign(flask, "calcium_carbonate_precipitation") == chalk);
+	CHECK(sign(flask, "carbonic_acid_dissociation") == chalk);
+	CHECK(has(chalk->ionic, "CaCO3(s) + 2 H+(aq) -> "));
+	CHECK(has(chalk->ionic, "Ca2+(aq)"));
+	// in formula units, its ions paired with the vessel's chloride: CaCO3 + 2 HCl -> CaCl2 + CO2 + H2O
+	CHECK(chalk->equation == chalk->molecular);
+	CHECK(chalk->molecular.rfind("CaCO3(s) + 2 HCl(aq) -> ", 0) == 0);
+	CHECK(has(chalk->molecular, "CaCl2(aq)"));
+	CHECK(has(chalk->molecular, "CO2("));
+	CHECK(has(chalk->molecular, "H2O(l)"));
+	CHECK(std::count(chalk->molecular.begin(), chalk->molecular.end(), '+') == 3);
+	// its heat: CaCO3(s) + 2 H+ -> Ca2+ + CO2(g) + H2O(l) is -15.3 kJ/mol by Wagman's formation enthalpies, a little more
+	// with the share of its CO2 still in the water (-20.3 kJ/mol more); it gives heat
 	REQUIRE(chalk->heat_j_mol.has_value());
-	CHECK(*chalk->heat_j_mol == doctest::Approx(-13.05e3).epsilon(0.01));
+	CHECK(*chalk->heat_j_mol < -14.0e3);
+	CHECK(*chalk->heat_j_mol > -20.0e3);
 	REQUIRE(chalk->watts.has_value());
 	CHECK(*chalk->watts > 0.0);
-	CHECK(*chalk->watts == doctest::Approx(-chalk->rate_mol_s * -*chalk->heat_j_mol).epsilon(1e-9)); // (reversed: its heat's sign swapped)
-	// the item's total: each process's watts
+	CHECK(*chalk->watts == doctest::Approx(chalk->rate_mol_s * -*chalk->heat_j_mol).epsilon(1e-9));
+	// the vessel's total: all its reactions' heats
 	double all = 0.0;
 	for (const lab::ReactionSign &r : flask.reactions) {
 		all += r.watts.value_or(0.0);
 	}
-	CHECK(flask.reactions_w == doctest::Approx(all));
+	CHECK(flask.reactions_w == doctest::Approx(all).epsilon(1e-9));
 	CHECK(flask.reactions_w_known);
-	CHECK(flask.reactions_w > 0.0); // chalk in acid warms it, its steam's evaporation taken off
-	// the beaker of water beside it: nothing of the chalk's (5 s from the bench's opening, its water still takes up the
-	// room's carbon dioxide and fills its air with steam)
+	CHECK(flask.reactions_w > 0.0);
+	// the beaker of water beside it: nothing of the chalk's
 	const lab::ItemView &beaker = item(v, "beaker");
 	MESSAGE("beaker:", signs_said(beaker));
-	CHECK(sign(beaker, "calcium_carbonate_precipitation") == nullptr);
+	CHECK(changing(beaker, "calcium_carbonate") == nullptr);
 }
 
-TEST_CASE("reaction signs: silver chloride runs while it comes out, written as a student writes it, and not once settled (Stage 1165)") {
+TEST_CASE("reaction signs: silver chloride runs while it comes out, in formula units, and not once settled (Stage 1165)") {
 	auto l = bench(R"({"water": {"g": 50}, "silver_nitrate_aq": {"mol": 0.005}})", R"({"water": {"g": 50}, "sodium_chloride_aq": {"mol": 0.01}})");
 	must(*l, R"({"do": "wait", "seconds": 5})");
-	must(*l, R"({"do": "pour", "from": "beaker", "to": "flask", "ml": 25})");
+	pour_until(*l, "silver_chloride");
 	{
-		// a pour by hand runs over a few seconds: the first quarter of a second the precipitate is seen forming in
-		bool seen = false;
-		for (int k = 0; k < 120 && !seen; ++k) {
-			must(*l, R"({"do": "wait", "seconds": 0.25})");
-			const lab::LabView view = l->view(); // (kept: an item's view is a part of it)
-			const lab::ItemView &flask = item(view, "flask");
-			const lab::ReactionSign *agcl = sign(flask, "silver_chloride_precipitation");
-			seen = agcl != nullptr && agcl->running;
-		}
-		const lab::LabView view = l->view(); // (kept: an item's view is a part of it)
+		const lab::LabView view = l->view();
 		const lab::ItemView &flask = item(view, "flask");
 		MESSAGE("forming:", signs_said(flask));
-		const lab::ReactionSign *agcl = sign(flask, "silver_chloride_precipitation");
+		const lab::ReactionSign *agcl = changing(flask, "silver_chloride");
 		REQUIRE(agcl != nullptr);
 		CHECK(agcl->running);
-		CHECK(agcl->written);
-		CHECK(agcl->equation == "AgNO3(aq) + NaCl(aq) -> AgCl(s) + NaNO3(aq)");
-		CHECK(agcl->rate_mol_s > 0.0);
+		CHECK(agcl->whole);
+		// its ions paired with the vessel's spectators: silver with nitrate, chloride with sodium, and those two together
+		CHECK(has(agcl->molecular, "AgNO3(aq)"));
+		CHECK(has(agcl->molecular, "NaCl(aq)"));
+		CHECK(has(agcl->molecular, "-> AgCl(s) + NaNO3(aq)"));
 		REQUIRE(agcl->heat_j_mol.has_value());
 		CHECK(*agcl->heat_j_mol == doctest::Approx(-65.5e3).epsilon(0.05)); // AgCl's lattice: -127.07 - 105.79 + 167.16
 	}
 	must(*l, R"({"do": "wait", "seconds": 120})");
-	const lab::LabView view = l->view(); // (kept: an item's view is a part of it)
+	const lab::LabView view = l->view();
 	const lab::ItemView &flask = item(view, "flask");
 	MESSAGE("settled:", signs_said(flask));
-	const lab::ReactionSign *agcl = sign(flask, "silver_chloride_precipitation");
+	const lab::ReactionSign *agcl = changing(flask, "silver_chloride");
 	CHECK((agcl == nullptr || !agcl->running));
 }
 
 TEST_CASE("reaction signs: plain water runs nothing (Stage 1165)") {
 	auto l = bench(R"({"water": {"g": 100}})", R"({"water": {"g": 100}})");
 	must(*l, R"({"do": "wait", "seconds": 30})");
-	const lab::LabView view = l->view(); // (kept: an item's view is a part of it)
+	const lab::LabView view = l->view();
 	const lab::ItemView &flask = item(view, "flask");
 	MESSAGE("water:", signs_said(flask));
 	CHECK(running(flask) == 0);
+}
+
+TEST_CASE("reaction signs: zinc phosphate's heat is not known, its formation enthalpy estimated by the build (Stage 1165)") {
+	// its "dissolves" gives its constant and no heat: its entropy estimated by its volume, its enthalpy what that gives
+	const chem::SpeciesTable &table = lab::builtin_table();
+	CHECK(table.species(table.find("zinc_phosphate")).hf_estimated);
+	CHECK(!table.species(table.find("calcium_carbonate")).hf_estimated);
+	CHECK(!table.species(table.find("silver_chloride")).hf_estimated);
+	std::string estimated;
+	for (int32_t s = 0; s < table.species_count(); ++s) {
+		estimated += table.species(chem::SpeciesId{ s }).hf_estimated ? " " + std::string(table.species(chem::SpeciesId{ s }).id) : std::string();
+	}
+	MESSAGE("formation enthalpies estimated:", estimated);
+	auto l = bench(R"({"water": {"g": 50}, "zinc_sulfate_aq": {"mol": 0.003}})", R"({"water": {"g": 50}, "trisodium_phosphate_aq": {"mol": 0.004}})");
+	must(*l, R"({"do": "wait", "seconds": 5})");
+	pour_until(*l, "zinc_phosphate");
+	const lab::LabView view = l->view();
+	const lab::ItemView &flask = item(view, "flask");
+	MESSAGE("zinc phosphate:", signs_said(flask));
+	const lab::ReactionSign *zinc = changing(flask, "zinc_phosphate");
+	REQUIRE(zinc != nullptr);
+	CHECK(zinc->running);
+	CHECK(!zinc->heat_j_mol.has_value());
+	CHECK(!zinc->watts.has_value());
+	CHECK(!flask.reactions_w_known);
+}
+
+TEST_CASE("reaction signs: RS1, a vessel's signs add up to what its reactions did, fires on a corrupted view (Stage 1165)") {
+	auto l = bench(R"({"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}})", R"({"water": {"g": 100}})");
+	must(*l, R"({"do": "wait", "seconds": 5})");
+	must(*l, R"({"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 2})");
+	must(*l, R"({"do": "wait", "seconds": 0.5})");
+	const lab::LabView view = l->view();
+	const lab::ItemView &flask = item(view, "flask");
+	REQUIRE(!flask.reactions.empty());
+	CHECK(lab::check_RS1(flask).empty());
+	lab::ItemView more = flask; // a sign's change made larger
+	more.reactions[0].changes[0].mol_s *= 1.01;
+	CHECK(lab::check_RS1(more).rfind("RS1", 0) == 0);
+	lab::ItemView dropped = flask; // a sign left out
+	dropped.reactions.erase(dropped.reactions.begin());
+	CHECK(lab::check_RS1(dropped).rfind("RS1", 0) == 0);
+	lab::ItemView kernel = flask; // the kernel's own change made other
+	kernel.reacted[0].mol_s += 1e-3;
+	CHECK(lab::check_RS1(kernel).rfind("RS1", 0) == 0);
 }
 
 TEST_CASE("reaction signs: a heat with a species of no formation enthalpy is not known, never guessed (Stage 1165)") {
@@ -171,6 +247,14 @@ TEST_CASE("reaction signs: a heat with a species of no formation enthalpy is not
 	REQUIRE(a.has_value());
 	REQUIRE(b.has_value());
 	CHECK(!lab::calc::heat_j_mol(*table, *a).has_value());
+	// a formation enthalpy the build estimated: not known either
+	chem::SpeciesDef x2_estimated = x2_known;
+	x2_estimated.hf_estimated = true;
+	const auto guessed = chem::SpeciesTable::make({ { "X", 1000000 } }, { x, x2_estimated });
+	REQUIRE(guessed.has_value());
+	const auto c = chem::Reaction::make(*guessed, "estimated", unknown);
+	REQUIRE(c.has_value());
+	CHECK(!lab::calc::heat_j_mol(*guessed, *c).has_value());
 	REQUIRE(lab::calc::heat_j_mol(*table, *b).has_value());
 	CHECK(*lab::calc::heat_j_mol(*table, *b) == doctest::Approx(500.0 + 2000.0));
 }

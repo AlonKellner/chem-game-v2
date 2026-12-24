@@ -1880,10 +1880,11 @@ struct Lab::Impl {
 	// with `quiet`, only read (the bench as it opens, or loads)
 	void detect(bool quiet);
 	// (Stage 1165, GAME_SPEC §13.24) the step's extents added to the quarter filling (each step, the cells a reaction turned
-	// in alone); the next quarter begun (each quarter of a lab-second); an item's signs, from its cells' last lab second
+	// in alone); the next quarter begun (each quarter of a lab-second); an item's signs, its heat and what its reactions
+	// did, from its cells' last lab second (ItemView::reactions, reactions_w, reacted)
 	void tally_signs();
 	void next_sign_quarter();
-	std::vector<ReactionSign> signs_of(const Item &x) const;
+	void signs_into(const Item &x, ItemView &v) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)
