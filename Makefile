@@ -171,6 +171,10 @@ compile-cost: native
 #   make census [ONLY=capillary,lechatelier] [CENSUS_S=120] [READ=1]
 # (Stage 537) CLOSE=1: each experiment's busiest vessel seen 2.4 and 6 times closer after a person's first minute
 .PHONY: census
+# (Stage 1079) the game asleep against awake: CPU, frames, and a key's waking (a window, silent, alone on the GPU)
+.PHONY: sleep-cost
+sleep-cost: native
+	@python3 -I tools/sleep_cost.py --godot $(GODOT)
 census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,) $(if $(filter 1,$(CLOSE)),--close,) $(if $(filter 1,$(PACED)),--paced,)
 pass-times: native
