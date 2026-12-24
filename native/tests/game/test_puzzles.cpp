@@ -196,9 +196,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 		p.frames(10);
 	};
 	click("menu:experiments");
-	REQUIRE(p.drawn("puzzles (2)"));
+	REQUIRE(p.drawn("puzzles (3)"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of 2 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of 3 solved; next: Three liquids, three cups"));
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -236,7 +236,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of 2 solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of 3 solved; next: One cup short"));
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -244,4 +244,39 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:puzzles"); // "experiments": back to theirs
 	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
 	CHECK(p.drawn("with steps done"));
+}
+
+// (Stage 1242) puzzle 22, one burner and a little water: the walkthrough's two ways, as R11 ran them (q1.py d). Its cups
+// are clamped (Stage 1199): the water goes to the salt and the fire to the saltpetre, not the other way round
+TEST_CASE("puzzles: 22, one burner and a little water: the water to the salt and the fire to the saltpetre solves it; the other way round leaves both rests (Stage 1242)") {
+	const auto play = [](bool right) {
+		auto l = bench_of("data/puzzles/one_burner.json");
+		must(*l, nlohmann::json{ { "do", "stir" }, { "vessel", "salt" }, { "on", true } });
+		must(*l, nlohmann::json{ { "do", "stir" }, { "vessel", "saltpetre" }, { "on", true } });
+		must(*l, pour("water", right ? "salt" : "saltpetre"));
+		must(*l, nlohmann::json{ { "do", "wait" }, { "seconds", 900 } });
+		const char *hot = right ? "saltpetre" : "salt";
+		must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", hot } });
+		must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.2 } });
+		must(*l, nlohmann::json{ { "do", "wait_until" }, { "item", hot }, { "above_c", right ? 60 : 80 }, { "timeout", 2000 } });
+		return l;
+	};
+	auto good = play(true);
+	CHECK(all_met(*good));
+	auto bad = play(false);
+	const auto solid = [&](const lab::Lab &l, const std::string &id, const std::string &species) {
+		for (const lab::ItemView &it : l.view().items) {
+			if (it.id == id) {
+				return lab::grams(it, species);
+			}
+		}
+		return -1.0;
+	};
+	CHECK(solid(*bad, "salt", "sodium_chloride") > 1.0); // R11: 1.6 g kept, hot
+	CHECK(solid(*bad, "saltpetre", "potassium_nitrate") > 5.0); // and 7 g
+	CHECK_FALSE(bad->view().goals[0].met);
+	CHECK_FALSE(bad->view().goals[1].met);
+	// clamped: the cups stay where they stand
+	std::string why;
+	CHECK_FALSE(good->command(R"({"do": "move", "item": "salt", "to": [10, 22]})", why));
 }

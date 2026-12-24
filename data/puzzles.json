@@ -7,6 +7,12 @@
 			"title": "Pour it all, or a little at a time",
 			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
 			"explain": ""
+		},
+		{
+			"id": "heat",
+			"title": "Heat makes room",
+			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -28,6 +34,17 @@
 			"kind": "R",
 			"section": "pour",
 			"bench": "puzzles/one_cup_short.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "one_burner",
+			"title": "One burner, a little water",
+			"summary": "Dissolve each solid in its own cup.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/one_burner.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
