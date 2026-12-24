@@ -45,6 +45,11 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.1114.0 (2026-12-24, Stage 1114; the nightly impact map gives way to trains)
+
+- `docs/TDD_1114_THE_MAP_GIVES_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- The map's shards start after the trains' waiting jobs (ten minutes at most), four of them at once, not eight.
+
 ## 0.1107.14 (2026-12-23, Stage 1011; a stopper pulled out is heard)
 
 - `docs/TDD_1011_STOPPER_PULLED.md`. The sound alone changed: no record moves.
