@@ -84,6 +84,17 @@
 			"explain": ""
 		},
 		{
+			"id": "cloud",
+			"title": "The cloud that never settles",
+			"summary": "40 mL of clear water.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/cloud.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "swap",
 			"title": "The swap",
 			"summary": "Dissolve both.",
