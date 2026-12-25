@@ -23,7 +23,7 @@
 		{
 			"id": "full",
 			"title": "A liquid gets full",
-			"summary": "A liquid gets full. Full of one thing, it still has room for another.",
+			"summary": "A liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.",
 			"explain": ""
 		},
 		{
@@ -140,6 +140,28 @@
 			"kind": "R",
 			"section": "full",
 			"bench": "puzzles/two_small_cups.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "pink_washed",
+			"title": "The pink salt, washed",
+			"summary": "At least 5 g of the pink salt, with no saltpetre on it.",
+			"kind": "R",
+			"section": "full",
+			"bench": "puzzles/pink_washed.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "pink_saved",
+			"title": "Save the pink salt",
+			"summary": "The pink salt, solid.",
+			"kind": "T",
+			"section": "full",
+			"bench": "puzzles/pink_saved.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

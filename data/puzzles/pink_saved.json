@@ -1,0 +1,140 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 14 (Stage 1262; PUZZLE_WALKTHROUGHS.md, iteration 3): save the pink salt. 6 g of pink rock salt, 1 g of chalk and 1 g of saltpetre in one powder, thin acid (50 g of water with 0.05 mol of hydrochloric acid), a jar of 30 g of white table salt, a funnel with paper and a flask: acid full of white salt takes the chalk and the saltpetre and leaves the pink salt.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "pink salt, chalk and saltpetre",
+			"contents": {
+				"pink_rock_salt": {
+					"g": 6,
+					"particles": 5280
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				},
+				"potassium_nitrate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				10,
+				22
+			],
+			"label": "thin acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "white",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "white table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 30,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "pink_saved",
+			"name": "the pink salt, solid, with nothing else",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "pink_rock_salt",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 5.5
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}

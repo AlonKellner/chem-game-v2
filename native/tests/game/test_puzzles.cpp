@@ -197,9 +197,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 		p.frames(10);
 	};
 	click("menu:experiments");
-	REQUIRE(p.drawn("puzzles (11)"));
+	REQUIRE(p.drawn("puzzles (13)"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of 11 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of 13 solved; next: Three liquids, three cups"));
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -237,7 +237,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of 11 solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of 13 solved; next: One cup short"));
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -483,5 +483,63 @@ TEST_CASE("puzzles: 12, two solids, two small cups: a cup for each keeps a rest 
 	must(*good, stir("cup_1"));
 	must(*good, stir("cup_2"));
 	must(*good, wait_s(1200));
+	CHECK(all_met(*good));
+}
+
+// (Stage 1262) puzzles 13 and 14, the pink salt: a liquid filled with white salt takes the rest and leaves the pink
+namespace {
+// the white salt stirred into a liquid till some is left, the full liquid poured off through the paper into the flask,
+// the powder into it, stirred; the funnel then over the first cup, the full liquid poured through and the pink grains
+// tipped onto the paper
+std::unique_ptr<lab::Lab> fill_and_wash(const char *bench, const char *liquid) {
+	auto l = bench_of(bench);
+	must(*l, nlohmann::json{ { "do", "tip" }, { "from", "white" }, { "to", liquid }, { "species", "sodium_chloride" }, { "g", 25 } });
+	must(*l, stir(liquid));
+	must(*l, wait_s(900));
+	must(*l, stir_off(liquid));
+	must(*l, attach("funnel", "flask"));
+	must(*l, pour(liquid, "funnel"));
+	must(*l, wait_s(300));
+	must(*l, tip("powder", "flask", "pink_rock_salt"));
+	must(*l, tip("powder", "flask", "potassium_nitrate"));
+	if (std::string(liquid) == "acid") {
+		must(*l, tip("powder", "flask", "calcium_carbonate"));
+	}
+	must(*l, stir("flask"));
+	must(*l, wait_s(1200));
+	must(*l, stir_off("flask"));
+	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel" } });
+	must(*l, attach("funnel", liquid));
+	must(*l, pour("flask", "funnel"));
+	must(*l, tip("flask", "funnel", "pink_rock_salt"));
+	must(*l, wait_s(300));
+	return l;
+}
+} // namespace
+
+TEST_CASE("puzzles: 13, the pink salt, washed: in plain water the pink crystals go too; in water full of white salt they stay whole (Stage 1262)") {
+	auto bad = bench_of("data/puzzles/pink_washed.json");
+	must(*bad, tip("powder", "water", "pink_rock_salt"));
+	must(*bad, tip("powder", "water", "potassium_nitrate"));
+	must(*bad, stir("water"));
+	must(*bad, wait_s(3600));
+	MESSAGE("washed in plain water an hour: " << grams_in(*bad, "water", "pink_rock_salt") << " g of the pink salt left");
+	CHECK(grams_in(*bad, "water", "pink_rock_salt") < 5.0);
+	auto good = fill_and_wash("data/puzzles/pink_washed.json", "water");
+	MESSAGE("in full water: " << grams_in(*good, "funnel", "pink_rock_salt") << " g of the pink salt on the paper, " << grams_in(*good, "funnel", "potassium_nitrate") << " g of saltpetre");
+	CHECK(all_met(*good));
+}
+
+TEST_CASE("puzzles: 14, save the pink salt: plain acid takes all three; acid full of white salt takes the chalk and the saltpetre and leaves the pink (Stage 1262)") {
+	auto bad = bench_of("data/puzzles/pink_saved.json");
+	must(*bad, tip("powder", "acid", "pink_rock_salt"));
+	must(*bad, tip("powder", "acid", "calcium_carbonate"));
+	must(*bad, tip("powder", "acid", "potassium_nitrate"));
+	must(*bad, stir("acid"));
+	must(*bad, wait_s(3600));
+	MESSAGE("in plain acid an hour: " << grams_in(*bad, "acid", "pink_rock_salt") << " g of the pink salt left, " << grams_in(*bad, "acid", "calcium_carbonate") << " g of chalk");
+	CHECK(grams_in(*bad, "acid", "pink_rock_salt") < 5.5);
+	auto good = fill_and_wash("data/puzzles/pink_saved.json", "acid");
+	MESSAGE("in full acid: " << grams_in(*good, "funnel", "pink_rock_salt") << " g of the pink salt on the paper, " << grams_in(*good, "funnel", "calcium_carbonate") << " g of chalk");
 	CHECK(all_met(*good));
 }
