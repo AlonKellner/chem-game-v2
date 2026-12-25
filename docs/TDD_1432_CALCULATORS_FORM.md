@@ -50,12 +50,19 @@ sqrt a unit with a square root; a dimensional base a constant power giving whole
 
 **°C.** The rule chosen: °C or K alone is a temperature (a point; °C's offset 273.15 K); Δ°C and ΔK are differences;
 inside a compound unit a degree is a kelvin's size (J/(g °C) is J/(g K)). Points are counted statically through the
-formula (a weight: a point 1, a difference 0; added and subtracted with the terms, scaled by a constant factor, unknown
-under a factor that names a value): T2 − T1 is a difference, T1 + rise a point, (T1 + T2) ÷ 2 a point. A result in °C
-must come to a point, in Δ°C to a difference, in K to either (a kelvin is the same number for both); anything else is
-refused with which it is. Why: the difference of two Celsius readings is the first-year calculation (q = m c ΔT) and must
+formula (a weight: a point 1, a difference 0; added and subtracted with the terms; scaled by a plain number that names
+nothing; carried through a product with anything else, as its kelvin; not known where two sides that count points are
+multiplied): T2 − T1 is a difference, T1 + rise a point, (T1 + T2) ÷ 2 a point, T1 × V2 ÷ V1 (Charles's law) a point,
+q ÷ (m c) a difference. A result in °C must come to a point, in Δ°C to a difference, in K to either (a kelvin is the
+same number for both), never to a sum of temperatures (T1 + T2) nor, in °C or Δ°C, a product of them; each refusal
+says which. A temperature worked out by a law from no temperature (P V ÷ (n R)) counts none: it is stated in K. Why: the difference of two Celsius readings is the first-year calculation (q = m c ΔT) and must
 not shift by 273.15; a typed rise is a difference by its unit (Δ°C, or K), never by its name. A temperature in a product
 is its kelvin (R × T), as the gas law needs.
+
+**Puzzle 53's example.** As the user wrote it, "chalk dissolved per 1 mL of vinegar (g)" × "vinegar volume (mL)" =
+"chalk amount (g)" is a mass times a volume, and a checked unit refuses it ("the formula gives a quantity in kg m^3, not
+a mass (g)"): what dissolves per 1 mL is a mass per volume, g/mL, and with that unit it gives grams (the test holds both).
+No special case reads "per 1 mL" in a name. Stage E writes puzzle 53's calculator with g/mL.
 
 ## Formulas
 

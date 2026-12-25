@@ -10918,9 +10918,10 @@ user's puzzle 53, `docs/roadmap/CALCULATORS.md`, q1479, all seven recommendation
 - **Temperatures.** °C or K alone is a temperature, a point on the scale (25 °C is 298.15 K); Δ°C and ΔK are
   differences; inside a compound unit (J/(g °C)) a degree is a kelvin's size. A formula counts the temperatures in it:
   a temperature less a temperature is a difference; a temperature and a difference add to a temperature; their mean,
-  (a + b) ÷ 2, is one. A result in °C must be a temperature, in Δ°C a difference, in K either; else it is refused, saying
-  which ("the formula gives a difference of temperatures: state it in Δ°C or K"). A temperature times a quantity uses
-  its kelvin (R × T).
+  (a + b) ÷ 2, is one; a temperature in a product is its kelvin and is carried through it (R × T; T1 × V2 ÷ V1 a
+  temperature, q ÷ (m c) a difference). A result in °C must be a temperature, in Δ°C a difference, in K either, never a
+  sum of temperatures; else it is refused, saying which ("the formula gives a difference of temperatures (or a kelvin
+  temperature by a law): state it in Δ°C or K").
 - **Names completed as typed** (`complete`): the longest end of what is typed that a name begins (any case), and the
   names it begins: the inputs, the results above, the constants, the functions.
 - **Evaluation** (`evaluate`): the inputs' values each in its own unit; each result in order, in its stated unit, or
