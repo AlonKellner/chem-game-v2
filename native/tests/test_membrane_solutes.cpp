@@ -190,11 +190,36 @@ TEST_CASE("a membrane's own solute carried with the water up its own difference:
 	// sucrose at Visking's sigma (0.163) on both sides, the left's twice, ten, a hundred and a thousand times the right's,
 	// with no permeability of its own: the water runs to the left and carries the right's sucrose with it, up its
 	// difference. Every invariant holds at every step (T2: what the water's fall makes pays for it).
+	// And over the whole run: T2 lets a step fall by 1e-9 J/K (its sums' rounding); the 200 s together may fall by no
+	// more than that once (carried at the two sides' mean, the tenfold tube lost some 5e-10 J/K a second by hand: the
+	// water's drop makes L_p sigma dpi^2, the sucrose's climb takes (1 - sigma) c_mean / c_logmean of dpi's, 1.18 times)
 	for (const double share : { 0.5, 0.1, 0.01, 0.001 }) {
 		CAPTURE(share);
 		Riser t = tube(membrane(1e-11, 0.163, 0.0), 25.0, 2.5e-4, 25.0, 2.5e-4 * share);
-		run(t, 20, 1);
+		double fell = 0.0;
+		for (int s = 0; s < 20; ++s) {
+			t.sim->set_checking(true);
+			const StepTrace trace = t.sim->step();
+			const Violations v = check_all(builtin_species(), trace, {});
+			REQUIRE_MESSAGE(v.empty(), "step " << s << ": " << (v.empty() ? std::string() : v.front()));
+			fell -= entropy_change(builtin_species(), trace);
+		}
+		MESSAGE("the left's sucrose " << 1.0 / share << " times the right's: over 200 s the world's entropy rose by " << -fell << " J/K");
+		CHECK(fell <= 1e-9);
 	}
+}
+
+TEST_CASE("a membrane's own solute with no crossing of its own is carried at the upstream side's strength, 1 - its reflection of it (Stage 1463)") {
+	// sucrose at sigma 0.163 and no permeability, the left's ten times the right's: the water runs to the left out of the
+	// right, and what it carries is the right's own solution less what the membrane turns back: for each mole of water
+	// 0.837 of the right's sucrose to its water (the sucrose's own volume, 0.2 % of the right's, within the limit: 2 %).
+	// At the two sides' mean it carried 5.5 times that, more sucrose to its water than the side it left holds
+	Riser t = tube(membrane(1e-11, 0.163, 0.0), 25.0, 2.5e-4, 25.0, 2.5e-5);
+	const Side r0 = side_of(t, t.right);
+	run(t, 1);
+	const Side r1 = side_of(t, t.right);
+	REQUIRE(r1.water_mol < r0.water_mol);
+	CHECK((r0.sucrose_mol - r1.sucrose_mol) / (r0.water_mol - r1.water_mol) == doctest::Approx(0.837 * r0.sucrose_mol / r0.water_mol).epsilon(0.02));
 }
 
 TEST_CASE("a membrane's own solute at no reflection is carried with the water: a solution runs across as a whole (Stage 882)") {
