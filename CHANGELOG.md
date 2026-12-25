@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1424; a secret vessel tells its weight and keeps its room)
+
+- `docs/TDD_1424_SECRET_WEIGHT.md`. The user's rule (R-LESSON-2): weight shown freely, secret or not; the room kept, so
+  no density is read off two numbers (q1472).
+
 ## Unreleased (2026-12-25, Stage 1402; what a secret bench keeps is its own data's)
 
 - `docs/TDD_1402_SECRET_RULES.md`. `limits.secret` may be a rule or a list of rules (items, hides: contents, mass,

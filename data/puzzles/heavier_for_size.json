@@ -29,6 +29,14 @@
 				"hides": [
 					"volume"
 				]
+			},
+			{
+				"items": [
+					"cylinder"
+				],
+				"hides": [
+					"mass"
+				]
 			}
 		]
 	},
