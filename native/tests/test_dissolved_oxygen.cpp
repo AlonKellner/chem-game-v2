@@ -109,6 +109,7 @@ TEST_CASE("steps: a dissolved gas is held as closely as the ions it makes count:
 		b.set_amount(flask, water, amount_from_mol(0.5 / 0.018015, ok));
 		b.set_amount(flask, nitrogen, amount_from_mol(0.016, ok));
 		b.set_amount(flask, carbon_dioxide, amount_from_mol(0.0043, ok));
+		b.set_amount(flask, steam, amount_from_mol(0.00064, ok)); // its own vapour, 3.17 kPa in the half litre over it: none need evaporate
 		b.set_amount(flask, carbon_dioxide_aq, amount_from_mol(0.0017, ok)); // some of what the water will hold
 		if (acid) { // 0.1 mol/kg
 			b.set_amount(flask, hydrogen_ion, amount_from_mol(0.05, ok));
