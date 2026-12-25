@@ -175,14 +175,16 @@ tipping one boiling chip into the flask.
 Made on the runners and this Mac (`make records`, `make sessions`) on the code with main merged (GAME_SPEC 0.1360.0 and
 Stage 1192), each compared with main's record:
 
-- **Beyond their resolution** (listed for the user, `make approvals`; the most, in resolutions): boiling_point (2076: the
-  water left after step 10, 86.4 g to 65.6 g, as step 9 boils on to its kept target of 100.5 °C, its water now boiling
-  at 100.0 °C, not below it), mountain (150: 1.5 g more boiled off), boiling (63: the boil at 99.67 °C, was 100.08),
-  mixtures (52), alum (39), specific_heat (34), extraction (21), copper_cycle (17), magnesium_oxide (17), precipitate (15),
-  vacuum (15), vapour (10), demo (6.2), antacid, heating_curve, quota, standard, torricelli, triiodide, ammine,
-  separating_funnel, gravimetric, bell_jar, sulfate, oxygen_chlorate, rate, ksp (each under 5). Most are a hot bath's or
-  a boil's water a fraction of a gram less, as steam's vapour pressure over it is a real gas's; the sessions demo and
-  pressure (23 lines each, the most 5.98: the burner's warnings' seconds).
+- **Beyond their resolution** (listed for the user, `make approvals`; the most, in resolutions, against main's): boiling_point
+  (2076: the water left after step 10, 86.4 g to 65.6 g, as step 9 boils on to its kept target of 100.5 °C, its water
+  now boiling at 100.0 °C, not below it), copper_cycle (253: a warning at 253 s, step 15, no longer given), mountain
+  (150: 1.5 g more boiled off), boiling (63: the boil at 99.67 °C, was 100.08), mixtures (52), alum (36), specific_heat
+  (34), extraction (21), magnesium_oxide (17), precipitate (15), vacuum (15), vapour (10), antacid, heating_curve, quota,
+  standard, torricelli, triiodide, ammine, separating_funnel, bell_jar, gravimetric, sulfate, oxygen_chlorate, rate, ksp
+  (each under 5). Most are a hot bath's or a boil's water a fraction of a gram less, as steam over it is a real gas's.
+  **Not comparable**: dumas (its tutorial's step 10, "At the bath's temperature", waits for the flask over 98 °C: met
+  already as step 9 ends, it records no command of its own); the demo (its new step, the boiling chip). The sessions:
+  pressure (268: 2.7 g more water boiled, as its first boil now waits for 5 g gone, A2), demo (its new step).
 - **Within it**: the other 73 that moved.
 - **Pace**: alum's and solubility's parts chosen again (their kept points no longer stood at), the wholes the same
   (19923 and 7235 steps; at 100x 4412 and 1665). Dearer, under the inbox's pace authority (2026-12-25): boiling_point
