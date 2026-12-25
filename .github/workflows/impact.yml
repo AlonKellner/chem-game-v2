@@ -54,7 +54,7 @@ jobs:
           whole=${{ github.event.schedule == '17 2 * * *' || inputs.whole == true }}
           echo "whole=$whole" >> "$GITHUB_OUTPUT"
           if [ "$whole" = true ]; then echo "shards=[0,1,2,3,4,5,6,7]"; else echo "shards=[0,1,2]"; fi >> "$GITHUB_OUTPUT"
-          sha=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
+          sha=${{ github.sha }}  # (Stage 1397: a scheduled run's is main's newest; no request)
           last=$(gh run list -R "${{ github.repository }}" --workflow impact.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' || true)
           if [ "${{ github.event_name }}" = schedule ] && [ "$sha" = "$last" ]; then
             echo "main ($sha) mapped already"; echo "go=false" >> "$GITHUB_OUTPUT"
