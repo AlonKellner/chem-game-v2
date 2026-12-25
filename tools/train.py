@@ -4570,11 +4570,19 @@ def self_test_1212():
             globals()["protected_path"] = saved
 
 
-def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=(), during=None):
+# (Stage 1407, docs/TDD_1407_HELD_FOR_NOBODY.md) a train is held for another lane's set only while some conductor runs that lane: none
+# at NOBODY_LOOKS looks a minute apart, and it lands. On 2026-12-25 at 14:52 a conductor handing over held its passed train
+# for the set of a second lane it no longer ran, and the next conductor, of one game lane (Stage 1392), waited for that train's lane
+# to make the set: 20 minutes with no game train, 90 but for a hand
+NOBODY_LOOKS = 3
+
+
+def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=None, most_s=None, carried=(), during=None,
+                   runs=None):
     """(Stage 892) A passed train of lane WHICH (TIP on MAIN_TIP) held before its land while another lane's remade train
     changes its files too, until that one lands or leaves the queue (PROTECT_MOST_S at most). Seconds held. (Stage 1388)
-    DURING(that lane, the seconds held) at each look."""
-    changed_of = changed_of or changed
+    DURING(that lane, the seconds held) at each look. (Stage 1407) RUNS(lane): its train's branches, None where nobody's."""
+    changed_of, runs, nobody = changed_of or changed, runs or lane_elsewhere, 0
     own = set(changed_of(main_tip, tip)) - set(VERSION_FILES)
     def queued_now():
         with Queue() as q:
@@ -4597,9 +4605,46 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
             said = hit[0]
             log(f"the train {tip[:9]}: passed; held until the {hit[0]} lane's train, made again before, lands "
                 f"(both change {', '.join(hit[1][:4])}) (Stage 892)")
+        nobody = nobody + 1 if runs(hit[0]) is None else 0  # (a lane's lock, this process's own too)
+        if nobody >= NOBODY_LOOKS:
+            log(f"the train {tip[:9]}: held {time.time() - t0:.0f} s for the {hit[0]} lane's set, and no conductor runs that lane: "
+                "lands now (Stage 1407)")
+            return time.time() - t0
         if during is not None:
             during(hit[0], time.time() - t0)
         sleep(60)
+
+
+@beside
+def self_test_1407():
+    """(Stage 1407) A train is held while the set's lane runs, however long; let go at the third look in a row that finds it run by
+    nobody; a lane idle for a look or two between its trains holds it on. The lane's real lock tells: held here, or free."""
+    import tempfile
+    saved, was = {k: globals()[k] for k in ("protected_against", "dearer", "log")}, os.environ.get("LAND_STATE_DIR")
+
+    def held(ran):
+        left, slept = list(ran), []
+        globals()["protected_against"] = lambda *a, **k: ("game-2", ["x"]) if left else None
+        protected_wait("game", "T", "M", sleep=slept.append, queued_of=set, changed_of=lambda a, b: [], runs=lambda w: left.pop(0))
+        return len(slept)
+    try:
+        globals().update(dearer=lambda *a: None, log=lambda m: None)
+        assert held([["stage-1"]] * 9) == 9, "its lane runs: to the set's end"
+        assert held([None] * 9) == 2, "nobody's: let go at the third look"
+        assert held([None, None, ["stage-1"], None, None, ["stage-1"]]) == 6, "between two trains of it"
+        assert held([["stage-1"], None, None, None, ["stage-1"]]) == 3
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["LAND_STATE_DIR"] = d
+            lock = lane_taken("game-2", ["stage-1"])
+            assert lane_elsewhere("game-2") == ["stage-1"], "this conductor's own lane is run"
+            lock.close()
+            assert lane_elsewhere("game-2") is None
+    finally:
+        globals().update(saved)
+        if was is None:
+            os.environ.pop("LAND_STATE_DIR", None)
+        else:
+            os.environ["LAND_STATE_DIR"] = was
 
 
 # (Stage 1388, docs/TDD_1388_GATED_WHILE_HELD.md; the inbox's yes, 2026-12-25) a held train is made again on the other lane's set
@@ -5194,19 +5239,25 @@ RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$
 
 
 def early_fatal(names, known=None):
-    """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN)."""
+    """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN). (Stage
+    1395) NAMES {tree: [name]}: forgiven by main's known failure in that tree alone, as the gate's end forgives."""
     made = lambda n: RECORDISH.match(n) or (os.environ.get("LAND_TIMES_MADE", "1") != "0" and SESSION_ENTRY.match(n))
+    if isinstance(names, dict):
+        return sorted({n for tree, ns in names.items() for n in ns if not made(n) and not known_in(n, tree, known or {})})
     return sorted(n for n in names if not made(n) and n not in (known or {}))
 
 
 def failed_jobs(run, lookup=None):
-    """(Stage 1089) How many of RUN's jobs have failed so far (one question); None where GitHub does not answer."""
+    """(Stage 1089) How many of RUN's jobs have failed so far (one question); None where GitHub does not answer. (Stage
+    1395) A job that may fail (ci.MAY_FAIL) is none: 5757f3040's three compile jobs, refused by GitHub's rate limit, had
+    its records stopped at 14:07 and its eight stages marked as a failed train's, its build going on without them."""
     try:
         r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
         got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
     except (ci.Offline, OSError, ValueError, KeyError):
         return None
-    return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure")
+    return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure"
+               and ci.job_kind(j.get("name") or "") not in ci.MAY_FAIL)
 
 
 # (Stage 1090; Watch, 2026-12-23 23:50) a train one of whose branches was taken out (train.py out, a land of its own)
@@ -5255,8 +5306,8 @@ def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=Non
             if n and n > seen:
                 seen = n
                 got = failures_of(run)
-                names = {x for v in got.get("entries", {}).values() for x in v}
-                fatal = early_fatal(names, known_of()) or ([f"its {got['why'][:80]}"] if got.get("why") and not names else [])
+                failed = {t: v for t, v in got.get("entries", {}).items() if v}
+                fatal = early_fatal(failed, known_of()) or ([f"its {got['why'][:80]}"] if got.get("why") and not failed else [])
                 if fatal:
                     EARLY_FATAL[tip] = fatal
                     e = L.STOPS.get(scratch)
@@ -9493,6 +9544,24 @@ def self_test_1089():
         assert ran == [] and got == {"a": None, "b": None}, (ran, got)
     finally:
         L.STOPS.pop("scr", None)
+    # (Stage 1395) by tree: main's known failure under the sanitizers forgives none in release; one said by hand (no tree) does
+    known = {"a": {"tree": "asan"}, "b": {"tree": "core"}, "c": {"expired": False, "by": "hand"}}
+    assert early_fatal({"core": ["a", "b", "c", "verify_golden.kc"], "asan": []}, known) == ["a"]
+    # (Stage 1395) a job that may fail is no failure; a shard's is
+    jobs = lambda *names_: (lambda path: {"jobs": [{"name": f"gate (full) / {n}", "conclusion": "failure"} for n in names_]})
+    assert failed_jobs(7, jobs("compile (1)", "compile (2)", "compile (3)")) == 0
+    assert failed_jobs(7, jobs("compile (1)", "shard-linux (4)")) == 1
+    # (Stage 1395) its branches are still asked after once an entry has failed (their names were the entries' from then on)
+    asked_of, L.STOPS["scr"] = [], threading.Event()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("V" * 40, "M", "scr", done, state_of=lambda t: ("running", "https://x/actions/runs/7"),
+                              failed_of=lambda run: 1, failures_of=lambda run: {"entries": {"core": ["verify_golden.kc"]}},
+                              known_of=lambda: {}, look_s=0.001, names=["stage-7"],
+                              out_of=lambda bs: asked_of.append(bs) or (["stage-7"] if len(asked_of) == 3 else []))
+    finally:
+        L.STOPS.pop("scr", None)
+    assert asked_of == [["stage-7"]] * 3 and "V" * 40 not in EARLY_FATAL, asked_of
     done.set()  # (ended: nothing more looked at)
     with contextlib.redirect_stdout(io.StringIO()):
         early_fatal_watch("U" * 40, "M", "scr", done, state_of=lambda t: 1 / 0, look_s=0.001)
