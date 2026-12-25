@@ -2,7 +2,7 @@
 // its state, once. A field added to a struct of the lab's state is declared here (or named derived, with what makes
 // it again as a lab loads), so a save writes and reads it with no other edit.
 #include "state_tables.hpp"
-#include "chem/lamm.hpp"
+#include "chem/sediment.hpp"
 #include "lab/declared.hpp"
 
 #include <algorithm>
@@ -1192,6 +1192,32 @@ Field<SavedLab> records(const char *key, std::vector<T> SavedLab::*at, const cha
 	return list<SavedLab>(key, at, member, record).always().req();
 }
 
+// (Stage 1215, docs/TDD_1215_A_REACTION_MOVES_NO_DIGEST.md) a list of one number a reaction, cell after cell, to the digest:
+// its numbers not nought, each by its cell and its reaction's id. By its place and with the list's length (Stage 181) a
+// reaction added to the tables, which no bench runs, moved every digest once a lab had stepped. A save is as it was
+template <class T>
+Field<SavedLab> by_reaction(Field<SavedLab> f, std::vector<T> SavedLab::*of, bool equilibria) {
+	f.put = [put = f.put, of, equilibria](const SavedLab &l, const Ctx &ctx) {
+		const std::vector<T> &values = l.*of;
+		const size_t rated = l.rated.size(), width = rated + (equilibria ? l.equilibria.size() : 0);
+		if (!ctx.digest || width == 0 || values.size() % width != 0) {
+			return put(l, ctx);
+		}
+		json out = json::array();
+		for (size_t k = 0; k < values.size(); ++k) {
+			uint64_t u = 0;
+			static_assert(sizeof(T) == sizeof u);
+			std::memcpy(&u, &values[k], sizeof u);
+			if (values[k] != T{}) { // (a remainder of -0 is nought too: a reaction that has nothing to run leaves one)
+				const size_t r = k % width;
+				out.push_back({ k / width, r < rated ? l.rated[r] : l.equilibria[r - rated], u });
+			}
+		}
+		return out;
+	};
+	return f;
+}
+
 Record<SavedLab> make_saved_record() {
 	using L = SavedLab;
 	std::vector<Field<L>> f;
@@ -1295,7 +1321,8 @@ Record<SavedLab> make_saved_record() {
 		}));
 	f.back().since(591).not_digested();
 	f.push_back(some<L>("remainders",
-		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
+		{ nums<L>("heat", &L::heat, "heat").always().req(), by_reaction(nums<L>("reaction", &L::reaction, "reaction"), &L::reaction, false).always().req(),
+			by_reaction(nums<L>("nucleation", &L::nucleation, "nucleation"), &L::nucleation, false).always().req(),
 			nums<L>("work", &L::work, "work"),
 			// (Stage 202) the bubbles' stirring the next step's surfaces read (Stage 92): written where any cell bubbles
 			nums<L>("bubbling", &L::bubbling, "bubbling")
@@ -1329,15 +1356,15 @@ Record<SavedLab> make_saved_record() {
 			.always()
 			.req());
 	f.push_back(custom<L>(
-			"fronts", { "fronts" }, schema::ARRAY, [](const L &l) { return !l.fronts.empty(); },
+			"profiles", { "profiles" }, schema::ARRAY, [](const L &l) { return !l.profiles.empty(); },
 			[](const L &l, const Ctx &) {
 				json out = json::array();
-				for (const L::Front &f : l.fronts) {
-					json share = json::array();
-					for (const double s : f.share) {
-						share.push_back(bits(s));
+				for (const L::Profile &f : l.profiles) {
+					json a = json::array();
+					for (const double x : f.a) {
+						a.push_back(bits(x));
 					}
-					out.push_back({ f.top, f.species, std::move(share) });
+					out.push_back({ f.cell, f.species, bits(f.field), bits(f.gradient), bits(f.sb), bits(f.h), std::move(a) });
 				}
 				return out;
 			},
@@ -1346,25 +1373,35 @@ Record<SavedLab> make_saved_record() {
 					return false;
 				}
 				for (const json &f : j) {
-					if (!f.is_array() || f.size() != 3 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(2).is_array() || f.at(2).size() != chem::lamm::PARTS) {
+					if (!f.is_array() || f.size() != 7 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(6).is_array() ||
+							f.at(6).size() > static_cast<size_t>(chem::sediment::MOST_GALERKIN)) { // (Stage 1041: N by its bound, to 32)
 						return false;
 					}
-					L::Front front{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), {} };
-					for (const json &s : f.at(2)) {
-						double share = 0.0;
-						if (!from_bits(s, share) || !(share >= 0.0)) {
+					L::Profile profile{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), 0.0, 0.0, 0.0, 0.0, {} };
+					if (!from_bits(f.at(2), profile.field) || !from_bits(f.at(3), profile.gradient) || !from_bits(f.at(4), profile.sb) || !from_bits(f.at(5), profile.h) || !(profile.h > 0.0)) {
+						return false;
+					}
+					for (const json &x : f.at(6)) {
+						double a = 0.0;
+						if (!from_bits(x, a)) {
 							return false;
 						}
-						front.share.push_back(share);
+						profile.a.push_back(a);
 					}
-					l.fronts.push_back(std::move(front));
+					l.profiles.push_back(std::move(profile));
 				}
 				return true;
 			})
+			.since(1041));
+	// (Stage 1041) Stage 546's fronts, its 512-part grid's shares, gone with it: never written, read past (an older save
+	// loads, its column's profiles made again from its cells, uniform from its last mixing where it held a front)
+	f.push_back(custom<L>(
+			"fronts", { "fronts" }, schema::ARRAY, [](const L &) { return false; }, [](const L &, const Ctx &) { return json::array(); },
+			[](const json &j, L &, const Ctx &) { return j.is_array(); })
 			.since(546));
 	f.push_back(object<L>("flows",
-		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
-			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
+		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), by_reaction(plain<L>("extent", IN(extent), schema::ARRAY), &L::extent, true),
+			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED).not_digested() })
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
 			.refused_as("the save's flows are not flows"));
@@ -1446,7 +1483,9 @@ Record<GoalTerm> make_term_record() {
 	return unread<T>("goal's term",
 		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)) }).always().req(),
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
-			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two) });
+			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
+			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),
+			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227) });
 }
 
 Record<Goal> make_goal_record() {
@@ -1455,7 +1494,8 @@ Record<Goal> make_goal_record() {
 		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req(),
 		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
 		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
-		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169) });
+		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)
@@ -1474,7 +1514,7 @@ Record<SavedTrial> make_trial_record() {
 Record<SavedSupply> make_supply_record() {
 	using S = SavedSupply;
 	return Record<S>("supply", { text<S>("id", &S::id, "id").always().req(), whole<S>("copies", &S::copies, "copies").always().req(),
-		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req() });
+		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req(), whole<S>("stock", &S::stock, "stock").when([](const S &s) { return s.stock >= 0; }) });
 }
 
 Record<SavedTubing> make_tubing_record() {
@@ -1889,7 +1929,7 @@ Record<Lab::Impl> make_bench_record() {
 		[](const M &m) {
 			std::vector<SavedSupply> out;
 			for (const M::Supply &s : m.supplies) {
-				out.push_back(SavedSupply{ s.id, s.copies, s.alone });
+				out.push_back(SavedSupply{ s.id, s.copies, s.alone, s.stock });
 			}
 			return out;
 		},
@@ -1975,6 +2015,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
+	f.push_back(derived<M>({ "contents_only" }, "(Stage 1041) a view asked for its contents alone, while load_of reads it: false between calls"));
 	return Record<M>("bench", std::move(f));
 }
 

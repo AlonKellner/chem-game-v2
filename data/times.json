@@ -142,6 +142,11 @@
 			"reading_s": 181.0,
 			"minutes": 29
 		},
+		"effusion": {
+			"screen_s": 376.4,
+			"reading_s": 254.0,
+			"minutes": 11
+		},
 		"electroplating": {
 			"screen_s": 662.7,
 			"reading_s": 158.5,
@@ -306,6 +311,11 @@
 			"screen_s": 28.5,
 			"reading_s": 93.0,
 			"minutes": 2
+		},
+		"oxygen_chlorate": {
+			"screen_s": 220.3,
+			"reading_s": 277.5,
+			"minutes": 8
 		},
 		"partial_molar_volume": {
 			"screen_s": 56.8,
