@@ -13,9 +13,9 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1784.5,
+			"screen_s": 1795.7,
 			"reading_s": 395.5,
-			"minutes": 36
+			"minutes": 37
 		},
 		"ammine": {
 			"screen_s": 655.7,
@@ -118,7 +118,7 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 179.1,
+			"screen_s": 180.3,
 			"reading_s": 718.5,
 			"minutes": 15
 		},
