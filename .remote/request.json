@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1173",
+ "kind": "check",
+ "lsf": "test_metal_chart.cpp",
+ "made": 1798170734,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check os=linux lsf=test_metal_chart.cpp",
+ "worktree": "stage-1173"
+}
