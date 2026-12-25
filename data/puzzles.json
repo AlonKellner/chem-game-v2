@@ -138,7 +138,7 @@
 			"bench": "puzzles/one_cup_short.json",
 			"tutorial": null,
 			"hints": [
-				"Try it: pour a little acid into the water's cup. Is there a line between them? Could they ever be poured apart again?",
+				"Before any pour, ask: if the acid and the water ever touched, could they be poured apart again? There is no other water, and no spare cup.",
 				"Water and acid must never touch. One liquid can share a cup with either of them and still be poured off again later. Which?",
 				"Oil floats on water and on acid alike. Let it wait on top of another liquid while the other two move; five pours are enough."
 			],
