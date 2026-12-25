@@ -4617,6 +4617,12 @@ For each light:
    frames fill the band evenly). At its point the band reads every layer between the light and
    the eye: absorbers (continuum and lines), reflectances, inks, a gas's own reabsorption, the
    refractive index.
+   (Stage 1346, `docs/TDD_1346_PASS_GRAIN.md`) A part of a band within one whole nanometre (to a cut's own precision, a
+   sixteenth of one) is read at its middle by every point, the moving ones as the fixed estimate: every row is straight
+   between whole nanometres, so its middle is its mean, and a point anywhere else in it adds only scatter, the pixel's
+   own. A flame's lines are cut at each of their whole nanometres (Stage 498): read at one offset, a line's two slopes
+   cancelled but for the light's fall across them, and a flat flame's pixels stood apart by 1.6 (potassium) and 4.5
+   (sodium) on the eye metric; read at their middles, 0.27 and 0.08.
 3. **The frame.** The pixel's colour this frame is the sum, over the lights and their bands, of
    each band's exact colour times what gets through at its point. The light's energy is exact in
    every band of every frame; only how its layers treat the inside of a band is estimated, and the
