@@ -593,6 +593,7 @@ A table of an MIT-licensed library: its notice is in THIRD_PARTY.md.
 
 An open-access publication's table, Creative Commons Attribution 4.0.
 
+- `species.json`: (Stage 1307) its entropy from its acid's constant, ΔH of ionisation nought (none read): pK' 3.298 at 25.0 C in 0.10 mol/L of NaCl, by two forms and one constant through Goto's spectra at twelve pH, 350 to 650 nm (3.289 to 3.320 by halves of the range), taken to zero ionic strength, pK 3.431, by the game's own activities
 - `estimators.json`: (Stage 519) Fuller, Schettler and Giddings's method: the equation as Langenberg, Carstens, Hupperich, Schweighoefer and Schurath 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9 and 10, CC BY 4.0; pressure in bar, as Dutta 2009 states, Stanford); the diffusion volumes, 19 constants, Fuller, Ensley and Giddings's (J. Phys. Chem. 73, 3679, 1969) as Gu, Cheng and Tang 2018's Table 1 prints them (R. Soc. Open Sci. 5, 171936, CC BY 4.0), every one the same; air's mean molar mass 28.96 g/mol
 
 ## CC BY-SA 4.0
@@ -760,6 +761,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [goldberg1985thermodynamics] Goldberg, R. N.; Parker, V. B. (1985). Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions. Journal of Research of the National Bureau of Standards 90, 341. https://doi.org/10.6028/jres.090.024
 - [goldberg2002thermodynamic] Goldberg; Kishore; Lennen (2002). Thermodynamic Quantities for the Ionization Reactions of Buffers. Journal of Physical and Chemical Reference Data 31, 231-370. https://doi.org/10.1063/1.1416902
 - [goldblatt1998manganese] Goldblatt, N. Z. (1998). The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts. Brunel University. http://bura.brunel.ac.uk/handle/2438/5260
+- [goto2026indicators] Goto, S. (2026). Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria. (version 2). Mendeley Data. https://doi.org/10.17632/jp2j9hz6v9.2
 - [gottfried1932perchlorat] Gottfried, C.; Schusterius, C. (1932). Die Struktur von Kalium- und Ammoniumperchlorat. Zeitschrift für Kristallographie 84, 65-73. https://www.crystallography.net/cod/1010611.cif
 - [hagemann1999lead] Hagemann (1999). [Pitzer parameters and constants of lead(II) in salt solutions].
 - [hamer1970conductance] Hamer; DeWane (1970). Electrolytic conductance and the conductances of the halogen acids in water (NSRDS-NBS 33). https://nvlpubs.nist.gov
