@@ -876,8 +876,8 @@ struct Ui::Impl {
 		std::string from, into;
 		double left = 0.0, falls = 0.0, across_cm = 0.0, cm_s = 0.0, capillary_cm = 0.0;
 		float aside = 0.0f; // its column, of its vessel's middle
-		uint32_t rgba = 0;
-		bool lens = false, aloft = true;
+		std::shared_ptr<const LayerView> made; // what it brings (none: its vessel's liquid)
+		bool aloft = true;
 	};
 	std::vector<SplashDue> splashes_due;
 	std::vector<DropSplash> splashes;

@@ -445,6 +445,11 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.pile_deep = block[25];
 		inside.pile_x = block[26];
 		inside.pile_y = block[27];
+		// (Stage 1186) a drop's crater
+		inside.crater_half = block[optics_layout::CRATER_LIE];
+		inside.crater_depth = block[optics_layout::CRATER_LIE + 1];
+		inside.crater_x = block[optics_layout::CRATER_LIE + 2];
+		inside.crater_under = block[optics_layout::CRATER_LIE + 3];
 		// (Stage 165) its liquid's surface's shape
 		const double *surface = block + optics_layout::SURFACE_LIE;
 		inside.edge = static_cast<int>(surface[0]);

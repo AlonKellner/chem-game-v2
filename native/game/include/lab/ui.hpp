@@ -71,17 +71,14 @@ struct FallingDrop {
 	bool lens = false;
 };
 
-// (Stage 1186, GAME_SPEC §11 A splash) A drop's splash on the surface it landed on, as the screen draws it, in screen
-// pixels: about (x, y), where it landed; `depth` and `half` its crater's, `jet` its Worthington jet's height, `ring` how
-// far out its ring is and `rise` how high, `drop` its drop's diameter; its liquid's mask's colour (`rgba`, or a clear
-// one's: `lens`), `seen` 1 to 0 as it goes, `age_s` since the liquid took the drop
+// (Stage 1186, GAME_SPEC §11 A splash) A drop's splash on the surface it landed on, as the pass draws it, in screen
+// pixels: where it landed (x, y: the surface it met), its crater's depth and half width, its Worthington jet's height
+// and half width, `age_s` since the liquid took the drop
 struct DropSplash {
 	std::string id; // "<vessel it left>~<when it left>"
 	std::string into; // the vessel it landed in
-	float x = 0.0f, y = 0.0f, depth = 0.0f, half = 0.0f, jet = 0.0f, ring = 0.0f, rise = 0.0f, drop = 0.0f;
-	uint32_t rgba = 0;
-	bool lens = false;
-	double seen = 1.0, age_s = 0.0;
+	float x = 0.0f, y = 0.0f, depth = 0.0f, half = 0.0f, jet = 0.0f, jet_half = 0.0f;
+	double age_s = 0.0;
 };
 
 // (Stage 528) how many supplies' pictures' keys have been spelled out since the program began: a supply's is kept until

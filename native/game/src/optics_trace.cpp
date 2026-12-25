@@ -334,6 +334,20 @@ namespace {
 constexpr int SEDIMENT = 4;
 // (Stage 96) the places along a ray where what it is in may change: a vessel's six, a tube's interfaces
 constexpr int INSIDE_MOST = 20;
+// (Stage 1186, GAME_SPEC §11 A splash) a drop's crater: a place's shares of its half axes, across and up
+double crater_q(const Inside &in, const Vec3 &p) {
+	return (p.x * in.up_y - p.y * in.up_x - in.crater_x) / in.crater_half;
+}
+double crater_v(const Inside &in, const Vec3 &p) {
+	return (in.up_x * p.x + in.up_y * p.y - (in.liquid_level - in.crater_under)) / in.crater_depth;
+}
+bool in_crater(const Inside &in, const Vec3 &p) {
+	if (!(in.crater_half > 0.0) || !(in.crater_depth > 0.0)) {
+		return false;
+	}
+	const double q = crater_q(in, p), w = p.z / in.crater_half, v = crater_v(in, p);
+	return q * q + w * w + v * v <= 1.0;
+}
 bool in_core(int medium) {
 	return medium == CORE || medium == CORE_AIR || medium >= SLUG;
 }
@@ -453,7 +467,7 @@ int medium_at(const Inside &in, const Vec3 &p) {
 		under = level <= in.liquid_level + edge_over(in, along, into) && (in.edge < 2 || along * along + into * into <= 1.0);
 	}
 	if (in.liquid && under &&
-			!(in.vortex > 0.0 && level <= in.liquid_level && in.liquid_level - level <= in.vortex && in_cone(in.vortex_x, in.vortex_y, in.vortex_across, in.vortex_deep, 1.0 - (in.liquid_level - level) / in.vortex))) {
+			!(in.vortex > 0.0 && level <= in.liquid_level && in.liquid_level - level <= in.vortex && in_cone(in.vortex_x, in.vortex_y, in.vortex_across, in.vortex_deep, 1.0 - (in.liquid_level - level) / in.vortex)) && !in_crater(in, p)) {
 		for (size_t k = 0; k < in.slab_to.size(); ++k) { // (Stage 485)
 			if (level > in.slab_from[k] && level < in.slab_to[k]) {
 				return SEDIMENT;
@@ -534,6 +548,20 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 	}
 	if (in.liquid && in.raft > 0.0) { // (Stage 645) the heap of what floats
 		cone(9, in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft, -rising / in.raft);
+	}
+	if (in.liquid && in.crater_half > 0.0 && in.crater_depth > 0.0) { // (Stage 1186) a drop's crater: q^2 + w^2 + v^2 = 1 along the ray
+		const double q0 = crater_q(in, o), q1 = (u.x * in.up_y - u.y * in.up_x) / in.crater_half, w0 = o.z / in.crater_half, w1 = u.z / in.crater_half;
+		const double v0 = crater_v(in, o), v1 = rising / in.crater_depth;
+		const double a = q1 * q1 + w1 * w1 + v1 * v1, b = 2.0 * (q0 * q1 + w0 * w1 + v0 * v1), c = q0 * q0 + w0 * w0 + v0 * v0 - 1.0;
+		const double disc = b * b - 4.0 * a * c;
+		if (a > 1.0e-14 && disc >= 0.0) {
+			for (const double at : { (-b - std::sqrt(disc)) / (2.0 * a), (-b + std::sqrt(disc)) / (2.0 * a) }) {
+				if (count < INSIDE_MOST) {
+					t[count] = at;
+					which[count++] = 10;
+				}
+			}
+		}
 	}
 	if (edged(in)) {
 		// (Stage 165) Its surface's edge. Over the footprint the surface is a height over the level that changes only
@@ -628,6 +656,10 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 		const double by_along = (edge_over(in, along + STEP, into) - edge_over(in, along - STEP, into)) / (2.0 * STEP);
 		const double by_into = (edge_over(in, along, into + STEP) - edge_over(in, along, into - STEP)) / (2.0 * STEP);
 		return Vec3{ in.up_x - by_along * in.up_y / in.foot_across, in.up_y + by_along * in.up_x / in.foot_across, -by_into / in.foot_deep };
+	}
+	if (which == 10) { // (Stage 1186) a drop's crater: the gradient of q^2 + w^2 + v^2
+		const double q = crater_q(in, p), v = crater_v(in, p);
+		return Vec3{ 2.0 * q * in.up_y / in.crater_half + 2.0 * v * in.up_x / in.crater_depth, -2.0 * q * in.up_x / in.crater_half + 2.0 * v * in.up_y / in.crater_depth, 2.0 * p.z / (in.crater_half * in.crater_half) };
 	}
 	if (which < 2 || (which >= 4 && which != 9)) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return Vec3{ in.up_x, in.up_y, 0.0 };

@@ -165,6 +165,10 @@ struct Inside {
 	// (raft_level), its height (0: none), its base's half width and half depth, its middle
 	double raft = 0.0, raft_across = 0.0, raft_deep = 0.0, raft_level = 0.0, raft_x = 0.0, raft_y = 0.0;
 	bool slabs_over = false; // its slabs' levels their own over its surface (else the top one's drawn past it, cut by it)
+	// (Stage 1186, GAME_SPEC §11 A splash) A drop's crater, hanging where it landed from its liquid's surface: an ellipsoid
+	// of air, round about the room's up, `crater_half` its half width (0: none) and `crater_depth` its half height, its
+	// middle `crater_x` across the level's line and `crater_under` under the level
+	double crater_half = 0.0, crater_depth = 0.0, crater_x = 0.0, crater_under = 0.0;
 };
 inline constexpr int CORE_AIR = 3;
 inline constexpr int STRATA_MOST = 4;

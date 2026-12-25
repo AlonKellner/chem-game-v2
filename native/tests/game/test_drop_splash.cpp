@@ -1,248 +1,242 @@
-// A drop's splash where it lands (Stage 1186, GAME_SPEC §11 A splash): a small crater under the surface, its ring and a
-// Worthington jet, drawn over what is there from the frame the liquid takes the drop, and gone after its time. Read off
-// the draw list alone, on the drop plumes' bench.
-#include "lab/optics_scene.hpp"
-#include "lab/ui.hpp"
+// A drop's splash where it lands (Stage 1186, GAME_SPEC §11 A splash, §18 SM1), as a person watches one drop on the drop
+// plumes' bench, frame by frame at 1/60 s: from the frame the liquid takes the drop, a crater of air where it met the
+// surface (still water's level, or a stirred liquid's cone where the drop's upright crosses it), as deep as the measured
+// law says for that drop, its fall and its liquid; once the crater has closed, a Worthington jet of the drop's liquid; then
+// nothing. Drawn by the screen's own pass (no polygon laid over it), and seen there; the hand-overs from the tip through the
+// air into the plume as smooth as Stage 1190's (its limits). Every limit was set before a number was read.
+#include "drop_bench.hpp"
 
-#include <doctest/doctest.h>
+#include "lab/drops.hpp"
 
-#include "pupil.hpp"
-
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <cstdlib>
-#include <fstream>
-#include <optional>
-#include <string>
-#include <vector>
+using namespace drop_bench;
 
 namespace {
 
-namespace L = lab::optics_layout;
+constexpr double G_CM = 980.665;
 
-struct Box {
-	float x = 0, y = 0, w = 0, h = 0;
-	int body = -1;
+// what one frame of the splash is: the screen's note of it and the pass's scene (its crater in the vessel's lie), and how
+// much of what is seen it changes
+struct Frame {
+	int since = 0; // frames since the liquid took the drop
+	bool noted = false; // the screen notes a splash for it (Ui::splashes)
+	lab::DropSplash s;
+	double crater_half_cm = 0.0, crater_depth_cm = 0.0; // as the scene has it
+	bool jet_body = false; // a jet's body in the scene
+	int crater_px = 0, crater_changed = 0; // pixels inside the crater's outline, and of them those it changes as seen
+	int jet_px = 0, jet_changed = 0; // pixels inside the jet's outline, and of them those it changes from the picture before
+	float column = 0.0f, surface_at = 0.0f, px_per_cm = 0.0f;
 };
-Box box(const lab::OpticsScene &scene, const std::string &id) {
-	Box out;
-	out.body = lab::optics_body(scene, id);
-	REQUIRE(out.body >= 0);
-	const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + out.body * L::BODY_VECS + L::RECT) * 4];
-	out.x = r[0], out.y = r[1], out.w = r[2], out.h = r[3];
-	return out;
-}
-float surface_row(const lab::OpticsScene &scene, const std::string &id) {
-	const Box b = box(scene, id);
-	const double *lie = &scene.shapes_exact[static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4];
-	const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + b.body * L::BODY_VECS + L::FORM) * 4 + 1]);
-	return b.y + b.h - static_cast<float>(lie[15] / cm_per_px);
+
+// the most any channel of two colours differs
+double apart(const Rgb &a, const Rgb &b) {
+	return std::max({ std::fabs(a[0] - b[0]), std::fabs(a[1] - b[1]), std::fabs(a[2] - b[2]) });
 }
 
-struct Shape {
-	uint32_t rgba = 0;
-	float left = 1e9f, top = 1e9f, right = -1e9f, bottom = -1e9f;
-	std::vector<float> xy;
-};
-// the polygons over the pass within a box of the screen; a falling drop's mask (eighteen points) left out
-std::vector<Shape> shapes(const lab::DrawList &list, float left, float top, float right, float bottom, bool falls = false) {
-	std::vector<Shape> out;
-	for (size_t k = static_cast<size_t>(std::max(list.above, 0)); k < list.commands.size(); ++k) {
-		const lab::DrawCommand &c = list.commands[k];
-		if (c.type != lab::DrawCommand::Polygon || (!falls && c.count == 18)) {
-			continue;
-		}
-		Shape m;
-		m.rgba = c.color;
-		for (int p = 0; p < c.count; ++p) {
-			const float x = list.points[static_cast<size_t>(c.first + p) * 2], y = list.points[static_cast<size_t>(c.first + p) * 2 + 1];
-			m.xy.push_back(x), m.xy.push_back(y);
-			m.left = std::min(m.left, x), m.right = std::max(m.right, x);
-			m.top = std::min(m.top, y), m.bottom = std::max(m.bottom, y);
-		}
-		if (m.left >= left && m.right <= right && m.top >= top && m.bottom <= bottom) {
-			out.push_back(std::move(m));
-		}
-	}
-	return out;
-}
+constexpr double SEEN = 0.03; // (a change of 3 % of full scale in a channel: about 8 of 255, seen by a person close)
 
-bool inside(const std::vector<float> &xy, float x, float y) {
-	bool in = false;
-	for (size_t i = 0, j = xy.size() - 2; i < xy.size(); j = i, i += 2) {
-		if ((xy[i + 1] > y) != (xy[j + 1] > y) && x < (xy[j] - xy[i]) * (y - xy[i + 1]) / (xy[j + 1] - xy[i + 1]) + xy[i]) {
-			in = !in;
-		}
-	}
-	return in;
-}
+struct Watch {
+	std::vector<Frame> frames;
+	std::map<std::pair<int, int>, Rgb> before; // the pass's picture about the surface before the tap was opened
+	int wide = 0, high = 0, low = 0;
 
-// (a look: SPLASH_SHOTS=dir writes the frames of a drop's fall and splash as the truth draws them with the masks laid
-// over, a strip of them side by side, a PPM)
-struct Strip {
-	std::string name;
-	std::vector<std::vector<uint8_t>> frames;
-	int w = 0, h = 0;
-	void add(lab::Ui &ui, float column, float from_row, float to_row) {
-		if (std::getenv("SPLASH_SHOTS") == nullptr) {
-			return;
-		}
-		constexpr int UP = 6, HALF = 22;
-		const lab::OpticsScene &scene = ui.optics();
-		const lab::DrawList &list = ui.draw();
-		const int x0 = static_cast<int>(column) - HALF, y0 = static_cast<int>(from_row) - 4;
-		const int wide = 2 * HALF, high = static_cast<int>(to_row - from_row) + 30;
-		const std::vector<Shape> laid = shapes(list, column - 60.0f, from_row - 8.0f, column + 60.0f, to_row + 60.0f, true);
-		w = wide * UP;
-		h = high * UP;
-		std::vector<uint8_t> out(static_cast<size_t>(w * h) * 3);
-		std::vector<double> behind(static_cast<size_t>(wide * high) * 3);
-		for (int y = 0; y < high; ++y) {
-			for (int x = 0; x < wide; ++x) {
-				lab::optics_area_truth(scene, x0 + x, y0 + y, 2, &behind[static_cast<size_t>(y * wide + x) * 3]);
+	explicit Watch(Drip &d) {
+		const lab::OpticsScene &s = d.p.ui->optics();
+		const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
+		wide = static_cast<int>(std::ceil(2.5f * d.drop_px)) + 2;
+		high = static_cast<int>(std::ceil(sf.at - 4.0f * d.drop_px));
+		low = static_cast<int>(std::ceil(sf.at + 3.0f * d.drop_px));
+		for (int y = high; y <= low; ++y) {
+			for (int x = d.column - wide; x <= d.column + wide; ++x) {
+				before[{ x, y }] = shown(s, x, y);
 			}
 		}
-		for (int y = 0; y < h; ++y) {
-			for (int x = 0; x < w; ++x) {
-				double c[3];
-				for (int k = 0; k < 3; ++k) {
-					const double v = behind[static_cast<size_t>(y / UP * wide + x / UP) * 3 + static_cast<size_t>(k)];
-					c[k] = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+	}
+
+	void read(Drip &d, int since) {
+		Frame f;
+		f.since = since;
+		const lab::OpticsScene &s = d.p.ui->optics();
+		const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
+		f.column = static_cast<float>(d.column), f.surface_at = sf.at, f.px_per_cm = sf.px_per_cm;
+		for (const lab::DropSplash &n : d.p.ui->splashes()) {
+			if (n.into == d.beaker && n.id.rfind(d.burette + "~", 0) == 0) {
+				f.noted = true;
+				f.s = n;
+			}
+		}
+		const Box b = box(s, d.beaker);
+		const double *lie = &s.shapes_exact[static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4];
+		f.crater_half_cm = lie[L::CRATER_LIE];
+		f.crater_depth_cm = lie[L::CRATER_LIE + 1];
+		f.jet_body = lab::optics_body(s, d.burette + "~jet") >= 0;
+		if (f.noted && f.crater_half_cm > 0.0) {
+			// the crater seen: each pixel inside its outline (a half ellipse under where the drop met the surface) against the
+			// same scene with no crater, as the pass draws both
+			lab::OpticsScene without = s;
+			for (std::vector<double> *v : { &without.shapes_exact, &without.lies }) {
+				if (v->size() >= static_cast<size_t>(b.body + 1) * L::SHAPE_BLOCK * 4) {
+					std::fill_n(v->begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4 + L::CRATER_LIE), 4, 0.0);
 				}
-				const float px = static_cast<float>(x0) + (static_cast<float>(x) + 0.5f) / UP, py = static_cast<float>(y0) + (static_cast<float>(y) + 0.5f) / UP;
-				for (const Shape &m : laid) {
-					if (inside(m.xy, px, py)) {
-						const double a = (m.rgba & 0xff) / 255.0;
-						for (int k = 0; k < 3; ++k) {
-							c[k] = c[k] * (1.0 - a) + a * ((m.rgba >> (24 - 8 * k)) & 0xff) / 255.0;
-						}
+			}
+			if (without.shapes.size() >= static_cast<size_t>(b.body + 1) * L::SHAPE_BLOCK * 4) {
+				std::fill_n(without.shapes.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4 + L::CRATER_LIE), 4, 0.0f);
+			}
+			const float half = static_cast<float>(f.crater_half_cm) * sf.px_per_cm, depth = static_cast<float>(f.crater_depth_cm) * sf.px_per_cm;
+			for (int y = static_cast<int>(std::floor(f.s.y)); y <= static_cast<int>(std::ceil(f.s.y + depth)); ++y) {
+				for (int x = static_cast<int>(std::floor(f.s.x - half)); x <= static_cast<int>(std::ceil(f.s.x + half)); ++x) {
+					const float q = (static_cast<float>(x) + 0.5f - f.s.x) / half, v = (static_cast<float>(y) + 0.5f - f.s.y) / depth;
+					if (v < 0.0f || q * q + v * v > 1.0f) {
+						continue;
 					}
-				}
-				for (int k = 0; k < 3; ++k) {
-					out[static_cast<size_t>(y * w + x) * 3 + static_cast<size_t>(k)] = static_cast<uint8_t>(std::clamp(c[k] * 255.0 + 0.5, 0.0, 255.0));
-				}
-			}
-		}
-		frames.push_back(std::move(out));
-	}
-	void write() const {
-		const char *dir = std::getenv("SPLASH_SHOTS");
-		if (dir == nullptr || frames.empty()) {
-			return;
-		}
-		std::ofstream out(std::string(dir) + "/" + name + ".ppm", std::ios::binary);
-		constexpr int GAP = 6;
-		out << "P6\n" << static_cast<int>(frames.size()) * (w + GAP) << " " << h << "\n255\n";
-		for (int y = 0; y < h; ++y) {
-			for (const auto &f : frames) {
-				out.write(reinterpret_cast<const char *>(f.data()) + static_cast<std::ptrdiff_t>(y * w) * 3, static_cast<std::streamsize>(w) * 3);
-				for (int k = 0; k < GAP * 3; ++k) {
-					out.put(0);
+					++f.crater_px;
+					f.crater_changed += apart(shown(s, x, y), shown(without, x, y)) > SEEN ? 1 : 0;
 				}
 			}
 		}
+		if (f.noted && f.s.jet > 0.0f) {
+			// the jet seen: each pixel inside its outline (an ellipse standing on where the drop met the surface) against the
+			// picture before the tap was opened (nothing over the surface there but air and the glass behind)
+			const float a = std::max(f.s.jet_half, 0.5f), c = 0.5f * f.s.jet, middle = f.s.y - c;
+			for (int y = static_cast<int>(std::floor(middle - c)); y <= static_cast<int>(std::ceil(middle + c)); ++y) {
+				for (int x = static_cast<int>(std::floor(f.s.x - a)); x <= static_cast<int>(std::ceil(f.s.x + a)); ++x) {
+					const float q = (static_cast<float>(x) + 0.5f - f.s.x) / a, v = (static_cast<float>(y) + 0.5f - middle) / c;
+					const auto then = before.find({ x, y });
+					if (q * q + v * v > 1.0f || then == before.end() || static_cast<float>(y) + 0.5f > f.s.y - 1.0f) {
+						continue;
+					}
+					++f.jet_px;
+					f.jet_changed += apart(shown(s, x, y), then->second) > SEEN ? 1 : 0;
+				}
+			}
+		}
+		frames.push_back(f);
 	}
 };
 
-// the tap of a burette opened a little over its vessel, frame by frame at 1/60 s, and shut as the first drop lands: what
-// is drawn at the surface from then
-void drip(const std::string &burette, const std::string &vessel, const std::string &shots, bool clear) {
-	const double frame = 1.0 / 60.0;
-	pupil::Pupil p;
-	std::string why;
-	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
-	REQUIRE_MESSAGE(p.ui->choose("drop_plumes", why), why);
-	p.ui->whole_view();
-	p.click("item:" + burette);
-	for (int k = 0; k < 60; ++k) {
-		p.ui->frame(frame);
-	}
-	p.click("cap:" + burette + "@0.05");
-	REQUIRE(p.item(burette).cap > 0.0);
-
-	Strip strip;
-	strip.name = shots;
-	const auto at_surface = [&](float &column, float &from, float &to) {
-		const lab::OpticsScene &scene = p.ui->optics();
-		const Box tip = box(scene, burette);
-		column = tip.x + 0.5f * tip.w, from = tip.y + tip.h, to = surface_row(scene, vessel);
-		return shapes(p.ui->draw(), column - 40.0f, to - 30.0f, column + 40.0f, to + 30.0f);
-	};
-	float column = 0, from = 0, to = 0;
-	int waited = 0;
-	bool falling = false;
-	while (!(p.item(vessel).landed_ml > 0.0) && waited < 60 * 60) {
-		p.ui->frame(frame);
-		++waited;
-		const std::vector<Shape> now = at_surface(column, from, to);
-		if (p.item(vessel).landed_ml > 0.0) {
+// the measured law's greatest crater depth and jet height for this drop, fallen as far as the screen shows (cm)
+struct Law {
+	double depth = 0.0, jet = 0.0;
+};
+Law law_for(Drip &d) {
+	const lab::OpticsScene &s = d.p.ui->optics();
+	const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
+	const double across = 2.0 * std::cbrt(0.75 * d.p.item(d.burette).drop_ml / 3.14159265358979);
+	const double fall = std::max(static_cast<double>(sf.at - d.tip) / static_cast<double>(sf.px_per_cm) - across, 0.0);
+	const double u = std::sqrt(2.0 * G_CM * fall);
+	Law out;
+	for (double age = 0.0; age < 1.0; age += 2.0e-4) {
+		const lab::drops::Splash at = lab::drops::splash(across, u, d.p.item(d.burette).capillary_cm, age);
+		out.depth = std::max(out.depth, at.depth);
+		out.jet = std::max(out.jet, at.jet);
+		if (at.over) {
 			break;
 		}
-		CHECK(now.empty()); // (nothing at the surface before a drop has landed)
-		const bool in_air = !p.item(burette).aloft.empty();
-		if (in_air || falling) {
-			strip.add(*p.ui, column, from, to);
-		}
-		falling = in_air;
 	}
-	REQUIRE(p.item(vessel).landed_ml > 0.0);
-	p.click("cap:" + burette + "@0");
+	MESSAGE("  the law for this drop: " << across * 10.0 << " mm fallen " << fall << " cm at " << u / 100.0 << " m/s: crater " << out.depth * 10.0 << " mm deep, jet " << out.jet * 10.0 << " mm");
+	return out;
+}
 
-	// the frame it landed in, and on: until nothing is drawn there
-	int frames = 0, landed_last = 0, seen = 0, crater = 0, last_seen = 0;
-	float deepest = 0.0f, highest = 0.0f;
-	double landed = p.item(vessel).landed_ml, first_alpha = 0.0, last_alpha = 0.0;
-	for (; frames < 60; ++frames) {
-		if (frames > 0) {
-			p.ui->frame(frame);
-		}
-		if (p.item(vessel).landed_ml > landed) {
-			landed = p.item(vessel).landed_ml;
-			landed_last = frames;
-		}
-		const std::vector<Shape> now = at_surface(column, from, to);
-		if (frames < 16) {
-			strip.add(*p.ui, column, from, to);
-		}
-		if (frames == 0) {
-			CHECK_FALSE(now.empty()); // from the very frame the liquid takes the drop
-		}
-		double alpha = 0.0;
-		for (const Shape &m : now) {
-			alpha = std::max(alpha, (m.rgba & 0xff) / 255.0);
-			CHECK(std::fabs(0.5f * (m.left + m.right) - column) < 30.0f);
-			deepest = std::max(deepest, m.bottom - to);
-			highest = std::max(highest, to - m.top);
-			crater += m.xy.size() == 26 && std::fabs(m.top - to) < 2.0f ? 1 : 0;
-			const uint32_t r = m.rgba >> 24, b = (m.rgba >> 8) & 0xff;
-			if (clear) {
-				CHECK(b < r + 40); // (a clear liquid's: no tint)
+void report(const Watch &w) {
+	for (const Frame &f : w.frames) {
+		MESSAGE("  frame " << f.since << ": noted " << f.noted << " age " << f.s.age_s * 1000.0 << " ms at (" << f.s.x << ", " << f.s.y << ") (column " << f.column << ", surface " << f.surface_at << "); crater " << f.s.depth << " px deep " << 2.0f * f.s.half
+				    << " wide (scene " << f.crater_depth_cm * 10.0 << " x " << 2.0 * f.crater_half_cm * 10.0 << " mm), changed " << f.crater_changed << " of " << f.crater_px << "; jet " << f.s.jet << " px (body " << f.jet_body << "), changed " << f.jet_changed << " of " << f.jet_px);
+	}
+}
+
+// what every splash holds to (limits set before any number was read)
+void held(const Watch &w, const Law &law, bool clear) {
+	REQUIRE(w.frames.size() > 12);
+	const Frame &first = w.frames.front();
+	// from the frame the liquid takes the drop: its crater, in the pass's scene, where the drop met the surface
+	CHECK(first.noted);
+	CHECK(first.crater_half_cm > 0.0);
+	CHECK(first.crater_depth_cm > 0.0);
+	CHECK(first.s.age_s <= 1.0 / 60.0 + 1.0e-9);
+	CHECK(std::fabs(first.s.x - (first.column + 0.5f)) <= 1.0f);
+	CHECK(std::fabs(first.s.y - first.surface_at) <= 1.0f);
+	// as deep as the measured law says for this drop and fall (its frames sample it: within a fifth, or a pixel)
+	double deepest = 0.0, jet = 0.0;
+	int deepest_at = -1, jet_at = -1, last_noted = -1;
+	for (const Frame &f : w.frames) {
+		if (f.noted) {
+			last_noted = f.since;
+			if (f.crater_depth_cm > deepest) {
+				deepest = f.crater_depth_cm, deepest_at = f.since;
 			}
-		}
-		if (!now.empty()) {
-			++seen;
-			last_seen = frames;
-			first_alpha = first_alpha > 0.0 ? first_alpha : alpha;
-			last_alpha = alpha;
+			if (f.s.jet > jet) {
+				jet = f.s.jet, jet_at = f.since;
+			}
+			// the screen's note is the scene's crater
+			CHECK(std::fabs(f.s.depth - static_cast<float>(f.crater_depth_cm) * f.px_per_cm) <= 0.5f);
+			CHECK(f.jet_body == (f.s.jet > 0.0f));
+		} else {
+			CHECK(!(f.crater_half_cm > 0.0)); // (nothing left of it in the scene)
+			CHECK(!f.jet_body);
 		}
 	}
-	strip.write();
-	MESSAGE(vessel << ": seen " << seen << " frames, last " << last_seen << " (last landing " << landed_last << "), deepest " << deepest << " px, highest " << highest << " px, alpha " << first_alpha << " to " << last_alpha);
-	CHECK(crater > 0); // a crater under the surface
-	CHECK(deepest >= 3.0f);
-	CHECK(highest >= 1.0f); // and something over it
-	CHECK(seen >= 6); // the following frames
-	CHECK(last_seen - landed_last <= 12); // and gone after its time (0.18 s)
-	CHECK(last_alpha < 0.5 * first_alpha); // (SM1: it has faded as it goes)
+	const double px = 1.0 / static_cast<double>(first.px_per_cm);
+	CHECK(deepest >= std::min(0.8 * law.depth, law.depth - px));
+	CHECK(deepest <= std::max(1.2 * law.depth, law.depth + px));
+	// SM1: it opens and closes once (no frame where the crater is gone between two where it is); its jet only once it
+	// has closed, up and down once; and at its last frame drawn nothing much is left (no more than a fifth of its most,
+	// or a pixel), and nothing after
+	bool gone = false;
+	for (const Frame &f : w.frames) {
+		if (gone) {
+			CHECK(!(f.crater_depth_cm > 0.0));
+		}
+		gone = gone || (f.since > deepest_at && !(f.crater_depth_cm > 0.0));
+		if (f.noted && f.s.jet > 0.0f) {
+			CHECK(!(f.crater_depth_cm > 0.0));
+		}
+	}
+	REQUIRE(last_noted >= 0);
+	const Frame &end = w.frames[static_cast<size_t>(last_noted)];
+	CHECK(end.s.depth <= std::max(1.0f, 0.2f * static_cast<float>(deepest) * end.px_per_cm));
+	CHECK(end.s.jet <= std::max(1.0f, 0.2f * static_cast<float>(jet)));
+	CHECK(last_noted < static_cast<int>(w.frames.size()) - 1);
+	if (law.jet * static_cast<double>(first.px_per_cm) >= 2.0) { // (a jet of two pixels or more: drawn, and as high as the law's)
+		CHECK(jet_at > 0);
+		CHECK(static_cast<double>(jet) >= std::min(0.6 * law.jet, law.jet - px) * static_cast<double>(first.px_per_cm));
+		CHECK(static_cast<double>(jet) <= std::max(1.2 * law.jet, law.jet + px) * static_cast<double>(first.px_per_cm));
+	}
+	// seen: at its deepest the crater changes over a third of the pixels inside it; the jet, where it stands, half of its
+	// (a clear drop's jet bends what is behind it, which changes less where little is behind: a third)
+	REQUIRE(deepest_at >= 0);
+	const Frame &deep = w.frames[static_cast<size_t>(deepest_at)];
+	CHECK(deep.crater_px > 4);
+	CHECK(deep.crater_changed * 3 >= deep.crater_px);
+	if (jet_at >= 0 && w.frames[static_cast<size_t>(jet_at)].jet_px > 4) {
+		const Frame &up = w.frames[static_cast<size_t>(jet_at)];
+		CHECK(up.jet_changed * (clear ? 3 : 2) >= up.jet_px);
+	}
+}
+
+void watch(const char *from, const char *into, bool stirred, bool clear, const char *shots, const char *what) {
+	Drip d(from, into, stirred);
+	Watch w(d);
+	const Law law = law_for(d);
+	const Handovers h = follow(d, shots, 24, false, {}, [&](Drip &at, int since) { w.read(at, since); });
+	report(h, what);
+	report(w);
+	held(w, law, clear);
+	// the hand-overs from the tip through the air into the plume, as smooth as Stage 1190's
+	drop_bench::held(h);
+	if (stirred) {
+		CHECK(h.surface_at - h.level > 3.0f); // (a cone it met)
+	}
 }
 
 } // namespace
 
-TEST_CASE("drop splash: person-paced, a burette's copper sulfate drop into still water splashes at the surface from the frame it lands, on the frames after, and is gone (Stage 1186)") {
-	drip("burette_cu_weak", "still", "copper_sulfate", false);
+TEST_CASE("drop splash, person-paced: a copper sulfate drop into still water opens a crater where it meets the surface from the frame it lands, as deep as the measured law, then a jet, then nothing (Stage 1186)") {
+	watch("burette_cu_weak", "still", false, false, "splash_still", "0.2 M copper sulfate into still water");
 }
 
-TEST_CASE("drop splash: person-paced, a clear drop, ethanol into water, splashes as a lens does (Stage 1186)") {
-	drip("burette_ethanol", "for_ethanol", "ethanol", true);
+TEST_CASE("drop splash, person-paced: over stirred water the crater opens where the drop meets the stir's cone (Stage 1186)") {
+	watch("burette_cu_strong", "stirred", true, false, "splash_stirred", "1 M copper sulfate into stirred water");
+}
+
+TEST_CASE("drop splash, person-paced: a clear drop, ethanol into water, opens a crater seen by what it bends (Stage 1186)") {
+	watch("burette_ethanol", "for_ethanol", false, true, "splash_clear", "ethanol into water");
 }

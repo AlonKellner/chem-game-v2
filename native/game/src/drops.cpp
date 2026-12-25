@@ -70,102 +70,117 @@ Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double k
 
 namespace {
 
-// (Stage 1186) the splash's table: at each Froude number the crater's depth and half width at even shares of its time to
-// its greatest depth (tau = t U / D), the jet's heights against Froude's number
-struct Crater {
-	double fr = 0.0, tau_max = 0.0;
-	std::vector<double> depth, half;
-};
+// (Stage 1186) the splash's constants (data/splash.json)
 struct Splashes {
-	std::vector<Crater> craters;
-	std::vector<std::pair<double, double>> jet;
-	double jet_least_we = 0.0, ring_s = 0.0, times = 1.0;
+	double phi_fr = 0.0, xi = 0.0, front = 0.0;
+	std::vector<std::pair<double, double>> jet; // [Fr, H / D] at the source's Bond number
+	double jet_bond = 1.0, jet_least_we = 0.0, jet_half = 0.0;
 };
 const Splashes &splashes() {
 	static const Splashes made = [] {
 		Splashes s;
 		const nlohmann::json j = nlohmann::json::parse(SPLASH_JSON);
-		for (const nlohmann::json &c : j.at("craters")) {
-			s.craters.push_back({ c.at("fr").get<double>(), c.at("tau_max").get<double>(), c.at("depth").get<std::vector<double>>(), c.at("half").get<std::vector<double>>() });
-		}
+		const nlohmann::json &c = j.at("crater");
+		s.phi_fr = c.at("phi_fr").get<double>();
+		s.xi = c.at("xi").get<double>();
+		s.front = c.at("front").get<double>();
 		for (const nlohmann::json &p : j.at("jet")) {
 			s.jet.emplace_back(p.at(0).get<double>(), p.at(1).get<double>());
 		}
+		s.jet_bond = j.at("jet_bond").get<double>();
 		s.jet_least_we = j.at("jet_least_we").get<double>();
-		s.ring_s = j.at("ring_s").get<double>();
-		s.times = j.at("times").get<double>();
+		s.jet_half = j.at("jet_half").get<double>();
 		return s;
 	}();
 	return made;
 }
 
-double at_share(const std::vector<double> &v, double share) {
-	const double at = std::min(std::max(share, 0.0), 1.0) * static_cast<double>(v.size() - 1);
-	const size_t k = std::min(static_cast<size_t>(at), v.size() - 2);
-	return v[k] + (v[k + 1] - v[k]) * (at - static_cast<double>(k));
-}
-
-double smooth01(double u) {
-	const double x = std::min(std::max(u, 0.0), 1.0);
-	return x * x * (3.0 - 2.0 * x);
-}
+// the crater's energy balance (SI): its radius's time from nothing to `r`, by the substitution r = Rm (1 - w^2) (the rate
+// falls to nothing at Rm as the root of what is left: the integrand stays finite there), Simpson's rule
+struct Balance {
+	double energy = 0.0, gravity = 0.0, tension = 0.0, xi = 0.0, most = 0.0;
+	double rate_inverse(double r) const { // dt / dR
+		const double left = energy - 0.25 * gravity * r * r * r * r - tension * r * r;
+		return left > 0.0 ? std::sqrt(xi * r * r * r / left) : 0.0;
+	}
+	double time_to(double r) const {
+		const double from = std::sqrt(std::max(1.0 - r / most, 0.0));
+		constexpr int N = 48; // (even)
+		const double h = (1.0 - from) / N;
+		double sum = 0.0;
+		for (int k = 0; k <= N; ++k) {
+			const double w = from + h * k, at = most * (1.0 - w * w);
+			const double f = w > 0.0 ? rate_inverse(at) * 2.0 * most * w : 2.0 * std::sqrt(xi * most * most * most / (gravity * most * most * most + 2.0 * tension * most)) * std::sqrt(most); // (w -> 0: the limit)
+			sum += f * (k == 0 || k == N ? 1.0 : k % 2 == 1 ? 4.0 : 2.0);
+		}
+		return sum * h / 3.0;
+	}
+	// its radius at `t` from nothing, t up to its time to Rm
+	double radius_at(double t) const {
+		double lo = 0.0, hi = most;
+		for (int k = 0; k < 44; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			(time_to(mid) < t ? lo : hi) = mid;
+		}
+		return 0.5 * (lo + hi);
+	}
+};
 
 } // namespace
 
-double splash_seconds() {
-	return splashes().ring_s;
-}
-
 Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s) {
-	const Splashes &s = splashes();
+	const Splashes &c = splashes();
 	Splash out;
-	if (!(across_cm > 0.0) || !(cm_s > 0.0) || !(capillary_cm > 0.0) || age_s < 0.0 || age_s >= s.ring_s) {
-		out.seen = 0.0;
+	if (!(across_cm > 0.0) || !(cm_s > 0.0) || !(capillary_cm > 0.0) || !(age_s >= 0.0)) {
+		out.over = true;
 		return out;
 	}
-	const double d = across_cm * 1.0e-2, u = cm_s * 1.0e-2, a = capillary_cm * 1.0e-2;
-	const double fr = u * u / (G * d), we = fr * d * d / (a * a); // (We = rho U^2 D / sigma = U^2 D / (g a^2))
-	// between the two craters either side of its Froude number (beyond them: the nearer)
-	size_t k = 0;
-	while (k + 2 < s.craters.size() && fr > s.craters[k + 1].fr) {
-		++k;
+	const double d = across_cm * 1.0e-2, u = cm_s * 1.0e-2, a = capillary_cm * 1.0e-2, ri = 0.5 * d;
+	const double tension = G * a * a; // (sigma / rho)
+	// the crater: its greatest radius, and the time the balance takes to it
+	Balance b;
+	b.energy = 2.0 / 3.0 * chem::portable::pow(u * u / (G * ri), c.phi_fr) * ri * ri * ri * u * u;
+	b.gravity = G;
+	b.tension = tension;
+	b.xi = c.xi;
+	b.most = std::sqrt((std::sqrt(tension * tension + G * b.energy) - tension) / (0.5 * G));
+	const double balance_s = b.time_to(b.most), front = c.front * u;
+	const double open_s = std::max(balance_s, b.most / front); // (to its greatest, its front no faster than half the drop)
+	const auto opening = [&](double t) { return std::min(front * t, b.radius_at(std::min(t, balance_s))); };
+	double r = 0.0;
+	if (age_s < 2.0 * open_s) {
+		r = opening(age_s <= open_s ? age_s : 2.0 * open_s - age_s);
 	}
-	const Crater &lo = s.craters[k], &hi = s.craters[k + 1];
-	const double w = std::min(std::max((fr - lo.fr) / (hi.fr - lo.fr), 0.0), 1.0);
-	const auto mix = [&](double x, double y) { return x + w * (y - x); };
-	const double open_s = mix(lo.tau_max, hi.tau_max) * d / u; // (to its greatest depth)
-	// it closes in the time it took to open, back along the way it came (declared: the equations hold as it opens)
-	const double share = age_s <= open_s ? age_s / open_s : std::max(2.0 - age_s / open_s, 0.0);
-	out.depth = mix(at_share(lo.depth, share), at_share(hi.depth, share)) * d;
-	out.half = mix(at_share(lo.half, share), at_share(hi.half, share)) * d;
-	// the jet, from when the crater has closed: up and down as a thing thrown to its height
-	double height = 0.0;
-	for (size_t i = 0; i + 1 < s.jet.size(); ++i) {
-		if (fr >= s.jet[i].first) {
-			const auto &[x0, y0] = s.jet[i];
-			const auto &[x1, y1] = s.jet[i + 1];
-			height = y0 + (y1 - y0) * std::min((fr - x0) / (x1 - x0), 1.0);
+	// the jet: as high as measured at its Weber number (the source's Froude number at its Bond number), from the crater's
+	// closing, thrown up and falling back
+	const double we = u * u * d / tension, fr_there = we / c.jet_bond;
+	double h = 0.0;
+	if (we > c.jet_least_we && !c.jet.empty()) {
+		const double from = c.jet_least_we / c.jet_bond;
+		if (fr_there <= c.jet.front().first) {
+			h = c.jet.front().second * (fr_there - from) / (c.jet.front().first - from);
+		} else {
+			h = c.jet.back().second;
+			for (size_t k = 0; k + 1 < c.jet.size(); ++k) {
+				if (fr_there <= c.jet[k + 1].first) {
+					const auto &[x0, y0] = c.jet[k];
+					const auto &[x1, y1] = c.jet[k + 1];
+					h = y0 + (y1 - y0) * (fr_there - x0) / (x1 - x0);
+					break;
+				}
+			}
 		}
 	}
-	height *= d * smooth01(we / s.jet_least_we - 1.0);
-	const double lasts = height > 0.0 ? 2.0 * std::sqrt(2.0 * height / G) : 0.0, into = age_s - 2.0 * open_s;
+	const double height = std::max(h, 0.0) * d, up = std::sqrt(2.0 * G * height), lasts = 2.0 * up / G, into = age_s - 2.0 * open_s;
+	double jet = 0.0;
 	if (into > 0.0 && into < lasts) {
-		const double f = into / lasts;
-		out.jet = 4.0 * height * f * (1.0 - f);
+		jet = up * into - 0.5 * G * into * into;
 	}
-	// the ring: the crater's rim as it opens, then a wave running out at the slowest a capillary-gravity wave goes,
-	// (4 g sigma / rho)^1/4 = sqrt(2 g a), standing a fifth of the drop high and lower as it goes
-	const double widest = mix(lo.half.back(), hi.half.back()) * d;
-	out.ring = age_s <= open_s ? out.half : widest + std::sqrt(2.0 * G * a) * (age_s - open_s);
-	out.rise = 0.2 * d * smooth01(age_s / open_s) * (1.0 - smooth01((age_s - open_s) / (s.ring_s - open_s)));
-	out.seen = 1.0 - smooth01((age_s / s.ring_s - 0.6) / 0.4);
-	const double cm = 1.0e2 * s.times;
-	out.depth *= cm;
-	out.half *= cm;
-	out.jet *= cm;
-	out.ring *= cm;
-	out.rise *= cm;
-	out.drop = d * cm;
+	out.over = age_s >= 2.0 * open_s + lasts;
+	out.depth = 100.0 * r;
+	out.half = 100.0 * r;
+	out.jet = 100.0 * std::max(jet, 0.0);
+	out.jet_half = jet > 0.0 ? 100.0 * c.jet_half * d : 0.0;
 	return out;
 }
 

@@ -1,5 +1,7 @@
-// A drop's splash's shapes (Stage 1186, GAME_SPEC §11 A splash): the table held to its sources' equations, and nothing in
-// a splash changing at once (§18 SM1).
+// A drop's splash's law (Stage 1186, GAME_SPEC §11 A splash): its crater Lherm, Deguen, Alboussiere and Landeau 2022's
+// energy balance, its Worthington jet as high as Iqbal et al. 2026 measured and none under Michon, Josserand and Seon
+// 2017's onset, one law for any drop and liquid by its Froude and Weber numbers; held to Worthington's 1895 drawings of a
+// splash; and nothing in a splash changing at once (§18 SM1).
 #include "lab/drops.hpp"
 
 #include <doctest/doctest.h>
@@ -9,100 +11,127 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <vector>
 
 namespace {
 
-// Bisighini, Cossali, Tropea and Roisman 2010's crater (as Jain et al. 2019, eqs. 3, 4), solved again here, to the depth
-// at `tau` = t U / D from 2 on
-struct Crater {
-	double depth, half, greatest_tau;
+constexpr double G = 9.80665; // m/s^2
+constexpr double WATER_CM = 0.271; // water's capillary length sqrt(sigma / rho g), 0.072 N/m (cm)
+
+// the greatest of a splash over its life, and when (s)
+struct Most {
+	double depth = 0.0, depth_s = 0.0, jet = 0.0, jet_s = 0.0, over_s = 0.0;
 };
-Crater solve(double fr, double we, double re, double a0, double tau) {
-	using State = std::array<double, 4>;
-	const auto rate = [&](const State &y) {
-		const double a = y[0], da = y[1], z = y[2], dz = y[3];
-		return State{ da, -1.5 * da * da / a - 2.0 / (a * a * we) - z / (a * fr) + 1.75 * dz * dz / a - 4.0 * da / (a * a * re),
-			dz, -3.0 * da * dz / a - 4.5 * dz * dz / a - 2.0 / fr - 12.0 * dz / (a * a * re) };
-	};
-	const auto step = [&](const State &y, const State &k, double h) {
-		return State{ y[0] + h * k[0], y[1] + h * k[1], y[2] + h * k[2], y[3] + h * k[3] };
-	};
-	State y{ a0 + 0.34, 0.17, -a0 + 0.54, 0.27 };
-	Crater out{ 0.0, 0.0, 0.0 };
-	double t = 2.0, last = y[0] + y[2];
-	const double h = 2.0e-3;
-	for (;;) {
-		if (std::fabs(t - tau) <= 0.5 * h) {
-			out.depth = y[0] + y[2];
-			out.half = std::sqrt(y[0] * y[0] - y[2] * y[2]);
+Most most_of(double across_cm, double cm_s, double capillary_cm) {
+	Most m;
+	for (double age = 0.0; age < 2.0; age += 1.0e-4) {
+		const lab::drops::Splash s = lab::drops::splash(across_cm, cm_s, capillary_cm, age);
+		if (s.depth > m.depth) {
+			m.depth = s.depth, m.depth_s = age;
 		}
-		const State k1 = rate(y), k2 = rate(step(y, k1, h / 2)), k3 = rate(step(y, k2, h / 2)), k4 = rate(step(y, k3, h));
-		for (int i = 0; i < 4; ++i) {
-			y[i] += h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+		if (s.jet > m.jet) {
+			m.jet = s.jet, m.jet_s = age;
 		}
-		t += h;
-		if (y[0] + y[2] < last || t > 60.0) {
-			out.greatest_tau = t - h;
-			return out;
+		if (s.over) {
+			m.over_s = age;
+			break;
 		}
-		last = y[0] + y[2];
 	}
+	return m;
 }
 
 } // namespace
 
-TEST_CASE("drop splash: measured, the table's craters are Bisighini's equations solved, and its jets Iqbal's (Stage 1186)") {
+TEST_CASE("drop splash: measured, the crater is Lherm et al.'s energy balance, its greatest radius and its time their equations (Stage 1186)") {
+	// their eqs. 20, 23 and 27, with no surface tension (a capillary length a thousandth of water's) and the drop as dense
+	// as the pool: R_max / Ri = (8/3 phi Fr)^1/4, its time the scale t* U / Ri = 4/5 (8/3)^1/8 phi^1/8 xi^1/2 Fr^5/8 times
+	// eq. 27's 5/8 B(1/2, 5/8) = 1.6874, phi = Fr^-0.156, xi 0.34, Fr = U^2 / g Ri; at drops and speeds of theirs (Ri 1.7 to
+	// 2.7 mm, 1 to 5 m/s)
 	const nlohmann::json j = nlohmann::json::parse(pupil::read("data/splash.json"));
-	const double D = 4.57e-3, g = 9.80665;
-	const double falls_cm[] = { 1, 2, 5, 10, 20 };
-	REQUIRE(j.at("craters").size() == 5);
-	for (size_t i = 0; i < 5; ++i) {
-		const nlohmann::json &c = j.at("craters")[i];
-		const double u = std::sqrt(2.0 * g * falls_cm[i] / 100.0), fr = u * u / (g * D), we = 1000.0 * u * u * D / 0.072, re = u * D / 1.0e-6;
-		CHECK(c.at("fr").get<double>() == doctest::Approx(fr).epsilon(0.002));
-		const double tau_max = c.at("tau_max").get<double>();
-		const Crater at = solve(fr, we, re, 0.79, tau_max);
-		CHECK(std::fabs(at.greatest_tau - tau_max) < 0.01);
-		CHECK(std::fabs(c.at("depth").back().get<double>() - at.depth) < 0.01);
-		CHECK(std::fabs(c.at("half").back().get<double>() - at.half) < 0.01);
-		// (at its greatest, within a fifth of the hemisphere the drop's energy would make: D (Fr / 3)^1/4, TDD 1087 §2.1)
-		CHECK(at.depth == doctest::Approx(std::pow(fr / 3.0, 0.25)).epsilon(0.2));
-		if (tau_max * 0.75 > 2.0) {
-			CHECK(std::fabs(c.at("depth")[6].get<double>() - solve(fr, we, re, 0.79, tau_max * 0.75).depth) < 0.01);
+	CHECK(j.at("crater").at("phi_fr").get<double>() == -0.156);
+	CHECK(j.at("crater").at("xi").get<double>() == 0.34);
+	for (const double ri_mm : { 1.7, 2.0, 2.7 }) {
+		for (const double u : { 1.5, 3.0, 5.0 }) {
+			CAPTURE(ri_mm);
+			CAPTURE(u);
+			const double ri = ri_mm * 1.0e-3, fr = u * u / (G * ri), phi = std::pow(fr, -0.156);
+			const Most m = most_of(0.2 * ri_mm, 100.0 * u, WATER_CM * 1.0e-3);
+			CHECK(m.depth * 1.0e-2 == doctest::Approx(ri * std::pow(8.0 / 3.0 * phi * fr, 0.25)).epsilon(0.005));
+			CHECK(m.depth_s == doctest::Approx(ri / u * 0.8 * std::pow(8.0 / 3.0, 0.125) * std::pow(phi, 0.125) * std::sqrt(0.34) * std::pow(fr, 0.625) * 1.6874).epsilon(0.01));
 		}
 	}
-	// the jet's: a burette drop's 5 cm fall (Fr 22) has a jet under half its diameter, as none is counted under Fr 75
-	const lab::drops::Splash five = lab::drops::splash(0.457, 99.0, 0.27, 0.06);
-	CHECK(five.jet / five.drop < 0.5);
+	// and with water's tension, its eq. 25: R / R_max = [sqrt(1 + 3/2 Z^-2) - sqrt(6)/2 Z^-1]^1/2, Z = sqrt(Fr phi) Bo (Bo =
+	// rho g Ri^2 / sigma)
+	for (const double u : { 1.0, 2.0, 4.0 }) {
+		CAPTURE(u);
+		const double ri = 2.0e-3, fr = u * u / (G * ri), phi = std::pow(fr, -0.156), bo = ri * ri / (WATER_CM * WATER_CM * 1.0e-4), z = std::sqrt(fr * phi) * bo;
+		const double r_max = ri * std::pow(8.0 / 3.0 * phi * fr, 0.25) * std::sqrt(std::sqrt(1.0 + 1.5 / (z * z)) - std::sqrt(6.0) / 2.0 / z);
+		CHECK(most_of(0.4, 100.0 * u, WATER_CM).depth * 1.0e-2 == doctest::Approx(r_max).epsilon(0.005));
+	}
 }
 
-TEST_CASE("drop splash: nothing in it changes at once, and it is gone at its end (Stage 1186)") {
-	for (const double cm_s : { 44.0, 99.0, 198.0, 400.0 }) {
-		CAPTURE(cm_s);
-		const double total = lab::drops::splash_seconds();
-		std::vector<lab::drops::Splash> all;
-		for (double age = 0.0; age < total; age += 1.0e-4) {
-			all.push_back(lab::drops::splash(0.457, cm_s, 0.27, age));
+TEST_CASE("drop splash: measured, the jet is as high as Iqbal et al. measured at its Weber number, and there is none under Michon et al.'s onset (Stage 1186)") {
+	const nlohmann::json j = nlohmann::json::parse(pupil::read("data/splash.json"));
+	// Iqbal et al.'s drop: 2.55 mm of water (its Bond number rho g D^2 / sigma, 0.884); each of their points
+	const double d = 0.255, bo = d * d / (WATER_CM * WATER_CM);
+	CHECK(j.at("jet_bond").get<double>() == doctest::Approx(bo).epsilon(0.003));
+	for (const nlohmann::json &p : j.at("jet")) {
+		const double fr = p.at(0).get<double>(), u = std::sqrt(fr * G * d * 1.0e-2);
+		CAPTURE(fr);
+		CHECK(most_of(d, 100.0 * u, WATER_CM).jet / d == doctest::Approx(p.at(1).get<double>()).epsilon(0.01));
+	}
+	// Michon et al.: no jet from a 2.7 mm water drop let fall from under 8 cm (their Fr 60, We as much)
+	const double u60 = std::sqrt(2.0 * G * 0.075);
+	CHECK(most_of(0.27, 100.0 * u60, WATER_CM).jet == 0.0);
+	// one law, by the Weber number: a burette's 4.6 mm drop from 2 cm (We 25) throws none, from 10 cm (We 126) one some
+	// three diameters high; ethanol's (capillary length 0.17 cm) from 5 cm one, as water's from 5 cm hardly any
+	CHECK(most_of(0.46, 100.0 * std::sqrt(2.0 * G * 0.02), WATER_CM).jet == 0.0);
+	CHECK(most_of(0.46, 100.0 * std::sqrt(2.0 * G * 0.10), WATER_CM).jet / 0.46 == doctest::Approx(2.9).epsilon(0.1));
+	CHECK(most_of(0.46, 100.0 * std::sqrt(2.0 * G * 0.05), 0.17).jet > 4.0 * most_of(0.46, 100.0 * std::sqrt(2.0 * G * 0.05), WATER_CM).jet);
+}
+
+// Worthington 1895, "The Splash of a Drop" (Project Gutenberg 27125, its text read), Series II: a drop of 1/5 inch (5.1 mm)
+// fallen 3 1/5 inches (8.1 cm). At 9.7 ms its hollow (Fig. 3); at 39.2 ms "the hollow flattens out", the drop "near, but
+// still below the surface" (Fig. 4), and then "rising as a column" (Figs. 5 to 8, at 97.9 and 109.5 ms); at 167 ms the
+// column gone below the surface, a hollow formed again by the flow down (Fig. 9: no longer the splash)
+TEST_CASE("drop splash: as Worthington drew it, a hollow at 10 ms, flattened out by 39 ms, a column at 98 and 110 ms, and that gone by 167 ms (Stage 1186)") {
+	const double u = 100.0 * std::sqrt(2.0 * G * 0.081);
+	const Most m = most_of(0.51, u, WATER_CM);
+	CHECK(lab::drops::splash(0.51, u, WATER_CM, 0.0097).depth > 0.5 * m.depth);
+	CHECK(lab::drops::splash(0.51, u, WATER_CM, 0.0392).depth < 0.25 * m.depth);
+	for (const double t : { 0.0979, 0.1095 }) {
+		CAPTURE(t);
+		const lab::drops::Splash s = lab::drops::splash(0.51, u, WATER_CM, t);
+		CHECK(s.jet > 0.25); // (a column: over half the drop's diameter)
+		CHECK(s.depth == 0.0);
+	}
+	CHECK(lab::drops::splash(0.51, u, WATER_CM, 0.167).over);
+}
+
+TEST_CASE("drop splash: nothing in it changes at once, it starts at nothing and it ends at nothing (Stage 1186)") {
+	for (const double capillary : { WATER_CM, 0.17 }) {
+		for (const double fall_cm : { 1.0, 2.0, 5.0, 10.0, 20.0, 40.0 }) {
+			CAPTURE(capillary);
+			CAPTURE(fall_cm);
+			const double u = 100.0 * std::sqrt(2.0 * G * fall_cm * 1.0e-2);
+			const Most m = most_of(0.46, u, capillary);
+			REQUIRE(m.over_s > 0.0);
+			CHECK(m.depth > 0.0);
+			lab::drops::Splash was = lab::drops::splash(0.46, u, capillary, 0.0);
+			CHECK(was.depth == 0.0);
+			CHECK(was.jet == 0.0);
+			for (double age = 1.0e-4; age < m.over_s + 2.0e-4; age += 1.0e-4) {
+				const lab::drops::Splash s = lab::drops::splash(0.46, u, capillary, age);
+				CHECK(std::fabs(s.depth - was.depth) <= 0.05 * m.depth);
+				CHECK(std::fabs(s.half - was.half) <= 0.05 * m.depth);
+				CHECK(std::fabs(s.jet - was.jet) <= 0.05 * m.jet + 1.0e-9);
+				if (s.over) {
+					CHECK(s.depth == 0.0);
+					CHECK(s.jet == 0.0);
+				}
+				was = s;
+			}
 		}
-		double depth = 0, half = 0, jet = 0, ring = 0, rise = 0;
-		for (const lab::drops::Splash &s : all) {
-			depth = std::max(depth, s.depth), half = std::max(half, s.half), jet = std::max(jet, s.jet), ring = std::max(ring, s.ring), rise = std::max(rise, s.rise);
-		}
-		CHECK(depth > 0.0);
-		for (size_t k = 1; k < all.size(); ++k) {
-			const lab::drops::Splash &a = all[k - 1], &b = all[k];
-			CHECK(std::fabs(b.depth - a.depth) <= 0.05 * depth);
-			CHECK(std::fabs(b.jet - a.jet) <= 0.05 * jet + 1e-9);
-			CHECK(std::fabs(b.ring - a.ring) <= 0.05 * ring);
-			CHECK(std::fabs(b.rise - a.rise) <= 0.05 * rise);
-			CHECK(std::fabs(b.seen - a.seen) <= 0.01);
-		}
-		// (the crater starts as nothing deep, and the whole ends at nothing seen)
-		CHECK(all.front().depth == 0.0);
-		CHECK(all.back().seen < 0.001);
-		CHECK(lab::drops::splash(0.457, cm_s, 0.27, total).seen == 0.0);
 	}
 }

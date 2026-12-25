@@ -1378,7 +1378,7 @@ std::vector<DropSplash> Ui::splashes() const {
 		if (m.in_view(d.x, d.y)) {
 			const float k = m.sx(d.x + 1.0f) - m.sx(d.x);
 			d.x = m.sx(d.x), d.y = m.sy(d.y);
-			d.depth *= k, d.half *= k, d.jet *= k, d.ring *= k, d.rise *= k, d.drop *= k;
+			d.depth *= k, d.half *= k, d.jet *= k, d.jet_half *= k;
 		}
 	}
 	return out;

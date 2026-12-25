@@ -76,7 +76,7 @@ const int SEDIMENT_SETS = 9;
 const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
 const int SEDIMENT_SLABS = 20; // (Stage 485) each of its slabs' key (what lies off its floor)
-const int SHAPE_BLOCK = 20; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
+const int SHAPE_BLOCK = 21; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -3939,6 +3939,26 @@ vec2 slab_met(vec2 slab, float level, float rising, vec2 best) {
 	return slab.y > slab.x && t > TRACE_NEAR && t < best.x ? vec2(t, 1.0) : best;
 }
 
+// (Stage 1186, GAME_SPEC §11 A splash) a drop's crater, hanging where it landed from its liquid's surface: an ellipsoid of
+// air about a place of the surface (the shapes' 21st vec4: its half width, its depth, its middle across the level's line
+// and how far under the level, cm), round about the room's up. q, w and v its place's shares of its half axes
+float crater_q(vec4 cr, vec2 up, vec3 p) {
+	return (p.x * up.y - p.y * up.x - cr.z) / cr.x;
+}
+float crater_v(vec4 cr, vec4 b3, vec3 p) {
+	return (b3.x * p.x + b3.y * p.y - (b3.w - cr.w)) / cr.y;
+}
+bool in_crater(int block, vec4 b3, vec3 p) {
+	vec4 cr = shape_vec(block + 20);
+	if (!(cr.x > 0.0) || !(cr.y > 0.0)) {
+		return false;
+	}
+	float q = crater_q(cr, vec2(b3.x, b3.y), p);
+	float w = p.z / cr.x;
+	float v = crater_v(cr, b3, p);
+	return q * q + w * w + v * v <= 1.0;
+}
+
 int inside_medium(int block, vec3 p) {
 	if (shape_vec(block).y > 1.5) {
 		return tube_medium(block, p); // (Stage 96) made from a path: the slug that holds the place
@@ -3976,7 +3996,7 @@ int inside_medium(int block, vec3 p) {
 			under = level <= b3.w + e0.y; // under all of it, or over all of it
 		}
 	}
-	if (b3.z > 0.5 && (under || r1.w > 0.5) && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
+	if (b3.z > 0.5 && (under || r1.w > 0.5) && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x)) && !in_crater(block, b3, p)) {
 		return slab_at(block, level) >= 0 ? 4 : under ? 2 : 3; // (Stage 485: in its liquid, a slab of what floats; Stage 645: over it too)
 	}
 	return 3;
@@ -4343,7 +4363,8 @@ vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 ne
 
 // The nearest place before `within` where a ray in a core crosses from one thing into another (x; -1: none),
 // and which surface that is (y: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's; Stage 127:
-// 4 to 6 the boundaries between its liquid's strata, from the lowest; Stage 165: 7 its surface's edge, 8 a pool's end).
+// 4 to 6 the boundaries between its liquid's strata, from the lowest; Stage 165: 7 its surface's edge, 8 a pool's end;
+// Stage 645: 9 the heap of what floats; Stage 1186: 10 a drop's crater).
 vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	if (shape_vec(block).y > 1.5) {
 		return tube_crossing(block, o, u, within);
@@ -4380,6 +4401,27 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 		vec2 meets = cone_meets(o, u, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w, -rising / b5.w);
 		best = inside_nearer(block, o, u, meets.x, 3.0, best);
 		best = inside_nearer(block, o, u, meets.y, 3.0, best);
+	}
+	if (b3.z > 0.5) { // (Stage 1186) a drop's crater
+		vec4 cr = shape_vec(block + 20);
+		if (cr.x > 0.0 && cr.y > 0.0) {
+			// q^2 + w^2 + v^2 = 1, each straight along the ray
+			float q0 = crater_q(cr, up, o);
+			float q1 = (u.x * up.y - u.y * up.x) / cr.x;
+			float w0 = o.z / cr.x;
+			float w1 = u.z / cr.x;
+			float v0 = crater_v(cr, b3, o);
+			float v1 = rising / cr.y;
+			float a = q1 * q1 + w1 * w1 + v1 * v1;
+			float b = 2.0 * (q0 * q1 + w0 * w1 + v0 * v1);
+			float c = q0 * q0 + w0 * w0 + v0 * v0 - 1.0;
+			float disc = b * b - 4.0 * a * c;
+			if (a > 1.0e-14 && disc >= 0.0) {
+				float root = sqrt(disc);
+				best = inside_nearer(block, o, u, (-b - root) / (2.0 * a), 10.0, best);
+				best = inside_nearer(block, o, u, (-b + root) / (2.0 * a), 10.0, best);
+			}
+		}
 	}
 	if (b3.z > 0.5) { // (Stage 645) the heap of what floats
 		vec4 r0 = shape_vec(block + 18);
@@ -4424,6 +4466,12 @@ vec3 inside_normal(int block, int which, vec3 p) {
 		float by_along = (edge_over(e1, e2, along + EDGE_STEP, into) - edge_over(e1, e2, along - EDGE_STEP, into)) / (2.0 * EDGE_STEP);
 		float by_into = (edge_over(e1, e2, along, into + EDGE_STEP) - edge_over(e1, e2, along, into - EDGE_STEP)) / (2.0 * EDGE_STEP);
 		return vec3(up.x - by_along * up.y / e1.x, up.y + by_along * up.x / e1.x, -by_into / e1.y);
+	}
+	if (which == 10) { // (Stage 1186) a drop's crater: the gradient of q^2 + w^2 + v^2
+		vec4 cr = shape_vec(block + 20);
+		float q = crater_q(cr, up, p);
+		float v = crater_v(cr, b3, p);
+		return vec3(2.0 * q * up.y / cr.x + 2.0 * v * up.x / cr.y, -2.0 * q * up.x / cr.x + 2.0 * v * up.y / cr.y, 2.0 * p.z / (cr.x * cr.x));
 	}
 	if (which < 2 || (which >= 4 && which != 9)) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return vec3(up.x, up.y, 0.0);

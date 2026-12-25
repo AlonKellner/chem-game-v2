@@ -2631,6 +2631,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[19] = l.solid && !(bed > 0.0) ? 1.0 : 0.0; // (Stage 490: a bed seen through is no sediment to a ray, but a haze)
 				lie[20] = wet * drawn(l.vortex.x);
 				lie[21] = wet * drawn(l.vortex.y);
+				// (Stage 1186, GAME_SPEC §11 A splash) a drop's crater where it landed, standing upright (none in a vessel turned)
+				const bool cratered = l.liquid && body.crater_half > 0.0f && body.crater_depth > 0.0f && std::abs(l.up_x) < 1.0e-9;
+				lie[CRATER_LIE] = cratered ? drawn(body.crater_half) : 0.0;
+				lie[CRATER_LIE + 1] = cratered ? drawn(body.crater_depth) : 0.0;
+				lie[CRATER_LIE + 2] = cratered ? drawn(body.crater_x) : 0.0;
+				lie[CRATER_LIE + 3] = cratered ? drawn(body.crater_under) : 0.0;
 				lie[22] = drawn(l.solid_level + climbs);
 				lie[23] = drawn(l.pile.height);
 				lie[24] = drawn(l.pile.across);
@@ -4452,6 +4458,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[14] > 0.5 && lie[14] > 0.5;
 					low = both ? std::min(was[15] - std::abs(was[16]), lie[15] - std::abs(lie[16])) : -1.0e300;
 					high = std::max(was[14] > 0.5 ? was[15] : -1.0e300, lie[14] > 0.5 ? lie[15] : -1.0e300);
+				}
+				// (Stage 1186) a drop's crater: from the lowest to the highest either stands (its ellipsoid whole)
+				if (!std::equal(was + CRATER_LIE, was + CRATER_LIE + 4, lie + CRATER_LIE)) {
+					for (const double *each : { was, lie }) {
+						if (each[CRATER_LIE] > 0.0) {
+							low = std::min(low, each[15] - each[CRATER_LIE + 3] - each[CRATER_LIE + 1]);
+							high = std::max(high, each[15] - each[CRATER_LIE + 3] + each[CRATER_LIE + 1]);
+						}
+					}
 				}
 				// (Stage 165) its surface's shape: between the lowest and the highest it stood and stands (a pool's, from
 				// the floor it lies on: the foot of its edge)

@@ -48,8 +48,11 @@ namespace optics_layout {
 // stood as on its floor: its cone over its top slab's top (its height, half width and half depth; its middle (x, y), as
 // the sediment's pile's; a height of 0: none, the slab level as before), its top slab's index, and 1 where its slabs'
 // levels are their own over its surface (something stands over it: else the top one's is drawn past it, cut by it).
-inline constexpr int SHAPE_BLOCK = 20;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68, RAFT_LIE = 72;
+// (Stage 1186, GAME_SPEC §11 A splash) Its 21st (CRATER_LIE): a drop's crater where it landed, an ellipsoid of air hanging
+// from its liquid's surface, round about the room's up: its half width (0: none), its half height, its middle across the
+// level's line and how far under the level (cm, in its frame).
+inline constexpr int SHAPE_BLOCK = 21;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68, RAFT_LIE = 72, CRATER_LIE = 80;
 inline constexpr double TINT_CELL = 12.0, TINT_FROM = 24.0;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
@@ -525,6 +528,9 @@ struct OpticsBody {
 	// times it): a falling drop's, drawn long by what it fell in the frame, the share of the frame its ball is over a place
 	// it crosses (the rest of the frame that place is seen straight)
 	float bends = 1.0f;
+	// (Stage 1186, GAME_SPEC §11 A splash) a drop's crater in its liquid where the drop landed (cm): its half width (0:
+	// none) and depth, its middle across from its axis and how far under its liquid's level (a stirred one's cone there)
+	float crater_half = 0.0f, crater_depth = 0.0f, crater_x = 0.0f, crater_under = 0.0f;
 	bool flipped = false; // set upside down (Stage 27: a placed pour): its glass's rows from the other end
 	// A thing of the lab that is no vessel (GAME_SPEC §12.3, Stage 22): with no item, a shape made of what it
 	// reflects and what it emits, which bends nothing.

@@ -55,18 +55,19 @@ double growth(double ka);
 double fastest_ka();
 double thread_drop_cm(double radius_cm);
 
-// (Stage 1186, GAME_SPEC §11 A splash) A drop's splash on a liquid's surface, as it is drawn `age_s` after the liquid
-// took it: its crater, its Worthington jet and the ring running out from it (data/splash.json: shapes fitted to
-// measured ones, declared; every length times `times` over the law's). Pure: the drop's diameter `across_cm`, its speed
-// as it lands and its liquid's capillary length sqrt(sigma / rho g); lengths in cm.
+// (Stage 1186, GAME_SPEC §11 A splash) A drop's splash on a deep pool of its liquid, `age_s` after the pool took it
+// (data/splash.json; docs/DATA_SOURCES.md, A drop's splash). Its crater: a hemisphere of radius R by Lherm, Deguen,
+// Alboussiere and Landeau 2022's energy balance (measured), 1/4 g R^4 + (sigma / rho) R^2 + xi R^3 R'^2 = 2/3 phi Ri^3 U^2,
+// phi = Fr^-0.156 (Fr = U^2 / g Ri), its front no faster than half the drop's speed; closing back along the way it came,
+// in the time it took to open (the balance's own, nothing lost: declared). Then its Worthington jet: as high as Iqbal et
+// al. 2026 measured at its Weber number, none under We 60 (Michon, Josserand and Seon 2017), thrown up and falling back
+// as a thing thrown to that height (declared), half as wide as the drop (declared). Pure: the drop's diameter
+// `across_cm`, its speed as it lands and its liquid's capillary length sqrt(sigma / rho g); lengths in cm.
 struct Splash {
 	double depth = 0.0, half = 0.0; // the crater under the surface: how deep, and half as wide
-	double jet = 0.0; // the jet's height over the surface
-	double ring = 0.0, rise = 0.0; // the ring: how far from the axis, and how high it stands
-	double drop = 0.0; // the drop's diameter as drawn
-	double seen = 1.0; // 1 to 0: how much of it is left to see, gone at splash_seconds()
+	double jet = 0.0, jet_half = 0.0; // the jet's height over the surface, and half its width
+	bool over = false; // nothing is left of it from here on
 };
 Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s);
-double splash_seconds();
 
 } // namespace lab::drops

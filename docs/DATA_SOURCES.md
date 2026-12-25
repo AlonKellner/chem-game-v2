@@ -6148,30 +6148,50 @@ bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
 
 ## A drop's splash (Stage 1186)
 
-`data/splash.json`, made by `tools/drop_splash.py` (never by hand). Read 2026-12-24.
+`data/splash.json`, constants of the sources below; the law in `lab::drops::splash` (GAME_SPEC §11 A splash). Read
+2026-12-25. "Text read": the paper's text, its figures not seen; "figure read": a figure's points read by eye.
 
-- **The crater** (derived): Bisighini, Cossali, Tropea and Roisman 2010 (Phys. Rev. E 82, 036319,
-  doi:10.1103/PhysRevE.82.036319; **not read**: its equations second-hand): a sphere of radius a, its centre z under the
-  surface (in drop diameters; time in D/U), by two ordinary equations, as Jain, Jalaal, Lohse and van der Meer 2019 give
-  them (Soft Matter 15, 4629, doi:10.1039/c9sm00318e, eqs. 3 and 4; **full**, the open copy) and the authors' ILASS 2010
-  abstract (**full**, two pages). Initial conditions at tau = 2: a = a0 + 0.17 tau, z = -a0 + 0.27 tau, before it the
-  depth 0.44 tau; a0 = 0.79 (Wang et al. 2023, J. Fluid Mech. 972, A31, doi:10.1017/jfm.2023.701, read as
-  arXiv 2302.02728; Jain et al. fit 0.962 to water, which makes the crater 4 % deeper and 15 % wider). Solved for a
-  4.57 mm water drop fallen 1 to 20 cm (Fr 4 to 88, We 12 to 250): **an extrapolation**, the model being held to
-  experiments at We and Fr of hundreds. Its greatest depth is within a quarter of D (Fr/3)^(1/4) (21 to 23 % under it at Fr 44 and 88), the hemisphere the drop's
-  energy makes (TDD 1087 §2.1).
-- **The jet's height** (measured): Iqbal, Castrejón-Pita, Castrejón-Pita and Quetzeri-Santiago 2026, arXiv 2603.15896,
-  Fig. 4a, clean water, a 2.55 mm drop (**full**): H_J/D against Fr, 75 to 478, read off the figure by eye, within 0.2.
-  They count a jet past half a diameter, from Fr 75 (they write 70). Under Fr 75, where a burette drop is (Fr 9 to 44
-  from 2 to 10 cm), no height was found: **declared**, in proportion to Fr down to nought.
-- **The jet's onset**: Yamamoto, Motosuke and Ogata 2018 (Appl. Phys. Lett. 112, 093701, doi:10.1063/1.5020085;
-  **abstract** and the preprint arXiv 1712.06800): water drops of 2 and 3 mm throw thin jets above We 5.
-- **Not found**: the crater's closing (declared: the time it took to open, back along the same shapes); the jet's timing
-  (declared: up and down as a thing thrown to its height, from when the crater has closed); the ring (declared: the rim,
-  then a wave at the capillary-gravity waves' least speed, (4 g sigma / rho)^(1/4), 0.23 m/s in water).
-- **Not drawn**: the trapped bubble (Oguz and Prosperetti 1990, We between 41.3 Fr^0.179 and 48.3 Fr^0.247) and its
-  fast thin jet; the crown; droplets thrown off.
-- **Declared** (`ring_s` 0.18 s, `times` 2): the whole is seen for 0.18 s; every length is drawn at twice the law's.
+- **The crater** (measured): Lherm, Deguen, Alboussière and Landeau 2022, "Rayleigh-Taylor instability in impact
+  cratering experiments", J. Fluid Mech. 937, A20, doi:10.1017/jfm.2022.111 (arXiv 2012.10273, **text read**). A
+  hemispherical crater's radius R by the drop's energy: `1/4 rho g R^4 + sigma R^2 + xi rho R^3 R'^2 = 2/3 phi rho Ri^3 U^2`
+  (eq. 13; the drop's density on the right, the pool's on the left: here the two alike), the share of the drop's energy
+  that goes into it `phi = Fr^-0.156` (eq. 19; Fr = U^2 / g Ri on the drop's **radius**; "relatively independent of the
+  density ratio and the drop size") and `xi = 0.34` (their mean, "no resolvable trend" with Fr). The greatest radius
+  (eq. 20; with tension eq. 25) and its time (eq. 23 times eq. 27's 5/8 B(1/2, 5/8) = 1.687) follow: the model test holds
+  the solved balance to them. Measured on 3.4 to 5.4 mm drops (water, caesium chloride solutions, a few of ethanol) at
+  1 to 5 m/s, Fr 60 to 1200, We 60 to 1300, Bo 0.7 to 1. A burette's 4.6 mm drop is Fr 18 at 2 cm and 88 at 10 cm on its
+  radius: **an extrapolation** below 7 cm. Their crater is "nearly hemispherical" early, not purely so later.
+- **Its front** (declared): no faster than half the drop's speed (the balance alone opens from a point at an infinite
+  rate, as t^(2/5)); this binds for the first millisecond or so.
+- **Its closing** (declared): back along the way it opened, in the same time: the balance's own, nothing lost. No
+  measured closing was found. Worthington's drawing (below) has the hollow flattened out by 39 ms, which this keeps.
+- **The jet's height** (measured): Iqbal, Castrejón-Pita, Castrejón-Pita and Quetzeri-Santiago 2026, arXiv 2603.15896
+  (**text read**; its Fig. 4a **figure read** by eye, within 0.2, by the stage's first reading): a 2.55 mm water drop,
+  0.39 to 3.46 m/s; H_J/D on clean water against Fr = U^2 / g D from Fr 75 (0.8) to 478 (7.2); a jet counted where it passes
+  half a diameter, "the onset for Worthington jet formation is found at Fr ≳ 70". Their crown splash on clean water
+  begins at We ≈ 193 (not drawn).
+- **The jet's onset** (measured): Michon, Josserand and Séon 2017, "Jet dynamics post drop impact on a deep pool", Phys.
+  Rev. Fluids 2, 023601, doi:10.1103/PhysRevFluids.2.023601 (the authors' copy, **text read**): a 2.7 mm water drop let
+  fall from under 80 mm (Fr about 60) throws no jet; just over it "a jet starts to emerge with a low velocity", "slow and
+  fat"; from Fr 90 the thin, fast jets of a singular collapse (not drawn: their speed is as unsettled as they say). For
+  their drop We is about Fr, so which of the two sets the onset they do not say. **Declared**: the Weber number (We 60),
+  as they show the cavity's retraction and its jet "stay capillary driven", and as Worthington's 5.1 mm drop from 8.1 cm
+  (Fr 31, We 112) threw a column. Iqbal's heights are taken at their own Weber numbers (We = Bo Fr, Bo 0.884) by the same
+  choice; between We 60 and their first point, straight.
+- **The jet's time and width** (declared): from the crater's closing, up and back as a thing thrown to its height; half
+  as wide as the drop.
+- **Held to a drawing**: Worthington 1895, *The Splash of a Drop* (SPCK; Project Gutenberg 27125, **text read**, its
+  drawings not seen), Series II: a drop of 1/5 inch fallen 3 1/5 inches, milk into water. At 9.7 ms its hollow; at
+  39.2 ms "the hollow flattens out", the drop "near, but still below the surface"; then "rising as a column" (97.9 and
+  109.5 ms), which "consist[s] almost entirely of milk" (so the jet is drawn of the drop's liquid); by 167 ms gone back
+  under, a hollow formed again by the flow down.
+- **Not drawn**: the crown (We over about 193), the trapped bubble and its thin fast jet (Oguz and Prosperetti 1990, We
+  between 41.3 Fr^0.179 and 48.3 Fr^0.247), droplets thrown off, the ring wave running out (its least speed
+  (4 g sigma / rho)^(1/4), 0.23 m/s in water, no measured height found), the column's breaking into drops.
+- **Read before and left**: Bisighini, Cossali, Tropea and Roisman 2010's crater equations (second-hand, through Jain et
+  al. 2019), the stage's first model: held to experiments at We and Fr of hundreds, solved only for water, not a law for
+  any liquid; replaced by Lherm et al.'s.
+
 ## Names of lights (Stage 1152)
 GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
 K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from

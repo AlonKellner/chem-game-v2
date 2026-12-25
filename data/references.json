@@ -752,41 +752,6 @@
 			"DOI": "10.1016/j.crhy.2006.10.020"
 		},
 		{
-			"id": "bisighini2010crater",
-			"type": "article-journal",
-			"title": "Crater evolution after the impact of a drop onto a semi-infinite liquid target",
-			"author": [
-				{
-					"family": "Bisighini"
-				},
-				{
-					"family": "Cossali"
-				},
-				{
-					"family": "Tropea"
-				},
-				{
-					"family": "Roisman"
-				}
-			],
-			"issued": {
-				"date-parts": [
-					[
-						2010
-					]
-				]
-			},
-			"container-title": "Physical Review E",
-			"DOI": "10.1103/PhysRevE.82.036319",
-			"volume": "82",
-			"page": "036319",
-			"custom": {
-				"access": "second-hand",
-				"licence": "facts",
-				"checked": "Crossref"
-			}
-		},
-		{
 			"id": "blairs2007sound",
 			"type": "article-journal",
 			"title": "Review of data for velocity of sound in pure liquid metals and metalloids",
@@ -3327,41 +3292,6 @@
 			}
 		},
 		{
-			"id": "jain2019deep",
-			"type": "article-journal",
-			"title": "Deep pool water-impacts of viscous oil droplets",
-			"author": [
-				{
-					"family": "Jain"
-				},
-				{
-					"family": "Jalaal"
-				},
-				{
-					"family": "Lohse"
-				},
-				{
-					"family": "van der Meer"
-				}
-			],
-			"issued": {
-				"date-parts": [
-					[
-						2019
-					]
-				]
-			},
-			"container-title": "Soft Matter",
-			"DOI": "10.1039/C9SM00318E",
-			"volume": "15",
-			"page": "4629-4638",
-			"custom": {
-				"access": "open copy",
-				"licence": "facts",
-				"checked": "Crossref"
-			}
-		},
-		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -4085,6 +4015,46 @@
 			}
 		},
 		{
+			"id": "lherm2022rayleigh",
+			"type": "article-journal",
+			"title": "Rayleigh–Taylor instability in impact cratering experiments",
+			"author": [
+				{
+					"family": "Lherm",
+					"given": "Victor"
+				},
+				{
+					"family": "Deguen",
+					"given": "Renaud"
+				},
+				{
+					"family": "Alboussière",
+					"given": "Thierry"
+				},
+				{
+					"family": "Landeau",
+					"given": "Maylis"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Journal of Fluid Mechanics",
+			"volume": "937",
+			"page": "A20",
+			"DOI": "10.1017/jfm.2022.111",
+			"URL": "https://arxiv.org/abs/2012.10273",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the arXiv copy (2012.10273v1)"
+			}
+		},
+		{
 			"id": "li1974diffusion",
 			"type": "article-journal",
 			"title": "[Diffusion of ions in sea water and in deep-sea sediments]",
@@ -4544,6 +4514,42 @@
 			"custom": {
 				"access": "second-hand: search results' quotation; page not opened",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "michon2017jet",
+			"type": "article-journal",
+			"title": "Jet dynamics post drop impact on a deep pool",
+			"author": [
+				{
+					"family": "Michon",
+					"given": "Guy-Jean"
+				},
+				{
+					"family": "Josserand",
+					"given": "Christophe"
+				},
+				{
+					"family": "Séon",
+					"given": "Thomas"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2017
+					]
+				]
+			},
+			"container-title": "Physical Review Fluids",
+			"volume": "2",
+			"page": "023601",
+			"DOI": "10.1103/PhysRevFluids.2.023601",
+			"URL": "https://hal.sorbonne-universite.fr/hal-01501497",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the authors' copy (text; its figures not read)"
 			}
 		},
 		{
@@ -7206,47 +7212,6 @@
 			"URL": "https://www.jstage.jst.go.jp/article/isijinternational/49/12/49_12_1926/_pdf"
 		},
 		{
-			"id": "wang2023drop",
-			"type": "article-journal",
-			"title": "Analysis of high-speed drop impact onto deep liquid pool",
-			"author": [
-				{
-					"family": "Wang"
-				},
-				{
-					"family": "Liu"
-				},
-				{
-					"family": "Bayeul-Lainé"
-				},
-				{
-					"family": "Murphy"
-				},
-				{
-					"family": "Katz"
-				},
-				{
-					"family": "Coutier-Delgosha"
-				}
-			],
-			"issued": {
-				"date-parts": [
-					[
-						2023
-					]
-				]
-			},
-			"container-title": "Journal of Fluid Mechanics",
-			"DOI": "10.1017/jfm.2023.701",
-			"volume": "972",
-			"page": "A31",
-			"custom": {
-				"access": "open copy",
-				"licence": "facts",
-				"checked": "Crossref"
-			}
-		},
-		{
 			"id": "warren2019surfactant",
 			"type": "article-journal",
 			"title": "Diffusiophoresis in ionic surfactants: effect of micelle formation",
@@ -7552,6 +7517,31 @@
 			"DOI": "10.1016/j.marchem.2007.04.007"
 		},
 		{
+			"id": "worthington1895splash",
+			"type": "book",
+			"title": "The splash of a drop",
+			"author": [
+				{
+					"family": "Worthington",
+					"given": "A. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1895
+					]
+				]
+			},
+			"publisher": "Society for Promoting Christian Knowledge",
+			"URL": "https://www.gutenberg.org/ebooks/27125",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Project Gutenberg's text (its drawings not seen)"
+			}
+		},
+		{
 			"id": "wu2022magnesium",
 			"type": "article-journal",
 			"title": "The oxidation behavior of Mg-Er binary alloys at 500 ℃",
@@ -7576,38 +7566,6 @@
 			},
 			"DOI": "10.1016/j.corsci.2021.109961",
 			"page": "109961"
-		},
-		{
-			"id": "yamamoto2018worthington",
-			"type": "article-journal",
-			"title": "Initiation of the Worthington jet on the droplet impact",
-			"author": [
-				{
-					"family": "Yamamoto"
-				},
-				{
-					"family": "Motosuke"
-				},
-				{
-					"family": "Ogata"
-				}
-			],
-			"issued": {
-				"date-parts": [
-					[
-						2018
-					]
-				]
-			},
-			"container-title": "Applied Physics Letters",
-			"DOI": "10.1063/1.5020085",
-			"volume": "112",
-			"page": "093701",
-			"custom": {
-				"access": "open copy",
-				"licence": "facts",
-				"checked": "Crossref"
-			}
 		},
 		{
 			"id": "yu2007dehydration",
