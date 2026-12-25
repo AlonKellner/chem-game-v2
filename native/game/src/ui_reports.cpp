@@ -345,6 +345,8 @@ auto Ui::Impl::paint_report() -> void {
 	}
 }
 
+std::string Ui::record_button(const std::string &what) { return Impl::record_name(what); } // (Stage 1342)
+
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
@@ -361,7 +363,7 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
 	} else if (v.kind == "vessel") {
 		whats.emplace_back("celsius");
-		if (v.ph) {
+		if (v.ph && !lab_view.secret) { // (Stage 1362: nor its pH as told, unmeasured)
 			whats.emplace_back("ph");
 		}
 		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
@@ -477,7 +479,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 
 auto Ui::Impl::step_once() -> void {
 	if (held()) {
-		message = "The clock waits for you: " + tutorial->view().text;
+		message = "The clock waits for you: " + tutorial->view().left; // (Stage 1363) what is left of the step
 		return;
 	}
 	paused = true;
@@ -662,6 +664,11 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	if (std::string_view(why) != "author") {
 		author = Author{}; // (Stage 220) another lab opened: authoring ends (what was not kept, let go)
 	}
+	// (Stage 1338, Playtest: reset with a beaker in hand, the next click poured from it) another lab: the hand empty, what
+	// was in it the last lab's
+	stop_pouring(false);
+	carrying = putting_down = hand_held = panel = false;
+	drag = draining = -1;
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();

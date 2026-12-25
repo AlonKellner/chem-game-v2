@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <regex>
 
 namespace lab::flame {
 
@@ -51,6 +52,9 @@ struct Data {
 	// (Stage 1222) a flame photometer's feed: its solution's uptake (mL/min), the share of it that reaches the flame, its
 	// air (L/min) and the room's temperature that air is metered at (K)
 	double feed_ml_min = 0.0, feed_reaching = 0.0, feed_air_l_min = 0.0, feed_room_k = 0.0;
+	// (Stage 1296) each element's free-atom fraction, beta: of its atoms in the flame, those free and neutral (the rest in its
+	// molecules, MOH, MO, MCl, or ions), which alone emit and take back its lines
+	std::map<std::string, double> free;
 	// (Stage 1195) a line's optical depth at its centre per unit of its strength (line_strength) and per mol of its atoms
 	// in the flame; a loop's drop of the measured solution in the flame (mol); sodium's light so taken back there, the unit
 	double drop_mol = 0.0;
@@ -60,6 +64,14 @@ struct Data {
 	Bunsen meker; // (Stage 595)
 	Safety safety; // (Stage 608)
 	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
+	// (Stage 770) the measured limits the critical flame temperature is taken from: carbon dioxide's share at each, and
+	// each fuel (a species of the table's, or its own formula and enthalpy of formation)
+	struct Limit {
+		std::string species;
+		Fuel own;
+		double co2 = 0.0;
+	};
+	std::vector<Limit> limits;
 };
 
 // (Stage 1195) what of a line's light leaves a flame whose atoms take it back, at its optical depth `tau` at its centre
@@ -178,6 +190,12 @@ double line_strength(double mass, double ground_g, const std::array<double, 4> &
 
 const Data &data();
 
+// (Stage 1296) an element's free-atom fraction (1 where none is given: an element shown by no molecule)
+double free_share(const std::string &el) {
+	const auto found = data().free.find(el);
+	return found == data().free.end() ? 1.0 : found->second;
+}
+
 double damping(const std::string &el, const std::array<double, 4> &, double kelvin) {
 	const Data &d = data();
 	auto found = d.damping.find(el);
@@ -265,6 +283,33 @@ const Data &data() {
 			}
 		}
 		o.fade = m.at("fade_s").get<double>();
+		{
+			// (Stage 1296) the free-atom fractions measured in an air-acetylene flame; an element measured only in a hotter
+			// flame, that flame's (the mean of its figures) times the ratio of the two flames' for the element measured in
+			// both (`by`); one with neither, another's (`like`)
+			const nlohmann::json &f = m.at("free_atoms");
+			for (const auto &[el, b] : f.at("beta").items()) {
+				o.free[el] = b.get<double>();
+			}
+			const nlohmann::json &hot = f.at("hotter");
+			const auto mean = [](const nlohmann::json &v) {
+				double sum = 0.0;
+				for (const auto &x : v) {
+					sum += x.get<double>();
+				}
+				return sum / static_cast<double>(v.size());
+			};
+			const std::string by = hot.at("by").get<std::string>();
+			const double ratio = o.free.at(by) / mean(hot.at("beta").at(by));
+			for (const auto &[el, v] : hot.at("beta").items()) {
+				if (o.free.count(el) == 0) {
+					o.free[el] = mean(v) * ratio;
+				}
+			}
+			for (const auto &[el, other] : f.at("like").items()) {
+				o.free[el] = o.free.at(other.get<std::string>());
+			}
+		}
 		{
 			const nlohmann::json &f = m.at("feed");
 			o.feed_ml_min = f.at("uptake_ml_min").get<double>();
@@ -382,8 +427,28 @@ const Data &data() {
 			o.spirit.match_w = s.at("match_w").get<double>();
 			o.spirit.match_s = s.at("match_s").get<double>();
 			o.spirit.wick_mm = s.at("wick_mm").get<double>(); // (Stage 587)
+			o.spirit.outside_diameter = s.at("outside_mm").at("diameter").get<double>() * 1e-3; // (Stage 783)
+			o.spirit.outside_height = s.at("outside_mm").at("height").get<double>() * 1e-3;
 			o.spirit.wick_least_mm = s.at("wick_least_mm").get<double>();
 			o.spirit.wick_most_mm = s.at("wick_most_mm").get<double>();
+			if (s.contains("extinction")) { // (Stage 770)
+				for (const auto &[name, f] : s.at("extinction").at("limits").items()) {
+					Data::Limit l;
+					l.co2 = f.at("co2").get<double>();
+					if (f.contains("formula")) {
+						const std::string formula = f.at("formula").get<std::string>();
+						const std::regex atom("([A-Z][a-z]?)([0-9]*)");
+						for (auto it = std::sregex_iterator(formula.begin(), formula.end(), atom); it != std::sregex_iterator(); ++it) {
+							const double n = (*it)[2].length() > 0 ? std::stod((*it)[2].str()) : 1.0;
+							(*it)[1] == "C" ? l.own.c += n : (*it)[1] == "H" ? l.own.h += n : (*it)[1] == "O" ? l.own.o += n : 0.0;
+						}
+						l.own.hf = f.at("hf_kj").get<double>() * 1e3;
+					} else {
+						l.species = name;
+					}
+					o.limits.push_back(l);
+				}
+			}
 			if (s.contains("fuels")) { // (Stage 587) each other fuel's own; the rest its make's
 				for (const auto &[name, f] : s.at("fuels").items()) {
 					if (!f.is_object()) {
@@ -440,11 +505,13 @@ const Taken &taken() {
 		const double dnu = doppler_nm((*d2)[0], o.mass.at("Na"), REFERENCE_K) / (*d2)[0] * 2.99792458e10 / lam_cm; // Hz
 		const double tau = 0.026540 * f * n_cm3 * path_cm / (SQRT_PI_ * dnu); // (a resonance line: its lower level the ground)
 		out.depth = tau / (o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), *d2, REFERENCE_K));
+		// (Stage 1296) `depth` is a mol of free atoms'; sodium's drop holds beta of it free
+		const double na_free = o.drop_mol * free_share("Na");
 		double sum = 0.0;
 		for (const std::array<double, 4> &l : o.lines.at("Na")) {
-			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K), damping("Na", l, REFERENCE_K));
+			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * na_free * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K), damping("Na", l, REFERENCE_K));
 		}
-		out.sodium = sum / o.ground_g.at("Na");
+		out.sodium = free_share("Na") * sum / o.ground_g.at("Na");
 		double lum = 0.0;
 		for (size_t k = 0; k < chem::optics::d65().size(); ++k) {
 			lum += chem::optics::d65()[k] * chem::optics::ybar()[k];
@@ -452,7 +519,7 @@ const Taken &taken() {
 		const double white = chem::optics::d65()[180] * ROOM_WHITE_CD_M2 / 683.002 / lum; // W / (m^2 sr nm) at 560 nm
 		double na = 0.0;
 		for (const std::array<double, 4> &l : o.lines.at("Na")) {
-			const double depth = out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K);
+			const double depth = out.depth * na_free * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K);
 			na += chem::optics::planck(l[0], REFERENCE_K) * doppler_nm(l[0], o.mass.at("Na"), REFERENCE_K) * SQRT_PI_ * depth * kept(depth, damping("Na", l, REFERENCE_K));
 		}
 		out.per_mol = na / white / o.drop_mol;
@@ -463,18 +530,18 @@ const Taken &taken() {
 
 double line_kept(const std::string &el, const std::array<double, 4> &l, double kelvin, double mol) {
 	const Data &d = data();
-	return kept(taken().depth * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin), damping(el, l, kelvin));
+	return kept(taken().depth * free_share(el) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin), damping(el, l, kelvin));
 }
 
 // Boltzmann's sum over an element's lines at T: sum of g_k A_ki exp(-hc E_k / kT) / lambda, over its ground level's g,
-// each line's as much as leaves the flame (Stage 1195)
+// each line's as much as leaves the flame (Stage 1195); (Stage 1296) of its free atoms alone
 double atom_sum(const std::string &el, double kelvin, double mol) {
 	const Data &d = data();
 	double sum = 0.0;
 	for (const auto &l : d.lines.at(el)) {
 		sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol);
 	}
-	return sum / d.ground_g.at(el);
+	return free_share(el) * sum / d.ground_g.at(el);
 }
 
 } // namespace
@@ -513,10 +580,14 @@ double optical_depth(const std::string &element, double nm, double kelvin, doubl
 	}
 	for (const std::array<double, 4> &l : found->second) {
 		if (l[0] == nm) {
-			return taken().depth * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
+			return taken().depth * free_share(element) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
 		}
 	}
 	return 0.0;
+}
+
+double free_fraction(const std::string &element) {
+	return free_share(element);
 }
 
 double fade_s() {
@@ -577,7 +648,7 @@ std::vector<Part> parts(const std::string &el, double kelvin, double chloride_mo
 	}
 	const double total = brightness(el, kelvin, chloride_mol, mol);
 	for (const auto &l : d.lines.at(el)) {
-		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total });
+		out.push_back(Part{ l[0], 0.0, free_share(el) * l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total }); // (Stage 1296: its free atoms')
 	}
 	for (const BandLight &b : band_lights(el, kelvin, chloride_mol)) {
 		out.push_back(Part{ b.nm, 0.5 * (b.left + b.right), b.light / total, b.left, b.right });
@@ -728,6 +799,92 @@ const Spirit *spirit_of(const std::string &fuel) {
 	}
 	const auto found = data().spirits.find(fuel);
 	return found != data().spirits.end() ? &found->second : nullptr;
+}
+
+// (Stage 770, GAME_SPEC §7 A flame put out)
+bool fuel_of(const chem::SpeciesTable &table, chem::SpeciesId id, Fuel &out) {
+	if (!table.has(id) || !table.species(id).has_thermo) {
+		return false;
+	}
+	const chem::SpeciesDef &d = table.species(id);
+	const std::string formula(d.formula);
+	Fuel f;
+	const std::regex atom("([A-Z][a-z]?)([0-9]*)");
+	for (auto it = std::sregex_iterator(formula.begin(), formula.end(), atom); it != std::sregex_iterator(); ++it) {
+		const double n = (*it)[2].length() > 0 ? std::stod((*it)[2].str()) : 1.0;
+		if ((*it)[1] == "C") {
+			f.c += n;
+		} else if ((*it)[1] == "H") {
+			f.h += n;
+		} else if ((*it)[1] == "O") {
+			f.o += n;
+		} else {
+			return false;
+		}
+	}
+	if (!(f.oxygen() > 0.0)) {
+		return false;
+	}
+	f.hf = d.hf; // (a gas's; a liquid's own vapour is the table's gas of the same formula: the caller names it)
+	out = f;
+	return true;
+}
+
+double adiabatic_k(const chem::SpeciesTable &table, const Fuel &fuel, const std::vector<double> &x, double kelvin) {
+	const chem::SpeciesDef &co2 = table.species(chem::builtin::carbon_dioxide), &steam = table.species(chem::builtin::steam);
+	const size_t o2 = static_cast<size_t>(chem::builtin::oxygen.index);
+	if (o2 >= x.size() || !(x[o2] > 0.0) || !(fuel.oxygen() > 0.0)) {
+		return 0.0;
+	}
+	const double drawn = fuel.oxygen() / x[o2]; // mol of the gas a mole of the fuel draws
+	// what is heated: what it makes, and the gas's others (its oxygen burnt)
+	double heated = fuel.c * co2.cp + 0.5 * fuel.h * steam.cp;
+	for (size_t s = 0; s < x.size(); ++s) {
+		if (s != o2 && x[s] > 0.0) {
+			heated += drawn * x[s] * table.species(chem::SpeciesId{ static_cast<int32_t>(s) }).cp;
+		}
+	}
+	const double released = fuel.hf - fuel.c * co2.hf - 0.5 * fuel.h * steam.hf; // J a mole of it (oxygen's none)
+	return heated > 0.0 ? kelvin + released / heated : 0.0;
+}
+
+std::vector<double> air_with_co2(const chem::SpeciesTable &table, double co2) {
+	std::vector<double> x(static_cast<size_t>(table.species_count()), 0.0);
+	x[static_cast<size_t>(chem::builtin::nitrogen.index)] = 0.79 * (1.0 - co2);
+	x[static_cast<size_t>(chem::builtin::oxygen.index)] = 0.21 * (1.0 - co2);
+	x[static_cast<size_t>(chem::builtin::carbon_dioxide.index)] += co2;
+	return x;
+}
+
+double critical_k(const chem::SpeciesTable &table) {
+	double sum = 0.0;
+	int n = 0;
+	for (const Data::Limit &l : data().limits) {
+		Fuel f = l.own;
+		if (!l.species.empty() && !fuel_of(table, table.find(l.species), f)) {
+			continue;
+		}
+		sum += adiabatic_k(table, f, air_with_co2(table, l.co2), 298.15);
+		++n;
+	}
+	return n > 0 ? sum / n : 0.0;
+}
+
+double co2_limit(const chem::SpeciesTable &table, const Fuel &fuel) {
+	const double critical = critical_k(table);
+	const auto t = [&](double co2) { return adiabatic_k(table, fuel, air_with_co2(table, co2), 298.15); };
+	if (!(t(0.0) > critical)) {
+		return 0.0;
+	}
+	if (t(0.999) > critical) {
+		return 1.0;
+	}
+	double lo = 0.0, hi = 0.999;
+	for (int i = 0; i < 60; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		(t(mid) > critical ? lo : hi) = mid;
+	}
+	return 0.5 * (lo + hi);
 }
 
 double wick_share(const Spirit &s, double mm) {

@@ -1,0 +1,316 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 45 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): one dye, and a little base. Four clear cups at different heights, two of 0.01 M hydrochloric acid (20 and 30 g of water) and two of water (25 and 35 g); the first dye (bromothymol blue, yellow below pH 6: it cannot tell acid from water); a dropper bottle of 0.1 M caustic soda; eight test tubes; two jugs: a drop (0.05 mL, 5 umol) turns 3 mL of water blue and is used up in 3 mL of the acid (30 umol).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"items": [
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "a clear cup",
+			"contents": {
+				"water": {
+					"g": 25
+				}
+			}
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "a clear cup",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.0002
+				}
+			}
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "a clear cup",
+			"contents": {
+				"water": {
+					"g": 35
+				}
+			}
+		},
+		{
+			"id": "cup_4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "a clear cup",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.0003
+				}
+			}
+		},
+		{
+			"id": "t1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				15,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				17,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t3",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				19,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t4",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				21,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t5",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				23,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t6",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				25,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t7",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				27,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t8",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				29,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "dye",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				32,
+				23
+			],
+			"label": "dye: yellow below pH 6, green between, blue above 7.6",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-05
+				}
+			}
+		},
+		{
+			"id": "dropper",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				35,
+				23
+			],
+			"label": "caustic soda, by the drop",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.001
+				}
+			}
+		},
+		{
+			"id": "jug_acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				39,
+				22
+			],
+			"label": "acid"
+		},
+		{
+			"id": "jug_water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				44,
+				22
+			],
+			"label": "water"
+		}
+	],
+	"goals": [
+		{
+			"id": "acid",
+			"name": "the acid in its jug",
+			"slot": 1,
+			"item": "jug_acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 35
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0004
+				}
+			]
+		},
+		{
+			"id": "water",
+			"name": "the water in its jug",
+			"slot": 2,
+			"item": "jug_water",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 45
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				}
+			]
+		}
+	]
+}

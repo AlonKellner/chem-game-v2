@@ -33,6 +33,14 @@
         "player": {
           "description": "(Stage 238) the player's name, as the settings give it (none: anonymous)",
           "type": "string"
+        },
+        "engine": {
+          "description": "(Stage 1225) the engine that ran its labs, MAJOR.MINOR (none: an older journal, any)",
+          "type": "string"
+        },
+        "model": {
+          "description": "(Stage 1225) the model its labs are on (none: an older journal, the official model, any version)",
+          "$ref": "#/$defs/model"
         }
       },
       "required": [
@@ -41,6 +49,29 @@
         "tables",
         "host",
         "arch"
+      ],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "description": "(Stage 1225) a model by its id, version and identity",
+      "properties": {
+        "id": {
+          "description": "its id (\"official\", \"dev\")",
+          "type": "string"
+        },
+        "version": {
+          "description": "its version: a date and a counter (\"2026.12.24.1\")",
+          "type": "string"
+        },
+        "hash": {
+          "description": "its identity: the SHA-256 of its files (none: any of that version)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
       ],
       "additionalProperties": false
     }
