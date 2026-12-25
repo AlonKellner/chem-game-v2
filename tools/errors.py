@@ -38,7 +38,7 @@ nothing). Kinds:
                   its process, for CONDUCTOR_ALIVE_S (Stage 1117: it says nothing while it makes a tip's records)
   lane_idle       (Stage 1117) branches a kind of lane could board, and none of its lanes carrying a train for LANE_IDLE_S
   alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
-  asks_open       (Stage 1243) requests the Inbox has not looked at in ASKS_OPEN_S (its wake has stopped)
+  asks_open       (Stage 1243) a request the Inbox has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
@@ -628,9 +628,10 @@ def of_inbox(requests, alarms, queue, states, landed, now, own, refused={}):
 			out[f"alarm_open:{key}"] = error("alarm_open", a["raised"] + ALARM_OPEN_S, f"request {a['id']} unanswered: "
 			    f"{a.get('what', '')[:160]}")
 	late = sorted((e for e in requests if e.get("status") == "open" and now - e.get("at", now) > ASKS_OPEN_S), key=lambda e: e["at"])
-	if late:  # one row for them all: what stands still is the Inbox, not each request
-		out["asks_open:inbox"] = error("asks_open", late[0]["at"] + ASKS_OPEN_S, f"{len(late)} request{'s' * (len(late) > 1)} not looked at, "
-		    f"the oldest for {ago(now - late[0]['at'])}: " + ", ".join(f"{e['id']} ({'stage ' + str(e.get('stage')) if e.get('kind', 'signoff') == 'signoff' else 'a question'})" for e in late[:12]))
+	for e in late:  # (Stage 1343) a row each, by when it was asked: a note on one hides no other, nor its next ask
+		what = f"stage {e.get('stage')}" if e.get("kind", "signoff") == "signoff" else "a question"
+		out[f"asks_open:{e['id']}:{int(e['at'])}"] = error("asks_open", e["at"] + ASKS_OPEN_S, f"request {e['id']} ({what}) not looked "
+		    f"at for {ago(now - e['at'])}" + (" (asked again under its id)" if e.get("history") else ""))
 	return out
 
 
@@ -1277,8 +1278,12 @@ def self_test():
 	late = lambda n, ago_s, s="open", kind="signoff": {"id": n, "branch": f"stage-{n}", "stage": n, "kind": kind, "status": s, "at": now - ago_s}
 	fires("asks_open", I([late(8, 28 * MIN), late(9, 25 * MIN, kind="question"), late(10, 5 * MIN)]), I([late(8, 10 * MIN)]),
 	      I([late(8, HOUR, "escalated"), late(9, HOUR, "answered"), late(10, HOUR, "withdrawn")]))
-	said_ = I([late(8, 28 * MIN), late(9, 25 * MIN, kind="question"), late(10, 5 * MIN)])["asks_open:inbox"]["what"]
-	assert said_.startswith("2 requests") and "8 (stage 8), 9 (a question)" in said_, said_
+	# (Stage 1343) 2026-12-25 07:45: 1329 noted, 1207's and 1225's requests, asked again under their ids, hidden by its row
+	said_ = I([late(8, 28 * MIN), late(9, 25 * MIN, kind="question"), late(10, 5 * MIN)])
+	assert sorted(k.split(":")[1] for k in said_) == ["8", "9"], said_
+	assert "8 (stage 8)" in said_[f"asks_open:8:{int(now - 28 * MIN)}"]["what"] and "9 (a question)" in said_[f"asks_open:9:{int(now - 25 * MIN)}"]["what"], said_
+	again = I([dict(late(8, 21 * MIN), history=[{"at": now - 21 * MIN}])])
+	assert not set(again) & set(said_) and "asked again" in next(iter(again.values()))["what"], again
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))

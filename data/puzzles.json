@@ -45,6 +45,18 @@
 			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can go below −20 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
 		},
 		{
+			"id": "back",
+			"title": "Cold gives back, fire gives back",
+			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
+			"explain": ""
+		},
+		{
+			"id": "room",
+			"title": "How much room",
+			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
+			"explain": ""
+		},
+		{
 			"id": "base",
 			"title": "A base undoes acid",
 			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
@@ -341,6 +353,17 @@
 			"explain": "First: each solid into its own cup; both keep a rest. Since the choice of cure looks free, many heat the salt and give the water to the saltpetre: the hot salt still keeps 1.6 g, and the saltpetre keeps grams too. Then: the water and the fire are each good for one cup, and the salt did not care about the fire, so the fire is not for the salt. Solved: the 10 mL of water into the salt's cup, the burner under the saltpetre's cup, to 60 °C. Both clear. Heat makes room for some solids, and hardly any for others."
 		},
 		{
+			"id": "filter_hot",
+			"title": "Filter it hot",
+			"summary": "The sand, clean, with no saltpetre on it.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/filter_hot.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "no_cold_bath",
 			"title": "Freeze it without the cold bath",
 			"summary": "Freeze the water in the tube.",
@@ -371,6 +394,39 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "salt_fire",
+			"title": "Salt back, by the fire",
+			"summary": "At least 5 g of table salt, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/salt_fire.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "hold_salt",
+			"title": "Which ones hold salt?",
+			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/hold_salt.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "heavier_for_size",
+			"title": "Heavier for its size",
+			"summary": "Sort the five lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/heavier_for_size.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
 			"summary": "All of the chalk, with no salt left in it.",
@@ -384,6 +440,50 @@
 				"Pour the caustic soda into the acid. Pour that onto the pile, stir, let the chalk settle, and pour the liquid off."
 			],
 			"explain": "First: the acid takes the salt, and every grain of chalk with it. Then: 5 mL of soda is far too little for 3 g of salt. What does it do to the acid? Solved: pour the soda into the acid. It warms to 31 °C and its pH climbs from 1 to 7: now it is only salt water. Pour it onto the pile, stir, wait and pour off. The chalk is all there, 1.00 g. A base undoes an acid, and where they meet they grow warm."
+		},
+		{
+			"id": "spend_the_acid",
+			"title": "Spend the acid on the first pile",
+			"summary": "At least 0.9 g of chalk with no salt in it.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/spend_the_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "count_the_acid",
+			"title": "Count the acid",
+			"summary": "Dissolve both piles.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/count_the_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "balloon_full",
+			"title": "Fill the balloon, keep it full",
+			"summary": "A balloon still full when everything is back at room temperature.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/balloon_full.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "lighter",
+			"title": "Lighter, with nothing poured away",
+			"summary": "What is on the scales 2 g lighter, nothing poured off.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/lighter.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		},
 		{
 			"id": "acid_or_water",
@@ -446,6 +546,17 @@
 			"explain": "First: boiled alone, the acid and the soda each leave at most a syrup, never dry salt. Then: they undo each other. What do they become? Solved: pour all of both into the dish. A crumb of chalk now lies in it unharmed. Boil it dry: 2.32 g of white table salt. Acid and base together make a salt and water."
 		},
 		{
+			"id": "four_clear_cups",
+			"title": "Four clear cups",
+			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
+			"kind": "T",
+			"section": "a_little",
+			"bench": "puzzles/four_clear_cups.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "blue_yellow_blue",
 			"title": "Blue, yellow, blue",
 			"summary": "Make this cup blue, then yellow, then blue again.",
@@ -474,6 +585,28 @@
 				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn full red are acid, the other two water."
 			],
 			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn full red, the acids. Water turns only orange-yellow. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
+		},
+		{
+			"id": "one_dye_a_little_base",
+			"title": "One dye, and a little base",
+			"summary": "The two cups of acid and the two of water into their jugs.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/one_dye_a_little_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "green",
+			"title": "Green",
+			"summary": "Make this yellow cup green.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/green.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		},
 		{
 			"id": "rust_clean",
@@ -628,6 +761,17 @@
 			"explain": ""
 		},
 		{
+			"id": "own_helper",
+			"title": "Make your own helper",
+			"summary": "The copper still dissolved, all of it, with none of the iron and no new salt in the water.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/own_helper.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "white_vanishes",
 			"title": "The white that vanishes",
 			"summary": "At least 0.4 g of the white on the paper.",
@@ -689,6 +833,17 @@
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/blue_no_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "red_out_of_black",
+			"title": "Red out of black",
+			"summary": "At least 0.4 g of clean red copper, handed in.",
+			"kind": "T",
+			"section": "gases",
+			"bench": "puzzles/red_out_of_black.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
