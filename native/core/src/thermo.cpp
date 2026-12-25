@@ -2580,7 +2580,9 @@ void range_steps(const SpeciesTable &table, std::span<const Term> terms, bool fo
 			continue;
 		}
 		if (def.phase == Phase::Liquid) {
-			d_liquid += way * t.nu;
+			// (Stage 838, §18 X3) its solvent's, by the measure the ionic strength is read by (cell_mixtures): a liquid
+			// that dissolves nothing (a trace of mercury beside a film of water) is no room for the ions
+			d_liquid += def.dissolves ? way * t.nu * def.solvent_weight : 0.0;
 		} else if (def.phase == Phase::Aqueous) {
 			for (const IonCount &ion : def.ions) {
 				if (ion.count <= 0) {
@@ -2613,7 +2615,7 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 	}
 	const std::vector<IonDef> &ions = table.solution().ions;
 	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
-	double charges = 0.0, liquid = mixtures.liquid;
+	double charges = 0.0, liquid = mixtures.solvent; // (Stage 838: the solvent, as the ionic strength is read)
 	for (size_t k = 0; k < mixtures.present_count; ++k) {
 		const size_t j = mixtures.present[k];
 		const double z = static_cast<double>(ions[j].charge);
