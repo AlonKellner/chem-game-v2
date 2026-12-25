@@ -9,7 +9,7 @@ for the sessions themselves. No session is asked "what are you doing?" by a mess
   status.py --self-test
 
 A line is a worktree's (a session works in one at a time, and may move on: its new worktree's line is the one that
-holds). Each is shown with what the machine knows of its branch besides: its train's state (queued, on its way, landed,
+holds); in the main checkout, every session's, a session's own. A landed stage's row goes once its session says a newer one. Each is shown with what the machine knows of its branch besides: its train's state (queued, on its way, landed,
 out), its inbox requests still open, and how long since it was said (over STALE_H hours: marked stale). Kept in the
 inbox's folder (~/Library/Caches/chem-game-v2/inbox/status/; CHEM_INBOX: another).
 """
@@ -45,16 +45,25 @@ def git(*a, cwd=None):
 	return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def path_of(cwd, who=""):
+	"""The file of CWD's line. The main checkout is every session's: there a line is its session's own (WHO); else one
+	session's line was written over the last's, and the Inbox read a session as hours old that had said its line since."""
+	mine = f"@{re.sub(r'[^A-Za-z0-9_.-]+', '_', who.strip())}" if who.strip() and os.path.isdir(os.path.join(cwd, ".git")) else ""
+	return os.path.join(status_dir(), key_of(cwd) + mine + ".json")
+
+
 def put(doing, waiting="", who="", cwd=None, now=None):
 	cwd = os.path.abspath(cwd or os.getcwd())
 	branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
 	m = re.search(r"(\d+)", branch or "")
 	line = {"worktree": cwd, "branch": branch, "stage": int(m.group(1)) if m else None, "doing": doing.strip(),
 	        "waiting": waiting.strip(), "who": who.strip(), "at": now or time.time()}
-	old = load(os.path.join(status_dir(), key_of(cwd) + ".json"))
-	if old and not line["who"]:
-		line["who"] = old.get("who", "")  # (a name said once is kept)
-	path = os.path.join(status_dir(), key_of(cwd) + ".json")
+	old = load(path_of(cwd))
+	if old and not line["who"] and not os.path.isdir(os.path.join(cwd, ".git")):
+		line["who"] = old.get("who", "")  # (a name said once is kept; in the main checkout it may be another session's)
+	path = path_of(cwd, line["who"])
+	if old and path != path_of(cwd) and old.get("who", "") == line["who"]:
+		os.remove(path_of(cwd))  # (its line from before a line was a session's)
 	with open(path + ".tmp", "w") as f:
 		json.dump(line, f, indent=1, sort_keys=True)
 	os.replace(path + ".tmp", path)
@@ -69,9 +78,9 @@ def load(path):
 		return None
 
 
-def clear(cwd=None):
+def clear(cwd=None, who=""):
 	try:
-		os.remove(os.path.join(status_dir(), key_of(cwd or os.getcwd()) + ".json"))
+		os.remove(path_of(os.path.abspath(cwd or os.getcwd()), who))
 		return True
 	except OSError:
 		return False
@@ -110,10 +119,15 @@ def ago(s):
 def show(all_=False, now=None, out=sys.stdout, rows=None, state=train_state, requests=open_requests):
 	now = time.time() if now is None else now
 	got = sorted(rows if rows is not None else lines(), key=lambda s: -s.get("at", 0))
-	shown = 0
+	shown, hidden, named = 0, 0, set()
 	for s in got:
 		age = now - s.get("at", 0)
 		if age > SHOWN_H * 3600 and not all_:
+			continue
+		newest = not s.get("who") or s["who"] not in named
+		named.add(s.get("who"))
+		if not all_ and not newest and state(s.get("branch")).startswith("landed"):
+			hidden += 1  # (a stage landed, and its session said a newer line: that one is what it does)
 			continue
 		shown += 1
 		name = s.get("who") or os.path.basename(s.get("worktree", "")) or "?"
@@ -125,6 +139,8 @@ def show(all_=False, now=None, out=sys.stdout, rows=None, state=train_state, req
 		print(f"{name:10.10s} {where:12.12s} {ago(age):>8} ago{' STALE' if age > STALE_H * 3600 else ''}: {s.get('doing')}"
 		      + (f" | waiting on: {s['waiting']}" if s.get("waiting") else "")
 		      + (f" [{'; '.join(extra)}]" if extra else ""), file=out)
+	if hidden:
+		print(f"({hidden} older rows of landed stages not shown: make sessions-status ALL=1)", file=out)
 	if not shown:
 		print("sessions-status: no session said its status in the last day (make status DOING='...' WAITING='...')",
 		      file=out)
@@ -136,9 +152,11 @@ def self_test():
 	import tempfile
 	with tempfile.TemporaryDirectory() as d:
 		os.environ["CHEM_INBOX"] = d
+		main_ = os.path.join(d, "main")  # the main checkout, and a worktree of it
 		repo = os.path.join(d, "wt")
-		os.makedirs(repo)
-		subprocess.run(["git", "init", "-q", "-b", "stage-629", repo], check=True)
+		subprocess.run(["git", "init", "-q", "-b", "main", main_], check=True)
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "m"], cwd=main_, check=True)
+		subprocess.run(["git", "worktree", "add", "-q", "-b", "stage-629", repo], cwd=main_, check=True)
 		t0 = 2_000_000_000.0
 		a = put("item 3: session status", "inbox request 42", who="Dev", cwd=repo, now=t0)
 		assert a["stage"] == 629 and a["branch"] == "stage-629" and a["who"] == "Dev", a
@@ -160,6 +178,33 @@ def self_test():
 		show(all_=True, now=t0 + 2 * 86400, out=out, state=lambda b: "", requests=lambda b: [])
 		assert "waits" in out.getvalue()
 		assert clear(repo) and lines() == [] and not clear(repo)
+		# the main checkout is every session's: a line each, neither written over the other's, none given another's name
+		put("a's", who="A", cwd=main_, now=t0)
+		put("b's", who="B", cwd=main_, now=t0 + 1)
+		put("a's next", who="A", cwd=main_, now=t0 + 2)
+		assert sorted((s["who"], s["doing"]) for s in lines()) == [("A", "a's next"), ("B", "b's")], lines()
+		put("nobody's", cwd=main_, now=t0 + 3)
+		assert sorted(s["who"] for s in lines()) == ["", "A", "B"], lines()
+		assert clear(main_) and clear(main_, "B") and [s["who"] for s in lines()] == ["A"]
+		# a line of before (the checkout's own file): taken away by its session's next, left by another's
+		os.rename(path_of(main_, "A"), path_of(main_))
+		put("b's", who="B", cwd=main_, now=t0 + 4)
+		assert sorted(s["who"] for s in lines()) == ["A", "B"], lines()
+		put("a's again", who="A", cwd=main_, now=t0 + 5)
+		assert sorted((s["who"], s["doing"]) for s in lines()) == [("A", "a's again"), ("B", "b's")], lines()
+
+		# a landed stage's row is hidden where its session said a newer line; its newest line, landed or not, is shown
+		def shows(rows, **k):
+			o = io.StringIO()
+			show(now=t0 + 60, out=o, rows=rows, state=lambda b: {"stage-1": "landed 10:00", "stage-2": "queued 10:00"}.get(b, ""),
+			     requests=lambda b: [], **k)
+			return o.getvalue()
+
+		def row(who, n, at):
+			return {"who": who, "branch": f"stage-{n}", "doing": f"{who or 'nobody'}-{n}", "at": t0 + at}
+		said = shows([row("A", 1, 0), row("A", 2, 1), row("A", 3, 2), row("B", 1, 0), row("", 1, 0)])
+		assert "A-1" not in said and all(x in said for x in ("A-2", "A-3", "B-1", "nobody-1", "(1 older rows")), said
+		assert "A-1" in shows([row("A", 1, 0), row("A", 3, 2)], all_=True)
 	os.environ.pop("CHEM_INBOX", None)
 	print("status: self-test ok")
 	return 0
@@ -174,7 +219,7 @@ def main(argv):
 	s.add_argument("--doing", required=True)
 	s.add_argument("--waiting", default="")
 	s.add_argument("--who", default="")
-	sub.add_parser("clear")
+	sub.add_parser("clear").add_argument("--who", default="")
 	sh = sub.add_parser("show")
 	sh.add_argument("--all", action="store_true")
 	args = a.parse_args(argv)
@@ -187,7 +232,7 @@ def main(argv):
 		      + (f" | waiting on: {line['waiting']}" if line["waiting"] else ""))
 		return 0
 	if args.cmd == "clear":
-		print("status: cleared" if clear() else "status: none to clear here")
+		print("status: cleared" if clear(who=args.who) else "status: none to clear here")
 		return 0
 	if args.cmd == "show":
 		return show(args.all)
