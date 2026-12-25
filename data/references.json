@@ -368,6 +368,32 @@
 			"DOI": "10.1063/1.555853"
 		},
 		{
+			"id": "archer1992nacl",
+			"type": "article-journal",
+			"title": "Thermodynamic Properties of the NaCl + H2O System. II. Thermodynamic Properties of NaCl(aq), NaCl·2H2O(cr), and Phase Equilibria",
+			"author": [
+				{
+					"family": "Archer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1992
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "21",
+			"page": "793-829",
+			"custom": {
+				"access": "open copy (NIST's Standard Reference Data)",
+				"licence": "facts"
+			},
+			"DOI": "10.1063/1.555915",
+			"URL": "https://srd.nist.gov/jpcrdreprint/1.555915.pdf"
+		},
+		{
 			"id": "archer1999nickel",
 			"type": "article-journal",
 			"title": "Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds",

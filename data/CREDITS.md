@@ -513,6 +513,10 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `species.json`: (Stage 1282) Archer 1992's fit of its solubilities and of the steam over it, 298.15 K: S 162.51 +- 1.1 J/(mol K) (Table 2), and the 137 J/(mol K) his equation 28 takes for its heat capacity
+- `species.json`: (Stage 1282) so that dissolving it into this table's own ions and water has Archer 1992's fitted Gibbs energy, -8.953775 +- 0.041 kJ/mol at 298.15 K (Table 2): -997.68. His Table 6 prints -997.24, which does not follow from its own Gibbs energy and entropy (0.7 kJ/mol apart)
+- `species.json`: (Stage 1282) 1.629 g/cm3 at 273 K: Archer 1992's (section 5), adjusted there to Adams and Gibson's line of pressure against temperature where salt, hydrohalite and brine meet; Adams and Gibson's own is 1.628
+- `reactions.json`: (Stage 1282) no rate read: every soluble salt's, as the estimators' `soluble_salt` has them
 
 ## Works of the United States government
 
@@ -673,6 +677,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [aoki2021malachite] Aoki; Yamamoto; Koga (2021). Thermal decomposition of spherically granulated malachite: physico-geometrical constraints and overall kinetics. Physical Chemistry Chemical Physics 23, 15107-15118. https://doi.org/10.1039/d1cp02519h
 - [aqion2026diffusion] aqion.de (2026). [aqion.de's table of ionic diffusion coefficients, after Vanysek]. https://www.aqion.de (accessed 2026-12-22)
 - [archer1990dielectric] Archer; Wang (1990). The Dielectric Constant of Water and Debye-Hückel Limiting Law Slopes. Journal of Physical and Chemical Reference Data 19, 371-411. https://doi.org/10.1063/1.555853
+- [archer1992nacl] Archer (1992). Thermodynamic Properties of the NaCl + H2O System. II. Thermodynamic Properties of NaCl(aq), NaCl·2H2O(cr), and Phase Equilibria. Journal of Physical and Chemical Reference Data 21, 793-829. https://doi.org/10.1063/1.555915
 - [archer1999nickel] Archer (1999). Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds. Journal of Physical and Chemical Reference Data 28, 1485-1507. https://doi.org/10.1063/1.556044
 - [assael2006metals] Assael; et al. (2006). Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron. Journal of Physical and Chemical Reference Data 35, 285-300. https://doi.org/10.1063/1.2149380
 - [assael2012viscosity] Assael; et al. (2012). Reference Data for the Density and Viscosity of Liquid Cadmium, Cobalt, Gallium, Indium, Mercury, Silicon, Thallium, and Zinc. Journal of Physical and Chemical Reference Data 41, 033101. https://doi.org/10.1063/1.4729873

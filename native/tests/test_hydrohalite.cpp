@@ -1,0 +1,89 @@
+// Hydrohalite, NaCl.2H2O (GAME_SPEC §8, §9, Stage 1282): the solid a strong salt solution grows below about 0 C. Where it
+// meets ice in brine, and where it meets salt, held to the measurements Archer 1992 (JPCRD 21, 793) collects.
+#include "chem/builtin_ids.hpp"
+#include "chem/thermo.hpp"
+#include "tables.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <utility>
+
+using namespace chem;
+
+namespace {
+
+// the affinity of `reaction` to grow its solid in a kilogram of water with `m` mol of sodium chloride, J/mol
+double grows(size_t reaction, double m, double kelvin) {
+	const SpeciesTable &t = builtin_species();
+	CellState c{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0) };
+	const auto put = [&](SpeciesId s, double mol) {
+		bool ok = false;
+		const Amount a = amount_from_mol(mol, ok);
+		REQUIRE(ok);
+		testing::put_amount(t, c, s, a.quanta);
+	};
+	put(builtin::water, 1.0 / 0.018015);
+	put(builtin::sodium_chloride_aq, m);
+	bool defined = false;
+	const double a = affinity(t, testing::settled(c, kelvin), builtin_reactions()[reaction].terms(), kelvin, defined);
+	REQUIRE(defined);
+	return a;
+}
+
+// the molality at which `reaction`'s solid neither grows nor dissolves (salt's grow in the stronger, ice in the weaker)
+double saturated(size_t reaction, double kelvin) {
+	const bool ice = reaction == builtin::reaction::water_freezing;
+	double lo = 1.0, hi = 9.0;
+	for (int i = 0; i < 50; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		((grows(reaction, mid, kelvin) > 0.0) == ice ? lo : hi) = mid;
+	}
+	return 0.5 * (lo + hi);
+}
+
+// where two solids stand in one brine, between two temperatures: K, mol/kg
+std::pair<double, double> meet(size_t a, size_t b, double lo, double hi) {
+	const auto apart = [&](double kelvin) { return saturated(a, kelvin) - saturated(b, kelvin); };
+	const bool rising = apart(lo) < 0.0;
+	REQUIRE(rising != (apart(hi) < 0.0));
+	for (int i = 0; i < 40; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		((apart(mid) < 0.0) == rising ? lo : hi) = mid;
+	}
+	return { 0.5 * (lo + hi), saturated(a, 0.5 * (lo + hi)) };
+}
+
+} // namespace
+
+TEST_CASE("sources: hydrohalite has the row cited (Stage 1282)") {
+	const SpeciesTable &t = builtin_species();
+	const SpeciesDef &d = t.species(builtin::sodium_chloride_dihydrate);
+	CHECK(std::abs(d.s0 - 162.51) < 0.01); // Archer 1992, Table 2
+	CHECK(std::abs(d.cp - 137.0) < 0.01); // his equation 28
+	CHECK(std::abs(static_cast<double>(t.molar_mass_ug(builtin::sodium_chloride_dihydrate)) * 1e-6 / (d.molar_volume * 1e6) - 1.629) < 1e-3); // section 5
+	// its Gibbs energy of solution, Table 2: -8.953775 +- 0.041 kJ/mol
+	double g = 0.0;
+	for (const auto &term : builtin_reactions()[builtin::reaction::sodium_chloride_dihydrate_crystallization].terms()) {
+		const SpeciesDef &s = t.species(term.species);
+		g -= term.nu * (s.hf - 298.15 * s.s0);
+	}
+	CHECK(std::abs(g / 1e3 + 8.953775) < 0.041);
+}
+
+TEST_CASE("measured: ice, hydrohalite and salt meet in brine where Archer's collected measurements have them (Stage 1282)") {
+	namespace rx = builtin::reaction;
+	// Archer 1992, Table 5, "Reported": ice with hydrohalite in seven works, 251.55 to 252.34 K and 5.08 to 5.26 mol/kg;
+	// hydrohalite with salt in seven, 273.20 to 273.35 K and 5.89 to 6.103 mol/kg
+	const auto cold = meet(rx::water_freezing, rx::sodium_chloride_dihydrate_crystallization, 245.0, 262.0);
+	const auto warm = meet(rx::sodium_chloride_dihydrate_crystallization, rx::sodium_chloride_crystallization, 262.0, 285.0);
+	MESSAGE("ice and hydrohalite: " << cold.first << " K, " << cold.second << " mol/kg; hydrohalite and salt: " << warm.first << " K, " << warm.second << " mol/kg");
+	CHECK(cold.first > 251.55);
+	CHECK(cold.first < 252.34);
+	CHECK(cold.second > 5.08);
+	CHECK(cold.second < 5.26);
+	CHECK(warm.first > 273.20);
+	CHECK(warm.first < 273.35);
+	CHECK(warm.second > 5.89);
+	CHECK(warm.second < 6.103);
+}

@@ -45,6 +45,7 @@
 		{"scientific": "phosphoric acid", "species": ["phosphoric_acid_aq"]},
 		{"everyday": "hydrochloric acid", "scientific": "hydrogen chloride", "species": ["hydrochloric_acid_aq"]},
 		{"everyday": "table salt", "scientific": "sodium chloride", "species": ["sodium_chloride_aq", "sodium_chloride"]},
+		{"everyday": "hydrohalite", "scientific": "sodium chloride dihydrate", "species": ["sodium_chloride_dihydrate"]},
 		{"everyday": "potash salt", "scientific": "potassium chloride", "species": ["potassium_chloride_aq", "potassium_chloride"]},
 		{"everyday": "sal ammoniac", "scientific": "ammonium chloride", "species": ["ammonium_chloride_aq", "ammonium_chloride"]},
 		{"everyday": "caustic potash", "scientific": "potassium hydroxide", "species": ["potassium_hydroxide_aq"]},

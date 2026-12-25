@@ -6308,3 +6308,19 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+
+## Hydrohalite (Stage 1282)
+
+NaCl·2H₂O, the solid a strong salt solution grows below about 0 °C. All from D. G. Archer, "Thermodynamic Properties of the NaCl + H₂O System. II",
+J. Phys. Chem. Ref. Data 21 (1992) 793–829 (NIST's open copy), read on its pages. Tests: `native/tests/test_hydrohalite.cpp`; `docs/TDD_1282_HYDROHALITE.md`.
+
+- **Entropy** 162.51 ± 1.1 J/(mol K) and **Gibbs energy of solution** −8.953775 ± 0.041 kJ/mol at 298.15 K (Table 2), fitted there to its solubilities and the steam over it;
+  **heat capacity** 137 J/(mol K) (equation 28).
+- **Heat of formation** −997.68 kJ/mol, **calibrated** so that dissolving it into this table's own ions and water has that Gibbs energy. Table 6 prints −997.24, which does not
+  follow from its own Gibbs energy (−858.75) and entropy: they give −997.94. With −997.24, salt and hydrohalite would meet where water's activity is 0.84; with the fitted
+  energy, 0.765.
+- **Density** 1.629 g/cm³ at 273 K (section 5), adjusted there to Adams and Gibson's pressure line; their own 1.628.
+- **Held to** (Table 5, "Reported", the works Archer collects): ice, hydrohalite and brine meet at 251.55 to 252.34 K and 5.08 to 5.26 mol/kg (seven works); hydrohalite, salt and
+  brine at 273.20 to 273.35 K and 5.89 to 6.103 mol/kg (seven works, five with a molality).
+- **Its growth is an estimate**: no rate read; every soluble salt's stands in. Bode et al. 2015 (Cryst. Growth Des. 15, 3166; the abstract alone read) call its nucleation "extremely low":
+  a real bath may cool past −21 °C before it comes.
