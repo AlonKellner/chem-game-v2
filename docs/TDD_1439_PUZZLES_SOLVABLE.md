@@ -23,12 +23,28 @@ Where a stage's test decided at run time (a loop until a reading), the count was
 0.05 mL; 67's 23 acid steps of 2 mL; 68's four 1 mL steps after 24 mL; 76's and 77's acid steps and filter pours; tips
 left out where the solid is gone by then (23, 66, 72, 74, 75, 76, 77). The first remote run solved all 59.
 
+## The format's three additions
+
+- **Ways**: a puzzle solved more than one way is `{"ways": {name: steps}}`, and each way is played on its own fresh bench.
+  27 has two (the inbox's decision, 2026-12-25): by the crust, and by density. In the density way, the pipette's 0.2 mL
+  of each cup is weighed (`{"weigh": item, "as": name}`, what the vessel holds, glass not counted). A step
+  `{"expect": {"heavier", "than", "by_g"}}` checks what the player reads off the weights: each salt cup at least 4 mg
+  heavier than each water cup.
+- **Optional steps** (`"optional": true`): a step a hand takes only where it can. Examples are a solid tipped after
+  filtering, only if some is left (24, 25, 28), and 22's burner taken off its cup first (Flow's Stage 1471 sets it
+  under the salt).
+- PZ1 found its first gap on a merge of main: 24, 25 and 28 (Stage 1353) had landed with no solution. Theirs, 19's
+  (Stage 1465) and 27's second way are here. All 62 listed puzzles are solved (remote, `test_puzzle_solutions`).
+
+## Done here
+
+- q1478's two owed checks (Stage 1416 landed), in `test_puzzle_mysteries.cpp`: one guess per bench, and the
+  `without_guesses` self-test.
+- 53's calculator in the walk-through: "chalk dissolved per 1 mL of vinegar (g/mL)", noted beside the user's original.
+
 ## What follows
 
-- Once Stage 1424 (a vessel's weight told) and Stage 1451 (the pipette on 27 and 37) land: 27 carries two solutions, by
-  the crust and by density (the inbox, 2026-12-25). A "told" step will check the screen's words along a route.
-- q1478's two owed checks, done here (Stage 1416 landed): in `test_puzzle_mysteries.cpp` one guess a bench, and the
-  `without_guesses` self-test.
-- Playtest's items 6 and 7 (a report a puzzle at close, a journal a puzzle), after Stage 1435.
+- 19a (Flow's Stage 1470) gets its solution when it lands. A puzzle landing without one fails PZ1, so its stage adds it.
+- Playtest's items 6 and 7 (a report per puzzle at close, a journal per puzzle): Stage 1482.
 
 **Records**: none moves (a test and its data).
