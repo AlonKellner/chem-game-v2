@@ -41,8 +41,8 @@ TEST_CASE("put back: at a person's pace, a cuvette taken from the spectrophotome
 	INFO("the cuvette let go on m1's square: " << cuvette);
 	CHECK(cuvette.find("\"m1\" stands there") != std::string::npos); // the refusal, as before
 	CHECK(cuvette.find("\"m2\" is back where it was, at \"spec\"") != std::string::npos);
-	const std::string bench = let_go_on("item:m1", "square:25,22"); // (c0's square)
-	INFO("m1 let go on c0's square: " << bench);
-	CHECK(bench.find("\"c0\" stands there") != std::string::npos);
-	CHECK(bench.find("\"m1\" is back where it was, on its square") != std::string::npos);
+	const std::string bench = let_go_on("item:c0", "square:26,22"); // (c0, away from the spectrophotometer, onto m1's square)
+	INFO("c0 let go on m1's square: " << bench);
+	CHECK(bench.find("\"m1\" stands there") != std::string::npos);
+	CHECK(bench.find("\"c0\" is back where it was, on its square") != std::string::npos);
 }

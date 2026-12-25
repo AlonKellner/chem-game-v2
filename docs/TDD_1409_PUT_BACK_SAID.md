@@ -26,7 +26,9 @@ in the 09:53 report. GAME_SPEC §13.1: a gesture the lab refuses leaves the benc
 
 - `test_ui_put_back.cpp`, at a person's pace (a `HandPlayer` presses, moves for 0.8 s and lets go):
   - the cuvette let go on m1's square says the refusal and `"m2" is back where it was, at "spec"`;
-  - m1 let go on c0's square says `"c0" stands there` and `"m1" is back where it was, on its square`.
+  - c0 let go on m1's square says `"m1" stands there` and `"c0" is back where it was, on its square`. (m1's middle is
+    drawn under the spectrophotometer's case, so a press there takes the instrument: c0 stands away from it. The
+    instrument pressed and refused there goes to the bench, elsewhere than it was, and only the refusal is said.)
 - Fail first: the probe on the branch's base, before the change, read `"m1" stands there` and nothing more, for each of
   six squares around the spectrophotometer.
 
