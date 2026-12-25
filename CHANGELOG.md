@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
+
+- Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
+  of black (iron as the helper, its spare eaten by warm acid). A bench goal may now name a balloon, judged by its gas.
+  `docs/TDD_1327_BALLOON_AND_RED_OUT_OF_BLACK.md`.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -91,6 +97,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1347.1 (2026-12-25, Stage 1334; puzzles 23, 26 and 27, filter it hot and boil it down)
+
+- Puzzle 23, filter it hot; and in a new section, "Cold gives back, fire gives back", puzzle 26, salt back by the fire,
+  and 27, which ones hold salt (a few drops of each cup boiled dry). 24 is held with 25 and 28 (Chem's Stage 1294).
+  `docs/TDD_1334_FILTER_HOT_AND_BOIL_DOWN.md`.
 
 ## 0.1347.0 (2026-12-25, Stage 1347; stages ride behind a set remade in the second lane)
 

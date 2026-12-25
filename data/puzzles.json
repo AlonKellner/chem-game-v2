@@ -45,6 +45,12 @@
 			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can go below −20 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
 		},
 		{
+			"id": "back",
+			"title": "Cold gives back, fire gives back",
+			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
+			"explain": ""
+		},
+		{
 			"id": "room",
 			"title": "How much room",
 			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
@@ -343,6 +349,17 @@
 			"explain": "First: each solid into its own cup; both keep a rest. Since the choice of cure looks free, many heat the salt and give the water to the saltpetre: the hot salt still keeps 1.6 g, and the saltpetre keeps grams too. Then: the water and the fire are each good for one cup, and the salt did not care about the fire, so the fire is not for the salt. Solved: the 10 mL of water into the salt's cup, the burner under the saltpetre's cup, to 60 °C. Both clear. Heat makes room for some solids, and hardly any for others."
 		},
 		{
+			"id": "filter_hot",
+			"title": "Filter it hot",
+			"summary": "The sand, clean, with no saltpetre on it.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/filter_hot.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "no_cold_bath",
 			"title": "Freeze it without the cold bath",
 			"summary": "Freeze the water in the tube.",
@@ -373,6 +390,28 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "salt_fire",
+			"title": "Salt back, by the fire",
+			"summary": "At least 5 g of table salt, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/salt_fire.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "hold_salt",
+			"title": "Which ones hold salt?",
+			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/hold_salt.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
 			"summary": "Sort the five lumps into aluminium, iron and lead.",
@@ -401,6 +440,17 @@
 			"kind": "R",
 			"section": "base",
 			"bench": "puzzles/count_the_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "balloon_full",
+			"title": "Fill the balloon, keep it full",
+			"summary": "A balloon still full when everything is back at room temperature.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/balloon_full.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
@@ -665,6 +715,17 @@
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/blue_no_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "red_out_of_black",
+			"title": "Red out of black",
+			"summary": "At least 0.4 g of clean red copper, handed in.",
+			"kind": "T",
+			"section": "gases",
+			"bench": "puzzles/red_out_of_black.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
