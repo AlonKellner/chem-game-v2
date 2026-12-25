@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1454; each thermal camera palette button says the palette it sets)
+
+- **The thermal camera's palette buttons are named by their own palette** (Playtest, found writing the gesture scripts):
+  four of the five said another palette's name ("arctic" set white_hot). Each now says its palette's short name.
+  `docs/TDD_1454_CAMERA_PALETTE_NAMES.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
