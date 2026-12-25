@@ -569,6 +569,7 @@ Source rounded(const Source &source) {
 		g.mol_s = share(g.mol_s, FLOW_STEP);
 		g.x_mouth = share(g.x_mouth, FRACTION_STEP);
 		g.x_room = share(g.x_room, FRACTION_STEP);
+		g.x_top = share(g.x_top, FRACTION_STEP); // (Stage 813)
 	}
 	return out;
 }
@@ -596,6 +597,9 @@ Source between(const Source &from, const Source &to, double share) {
 			if (was != a.end()) {
 				g.x_mouth = mix(was->x_mouth, g.x_mouth);
 				g.x_room = mix(was->x_room, g.x_room);
+				if constexpr (requires { g.x_top; }) {
+					g.x_top = mix(was->x_top, g.x_top); // (Stage 813)
+				}
 			}
 		}
 		for (const auto &g : a) {

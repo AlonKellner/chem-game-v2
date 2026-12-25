@@ -242,6 +242,10 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (type_relabel(key, codepoint)) {
 		return; // (Stage 1170) a vessel's label, being typed
 	}
+	if (key == Ui::KeyEscape && open_ring() != nullptr) {
+		close_ring(); // (Stage 1246)
+		return;
+	}
 	if (type_tutor(key, codepoint)) {
 		return; // (Stage 237) the tutorial's texts
 	}

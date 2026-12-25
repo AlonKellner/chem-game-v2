@@ -429,3 +429,51 @@ TEST_CASE("float: a heap leaving its floor moves neither its floor's heap nor th
 	CHECK(afloat_most <= 1.05 * px_cm);
 	CHECK(shown.size() > shown.front().first / px_cm); // (its height in pixels: a picture a pixel at most)
 }
+
+TEST_CASE("float: a heap that dissolves away on its floor is drawn going, its height falling by no more than a pixel a picture, and nothing but the picture holds what is drawn of it (Stage 701)") {
+	// contents::heap_least: a free cone's least bulk a picture later, its height fallen by no more than `cm`
+	const double s = lab::contents::REPOSE, cm = 0.1;
+	const auto h = [&](double v) { return std::cbrt(3.0 * s * s * std::max(v, 0.0) / 3.14159265358979323846); };
+	for (const double bulk : { 1e-6, 0.01, 0.2, 5.0, 240.0 }) {
+		const double least = lab::contents::heap_least(bulk, s, cm);
+		CHECK(least >= 0.0);
+		CHECK(least < bulk);
+		CHECK(h(bulk) - h(least) <= cm * (1.0 + 1e-9));
+	}
+	CHECK(lab::contents::heap_least(0.2, 0.0, cm) == 0.0); // (level: nothing drawn past what is)
+	// the lab: 20 g of salt on the floor of 300 g of water at 60 C, dissolving; each picture's floor heap, as drawn, at the
+	// bench's fit (what melts is drawn by the same rule: heating_curve's last ice, walked)
+	auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+		{ "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 60 }, { "at", { 12, 4 } },
+				{ "contents", json{ { "water", { { "g", 300 } } }, { "sodium_chloride", { { "g", 20 }, { "particles", 100000 } } } } } } } } }
+					.dump());
+	const double px_cm = 1.0 / lab::glass::fit_px_per_cm(28, 15);
+	const auto drawn = [&](const lab::ItemView &v) { return h((v.sediment_ml() + v.going_ml) / lab::contents::PACKING); };
+	const auto ice_g = [&](const lab::ItemView &v) { // (its solid's grams, as conditions read them)
+		double g = 0.0;
+		for (const lab::SubstanceView &x : v.contents) {
+			g += x.phase == 's' && !x.wall ? x.g : 0.0;
+		}
+		return g;
+	};
+	ok(*l, json{ { "do", "wait" }, { "seconds", 0.05 } });
+	std::vector<double> shown{ drawn(item(*l, "beaker")) };
+	bool went = false, held_apart = true;
+	for (int k = 0; k < 12000 && (ice_g(item(*l, "beaker")) > 0.0 || item(*l, "beaker").going_ml > 0.0); ++k) {
+		ok(*l, json{ { "do", "wait" }, { "seconds", 1 } }); // (a picture a second: the heap falls faster than a pixel between two)
+		const lab::ItemView v = item(*l, "beaker");
+		shown.push_back(drawn(v));
+		went = went || (v.going_ml > 0.0 && ice_g(v) == 0.0);
+		held_apart = held_apart && (v.going_ml == 0.0 || v.going.empty() || ice_g(v) == 0.0 || v.sediment_ml() > 0.0); // (what goes is no part of its contents)
+	}
+	double most = 0.0;
+	for (size_t k = 1; k < shown.size(); ++k) {
+		most = std::max(most, shown[k - 1] - shown[k]);
+	}
+	MESSAGE(shown.size() << " pictures; the heap " << shown.front() << " cm high at first, falling by " << most << " cm a picture at most; a pixel " << px_cm << " cm");
+	CHECK(ice_g(item(*l, "beaker")) == 0.0); // (it dissolves)
+	CHECK(item(*l, "beaker").going_ml == 0.0); // (and is drawn gone in the end)
+	CHECK(went); // (drawn going past its last ice: the rule acted)
+	CHECK(held_apart);
+	CHECK(most <= 1.05 * px_cm);
+}
