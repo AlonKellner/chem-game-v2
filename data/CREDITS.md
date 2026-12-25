@@ -153,6 +153,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: none read: Kopp's rule from iron(II) hydroxide, its 89.1 J/K times 3/2 for its third hydroxide
 - `species.json`: the CRC Handbook's densities (PubChem's experimental properties; Ag2O, Zn(OH)2 and Co(OH)2 as Wikipedia's infoboxes give the CRC's), calcite's its specific gravity 2.71 (Stage 76)
 - `elements.json`: CIAAW's abridged standard atomic weights
+- `elements.json`: (Stage 1254) each element's atomic number as IUPAC's periodic table gives it, the same as the standard atomic weights' own table (Prohaska et al. 2022, Table 1)
 - `species.json`: NIST WebBook: CODATA, Chase; Richardson and Brown; Kiseleva et al.; ISO 3585
 - `species.json`: Atkins (NBS 1982); NBS 1982; the acid's Cp a stand-in
 - `species.json`: fitted to the CRC's solubility through the model's activities
@@ -556,6 +557,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `species.json`: (Stage 827) the NBS tables (Wagman et al. 1982), p. 2-161: AgIO3 cr, 102.93 J/(mol K)
 - `species.json`: (Stage 827) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366, 3.19 and 0.93 kJ/mol; from tartrate at nought
 - `species.json`: (Stage 827) their differences: Goldberg, Kishore and Lennen 2002, Table 7.63, -147 and -218 J/(mol K); their level sets cream of tartar's dissolving to no change of heat capacity, its crystal's 206 J/(mol K) being Kopp's
+- `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, each gas's own page (reviewed 30 October 2019): its NIOSH REL's long-term value (TWA) and short-term value (ST), and its IDLH, in ppm by volume; chlorine is given a fifteen-minute ceiling and no mean, so that ceiling stands as both its limits
 
 ## CC BY-NC 4.0
 
@@ -718,6 +720,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [corning2026funnel] Corning (2026). [PYREX 6402-250 Squibb separatory funnel, catalogue page]. (accessed 2026-12-17)
 - [corrin1947salts] Corrin; Harkins (1947). The effect of salts on the critical concentration for the formation of micelles of colloidal electrolytes. Journal of the American Chemical Society 69(3), 683-688. https://doi.org/10.1021/ja01195a065
 - [corsaro1964crystalviolet] Corsaro (1964). Colorimetric chemical kinetics experiment. Journal of Chemical Education 41, 48. https://doi.org/10.1021/ed041p48
+- [cos2021chemistry] College of the Sequoias (2021). Chemistry 010, Intro to Chemistry: laboratory manual (adopted Summer 2021). , 95-101. https://www.cos.edu/en-us/Governance/Academic-Senate/Faculty-Enrichment-Committee/Documents/New%20Chem%2010%20Lab%20Manual.pdf
 - [crc1988handbook] CRC Press (1988). CRC Handbook of Chemistry and Physics, 69th edition.
 - [crc2003handbook] CRC Press (2003). CRC Handbook of Chemistry and Physics, 84th edition.
 - [cudennec2003copper] Cudennec; Lecerf (2003). The transformation of Cu(OH)2 into CuO, revisited. Solid State Sciences 5, 1471-1474. https://doi.org/10.1016/j.solidstatesciences.2003.09.009
@@ -790,6 +793,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [iso2005burettes] ISO (2005). [Burettes] (ISO 385:2005).
 - [iso2005cylinders] ISO (2005). [Graduated measuring cylinders] (ISO 4788:2005).
 - [iso2016bottles] ISO (2016). Laboratory glassware — Bottles — Part 1: Screw-neck bottles (ISO 4796-1:2016).
+- [iupac2022periodic] International Union of Pure and Applied Chemistry (2022). IUPAC Periodic Table of the Elements (dated 4 May 2022). https://iupac.org/what-we-do/periodic-table-of-elements/ (accessed 2026-12-24)
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
 - [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061
@@ -837,6 +841,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
 - [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
+- [mhcc2005chlorate] Mt. Hood Community College (2005). Percent Potassium Chlorate in a Mixture (CH 104). https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
 - [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
@@ -850,6 +855,11 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [nicol2018cupric] Nicol; Akilan (2018). The kinetics of the dissolution of chrysocolla in acid solutions. Hydrometallurgy 178, 7-11. https://doi.org/10.1016/j.hydromet.2018.04.001
 - [nicol2018malachite] Nicol (2018). The kinetics of the dissolution of malachite in acid solutions. Hydrometallurgy 177, 214-217. https://doi.org/10.1016/j.hydromet.2018.03.017
 - [nie2016magnesium] Nie; Schoenitz; Dreizin (2016). Oxidation of Magnesium: Implication for Aging and Ignition. The Journal of Physical Chemistry C 120, 974-983. https://doi.org/10.1021/acs.jpcc.5b08848
+- [niosh1994idlh] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (1994). NIOSH Documentation for Immediately Dangerous to Life or Health Concentrations (IDLH). https://www.cdc.gov/niosh/idlh/intridl4.html (accessed 2026-12-24)
+- [niosh2007ammonia] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Ammonia. https://www.cdc.gov/niosh/npg/npgd0028.html (accessed 2026-12-24)
+- [niosh2007bromine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Bromine. https://www.cdc.gov/niosh/npg/npgd0064.html (accessed 2026-12-24)
+- [niosh2007chlorine] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Chlorine. https://www.cdc.gov/niosh/npg/npgd0115.html (accessed 2026-12-24)
+- [niosh2007sulfurdioxide] National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention (2007). NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide. https://www.cdc.gov/niosh/npg/npgd0575.html (accessed 2026-12-24)
 - [nist2026srd46] National Institute of Standards and Technology (2026). NIST Critically Selected Stability Constants of Metal Complexes (SRD 46) (46).
 - [nist2026thermoml] National Institute of Standards and Technology (2026). NIST/TRC ThermoML Archive. https://doi.org/10.18434/mds2-2422 (accessed 2026-11-28)
 - [nist2026webbook] National Institute of Standards and Technology (2026). NIST Chemistry WebBook, NIST Standard Reference Database 69. https://webbook.nist.gov (accessed 2026-11-15)
