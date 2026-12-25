@@ -109,6 +109,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1361.3 (2026-12-24, Stage 1246; a focused label opens its ring of actions, and a solved mystery label says whether its guess was right)
+
+- `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2, q1181. A HUD label is focused by a press or Tab: the ring of chips
+  about it by its type (edit and remove; what counts and progress; a mystery's answer), its vessel outlined.
+- A solved secret bench's mystery label shows a tick, or a cross and what the vessel held. No record moves.
+
 ## 0.1361.2 (2026-12-24, Stage 1232; the pour bar's target locks onto the line between layers)
 
 - `docs/TDD_1232_POUR_TO_THE_LINE.md`. The user (2026-12-24): pouring exactly to the line should be trivial. A vessel
