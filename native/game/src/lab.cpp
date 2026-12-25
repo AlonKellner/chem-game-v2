@@ -425,9 +425,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (any) {
 				impl->hood_from = col;
 				impl->hood_to = col + cells;
-				impl->hood = b.add_cell("hood");
 				// its own air: the cells it stands over, as deep as the bench and as tall as its working opening
 				const double m3 = static_cast<double>(cells) * static_cast<double>(impl->rows) * square_m * square_m * hood::face().h_m;
+				// RIGID, and that is the whole of it: an elastic cell with a fan on it does not fall in pressure, it
+				// shrinks, and a hood built as one was pumped to a hard vacuum -- 0 mol of gas in all, where a beaker
+				// barely evaporates and a cell's temperature has no meaning (T3's 'cell is not above 0 K'). A fume hood
+				// is a box of a fixed size: pump it and its PRESSURE falls, and air comes in through the sash to fill it.
+				impl->hood = b.add_rigid_cell("hood", m3);
 				// the air such a box holds at the room's own temperature and pressure (PV = nRT, as a burner's zone)
 				air_of(impl->hood, room_pa * m3 / (GAS_CONSTANT * room_kelvin));
 				b.set_temperature(impl->hood, room_kelvin);
@@ -460,6 +464,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// carries the hood's air away far faster than anything diffuses back out of the sash.
 				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_GAS, 0.0);
 				impl->hood_duct = b.add_edge(impl->hood, impl->stack, PHASES_NONE, 0.0);
+				// (Stage 1329) and the building's MAKE-UP AIR, without which the room itself is emptied: a hood throws
+				// 0.17 m^3/s out of the building, and every real lab must put the same back or its room goes to a
+				// negative pressure and its doors will not open. Built as a pump from outdoors at the fan's own rate,
+				// so what the hood takes from the room the building returns to it, and the room's air is conserved.
+				impl->hood_makeup = b.add_edge(impl->outdoors, impl->air, PHASES_NONE, 0.0);
 				// (Stage 1329, GAME_SPEC §6) The sash's opening as a diffusion -- but a diffusion the face's own inflow
 				// holds back. A gas crossing a face against air coming the other way at m_s decays over a length D/m_s,
 				// so what diffuses out is the plain opening times exp(-Peclet), Pe = m_s * depth / D. ONE formula, not a
@@ -1148,6 +1157,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			// bell jar's pump does. It is added here and not with the hood itself because the mains is made here: an
 			// edge naming a cell the world does not yet have refuses the whole bench.
 			impl->hood_duct_work = b.add_edge(impl->mains, impl->stack, PHASES_NONE, 0.0);
+			impl->hood_makeup_work = b.add_edge(impl->mains, impl->air, PHASES_NONE, 0.0);
 		}
 		for (Item &item : impl->items) {
 			if (item.kind == Kind::Vessel) {

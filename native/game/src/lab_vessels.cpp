@@ -2448,6 +2448,9 @@ auto Lab::Impl::set_hood() -> void {
 	// a pump's work is a reservoir's along an edge of its own, and without one the pump is refused and the hood draws
 	// NOTHING -- which is how it was first written, and the stack stood empty while the room kept its fumes
 	const Refusal duct = world().set_pump(hood_duct, hood_draw, 0.0, 1.0, hood_duct_work);
+	// the building's make-up air, at the fan's own rate: what the hood throws out, the building puts back
+	const Refusal made_up = world().set_pump(hood_makeup, hood_draw, 0.0, 1.0, hood_makeup_work);
+	CHEM_ASSERT(made_up == Refusal::None, "the hood's make-up air is refused");
 	const Refusal sash = world().set_exchange(hood_face, hood_sash);
 	chem::Conduit sash_hole{};
 	sash_hole.pieces[0] = chem::Piece{ hood_bore, hood_deep };

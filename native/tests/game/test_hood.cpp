@@ -164,3 +164,45 @@ TEST_CASE("the hood: a lab saved and loaded again still draws, and one without a
 	CHECK(none_again->view().hood_from == -1);
 	CHECK(none_again->digest() == none->digest());
 }
+
+TEST_CASE("the hood: where a beaker inside one actually gives off (Stage 1329, a diagnosis)") {
+	// Three face models in a row left the room's figure identical to fifteen digits, so the fumes do not reach the room
+	// across the face. This case asks the one question that settles it: with the beaker inside the hood, does the HOOD
+	// gain what the beaker loses, step by step, or does the room?
+	std::string why;
+	auto l = lab::Lab::open(bench_with(50), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const auto got = [](const std::map<std::string, double> &air) {
+		return air.count("ammonia") != 0 ? air.at("ammonia") : 0.0;
+	};
+	const auto in_beaker = [&] {
+		for (const auto &it : l->view().items) {
+			if (it.id == "beaker") {
+				double mol = 0.0;
+				for (const auto &c : it.contents) {
+					if (c.species == "ammonia") {
+						mol += c.mol;
+					}
+				}
+				return mol;
+			}
+		}
+		return 0.0;
+	};
+	const double had = in_beaker();
+	for (int k = 1; k <= 6; ++k) {
+		run(*l, 100.0);
+		double hood_all = 0.0, room_all = 0.0;
+		for (const auto &[id, mol] : l->view().hood_mol) {
+			hood_all += mol;
+		}
+		for (const auto &[id, mol] : l->view().air_mol) {
+			room_all += mol;
+		}
+		MESSAGE("   the hood holds " << hood_all << " mol of gas in all, the room " << room_all);
+		MESSAGE("after " << k * 100 << " s: beaker lost " << (had - in_beaker()) << " mol; room " << got(l->view().air_mol)
+						 << ", hood " << got(l->view().hood_mol) << ", stack " << got(l->view().stack_mol) << ", outdoors "
+						 << got(l->view().outdoors_mol));
+	}
+	CHECK(had > 0.0);
+}
