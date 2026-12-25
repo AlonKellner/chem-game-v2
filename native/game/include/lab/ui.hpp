@@ -61,10 +61,10 @@ struct DrawList {
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
 
-// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen masks what
-// is behind it: a capsule `r` about the way from its tail (where it was a frame's lab time ago) to its head, in screen
-// pixels, `rgba` what it lets through of white at DROP seen times its absorbance (its alpha the darkening), or a clear
-// liquid's (`lens`): a dark rim about a bright middle
+// (Stage 1087, GAME_SPEC §11 Drops, A falling drop seen) A drop in the air from a tip or a lip, as the screen places it
+// (Stage 1190: the pass draws it, the body that hung; nothing is laid over the pass): a capsule `r` about the way from
+// its tail (where it was a frame's lab time ago) to its head, in screen pixels, `rgba` what its liquid lets through of
+// white over its width at its own absorbance (its alpha the darkening), or a clear liquid's (`lens`)
 struct FallingDrop {
 	std::string id; // "<vessel>~drop<n>"
 	float x = 0.0f, y = 0.0f, tail_x = 0.0f, tail_y = 0.0f, r = 0.0f;
@@ -311,7 +311,14 @@ public:
 	// the entry shown in sight. While it is open the keys are its field's: each typed word must start one of an
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
+	// (Stage 1207, GAME_SPEC §13.7 "A model"; docs/TDD_1207_MODEL_SWITCH.md) The catalogue's "models" (each a chem-model/1
+	// manifest's path beside it, chemdata/model.hpp) are listed by the list's "models" panel after the official (the
+	// build's tables): one chosen opens the bench again, fresh, on its tables, read then through `read` (the official's
+	// files, its patches applied as they are read) and kept; the top bar names it while it is not the official. So
+	// `read`, and what it reads by, is kept as long as the screen is: a host's reader lives as long as its screen.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 1207) the id of the model the bench runs on ("official": the build's own tables)
+	std::string model() const;
 	// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue (data/puzzles.json, chem-experiments/1
 	// with "sections"): every entry a puzzle with its kind and a section the catalogue has; each opened here as an
 	// experiment is, and the catalogue refused whole where one is not. Their own list (the inbox's answer to q1084)
@@ -442,6 +449,9 @@ public:
 	std::vector<std::string> met_substances() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;
+	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
+	// (the list, or the compendium not shown)
+	std::string compendium_page() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
