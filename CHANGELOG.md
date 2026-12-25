@@ -215,6 +215,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1480.0 (2026-12-25, Stage 1480; commas on a substance's page)
+
+- **A substance's page lists what it is made of with commas**, as its card does ("made of copper, oxygen").
+  `docs/TDD_1480_PAGE_MADE_OF_COMMAS.md`.
+
 ## 0.1479.12 (2026-12-25, Stage 1448; a rate law's molality is the activities' own)
 
 - **A reaction in solution reads its molalities per kilogram of the liquids that dissolve, each by its own mass** (the
