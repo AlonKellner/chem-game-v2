@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -516,22 +517,8 @@ Result predict(const Ask &ask, const Tables &tables, const compendium::Memory *m
 	const chem::SpeciesTable &table = *tables.species;
 	// what may be asked: two substances the tables have, each no ion alone and no vessel's wall, not water (the tube's own)
 	for (const std::string &id : { ask.a, ask.b }) {
-		const SpeciesId s = table.find(id);
-		if (s.index < 0) {
-			r.why = "the tables have no " + id;
-			return r;
-		}
-		const chem::SpeciesDef &d = table.species(s);
-		if (d.charge != 0) {
-			r.why = id + " is an ion: no substance alone (ask for one of its salts)";
-			return r;
-		}
-		if (d.phase == Phase::Gas) {
-			r.why = id + " is a gas: ask for it dissolved";
-			return r;
-		}
-		if (d.wall || id == "water") {
-			r.why = id == "water" ? std::string("water is the tube's own: ask for two substances in it") : id + " is a vessel's wall";
+		if (std::string no = refused(table, id); !no.empty()) {
+			r.why = std::move(no);
 			return r;
 		}
 		if (met != nullptr && met->met.count(id) == 0) {
@@ -816,6 +803,237 @@ std::vector<Pair> pairs_mixed(std::string_view tutorial_json, std::string_view b
 		}
 	}
 	return std::vector<Pair>(found.begin(), found.end());
+}
+
+// ---- (Stage 1404, §13.32) what the screen draws of it
+
+std::string refused(const chem::SpeciesTable &table, std::string_view id) {
+	const SpeciesId s = table.find(id);
+	const std::string name(id);
+	if (s.index < 0) {
+		return "the tables have no " + name;
+	}
+	const chem::SpeciesDef &d = table.species(s);
+	if (d.charge != 0) {
+		return name + " is an ion: no substance alone (ask for one of its salts)";
+	}
+	if (d.phase == Phase::Gas) {
+		return name + " is a gas: ask for it dissolved";
+	}
+	if (d.wall || id == "water") {
+		return id == "water" ? std::string("water is the tube's own: ask for two substances in it") : name + " is a vessel's wall";
+	}
+	return {};
+}
+
+std::string how_added(const chem::SpeciesTable &table, const Ask &ask, const std::function<std::string(std::string_view)> &name) {
+	const SpeciesId b = table.find(ask.b);
+	if (table.find(ask.a).index < 0 || b.index < 0) {
+		return {};
+	}
+	// as tube_bench sets it out: B dissolved goes in a tenth of the water, poured; a liquid poured as it is; a solid tipped
+	const Phase pb = table.species(b).phase;
+	const double carried_kg = pb == Phase::Aqueous ? CARRIER_SHARE * ask.water_g / 1000.0 : 0.0;
+	std::string out = name(ask.a) + " in " + number(ask.water_g / 1000.0 - carried_kg, "%.3g") + " kg of water";
+	if (ask.add == "acid" || ask.add == "base") {
+		out += ", with " + number(ask.add_mol, "%.3g") + " mol of " + name(ask.add == "acid" ? "hydrochloric_acid_aq" : "sodium_hydroxide_aq") + " added";
+	}
+	out += "; " + name(ask.b) +
+			(pb == Phase::Aqueous ? " poured in, dissolved in " + number(carried_kg, "%.3g") + " kg of water" : pb == Phase::Liquid ? std::string(" poured in, as a liquid") : std::string(" tipped in, as a solid"));
+	return out;
+}
+
+std::vector<Term> terms_of(const chem::SpeciesTable &table, std::string_view equation, const Ask &ask, const compendium::Memory *met) {
+	std::vector<Term> out;
+	const size_t arrow = equation.find(" -> ");
+	if (arrow == std::string_view::npos) {
+		return out;
+	}
+	const auto is_met = [&](std::string_view id) { return met == nullptr || met->met.count(std::string(id)) > 0; };
+	for (int side = 0; side < 2; ++side) {
+		std::string_view rest = side == 0 ? equation.substr(0, arrow) : equation.substr(arrow + 4);
+		while (!rest.empty()) {
+			const size_t plus = rest.find(" + ");
+			std::string_view piece = rest.substr(0, plus);
+			rest = plus == std::string_view::npos ? std::string_view() : rest.substr(plus + 3);
+			Term t;
+			t.product = side == 1;
+			if (const size_t space = piece.find(' '); space != std::string_view::npos && space > 0 && std::isdigit(static_cast<unsigned char>(piece[0]))) {
+				t.coefficient = std::string(piece.substr(0, space));
+				piece = piece.substr(space + 1);
+			}
+			const size_t open = piece.rfind('(');
+			t.formula = std::string(piece.substr(0, open));
+			t.phase = open == std::string_view::npos ? std::string() : std::string(piece.substr(open + 1, piece.size() - open - 2));
+			const char want = t.phase == "aq" ? 'a' : t.phase.empty() ? '?' : t.phase[0];
+			// the ones asked; one of the formula in its phase; a neutral one of it in any phase; the met first
+			std::string exact, any;
+			bool exact_met = false, any_met = false;
+			for (const std::string *asked : { &ask.a, &ask.b }) {
+				const SpeciesId s = table.find(*asked);
+				if (t.species.empty() && s.index >= 0 && chem::written(table.species(s).formula) == t.formula) {
+					t.species = *asked;
+				}
+			}
+			for (const chem::SpeciesDef &d : table.all_species()) {
+				if (!t.species.empty()) {
+					break;
+				}
+				if (d.wall || d.charge != 0 || chem::written(d.formula) != t.formula) {
+					continue;
+				}
+				const bool m = is_met(d.id);
+				if (phase_char(d.phase) == want && (exact.empty() || (m && !exact_met))) {
+					exact = std::string(d.id);
+					exact_met = m;
+				}
+				if (any.empty() || (m && !any_met)) {
+					any = std::string(d.id);
+					any_met = m;
+				}
+			}
+			if (t.species.empty()) {
+				t.species = !exact.empty() ? exact : any;
+			}
+			out.push_back(std::move(t));
+		}
+	}
+	return out;
+}
+
+namespace {
+
+// a species' formation enthalpy's source (or its dissolving's, where the build makes its thermo from it)
+std::vector<Cite> hf_sources(const std::string &id, const chemdata::Sources *sources) {
+	const std::string base = "species.json/species/" + id;
+	Cite hf = cite(sources, base + "/thermo/hf_kj");
+	if (sources != nullptr && hf.kind.empty() && id != "water") {
+		if (Cite d = cite(sources, base + "/dissolves"); !d.kind.empty()) {
+			return { d };
+		}
+	}
+	return { hf };
+}
+
+page::Fact fact_from(std::string id, std::string label, std::string value, std::string how, const std::vector<Cite> &cites, const chemdata::Sources *sources) {
+	page::Fact f;
+	f.id = std::move(id);
+	f.label = std::move(label);
+	f.value = std::move(value);
+	f.how = std::move(how);
+	for (const Cite &c : cites) {
+		if (std::none_of(f.sources.begin(), f.sources.end(), [&](const page::Source &s) { return s.path == c.path; })) {
+			f.sources.push_back(page::Source{ c.path, sources != nullptr ? sources->of(c.path) : nullptr });
+		}
+	}
+	return f;
+}
+
+const chem::Reaction *reaction_of(std::span<const chem::Reaction> reactions, std::string_view id) {
+	for (const chem::Reaction &x : reactions) {
+		if (x.id() == id) {
+			return &x;
+		}
+	}
+	return nullptr;
+}
+
+} // namespace
+
+std::vector<const Process *> shown(const Result &r) {
+	std::vector<const Process *> out;
+	if (r.kind == Kind::reacts) {
+		for (const Process &p : r.processes) {
+			if (p.joins && p.seen) {
+				out.push_back(&p);
+			}
+		}
+	}
+	return out;
+}
+
+std::vector<page::Fact> facts_of(const Result &r, const Ask &ask, const Tables &tables, const chemdata::Sources *sources) {
+	std::vector<page::Fact> out;
+	if (tables.species == nullptr) {
+		return out;
+	}
+	const chem::SpeciesTable &table = *tables.species;
+	const std::string run = "worked out by the lab's own steps: a hidden tube run " + number(ask.seconds / 60.0, "%.3g") + " lab minutes at " + number(ask.celsius, "%.3g") + " C";
+	const std::vector<const Process *> ps = shown(r);
+	for (size_t n = 0; n < ps.size(); ++n) {
+		const Process &p = *ps[n];
+		std::vector<Cite> laws;
+		for (const std::string &id : p.reactions) {
+			if (const chem::Reaction *x = reaction_of(tables.reactions, id)) {
+				for (const Cite &c : law_sources(table, *x, sources)) {
+					laws.push_back(c);
+				}
+			}
+		}
+		const SpeciesId sc = table.find(p.scarcer);
+		out.push_back(fact_from("predict:share:" + std::to_string(n), "how far", percent(p.share) + " of the " + (sc.index >= 0 ? chem::written(table.species(sc).formula) : p.scarcer),
+				run + ", by each reaction's own law", laws, sources));
+		if (p.heat_kj_mol) {
+			std::vector<Cite> hfs;
+			for (const auto &[id, mol] : p.changes) {
+				for (const Cite &c : hf_sources(id, sources)) {
+					hfs.push_back(c);
+				}
+			}
+			out.push_back(fact_from("predict:heat:" + std::to_string(n), "heat", number(*p.heat_kj_mol, "%.3g") + " kJ per mole of the equation",
+					"its terms' standard enthalpies of formation, over the moles of its equation (a sign's heat, §13.24)", hfs, sources));
+		}
+	}
+	if (r.kind == Kind::unknown) {
+		out.push_back(fact_from("predict:reach", "reach", std::to_string(r.reactions_searched) + " reactions",
+				"every reaction the lab knows, looked through for one that takes of both: the engine's reach, not a claim about nature", r.sources, sources));
+	} else if (r.kind == Kind::slow) {
+		const std::string law = "the tube run an hour by its own rate law, all else the hour does to it as the bench would";
+		out.push_back(fact_from("predict:cold", "in an hour at 25 C", percent(r.share_cold), law + ", at " + number(SLOW_COLD_C, "%.0f") + " C", r.sources, sources));
+		out.push_back(fact_from("predict:hot", "in an hour at 80 C", percent(r.share_hot), law + ", at " + number(SLOW_HOT_C, "%.0f") + " C", r.sources, sources));
+	} else if (r.kind == Kind::back) {
+		if (std::isfinite(r.log10_k)) {
+			out.push_back(fact_from("predict:k", "K", page::figures(chem::portable::pow(10.0, r.log10_k)),
+					"from its own standard Gibbs energy at " + number(ask.celsius, "%.3g") + " C: the sum of each term's enthalpy less the temperature times its entropy", r.sources, sources));
+		}
+		if (std::isfinite(r.log10_q)) {
+			out.push_back(fact_from("predict:q", "Q", page::figures(chem::portable::pow(10.0, r.log10_q)),
+					"the tube's own amounts at the end, in mol per kg of water (a solid or a liquid 1): " + run, {}, sources));
+		}
+	}
+	return out;
+}
+
+Note note_of(const chem::SpeciesTable &table, const Result &r, const Ask &ask) {
+	const auto formula = [&](const std::string &id) {
+		const SpeciesId s = table.find(id);
+		return s.index >= 0 ? chem::written(table.species(s).formula) : id;
+	};
+	Note n;
+	n.label = formula(ask.a) + " + " + formula(ask.b);
+	if (n.label.size() > 24) {
+		n.label = formula(ask.a).substr(0, 11) + "+" + formula(ask.b).substr(0, 12);
+	}
+	const std::vector<const Process *> ps = shown(r);
+	switch (r.kind) {
+	case Kind::reacts:
+		n.value = ps.empty() ? 0.0 : 100.0 * ps.front()->share;
+		n.unit = "% reacted";
+		break;
+	case Kind::slow:
+		n.value = 100.0 * r.share_hot;
+		n.unit = "% in an hour at 80 C (slow)";
+		break;
+	case Kind::back:
+		n.value = std::isfinite(r.log10_k) ? r.log10_k : 0.0;
+		n.unit = "log10 K (goes back)";
+		break;
+	default:
+		n.value = 0.0;
+		n.unit = "% (no process known)";
+		break;
+	}
+	return n;
 }
 
 bool calculator_allowed(std::string_view bench_json, Where where) {
