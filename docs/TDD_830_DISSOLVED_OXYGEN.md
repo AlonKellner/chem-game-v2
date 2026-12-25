@@ -114,3 +114,15 @@ Its land's gate found it (`residue_dries.3`): a gram of alum and 15 mg of its ac
 **The corpus with Stage 1135 (2026-12-24)**: this stage's harvest (1,608 settlings) made again on main with 1135's three liquids: 61 leave another state,
 59 of `ammine`'s and 2 of `alum`'s, as 1135 found of its own fifty; the most of any species is 0.14 mmol of dissolved ammonia (0.7 % of its cell's). The
 other 1,547 are the same to the quantum.
+
+## A loaded lab went on otherwise (found on two trains, 2026-12-24 and 25)
+
+`lab_tests.lab.14.5` (D2: a saved lab, loaded, goes on as the one that was not) failed from the demo's save 21 with this stage and Stage 890 aboard. Two of 57,666 saved values differed, both the
+flask's `swirl_holds`; everything else, matter and heat with it, agreed to the bit.
+
+- **The cause** is older than this stage (Stage 32): what a swirl could hold is worked out for the vessel's contents and kept, and the save tells of it only where the vessel turns or holds solids
+  up. A swirl that had died left it in the running lab and not in the save. Once crystals were held up again the save told of it once more: the old value in the one, none in the loaded. These
+  stages move when the cooling flask's crystals are held up, so the demo met it first.
+- **The mend** (`lab_pouring.cpp`, `set_stirring`): a vessel that neither turns nor holds anything up forgets it. A rule for every vessel. Stirred again, it is worked out again.
+- **Held by** `lab: a swirl that has died is forgotten, so a lab saved after it goes on as the one that was not saved (Stage 830)`, which fails without the mend.
+- **What it cost**: on 2026-12-24 it was put down as a record to make again and not followed up; a digest that departs after loading is never one.

@@ -1,0 +1,12 @@
+{
+ "branch": "stage-830",
+ "kind": "check",
+ "ltc": "lab: a swirl that has died*",
+ "made": 1798197211,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=lab: a swirl that has died*",
+ "worktree": "stage-830"
+}

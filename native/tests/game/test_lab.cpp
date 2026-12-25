@@ -523,6 +523,37 @@ TEST_CASE("lab: a saved lab, loaded, continues exactly as the one that was not s
 	}
 }
 
+TEST_CASE("lab: a swirl that has died is forgotten, so a lab saved after it goes on as the one that was not saved (Stage 830)") {
+	// what the swirl could hold was kept past its end where the save, with no swirl to tell of, left it out: once solids
+	// were held up again the two labs differed by it (D2)
+	auto lab = demo_bench();
+	std::string why;
+	for (const char *c : { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "stir", "vessel": "flask", "on": true})", R"({"do": "wait", "seconds": 5})",
+				 R"({"do": "stir", "vessel": "flask", "on": false})", R"({"do": "wait", "seconds": 600})" }) {
+		REQUIRE_MESSAGE(lab->command(c, why), c << ": " << why);
+	}
+	auto loaded = lab::Lab::load(lab->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	for (lab::Lab *l : { lab.get(), loaded.get() }) {
+		for (const char *c : { R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "wait", "seconds": 1})" }) {
+			REQUIRE_MESSAGE(l->command(c, why), c << ": " << why);
+		}
+	}
+	const auto flask = [](const lab::Lab &l) {
+		for (const lab::ItemView &v : l.view().items) {
+			if (v.id == "flask") {
+				return v;
+			}
+		}
+		FAIL("no flask on the bench");
+		return lab::ItemView{};
+	};
+	CHECK(flask(*lab).suspended > 0.0); // (its solids are held up with no swirl: what tells the two apart)
+	CHECK(flask(*lab).swirl_j == 0.0);
+	CHECK(loaded->save() == lab->save());
+	CHECK(loaded->digest() == lab->digest());
+}
+
 TEST_CASE("lab: a vessel's wall is as thick as its bench says, apart from its mass, and a save keeps it (Stage 20)") {
 	// what is seen through a vessel bends by its wall's thickness (GAME_SPEC §12.3): data of its own; from
 	// Stage 24 its glassware's standard's least wall (ISO 3819 for a beaker, ISO 1773 for a flask, ISO 4796-1
