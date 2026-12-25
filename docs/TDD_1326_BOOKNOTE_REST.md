@@ -35,7 +35,8 @@ and shows no jump."
    halves too: no row.
 3. **A press means what is drawn** (Screen's review). While a panel slides in, a press, the panel's names and what lies
    under it go by where it is drawn (`hit_open`, `hit_shift`); once it settles, by where the hand has it. Sliding shut it
-   is shut: drawn going, nothing of it pressed or named (a shut panel's elements are not in the tree, §13.1).
+   is shut: its card and what it covers drawn going, its words gone at once, nothing of it pressed or named (a shut panel's
+   elements are not in the tree, §13.1; D28: nothing painted the tree does not tell. SM1 reads the pass, not the words).
 4. **A jump rests without time.** A play or a test that jumps (no frames between its moves: `lab::bring_into_sight`,
    `way_by_note`'s glide, `scroll_to`, the tests' `reach::locate`) rests by `Ui::hand_rests(seconds)`: the rest passes
    with the lab's time standing, and the panels are drawn where they settle. It is journaled as an input (`in.h`) and a

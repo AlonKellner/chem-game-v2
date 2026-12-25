@@ -908,6 +908,9 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		if (!drawn_shown(d)) {
 			continue;
 		}
+		if (c.type == DrawCommand::Text && !drawer_shown(d)) {
+			continue; // (Stage 1326) sliding shut it is shut: its words go at once, as its names leave the tree (D28)
+		}
 		const float dx = drawn_shift(d); // (Stage 1326: where it is drawn, sliding)
 		if (c.type == DrawCommand::Polygon) {
 			for (int32_t p = 0; p < c.count; ++p) {
