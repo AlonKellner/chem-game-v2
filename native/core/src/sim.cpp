@@ -4030,13 +4030,35 @@ bool Simulation::project(CellId cell) {
 				}
 				if (degassed) {
 					// (driving the gas out is no gain of its own: it is taken only with what crystallizes after it, and where the two
-					// together gain entropy, by T1's own bound: Stage 1187's measure. If not, the film crystallizes with its gas in it)
+					// together gain entropy, by T1's own bound: Stage 1187's measure. If not, the gas stays: what crystallized is taken
+					// with it put back, for it has no charge and the crystals' balance hardly reads it, where that gains entropy and
+					// liquid is left to hold it; else the film is solved again with its gas in it. In alum's hot dish the gas stayed at
+					// every one of 61511 passes: solved twice, that part of alum cost 1.39 of what it did)
 					Settling both = dry_solver_.settle(table, *degassed, &m);
 					if (both.solved && both.moved) {
-						const Thermal began = thermal_state(table, state, &m), ends = thermal_state(table, both.after, &m);
-						const double s0 = began.defined ? entropy(table, state, began.temperature, &m) : 0.0, s1 = ends.defined ? entropy(table, both.after, ends.temperature, &m) : 0.0;
-						if (began.defined && ends.defined && s1 >= s0 - (1e-9 + 8e-16 * (std::fabs(s0) + std::fabs(s1)))) {
+						const Thermal began = thermal_state(table, state, &m);
+						const double s0 = began.defined ? entropy(table, state, began.temperature, &m) : 0.0;
+						const auto gains = [&](const CellState &after) {
+							const Thermal ends = thermal_state(table, after, &m);
+							const double s1 = ends.defined ? entropy(table, after, ends.temperature, &m) : 0.0;
+							return began.defined && ends.defined && s1 >= s0 - (1e-9 + 8e-16 * (std::fabs(s0) + std::fabs(s1)));
+						};
+						if (gains(both.after)) {
 							both.extents.insert(both.extents.end(), out.begin(), out.end());
+							return take(both, as_dry);
+						}
+						int64_t solvent = 0, gas = 0;
+						for (size_t s2 = both.after.amount.first(); s2 < both.after.amount.size(); s2 = both.after.amount.after(s2)) {
+							const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+							solvent += d.phase == Phase::Liquid && d.dissolves ? both.after.amount[s2] : 0;
+						}
+						for (const auto &[place, extent] : out) {
+							gas += std::abs(extent);
+							for (const Term &t : equilibria_[dry_slot_[place] - reactions_.size()].terms()) {
+								both.after.amount[static_cast<size_t>(t.species.index)] -= t.nu * extent;
+							}
+						}
+						if (solvent > gas && gains(both.after)) {
 							return take(both, as_dry);
 						}
 					}
