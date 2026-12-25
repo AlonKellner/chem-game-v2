@@ -263,6 +263,19 @@ What moved (the same tests' run on the whitened tip, run/stage-1275/f56aba627; l
 Of the 44 cases run, 42 passed on the whitened tip before the two changes above (the precision limits and Stage 82's
 statement); both are the rule's own consequences, listed here for the user.
 
+### 2.4.2 At a person's pace (SM1; `test_display_paced.cpp`)
+
+The test drags the room's lights from 100 % to 1 %, two pixels a frame, over a lit sodium flame and a lit barium flame,
+with the view at 2x. Each frame it reads one row of 96 pixels across the flame, 200 px above the burner. It takes each
+pixel's light at the exposure the screen's meter has stepped to, passes it through optics_display_light and the gamut,
+and quantizes it to 8 bits. The limits were set before any number was read: SM1's `moved` (4) in any one frame, and
+the wall under the knee (0.86) left exactly as it is by the rules.
+
+| Flame | Most moved in a frame (limit 4) | Pixels carried across: white, 100 td, 1000 td | Wall pixel-frames moved |
+|---|---|---|---|
+| sodium | 1.59 | 1, 61, 2 | 0 of 5,900 |
+| barium | 1.88 | 1, 60, 1 | 0 of 5,879 |
+
 ### 2.5 Cost and records
 
 - The per-pixel source: +265 lines of code, +11 functions (`tools/shader_budget.json` raised: the two 41-entry tables
