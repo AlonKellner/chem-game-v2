@@ -12320,12 +12320,15 @@
 		},
 		{
 			"data": [
-				"species.json/species/{magnesium,magnesium_oxide}/emittance/*"
+				"species.json/species/{magnesium,magnesium_oxide}/emittance/**"
 			],
 			"measured": "magnesium oxide's total emissivity, 0.550 at 227 C to 0.200 at 826 C, read as linear between: Transmetra's table for infrared thermometry, which names the CRC Handbook, Battelle's DMIC Report 177 and Honeywell's Thermal Radiation Properties Survey for the whole of it and none for the row; weak. Magnesium metal takes its oxide's (design): hot in air it wears its white skin; the bare metal's, read nowhere, is lower (Stage 1356)",
 			"licence": "facts",
 			"doc": [
 				"Magnesium's emittance (Stage 1356)"
+			],
+			"tests": [
+				"measured: magnesium and its oxide radiate as Transmetra's table has the oxide, 0.55 at 227 C to 0.20 at 826 C (Stage 1356)"
 			],
 			"refs": [
 				"transmetra2026emissivity"
