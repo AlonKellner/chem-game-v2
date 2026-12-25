@@ -815,6 +815,7 @@ def one_cause(out, queue=()):
 
 def gather(now):
 	"""({key: error}, {source: ""} read or {source: why} not)."""
+	import alarms
 	import inbox
 	import land
 	import status
@@ -841,6 +842,7 @@ def gather(now):
 	with contextlib.suppress(OSError):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
+	landed |= alarms.tips_on_main({b: s for b, s in states.items() if b not in landed})  # (Stage 1457) within another stage's merge
 	log = os.path.join(d, "train.log")
 	early, held, owed = set(), {}, {}
 	with contextlib.suppress(OSError):
