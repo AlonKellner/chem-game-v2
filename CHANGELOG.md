@@ -11,6 +11,9 @@
     wall, and a drain's rate in the kernel.
   - **A beaker's marks read the solution's level**: they read the liquids alone, 133 mL of a brine that stands, and is
     drawn, to 150.
+  - **A pour of all over a bed leaves the same at every speed**: a script's "pour all" and a tip of the solid read
+    the bed as its grains lying on the floor, so a fine precipitate still settling kept its liquid at the 1x step
+    (0.1526 g of water) and none at the 10x and 100x steps. They read what the bed keeps of all its grains now.
   - **What moves**: every pour, stream and drain of a solution by its solutes' share of its volume (0.2 % at
     0.1 mol/L, 2 % at 1 mol/L of a salt, an eighth for a saturated brine). Water and pure liquids: nothing. The
     records it moved are in `docs/TDD_1468_SOLUTION_VOLUME.md`.
