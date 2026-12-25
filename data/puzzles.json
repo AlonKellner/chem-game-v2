@@ -85,6 +85,12 @@
 			"title": "Which metals acid takes",
 			"summary": "Acid takes iron and not copper, and heat makes it quicker. A metal that goes into water more willingly puts a less willing one back out.",
 			"explain": ""
+		},
+		{
+			"id": "bases",
+			"title": "Bases bring metals out, acids take them back",
+			"summary": "A base brings a metal out of its water as a solid; acid puts it back. Some solids live only between too little base and too much. A weak base cannot go too far.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -480,6 +486,50 @@
 			"kind": "R",
 			"section": "metals",
 			"bench": "puzzles/copper_from_blue.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_out",
+			"title": "The blue out of the water",
+			"summary": "The blue on the paper, and the water clear.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/blue_out.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "white_vanishes",
+			"title": "The white that vanishes",
+			"summary": "At least 0.4 g of the white on the paper.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/white_vanishes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "too_much",
+			"title": "Too much, on purpose",
+			"summary": "The rust alone on one paper and the white alone on the other.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/too_much.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "weak_base",
+			"title": "The base that cannot go too far",
+			"summary": "At least 0.25 g of the white on the paper.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/weak_base.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
