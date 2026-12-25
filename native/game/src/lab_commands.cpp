@@ -2295,6 +2295,9 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 // `fill` (GAME_SPEC §13)
 bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
+	if (c.contains("tap")) {
+		return fill_from_tap(c, why); // (Stage 1378)
+	}
 	// to the mark (Stage 52): a pipette draws, a volumetric flask is made up, from a vessel's liquid with what is
 	// dissolved in it, until its own stands at its mark (its true volume there, within its class's tolerance)
 	int thing = -1, from = -1;

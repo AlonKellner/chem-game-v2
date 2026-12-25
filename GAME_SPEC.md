@@ -6738,6 +6738,11 @@ cabinet, unlimited). Items:
   depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
   room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
   runs into its sink, not onto the floor.
+  (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
+  than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
+  while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
+  air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
+  shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
   (Stage 1386, the user's: "the tap drawn facing the player, spout from the back toward the viewer"; the inbox's q1399)
   **Seen from the front**: its footprint is what hangs over its sink, 4 squares along the bench by 2, its nozzle at its
   middle, the sink centred under it; vessels stand under it as a flask under a burette. Its pillar stands at the sink's
