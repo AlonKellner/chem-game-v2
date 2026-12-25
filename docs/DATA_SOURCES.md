@@ -6316,7 +6316,9 @@ J. Phys. Chem. Ref. Data 21 (1992) 793–829 (NIST's open copy), read on its pag
 
 - **Entropy** 162.51 ± 1.1 J/(mol K) and **Gibbs energy of solution** −8.953775 ± 0.041 kJ/mol at 298.15 K (Table 2), fitted there to its solubilities and the steam over it;
   **heat capacity** 137 J/(mol K) (equation 28).
-- **Heat of formation** −997.68 kJ/mol, **calibrated** so that dissolving it into this table's own ions and water has that Gibbs energy. Table 6 prints −997.24, which does not
+- **Heat of formation** −997.718 kJ/mol, **calibrated** so that this table's own salt and two waters make it with Archer's fitted Gibbs energy, −0.0869 kJ/mol: the salt's energy of
+  solution, −9.040721, less its own. (This table's salt, NBS's, dissolves with −9.003: 38 J/mol from Archer's, which is 0.66 K where salt and hydrohalite meet. Tied to the ions
+  instead, that point came out at 272.56 K.) Its energy of solution here is −8.916, within his ±0.041. Table 6 prints −997.24, which does not
   follow from its own Gibbs energy (−858.75) and entropy: they give −997.94. With −997.24, salt and hydrohalite would meet where water's activity is 0.84; with the fitted
   energy, 0.765.
 - **Density** 1.629 g/cm³ at 273 K (section 5), adjusted there to Adams and Gibson's pressure line; their own 1.628.

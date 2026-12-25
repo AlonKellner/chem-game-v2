@@ -62,7 +62,7 @@ TEST_CASE("sources: hydrohalite has the row cited (Stage 1282)") {
 	CHECK(std::abs(d.s0 - 162.51) < 0.01); // Archer 1992, Table 2
 	CHECK(std::abs(d.cp - 137.0) < 0.01); // his equation 28
 	CHECK(std::abs(static_cast<double>(t.molar_mass_ug(builtin::sodium_chloride_dihydrate)) * 1e-6 / (d.molar_volume * 1e6) - 1.629) < 1e-3); // section 5
-	// its Gibbs energy of solution, Table 2: -8.953775 +- 0.041 kJ/mol
+	// its Gibbs energy of solution, Table 2: -8.953775 +- 0.041 kJ/mol (made from this table's salt, 38 J/mol from Archer's)
 	double g = 0.0;
 	for (const auto &term : builtin_reactions()[builtin::reaction::sodium_chloride_dihydrate_crystallization].terms()) {
 		const SpeciesDef &s = t.species(term.species);
