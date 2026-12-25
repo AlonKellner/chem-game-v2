@@ -30,6 +30,7 @@ TEST_CASE("drop as one body, person-paced: one copper sulfate drop, its tap shut
 
 TEST_CASE("drop as one body, person-paced: over stirred water the drop meets the stir's cone where it is, and its plume begins there and fades by the stir's blend time (Stage 1190)") {
 	Drip d("burette_cu_strong", "stirred", true);
+	d.frame_s = 1.0 / 120.0; // (Stage 1186; the user, q1312 A: its landing, where its crater opens, at frames of 1/120 s)
 	const double blend_s = d.p.item("stirred").blend_s;
 	REQUIRE(blend_s > 0.0);
 	const double fade_s = std::min(1.5 * blend_s, 6.0); // (at 1.5 blend times, or 6 s)

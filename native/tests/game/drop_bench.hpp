@@ -197,9 +197,11 @@ struct Drip {
 		}
 		trace("the picture before");
 	}
+	// (Stage 1186; the user, q1312 A: a drop's landing watched at frames of 1/120 s or less, as the SM1 walk halves them)
+	double frame_s = 1.0 / 60.0;
 	void run(int n) {
 		for (int k = 0; k < n; ++k) {
-			p.ui->frame(1.0 / 60.0);
+			p.ui->frame(frame_s);
 			p.ui->optics();
 		}
 	}
@@ -416,26 +418,33 @@ inline Body darkest(const std::vector<Body> &bodies) {
 // (`shut_early`: its tap shut in the frame it lets go, as a person who wants one drop does; else once it has landed)
 // (`aloft`: called at each frame a drop is in the air, after its body is read; Stage 1186, `landed`: at each of the first
 // 24 frames from the one the liquid takes it, with how many frames since)
-inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_early = false, const std::function<void(Drip &)> &on_aloft = {}, const std::function<void(Drip &, int)> &on_landed = {}) {
+// (Stage 1186: frames of `d.frame_s`; every count below is of 60 Hz frames, so many of them a 60 Hz frame's worth;
+// `hanging`: at each frame its drop hangs at the tip, once it is near its size)
+inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, bool shut_early = false, const std::function<void(Drip &)> &on_aloft = {}, const std::function<void(Drip &, int)> &on_landed = {}, const std::function<void(Drip &)> &on_hanging = {}) {
+	const int fine = std::max(static_cast<int>(std::lround(1.0 / (60.0 * d.frame_s))), 1); // (frames a 60 Hz frame)
 	Handovers out;
 	Strip strip;
 	d.p.click("cap:" + d.burette + "@0.05");
 	int waited = 0;
 	// (until its drop is near its size: only then read)
-	while (waited < 60 * 120 && !(d.p.item(d.burette).hangs_ml > 0.98 * d.p.item(d.burette).drop_ml) && !placed(d)) {
+	while (waited < 60 * 120 * fine && !(d.p.item(d.burette).hangs_ml > 0.98 * d.p.item(d.burette).drop_ml) && !placed(d)) {
 		d.run(1);
 		++waited;
 	}
-	REQUIRE(waited < 60 * 120);
+	REQUIRE(waited < 60 * 120 * fine);
 	trace("its drop near its size");
 	const double held = d.landed();
 	Body was_hung, was_aloft;
 	bool fell = false, landed = false;
 	int since_landed = 0;
-	for (int f = 0; f < 60 * 20 && since_landed < plume_frames; ++f) {
-		if (landed && since_landed >= 30 && since_landed % 30 != 0) { // (past its first half second: its fading read half a second apart)
+	for (int f = 0; f < 60 * 20 * fine && since_landed < plume_frames * fine; ++f) {
+		if (landed && since_landed >= 30 * fine && since_landed % (30 * fine) != 0) { // (past its first half second: its fading read half a second apart)
+			const int step = since_landed % fine == 0 ? fine : 1; // (Stage 1186: at 60 Hz again, from a 60 Hz frame's start)
+			const double was = d.frame_s;
+			d.frame_s = was * step;
 			d.run(1);
-			++since_landed;
+			d.frame_s = was;
+			since_landed += step;
 			continue;
 		}
 		const lab::OpticsScene &s = d.p.ui->optics();
@@ -444,6 +453,9 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
 		const std::optional<std::array<float, 2>> air = placed(d);
 		if (!fell && !air) {
 			was_hung = darkest(d.bodies(d.first_row, static_cast<int>(d.tip + 2.5f * d.drop_px)));
+			if (on_hanging) {
+				on_hanging(d);
+			}
 			strip.frames.clear(); // (its last frame hanging alone)
 			strip.add(d);
 		} else if (!landed && air) {
@@ -488,13 +500,13 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
 					std::fprintf(stderr, "drop body:   landed %g mL from '%s': drops %d apart %d g' %g nu %g deep %g cm, at %g m/s; blend %g s, the landing's %g s\n", v.landed_ml, v.landed_from.c_str(), v.landed_drops ? 1 : 0, v.landed_apart ? 1 : 0, v.landed_g, v.landed_nu, v.liquid_cm, v.landed_m_s, v.blend_s, v.landing_blend_s);
 				}
 			}
-			if (on_landed && since_landed < 24) {
+			if (on_landed && since_landed < 24 * fine) {
 				on_landed(d, since_landed);
 			}
 			// (Stage 1186: what stands over the surface while its splash is drawn is the splash's jet, not the plume)
 			const std::vector<lab::DropSplash> splashing = d.p.ui->splashes();
 			const bool splash_drawn = std::any_of(splashing.begin(), splashing.end(), [&](const lab::DropSplash &n) { return n.into == d.beaker; });
-			if (since_landed < 30) {
+			if (since_landed < 30 * fine) {
 				// its plume: in the liquid under the surface where the drop met it; and is any of it drawn over that surface?
 				const Body plume = darkest(d.bodies(static_cast<int>(sf.at) - 2, static_cast<int>(sf.at + 4.0f * d.drop_px)));
 				if (since_landed == 0) {
@@ -504,15 +516,15 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
 				if (plume.any && !splash_drawn) {
 					out.above_surface = std::max(out.above_surface, sf.at - plume.top);
 				}
-				if (since_landed % 3 == 0 && sf.at - sf.level > 3.0f && !splash_drawn) {
+				if (since_landed % (3 * fine) == 0 && sf.at - sf.level > 3.0f && !splash_drawn) {
 					for (const Body &b : d.bodies(static_cast<int>(sf.level - d.drop_px), static_cast<int>(sf.at) - 3)) {
 						out.above_surface = std::max(out.above_surface, sf.at - b.top);
 					}
 				}
-				if (since_landed < 12 || since_landed % 6 == 0) { // (Stage 1186: each frame of its splash)
+				if (since_landed < 12 * fine || since_landed % (6 * fine) == 0) { // (Stage 1186: each frame of its splash)
 					strip.add(d);
 				}
-				if (since_landed == 6) {
+				if (since_landed == 6 * fine) {
 					Strip::wide(d, shots + "_plume_6");
 				}
 			}
@@ -521,8 +533,10 @@ inline Handovers follow(Drip &d, const std::string &shots, int plume_frames, boo
 				const Rgb t = d.through(s, y);
 				column += 3.0 * -std::log10(std::max(std::min({ t[0], t[1], t[2] }), 1e-3));
 			}
-			out.plume_dark.emplace_back(since_landed, column);
-			if (since_landed == 60) {
+			if (since_landed % fine == 0) {
+				out.plume_dark.emplace_back(since_landed / fine, column);
+			}
+			if (since_landed == 60 * fine) {
 				Strip::wide(d, shots + "_plume_60");
 			}
 			++since_landed;

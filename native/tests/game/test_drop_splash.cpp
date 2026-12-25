@@ -1,9 +1,10 @@
 // A drop's splash where it lands (Stage 1186, GAME_SPEC §11 A splash, §18 SM1), as a person watches one drop on the drop
-// plumes' bench, frame by frame at 1/60 s: from the frame the liquid takes the drop, a crater of air where it met the
+// plumes' bench, frame by frame at 1/120 s (the user, q1312 A: as the SM1 walk halves a frame): from the frame the liquid takes the drop, a crater of air where it met the
 // surface (still water's level, or a stirred liquid's cone where the drop's upright crosses it), as deep as the measured
 // law says for that drop, its fall and its liquid; once the crater has closed, a Worthington jet of the drop's liquid; then
 // nothing. Drawn by the screen's own pass (no polygon laid over it), and seen there; the hand-overs from the tip through the
-// air into the plume as smooth as Stage 1190's (its limits). Every limit was set before a number was read.
+// air into the plume as smooth as Stage 1190's (its limits); a clear drop held instead to what it bends (q1312 b: TDD 1186
+// §7's refraction checks). Every limit was set before a number was read.
 #include "drop_bench.hpp"
 
 #include "lab/drops.hpp"
@@ -13,6 +14,27 @@ using namespace drop_bench;
 namespace {
 
 constexpr double G_CM = 980.665;
+
+// (TDD 1186 §7, q1312 b) what a clear body bends: over the pixels its outline wholly covers, where each pixel's ray meets
+// the wall by the exact tracer, against where it meets it with the body not there; a ray turned back counts as displaced
+struct Refraction {
+	int px = 0, displaced = 0, turned = 0;
+	double sum = 0.0;
+	double share() const { return px > 0 ? static_cast<double>(displaced) / px : 0.0; }
+	double mean() const { return px > 0 ? sum / px : 0.0; }
+	void at(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y) {
+		const lab::OpticsRay a = lab::optics_exact_ray(with, x + 0.5, y + 0.5, 550.0), b = lab::optics_exact_ray(without, x + 0.5, y + 0.5, 550.0);
+		++px;
+		if (!a.lands && b.lands) {
+			++turned, ++displaced;
+		} else if (a.lands && b.lands) {
+			const double moved = std::hypot(a.x - b.x, a.y - b.y);
+			sum += moved;
+			displaced += moved >= 1.0 ? 1 : 0;
+		}
+	}
+};
+constexpr float WHOLE = 0.71f; // (a pixel wholly inside an outline: its middle at least half its diagonal in)
 
 // what one frame of the splash is: the screen's note of it and the pass's scene (its crater in the vessel's lie), and how
 // much of what is seen it changes
@@ -24,6 +46,7 @@ struct Frame {
 	bool jet_body = false; // a jet's body in the scene
 	int crater_px = 0, crater_changed = 0; // pixels inside the crater's outline, and of them those it changes as seen
 	int jet_px = 0, jet_changed = 0; // pixels inside the jet's outline, and of them those it changes from the picture before
+	Refraction crater_bent, jet_bent; // (a clear drop's: TDD 1186 §7)
 	float column = 0.0f, surface_at = 0.0f, px_per_cm = 0.0f;
 };
 
@@ -34,13 +57,22 @@ double apart(const Rgb &a, const Rgb &b) {
 
 constexpr double SEEN = 0.03; // (a change of 3 % of full scale in a channel: about 8 of 255, seen by a person close)
 
+
 struct Watch {
 	std::vector<Frame> frames;
 	std::map<std::pair<int, int>, Rgb> before; // the pass's picture about the surface before the tap was opened
 	int wide = 0, high = 0, low = 0;
+	bool clear = false;
+	lab::OpticsScene empty; // (a clear drop's: the scene before the tap was opened, no drop at the tip, in the air or over the surface)
+	Refraction hung; // the drop at the tip, as it last hung
+	std::vector<Refraction> falling; // each frame it is in the air
+	float drop_r_px = 0.0f; // its radius as its tip makes it
 
-	explicit Watch(Drip &d) {
+	explicit Watch(Drip &d, bool is_clear) : clear(is_clear) {
 		const lab::OpticsScene &s = d.p.ui->optics();
+		if (clear) {
+			empty = s;
+		}
 		const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
 		wide = static_cast<int>(std::ceil(2.5f * d.drop_px)) + 2;
 		high = static_cast<int>(std::ceil(sf.at - 4.0f * d.drop_px));
@@ -49,6 +81,45 @@ struct Watch {
 			for (int x = d.column - wide; x <= d.column + wide; ++x) {
 				before[{ x, y }] = shown(s, x, y);
 			}
+		}
+	}
+
+	// (a clear drop's) the drop at the tip: a ball of what hangs, its top at the tip
+	void hanging(Drip &d) {
+		const lab::OpticsScene &s = d.p.ui->optics();
+		const float per_cm = surface(s, d.beaker, static_cast<float>(d.column)).px_per_cm;
+		const float r = static_cast<float>(std::cbrt(0.75 * d.p.item(d.burette).hangs_ml / 3.14159265358979)) * per_cm;
+		drop_r_px = static_cast<float>(std::cbrt(0.75 * d.p.item(d.burette).drop_ml / 3.14159265358979)) * per_cm;
+		const float cx = static_cast<float>(d.column) + 0.5f, cy = d.tip + r;
+		Refraction out;
+		for (int y = static_cast<int>(std::floor(cy - r)); y <= static_cast<int>(std::ceil(cy + r)); ++y) {
+			for (int x = static_cast<int>(std::floor(cx - r)); x <= static_cast<int>(std::ceil(cx + r)); ++x) {
+				if (std::hypot(static_cast<float>(x) + 0.5f - cx, static_cast<float>(y) + 0.5f - cy) <= r - WHOLE) {
+					out.at(s, empty, x, y);
+				}
+			}
+		}
+		hung = out;
+	}
+	// (a clear drop's) the drop in the air: the pixels its drawn body (as wide as it is, from its head to its tail) covers
+	void aloft(Drip &d) {
+		const lab::OpticsScene &s = d.p.ui->optics();
+		for (const lab::FallingDrop &fd : d.p.ui->falling_drops()) {
+			if (fd.id.rfind(d.burette + "~", 0) != 0) {
+				continue;
+			}
+			Refraction out;
+			const float ax = fd.tail_x, ay = fd.tail_y, bx = fd.x, by = fd.y, len2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+			for (int y = static_cast<int>(std::floor(std::min(ay, by) - fd.r)); y <= static_cast<int>(std::ceil(std::max(ay, by) + fd.r)); ++y) {
+				for (int x = static_cast<int>(std::floor(std::min(ax, bx) - fd.r)); x <= static_cast<int>(std::ceil(std::max(ax, bx) + fd.r)); ++x) {
+					const float px = static_cast<float>(x) + 0.5f, py = static_cast<float>(y) + 0.5f;
+					const float t = len2 > 0.0f ? std::clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / len2, 0.0f, 1.0f) : 0.0f;
+					if (std::hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay))) <= fd.r - WHOLE) {
+						out.at(s, empty, x, y);
+					}
+				}
+			}
+			falling.push_back(out);
 		}
 	}
 
@@ -93,6 +164,10 @@ struct Watch {
 					}
 					++f.crater_px;
 					f.crater_changed += apart(shown(s, x, y), shown(without, x, y)) > SEEN ? 1 : 0;
+					const float qi = (static_cast<float>(x) + 0.5f - f.s.x) / std::max(half - WHOLE, 0.1f), vi = (static_cast<float>(y) + 0.5f - f.s.y) / std::max(depth - WHOLE, 0.1f);
+					if (clear && vi >= 0.0f && qi * qi + vi * vi <= 1.0f) {
+						f.crater_bent.at(s, without, x, y);
+					}
 				}
 			}
 		}
@@ -109,6 +184,10 @@ struct Watch {
 					}
 					++f.jet_px;
 					f.jet_changed += apart(shown(s, x, y), then->second) > SEEN ? 1 : 0;
+					const float qi = (static_cast<float>(x) + 0.5f - f.s.x) / std::max(a - WHOLE, 0.1f), vi = (static_cast<float>(y) + 0.5f - middle) / std::max(c - WHOLE, 0.1f);
+					if (clear && qi * qi + vi * vi <= 1.0f) {
+						f.jet_bent.at(s, empty, x, y);
+					}
 				}
 			}
 		}
@@ -208,31 +287,75 @@ void held(const Watch &w, const Law &law, bool clear) {
 	REQUIRE(deepest_at >= 0);
 	const Frame &deep = w.frames[static_cast<size_t>(deepest_at)];
 	CHECK(deep.crater_px > 4);
-	CHECK(deep.crater_changed * 3 >= deep.crater_px);
-	if (jet_at >= 0 && w.frames[static_cast<size_t>(jet_at)].jet_px > 4) {
+	if (!clear) {
+		CHECK(deep.crater_changed * 3 >= deep.crater_px);
+		if (jet_at >= 0 && w.frames[static_cast<size_t>(jet_at)].jet_px > 4) {
+			const Frame &up = w.frames[static_cast<size_t>(jet_at)];
+			CHECK(up.jet_changed * 2 >= up.jet_px);
+		}
+		return;
+	}
+	// (q1312 b) a clear drop, by what it bends (TDD 1186 §7, its limits set before reading): the crater at its deepest, three
+	// quarters of the half disc under the surface displaced by a pixel or turned back, a quarter turned back
+	MESSAGE("  clear: the drop hanging " << w.hung.displaced << " of " << w.hung.px << " displaced, mean " << w.hung.mean() << " px (radius " << w.drop_r_px << " px); the crater " << deep.crater_bent.displaced << " of " << deep.crater_bent.px << " displaced, " << deep.crater_bent.turned << " turned back");
+	CHECK(w.hung.px > 4);
+	CHECK(w.hung.share() >= 0.75);
+	CHECK(w.hung.mean() >= 0.5 * static_cast<double>(w.drop_r_px));
+	int aloft_read = 0;
+	for (const Refraction &r : w.falling) {
+		if (r.px >= 4) {
+			++aloft_read;
+			MESSAGE("  clear: the drop aloft " << r.displaced << " of " << r.px << " displaced, mean " << r.mean() << " px");
+			CHECK(r.share() >= 0.5);
+			CHECK(r.mean() >= 1.0);
+		}
+	}
+	CHECK(aloft_read > 0);
+	CHECK(deep.crater_bent.px > 4);
+	CHECK(deep.crater_bent.share() >= 0.75);
+	CHECK(deep.crater_bent.turned * 4 >= deep.crater_bent.px);
+	// the jet at its highest, where it is three pixels wide or more: half of it displaced, by a pixel on the mean
+	if (jet_at >= 0 && 2.0f * w.frames[static_cast<size_t>(jet_at)].s.jet_half >= 3.0f) {
 		const Frame &up = w.frames[static_cast<size_t>(jet_at)];
-		CHECK(up.jet_changed * (clear ? 3 : 2) >= up.jet_px);
+		MESSAGE("  clear: the jet " << up.jet_bent.displaced << " of " << up.jet_bent.px << " displaced, mean " << up.jet_bent.mean() << " px");
+		CHECK(up.jet_bent.px > 0);
+		CHECK(up.jet_bent.share() >= 0.5);
+		CHECK(up.jet_bent.mean() >= 1.0);
 	}
 }
 
 void watch(const char *from, const char *into, bool stirred, bool clear, const char *shots, const char *what) {
 	Drip d(from, into, stirred);
-	Watch w(d);
+	d.frame_s = 1.0 / 120.0; // (the user, q1312 A: frames of 1/120 s, as the SM1 walk halves them)
+	Watch w(d, clear);
 	Law law;
 	bool lawful = false;
-	const Handovers h = follow(d, shots, 24, false, {}, [&](Drip &at, int since) {
+	const auto on_aloft = [&](Drip &at) {
+		if (clear) {
+			w.aloft(at);
+		}
+	};
+	const auto on_hanging = [&](Drip &at) {
+		if (clear) {
+			w.hanging(at);
+		}
+	};
+	const Handovers h = follow(d, shots, 24, false, on_aloft, [&](Drip &at, int since) {
 		if (!lawful) { // (the drop's size as its tip makes it, read while it is open: a shut burette tells none)
 			law = law_for(at);
 			lawful = true;
 		}
 		w.read(at, since);
-	});
+	}, on_hanging);
 	REQUIRE(law.depth > 0.0);
 	report(h, what);
 	report(w);
 	held(w, law, clear);
-	// the hand-overs from the tip through the air into the plume, as smooth as Stage 1190's
-	drop_bench::held(h);
+	// the hand-overs from the tip through the air into the plume, as smooth as Stage 1190's (a coloured drop's, found by its
+	// darkness; a clear one is held to what it bends, above)
+	if (!clear) {
+		drop_bench::held(h);
+	}
 	if (stirred) {
 		CHECK(h.surface_at - h.level > 3.0f); // (a cone it met)
 	}
