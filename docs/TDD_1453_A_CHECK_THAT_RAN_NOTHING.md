@@ -13,16 +13,20 @@ anywhere passed the same way. Stage 284 closed this for `make check` here (`tool
 Runs of the last seven days fetched to this Mac (`~/Library/Caches/chem-game-v2/wip/remote/`; a run not waited for
 is not there) that ran 0 test cases and passed:
 
-| Branch | Run's tree | When | Landed |
-|---|---|---|---|
-| stage-1207 | 087279064, 9ca7dd52c | 12-24 16:11, 16:13 | no |
-| stage-1282 | 6655eabf8 | 12-25 08:31 | no |
-| stage-830 | 58533835a | 12-23 00:08 | no |
-| stage-890 | f11066cad | 12-25 14:10 | no |
-| stage-1440, stage-1444, stage-1449 | 2bbdcda50, 6c8780885, 8a7802df3 | 12-25 20:00 | no (QA's own: checked again by RE=) |
-| s1248ff, stage-1248 | 8ac6f3127, a4ae1dc22, 1e289a4eb | 12-24 18:47 to 19:11 | yes |
-| stage-1170 | b32fe46be | 12-24 11:33 | yes |
-| stage-693 | 2411df3f8 | 12-24 12:13 | yes |
+| Branch | Run's tree | Its filter (the run's request) | Why it matched nothing | Landed |
+|---|---|---|---|---|
+| stage-1207 | 087279064 | `LSF=native/tests/game/test_schema.cpp` | a path from the repository's root: doctest knows a file by its build's path | yes (12-24) |
+| stage-1207 | 9ca7dd52c | `LSF=native/tests/game/test_model_switch.cpp` | the same | yes |
+| stage-1248, s1248ff | 1e289a4eb, 8ac6f3127, a4ae1dc22 | `LTC='*Stage 1248*'` | no test case is named for Stage 1248 (its test, test_puzzles.cpp, says it in a comment) | yes |
+| stage-1170 | b32fe46be | `LSF=test_secret.cpp` | no such file (its tests: test_hidden_contents.cpp, test_ui.cpp) | yes |
+| stage-693 | 2411df3f8 | `LSF='test_pour_all.cpp test_demo_record.cpp'` | two files apart by a space: one pattern | yes |
+| stage-1282 | 6655eabf8 | `TC='*ice*,*salt*' LTC='*frost*' LSF=test_freezing_lab.cpp` | TC with LTC and LSF: chem_tests given lab_tests' filters | no |
+| stage-830 | 58533835a | `TC='*Stage 830*,...' LTC='phase family*'` | the same | no |
+| stage-890 | f11066cad | `TC='*(Stage 830)*,...' LSF='*test_crucible_lab.cpp,...'` | the same | no |
+| stage-1440, 1444, 1449 | 2bbdcda50, 6c8780885, 8a7802df3 | TC with LSF or LTC | the same (QA's own: checked again by RE=) | no |
+
+The landed stages' tests (their files' entries) were run again on main by RE= (Stage 1453's run). Every form above now
+fails the run, naming its filter.
 
 No run with `RE=` matched no entry in that week.
 
