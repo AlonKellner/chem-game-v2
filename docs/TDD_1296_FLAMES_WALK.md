@@ -89,3 +89,6 @@ dioxide taken up and the water lost over the minute more the lesson now takes; e
 
 Pace (`LOCAL=only REASON='records' make pace-hold ONLY=flames`): held, 1.016 of its record (the pace's run is the bench's
 own, not the lesson's waits).
+
+Time (`LOCAL=only REASON='records' make times-record ID=flames`): the person's run from about 16 to about 19 minutes
+(325 to 383 s on the screen, the nine clears' waits; 660 to 754 s reading, the new words).

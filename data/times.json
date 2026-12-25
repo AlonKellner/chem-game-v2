@@ -178,9 +178,9 @@
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 325.2,
-			"reading_s": 660.0,
-			"minutes": 16
+			"screen_s": 382.7,
+			"reading_s": 754.0,
+			"minutes": 19
 		},
 		"freezing_ideal": {
 			"screen_s": 36.9,
