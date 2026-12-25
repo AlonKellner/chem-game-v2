@@ -799,22 +799,31 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 }
 
 
-// (Stage 148) the bench opened again as it was opened (a pair a pair again, a tutorial from its start); (Stage 1209) a
-// spoilt bench's fresh start, its spoils untold
+// (Stage 148) the bench opened again as it was opened, on its lab's own tables (open_again); (Stage 1209) a spoilt
+// bench's fresh start, its spoils untold
 auto Ui::Impl::reset_bench() -> void {
 	std::string why;
-	std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
-	const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
-	const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
-	if (!again) {
+	if (!open_again(lab->tables(), "reset", why)) {
 		message = why;
 		return;
 	}
-	begin(std::move(again), "reset");
 	spoils_told.clear();
 	carrying = false; // (Stage 1209: a card's fresh start may come with a vessel in hand, as a choice from the list does)
 	drag = -1;
 	pouring = false;
+}
+
+// The bench opened again, fresh, on `tables` (Stage 148: the reset's, on its lab's own; Stage 1207: a model chosen, on
+// its): its tutorial from its first step, its report anew; a pair a pair again (Stage 300), shown as it was (Stage 301).
+// False, with why, where the bench does not open on them: nothing changes.
+auto Ui::Impl::open_again(const Tables &tables, const char *why_placed, std::string &why) -> bool {
+	std::unique_ptr<Lab> again = Lab::open(bench, why, tables);
+	if (!again) {
+		return false;
+	}
+	const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
+	const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
+	begin(std::move(again), why_placed);
 	if (!paired.empty() && lab->ideal() == nullptr) {
 		json c = json::parse(paired);
 		c["do"] = "shadow";
@@ -828,6 +837,7 @@ auto Ui::Impl::reset_bench() -> void {
 		tutorial->restart();
 		clear_report(); // (Stage 54: a report anew)
 	}
+	return true;
 }
 
 } // namespace lab

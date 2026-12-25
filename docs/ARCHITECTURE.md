@@ -16,7 +16,7 @@ header. The clauses stage by stage follow, a section a layer.
   implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
   kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
   current), `sediment.hpp` (a field-ordered layer's profile as few-parameter shapes: Mason and Weaver's series, the Galerkin, a bead's band; Stage 1041), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`; `chem::portable`, the C library's functions for the lab: ctest `lab_no_libm`), `formula.hpp` and `smiles.hpp` (namespace `chemdata`: formulas, equations, a species' names and its structure as the data spells them; read at build).
-- `native/tables/include/chemdata/` — `chem_tables` (Stage 478): the data's reader, at build and in play (`tables.hpp`: `load_tables`, a `TableSet`: the species table with its media and electrodes, the reactions with their texts; no libm: ctest `tables_no_libm`; `provenance.hpp`: where each value comes from, `data/sources.json` in play; `estimate.hpp`: a value the data lacks, estimated from what a species is made of, each method scored on the data's own rows; none read in play yet; `padded.hpp`: a table many times the size, to measure by).
+- `native/tables/include/chemdata/` — `chem_tables` (Stage 478): the data's reader, at build and in play (`tables.hpp`: `load_tables`, a `TableSet`: the species table with its media and electrodes, the reactions with their texts; no libm: ctest `tables_no_libm`; `provenance.hpp`: where each value comes from, `data/sources.json` in play; `estimate.hpp`: a value the data lacks, estimated from what a species is made of, each method scored on the data's own rows; none read in play yet; `padded.hpp`: a table many times the size, to measure by; `model.hpp`: a model's manifest, chem-model/1, its patches applied as the official's files are read, Stage 1207).
 - `native/datagen/` — `chem_datagen`: the data's JSON read by `chem_tables` and embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
@@ -38,7 +38,8 @@ header. The clauses stage by stage follow, a section a layer.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174); the screen's font (`fonts/`, Open Sans under the OFL; `font_metrics.json` its advances: Stage 1240);
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
-  golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
+  golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`;
+  (Stage 1207) but a model's own folder's, `data/models/<id>/` (its `model.json`, chem-model/1), each in its own `sources.json`.
 - `docs/evaluation/` — (Stage 681) the engine's evaluation (`docs/EVALUATION.md`): `cases.json`, the development and
   validation cases; (Stage 690) `runs/`, each case's run (chem-evaluation-run/1, its session and bench beside it) and
   `frozen.json`, their hashes; `sealed.tar.enc`, the sealed test set encrypted. Scored by `tools/evaluate.py` (ctest
@@ -277,10 +278,22 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 563, GAME_SPEC §8 "A salt by its solubility", "A substance that stands in water whole", "An acid by its constant") `salts.cpp`: `"dissolves"` by `molality` in place of `log_k` (the constant from the game's own activities), a molecule that dissolves whole, `is_listed`. `src/acids.hpp`, `src/acids.cpp`: `read_from_acid` (an ion's `"from_acid"`), `add_bases` (its thermochemistry from its acid's), `add_acidities` (the proton's transfer, where none is listed).
 - (Stage 563, the kernel under it) `excess_pitzer.cpp`: the `held` pairs' range. `sim.cpp`: `boiled_out` (a salt and its last solvent leaving together at the range's edge), `carried_as` (a molecule crossing its film as what it is bound in too).
 
+- (Stage 1207, GAME_SPEC §4.1 "A model", `docs/TDD_1207_MODEL_SWITCH.md`) `chemdata/model.hpp` (`src/model.cpp`): `Patch`
+  (`at`, `from`, `to`, `why`), `Model` (id, version, title, summary, base, patches), `official_model`, `OFFICIAL_ID`,
+  `OFFICIAL_VERSION`, `read_model` (a chem-model/1 manifest, refused with why), `patched` (a base's `Files` with the
+  patches applied as each file is read; a `from` the base does not hold warned of), `load_model` (the patched files read
+  by `load_tables`). A model patches the official alone until packs (T-PACK-1).
+- (Stage 1225, GAME_SPEC §4.1 "A model", `docs/TDD_1225_MODEL_IDENTITY.md`) `chemdata/tables.hpp`: `ModelName` (engine,
+  id, version, hash), `TableSet::model`, `load_tables`' `model`. `chemdata/model.hpp`: `Model::engine`, `hash` (as
+  recorded), `identity` (as read: the lister's); `official_name`, `name_of`, `engine_reads` (MODELS.md §5's rule, with
+  why), `engine_version`; `read_model` takes `engine` (required) and `hash`; `load_model` names its set. The core's
+  `chem/version.hpp`: `ENGINE_MAJOR`, `ENGINE_MINOR`, `ENGINE_VERSION` (1.0) and `builtin_model_sha256` (generated).
+
 ## `native/datagen/`
 
 - `chem_datagen`: embeds `data/elements.json`, `species.json` (with each dissolved species' ions), `reactions.json`, `solutions.json` (Pitzer's parameters), `flow.json` (Stage 89: a conduit's law) and `data/optics/` in the core at build time, deriving atoms from formulas (`formula.hpp`) and refusing an unbalanced reaction (ctest `datagen_refuses_*`).
   Generated: `chem/builtin_ids.hpp` (species and reactions by name).
+  Stage 1225: `builtin_tables.cpp`'s `chem::builtin_model_sha256` (the official model's identity: the files `load_tables` read, by `lab::files_sha256`; `game/src/sha256.cpp` compiled in).
   Stage 478: the reading is `chem_tables`' (`native/tables`); `datagen.cpp` loads a set and prints it: `builtin_tables.cpp` (the species, the solution model and the reactions as before; `builtin_electrodes`, attached with the media by `builtin_species()`), `builtin_optics.cpp` (the observer, each spectrum a table, `builtin_def()` a `MediaDef`), `builtin_flow.cpp`.
   Stage 470 (a species is its id, `docs/TDD_470_SPECIES_BY_ID.md`): every name a data file gives a species goes through `species_named` (`chemdata::Names`: an id, or a formula and phase one species alone has); two species share a formula and a phase where a `smiles` each or a `form` tells them apart; an `ions` or `basis` key may be the id of a dissolved species that is a particle of its own (an ion with its charge too); `tests/data/good_isomers` (ctest `datagen_takes_isomers`).
 - (Stage 313) `chem_flamegen` (`flamegen.cpp`): each burner's ladder of flame fields solved from `data/flame.json` "field" on threads (`flame_field::solve`), written as `lab/flame_field_built.inc` (hex floats); `FLAMEGEN_PREVIEW=path` a picture of its rungs. Under Emscripten an imported host tool (`CHEM_HOST_TOOLS`, as `chem_glassgen`).
@@ -1058,10 +1071,28 @@ header. The clauses stage by stage follow, a section a layer.
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
   `ui_geometry.cpp` by the screen's `flame_rect`).
 - (Stage 909) a pour landing moves its liquid before the step: `set_ideals` sets every vessel's ideal limits at the step's head too.
+- (Stage 1207, `docs/TDD_1207_MODEL_SWITCH.md`, GAME_SPEC §13.7 "A model") `ui.hpp`: `Ui::model`; `Ui::experiments` reads the
+  catalogue's `"models"` and keeps its reader; `ui_impl.hpp`: `tables_kept`, `InstalledModel`, `models`, `model_k`,
+  `menu_models`, `models_read`, `models_button`, `read_models`, `models_layout`, `models_rect`, `models_press`,
+  `choose_model`, `paint_models`, `paint_model_named` (`ui_models.cpp`); `open_again` (`ui_press.cpp`: the reset's, on
+  tables given); the names `menu:models`, `models:<id>`. `notebook.hpp`: `evaluate`'s `cp(id)` and `molar_mass(id)`, a
+  species' constants from the lab's own tables. Test: `test_model_switch.cpp`.
+- (Stage 1225, `docs/TDD_1225_MODEL_IDENTITY.md`, GAME_SPEC §4.1 "A model") `sha256.hpp`: `files_sha256`,
+  `manifest_sha256`. `tables.hpp`: `Tables::model`, `model_of`, `model_words`, `same_model`, `model_warning`
+  (`lab_impl.hpp`: `opened_model`). A save's `"model"` (`state_tables`: `SavedLab::model_*`, written off the official,
+  not digested; `lab_save.cpp`: warned at load, and a species the tables lack left out and told, no longer refused). A
+  journal's header `engine` and `model`; `journal.hpp`: `Replay::open(journal, why, tables)`, `compares`, `warning`,
+  `made_on` (nothing compared under another model or other tables, no longer refused). `level.hpp`:
+  `level_model_warning`; the editor's kept bench names its model (`ui_author.cpp`), `open_experiment` says another
+  (`ui_menu.cpp`). `ui_models.cpp`: a model this engine does not read, or whose data is refused at its first choice,
+  listed with why; `InstalledModel::modified`. Schemas: `chem-journal/1`'s `engine`, `model`; `chem-bench/2`'s `model`;
+  `chem-save/2`'s `model`. Test: `test_model_identity.cpp`.
 
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
+  Stage 1225: `cg_engine_version` ("1.0", the engine's MAJOR.MINOR; `tests/capi/smoke.c` holds it). The Godot host includes this header alone (ctest `godot_adapter_includes`).
+  Stage 1207: `cg_ui_experiments` keeps `read` and `user` (a model's files read when it is chosen): the host's lives as long as its screen.
   Stage 478: `cg_tables` (`cg_tables_new`, `cg_tables_add`, `cg_tables_load`, `cg_tables_species_count`, `cg_tables_reaction_count`, `cg_tables_hash`, `cg_tables_free`) and `cg_lab_open_on`: a lab on a table set read in play, its set kept by the lab.
   Stage 145: `cg_lab_notebook` (json, csv, wide), `cg_ui_exports` and `cg_ui_take_exports` (`cg_exports`: named files, borrowed).
   Stage 147: `cg_lab_readings` (a record's readings of the lab now, JSON).

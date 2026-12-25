@@ -1,7 +1,9 @@
 #pragma once
 
+#include "chemdata/tables.hpp"
 #include "lab/lab.hpp"
 #include "lab/procedure.hpp"
+#include "lab/tables.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -93,6 +95,11 @@ class Replay {
 public:
 	// the journal read: its header's format, its build's tables. null, with why, when it is not one
 	static std::unique_ptr<Replay> open(std::string_view journal, std::string &why);
+	// (Stage 1225, GAME_SPEC §4.1 "A model"; MODELS.md §6) replayed on `on`, the model chosen (its labs loaded on them).
+	// Its digests, saves and answers are compared only where the journal was made on the same model, under the same
+	// engine MAJOR.MINOR (an older journal, with none: on the official, any version); under another it plays, warns
+	// (warning()) and compares nothing. Another table set is warned of, never refused
+	static std::unique_ptr<Replay> open(std::string_view journal, std::string &why, const Tables &on);
 
 	// every step against every invariant (off as opened, as the screen runs all but a frame's first)
 	void set_checking(bool on) { checking_ = on; }
@@ -123,6 +130,11 @@ public:
 	size_t last_agreed() const { return last_agreed_; }
 	// the header's build (another build's journal is advisory: its steps may be another's)
 	const std::string &build() const { return build_; }
+	// (Stage 1225) whether it is held to what it recorded (made on the model it is played on, under this engine); what
+	// is said where it is not ("" where it is); the model it was made on (an older journal's: id "official", no version)
+	bool compares() const { return compares_; }
+	const std::string &warning() const { return warning_; }
+	const chemdata::ModelName &made_on() const { return made_; }
 	// the lab as replayed so far (null before the first `open`)
 	Lab *lab() { return lab_.get(); }
 
@@ -137,6 +149,10 @@ private:
 	std::string difference_;
 	size_t differs_at_ = 0, checkpoint_before_ = 0, last_agreed_ = 0;
 	std::string build_;
+	Tables on_; // (Stage 1225) what its labs are loaded on
+	bool compares_ = true;
+	std::string warning_;
+	chemdata::ModelName made_;
 };
 
 } // namespace lab

@@ -8,6 +8,29 @@
   The bench's, the catalogue's and the save's JSON Schemas gain the key (a golden: the inbox's 1112, for the user after
   landing). No record moves (no experiment's bench declares a spoil).
 
+## Unreleased (2026-12-24, Stage 1225; the engine's version, and the model named in a save, a journal and a level)
+
+- `docs/TDD_1225_MODEL_IDENTITY.md` (T-MODEL-2, `docs/roadmap/MODELS.md` §3.2-§6). On the official model no record and
+  no digest moves: a save on it names no model, and the digest reads nothing new.
+- The engine has a version of its own, 1.0 (`chem/version.hpp`; `cg_engine_version` in `chem_api.h`, which the Godot
+  host includes alone), and a model declares the least engine it needs (`"engine"`, required in `chem-model/1`): one
+  this engine does not read, or whose data is refused, is listed in the models' menu with why and cannot be chosen.
+- A model's identity is the SHA-256 of its files' bytes; a model modified since its recorded hash is listed so and opens.
+- A save, a journal and a level the editor keeps name the engine and the model. Another model, other tables, or a
+  species a save holds and the model lacks is warned of and opens (two refusals made warnings); a replay compares its
+  digests only under the model it was made on.
+
+## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
+
+- `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
+  `specific_heat`'s truth is written with the tables' constants and holds its value to the bit.
+- A model is the official model's files with its declared patches applied as they are read (`chem-model/1`,
+  `chemdata::load_model`): the dev model (`data/models/dev/`) is the official and one patch, solid aluminium's heat
+  capacity +20 % (24.2 to 29.04 J/mol K), its number a design entry in its own folder's `sources.json`.
+- The experiments' list has "models": the installed models, the current one marked; one chosen opens the bench again,
+  fresh, on it and says so, and the top bar names a model that is not the official. A report's truth may read
+  `cp(id)` and `molar_mass(id)` from the lab's own tables.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
