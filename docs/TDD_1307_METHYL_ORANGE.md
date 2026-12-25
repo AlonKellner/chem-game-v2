@@ -24,9 +24,20 @@ that paper's conditions. If it disagrees with anything else, it is not exchanged
 - By mistake the author saw five rows of the evaluation's sealed set on this constant (2026-12-25, 03:25 UTC; told to the inbox at
   once). They are used nowhere and their values are not written here. The evaluation counts methyl orange's constant as seen.
 - Puzzle's request gave an approximate value, and a web search's summary quoted one from an encyclopedia. The same search named one
-  candidate paper by its abstract: Suleimenov and Boily, J. Solution Chem. 34 (2005) 1387, spectrophotometry in water from 10 to 90 C.
+  candidate paper by its abstract: Boily and Seward, J. Solution Chem. 34 (2005) 1387–1406, spectrophotometry in water from 10 to 90 C (named here at first as Suleimenov and Boily, wrongly: Crossref).
   By the abstract it would rank first under rule 5. The rule was written knowing of that paper, but not the constant it reports.
 
 ## 2. Its spectra
 
 Open: a measured visible absorption curve of the red form and of the yellow one, from a source whose terms allow the use.
+
+## Where the sources stand (2026-12-25)
+
+No number is chosen yet: no primary paper could be opened from here, and nothing quoted by others is used.
+
+- **The constant.** Two papers may meet the terms above, by what is said of them: Boily and Seward (2005), above, and Bolton, Ellis,
+  Fleming and Lantzke, Aust. J. Chem. 26 (1973) 1005–1014 (constants from 5 to 50 C, with the heat of ionisation, by a search's
+  summary). Their terms (25 C read, ionic strength stated) are to be seen in the papers themselves; then the rule above chooses.
+- **The colours.** Inagawa, Saito, Sasaki and Uehara, Data in Brief 31 (2020) 105998, is said to hold spectra at several pH. Its
+  concentration, path length, range and licence are not read: the pages refuse a machine.
+- **What is needed:** those three opened by a person. Until then puzzle 44 keeps methyl red.
