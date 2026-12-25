@@ -5661,6 +5661,41 @@
 			"URL": "https://web.mit.edu/braatzgroup/58_Robust_nonlinear_model_predictive_control_of_batch_processes.pdf"
 		},
 		{
+			"id": "newhall1943munsell",
+			"type": "article-journal",
+			"title": "Final report of the O.S.A. Subcommittee on the Spacing of the Munsell Colors",
+			"author": [
+				{
+					"family": "Newhall",
+					"given": "Sidney M."
+				},
+				{
+					"family": "Nickerson",
+					"given": "Dorothy"
+				},
+				{
+					"family": "Judd",
+					"given": "Deane B."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1943
+					]
+				]
+			},
+			"container-title": "Journal of the Optical Society of America",
+			"volume": "33",
+			"issue": "7",
+			"page": "385-418",
+			"DOI": "10.1364/JOSA.33.000385",
+			"custom": {
+				"access": "second-hand: via RIT's Munsell Color Science Laboratory's renotation data (all.dat, downloaded 2026-12-07)",
+				"licence": "no_terms"
+			}
+		},
+		{
 			"id": "nicol2018cupric",
 			"type": "article-journal",
 			"title": "The kinetics of the dissolution of chrysocolla in acid solutions",
