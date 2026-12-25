@@ -554,7 +554,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 		const StepFlows &f = sim->flows();
 		const std::span<const Edge> edges = world().edges();
 		for (int32_t c = 0; c < static_cast<int32_t>(world().cell_count()); ++c) {
-			if (world().cell_name(CellId{ c }) != probe) {
+			if (("," + std::string(probe) + ",").find("," + world().cell_name(CellId{ c }) + ",") == std::string::npos) {
 				continue;
 			}
 			const chem::CellState &st = world().snapshot_cell(CellId{ c });
