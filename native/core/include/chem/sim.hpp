@@ -1244,7 +1244,7 @@ struct DropsIn {
 // (Stage 785, GAME_SPEC §6 A membrane) what drives water across a membrane, Pa: Kedem and Katchalsky's dP - sigma dPi as
 // its chemical potential's difference over its molar volume, dp + (RT / V_w) driving (ln a_from - ln a_to), `driving`
 // the share of the solutes' osmotic pressure that drives it (1: every solute held back). Times L_p: its flux, m/s
-double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving);
+double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving_from, double driving_to);
 // (Stage 882) a species' reflection at a membrane: 1 held back by its cut-off, its own where listed, else the membrane's
 double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider, int32_t species);
 bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap = true); // (Stage 605: soap false, the knob M11)

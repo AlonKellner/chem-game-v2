@@ -21,21 +21,24 @@ inline constexpr double ACROSS_AT_MOST = 0.5;
 namespace membrane {
 
 // what the two sides hold that drives the water: each side's water, its osmotic moles (-n_w ln a_w), its liquid's
-// volume and each solute's moles; the solutes held back (heavier than the cut-off) and those that may cross
+// volume and each solute's moles
 struct Sums {
 	double held_mol[2] = { 0.0, 0.0 }, osmotic_mol[2] = { 0.0, 0.0 }, liquid_m3[2] = { 0.0, 0.0 };
-	double solute_held = 0.0, solute_passing = 0.0;
 	std::vector<double> solute_mol[2];
 	explicit Sums(size_t species_n) : solute_mol{ std::vector<double>(species_n, 0.0), std::vector<double>(species_n, 0.0) } {}
 };
 
 // a layer of side k (`m3` its liquid) added to the sums, its water's ln a set; false (and nothing added) where its water
 // has no activity
-bool gather(const SpeciesTable &table, const CellMeta::Divider &divider, const CellState &c, SpeciesId water, double m3, int k, Sums &sums, double &ln_a);
+bool gather(const SpeciesTable &table, const CellState &c, SpeciesId water, double m3, int k, Sums &sums, double &ln_a);
 
-// the share of the solutes' osmotic pressure that drives the water (a crossing solute's at its reflection, a held one's
-// whole; Stage 882: a listed one's weighted by its share of the difference across)
-double driving(const SpeciesTable &table, const CellMeta::Divider &divider, const Sums &sums);
+// the share of each side's osmotic pressure that drives the water: its solutes' reflections (a crossing one's the
+// membrane's, a listed one's its own, a held one's whole), each by its share of the moles dissolved on that side
+// (Stage 1463: a share a side; one for the two took a solute's difference without its sign)
+struct Driving {
+	double share[2] = { 1.0, 1.0 };
+};
+Driving driving(const SpeciesTable &table, const CellMeta::Divider &divider, const Sums &sums);
 
 // this step's water across a width of membrane (m^3, the first side's to the second's where above nought)
 inline double flow(const CellMeta::Divider &divider, double drive, double width, double dt) { return divider.water_permeability * drive * width * dt; }

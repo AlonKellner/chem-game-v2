@@ -5835,7 +5835,7 @@ void Simulation::sideways() {
 						if (!liquid(k, i) || !(lv.top[i] > lv.bottom[i])) {
 							continue;
 						}
-						if (!membrane::gather(table, divider, state(k, i), water, volume(k, i), k, sums, ln_a[k][i])) {
+						if (!membrane::gather(table, state(k, i), water, volume(k, i), k, sums, ln_a[k][i])) {
 							continue;
 						}
 						faces[k].push_back(Face{ lv.bottom[i], lv.top[i], i });
@@ -5846,7 +5846,7 @@ void Simulation::sideways() {
 					const double kelvin_mean = 0.5 * (kelvin(0, faces[0].front().at) + kelvin(1, faces[1].front().at));
 					const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
 					const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
-					const double driving = membrane::driving(table, divider, sums);
+					const membrane::Driving driving = membrane::driving(table, divider, sums);
 					const double level = std::max(surface[0], surface[1]);
 					const auto pressure = [&](int k, double z) { // side k's head over z, its own surface's
 						double p = 0.0, deeper = 0.0;
@@ -5895,7 +5895,7 @@ void Simulation::sideways() {
 							continue;
 						}
 						const double width = (cuts[s + 1] - cuts[s]) * split_chord(area_at(top, z), l.share);
-						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving); // the left's water's over the right's
+						const double drive = membrane_drive(pressure(0, z) - pressure(1, z), ln_a[0][a->at], ln_a[1][b->at], kelvin_mean, v_w, driving.share[0], driving.share[1]); // the left's water's over the right's
 						const double q = membrane::flow(divider, drive, width, dt);
 						if (q != 0.0) {
 							flows.push_back(Flow{ q > 0.0 ? a->at : b->at, q > 0.0 ? b->at : a->at, q > 0.0 ? 0 : 1, std::fabs(q) });
@@ -5909,7 +5909,7 @@ void Simulation::sideways() {
 						double stiff = 0.0;
 						for (int k = 0; k < 2; ++k) {
 							const double across_m2 = surface[k] > 0.0 ? liquid_m3[k] / surface[k] : 0.0;
-							stiff += membrane::stiffness(held.field, density(0, faces[0].front().at) + density(1, faces[1].front().at), across_m2, rt_v, driving, osmotic_mol[k], held_mol[k], v_w);
+							stiff += membrane::stiffness(held.field, density(0, faces[0].front().at) + density(1, faces[1].front().at), across_m2, rt_v, driving.share[k], osmotic_mol[k], held_mol[k], v_w);
 						}
 						const double drive_mean = drive_area / area;
 						double scale = membrane::half_way(net, drive_mean, stiff);
@@ -6081,7 +6081,7 @@ void Simulation::across_mouths() {
 			const auto state = [&](int k) -> const CellState & { return world_.snapshot_cell(cell[k]); };
 			membrane::Sums sums(species_n);
 			double ln_a[2] = { 0.0, 0.0 };
-			if (membrane::gather(table, divider, state(0), water, volume(0), 0, sums, ln_a[0]) && membrane::gather(table, divider, state(1), water, volume(1), 1, sums, ln_a[1]) &&
+			if (membrane::gather(table, state(0), water, volume(0), 0, sums, ln_a[0]) && membrane::gather(table, state(1), water, volume(1), 1, sums, ln_a[1]) &&
 					sums.held_mol[0] > 0.0 && sums.held_mol[1] > 0.0) {
 				faced = true;
 				double before[2] = { 0.0, 0.0 }, warmth[2] = { 0.0, 0.0 }, weighed_surface[2] = { -1.0, -1.0 };
@@ -6102,7 +6102,7 @@ void Simulation::across_mouths() {
 				const double kelvin_mean = 0.5 * (kelvin[0] + kelvin[1]);
 				const double v_w = molar_volume_at(table, table.species(water), kelvin_mean);
 				const double rt_v = GAS_CONSTANT * kelvin_mean / v_w;
-				const double driving = osmotic ? membrane::driving(table, divider, sums) : 0.0; // (the knob M13 off: by dp alone)
+				const membrane::Driving driving = osmotic ? membrane::driving(table, divider, sums) : membrane::Driving{ { 0.0, 0.0 } }; // (the knob M13 off: by dp alone)
 				// each column's head over `from` to its own surface, in its own top's field, and its top's pressure over
 				// the room's where it is sealed
 				const auto head = [&](int k, double from) {
@@ -6119,7 +6119,7 @@ void Simulation::across_mouths() {
 					const double gas = m.sealed ? thermal(col[k]->top).pressure - world_.room_pressure() : 0.0;
 					return (m.field_gradient != 0.0 ? m.field * p + m.field_gradient * deeper : m.field * p) + gas;
 				};
-				const double drive = membrane_drive(head(0, 0.0) - head(1, mouth.height), ln_a[0], ln_a[1], kelvin_mean, v_w, driving); // the inner's water's over the outer's
+				const double drive = membrane_drive(head(0, 0.0) - head(1, mouth.height), ln_a[0], ln_a[1], kelvin_mean, v_w, driving.share[0], driving.share[1]); // the inner's water's over the outer's
 				const double q = membrane::flow(divider, drive, mouth.area, dt); // m^3, the inner's to the outer's
 				if (q != 0.0) {
 					double stiff = 0.0;
@@ -6127,7 +6127,7 @@ void Simulation::across_mouths() {
 						const CellMeta &m = world_.meta(col[k]->top);
 						const double across_m2 = area_at(m, surface[k]);
 						const double rho = column_density(cell[k], kelvin[k]);
-						stiff += membrane::stiffness(m.field, rho + rho, across_m2, rt_v, driving, sums.osmotic_mol[k], sums.held_mol[k], v_w);
+						stiff += membrane::stiffness(m.field, rho + rho, across_m2, rt_v, driving.share[k], sums.osmotic_mol[k], sums.held_mol[k], v_w);
 					}
 					double scale = membrane::half_way(q, drive, stiff);
 					for (int k = 0; k < 2; ++k) {
