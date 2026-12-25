@@ -4,6 +4,7 @@
 
 - No behaviour of its own: Stage 783 (a burner stood in a vessel) and its stack carried to a branch without Stage 693's merge (`docs/TDD_1179_783_ON_MAIN_WITHOUT_693.md`).
 - (2026-12-25) Today's main and Stage 1283 merged: the supply lab's split at 0.3 A, unsolved at step 23 on two trains, solves; copper_cycle's and alum's records made again past their resolution as Stage 721's (listed for the user).
+- (2026-12-25) Its sources' entries cite their works (`data/references.json`): Britter 1979, Cheng et al. 2011, Takahashi, Linteris and Katta 2005 and 2006, Senecal 2003, Preece, Mackay and Chattaway 2003, Prosen and Rossini 1945; its design entries none. No number moved.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

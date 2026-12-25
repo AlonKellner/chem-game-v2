@@ -37,7 +37,8 @@ the funnel's glass is strained past half, at 253.3 s, which main's run never giv
 ## Records made again on today's main (2026-12-25)
 
 Main's records of the marked experiments taken whole, then made again on this branch's build: the digests on the runners (run
-51691125883; iodide_electrolysis on 1283's solve, run 51697846942), the demo session on the Mac. Against main's records:
+51740080292, on main 85e3948ca with Stage 1283's solve), alum's points and the demo session on the Mac. Against main's
+records:
 
 | Experiment | Moved | Beyond its resolution |
 |---|---|---|
@@ -47,11 +48,11 @@ Main's records of the marked experiments taken whole, then made again on this br
 | carbonate | 32 | none (0.32: the dish, 436.38 to 436.35 C) |
 | ammine | digest alone | none |
 | demo | 544 | none (0.006) |
-| iodide_electrolysis (against 1283's) | 20 | none (0.008: the beaker's nitrogen) |
+| iodide_electrolysis | 22 | none (0.032: the beaker's nitrogen) |
 | the demo session | 884 | none (0.0046: the flask, 64.8496 to 64.8491 C) |
 
-(The sessions' list that `make sessions` put to the approvals, 26 readings past their resolution, held the session to 1179's
-own record of 12-24, on an older main; against main's it is the line above.)
+(An earlier sessions' list, 26 readings past their resolution, held the session to 1179's own record of 12-24 on an older
+main; against main's every reading is within its resolution, and that list was withdrawn from the approvals.)
 
 **copper_cycle**, beyond its resolution (Stage 721's drained beaker: dry by 247 s, its steamy gas swapped with the room's air
 by buoyancy where main's trace of water held it to diffusion):
@@ -80,3 +81,13 @@ by buoyancy where main's trace of water held it to diffusion):
 | warnings 1 and 2's times | 26-29 | step 26: 15911 to 15906 s (4.8) |
 | the beaker's temperature | 5 | 41.27 to 41.41 C (1.4) |
 | the beaker's and the flask's water | 8-29 | 19.58 to 19.59 g, 37.75 to 37.76 g (1.0) |
+
+## References (2026-12-25)
+
+Each of the stack's `data/sources.json` entries names its works by id (`tools/references.py cite`). `britter1979plume`: its
+record by Crossref, its abstract's radius only as a search gives it, the paper not read (Elsevier's page refuses readers;
+roadmap T-PLUME-4). The others each read in its own copy for the number the entry takes: `cheng2011diffusion` (Table 1,
+0.00190 m2/s at 0.17 air changes an hour), `takahashi2005cupburner` (15.7 % for methane), `senecal2003cupburner`,
+`preece2003cupburner` and `takahashi2006cupburner` (Table 3's 20.7 and 20.9 %, Table 2's 22.2 %, 19.2 %), `nist2026webbook`
+with `prosen1945paraffin` (-44.89 kcal/mol, the WebBook's -187.8 kJ/mol). The reader's reach, the candle's bench and the
+burner's outside are the game's own: none. No number moved.
