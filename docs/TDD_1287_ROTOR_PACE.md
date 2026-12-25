@@ -62,19 +62,26 @@ would read them less exactly); fewer modes for the small ions (the bound's trim 
 | | 1041's ceiling | 9.428 | 0.514 | 1.964 | 0.091 |
 | | main measured (1041's tip) | 11.30 | 0.50 | 1.94 | 0.09 |
 | | this stage | 10.08 | 0.412 | 1.727 | 0.076 |
+| | its ceiling written | 9.428 | 0.412 | 1.725 | 0.075 |
 | settle_or_spin | record before 1041 | 5.092 | 0.539 | 1.735 | 0.264 |
 | | 1041's ceiling | 5.092 | 0.701 | 1.735 | 0.366 |
 | | main measured (1041's tip) | 5.95 | 0.71 | 2.07 | 0.37 |
 | | this stage | 5.449 | 0.614 | 1.860 | 0.300 |
+| | its ceiling written | 5.092 | 0.617 | 1.735 | 0.301 |
 | sedimentation_velocity | record before 1041 | 6.450 | 0.164 | 0.823 | 0.031 |
 | | 1041's ceiling | 8.496 | 0.228 | 1.124 | 0.031 |
 | | main measured (1041's tip) | 8.49 | 0.228 | 1.125 | 0.038 |
 | | this stage | 7.843 | 0.205 | 0.942 | 0.034 |
+| | its ceiling written | 7.865 | 0.209 | 0.943 | 0.031 |
 
 Against the records before 1041 every figure is now within the hold's quarter: spin_law at most 1.13 times,
 settle_or_spin 1.14, sedimentation_velocity 1.25 (its 10 s at the boundary's crossing, `work_most`). What is left is the
 profile's own carrying, which 1041 added (sedimentation_velocity's sample: a third of it is `carry_profiles`, its
 factoring of 32-mode systems for each species each step): the physics needs it as the bound sets it.
+
+`make pace-hold` (main merged): 86 of 86 held. `make pace-work ONLY='spin_law settle_or_spin sedimentation_velocity'`
+wrote each figure the lower of its run's and its ceiling (`work_all` and the x100 figures kept where the record before 1041
+is the lower), none refused.
 
 ## Records
 
