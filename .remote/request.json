@@ -1,0 +1,13 @@
+{
+ "asan": true,
+ "branch": "stage-1438",
+ "kind": "check",
+ "lsf": "test_gestures_1.cpp,*test_gestures_2.cpp,*test_gestures_3.cpp,*test_gestures_4.cpp,*test_gestures.cpp",
+ "made": 1798240202,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check asan=True lsf=test_gestures_1.cpp,*test_gestures_2.cpp,*test_gestures_3.cpp,*test_gestures_4.cpp,*test_gestures.cpp",
+ "worktree": "stage-1438"
+}

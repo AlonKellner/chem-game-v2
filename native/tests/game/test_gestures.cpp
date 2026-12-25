@@ -110,3 +110,8 @@ TEST_CASE("gestures: a script whose gesture does nothing, does another thing, or
 	CHECK(!played("fizz", "release\n", {}).ok);
 	CHECK(!played("fizz", "move 700,300\ngiven {\"do\": \"wait\", \"seconds\": 1}\n", {}).ok);
 }
+
+extern "C" const char *__ubsan_default_options();
+extern "C" const char *__ubsan_default_options() {
+	return "print_stacktrace=1";
+}
