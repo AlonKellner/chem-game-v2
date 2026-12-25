@@ -1003,6 +1003,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 158, Stage 160) and with its open cells settled by the step's own settling alone (LAB_SOLVE=0: the lab's
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
+    # (Stage 1446) a bench with a balance run to its closing report, not quiet: the results printed by each item, a kind
+    # reported by its components among them (it aborted on the balance's row, which has no "submitted")
+    add_test(NAME chem_tool_run_balance COMMAND chem_tool run ../../native/tests/data/sessions/balance.json)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
     # single build's frames; one asked, fewer rays

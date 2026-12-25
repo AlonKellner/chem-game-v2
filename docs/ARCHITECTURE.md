@@ -1309,6 +1309,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 622) `study pass --limits` with `LAB_SECOND_RATIO=N` (the second colour by ratio while its changes count under N; 1 every one read) and `LAB_RATIO_STUDY` (each one by ratio held to the exact one: a `ratio` line a mark, its distances by quarters and by changes since a read, and O51; `pass_limits.cpp` `optics_ratio_report`).
 - (Stage 1391) `predict A B [--T C] [--mol-a MOL] [--mol-b MOL] [--water G] [--seconds S] [--add acid|base] [--add-mol MOL] [--data DIR]` (`predict.cpp`): the calculator's prediction through the C API, as JSON, with its milliseconds.
 - (Stage 715) `sound SCENES.json OUT.wav [--rate HZ]` (`sound.cpp`): the lab's sound of scenes given as key frames, a 1/60 s frame each, through `lab::sound::Mixer`, as a 16-bit stereo WAV (a maker's ear: the samples asked of the user).
+- (Stage 1446, `docs/TDD_1446_RUN_WITH_A_BALANCE.md`) `run.cpp`'s closing results: an item with no "submitted" (a kind reported by its components, a balance) is not submitted; ctest `chem_tool_run_balance` (`native/tests/data/sessions/balance.json`).
 
 ## `native/hosts/chemsim/`
 
