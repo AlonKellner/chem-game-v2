@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1360; a gate is judged by what main failed when it ran)
-
-- `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`. Tooling only. A stage is not put out of the queue for a failure of main's that main
-  has mended since the stage's gate ran.
-
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
@@ -102,6 +97,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1360.0 (2026-12-25, Stage 1360; a gate is judged by what main failed when it ran)
+
+- `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`. Tooling only. A stage is not put out of the queue for a failure of main's that main
+  has mended since the stage's gate ran.
 
 ## 0.1347.9 (2026-12-25, Stage 1296; the flames walk after 1195)
 
