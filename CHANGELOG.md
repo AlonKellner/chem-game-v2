@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1310; the smoothness walk leaves five runners to the lands)
+
+- `docs/TDD_1310_WALK_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `smooth.yml`: four of its nine shards at once, the long one first.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
