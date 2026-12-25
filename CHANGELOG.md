@@ -92,6 +92,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1343.4 (2026-12-25, Stage 1328; the last four entries without citations are cited)
+
+- `docs/TDD_1328_CITED_BEFORE_THE_DAY.md`. The effusion and percent-oxygen experiments and the first puzzles name their
+  works by id, two of them new to the registry and to the credits. No number moves.
+
 ## 0.1343.3 (2026-12-21, Stage 693; a heap leaving its floor, a pixel a picture)
 
 - `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox, request 153). Ice coming off a bath's

@@ -720,6 +720,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [corning2026funnel] Corning (2026). [PYREX 6402-250 Squibb separatory funnel, catalogue page]. (accessed 2026-12-17)
 - [corrin1947salts] Corrin; Harkins (1947). The effect of salts on the critical concentration for the formation of micelles of colloidal electrolytes. Journal of the American Chemical Society 69(3), 683-688. https://doi.org/10.1021/ja01195a065
 - [corsaro1964crystalviolet] Corsaro (1964). Colorimetric chemical kinetics experiment. Journal of Chemical Education 41, 48. https://doi.org/10.1021/ed041p48
+- [cos2021chemistry] College of the Sequoias (2021). Chemistry 010, Intro to Chemistry: laboratory manual (adopted Summer 2021). , 95-101. https://www.cos.edu/en-us/Governance/Academic-Senate/Faculty-Enrichment-Committee/Documents/New%20Chem%2010%20Lab%20Manual.pdf
 - [crc1988handbook] CRC Press (1988). CRC Handbook of Chemistry and Physics, 69th edition.
 - [crc2003handbook] CRC Press (2003). CRC Handbook of Chemistry and Physics, 84th edition.
 - [cudennec2003copper] Cudennec; Lecerf (2003). The transformation of Cu(OH)2 into CuO, revisited. Solid State Sciences 5, 1471-1474. https://doi.org/10.1016/j.solidstatesciences.2003.09.009
@@ -840,6 +841,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
 - [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
+- [mhcc2005chlorate] Mt. Hood Community College (2005). Percent Potassium Chlorate in a Mixture (CH 104). https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
 - [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510

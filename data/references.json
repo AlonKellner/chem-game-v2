@@ -1618,6 +1618,26 @@
 			"DOI": "10.1021/ed041p48"
 		},
 		{
+			"id": "cos2021chemistry",
+			"type": "report",
+			"title": "Chemistry 010, Intro to Chemistry: laboratory manual (adopted Summer 2021)",
+			"publisher": "College of the Sequoias",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"page": "95-101",
+			"URL": "https://www.cos.edu/en-us/Governance/Academic-Senate/Faculty-Enrichment-Committee/Documents/New%20Chem%2010%20Lab%20Manual.pdf",
+			"custom": {
+				"access": "open copy (cos.edu)",
+				"licence": "facts",
+				"checked": "the full text, p. 96: about 1.5 g of KClO3, the cover slightly ajar, 8 min gently, 12 min strongly, 10 min more (2026-12-25)"
+			}
+		},
+		{
 			"id": "crc1988handbook",
 			"type": "book",
 			"title": "CRC Handbook of Chemistry and Physics, 69th edition",
@@ -4843,6 +4863,25 @@
 				"access": "open copy",
 				"licence": "asks",
 				"checked": "the full text, Tables 2 and 3 and the appendix (2026-12-24)"
+			}
+		},
+		{
+			"id": "mhcc2005chlorate",
+			"type": "report",
+			"title": "Percent Potassium Chlorate in a Mixture (CH 104)",
+			"publisher": "Mt. Hood Community College",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"URL": "https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf",
+			"custom": {
+				"access": "open copy (mhchem.org)",
+				"licence": "facts",
+				"checked": "the full text: 0.5 to 0.8 g of MnO2, two weighings within 5 mg; undated, the year is its file's, 2005-08-23 (2026-12-25)"
 			}
 		},
 		{
