@@ -299,3 +299,33 @@ out of oxygen, has `C_O2` fall, the sheet move inward and the flame die -- by th
 
 **What the model is expected to give is still not written here**, and will not be until this is in the kernel and run.
 That is the point of writing the derivation first.
+
+## Two things the derivation settles, which were not meant to be its doing
+
+**The gas's conductivity need not be fetched at all.** The split `a / r_f` has `k` in both resistances, so it cancels;
+`k` survives only in the heat the surface loses, and there it can be had from what the kernel already carries. For a
+gas the thermal and the mass diffusivity are nearly the same number -- the Lewis number is near one, which is the
+footing of the classical flame-sheet account this derivation comes from -- and that is checkable here rather than
+assumed. At 800 K and one atmosphere, from the game's **own** sourced rows: `data/walls.json`'s air table gives
+k = 0.0573 W/m K and c_p = 1099 J/kg K, which with the ideal density 0.4412 kg/m^3 is a thermal diffusivity of
+**1.182e-4 m^2/s**; Chem's measured row for magnesium vapour in air, 0.208 cm^2/s at 298 K going as T^1.73, gives
+**1.147e-4 m^2/s** at the same temperature. **Le = 1.03.** So the heat path can be written with the diffusivity the
+species table already holds, to three per cent, with no gas conductivity added to `data/` and no per-cell field for the
+lab to fill each step -- which, after what the vent cost in Stage 1280, is a cost I would rather not invite twice.
+
+**The vapour must leave only through the sheet**, which Chem reached from the other end: with a free evaporation
+running in the cell as well, the solid keeps no clean surface to hang the sheet on, and their first run of the vapour
+rows shows it -- Wu's 22-hour coupon gains 43.3 mg/cm^2 of oxygen against the measured 5.49, where free evaporation
+from that lump alone would give about 2.5. Two paths to the same vapour are being counted at once.
+
+The derivation says the same thing and says what to do about it. The sheet is **not a second reaction**: it is the
+sublimation's own **transport step**, with the sheet's geometry in place of the far gas's. Iodine's sublimation already
+carries vapour away as `2 D / d` times its gap (`rate_surface.cpp:216`); the sheet replaces that gap's far end, because
+at `r_f` the vapour's concentration is nothing -- it burns there -- so the shell factor becomes `(a r_f)/(r_f - a)`
+instead of `a`. One reaction, one flux, no double count.
+
+And it degenerates correctly, which is the test of whether a mechanism is general or a special case dressed up. As the
+gas's oxygen falls, `r_f` runs out to infinity, the shell factor returns to `a`, the share coming back to the metal
+`a / r_f` goes to nothing, and what is left is free sublimation into an inert gas at exactly the rate iodine's law
+would give. **Sublimation in nitrogen and a flame in air are the same equation at two ends of its range**, with no rule
+anywhere that asks which case it is in.
