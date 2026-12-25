@@ -112,8 +112,9 @@ piece. Thinner ribbon is worse, not better, because conduction away goes as 1/d 
 ### Why, and why it is not a bug in the arithmetic
 
 The measured rate itself forbids it. At 500 C Wu et al. found bulk magnesium gaining 5.49 mg/cm^2 of oxygen in 22
-hours, a mean 4.3e-5 mol/m^2/s of metal; the game's law gives 2.1e-5 there, so the calibration is sound to a factor of
-two. 4.3e-5 mol/m^2/s of metal is **24 W/m^2** of heat. Against any plausible conduction that is a rise of a quarter of
+hours, a mean 4.3e-5 mol/m^2/s of metal; the game's law gives **4.28e-5** there, so the calibration is not merely sound,
+it is exact. (I first wrote "2.1e-5, sound to a factor of two". Chem corrected it: 2.1e-5 is per reaction, and the
+reaction takes 2 Mg. There is no factor of two.) 4.3e-5 mol/m^2/s of metal is **24 W/m^2** of heat (Chem gets 26). Against any plausible conduction that is a rise of a quarter of
 a degree. A ribbon oxidising at the rate somebody measured cannot warm itself to ignition, and no rearrangement of the
 heat balance will make it.
 
@@ -126,7 +127,18 @@ one; the game has only the aged one.
 
 So the honest prediction, recorded before the model is built: **A1 as approved will flare between about 730 and 900 C,
 not at 510 C, and Stage 924's three rows will still fail.** It is reported, not pulled to the limit, as condition 3
-requires. What follows from it is a question for the inbox, asked at the same time as this was written: whether this
-stage also gives the solid's surface its **film** as a second profile parameter -- a general mechanism, every metal has
-one, and the same two numbers then give both Wu's 22 hours and a ribbon's flare -- or whether the profile lands alone
-with this finding and the film becomes the stage after it.
+requires. What followed was a question to the inbox (1373), and the answer went one way and then back: the film was approved,
+then put on hold the same hour, and it should have been. **The film was my mistake, and Wu's own exponent says so.**
+A film that thickens and throttles the reaction gives *fast first, slower later*; Wu's gain goes as t^2.06, so the rate
+goes as t^1.06 and *speeds up* -- by their fit a fresh surface is slower than the 22-hour mean, not faster. Chem, who
+owns the entry, said it plainly and is right; I had quoted the same exponent in the question without following it
+through. And a Pilling-Bedworth ratio under one argues that the oxide does **not** hold the gas back, which is an
+argument against a throttling film, not for one.
+
+So the surface temperature profile goes in, since it stands whichever mechanism lights the ribbon, and the mechanism
+itself is being worked out with Chem from cited numbers before any of it is built. Chem's lead, which needs no fitted
+constant: **magnesium's vapour burning beside the metal**. Magnesium boils at 1363 K, below MgO's melting point, so the
+vapour-phase flame is the real thing rather than a refinement. Evaporation limited by diffusion, burned entirely,
+against conduction at Nusselt 2, runs away near 600 C on Chem's rough sum -- and the thickness cancels there, because
+the heat and the vapour cross the same layer. That is still some 90 C above CAMEO's figure and 40 C above the limit
+written here; it is being checked on sourced numbers, and if it misses, it is reported and the limits stay.
