@@ -773,6 +773,9 @@ header. The clauses stage by stage follow, a section a layer.
   in words, drawn and told alike. Tests: `test_told_controls.cpp`.
 - (Stage 1158, `docs/TDD_1158_OWN_UNITS.md`) `src/conditions.cpp` `shown`: a quantity the lab reads itself with no format of its
   own is shown in its `unit` (GAME_SPEC §13, the card's checks). Tests: `test_card_verbs.cpp`.
+- (Stage 1342, `docs/TDD_1342_TUTORIAL_FAULTS.md`) `src/conditions.cpp` `now_of`: a mark's check row in words ("5.01 mL short of
+  the mark", "over the mark"); `Ui::record_button`, a record button's text, as a card names it (GAME_SPEC §13.2). Tests:
+  `test_tutorial_faults.cpp`.
   (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`) `tools/beginner.py`: a model plays `chem_tool play` as a beginner, in a run of
   Claude Code apart from every session, its one tool the game's; by hand only.
 - (Stage 566, `docs/TDD_566_KEYS_WAIT_FASTER.md`) `src/verify.cpp` `play_by_keys`: a long wait's clock sped up by keys (`LONG_WAITS`, `clock_to`).
