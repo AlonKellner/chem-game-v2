@@ -251,37 +251,47 @@ exactly the place for an accepted rise -- `owed`, holding `all_steps` and `most_
 `make pace-work ONLY=ID OWED='...'`, with no margin over the figure owed. Whether magnesium_oxide's +52 % belongs there
 at all, or wants this stage to make the round floor cheaper first, is the inbox's to say, and it is asked.
 
-### Which step, and what holds it (measured, Chem's question)
+### Which step, and what holds it: WRONG ONCE, THEN FOUND (Chem's question, 2026-12-25)
 
-`chem_tool pace magnesium_oxide -v --to 18`, the same build in both cases but for this stage's own source, main's at
-the merge base. To step 18: **main 4479 steps, this stage 7916**, which is the whole of the play's rise (+3437 here
-against +3316 over the entire play, so later steps give a little back). It is not a rise spread over the play. Where it
-sits, and what holds each step:
+**The first answer in this place was wrong and is struck.** It read the per-step figures as though they were each
+step's total and compared only the rows that differed, so it put the rise at steps 16 and 17 and said "it is
+established where to look". Chem added the rows up: they came to 1469 on main and 1413 here, against totals of 4479
+and 7916, so 3010 of main's steps and 6503 of these were in steps the table never showed. A table whose rows do not
+sum to its own totals cannot locate anything. Steps 16 and 17 are real, and they are 115 steps of 3437.
 
-| step | main | this stage | what holds it, main -> this stage |
+Counted again, every sample summed per tutorial step, both trees to step 18 (the totals now reconcile exactly with
+the run's own `all_steps`, 4479 and 7916):
+
+| tutorial step | main, steps (samples) | this stage, steps (samples) | rise |
 |---|---|---|---|
-| 6-8 (over the burner, time sped up, red hot) | 555 | **530** | -- -> -- |
-| 10 (the flare) | 70 | **63** | `crucible magnesium_nitride` -> -- |
-| 11-12 (the lid back, until it is all oxide) | 235 | **63** | `the cap` -> `crucible magnesium_nitride` |
-| 13-14 (off the heat, cooled) | 73 | 76 | `the cap` -> `the cap` |
-| 15 (a few drops of water) | 111 | **142** | `the cap` -> `crucible magnesium_ion` |
-| **16-17 (heated again, dry)** | **311** | **426** | `crucible nitrogen` -> **`crucible pinned`** |
-| 18 (off the heat again) | 114 | 113 | `the cap` -> `the cap` |
+| 1-5 (the lid, the weighings, the ribbon) | 63 (1) each | 63 (1) each | 0 |
+| 6-8 (over the burner, time sped up, red hot) | 555 (1) each | 530 (1) each | -25 each |
+| 9 (lift the lid) | 63 (1) | 63 (1) | 0 |
+| **10 (the flare)** | **133 (2)** | **3183 (53)** | **+3050** |
+| 11 (the lid back) | 235 (1) | 63 (1) | -172 |
+| 12 (until it is all oxide) | 415 (4) | 843 (14) | +428 |
+| 13-14 (off the heat, cooled) | 806 (13) | 752 (12) | -57 |
+| 15 (a few drops of water) | 111 (1) | 142 (1) | +31 |
+| 16-17 (heated again, dry) | 311 (1) each | 426 (1) each | +115 each |
+| 18 (off the heat again) | 114 (1) | 113 (1) | -1 |
 
-Two things in that table are worth more than the totals. **This stage is CHEAPER than main over steps 6 to 12** -- 235
-steps down to 63 while the lid is back, the largest single difference in the play, and that is the round floor's own
-doing as much as the rise is. And at steps 16 and 17, where the rise sits, **what holds the step stops being a species
-and becomes `pinned`**: main's step there is held by `crucible nitrogen`, 50 times; this stage's by `crucible pinned`,
-68 times.
+**Step 10 alone is +3050 of the +3437: seven eighths of it, in the flare.** And the samples say what the steps alone
+do not. The guide samples a waiting step every 60 s of the lab's own time, so the count of samples is how long the
+step lasted:
 
-`pinned` is not a species. It is `GUIDE_PINNED = 0.025` (`chem/sim.hpp:63`, 483-486, Stage 178): the heat solve
-foretells what a cell's transforms hid of its conducted heat last step, and where its foretelling was off, the guide
-**holds that cell to 2.5 % of its driving difference in a step**. So on this branch the crucible, heated again with the
-water driven off, is held by a limit on how fast its own heat may move, not by what is reacting in it.
+    main        step 10 (The flare), then +60 s                  -- 2 samples, about a minute
+    this stage  step 10 (The flare) ... +3000 s, +3060 s, +3120 s -- 53 samples, fifty-two minutes
 
-**That is as far as the measurement goes, and the rest is not claimed.** Why this stage's floors should make the heat
-solve's foretelling worse for that cell -- whether the round floor leaves a wall cell with little mass or a small face,
-as Chem suspects, so that a little hidden heat is a large share of it -- is the next thing to measure and is not
-asserted here. What is established is where to look: one cell, in one vessel, over two steps, held by the pinned limit
-rather than by chemistry. If one cell with a few-parameter profile can carry the round floor's state, the user's own
-rule says that is the answer, and the mend is in how the floor is cut rather than in the physics.
+So this is not a stepping cost at all. **On this branch the ribbon's flare lasts fifty-two minutes of lab time where
+main's lasts one**, and the extra steps are that duration being stepped through. A magnesium ribbon burns in seconds.
+That is a fault in what the lab does, not a price to be owed in `data/pace.json`, and the pace cap is what found it.
+
+Why the records barely moved while this happened (310 readings, the worst 2.6 of its resolution) also follows: the
+chemistry still arrives where it arrived, and the readings are taken when the step gives way, so a flare that takes
+fifty-two minutes to reach the same oxide reads almost the same at every step boundary. The pace gate saw what the
+goldens could not.
+
+**What is not yet measured:** why the floors slow the burning -- whether less oxygen reaches the ribbon, whether the
+reacting face is smaller, or whether the floor carries heat away faster so the crucible runs cooler. Nothing is claimed
+here. Main holds step 10 with `crucible magnesium_nitride 28` and `crucible oxygen 2`; this branch with `crucible
+oxygen 3` and `the cap 5`.
