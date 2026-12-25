@@ -148,3 +148,56 @@ vapour-phase flame is the real thing rather than a refinement. Evaporation limit
 against conduction at Nusselt 2, runs away near 600 C on Chem's rough sum -- and the thickness cancels there, because
 the heat and the vapour cross the same layer. That is still some 90 C above CAMEO's figure and 40 C above the limit
 written here; it is being checked on sourced numbers, and if it misses, it is reported and the limits stay.
+
+## The mechanism, found with Chem: magnesium's vapour
+
+The film was wrong (above). What replaces it came from Chem and was tested on sourced numbers before any of it was
+built, as the inbox required: **magnesium's vapour burning beside the metal.** Magnesium boils at 1363 K, below MgO's
+melting point, so a vapour-phase flame is what magnesium actually has, not a refinement of a surface one. Evaporation
+limited by diffusion, the vapour burned as it goes, against conduction at Nusselt 2 -- and the body's thickness
+*cancels*, because the heat and the vapour cross the same layer. No fitted constant anywhere in it.
+
+### What it predicts, on sourced numbers
+
+Chem's sum, method written down before the diffusivity was read, at the game's own 0.45 mm grains in air:
+**586 to 624 C** over the emittance range. Mine agrees with theirs to a degree on the surface-only part (765 against
+764 C) after I corrected my halved heat. Both are **outside the limits written at the top of this document** (470 to
+560 C, fail above 600), and the limits stay as written. **Recorded as a miss**, not pulled.
+
+The numbers it rests on, all measured rather than estimated, as the inbox asked before any record is made:
+
+- **Diffusivity, measured**: Aref'ev et al. 1987, magnesium in argon, `P D = 15.7 +- 1.7 N/s` at 1030 K, going as
+  `(T/1030)^1.73`, from about 920 to 1200 K (below that, extrapolated) -- 1.55 cm^2/s at 1 atm. For nitrogen, a
+  stand-in factor of 7.8/6.8 from the same authors' cadmium pairs at 780 K. This replaces Svehla's Chapman-Enskog
+  estimate, which was itself an estimate of an estimate.
+- **Vapour pressure**: Alcock, Itkin and Horrigan 1984 over solid magnesium, about 5 per cent. **Not an input.** The
+  game derives such pressures from thermochemistry -- `mercury_vaporization` is a metal doing exactly this, and
+  `iodine_sublimation` the solid case -- so Mg(s) -> Mg(g) carries no number of its own and Alcock becomes a **gate
+  test at the source's own conditions**. If the thermochemical table and Alcock disagree, that is a finding about the
+  data, not a fit nobody can check.
+- **Emittance of MgO**: 0.55 at 227 C falling to 0.20 at 826 C, linear between, from a maker's table -- **weak**, and
+  said to be weak. `data/walls.json`'s `emittance` cites Lienhard and Lienhard's Table 10.1, which lists metals, but the
+  book could not be downloaded. Radiation is about 13 per cent of the loss at 0.45 mm, some 20 K of the answer, so the
+  weakness does not carry the result.
+
+### Measured ignition, as predictions and never as inputs
+
+From Han et al. 2020's review (J. Magnes. Alloys 8, 329), with the original method for the first found: Manakari et al.
+2017 (PMC5615652), a 2x2x1 mm piece, TGA at 10 C/min in purified air at 50 mL/min, ignition taken at a sudden mass
+gain, the mean of four runs: **590 C**. A 2x2x2 mm piece: **609 C**. Elsewhere 630 to 640 C. Chem's sum gives 589 to
+658 C and 589 to 675 C for those two sizes. These are the figures a model can be held to, because they come with a
+specimen, a size, a heating rate and an atmosphere -- which CAMEO's does not.
+
+### What the pressure test does and does not show
+
+Chem first offered Fassell et al. 1951 (ignition temperature *rising* with oxygen pressure, 0.166 to 10 atm) as a sign
+test the surface law gets backwards and the vapour gets right, and I agreed it was the strongest evidence either of us
+had. **Chem then withdrew it, and was right to.** Those figures were surface-alone against vapour-alone; with both
+together, as the game will have them, a 2 mm piece in pure oxygen gives 528, 569 and 496 C at 0.166, 1 and 10 atm --
+the right direction to 1 atm and the **wrong** direction at 10, because the surface law is first order in oxygen and
+that order is "design, none read" in the reaction's own entry.
+
+So the Fassell test goes in **expected to fail at 10 atm**, with all three pressures and the 10 atm point not dropped,
+asserting only that each is higher than the one before and no temperatures at all. `driver_order` is not touched. If a
+measured order turns up it goes in and the test is expected to pass; until then it is held known-wrong with its numbers
+printed. A gate test written to fail is worth more than one written around the failure.
