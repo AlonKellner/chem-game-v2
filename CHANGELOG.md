@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1333; hints and walk-throughs for thirteen more puzzles)
+
+- `docs/TDD_1333_PUZZLE_HINTS.md`. Puzzles 4, 32, 37-40, 43, 44, 51, 52 and 54-56 have three hints and a walk-through
+  each, and the sections `base`, `a_little`, `dye`, `strong_weak` and `two_waters` their longer explanations
+  (`data/puzzles.json`). Content only: no record moves.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
