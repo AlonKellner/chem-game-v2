@@ -2467,6 +2467,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
+	if (what == "safety:lungs" || what == "safety:room") { // (Stage 1220) the person's two bars
+		return !m.author.on && centre(Impl::safety_bar(what == "safety:room"));
+	}
 	if (what == "shadow:real" || what == "shadow:ideal" || what == "shadow:both") { // (Stage 300) a pair's toggle; (Stage 301) "both"
 		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:both" ? 2 : what == "shadow:ideal" ? 1 : 0));
 	}

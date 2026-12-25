@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1299.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1299.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10410,6 +10410,27 @@ hiding what forms come after it.
   change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
   the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
   screen's view (shaped), never for a reading's.
+### 13.24 Safety: what the air does to the person
+The person at the bench breathes the room (Stage 1220, `docs/TDD_1220_WHAT_IS_BREATHED.md`; the user's item 50, the
+Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person", and a room's own "because
+contaminating the air in the room is usually a failure as well"). No scripted hazard: a gas harms by its own measured
+limits and by how much of it is in the air.
+- **The limits** (`data/breath.json`, `lab::breath`): each gas NIOSH gives limits for carries its long-term limit
+  (REL TWA), its short-term limit (REL STEL; a ceiling's gas, that ceiling as both) and what is immediately dangerous
+  to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
+  it.
+- **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
+  air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
+  thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten
+  minutes, however many gases are under them: they are one person's lungs. Between the two it stands. The gases' harms
+  add, as a mixture's exposures do.
+- **The room's bar** (`LabView::room_air`): not a dose but what its air is now, each gas's share of its own long-term
+  limit, summed, the bar one less it. It fills only as the room's air is changed.
+- **What is breathed** is the room's own air (Stage 1220). The plume at the person's face is T-SMELL-6's point read,
+  and comes with it.
+- **The bench says so** as each bar passes half of itself, a fifth, and all of it (`Notice::Warning`, `Danger`), once
+  at each, and again where a bar has filled back over one.
+- **The knob** `safety.air` (W5, the lab's own) off: nobody at the bench breathes, and neither bar moves.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its

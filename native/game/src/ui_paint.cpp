@@ -1,6 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/breath.hpp"
 
 namespace lab {
 
@@ -742,6 +743,36 @@ auto Ui::Impl::paint_speed() -> void {
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
 
+// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
+auto Ui::Impl::paint_safety() -> void {
+	const auto bar = [&](bool room, double of, const std::string &label) {
+		const Rect r = safety_bar(room);
+		rect_fill(r, GRID);
+		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
+		if (wide > 0.0f) {
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
+		}
+		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
+		outline(r, DIM, 1);
+		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
+		if (safety_wide()) {
+			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
+		} else {
+			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
+		}
+	};
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
+	// "your lungs' health" and "the room's air", whose words these are)
+	bar(false, view.lungs, "lungs");
+	bar(true, view.room_air, "air");
+	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
+		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
+	}
+}
+
 auto Ui::Impl::paint_screen_own() -> void {
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -750,6 +781,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
+		paint_safety(); // (Stage 1220) the person's two bars
 	}
 	if (rec.on) {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
