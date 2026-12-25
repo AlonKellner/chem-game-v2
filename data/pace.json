@@ -618,14 +618,14 @@
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 95.2,
+			"worst": 113.3,
 			"work_all": 26059490352,
 			"work_most": 823931355,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 569.9,
+				"worst": 531.4,
 				"work_all": 4073062275,
 				"work_most": 132971902
 			}
