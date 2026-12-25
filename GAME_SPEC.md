@@ -93,7 +93,15 @@ solution, then recover pure water and grow copper sulfate crystals.
     equilibrium of a gas and it alone (CO₂(aq), NH₃(aq)) may change by 1 % of itself a step, not 2 %: what a
     mouth's exchange brings in, the solution takes up at the step's start's difference, and a long step lags it
     (the iodine clock's water in the room's carbon dioxide, ten minutes guided, its conductivity 1.75 resolutions
-    off at 2 %, 0.86 at 1 %; the demo 0.2 % more steps, every other converge session the same) (Stage 256:
+    off at 2 %, 0.86 at 1 %; the demo 0.2 % more steps, every other converge session the same) (Stage 1376,
+    `docs/TDD_1376_GUIDE_BY_COMPONENTS.md`: **a dissolved species by its components**. One with a basis of masters
+    (§4.6: a complex, a hydrolysis product, an acid's conjugate) that no rated reaction names and no gas dissolves as is
+    held by 2 % of the least of its masters' pools (what the solution holds of the master, the more of before and after,
+    over the species' count of it), where that is more than itself: the fast equilibria set it again every step from
+    its masters, and what a probe reads of it is the speciation of the cell's sums. A master counted below nought in a
+    basis (the proton) is no pool; a master keeps its own share (an electrode reads it), and the hydrogen ion its own
+    (the pH: 2 % a step is 0.0086 of a unit). Alum's dish over the burner, its acid liquor's hydroxo ion a minor form of
+    its aluminium, held 1520 steps, 962 by that ion; 837 now, none by it) (Stage 256:
     **a liquid's trace, by its cell's measure**. A liquid under 1 % of its cell's matter (in quanta) changes by
     2 % of that 1 %, not of itself (a dissolved species keeps its own, as a solution's probes read it by
     concentration; and a solid its own, its first grains being what its salt grows on): no reading resolves it (a
