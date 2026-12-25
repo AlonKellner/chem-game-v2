@@ -66,6 +66,17 @@ so the check was written again to what the text says, not loosened.
   is placed at `lands_at` (a stirred liquid's cone there), its depth no more than 0.9 of the liquid under it, its width
   no more than the vessel's. None in a vessel turned or flipped, and none where the supply's picture is drawn alone.
   The plume under it is Stage 1190's, from the same frame: the two are drawn together.
+- **The drop's liquid lines its crater** (Worthington: the hollow lined with milk): while the crater is open the drop
+  is drawn as a body of its own liquid under the crater's floor, an upright spheroid of its volume as wide as the crater
+  and never narrower than the drop. So it is the ball it was as the crater starts to open, flattens as the crater widens,
+  and is the ball again as the crater closes. The plume (Stage 1190) is drawn from that moment (`Flowing::Plume::from_s`),
+  starting from its first frame, the drop just under the surface. The colour hands over from the drop to its lining to
+  its plume. Without the lining, the crater's air took away the dye where the drop went in, and over stirred water the
+  colour step from the drop to the plume was 0.18 against 1190's limit of 0.1.
+- **The speed it lands at** is the drop's own fall as drawn, from hanging at the tip to touching the surface where it
+  lands (a stirred liquid's cone there): `sqrt(2 g h)`. The lab's own fall time, which 1190 draws the drop to keep,
+  stands for one height for all three benches (some 4.5 cm, 0.94 m/s). Over stirred water the drop is drawn falling
+  7.6 cm, to the foot of the cone.
 - `Ui::splashes()` tells each one (`DropSplash`: where, the crater's depth and half width, the jet's height and half
   width, its age), for the tests.
 
@@ -96,7 +107,34 @@ On the tip without the drawing (23941261c1) all three fail at the frame of landi
 
 ## 4. Measured
 
-(filled from the runners' runs)
+The three benches, by their own numbers (the law's Weber number `rho U^2 D / sigma = U^2 D / (g a^2)` and Froude number
+`U^2 / g D`):
+
+| bench | D | fall | U | We | Fr | the law |
+|---|---|---|---|---|---|---|
+| 0.2 M copper sulfate into still water | 4.31 mm | 3.83 cm | 0.87 m/s | 45 | 18 | crater 4.8 mm deep, **no jet** (We under 60) |
+| 1 M copper sulfate into stirred water, to the cone's foot | 4.14 mm | 7.60 cm | 1.22 m/s | 86 | 37 | crater 5.6 mm, jet 7.8 mm |
+| ethanol into water | 3.10 mm | 3.95 cm | 0.88 m/s | 86 | 25 | crater 4.0 mm, jet 4.5 mm |
+
+Into still water, then, a crater with no column is the law: Michon et al. saw no jet under We 60. Over stirred water
+the law throws a jet. None was drawn there at first because the splash took the lab's fall speed, 0.94 m/s (We 51);
+that was a bug, fixed by taking the drawn fall (§2).
+
+A 30 ms crater lasts two frames at 60 Hz (§1's table: deepest at 14 ms, closed by 29 ms for a 4 cm fall). One frame
+falls on its opening and the next on its closing, so a 60 Hz frame does not catch its deepest point, and its last frame
+cannot be small. The person-paced tests' limits of the deepest frame within a fifth of the law and the last frame under
+a fifth of the most were set without counting that. Which frames to hold them at has been asked of the inbox (watch at
+1/120 s or finer with the limits unchanged; at 60 Hz, known wrong; or the crater held a frame). Until it answers, the
+tests stand as written and fail on those two checks.
+
+Fixed on the way, each found by the runners: compose multiplied gravity by 100 a second time (it is in cm/s^2 already),
+which made a 4 cm crater; the balance's integral could give a NaN where `from + h N` rounded past 1, depending on the
+machine's rounding (its last point is now 1 itself, and its integrand takes no difference of near numbers); the test read
+the drop's size before any drop hung.
+
+No record moves: the change is to the screen alone. SM1 walks of titration, standardise and titration_curve on the
+runners gave exactly the rows main's own failed walk at 73c9e55f7 gives (the screen's own text, 131.6 by 78 tiles;
+none of the splash's). The passes' budget: some 430 instructions a pass more (0.7 %).
 
 ## 5. Evidence
 
