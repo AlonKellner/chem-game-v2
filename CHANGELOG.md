@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1305; puzzles 43 and 44, the dyes)
+
+- Two puzzles in a new section, "pH and the dye": blue, yellow, blue (the colour follows the pH) and two dyes, six cups
+  (bromothymol blue finds the bases, methyl red the acids). `docs/TDD_1305_THE_DYES.md`.
+
 ## Unreleased (2026-12-25, Stage 1301; puzzles 39 and 40, the heat and the salt of acid and base)
 
 - Two puzzles of part two: hot without a fire (the caustic soda into the strong acid heats it, and the saltpetre the water
