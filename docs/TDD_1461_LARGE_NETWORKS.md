@@ -56,4 +56,4 @@ After the mend the bench of §1 reads, after 1 min and 5 min: 16 tubes 59.54 and
 
 ## 6. Records
 
-Listed here once the gate has run them.
+None moved. Every experiment's record was held to this stage's build on the runners (`make remote CMD='make verify-check' OS=linux`, run 51852125978 on 511423bf43: every shard passed, no reading beyond its resolution). What the run lists is its base's own, the same in three other stages' runs of the same hours (1445's, 1448's, 1456's): `entropy`'s 572 readings within 0.366 of their resolution, and digests that moved with no reading moved. No experiment's bench joins more than 64 cells in one conduction network, so none could move; the network's change is held by its own tests.
