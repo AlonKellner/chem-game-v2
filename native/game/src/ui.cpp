@@ -2300,6 +2300,10 @@ void Ui::set_pass_scale(float s) {
 	impl_->pass_scale = std::clamp(s, 0.125f, 1.0f); // (the next scene made is at it)
 }
 
+double Ui::eye_deg_per_px() const {
+	return optics_eye_deg_per_px(impl_->glass_px_per_cm() * scene_view().scale * pass_scale());
+}
+
 float Ui::pass_scale() const {
 	return impl_->face_parent != nullptr ? impl_->face_parent->pass_scale : impl_->pass_scale; // (Stage 301: a half's, its screen's)
 }
@@ -3267,6 +3271,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		if ((name.rfind("format:", 0) == 0 || name == "save" || name == "export:panel") && !m.export_open) {
 			return false; // (Stage 205) the export panel's, while it is open
+		}
+		if ((name.rfind("log:", 0) == 0 || name == "unlog") && std::none_of(m.view.notebook.begin(), m.view.notebook.end(), [](const NoteEntry &e) { return !e.quantity.item.empty(); })) {
+			return false; // (Stage 1462) the log's buttons, drawn only once a reading is recorded: none, nowhere (as its press does)
 		}
 		return m.notebook_open && m.notebook_tab == tab && centre(Impl::notebook_rect(name));
 	}

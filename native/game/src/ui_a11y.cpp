@@ -1612,9 +1612,15 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		return true;
 	}
 	if (e.role == a11y::Role::Slider && starts(e.name, "speed:")) {
-		const uint32_t speed_key = dx < 0 || dy > 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
-		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
-		type(Ui::KeyText, speed_key);
+		// a stop of the slider slower or faster, pressed as a pointer would press it there (Stage 1421: the slider's
+		// stops, each power of ten, 60x and 600x; the keys [ and ] step 1, 2, 5 a decade)
+		const double next = speed_slider_stop(speed_now(), dx < 0 || dy > 0 ? -1 : 1);
+		const float x = speed_x(next), y = SPEED_TRACK.cy();
+		kb_pressing = true;
+		ui.pointer(x, y, false);
+		ui.pointer(x, y, true);
+		ui.pointer(x, y, false);
+		kb_pressing = false;
 		char said[48];
 		std::snprintf(said, sizeof said, "speed, %gx", speed_now()); // (what the clock is now: said as the slider moves)
 		spoken = said;
