@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1457.3 (2026-12-25, Stage 1420; a stirred column's row holds what was left unweighed)
+
+- **The check of what gravity gave a stirred column reads the sum it was rounded from** (`docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`): its row in the trace left out the part that weighs nothing in the ledger, so Z1 fired where that part, a
+  fiftieth of a quantum, carried the sum over a half (`lab_tests.column_lab.5` on a train). No state, record or limit changes.
+
 ## 0.1457.2 (2026-12-25, Stage 1358; the user's nickel crystals looked at again)
 
 - `docs/TDD_1358_NICKEL_CRYSTALS_LOOK.md`. A test from the user's save: their bottle of nickel sulfate boiling down draws its bubbles to its surface (mended in Stage 1357). Their flickering specks are the renderer's grain on the growing heap (Screen's); the flame's jump at the crystals' onset is Torch's 1413; the lab's stop was Stage 1381. No behaviour changes.
