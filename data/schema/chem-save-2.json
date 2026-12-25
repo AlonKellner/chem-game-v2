@@ -544,6 +544,15 @@
         "hands": {
           "type": "integer"
         },
+        "lungs": {
+          "type": "string"
+        },
+        "lungs_said": {
+          "type": "integer"
+        },
+        "room_said": {
+          "type": "integer"
+        },
         "knobs": {
           "type": "object"
         },
