@@ -25,5 +25,26 @@ pace_arm: of d5a87a771, a01ebe8a8, 74260ca34, 5ef32dab2, e1969808f
   standardise: work_most 0.9135 -> 0.9241
 ```
 
+## The ratios that rose
+
+A higher ratio makes the ARM check that much more lenient. Four experiments rose by over 1 %:
+
+| Experiment | Figure | Before | Now | Rise |
+|---|---|---|---|---|
+| sedimentation_velocity | x100_work_most | 0.9047 | 0.9281 | 2.6 % |
+| sedimentation_velocity | x100_work_all | 0.9248 | 0.9484 | 2.6 % |
+| sedimentation_velocity | work_most | 0.9380 | 0.9479 | 1.1 % |
+| carbonate | x100_work_most | 0.8247 | 0.8355 | 1.3 % |
+| carbonate | work_most | 0.8288 | 0.8376 | 1.1 % |
+| rate | x100_work_most | 0.9455 | 0.9572 | 1.2 % |
+| standardise | work_most | 0.9135 | 0.9241 | 1.2 % |
+
+Of all 416 figures 87 rose, the others of these by 0.7 % at most, and 247 fell. They are kept as measured (the inbox,
+2026-12-25): a ratio is the instrument's calibration, not a limit, and the Mac's ceilings are unchanged; putting back only
+those that rose would be choosing by the numbers.
+
+Rules for the next remake (the inbox, 2026-12-25): from measurements on main alone, never on a branch that changes pace (the
+command reads main's tips only, `pairs_of_main`); a ratio that would rise by over 5 % is asked of the inbox first.
+
 Test: `pace_arm.py --self-test` (the table's making), and the branch's own pace check on the ARM runner wherever a change can
 move a count.
