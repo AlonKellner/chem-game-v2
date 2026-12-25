@@ -23,7 +23,14 @@ solution. This table's salt is NBS's, 38 J/mol from Archer's, and the change bet
 the point by 0.66 K. It is now set by the difference between Archer's two solids, which is what that point measures. Both ways use only his fitted energies, none
 of the points above.
 
-## 3. Open
+## 3. What stands in the way: it does not come
+
+In the lab's own baths (`freezing_point`, `freezing_ideal`: 110 g of ice, 15 g of water, 40 g of salt, stirred) no hydrohalite forms, and they still go to
+-26.4 C (2026-12-25). The equations have it (section 2); the borrowed rate starts next to no crystals of it, and one that starts, at a quantum's size and at
+-26 C, grows too slowly to matter. So this stage is not done: it needs a measured rate of its own, or a source that says how a real bath behaves. The rate is
+not to be set so that the bath stops at -21 C.
+
+## 4. Open
 
 - **How fast it comes** is not known: no rate was read, and every soluble salt's stands in. Bode et al. 2015 (the abstract alone read) call its nucleation
   extremely low, so a real bath may cool past -21 C before it appears.
