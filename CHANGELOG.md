@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1422.4 (2026-12-25, Stage 1394; a refused GitHub request fails no step)
+
+- **A refused GitHub request fails no step** (tooling; `docs/TDD_1394_A_REFUSED_REQUEST.md`): what a workflow's command prints
+  goes to the step's outputs by `tools/ci/outputs.sh`, its name=value lines alone; main's commit is asked of git, which no
+  request limit counts.
+
 ## 0.1422.3 (2026-12-25, Stage 1307; methyl orange, a dye that is red only in strong acid)
 
 - `docs/TDD_1307_METHYL_ORANGE.md`. An indicator of two forms: its constant from Goto 2026's spectra at twelve pH (pK' 3.298
