@@ -822,6 +822,18 @@ struct Thickened {
 	double age = 0.0;
 };
 
+// (Stage 1041, GAME_SPEC §18 CC1) what changed a column's count of layer cells (those under its top that hold anything):
+// a pour landing, a new phase, two liquids parting, a merge (an overturn's or two alike), or, what CC1 forbids, a field's
+// or a front's split
+// (`Divided`: a vessel split by a partition, each layer sharing with the one beside it, Stage 112)
+enum class LayeredBy : uint8_t { Pour, Phase, Parting, Merge, Divided, Field, Front };
+// a column's count of layer cells, `top` its top, before and after what changed it
+struct Layered {
+	CellId top;
+	int32_t cells_before = 0, cells_after = 0;
+	LayeredBy why = LayeredBy::Pour;
+};
+
 struct StepTrace {
 	uint64_t step = 0;
 	Snapshot before;
@@ -853,6 +865,8 @@ struct StepTrace {
 	std::vector<Blended> blended; // (Stage 697) and each stirred column's blending, for BL1
 	std::vector<double> ages_before; // (Stage 909) every edge's front's age as the step began, for FP1
 	std::vector<Thickened> thickened; // (Stage 909) and each front a landing thickened, for FP1
+	std::vector<Layered> layered; // (Stage 1041) and each change of a column's count of layer cells, for CC1
+	bool layers_traced = false; // (Stage 1041) set by the simulation, whose step records `layered`: CC1 holds it to them
 	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
@@ -862,6 +876,10 @@ struct StepTrace {
 	// (Stage 615) and each cell whose heat the heat solve took as a source over the step (a flame's zone, a burner's feed,
 	// a reaction far from its balance), with that heat (J): for T1, which takes its network's extremes with and without it
 	std::vector<std::pair<int32_t, double>> sourced;
+	// (Stage 692) and the heat the solve took for each wall's faces' vapour, which the Exchange moves after it (J into each
+	// cell), and where each such vapour stood (its dew point, by the cell it met, K): T1 takes each such cell's end with its
+	// heat, against its network's extremes with those
+	std::vector<std::pair<int32_t, double>> vapour_heat, dew;
 };
 
 // Why a call changed nothing.
@@ -1131,6 +1149,10 @@ public:
 	// that an edge may be added at any time: a step's trace holds the edges as
 	// they are at its end, and one added during it is among them.
 	Refusal connect(CellId a, CellId b, PhaseMask phases, EdgeId *made = nullptr, double conductance = 0.0);
+	// (Stage 780) an edge made with its conduit and its feet at once (as `set_conduit` sets them), so it is never a
+	// gas path, not for a step: a sealed vessel given a nozzle or a pinhole to the room stays sealed, at its own
+	// pressure. Refused as `connect` and as `set_conduit` (BadValue, WouldSeal); refused, it is made shut
+	Refusal connect(CellId a, CellId b, PhaseMask phases, const Conduit &conduit, uint8_t foot, EdgeId *made = nullptr, double conductance = 0.0);
 	Refusal connect_drain(CellId from, CellId to, EdgeId *made = nullptr);
 	// A column grows (GAME_SPEC §6, Stage 47): a layer cell added under `lower` (the column's bottom: its top, or its
 	// last layer), empty, joined to it by a column's edge; between steps only, never inside a step's processes (a

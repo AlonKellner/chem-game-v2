@@ -34,14 +34,15 @@ Floor beaker(double heat_w, double bulk_c, double depth_m = 0.044) {
 
 } // namespace
 
-TEST_CASE("measured: water's properties are Lienhard's rows and its surface tension IAPWS's (Stage 45)") {
-	// Lienhard, A Heat Transfer Textbook 6.00, Table A.3: 100 C, 958.3 kg/m3, 0.6791 W/m K, 2.940e-7 m2/s, Pr 1.75
+TEST_CASE("measured: water's properties are the IAPWS releases' and its surface tension IAPWS's (Stage 45)") {
+	// tools/water_air.py's rows (Stage 675: IAPWS-IF97, the 2008 viscosity, the 2011 conductivity; the tool is held to each release's
+	// own check values): saturated liquid at 100 C
 	const Water w = water_at(100.0);
-	CHECK(w.rho == doctest::Approx(958.3));
-	CHECK(w.k == doctest::Approx(0.6791));
-	CHECK(w.nu == doctest::Approx(2.940e-7));
-	CHECK(w.pr == doctest::Approx(1.75));
-	CHECK(water_at(57.0).beta == doctest::Approx(0.5 * (0.000436 + 0.000565))); // between 47 and 67 C
+	CHECK(w.rho == doctest::Approx(958.4));
+	CHECK(w.k == doctest::Approx(0.6772));
+	CHECK(w.nu == doctest::Approx(2.938e-7));
+	CHECK(w.pr == doctest::Approx(1.753));
+	CHECK(water_at(57.0).beta == doctest::Approx(0.5 * (0.000436 + 0.000566))); // between 47 and 67 C
 	// eq. 9.2a; Lienhard's Example 9.2 takes 0.0589 N/m at 100 C, and IAPWS gives 71.97 mN/m at 25 C
 	CHECK(surface_tension(373.15) == doctest::Approx(0.0589).epsilon(0.002));
 	CHECK(surface_tension(298.15) == doctest::Approx(0.07197).epsilon(0.002));

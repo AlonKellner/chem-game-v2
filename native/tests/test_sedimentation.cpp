@@ -12,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -33,6 +34,16 @@ Amount amount_of(double mol) {
 	return a;
 }
 
+// (Stage 1041) a cell that holds nothing
+bool empty_cell(const CellState &c) {
+	for (const int64_t a : c.amount) {
+		if (a != 0) {
+			return false;
+		}
+	}
+	return true;
+}
+
 struct Spun {
 	CellId air, top;
 	std::vector<CellId> layers;
@@ -40,7 +51,7 @@ struct Spun {
 };
 
 struct Pour {
-	double water_g = 0.0, salt_mol = 0.0, ethanol_g = 0.0;
+	double water_g = 0.0, salt_mol = 0.0, ethanol_g = 0.0, dodecane_g = 0.0; // (Stage 1041: an oil, for CC1's parting)
 };
 
 // a 15 mL tube under a headspace of air (its water's vapour fills it, and no more evaporates), its column of eight layer cells, the first `fills` filled from the top
@@ -83,6 +94,9 @@ Spun tube(const std::vector<Pour> &fills, uint16_t ideal = 0, bool oxygen = fals
 		}
 		if (f.ethanol_g > 0.0) {
 			b.set_amount(out.layers[i], builtin::ethanol, amount_of(f.ethanol_g / 46.069));
+		}
+		if (f.dodecane_g > 0.0) {
+			b.set_amount(out.layers[i], builtin::dodecane, amount_of(f.dodecane_g / 170.335));
 		}
 	}
 	if (ideal != 0) {
@@ -209,28 +223,132 @@ void at_rest(const Spun &t, const std::vector<SpeciesId> &set, double field, dou
 	CHECK_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
 }
 
+// (Stage 1041) the one layer's profile at rest: between its foot and its top RT d ln a of the set (its amounts each at its
+// profile there) is its buoyant weight over the height, (M - v rho) a h, within `within`, of the sign `sign`
+void profile_at_rest(Spun &t, const std::vector<SpeciesId> &set, double field, double sign, double within) {
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Layer> ls = layers_of(t);
+	REQUIRE(ls.size() == 1);
+	const CellId cell = ls.front().cell;
+	const double h = t.sim->layer_thickness(cell);
+	REQUIRE(h > 0.0);
+	const CellState &whole = t.sim->world().snapshot_cell(cell);
+	const auto at = [&](double z) {
+		CellState c = whole;
+		for (size_t s = 0; s < c.amount.size(); ++s) {
+			if (c.amount[s] > 0) {
+				c.amount[s] = static_cast<int64_t>(static_cast<double>(c.amount[s]) * t.sim->profile(cell, SpeciesId{ static_cast<int32_t>(s) }, z));
+			}
+		}
+		return c;
+	};
+	const CellState foot = at(0.0), top = at(h);
+	double potential = 0.0, weight = 0.0;
+	for (const SpeciesId s : set) {
+		potential += GAS_CONSTANT * KELVIN * std::log(activity(table, foot, s) / activity(table, top, s));
+		weight += (kg_per_mol(s) - partial_molar_volume(table, whole, s, KELVIN) * ls.front().rho) * field * h;
+	}
+	INFO("RT d ln a " << potential << " J/mol over the layer, its buoyant weight " << weight << " J/mol");
+	CHECK(weight * sign > 0.0);
+	CHECK(potential == doctest::Approx(weight).epsilon(within));
+}
+
 } // namespace
 
-TEST_CASE("sedimentation: salt water spun at 4,000 g parts into layers and rests where its ions' total potential is the same in each (Stage 444)") {
+TEST_CASE("sedimentation: salt water spun at 4,000 g stays one cell, and its profile rests where its ions' total potential is the same at every height (Stage 444; Stage 1041)") {
 	// a bench centrifuge's field: 3 M salt over 4.6 cm differs at rest by some 1.4 % of its concentration top to foot (a
-	// 1:1 salt's c by e^(phi/2): each ion carries half its weight), more than a step's worth (a thousandth of its mass):
-	// the uniform layer splits, and RT d ln(a_Na a_Cl) = (M_NaCl - v rho) a dz between each two of its layers. (1 M's,
-	// 8e-4 of its mass, stays one layer: its profile's)
+	// 1:1 salt's c by e^(phi/2): each ion carries half its weight). Its layer was split by its field (Stages 444, 508); one
+	// cell now (Stage 1041), RT d ln(a_Na a_Cl) = (M_NaCl - v rho) a dz between its foot and its top by its profile
 	Spun t = tube({ Pour{ 8.0, 0.024 } });
 	const double field = 4000.0 * STANDARD_GRAVITY;
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	run(t, 200, 1e4);
-	CHECK(layered(t) >= 2);
-	at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
+	CHECK(layered(t) == 1);
+	profile_at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
 }
 
-TEST_CASE("sedimentation: at 100,000 g the column resolves the salt's gradient finely and rests as at 4,000 g (Stage 444)") {
+// (Stage 1041, GAME_SPEC §18 CC1) a column's count of layer cells changes only by a pour landing, a new phase, a parting or a
+// merge, never by a front or a field: CC1 is quiet on an honest step, and fires on a count risen with no change recorded,
+// and on a change a field or a front made
+TEST_CASE("sedimentation: CC1 fires on a column's layer cells risen with none of its changes recorded, and on a field's or a front's, quiet on a pour's (Stage 1041)") {
+	Spun t = tube({ Pour{ 8.0, 0.008 } });
+	run(t, 2, 1.0);
+	const StepTrace good = t.sim->step();
+	REQUIRE(good.layers_traced);
+	REQUIRE(check_CC1(builtin_species(), good).empty());
+	// a layer cell empty as the step began and as it ended: water in it at the end, from nowhere CC1 asks about
+	const auto spare = std::find_if(t.layers.begin(), t.layers.end(), [&](CellId c) {
+		return empty_cell(good.before.cells[static_cast<size_t>(c.index)]) && empty_cell(good.after.cells[static_cast<size_t>(c.index)]);
+	});
+	REQUIRE(spare != t.layers.end());
+	StepTrace risen = good;
+	risen.after.cells[static_cast<size_t>(spare->index)].amount[static_cast<size_t>(builtin::water.index)] = amount_of(0.01).quanta;
+	const Violations fired = check_CC1(builtin_species(), risen);
+	REQUIRE_FALSE(fired.empty());
+	CHECK(fired.front().rfind("CC1: ", 0) == 0);
+	// the same rise, a pour's landing recorded: quiet
+	int32_t was = 0;
+	for (const CellId c : t.layers) {
+		was += empty_cell(good.after.cells[static_cast<size_t>(c.index)]) ? 0 : 1;
+	}
+	StepTrace poured = risen;
+	poured.layered.push_back(Layered{ t.top, was, was + 1, LayeredBy::Pour });
+	CHECK(check_CC1(builtin_species(), poured).empty());
+	// recorded as a field's split, or a front's: it fires, with or without the rise
+	StepTrace field = risen;
+	field.layered.push_back(Layered{ t.top, was, was + 1, LayeredBy::Field });
+	CHECK_FALSE(check_CC1(builtin_species(), field).empty());
+	StepTrace front = good;
+	front.layered.push_back(Layered{ t.top, was, was + 1, LayeredBy::Front });
+	CHECK_FALSE(check_CC1(builtin_species(), front).empty());
+}
+
+TEST_CASE("sedimentation: CC1 is quiet on a layer an oil and a water part into, on every step (Stage 1041)") {
+	// dodecane and water in one cell: the water parts into a layer of its own under the oil, a parting CC1 lets be
+	Spun t = tube({ Pour{ 6.0, 0.0, 0.0, 3.0 } });
+	t.sim->set_step_seconds(1.0);
+	int32_t most = 0, changes = 0;
+	for (int i = 0; i < 40; ++i) {
+		const StepTrace trace = t.sim->step();
+		const Violations v = check_CC1(builtin_species(), trace);
+		REQUIRE_MESSAGE(v.empty(), v.front());
+		for (const Layered &l : trace.layered) {
+			most = std::max(most, l.cells_after);
+			changes += l.why == LayeredBy::Parting && l.cells_after > l.cells_before ? 1 : 0;
+		}
+	}
+	MESSAGE("partings recorded: " << changes << ", the most layer cells " << most);
+	CHECK(changes >= 1);
+	CHECK(layered(t) == 2);
+}
+
+// (Stage 1041) CC1 saw the field split (Stage 444) on this column, once in 200 steps, before the split was removed: it never
+// fires now, the column one cell with its profile
+TEST_CASE("sedimentation: CC1 never fires on a salt column at 4,000 g: no field splits it (Stage 1041)") {
+	Spun t = tube({ Pour{ 8.0, 0.024 } });
+	REQUIRE(t.sim->world().set_field(t.top, 4000.0 * STANDARD_GRAVITY, 0.0) == Refusal::None);
+	t.sim->set_step_seconds(1e4);
+	const std::vector<Reaction> eq = equilibria();
+	int fired = 0, most = 0;
+	for (int i = 0; i < 200; ++i) {
+		const StepTrace trace = t.sim->step();
+		const Violations all = check_all(builtin_species(), trace, eq);
+		REQUIRE_MESSAGE(all.empty(), all.front());
+		fired += static_cast<int>(check_CC1(builtin_species(), trace).size());
+		most = std::max(most, static_cast<int>(layered(t)));
+	}
+	MESSAGE("CC1 fired " << fired << " times; the column at most " << most << " layers");
+	CHECK(fired == 0);
+	CHECK(most == 1);
+}
+
+TEST_CASE("sedimentation: at 100,000 g the column holds the salt's gradient in one cell's profile and rests as at 4,000 g (Stage 444; Stage 1041)") {
 	Spun t = tube({ Pour{ 8.0, 0.008 } });
 	const double field = 1e5 * STANDARD_GRAVITY;
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	run(t, 2000, 1000.0);
-	CHECK(layered(t) >= 16);
-	at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
+	CHECK(layered(t) == 1);
+	profile_at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
 }
 
 TEST_CASE("sedimentation: at 1 g a salt's rest differs by a part in 1e5 over the column, under a step's worth: it stays one layer (Stage 444)") {
@@ -266,8 +384,9 @@ TEST_CASE("sedimentation: ethanol in water rises in a field, to its rest RT d ln
 	const double field = 1e5 * STANDARD_GRAVITY;
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	run(t, 400, 5000.0);
-	CHECK(layered(t) >= 2);
-	at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
+	CHECK(layered(t) == 1); // (Stage 1041: one cell, its profile)
+	CHECK(t.sim->profile(t.top, builtin::ethanol, t.sim->layer_thickness(t.top)) > t.sim->profile(t.top, builtin::ethanol, 0.0));
+	profile_at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
 }
 
 TEST_CASE("sedimentation: SD1 fires on a column not at rest in its field, and holds the same column once it has settled (Stage 444)") {
@@ -394,14 +513,26 @@ TEST_CASE("sedimentation: a profile keeps its field: a salt spun and run down to
 	const double h = t.sim->layer_thickness(t.top);
 	const double spun = t.sim->profile(t.top, builtin::sodium_ion, 0.0);
 	REQUIRE(spun > 1.0 + 1e-3);
+	std::vector<double> spun_at; // (Stage 1041) its whole profile, at 256 heights
+	for (int k = 0; k < 256; ++k) {
+		spun_at.push_back(t.sim->profile(t.top, builtin::sodium_ion, (k + 0.5) * h / 256.0));
+	}
 	// run down over ten seconds, a step a second, to g: each short epoch's profile outweighs not the spin's
 	for (int k = 9; k >= 0; --k) {
 		REQUIRE(t.sim->world().set_field(t.top, std::max(400.0 * k, 1.0) * STANDARD_GRAVITY, 0.0) == Refusal::None);
 		run(t, 1, 1.0);
 	}
 	const double held = t.sim->profile(t.top, builtin::sodium_ion, 0.0);
-	MESSAGE("at its foot: spun " << spun << ", run down " << held);
-	CHECK(held - 1.0 == doctest::Approx(spun - 1.0).epsilon(1e-3));
+	// (Stage 1041) held as its new field's modes, to 1 % of its structure in L1 (sediment::BOUND); its foot, where the
+	// cosines meet a slope the new field's ends do not hold, within 5 % (ten seconds of diffusion move it some 0.6 % there)
+	double apart = 0.0, structure = 0.0;
+	for (int k = 0; k < 256; ++k) {
+		apart += std::fabs(t.sim->profile(t.top, builtin::sodium_ion, (k + 0.5) * h / 256.0) - spun_at[static_cast<size_t>(k)]) / 256.0;
+		structure += std::fabs(spun_at[static_cast<size_t>(k)] - 1.0) / 256.0;
+	}
+	MESSAGE("at its foot: spun " << spun << ", run down " << held << "; L1 apart " << apart << " of a structure " << structure);
+	CHECK(apart < 0.011 * structure);
+	CHECK(held - 1.0 == doctest::Approx(spun - 1.0).epsilon(0.05));
 	CHECK(mean_over(h, [&](double z) { return t.sim->profile(t.top, builtin::sodium_ion, z); }) == doctest::Approx(1.0).epsilon(1e-9));
 	// a day at g: it fades by its slowest mode's rate (d (pi^2 / h^2 + sigma^2 / 4), sigma at g next to none)
 	run(t, 24, 3600.0);
@@ -463,13 +594,13 @@ TEST_CASE("sedimentation: a spun salt's sedimentation potential at rest is (RT/F
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	run(t, 2000, 1000.0);
 	const std::vector<Layer> ls = layers_of(t);
-	REQUIRE(ls.size() >= 2);
+	REQUIRE(ls.size() == 1); // (Stage 1041: one cell, the field that holds its ions over its height)
 	const SpeciesTable &table = builtin_species();
-	const CellState &mid = t.sim->world().snapshot_cell(ls[ls.size() / 2].cell);
+	const CellState &mid = t.sim->world().snapshot_cell(ls.front().cell);
 	double rho = 0.0;
 	REQUIRE(liquid_density(table, mid, KELVIN, rho));
 	const auto sigma = [&](SpeciesId s) { return (kg_per_mol(s) - partial_molar_volume(table, mid, s, KELVIN) * rho) * field / (GAS_CONSTANT * KELVIN); };
-	const double span = ls.front().middle - ls.back().middle;
+	const double span = ls.front().thick;
 	const double expected = GAS_CONSTANT * KELVIN / FARADAY * 0.5 * (sigma(builtin::sodium_ion) - sigma(builtin::chloride_ion)) * span;
 	const double volts = t.sim->sedimentation_potential(t.top);
 	MESSAGE("sedimentation potential " << volts * 1e3 << " mV, (RT/F) (sigma_Na - sigma_Cl) / 2 over " << span * 100 << " cm: " << expected * 1e3 << " mV");
@@ -488,13 +619,15 @@ void sinks_as_closed_form(double seconds, double within) {
 	const double field = 1e5 * STANDARD_GRAVITY;
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	const SpeciesTable &table = builtin_species();
+	// (Stage 1041: alike, the pours are one cell, the salt within it by its profile)
 	const auto mean_height = [&]() {
 		const std::vector<Layer> ls = layers_of(t);
 		double n = 0.0, nz = 0.0;
 		for (const Layer &l : ls) {
 			const double q = static_cast<double>(t.sim->world().snapshot_cell(l.cell).amount[static_cast<size_t>(builtin::sodium_ion.index)]);
+			const double within = mean_over(l.thick, [&](double z) { return z * t.sim->profile(l.cell, builtin::sodium_ion, z); });
 			n += q;
-			nz += q * l.middle;
+			nz += q * (l.middle - 0.5 * l.thick + within);
 		}
 		return nz / n;
 	};
@@ -505,9 +638,23 @@ void sinks_as_closed_form(double seconds, double within) {
 	double rho = 0.0;
 	REQUIRE(liquid_density(table, one, KELVIN, rho));
 	const auto buoyant = [&](SpeciesId s) { return kg_per_mol(s) - partial_molar_volume(table, one, s, KELVIN) * rho; };
-	const double sigma = 0.5 * (buoyant(builtin::sodium_ion) + buoyant(builtin::chloride_ion)) * field / (GAS_CONSTANT * KELVIN);
+	// (Stage 1041) a concentration's rest is its activity's over d ln a / d ln c: the salt's mean ionic activity read a part
+	// in a thousand either side, its concentration its amount over its solution's volume
+	const auto scaled = [&](double by) {
+		CellState c = one;
+		for (const SpeciesId s : { builtin::sodium_ion, builtin::chloride_ion }) {
+			c.amount[static_cast<size_t>(s.index)] = static_cast<int64_t>(static_cast<double>(one.amount[static_cast<size_t>(s.index)]) * by);
+		}
+		return c;
+	};
+	const CellState up = scaled(1.001), down = scaled(0.999);
+	const auto ln_mean = [&](const CellState &c) { return 0.5 * std::log(activity(table, c, builtin::sodium_ion) * activity(table, c, builtin::chloride_ion)); };
+	const double slope = (ln_mean(up) - ln_mean(down)) /
+			(std::log(1.001 / 0.999) - std::log(cell_liquid_volume(table, up, KELVIN, true) / cell_liquid_volume(table, down, KELVIN, true)));
+	MESSAGE("d ln a / d ln c " << slope);
+	const double sigma = 0.5 * (buoyant(builtin::sodium_ion) + buoyant(builtin::chloride_ion)) * field / (GAS_CONSTANT * KELVIN) / slope;
 	const double dp = diffusion(table, builtin::sodium_ion, KELVIN), dm = diffusion(table, builtin::chloride_ion, KELVIN);
-	const double d = 2.0 * dp * dm / (dp + dm);
+	const double d = 2.0 * dp * dm / (dp + dm) * slope; // (its diffusion the faster by the same)
 	const double start = mean_height();
 	CHECK(start == doctest::Approx(0.5 * h).epsilon(1e-3));
 	double clock = 0.0;
@@ -542,8 +689,8 @@ TEST_CASE("sedimentation: a salt spun in a few long steps lands on the rest the 
 	const double field = 1e5 * STANDARD_GRAVITY;
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	run(t, 150, 2e4);
-	CHECK(layered(t) >= 16);
-	at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
+	CHECK(layered(t) == 1);
+	profile_at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
 }
 
 TEST_CASE("sedimentation: ethanol in a full column of two strengths comes to its rest in long steps (Stage 452)") {
@@ -555,8 +702,12 @@ TEST_CASE("sedimentation: ethanol in a full column of two strengths comes to its
 	const double field = 1e5 * STANDARD_GRAVITY;
 	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
 	run(t, 200, 2e4);
-	CHECK(layered(t) >= 2);
-	at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
+	// (Stage 1041) the two strengths alike by now are one cell, its profile at rest; else their link's
+	if (layered(t) == 1) {
+		profile_at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
+	} else {
+		at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
+	}
 }
 
 TEST_CASE("sedimentation: KNOWN WRONG, printed and not held: dissolved oxygen at rest in a spun tube misses SD1's 2 % (Stage 830)") {

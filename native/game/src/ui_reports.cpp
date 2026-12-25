@@ -364,7 +364,7 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		if (v.ph) {
 			whats.emplace_back("ph");
 		}
-		if (v.us_cm) {
+		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
 			whats.emplace_back("us_cm"); // (Stage 65)
 		}
 		if (v.thermometer) {
@@ -381,7 +381,9 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		// for one of them)
 		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
 		const bool boundary = v.boundary_ml >= 0.0 && (!view.instruments || v.read_boundary_ml); // (Stage 560)
-		whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
+		if (cloud || boundary || !lab_view.secret) { // (Stage 1170: no pressure of a secret vessel)
+			whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
+		}
 	}
 	whats.resize(std::min<size_t>(whats.size(), 5)); // (Stage 546: as many as the panel holds)
 	for (size_t k = 0; k < whats.size(); ++k) {
@@ -390,16 +392,57 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 	return out;
 }
 
+void Ui::Impl::lights_slide(float x) {
+	// (Stage 1222) a decade a button's width, from where it was set at the press, to a whole per cent; a hand's tremor
+	// (4 pixels) none
+	if (!lights_moved && std::fabs(x - lights_from_x) <= 4.0f) {
+		return;
+	}
+	lights_moved = true;
+	const double wanted = lights_from * chem::portable::pow(10.0, static_cast<double>(x - lights_from_x) / LIGHTS_PX_PER_DECADE);
+	room_set = std::clamp(std::round(wanted * 100.0) / 100.0, LIGHTS_LEAST, 1.0);
+}
+
+void Ui::Impl::lights_let_go() {
+	if (!lights_drag) {
+		return;
+	}
+	lights_drag = false;
+	if (lights_moved) {
+		return;
+	}
+	// a click: Stage 90's steps, the next under where it is set (from the least, back to full)
+	double next = LIGHT_LEVELS[0];
+	for (const double level : LIGHT_LEVELS) {
+		if (level < room_set - 1e-9) {
+			next = level;
+			break;
+		}
+	}
+	room_set = next;
+}
+
+void Ui::Impl::lights_ease(double seconds) {
+	// (Stage 1222, SM1) the room drawn at its lights as they follow where they are set, in their logarithm: most of the
+	// way in 0.25 s (three of its 0.08 s), the last thousandth of its logarithm at once
+	if (room_level == room_set) {
+		return;
+	}
+	const double was_log = chem::portable::log(room_level), set_log = chem::portable::log(room_set);
+	const double now_log = set_log + (was_log - set_log) * chem::portable::exp(-std::max(seconds, 0.0) / LIGHTS_EASE_S);
+	room_level = std::fabs(now_log - set_log) < 1e-3 ? room_set : chem::portable::exp(now_log);
+}
+
 auto Ui::Impl::debug_press(float x, float y) -> bool {
 	if (lights_button().has(x, y)) {
-		size_t k = 0;
-		while (k < std::size(LIGHT_LEVELS) && LIGHT_LEVELS[k] != room_level) {
-			++k;
-		}
-		room_level = LIGHT_LEVELS[(k + 1) % std::size(LIGHT_LEVELS)];
+		// (Stage 1222) a dimmer: held, a drag sets it; let go where it was pressed, a click steps it (lights_let_go)
+		lights_drag = true;
+		lights_moved = false;
+		lights_from_x = x;
+		lights_from = room_set;
 		return true;
 	}
-	if (lab_view.limits.debug && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
+	if (lab_view.debug_allowed() && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
 		debug_open = !debug_open;
 		notices_open = notices_open && !debug_open;
 		debug_from = 0;
@@ -523,10 +566,10 @@ auto Ui::Impl::debug_shown() const -> bool {
 }
 
 auto Ui::Impl::paint_debug() -> void {
-	if (lab_view.limits.debug) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
+	if (lab_view.debug_allowed()) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
 		button(debug_button(), "debug", debug_open, 15);
 	}
-	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)
+	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_set), room_set < 1.0, 15); // (Stage 90; Stage 1222: where it is set)
 	if (!debug_shown()) {
 		return;
 	}
@@ -551,7 +594,7 @@ auto Ui::Impl::screen_now() const -> TutorialScreen {
 	screen.paused = paused;
 	screen.selected = selected >= 0 ? id(selected) : std::string();
 	screen.predicted = predictions_made(); // (Stage 55)
-	screen.lights = room_level; // (Stage 90)
+	screen.lights = room_set; // (Stage 90; Stage 1222: where it is set)
 	if (notebook_open && notebook_tab == 1 && calc_result().ok) {
 		screen.calculated = KINDS[calc_kind]; // (Stage 58)
 	}
@@ -578,15 +621,28 @@ auto Ui::Impl::follow() -> void {
 			left_state = static_cast<int>(tutorial->view().state);
 			left_screen = screen_work().dump();
 		}
-		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0) {
+		// (Stage 1171: a puzzle's solving is its goals', below, not its steps')
+		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0 && !puzzle_shown()) {
 			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
+		}
+	}
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) a puzzle solved: every one of its bench's goals met at once; kept as progress
+	if (shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].puzzle) {
+		const std::vector<Goal> &goals = view.goals;
+		const bool any = std::any_of(goals.begin(), goals.end(), [](const Goal &g) { return g.game; });
+		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
+			const Experiment &e = catalogue[static_cast<size_t>(shown_k)];
+			if (done.insert(e.id).second && section_solved(e.section)) {
+				summary_of = e.section; // (Stage 1171) its section finished: its summary's card
+				summary_more = false;
+			}
 		}
 	}
 }
 
 auto Ui::Impl::next_lesson() const -> int {
 	for (size_t k = 0; k < catalogue.size(); ++k) {
-		if (!catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) {
+		if (!catalogue[k].puzzle && !catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) { // (Stage 1171: the puzzles apart)
 			return static_cast<int>(k);
 		}
 	}

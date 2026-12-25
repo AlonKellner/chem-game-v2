@@ -26,6 +26,10 @@ struct ColourName {
 	int block = 0; // the nearest block's number
 };
 ColourName colour_name(const CieLab &colour);
+// (Stage 1152) a light's colour named, by its chromaticity alone (its brightness no part of its name): Kelly's hue names
+// for lights (J. Res. NBS 31, 271, 1943; data/light_names.json), "white" where he names none. A surface's names
+// (`colour_name`) go by lightness, and a light has none: brought to one, sodium's and lithium's were misnamed
+std::string light_name(const chem::optics::Xyz &light);
 // what the readout says of it: "bluish green, lightness 62"
 std::string colour_words(const ColourName &named);
 // (Stage 288, GAME_SPEC §13.18) what the readout says of a liquid's absorbance: "absorbs most at 510 nm, absorbance

@@ -21,7 +21,7 @@ class SpeciesTable;
 // (lab/tables.hpp).
 namespace lab::bubbles {
 
-// saturated liquid water at a temperature (Lienhard, Table A.3: the core's solvent, chem::solvent_at), read between
+// saturated liquid water at a temperature (by the IAPWS releases: the core's solvent, chem::solvent_at), read between
 // rows, held beyond the ends
 struct Water {
 	double rho = 0.0; // kg/m^3
@@ -78,9 +78,11 @@ struct Floor {
 	double depth_m = 0.0; // the liquid over the floor
 	double bulk_c = 0.0; // the bulk's temperature (a layered column's: its lowest layer's, the one on the floor)
 	// (Stage 1077) a layered column's layers, lowest first: each one's top over the floor, m, and its own temperature,
-	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c
-	std::vector<std::array<double, 2>> layers;
+	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c. (Stage 1192) And its own water's activity
+	// (0: water_activity's): each layer boils at its own boiling point, its solution's, at the pressure at its height
+	std::vector<std::array<double, 3>> layers;
 	double pressure_pa = 101325.0; // over the liquid's surface
+	double water_kg = -1.0; // (Stage 1192) the liquid water on the floor (its lowest layer's), kg; under nought: not said
 	double water_activity = 1.0;
 	std::string surface = "glass";
 	// a gas a reaction gives off in the liquid, m^3/s at the bulk's temperature and pressure (Stage 44's fizz)

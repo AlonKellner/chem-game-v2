@@ -341,28 +341,21 @@ auto Ui::Impl::note_flows() -> void {
 		const glass::Vessel *heap_glass = heap_moved != 0.0 ? glass_of(v) : nullptr;
 		// (a tip the lab made a TIP_S or more before this frame, a command's long wait between: its ease run before it is
 		// seen, drawn where it is)
-		const bool heap_seen = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S
-			&& (heap_glass == nullptr || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
-		if (heap_seen) {
+		// (Stage 1147) and whatever its height, one gone whole or come from none: a residue's grains over the floor are seen
+		// by their colour, not their height (separate's 0.15 mL left in the mix, 81 um deep, gone in one command at once)
+		const bool whole = heap_moved != 0.0 && std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml);
+		const bool heap_tipped = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S;
+		const bool heap_seen = heap_tipped && (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
+		std::vector<SubstanceView> of; // (each species' gain; under nought, loss)
+		if (heap_tipped) {
 			const double share = heap_moved / solid_change;
-			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
-			if (h.bare && !h.gained) {
-				h.strata = f.strata;
-				h.bed_share = f.bed_share;
-				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
-				h.wet_ml = std::max((v.condensed_ml - held) - solid_before, 0.0);
-				h.liquid_ml = std::max(-liquid, 0.0);
-				h.capillary_cm = f.capillary_cm;
-				h.wall_cos = f.wall_cos;
-				h.dry_cos = f.dry_cos;
-			}
 			const auto put = [&](const SubstanceView &c, double k) {
 				SubstanceView d = c;
 				d.mol = k * c.mol;
 				d.g = k * c.g;
 				d.ml = k * c.ml;
 				d.particles = static_cast<int64_t>(std::llround(k * static_cast<double>(c.particles))); // (a species gone whole: its grains as many fewer)
-				h.of.push_back(d);
+				of.push_back(d);
 			};
 			for (const SubstanceView &c : solids) {
 				const auto was = std::find_if(f.solids.begin(), f.solids.end(), [&](const SubstanceView &w) { return w.species == c.species; });
@@ -380,6 +373,25 @@ auto Ui::Impl::note_flows() -> void {
 					put(w, -share); // (gone whole)
 				}
 			}
+		}
+		// (Stage 1147) a tip each vessel it moved takes part in, its own move seen or not: a residue tipped onto a filter's
+		// cake, too little to raise it a seen step, comes onto it as it leaves its beaker (kept below if a vessel's move in the
+		// same tip is seen)
+		if (heap_tipped) {
+			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
+			if (h.bare && !h.gained) {
+				h.strata = f.strata;
+				h.bed_share = f.bed_share;
+				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
+				h.wet_ml = std::max((v.condensed_ml - held) - solid_before, 0.0);
+				h.liquid_ml = std::max(-liquid, 0.0);
+				h.capillary_cm = f.capillary_cm;
+				h.wall_cos = f.wall_cos;
+				h.dry_cos = f.dry_cos;
+			}
+			h.of = std::move(of);
+			h.seen = heap_seen;
+			h.held_over = v.pours_into >= 0 && !v.inverted && v.place == "bench";
 			f.heaped.push_back(std::move(h));
 		}
 		f.solids = std::move(solids);
@@ -408,6 +420,22 @@ auto Ui::Impl::note_flows() -> void {
 				return other.first != owner && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
 			});
 		});
+	}
+	// (Stage 1147) a tip is seen if any vessel's move in it is: one whose own move was not seen is kept by a seen one of the
+	// same solids, the other way, at the same moment; the rest are as the lab has them
+	std::vector<bool> kept(heaps_now.size(), true);
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		const Flowing::Heaped &h = *heaps_now[k].second;
+		kept[k] = h.seen || std::any_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
+			return other.first != heaps_now[k].first && other.second->seen && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) {
+				return std::any_of(h.of.begin(), h.of.end(), [&](const SubstanceView &d) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			});
+		});
+	}
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		if (!kept[k]) {
+			heaps_now[k].second->of.clear(); // (erased with the rest that pair with nothing, below)
+		}
 	}
 	for (auto &[id, f] : flowing) {
 		std::erase_if(f.heaped, [](const Flowing::Heaped &h) { return h.of.empty(); });
@@ -588,8 +616,8 @@ auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at) 
 	return u * u * (3.0 - 2.0 * u) * e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
 }
 
-// (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it sinks
-// in, a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
+// (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it mixes
+// with, heavier (it sinks) or (Stage 1146) lighter (it rises: its runs' g' under nought), a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
 // step left it; the mixes taken again where they are due
 auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 	namespace dp = lab::drop_plume;
@@ -609,16 +637,16 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 	std::erase_if(f.plumes, [&](const Flowing::Plume &p) { return now_s - p.at > ARRIVE_S && plume_kept(f, p, now_s) < PLUME_GONE; });
 	const double came = f.landed >= 0.0 ? v.landed_ml - f.landed : 0.0;
 	f.landed = v.landed_ml;
-	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && v.landed_g > 0.0 && v.landed_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
+	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && !v.landed_apart && v.landed_g != 0.0 && v.landed_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
 		// its radius (all that came, as one drop), its buoyant Reynolds number, its ring's start (Peck and Sigurdson's
 		// sixth of its landing speed: data/drop_plume.json), its floor in its radii
 		Flowing::Plume p;
 		p.at = now_s;
 		p.blended_at = now_s;
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
-		const double a = p.a_cm / 100.0, sinks = std::sqrt(v.landed_g * a); // (its buoyant speed, m/s)
+		const double a = p.a_cm / 100.0, sinks = std::sqrt(std::fabs(v.landed_g) * a); // (its buoyant speed, m/s)
 		p.unit_s = a / sinks;
-		p.run = &dp::nearest(sinks * a / v.landed_nu, dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
+		p.run = &dp::nearest(std::copysign(sinks * a / v.landed_nu, v.landed_g), dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
 		// (its own: a hash of the second it landed at, so the same drop is drawn alike at every frame and in every run)
 		uint64_t h = 1469598103934665603ULL;
 		const unsigned char *b = reinterpret_cast<const unsigned char *>(&p.at);
@@ -2388,6 +2416,22 @@ auto Ui::Impl::compose() -> void {
 					g = flame::glow(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_add = &g;
 					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
+					{
+						// (Stage 1222, GAME_SPEC §12.5) the glow is its light where the flame's mantle is thickest (a pixel's light
+						// its glow times its mantle's path, in pixels: its column times the body's scale): so much the glow over
+						// that path, and each pixel its share of it as its column is of the most, at any zoom
+						const flame_field::Field &field = flame_fields[v.id].field;
+						float most = 0.0f;
+						for (int z = 0; z < flame_field::GRID_Z; ++z) {
+							for (int x = 0; x < flame_field::GRID_X; ++x) {
+								most = std::max(most, field.at(x, z, flame_field::MANTLE));
+							}
+						}
+						const double path = lit.light[flame_field::MANTLE] * flame_px_m(r, drawn_as) * static_cast<double>(most);
+						for (double &x : g) {
+							x = path > 0.0 ? x / path : 0.0;
+						}
+					}
 					flame_field::add_light(lit, flame_field::MANTLE, g);
 					bodies[k].field_x = lit.xyz[0];
 					bodies[k].field_weights = lit.xyz[1];
@@ -3231,7 +3275,9 @@ auto Ui::Impl::compose() -> void {
 			int into = -1;
 			for (int j = 0; j < supply_base && j < static_cast<int>(view.items.size()) && into < 0; ++j) {
 				const auto g = j != i ? flowing.find(view.items[static_cast<size_t>(j)].id) : flowing.end();
-				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.since == h.since; })) {
+				// (Stage 1147: into a heap seen growing; one too thin to see grow, a residue onto a filter's cake, takes it with no
+				// stream: a vessel held over another by a command draws its stream a layer nearer, and the hold's end moved it back at once)
+				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.seen && other.since == h.since; })) {
 					into = j;
 				}
 			}
@@ -3252,10 +3298,16 @@ auto Ui::Impl::compose() -> void {
 					ml += c.ml;
 				}
 			}
-			const double fall_cm = std::max(static_cast<double>(seen(into).y - (seen(i).y + seen(i).h)) / ppc, 2.0);
+			// (Stage 1147) how far its grains fall as they are drawn: from its foot over what it is held over; one not over it, from a
+			// lip's gap over that vessel's mouth (as its stream is drawn, below) down to the surface they land on. Timed by its
+			// foot's height alone, a residue tipped from the bench fell 2 cm in its time, and the rest of its drawn fall was cut
+			// as its tip ended (separate 7, by 80.9)
+			const Rect into_r = seen(into);
+			const float from_row = h.held_over ? seen(i).y + seen(i).h : into_r.y - LIP_GAP;
+			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r) - from_row) / ppc, 2.0);
 			ItemView::Aloft a;
 			a.solid = true;
-			a.falls_s = std::sqrt(2.0 * fall_cm / 100.0 / contents::GRAVITY);
+			a.falls_s = std::sqrt(2.0 * fall_cm / contents::GRAVITY); // (Stage 1147: GRAVITY is in cm/s^2; a metre's fall was taken, a tenth as long)
 			const double leaves_s = std::max(TIP_S - a.falls_s, 0.5 * TIP_S);
 			a.began_s = t;
 			a.ended_s = std::max(t - leaves_s, 0.0);
@@ -3266,6 +3318,9 @@ auto Ui::Impl::compose() -> void {
 			tipped.aloft = { a };
 			tipped.solid_ml = ml;
 			tipped.lands_into = into;
+			// (Stage 1147) its stream on the layer it began on: a command's hold that ends while its grains are in the air moved
+			// them a layer back at once, their part over the funnel cut (separate 7, by 80.9)
+			tipped.pours_into = h.held_over ? into : -1;
 			return a.ml > 0.0 ? &tipped : nullptr; // (none yet in the air, as the tip is first seen: no stream)
 		}
 		return nullptr;
@@ -3276,20 +3331,21 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 720) a tip's grains are timed by the view itself (eased_s: what of the lab's steps it shows), not drawn on
 		// past it by what the frame owes the lab: a frame composed before its steps and one after draw them alike
 		const double its_ahead = tipped != nullptr ? 0.0 : ahead;
+		const bool tap = v.kind == "water_tap"; // (Stage 1164) its nozzle's: a tip with no glass of its own
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-		if (made == nullptr || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
+		if ((made == nullptr && !tap) || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
 			continue;
 		}
 		// what it lets go into: the vessel its air lands in; with none aloft, the one it is held or stands over
 		const int into = v.lands_into >= 0 ? v.lands_into : v.pours_into >= 0 ? v.pours_into : v.drains_to;
-		if (into < 0 || into >= static_cast<int>(view.items.size())) {
+		if ((into < 0 && !tap) || into >= static_cast<int>(view.items.size())) {
 			continue;
 		}
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
 		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
-		const Rect from_r = seen(i), to_r = seen(into);
-		const float land = lands_at(into, to_r);
-		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
+		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const float land = into >= 0 ? lands_at(into, to_r) : from_r.y + from_r.h; // (a tap's with nothing under it: the floor)
+		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
 		// middle of that vessel, a lip's gap over its mouth)
@@ -3311,16 +3367,19 @@ auto Ui::Impl::compose() -> void {
 		} else {
 			tip_row = from_r.y + from_r.h;
 			axis = from_r.cx();
+			if (tap) {
+				tap_mouth(from_r, axis, tip_row);
+			}
 		}
 		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
-		const double tip_bore = v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
+		const double tip_bore = tap ? 0.1 * instruments::water_tap().bore_mm : v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
 		const double least = 0.55 / ppc;
 		// how a bit of it left (the lab's model, by what the lab kept of it), and the path that stream has on the screen:
 		// a lip's from behind the lip, out over it, round its shoulder and down the axis; a tip's straight down
 		const auto exit_of = [&](const ItemView::Aloft &a) {
 			const double seconds = a.began_s - a.ended_s, ml_s = seconds > 0.0 ? a.ml / seconds : 0.0;
-			return a.turn > 0.0 ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
+			return a.turn > 0.0 && made != nullptr ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
 		};
 		struct Way {
 			chem::Path path;

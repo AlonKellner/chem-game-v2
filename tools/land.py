@@ -51,6 +51,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -817,10 +818,40 @@ def parts_hold(scratch, i, n, tool):
     return failed
 
 
+# (Stage 1214, docs/TDD_1214_STOPPED_AT_ONCE.md; Watch, 2026-12-24 15:42) a train's records step ends as its records are
+# stopped (STOPS), with all it started, and none begins after: until now a stop kept only the fanned runs not yet begun from
+# starting, and f214623e4, void at 15:18, began its pace survey at 15:34. LAND_STOP_ENDS=0: a run goes on to its end, as before
+STOP_ENDS = os.environ.get("LAND_STOP_ENDS", "1")
+STOPPED = "stopped: the train's records are not wanted any more"
+
+
+def ended_when_stopped(p, scratch, look_s=0.25, grace_s=5.0):
+    """(Stage 1214) P's process group ended (asked, then after GRACE_S killed) once SCRATCH's records are stopped."""
+    while p.poll() is None:
+        if stopped(scratch):
+            for s, wait_s in ((signal.SIGTERM, grace_s), (signal.SIGKILL, 0)):
+                try:
+                    os.killpg(p.pid, s)  # (its own group, records_run's Popen: what it started goes with it)
+                except (ProcessLookupError, PermissionError):
+                    return
+                t0 = time.time()
+                while time.time() - t0 < wait_s and p.poll() is None:
+                    time.sleep(0.05)
+            return
+        time.sleep(look_s)
+
+
 def records_run(argv, cwd):
-    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
+    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must. (Stage 1214)
+    (1, STOPPED) where CWD's records are stopped: not begun, or ended with all it started."""
+    ends = STOP_ENDS != "0" and cwd in STOPS
+    if ends and stopped(cwd):
+        return 1, STOPPED
     # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
-    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env())
+    p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env(),
+                         start_new_session=ends)
+    if ends:
+        threading.Thread(target=ended_when_stopped, args=(p, cwd), daemon=True).start()
     err = []
 
     def read():
@@ -833,7 +864,45 @@ def records_run(argv, cwd):
     out = p.stdout.read()
     p.wait()
     t.join()
+    if ends and stopped(cwd) and p.returncode != 0:
+        return 1, STOPPED
     return p.returncode, (out + "".join(err)).strip()
+
+
+def self_test_1214():
+    """(Stage 1214) A stop ends the run going, and what it started, within seconds; none is begun after; a train not
+    stopped, a folder with no train, and a run that ended first give what they said."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        kept = os.path.join(d, "child")
+        script = ("import subprocess, sys, time; c = subprocess.Popen(['sleep', '60']); "
+                  f"open({kept!r}, 'w').write(str(c.pid)); print('begun', flush=True); time.sleep(60)")
+        assert records_run([sys.executable, "-c", "print(5)"], d) == (0, "5"), "no train here"
+        e = STOPS[d] = threading.Event()
+        try:
+            assert records_run([sys.executable, "-c", "print(6)"], d) == (0, "6"), "not stopped"
+
+            def stop():
+                while not (os.path.exists(kept) and open(kept).read()):
+                    time.sleep(0.02)
+                e.set()
+            threading.Thread(target=stop, daemon=True).start()
+            t0 = time.time()
+            assert records_run([sys.executable, "-c", script], d) == (1, STOPPED)
+            assert time.time() - t0 < 30, "ended, not waited out"
+            child = int(open(kept).read())
+            for _ in range(200):  # (its parent gone, it is reaped by the system)
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.02)
+            else:
+                raise AssertionError("what the run started went on without it")
+            assert records_run([sys.executable, "-c", f"open({kept!r} + '2', 'w')"], d) == (1, STOPPED)
+            assert not os.path.exists(kept + "2"), "begun after the stop"
+        finally:
+            STOPS.pop(d, None)
 
 
 # (Stage 873, docs/TDD_873_PACE_BEYOND_MAIN.md; the inbox's A on q495) main's tip's pace parts for a scratch
@@ -1187,8 +1256,9 @@ def timed_fanned(scratch, ids, run, tool):
             copy = os.path.join(d, f"{i}.times.json")
             shutil.copyfile(times, copy)
             return run([tool, "verify", i, "--times", copy], scratch)
-        done = {i: got or (0, "") for i, got in fanned(ids, one, scratch=scratch).items()}  # (Stage 1089: stopped)
-        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ids if done[i][0] == 0}
+        ran = {i: got for i, got in fanned(ids, one, scratch=scratch).items() if got is not None}
+        done = {i: ran.get(i, (0, "")) for i in ids}  # (Stage 1089: stopped, not run; Stage 1194: it has no copy to read)
+        runs = {i: open(os.path.join(d, f"{i}.times.json")).read() for i in ran if done[i][0] == 0}
         kept = open(times).read()
         text = records_fan.merged_times(kept, runs)
         if text != kept:
@@ -1570,9 +1640,9 @@ def smooth_held(branch, files, base=None):
 # (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
 # here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
 # times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
-# again. Until the branch gate's ARM pace job is on (Stage 1118: the variable CI_PACE_ARM, then the swap): LAND_PACE_BRANCH=0
-# takes a branch that job passed as held, and the two never both hold one.
-LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
+# again. (Stage 1272) Since 2026-12-25 the branch gate's ARM pace job holds it (Stage 1118, the variable CI_PACE_ARM): a branch
+# that job passed is held already, any other is held here. LAND_PACE_BRANCH=1: every one here, as before.
+LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "0")
 
 
 def main_pace(moved=None, state=None, entry=None, base=None):
@@ -1643,28 +1713,83 @@ def main_played(ids, base=None, tree=None, run=None):
 PACE_JOB = "gate (commit) / pace"
 
 
-def arm_paced(tip=None, gate=None, api=None):
-    """(Stage 1118) Whether the gate that judges TIP (train.own_gate's: that very run, not the branch's newest, so that a gate
-    asked again vouches for no other tip) passed its pace job: (True or False, what is said)."""
+def arm_job(tip=None, gate=None, api=None):
+    """(Stage 1118; its states, Stage 1323) Whether the gate that judges TIP (train.own_gate's: that very run, not the branch's newest, so that a gate
+    asked again vouches for no other tip) passed its pace job: {"state": passed, failed, running (the gate goes on and its
+    pace job has given no end) or none (no gate judges TIP), "said", "sha" the commit judged, "run", "job" their numbers}."""
+    got = {"state": "none", "sha": None, "run": None, "job": None}
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
     import commit_gate
     if gate is None:
         import train
         gate = train.own_gate
-    _, sha, url, _ = gate(tip or out("rev-parse", "HEAD"))
+    verdict, sha, url, note = gate(tip or out("rev-parse", "HEAD"))
     if not sha or not url:
-        return False, "no gate judges this tip"
+        return {**got, "said": "no gate judges this tip"} if not note else {**got, "state": "failed", "said": f"its gate could not be asked ({note[:80]})"}
     run_id = commit_gate.run_number({"details_url": url})
     try:
         checks = (api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()))(f"commits/{sha}/check-runs?per_page=100")
     except (RuntimeError, OSError, ValueError) as e:
-        return False, f"its gate's jobs could not be asked ({str(e)[:80]})"
-    ends = [c.get("conclusion") for c in checks.get("check_runs", []) if c.get("name") == PACE_JOB and commit_gate.run_number(c) == run_id]
+        return {**got, "state": "failed", "said": f"its gate's jobs could not be asked ({str(e)[:80]})"}
+    mine = [c for c in checks.get("check_runs", []) if c.get("name") == PACE_JOB and commit_gate.run_number(c) == run_id]
+    ends = [c.get("conclusion") for c in mine]
+    got.update(sha=sha, run=run_id, job=mine[0].get("id") if mine else None)
     if "success" in ends:
-        return True, f"its gate held its pace on ARM ({url})"
-    return False, f"its gate's pace job {'ended ' + str(ends[0]) if ends and ends[0] else 'has not ended' if ends else 'did not run'}"
+        return {**got, "state": "passed", "said": f"its gate held its pace on ARM ({url})"}
+    going = verdict == "running" and not any(ends)
+    return {**got, "state": "running" if going else "failed", "said":
+            f"its gate's pace job {'ended ' + str(ends[0]) if ends and ends[0] else 'has not ended' if ends else 'did not run' if not going else 'has not begun'}"}
 
+
+def arm_paced(tip=None, gate=None, api=None):
+    """(Stage 1118) Whether the gate that judges TIP passed its pace job: (True or False, what is said)."""
+    got = arm_job(tip, gate, api)
+    return got["state"] == "passed", got["said"]
+
+
+def arm_counts(job, log=None):
+    """(Stage 1323) What the pace job JOB judged, from its log's lines (tools/check_pace.py hold): {"counted", "near", "mains"},
+    ids each; None where the log is not had or has no such line (a gate from before)."""
+    import ci
+    if not job:
+        return None
+    try:
+        text = log(job) if log else ci.gh("api", "--allow-escape-sequences", f"repos/{os.environ.get('GITHUB_REPOSITORY') or ci.repo()}/actions/jobs/{job}/logs")
+    except (ci.Offline, OSError, ValueError):
+        return None
+    lines = [json.loads(m) for m in re.findall(r"check_pace: arm (\{.*\})", text or "")]
+    return {k: sorted({i for l in lines for i in l.get(k, [])}) for k in ("counted", "near", "mains")} if lines else None
+
+
+def arm_near():
+    """(Stage 1323) Of this tip's passed pace job, the experiments too close to their ceiling for ARM to judge."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    return (arm_counts(arm_job()["job"]) or {}).get("near", [])
+
+
+def gate_will_count(job=None, others=None, on=None):
+    """(Stage 1323) Why this tip's count is left to its own gate, or "": the gate runs and its pace job has not ended, or no
+    gate judges the tip yet and other stages are queued: the conductor then asks its gate and boards it only once that passed
+    (train.own_gate; the pace job is part of the verdict). Alone in the queue it may board with none (train.gateless_tier)."""
+    job = job or arm_job()
+    if job["state"] == "running":
+        return "its gate runs and counts it on ARM, and it boards once that gate passes"
+    if job["state"] != "none":
+        return ""
+    if others is None:
+        import train
+        with train.Queue() as q:
+            others = [it for it in q.items if it["branch"] != branch()]
+    if not others:
+        return ""
+    if on is None:
+        import ci
+        try:
+            on = json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/variables/CI_PACE_ARM")).get("value") == "1"
+        except (ci.Offline, OSError, ValueError):
+            on = False
+    return "other stages are queued: the conductor asks its gate, which counts it on ARM, before it boards" if on else ""
 
 def mac_uncounted(state=None, show=None):
     """(Stage 1118) The experiments of main that this Mac's own newest hold of it (tools/main_holds.py) counted nothing of:
@@ -1751,6 +1876,12 @@ def git_json(rev):
 def self_test_1153():
     """(Stage 1153) Owned files hold their owners alone; every owner of a shared bench; an experiments.json entry its id;
     anything else, or experiments.json changed outside its entries, None; an unowned bench nothing, named."""
+    assert land_env().get("SLOTS_LAND") == "1"  # (Stage 1238)
+    os.environ["LAND_SLOTS_FIRST"] = "0"
+    try:
+        assert land_env().get("SLOTS_LAND") == os.environ.get("SLOTS_LAND")
+    finally:
+        del os.environ["LAND_SLOTS_FIRST"]
     exps = {"format": 1, "experiments": [{"id": "demo", "bench": "benches/lab.json", "tutorial": "tutorials/demo.json"},
                                          {"id": "free_lab", "bench": "benches/lab.json", "tutorial": "tutorials/free.json"},
                                          {"id": "alum", "bench": "benches/alum.json", "tutorial": "tutorials/alum.json"}]}
@@ -1776,8 +1907,14 @@ def self_test_1153():
         PACE_OWNED = saved
 
 
+def land_env():
+    """(Stage 1238) The environment of a land's own hold: its slots asked after the train's and ahead of other sessions'
+    builds. LAND_SLOTS_FIRST=0: by when it asked, as before."""
+    return dict(os.environ, **({"SLOTS_LAND": "1"} if os.environ.get("LAND_SLOTS_FIRST", "1") != "0" else {}))
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
-              played=main_played, owned_of=None, shorts_of=None):
+              played=main_played, owned_of=None, shorts_of=None, near=arm_near, later=gate_will_count):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
     leaves the dearest experiments' records out: Stage 591 landed with hydrate at 2.9 times its cost and no gate said so.
@@ -1810,12 +1947,17 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
         only = owned
     if os.environ.get("LAND_PACE") is None and LAND_PACE_BRANCH == "0":  # (Stage 1118)
         passed, said = arm()
-        only = ([i for i in unrated() if owned is None or i in owned] if passed else (owned or []))
+        why = "" if passed else later()  # (Stage 1323)
+        if why:
+            print(f"land: the pace: {said}: not held on this Mac: {why}", flush=True)
+            return True
+        close = [i for i in near() if owned is None or i in owned] if passed else []
+        only = (list(dict.fromkeys([i for i in unrated() if owned is None or i in owned] + close)) if passed else (owned or []))
         print(f"land: the pace: {said}" + ("" if passed else ": held on this Mac")
-              + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
+              + (f"; with no ratio there, or within 2 % of a ceiling, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
             return True
-    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
+    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT, env=land_env()).returncode)  # (Stage 1238)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "pace-held")
 
@@ -1950,10 +2092,87 @@ def queued_by_signoff(b, tip, items=None, log_of=None):
     return rode if lines and all(SIGNOFF_SUBJECT.match(s) for s in lines) else None
 
 
+# (Stage 1203, docs/TDD_1203_LAND_WRITES_THEM.md; Watch, 2026-12-24) the files a script writes from the data, held to it by
+# a check each: where a merge of main left one behind (the merge driver keeps ours and marks it, and only a train's merge
+# acts on the mark), the land writes and commits it before its tip is queued. 1152 and 1177 each lost a gate, and 1177 its
+# place on a train, to credits_drift alone. LAND_WRITES=0: as before
+WRITTEN_FROM_DATA = (("tools/credits.py", "data/CREDITS.md"), ("tools/simplifications.py", "GAME_SPEC.md"))
+
+
+def written_from_data(n, cwd=None, run=None):
+    """(Stage 1203) The files of WRITTEN_FROM_DATA not as the data writes them, written and committed: their names. One
+    whose writer fails, or that is behind still, is left as it was: its gate says it."""
+    if os.environ.get("LAND_WRITES", "1") == "0":
+        return []
+    cwd = cwd or ROOT
+    run = run or (lambda tool, *a: subprocess.run([sys.executable, "-I", tool, *a], cwd=cwd, capture_output=True, text=True).returncode)
+    done = []
+    for tool, f in WRITTEN_FROM_DATA:
+        if not os.path.exists(os.path.join(cwd, tool)) or run(tool) == 0:
+            continue
+        if run(tool, "--write") == 0 and run(tool) == 0:
+            done.append(f)
+        else:
+            git("checkout", "-q", "--", f, cwd=cwd, check=False)
+    if done:
+        git("commit", "-q", "-m", f"Stage {n}: {' and '.join(done)} written again on the merged data\n\n"
+            "By tools/land.py (Stage 1203): what their scripts write from data/, nothing else.", "--", *done, cwd=cwd)
+        print(f"land: {', '.join(done)} written again on the merged data and committed (a merge had left it behind; Stage 1203)")
+    return done
+
+
+def self_test_1203():
+    """(Stage 1203) A file behind its data is written and committed alone; one as it should be, one its writer cannot mend,
+    and all of them where it is off, are left."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        g = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=d, capture_output=True, text=True, check=True).stdout
+        g("init", "-q")
+        g("config", "user.name", "t")
+        g("config", "user.email", "t@t")
+        g("config", "commit.gpgsign", "false")
+        os.makedirs(os.path.join(d, "tools"))
+        os.makedirs(os.path.join(d, "data"))
+        text = {"data/CREDITS.md": "old", "GAME_SPEC.md": "spec"}
+        for f in ("tools/credits.py", "tools/simplifications.py"):
+            open(os.path.join(d, f), "w").close()
+        for f, t in text.items():
+            with open(os.path.join(d, f), "w") as o:
+                o.write(t)
+        g("add", "-A")
+        g("commit", "-q", "-m", "a merge")
+        wants, stuck = {"data/CREDITS.md": "new", "GAME_SPEC.md": "spec"}, set()
+
+        def run(tool, *a):
+            f = dict(WRITTEN_FROM_DATA)[tool]
+            if a and f not in stuck:
+                with open(os.path.join(d, f), "w") as o:
+                    o.write(wants[f])
+            elif a:
+                with open(os.path.join(d, f), "w") as o:
+                    o.write("half")
+            return int(open(os.path.join(d, f)).read() != wants[f])
+        head = lambda: g("log", "-1", "--format=%s", "--name-only").split("\n")
+        assert written_from_data(7, d, run) == ["data/CREDITS.md"]
+        assert head()[0].startswith("Stage 7: data/CREDITS.md written again") and [x for x in head()[1:] if x] == ["data/CREDITS.md"], head()
+        assert written_from_data(7, d, run) == [], "as the data writes it: nothing"
+        wants["GAME_SPEC.md"] = "other"
+        stuck.add("GAME_SPEC.md")
+        assert written_from_data(7, d, run) == [] and g("status", "--porcelain") == "", "its writer cannot mend it: as it was"
+        stuck.clear()
+        os.environ["LAND_WRITES"] = "0"
+        try:
+            assert written_from_data(7, d, run) == []
+        finally:
+            del os.environ["LAND_WRITES"]
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
     n = stage_of(b)
+    if n is None:  # (Stage 1236) no train can version it, and its merge would name no stage
+        raise SystemExit(f"land: {b} has no stage number in its name: git branch -m stage-N, push it, ask its sign-off and land")
     trees, primary = worktrees()
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         raise SystemExit("land: the branch's tree has changes not committed")
@@ -1965,6 +2184,7 @@ def land(args):
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
+        written_from_data(n)  # (Stage 1203)
         tip = out("rev-parse", "HEAD")
         rode = queued_by_signoff(b, tip)
         if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
@@ -2035,8 +2255,8 @@ def land(args):
         carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
                               lane if lane in train.LANES else None, red=red, behind=behind,
-                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}),
-                              **({"carries": carries} if carries else {}))
+                              with_top=top if re.fullmatch(r"stage-\d+", top) and top != b else "",  # (Stage 1239: "": tied to none)
+                              carries=carries)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -2464,6 +2684,11 @@ def self_test_1082():
         doc = json.load(open(os.path.join(d, "data/times.json")))
         assert code == 0 and doc["experiments"] == {"a": {"m": 2}, "b": {"m": 2}, "c": {"m": 2}}, (code, doc)
         assert said == "time a\ntime b\ntime c\n", said
+        real, globals()["stopped"] = stopped, lambda scratch: True  # (Stage 1194) stopped before one began: nothing read
+        try:
+            assert timed_fanned(d, ["a", "b", "c"], run, "chem_tool") == (0, "")
+        finally:
+            globals()["stopped"] = real
 
 
 def self_test_1059():
@@ -2479,7 +2704,8 @@ def self_test_1059():
 
 
 def self_test_1023():
-    """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
+    """(Stage 1023) A game branch's pace held at its land where LAND_PACE_BRANCH is 1; 0 (the default since Stage 1272): only
+    where its gate's ARM job did not."""
     import tempfile
     global LAND_PACE_BRANCH
     saved, saved_b = os.environ.pop("LAND_PACE", None), LAND_PACE_BRANCH
@@ -2488,15 +2714,24 @@ def self_test_1023():
             tool, ran = os.path.join(d, "tool"), []
             open(tool, "w").write("a")
             run = lambda argv: ran.append(argv[2]) or 0
+            assert "LAND_PACE_BRANCH" in os.environ or LAND_PACE_BRANCH == "0"
+            LAND_PACE_BRANCH = "1"
             assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1"), lambda: None) and "pace-hold" in ran
             ran.clear()
             LAND_PACE_BRANCH = "0"
             assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m2"), lambda: None,
-                             lambda: (True, "x"), lambda: []) and not ran
+                             lambda: (True, "x"), lambda: [], near=lambda: []) and not ran
+            # (Stage 1323) its gate counts it, or will: not here; a close count: here, alone
+            assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m3"), lambda: None,
+                             lambda: (False, "x"), lambda: [], later=lambda: "its gate runs") and not ran
+            assert pace_held(["native/game/src/kc.cpp"], lambda argv: ran.append(argv) or 0, True, tool, os.path.join(d, "m4"), lambda: None,
+                             lambda: (True, "x"), lambda: [], near=lambda: ["b"]) and any("ONLY=b" in a for a in ran), ran
+            ran.clear()
             # (Stage 1118) no pace job passed: the whole hold here; an experiment with no ratio on ARM: that one alone, and
             # a hold that failed is not kept; LAND_PACE=1 asks the whole of it, whatever ARM said
             full = lambda argv: ran.append(argv[2:]) or 0
-            held = lambda m, arm, left, r=full: pace_held(["native/game/src/kc.cpp"], r, True, tool, os.path.join(d, m), lambda: None, arm, lambda: left)
+            held = lambda m, arm, left, r=full: pace_held(["native/game/src/kc.cpp"], r, True, tool, os.path.join(d, m), lambda: None, arm, lambda: left,
+                                                             near=lambda: [], later=lambda: "")
             whole = lambda: any(a[0] == "pace-hold" and not any(x.startswith("ONLY=") for x in a) for a in ran)
             for k, said in enumerate(("no gate judges this tip", "its gate's pace job did not run", "its gate's pace job ended failure")):
                 ran.clear()
@@ -2516,6 +2751,20 @@ def self_test_1023():
             got = arm_paced("t", lambda t: ("passed", "s", page(7), ""), lambda path: {"check_runs": checks})
             assert got[0] is want, (checks, got)
         assert not arm_paced("t", lambda t: (None, None, None, ""), lambda path: {})[0]
+        # (Stage 1323) left to the gate only while it runs with no end of its pace job, or where one will be asked
+        state = lambda v, checks: arm_job("t", lambda t: (v, "s", page(7), ""), lambda path: {"check_runs": checks})
+        for v, checks, want in (("running", [], "running"), ("running", [job(7, None)], "running"), ("running", [job(7, "skipped")], "failed"),
+                                ("running", [job(7, "failure")], "failed"), ("running", [job(7, "success")], "passed"),
+                                ("passed", [], "failed"), ("failed", [job(7, "cancelled")], "failed")):
+            got = state(v, checks)
+            assert got["state"] == want and bool(gate_will_count(got, [], True)) == (want == "running"), (v, checks, got)
+        none = arm_job("t", lambda t: (None, None, None, ""), lambda path: {})
+        deaf = arm_job("t", lambda t: (None, None, None, "GitHub not answering"), lambda path: {})
+        assert gate_will_count(none, ["b"], True) and not gate_will_count(none, [], True) and not gate_will_count(none, ["b"], False)
+        assert deaf["state"] == "failed" and not gate_will_count(deaf, ["b"], True)
+        log = 'T check_pace: arm {"counted": ["a", "b"], "near": ["a"], "mains": []}\nT check_pace: arm {"counted": ["b"], "near": [], "mains": ["b"]}\n'
+        assert arm_counts(5, lambda j: log) == {"counted": ["a", "b"], "near": ["a"], "mains": ["b"]}
+        assert arm_counts(5, lambda j: "check_pace: 2 of 2 held: ok") is None and arm_counts(None) is None
         # with no ratio: a branch's new one is held here; one this Mac counted nothing of on main is not
         rows = {"experiments": {"a": {"work_all": 2}, "new": {"work_all": 1}, "endless": {"work_all": 1}}}
         kept = {"paces": [{"sha": "m", "figures": {"a": {}}}]}
@@ -2676,6 +2925,8 @@ def self_test(args):
     self_test_1023()
     self_test_1059()
     self_test_1082()
+    self_test_1203()
+    self_test_1214()
     self_test_1153()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()

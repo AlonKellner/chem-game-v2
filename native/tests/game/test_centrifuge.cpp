@@ -313,12 +313,15 @@ TEST_CASE("measured: a 15 mL tube of water spun at 4000 rpm warms by its windage
 		ok(*l, { { "do", "lid" }, { "centrifuge", "spinner" }, { "open", false } });
 		const double before = item(*l, "a").celsius;
 		ok(*l, { { "do", "spin" }, { "centrifuge", "spinner" }, { "rpm", 4000 } });
-		wait(*l, 3600.0);
+		// (Stage 692) the hour in waits of 10 s: the tube's losses are explicit over each step, so the guide's own steps
+		// of a minute or more warm it 13 % more (11.31 K in one wait of an hour) (docs/TDD_692_WALL_VAPOUR_HEAT.md)
+		for (int k = 0; k < 360; ++k) {
+			wait(*l, 10.0);
+		}
 		const double warmed = item(*l, "a").celsius - before;
 		MESSAGE(std::string(windage ? "windage on: " : "windage off: ") << warmed << " K in an hour (b: " << item(*l, "b").celsius - before << " K) in " << l->view().step << " steps");
 		if (windage) {
-			// (the hour in some fifty steps of a minute or more, its losses explicit over each: within a few percent of a
-			// finer run's; windage_w read off their trend, docs/TDD_468_BENCH_CENTRIFUGE.md)
+			// (windage_w read off this run, Stage 692: docs/TDD_468_BENCH_CENTRIFUGE.md, docs/TDD_692_WALL_VAPOUR_HEAT.md)
 			CHECK(warmed == doctest::Approx(cf::rotor().warmed_k).epsilon(0.05));
 		} else {
 			CHECK(std::abs(warmed) < 0.05);

@@ -30,7 +30,7 @@ Every make target with what it does, the stage that made it and its knobs. CLAUD
 make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
-make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
+make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp,test_a11y.cpp": those files); a filter builds its binary alone (Stage 190)
 make lab-tests                  # one binary built (chem-tests, chem-tool, chemsim too), not the whole tree
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
@@ -473,7 +473,9 @@ nor is replaced by it.
   (what a land before 292 left), and a pre-land tree whose stage landed (its state, else its tree's branch, else its
   name). It never touches the train's tree, the verifier's, one outside `.claude/worktrees/` (a session's scratch:
   "elsewhere"), or one made or moved in the last three hours that is not a landed stage's ("fresh": a session's new
-  tree from main, a comparison's base); `list` says each. **A worktree on old shared tools is told**: at every make on
+  tree from main, a comparison's base); `list` says each. (Stage 1297) **`tools/worktrees.py clear`** says, and with `--yes`
+  clears, the build output (`native/build*`, what git ignores there) of trees not landed that nobody has touched for a day; the
+  tree, its branch and its work stay. **A worktree on old shared tools is told**: at every make on
   a branch, main's changes to the tools every worktree shares a state with (`slots.py`, `land.py`, `train.py`,
   `gate_queue.sh`, `gate_cache.py`, `verify_main.py`, `gpu_snapshot.py`, `worktrees.py`), an hour after the first:
   `!! the shared tools on main changed since this branch's (...): merge main`.
@@ -817,7 +819,7 @@ which the train does (main's verification runs it as ever).
 | (Stage 469, the user) every 6 h where main is unverified, no wait for quiet (before: main quiet 30 min, checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, (Stage 472) `long (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours (Stage 469: six) keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | (Stage 997) a land on main that can move a count | `pace-arm.yml` | none (it reports only, green whatever it finds) | the short experiments' instructions on GitHub's ARM runner, over `tools/ci/pace_arm.json`'s ratios, held to `data/pace.json` |
-| (Stage 1118) a branch's gate where it can move a count, once the variable `CI_PACE_ARM` is 1 | `gate.yml`'s `pace` job | in `gate (commit) / verdict` | the same held to the record on ARM, main's own counted beside what is dearer (`tools/pace_arm.py`); then `LAND_PACE_BRANCH=0` |
+| (Stages 1118, 1272) a branch's gate where it can move a count, the variable `CI_PACE_ARM` being 1 | `gate.yml`'s `pace` job | in `gate (commit) / verdict` | the same held to the record on ARM, main's own counted beside what is dearer (`tools/pace_arm.py`); then `LAND_PACE_BRANCH=0` |
 | (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 995) daily at 05:52 UTC where main moved | `samples.yml` | `every sample` (in main's verification) | the entries of the test files that sample their comparisons (`sparse()`), every sample held (`LAB_SPARSE=1`), what main's lands reached since they last passed so; some 100 runner-minutes for all; no land waits for it. (Stage 1068) Then `free play`: every experiment with a bench and a tutorial played in free mode, its answer held (`tools/free_play.py`) |
@@ -913,6 +915,12 @@ which the train does (main's verification runs it as ever).
   `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
   `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
   it takes the focus from whoever is at the machine.
+  (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`; the user, 2026-12-24: "I don't want routine tests which pop up windows
+  into focus") **A shown window opens behind and out of focus**: `GPU_WINDOW=1` puts it on the screen behind every
+  other window, never key, the game never bringing itself to the front (Godot's macOS host always does, whatever
+  `no_focus` says; the library stops it). `GPU_WINDOW=front` is the window in front as before, only for a person
+  watching at their asking. A test that needs a window in sight (a minimise, a hide), or drives System Events, is a
+  one-off named in its ask, never a gate's or the train's.
   (Stage 641, `docs/TDD_641_GPU_BY_MINUTES.md`) **The queue ranks by expected minutes, not class**: each run's
   minutes are declared (`--minutes`, `SLOTS_GPU_MINUTES`, `make ... GPU_MINUTES=m`), else the median of its name's
   past runs (its worktree aside), else its class's (short 2, long 30). Waiters go shortest first, then by the time they
@@ -1339,7 +1347,9 @@ estimators' records still wait for `APPROVED=1`.
   a side from before Stage 147 is held line by line, as below.
 
 - (Stage 118) **The state is digested by what each cell holds**: each species a cell holds by its name, its amount
-  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record.
+  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record. (Stage 1215)
+  What each reaction did is digested by its cell and the reaction's id, so a reaction added, which no bench runs, moves none
+  either (lab_tests `tables: a substance or a reaction added ...`).
 - (Stage 118) **Each record's measured results beside it**, `bench/sessions/<name>.results.txt` (what
   `chem_tool run` prints from "measured after" on, without the rows of elements nought throughout; `make sessions`
   writes them). **After a merge of main** that changed a record on both sides (`tools/merge_golden.sh` marks it),

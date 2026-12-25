@@ -1,6 +1,6 @@
-{"digest":"186006e7bf8dcacb50ba41e88b500187be8f627a01e2d623f4485ab35a03f3c5","do":"step 1: Its reading in the room","i":0,"step":0}
-{"digest":"9b342987abcc1cb1c7bf1ff4dcd8a79817db26a53ab7a5057e8a5f8bc9668772","do":"step 2: Into the hot water","i":1,"step":0}
-{"digest":"e026d1b755b1e2ce7ea320169fdbeea24dc06cb8be73eef153d9395a5960ff56","do":"step 3: Ten seconds","i":2,"step":600}
-{"digest":"e026d1b755b1e2ce7ea320169fdbeea24dc06cb8be73eef153d9395a5960ff56","do":"step 4: Read it, and log it","i":3,"step":600}
-{"digest":"273f8cab4d9903eec8d9fe0d307fbdb26927f3dea8a75004f870f8f49bbd06dc","do":"step 5: Wait for it","i":4,"step":1023}
-{"digest":"273f8cab4d9903eec8d9fe0d307fbdb26927f3dea8a75004f870f8f49bbd06dc","do":"the report","i":5,"step":1023}
+{"digest":"e80481981a4c92b7ec2417a0dfb86e7a4f764dafd44c3d6f647f124e26b7b364","do":"step 1: Its reading in the room","i":0,"step":0}
+{"digest":"a0058c6dba21aa5754e84e02abf04ac8028c9da03d9c09c8c79ce161286d3ad5","do":"step 2: Into the hot water","i":1,"step":0}
+{"digest":"b15ba495e49e4549c1d2ee2f0ea813faf5d039c63921244da2e75ff73884bb46","do":"step 3: Ten seconds","i":2,"step":600}
+{"digest":"b15ba495e49e4549c1d2ee2f0ea813faf5d039c63921244da2e75ff73884bb46","do":"step 4: Read it, and log it","i":3,"step":600}
+{"digest":"4d1b769e783d7aac8f3fded68fffee4288da43c6e0ea95fe3cc840fd13040a61","do":"step 5: Wait for it","i":4,"step":1022}
+{"digest":"4d1b769e783d7aac8f3fded68fffee4288da43c6e0ea95fe3cc840fd13040a61","do":"the report","i":5,"step":1022}

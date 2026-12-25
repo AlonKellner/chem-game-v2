@@ -2,12 +2,15 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/label_types.hpp"
+#include "lab/names.hpp"
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
 #include "lab/colour.hpp"
 #include "lab/colour_names.hpp"
 #include "lab/flame.hpp"
 #include "chem/optics.hpp"
+#include "lab/breath.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -37,7 +40,10 @@ Layer layer_of(std::string_view name) {
 	if (name == "replay:play" || name == "replay:speed" || name == "replay:back" || name == "replay:track" || name == "replay:next") {
 		return ReplayLayer;
 	}
-	for (const char *p : { "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
+	if (name == "summary:more" || name == "summary:close" || name == "summary:card") {
+		return LabLayer; // (Stage 1171) the card's; a section's own name is the list's
+	}
+	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
 		if (starts(name, p)) {
 			return ListLayer;
 		}
@@ -48,6 +54,12 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "label:")) {
+		return Role::Label; // (Stage 1245)
+	}
+	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
+		return Role::Region; // (Stage 1171) words to read
+	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
@@ -65,6 +77,9 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
+	}
+	if (starts(name, "safety:")) { // (Stage 1220) the person's two bars: read, not pressed
+		return Role::Region;
 	}
 	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
@@ -119,9 +134,18 @@ auto Ui::Impl::a11y_layer() const -> int {
 auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
+	if (!puzzles.empty()) {
+		add("menu:puzzles"); // (Stage 1180)
+	}
+	for (const HudLabel &l : hud_labels) { // (Stage 1245)
+		add(l.name);
+	}
 	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard", "minimised:yes", "minimised:no", "minimised:never",
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
+	}
+	for (std::string &n : help_names()) {
+		add(std::move(n)); // (Stage 1171)
 	}
 	for (const int k : menu_shown) {
 		const std::string &id = catalogue[static_cast<size_t>(k)].id;
@@ -192,7 +216,7 @@ auto Ui::Impl::tutor_text() const -> std::string {
 }
 
 auto Ui::Impl::tutor_clock() const -> std::string {
-	return !strict ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
+	return !strictly() ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
 			: !tutorial->waiting() ? "The clock waits for you."
 			: paused               ? "The clock is paused: press play, or a speed."
 								   : "The clock runs: 60x or 600x hurries it.";
@@ -218,6 +242,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (draft.edit != Draft::None) {
 		out.emplace_back("editor", EDITOR);
 	}
+	if (const std::vector<HelpPart> help = help_layout(); !help.empty()) {
+		out.emplace_back("puzzle help", help.front().at); // (Stage 1171)
+	}
 	if (panel) { // (Stage 738: its header and its chips, in a ring about the element, not the element)
 		const ChipRing ring = chip_ring();
 		out.emplace_back("panel", ring.head);
@@ -238,6 +265,50 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 		out.emplace_back("debug", DEBUG);
 	}
 	return out;
+}
+
+// (Stage 1151) the open panel that lies over a thing of the room whose middle is at (x, y) on the screen; "" where none
+// does. The bench's grid stays (the squares beside the panel are pressed), and what is in hand is over the panels
+auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std::string {
+	if (!room_name(name) || name == "square:" || (carrying && drag >= 0 && name == "item:" + id(drag))) {
+		return {};
+	}
+	for (const auto &[region, at] : a11y_regions()) {
+		if (region != "panel" && at.has(x, y)) { // (the pour's chips stand about the thing they are of)
+			return region;
+		}
+	}
+	return {};
+}
+
+// (Stage 1231, D28) the bars of a pour by hand, while they are painted: what is in each, its liquids' boundaries, the
+// target, and its scale (what its foot and its top read), so that a pointer's height on it can be reckoned
+auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
+	const auto tell = [&](const char *name, const char *label, const std::optional<Bar> &bar, const BarSaid &said) {
+		if (!bar) {
+			return;
+		}
+		a11y::Element e;
+		e.name = name;
+		e.role = a11y::Role::Region;
+		e.group = "pour";
+		e.label = label + plain_name(bar->item);
+		// (the part of it on the screen, and what its two ends read: a bar may run past the screen's foot)
+		const Rect r = bar->box();
+		const float top = std::clamp(r.y, 0.0f, 1080.0f), foot = std::clamp(r.y + r.h, 0.0f, 1080.0f);
+		e.x = r.x;
+		e.y = top;
+		e.w = r.w;
+		e.h = foot - top;
+		e.value = text_of("%.0f mL in it", said.held);
+		for (const double at : said.bounds) {
+			e.value += text_of("; a boundary at %.0f mL", at);
+		}
+		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
+		out.push_back(std::move(e));
+	};
+	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell("bar:into", "target bar, ", into_bar(), into_said);
 }
 
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
@@ -322,6 +393,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown;
 	// (Stage 686) past the item's own controls, which stand between ("stir", "tap"; `readings_y`), and with its label, where it has one
 	// ("\"sodium hydroxide, 0.100 M\"; thermometer 20.1 C, ...")
+	// (Stage 1163) a line of the label, or of the name made of what the thing holds, over as many lines as it takes: put to LABEL
+	const auto labelled = [](const ItemView &v, const std::string &line, std::string &label) {
+		if (label.empty() ? line.front() != '"' || (v.label.empty() && made_label(v).empty()) : label.size() >= 2 && label.back() == '"') {
+			return false;
+		}
+		label += (label.empty() ? "" : " ") + line;
+		return true;
+	};
 	const auto headline = [&](const ItemView &v) {
 		const std::string title = v.id + " (";
 		bool after = false;
@@ -339,8 +418,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
 			if (after && !t.empty() && c.y >= readings_y) {
-				if (!v.label.empty() && label.empty() && t.front() == '"') {
-					label = t;
+				if (labelled(v, t, label)) {
 					continue;
 				}
 				return label.empty() ? t : label + "; " + t;
@@ -357,6 +435,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		return false;
 	};
+	const std::vector<HelpPart> help = help_layout();
 	for (const std::string &name : screen_names()) {
 		if (left_out(name) || !seen.insert(name).second) {
 			continue;
@@ -384,8 +463,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.name = name;
 		e.role = role_of(name);
 		e.group = a11y_group(name, r);
-		const bool covered = std::any_of(regions.begin(), regions.end(), [&](const auto &g) { return g.second.has(r.cx(), r.cy()) && g.first != e.group; });
-		if (covered) {
+		if (starts(name, "label:")) { // (Stage 1245) in its vessel's group, its words its type's
+			const HudLabel &l = *hud_label(name);
+			e.group = carrying && drag >= 0 && l.item == id(drag) ? "hand" : "bench";
+			e.label = a11y::words_of(l.item) + " label";
+			e.value = labels::spoken(labels::TYPES[static_cast<size_t>(l.type)], l.text, l.met);
+		}
+		if (!covered_by(name, r.cx(), r.cy()).empty()) {
 			continue; // (under an open panel)
 		}
 		e.x = r.x;
@@ -410,8 +494,11 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					if (t.spectrum || t.text.empty()) {
 						continue;
 					}
-					if (!v.label.empty() && label.empty() && t.text.front() == '"') {
-						label = t.text;
+					if (labelled(v, t.text, label)) {
+						continue;
+					}
+					if (starts(t.text, "your label: ")) {
+						label += (label.empty() ? "" : "; ") + t.text; // (Stage 1170) with its labels, before its readings
 						continue;
 					}
 					e.value = label.empty() ? t.text : label + "; " + t.text;
@@ -425,25 +512,28 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
-				// flame, named from its light's chromaticity: their glow (as drawn, Stage 82) brought to a lightness of 70
+				// flame, named from their glow (as drawn, Stage 82) as a light is (Stage 1152)
 				const std::array<double, flame::NM> g = flame::glow(v.flame_load, v.flame_c + 273.15);
 				chem::optics::Spectrum s{};
 				std::copy(g.begin(), g.end(), s.begin());
-				chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
+				const chem::optics::Xyz xyz = chem::optics::colour_emitted(s);
 				if (xyz.y > 0.0) {
-					const double k = 0.4075 / xyz.y; // (Y of L* 70)
-					xyz = { xyz.x * k, xyz.y * k, xyz.z * k };
-					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + colour_name(to_lab(xyz)).name;
+					e.value += (e.value.empty() ? "" : "; ") + std::string("its flame coloured ") + light_name(xyz);
 				}
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
-				if (!v.spectrum.empty()) {
+				if (!v.spectrum.empty() && !lab_view.secret) { // (Stage 1170)
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
-		} else if (e.role != a11y::Role::Region) {
+		} else if (e.role != a11y::Role::Region && e.role != a11y::Role::Label) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
+			e.role = a11y::Role::TextField;
+			e.label = "your label";
+			e.value = relabel_text;
 		}
 		if (starts(name, "clip:") || starts(name, "jack:")) {
 			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
@@ -518,6 +608,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 													 : "its gas's valve shut: press to hold";
 			}
 		}
+		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
+			const bool whose_room = name == "safety:room";
+			const double left = whose_room ? view.room_air : view.lungs;
+			e.label = whose_room ? "the room's air" : "your lungs' health";
+			char at[96];
+			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
+					left <= 0.0                                ? ", gone"
+							: left < lab::breath::law().danger_share ? ", in danger"
+							: left < lab::breath::law().warn_share   ? ", warned"
+																	 : "");
+			e.value = at;
+		}
 		if (starts(name, "speed:")) {
 			char at[32];
 			std::snprintf(at, sizeof at, "%gx", speed_now()); // (the clock's speed: the slider's value)
@@ -526,6 +628,23 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 		e.actions = { "press" };
+		if (e.role == a11y::Role::Label) {
+			e.actions.clear(); // (Stage 1245: its ring of actions is Stage 1246's; no stop of Tab's)
+		}
+		if (of == ListLayer && starts(name, "summary:")) {
+			if (const SectionView *s = section_of(name.substr(8))) {
+				e.value = s->title; // (Stage 1171) whose summary
+			}
+		}
+		for (const HelpPart &p : help) { // (Stage 1171) a help part's own words
+			if (p.name == name) {
+				e.label = p.label;
+				e.value = p.value;
+				if (!p.button) {
+					e.actions.clear();
+				}
+			}
+		}
 		if (starts(name, "item:")) {
 			e.actions.push_back("menu");
 		}
@@ -591,6 +710,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			out.push_back(std::move(e));
 		}
 	}
+	if (layer == LabLayer) {
+		bars_told(out); // (Stage 1231)
+	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {
 		a11y::Element g;
@@ -630,12 +752,29 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			it->second = { y, x };
 		}
 	}
+	// (Stage 1245) the labels stand apart from the order's making, each then put after its vessel's element
+	std::vector<a11y::Element> worn;
+	std::erase_if(out, [&](a11y::Element &e) {
+		if (e.role != a11y::Role::Label) {
+			return false;
+		}
+		worn.push_back(std::move(e));
+		return true;
+	});
 	std::stable_sort(out.begin(), out.end(), [&](const a11y::Element &a, const a11y::Element &b) {
 		if (a.group != b.group) {
 			return std::pair{ first[a.group], a.group } < std::pair{ first[b.group], b.group };
 		}
 		return std::pair{ std::round(a.y / 8), a.x } < std::pair{ std::round(b.y / 8), b.x };
 	});
+	std::map<std::string, size_t> after; // (Stage 1245) a vessel's labels placed so far
+	for (a11y::Element &l : worn) {
+		const HudLabel &h = *hud_label(l.name);
+		const std::string item = "item:" + h.item;
+		auto at = std::find_if(out.begin(), out.end(), [&](const a11y::Element &e) { return e.name == item; });
+		const size_t k = at == out.end() ? out.size() : static_cast<size_t>(at - out.begin()) + 1 + after[h.item]++;
+		out.insert(out.begin() + static_cast<std::ptrdiff_t>(k), std::move(l));
+	}
 	return out;
 }
 
@@ -1047,6 +1186,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
 	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (!relabel_of.empty() && (key == Ui::KeyEnter || key == Ui::KeyText || key == Ui::KeyEscape)) {
+		return false; // (Stage 1170) typed into the label's field
+	}
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
 		float ux = 0.0f, uy = 0.0f;
@@ -1106,19 +1248,24 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		}
 		return -1;
 	};
+	const auto square_covered = [&](const std::string &name) { // (Stage 1151) under an open panel: a press there is the panel's
+		Rect r;
+		return starts(name, "square:") && kb_rect(name, r) && !covered_by(name, r.cx(), r.cy()).empty();
+	};
 	const auto enter_stop = [&](int k) {
 		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
 		std::string target = e.name;
 		if (a11y_grid(e.group)) {
 			const auto kept = kb_in_group.find(e.group);
 			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
-			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group) { // (still there: not taken up, nor moved)
+			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group && !square_covered(kept->second)) { // (still there: not taken up, nor moved)
 				target = kept->second;
 			} else if (e.group == "bench") {
 				target = "square:0,0";
 				for (const ItemView &v : view.items) {
-					if (v.place == "bench" && v.col >= 0) {
-						target = "square:" + std::to_string(v.col) + "," + std::to_string(v.row); // (the first item set out)
+					const std::string its = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+					if (v.place == "bench" && v.col >= 0 && !square_covered(its)) {
+						target = its; // (the first item set out)
 						break;
 					}
 				}
@@ -1264,9 +1411,21 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		for (const a11y::Element &g : tree) {
 			grid = g.role == a11y::Role::Grid && g.group == "bench" ? &g : grid;
 		}
-		c = std::clamp(c + dx, 0, std::max(0, grid->cols - 1));
-		r = std::clamp(r + dy, 0, std::max(0, grid->rows - 1));
-		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		// (Stage 1151) the squares under an open panel are passed over; with none past it that way, the focus stays
+		const auto named = [](int col, int row) { return "square:" + std::to_string(col) + "," + std::to_string(row); };
+		const auto on_grid = [&](int col, int row) { return col >= 0 && row >= 0 && col < grid->cols && row < grid->rows; };
+		int nc = c + dx, nr = r + dy;
+		while ((dx != 0 || dy != 0) && on_grid(nc, nr) && square_covered(named(nc, nr))) {
+			nc += dx;
+			nr += dy;
+		}
+		if (on_grid(nc, nr)) {
+			c = nc;
+			r = nr;
+		}
+		c = std::clamp(c, 0, std::max(0, grid->cols - 1));
+		r = std::clamp(r, 0, std::max(0, grid->rows - 1));
+		kb_move_to(ui, tree, named(c, r));
 		return true;
 	}
 	if (starts(e.name, "plunger:")) {
@@ -1392,6 +1551,21 @@ std::string Ui::take_spoken() {
 	std::string out;
 	out.swap(impl_->spoken);
 	return out;
+}
+
+std::string Ui::covered(std::string_view name) const {
+	float x = 0.0f, y = 0.0f;
+	if (impl_->a11y_layer() == LabLayer && impl_->room_name(name) && place_of(name, x, y)) {
+		// (Stage 1230) a booknote's panel, pinned open over it: Ui::locate finds nothing there, and the tree still has the thing
+		impl_->to_screen(x, y);
+		if (const Impl::Drawer d = impl_->panel_over(x, y, false); d != Impl::Drawer::None) {
+			return d == Impl::Drawer::Circuit ? "circuit" : std::string(Impl::booknote_name(d)) + " panel";
+		}
+		if (impl_->help_at(x, y)) {
+			return "puzzle help"; // (Stage 1171's card, as a11y_regions names it)
+		}
+	}
+	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 
 std::vector<a11y::Element> Ui::elements() {
