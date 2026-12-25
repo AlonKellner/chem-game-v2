@@ -30,7 +30,7 @@
 			"id": "ice",
 			"title": "Ice, water and steam",
 			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
-			"explain": ""
+			"explain": "In ice the water molecules are held in a fixed, open pattern; in liquid water they stay close but slide past one another; in steam they fly apart. Going from ice to water, or from water to steam, means pulling molecules loose from their neighbours, and that takes heat. While the change goes on, the heat from the burner goes into it instead of raising the temperature, and freezing gives the same heat back as melting took. Boiling costs far more than melting: about 2260 J for each gram of water against 334 J, which is why a cup takes so long to boil empty. At normal air pressure pure water melts at 0 °C and boils at 100 °C."
 		},
 		{
 			"id": "heat",
@@ -42,7 +42,7 @@
 			"id": "cold",
 			"title": "Cold from salt",
 			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
-			"explain": ""
+			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can reach about −21 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
 		}
 	],
 	"experiments": [
@@ -234,8 +234,12 @@
 			"section": "ice",
 			"bench": "puzzles/water_three_ways.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Put the burner under the cup and stand the tube in the cold bath. Watch the two thermometers: do they keep moving?",
+				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still.",
+				"Heat the cup until all its water has boiled away, and leave the tube in the cold bath until it is ice all through."
+			],
+			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It falls to 0 °C and waits while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
 		},
 		{
 			"id": "too_little_water",
@@ -245,8 +249,12 @@
 			"section": "heat",
 			"bench": "puzzles/too_little_water.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Tip the saltpetre into the water and stir. Give it time, and watch whether the rest ever goes, and what the cup's temperature does.",
+				"The cup is full, and there is no more water. Something else on the bench can change what the water you have is able to hold.",
+				"Put the burner under the cup and heat it until the last grains are gone, at about 45 °C."
+			],
+			"explain": "First: tip it in and stir. About 11 g stay at the bottom and the cup goes cold, and neither waiting nor stirring harder shifts them. Then: the cup is full, and the usual cure, more water, is not on the bench. What else can be done to a cup of water? Solved: put the burner under the cup. By about 45 °C the last grains are gone. Warm water has more room."
 		},
 		{
 			"id": "one_burner",
@@ -271,8 +279,12 @@
 			"section": "cold",
 			"bench": "puzzles/no_cold_bath.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Stand the tube in the crushed ice and wait. How cold does it get, and is that cold enough?",
+				"Ice holds 0 °C, and water freezes at 0 °C, so nothing draws the last heat out. You have met a colder bath before: what did its label say was in it?",
+				"Tip the table salt into the bowl of ice, stir, and stand the tube in it."
+			],
+			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir. The ice melts down, the bowl goes far below zero, to about −21 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
 		},
 		{
 			"id": "cold_without_ice",
@@ -282,8 +294,12 @@
 			"section": "cold",
 			"bench": "puzzles/cold_without_ice.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try a solid in the water and watch the thermometer as it dissolves. Do both solids do the same?",
+				"Salt made ice colder by melting it, and here there is no ice. But you have seen a cup go cold with no ice near it: which solid was going into it?",
+				"Tip the saltpetre into the water and stir."
+			],
+			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		}
 	]
 }
