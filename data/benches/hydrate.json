@@ -7,7 +7,7 @@
 	"room": {"celsius": 20, "air_mol": 1000},
 	"items": [
 		{"id": "scale", "kind": "balance", "model": "analytical", "at": [17, 27]},
-		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [24, 23], "label": "dry, empty"},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [24, 23], "label": "dish, dried"},
 		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [29, 23], "label": "copper sulfate, blue crystals",
 			"contents": {"copper_sulfate_pentahydrate": {"g": 10, "particles": 2000000}}},
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1379.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1392.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1476,7 +1476,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   over the middles' distance. No steep step splits a layer, nor (Stage 1041) a field: a field-ordered layer is one cell
   with its profile (§6 What is dissolved in a field). A link ages where the same two layers stay
   neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
-  nought. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
+  nought. (Stage 1357, `docs/TDD_1357_BOILING_FRONT_WIDENS.md`) A boil's bubbles blend the layers they rise through
+  (Stage 1192) and set no front to nought: it ages on, wider as it boils, until the blend makes the two one. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
   its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
   `SETTLED`. **FP1** (§18).
 - **Its field** (Stage 420; T-SEP-1, `docs/roadmap/SEPARATION.md`; `docs/TDD_420_FIELD.md`). A column feels its
@@ -2049,8 +2050,40 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
   surface is not yet rated: §20), as far as it has the liquid to (Stage 548):
   under a millionth of what the gas holds of its vapour, a speck that adds nothing to that gas as it goes, the buoyant
-  exchange is back by `1 − n_liquid / (10⁻⁶ n_vapour)`. Every edge's exchange is worked out from the fractions as the
-  process began, so two vessels alike exchange alike. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
+  exchange is back by `1 − n_liquid / (10⁻⁶ n_vapour)`. (Stage 721, `docs/TDD_721_POURED_GAS.md`; the user, 2026-12-22: "narrow the
+  wet vessel rule as recommended") Only the liquid's own vapours keep to diffusion (a gas whose dissolved form lies in
+  it among them, `SpeciesTable::dissolved_of`: ammonia over its solution, carbon dioxide over a fizzing one, held at
+  the solution's equilibrium as water's vapour is; the inbox, 2026-12-22): the vessel's own gases beyond the
+  room's air (more than twice the room's share; the four most beyond it) cross the mouth by buoyancy, driven by the
+  vessel's gas's density without its vapours at the room's temperature, and the room's air comes in for them by bulk
+  flow; its air and its vapours cross at the share of that exchange they had before, so a warm wet vessel's air is not
+  swapped for the room's (`Edge::buoyant`, up to four species, and `Edge::damped_share`, every other species' share:
+  `World::set_damped`; more than four vapours, the old rule). A trace of a gas, as the room's air holds, moves nothing
+  more: the root of its weight once swapped a hot beaker's air whole. **A mouth tipped**
+  (Stage 721): the larger of Epstein's level law, weighted by `|cos θ|`, and the orifice law of a round opening tilted
+  by `θ`, `Q = 2 B C_d (2 g' sin θ)^½ a^(5/2)` (`a` its radius, `B = 0.47928` the integral over its circle, `C_d =
+  0.61`): for a rectangle the same derivation is Linden's doorway, `(C_d / 3) W H (g' H)^½`
+  (`lab::walls::exchange_flow_turned`; upright, Epstein's to the bit). Every edge's exchange is worked out from the fractions as the
+  process began, so two vessels alike exchange alike. (Stage 753, `docs/TDD_753_GAS_LAYERS.md`; plumes P3, T-SEP-14; the
+  inbox's q286, on the user's behalf: one cell with a profile, the user's rule for gradients) **Gas layers**: a vessel's
+  own gases beyond the room's air (but a vapour of any liquid: steam off a hydrate heated in a dish leaves warm and
+  mixed) lie as a layer at the end their weight takes them to, its floor (its liquid's surface,
+  or its bottom) or under its top, one cell with a profile by height (`CellMeta::layer_species`, `gas_height`,
+  `gas_mouth`, `gas_mixing`, set by the lab before each step; state `layered`, `layer_age`, `layer_seen`;
+  `World::set_gas_layer`, `gas_at`, `settle_layer`). What of them came over a step (a pour landing, a gas made in its
+  liquid) lies as the layer; of what went, the layer's share at its mouth went from it; it mixes at its rate `k`
+  (a vessel warmer than the room's air convects, a fifth of `(g ΔT/T H)^½` over `H`; a stirrer at once), settled as
+  each step ends exactly at that step's rates, its length none of the law's: `L′ = L e^(−kΔt) + ΔN (1 − e^(−kΔt)) /
+  (kΔt)`; its mouth reads its mean over the step it drives, solved alike. Gases named anew are mixed as the cell holds them (a bench's, as set out, lie), and a vessel pouring its gas
+  into another names its layer's gases there before any lands. Its edge, an
+  error function's, widens as `(π D t)^½` (at least a tenth of its height). At height `z` its share is `erfc((z − h) /
+  w) / 2` (from the top, light), `h` its moles' share of the gas's height, scaled where the edge is wider than the layer
+  to hold `h` by height (a trace reads its depth over its edge's at its end, not half the pure gas); its mean by height
+  is the cell's. Its
+  exchange reads its gas at its mouth's height (tipped, its lip's, `H cos θ`; upside down, its floor), never against the
+  cells' means nor past them (the world's entropy is the means', T2), and its buoyant drive is its density there. A
+  vessel tipped over another, its layer heavier than the room's air, opens its mouth into the other's gas: what it pours
+  lands in it (a light one's rises past). (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
   it**: the rated reactions take a step's burning before the exchange, which alone would fill the cell as if none
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
@@ -2335,6 +2368,27 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   propan-2-ol's vapours too: Westbrook and Dryer's one-step rates); the lab takes its heat of burning from the table's
   rows, `CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O`, and its flame's speed, temperature and limits from its fuel's
   row in `data/flame.json`.
+- **A flame put out** (Stage 770, `docs/TDD_770_A_FLAME_PUT_OUT.md`; `flame::adiabatic_k`, `critical_k`, `co2_limit`;
+  `Lab::Impl::spirit_starved`). A diffusion flame entrains the gas around it until it has its fuel's oxygen, and heats
+  all it entrains: its fuel's vapour burnt with that gas, from the gas's temperature, reaches `adiabatic_k` (the table's
+  heat capacities at 298 K, its products carbon dioxide and steam, nothing dissociated). It goes out where that falls
+  short of the critical flame temperature, 2333 K: the mean of methane's and heptane's at their measured cup-burner
+  limits in carbon dioxide (15.7 % and 20.7 %, `data/flame.json` spirit.extinction), never fitted to ethanol. The
+  literature's critical temperatures, 1600 to 1700 K, are a real flame's (dissociation, heat capacities rising with
+  temperature, radiation and the flame's own stretch): the model's own is higher by the same law that takes it, so the
+  limit it gives holds (ethanol's 19.0 % against its measured 20.8 %, within the gate's stated 4 %). A spirit burner
+  reads the gas its zone's air edge leads to, at its flame's height (§6 Gas layers): its wick unfed and its zone gone
+  cold, a match does not light it there; its picture goes out over FLAME_S (§12.5). In ordinary air it is far from it
+  (2836 K): no burner's behaviour moves.
+- **A burner stood in a vessel** (Stage 783, `docs/TDD_783_A_BURNER_STOOD_IN_A_VESSEL.md`; `Lab::Impl::outside_glass`,
+  `burner_gas`, `repoint_burners`). Anything with an outside stands in a vessel as a vessel does (§6, Stage 71): a
+  spirit burner by its bottle and collar, a cylinder as the screen draws it (`data/flame.json` spirit.outside_mm),
+  displacing what it stands under, fitting or refused by the same profile. Its zone draws the gas of the vessel it
+  stands in, read at its flame's height by that gas's layer (§6 Gas layers); its plume leaves by the vessel's mouth into
+  the air over it (a bell jar's own, under one). Carbon dioxide poured into the beaker it burns in lies at its floor,
+  rises to its flame and puts it out (A flame put out, above). It heats nothing over it while it stands there (taken out
+  first). On the screen: carried over a vessel and let go with the right button, a panel offers to stand it in or to
+  heat the vessel (a plain drop heats, as before).
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -4123,7 +4177,8 @@ Bunsen). Bumping (a superheated liquid that flashes) is a row of its own; foam (
   264's way (its coat, its rivulet down the outside, to the burner and the floor's puddles), its heat with it. The
   coat is made as the swollen liquid comes to the brim.
 - **Seen**: the liquid is drawn swollen (its level as its liquid and its swell would stand together), its bubbles up to
-  its swollen surface.
+  its swollen surface (Stage 1357: where they reach the surface, `ItemView::bubbles_end_cm` is that surface, as the
+  sound hears them burst at it; it was the unswollen column's, a centimetre short in the user's boil).
 - **Warned of, never refused** (the user's standing rule): heated hard enough that, once it boils, its swell would
   pass its brim, before it boils: "heated this hard, the tube boils over once it boils: it holds 12 mL, and boils over
   past 7 mL" (the most it could hold so heated, found by halving); boiling, its swollen level within 1 cm of its brim:
@@ -6403,6 +6458,29 @@ the frame's time.
   room's draughts (5 cm/s) of standing still it is drawn the less the stiller (as its weight: none at none), its share
   of what bends light, so a wall's heat alone is drawn as before; so it goes through a gas as heavy as the room's air
   with no step (SM1). Nothing is precomputed: closed forms (the inbox's q187, on the user's behalf).
+  (Stage 721, `docs/TDD_721_POURED_GAS.md`) **Poured**: a tipped vessel's heavy gas leaves over its lip and falls from
+  there (one plume from a box at the lip as wide as half its outflow's depth, Linden's half of the tipped opening),
+  into what it is poured into, to its mouth; a light one's leaves from its rim's highest point, rising. **On the
+  bench**: a heavy gas's plume ends where it lands, and from a vessel standing on the bench spreads over it as a
+  gravity current about its foot, its front at `Fr (g' h)^½` (`h` its layer's depth; `Fr = 0.94`, so a steady source
+  spreads as Britter's `0.84 (g' Q)^(1/4) t^(3/4)`), state the screen keeps (`shimmer::Pool`, stepped at the frame's
+  time); once slower than the room's draughts, they mix it into the room's air at their speed over its radius. Seen
+  across, its column is its deficit times the disc's chord, eased over its depth and its edge.
+- **A mouth's gas at a point** (Stage 813, T-SMELL-6, `docs/TDD_813_SMELL_AT_A_POINT.md`; `lab/gas_share.hpp`,
+  `Ui::gases_at`; `docs/roadmap/SMELL.md` decision 32). The plumes' one reader: at any point of the bench, each gas is
+  the room's air's fraction plus every open mouth's share there of its excess (its gas at its mouth's height, by the
+  vessel's layer, §6, less the room's), for every gas whether it is seen or not; overlapping mouths add, each fraction
+  kept in [0, 1]. A mouth's share is the larger of two: its **mean plume's** (its share carried as its heat is,
+  Heskestad's plume of its heat and its weight: what it sends over the flux it is carried in there, a Gaussian as wide
+  as the temperature's; up from its mouth, or a heavy gas's down from its foot to the bench; faded where slower than
+  the room's draughts), and the **room's dispersal** of it (a weak source's near field in a still room's eddies,
+  `Q / (Q + 4 pi K r)`, K Cheng et al.'s, giving way to the room's mean over `(K / ACH)^½` and reaching four of those).
+  A heavy gas's **pool** keeps its mouth's own gas and its composition as it landed, lost as the room mixes it as its
+  weight is; its share holds to its edge, less over its depth above it and beyond it. Its mean over a disc: seven
+  points, its centre and six about it. Nothing sent: exactly the room's (`SM-R1`). No puffs: a reading does not flicker.
+  Neither state nor saved: what the last frame placed. The smell there (`lab/smell.hpp`, the mixture's rule, term for
+  term `tools/smell/smell/mixture.py`): each compound's intensity from its odour activity value, the strongest
+  overshadowing the character, an odourless gas no term at all (`SM-N1`, `SM-M1` to `SM-M3`).
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)
@@ -6746,6 +6824,18 @@ cabinet, unlimited). Items:
   an outlet's does (§11 Drops, The air between: in drops while little passes) into what stands under its spout: the
   highest open vessel on the bench whose squares it is over and which is no taller than its nozzle. Nothing is joined: a
   vessel is slid under it and away. With nothing open there its water is on the floor, a puddle. A save holds its handle.
+  (Stage 1373, the user's: "a sink under the tap catching excess liquid") **Its sink**: under its spout, set in the bench,
+  6 squares along it about the spout and 30 cm deep (a 1000 mL beaker stands in it); what would land on the floor over
+  it lands in it instead (the stream with nothing under it, a vessel standing in it running over, a spill there). A
+  vessel with a drain: its own cell, drained as an outlet is (Torricelli's through a 38 mm orifice under its water's
+  depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
+  room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
+  runs into its sink, not onto the floor.
+  (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
+  than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
+  while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
+  air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
+  shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
@@ -8258,7 +8348,9 @@ gestures, and a run with a tutorial is the same lab as one without.
 - **The button the card names** (Stage 691). A tutorial's players (§13.7) carry an item onto another with the button its
   step's text names for it, the first "right-click" or "click" after "pick up"; where the text names none ("Pour the
   acid into the flask"), with the right one where it pours into what is there. A text and the screen that part from each
-  other stop the player that tests the tutorial, as they stop a person.
+  other stop the player that tests the tutorial, as they stop a person. (Stage 1342) Where several alike vessels stand,
+  a card names the one it means by its given label as the screen shows it (`the cuvette labelled "for x = 0.5"`), never
+  by a state that changes ("the empty cuvette"); a record button it names by the button's own text ("+ A", "+ mass").
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -8294,7 +8386,8 @@ gestures, and a run with a tutorial is the same lab as one without.
 - **On the screen** the card stands above the readout: the part, the step's number and a progress
   bar, the title, what to do and why, and each check with a box, ticked when it holds, with the
   value it waits on ("now 1.509 g"), in the unit its quantity is named in (a flame's load "now 2.00 umol", a head
-  "now 12.00 mm"; Stage 1158). A pulsing outline points at the last of the step's gestures
+  "now 12.00 mm"; Stage 1158); a mark's in words, "now 5.01 mL short of the mark" or "0.30 mL over the mark", not a
+  signed number (Stage 1342). A pulsing outline points at the last of the step's gestures
   that is on the screen now (for a drag, both ends and an arrow), while a check that is not waited
   on is still open; with the item in hand, only where it goes.
 
@@ -8818,6 +8911,9 @@ stand on.
   and a `"section"` the catalogue has, and may give `"hints"` (asked for one at a time) and `"explain"` (an optional
   walk-through of its solution), which session Puzzle's help layer writes and draws. Each puzzle is opened as an
   experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
+  (Stage 1365, the user's look of 2026-12-25) A puzzle's `"number"` is its number in the walk-throughs, shown before its
+  title in the list and on its card ("48. Green"), so the user's notes, the reports and the docs use one number; every
+  number and title is held to the walk-throughs' headings by a test, and changes only with the user's word.
   Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
   goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
   one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
@@ -9467,11 +9563,15 @@ be edited): a level edited is another challenge (T-COM-1).
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed); `secret: true` (Stage 1170, `docs/TDD_1170_SECRET_VESSELS.md`; R-LESSON-2, a puzzle's bench): every
   vessel tells only its label (written in advance, partial if the puzzle wants), what an eye sees (its colour, how full
-  it is, its layers, its bubbles, its glass), its temperature and, until the user decides otherwise, its pH; never what
+  it is, its layers, its bubbles, its glass), its temperature (its pH as told only until Stage 1362: a meter's reading); never what
   it holds: no substance line, no pressure, no conductivity, no spectrum, no provenance, no species in a search, a
   chip, a notice or the lab report, and no debug panel. A goal of the player's own names no substance. Once every game
   goal is met at once, the bench is **solved**: a latch saved with the lab (`secret_solved`, not digested), and from
   then on every vessel tells all, as the lesson's first page. Not a rule the rules panel turns off.
+  (Stage 1362, Playtest's finding) Every puzzle that asks the player to tell things apart is secret: 18, 27, 37, 38,
+  41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
+  with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
+  meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -9483,7 +9583,9 @@ be edited): a level edited is another challenge (T-COM-1).
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
   it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
   shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
-  then the text. A secret bench shows them: they are what their author wrote.
+  then the text. A secret bench shows them: they are what their author wrote. (Stage 1342) A given label stays on its
+  vessel all through, so it says what the vessel is for or what it was given ("for x = 0.5", "a gas syringe"), never
+  that it is empty.
 - **A focused label's actions** (Stage 1246, `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2). A press on a HUD label,
   or Enter on it (Tab reaches it), opens the pair's ring of chips about it, fading over 0.15 s; its vessel is outlined.
   It stays until the pointer leaves both, or Escape. The player's own label: edit (typed where it stands), remove. A
@@ -10418,6 +10520,19 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
   in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage
   1189). A new speed glides in over the rates' 0.1 s (SM1).
+  Since Stage 1359 (`docs/TDD_1359_SOUND_AT_THE_CLOCKS_SPEED.md`; the user, 2026-12-25): "play sounds at 1x, then make
+  it higher pitch and faster as we increase the play speed, but also lower the volume, until it's fully muted at 10x,
+  and the same thing for slower speeds just with lower pitch and slower speeds", "the pitch to rise with the speed
+  exactly". The lab's sound is a tape played at the clock's speed: its pitch and its pace the speed's exactly (what
+  would fold back past the ear's Nyquist held under it first), its gain one less |log speed| over log 10 (`sound.json`
+  `speed.silent_x`): none at 10x and at 0.1x and beyond, where the lab's sound waits. At 1x as before, sample for sample.
+  The speed moves over `speed.glide_s` (0.4 s) by its logarithm, through two glides (it leaves as gently as it comes);
+  a vessel's events are timed on the tape, so their density moves with it (SM1: no tenth of a second moves what is
+  heard by a third of a fizz's level). In its place, the speed's own cue, of no event: "some soft pink noise which gets
+  more extremely soft and high as we go up the scale, and a deep brown noise which gets more extremely deep and low as
+  we go down the scale": pink noise in a band from 600 Hz rising as the speed's square root above 1x, brown noise under
+  a corner from 400 Hz falling likewise below, at 3 mPa times one less the lab's gain (in as the lab's sound fades,
+  never silent between), 3 dB softer a decade past 10x and 0.1x; none at 1x.
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
@@ -10891,7 +11006,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
 | T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature; Stage 692: a cell's end read with the heat its walls' vapour carried, and the vapours' dew points among the network's extremes); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
-| T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
+| T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum. Each S is at the energy the cell holds: what the rounding of its temperature left out of it (a cell's energy less its formation enthalpy: 2.4e-7 J of 90 L of water's 1.4e9) is counted in, over T (Stage 1384) | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's; its solids and liquids over its volume, within its brim, with no gas (Stage 264). Under-full only where the trace marks it starved | tolerance | 4, 264 |
@@ -10997,6 +11112,11 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O52 | What a vessel does not hold, it lays nothing of (Stage 636; §12.3 "A level that moves"; `lab::check_O52`). Every vessel's body (not a path's) that holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0: no ray reads them there, and a change in them would tell its content changed over the whole body. Checked at every close frame of the census's plays (`test_lay.cpp`, the freezing mixture's tubes frozen through); self-test: a dry beaker given a level, or a vortex, fires |
 | O53 | What stands before the eye is met by its rays (Stage 652; §12.3, a vessel complex traced at once; `lab::check_O53`). Of the rays aimed at an upright vessel's middle (nine heights, 550 nm) where no body but its complex's and its own print stands in the way, at least half meet it, by the pass's tracer and by the truth's; seen through what it stands in, where its light is bent, some ray of that height does. One that ends in what the outer vessel holds is not counted. Whatever order a bench lists its things in: every bench of the catalogue as it opens, and with each vessel stood in each other that takes it (`test_next_body.cpp`). The truth reads the same scene as the pass, so no check that holds one to the other sees a body neither can find. **Self-test:** fires where a complex's first says nothing follows it | half of the rays | 652 |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
+| SM-R1 | (Stage 813, §12.5 A mouth's gas at a point; `lab::smell::check_room`) Where no mouth reaches, each gas at a point is the room's bit for bit; everywhere each fraction lies in [0, 1]. Self-test: one bit changed, a fraction under nought (`test_gas_share.cpp`) |
+| SM-N1 | (Stage 813; `lab::smell::check_neutral`) With no odorous gas, nothing smells: every number of the point nought, no part weighed (R-SMELL-7). Self-test: an intensity of 1e-12 (`test_gas_share.cpp`, `test_smell_point.cpp`) |
+| SM-M1 | (Stage 813; `lab::smell::check_within`) A mixture's look lies between its smelled parts' looks, number by number. Self-test: one number past them (`test_smell_point.cpp`) |
+| SM-M2 | (Stage 813; `lab::smell::check_smooth`) Along a walk in small steps, of place or of an amount, its intensity and its look weighed by it move by no more than a bound a step. Self-test: a jump made in a walk (`test_gas_share.cpp`) |
+| SM-M3 | (Stage 813; `lab::smell::check_odourless`) An odourless gas added, the rest as they were, leaves the point as it was, bit for bit. Self-test: weight given to it (`test_smell_point.cpp`) |
 | AU1 | The sound is bounded and a silent bench silent (Stage 715; §13.22; `lab::sound::check_AU1`, `lab/sound.hpp`): every sample the mixer writes is finite and within [-1, 1], and once the scene has been empty (or muted) for its glide every sample is exactly 0. **Self-test:** fires on a sample past full scale and on one sounding on a silent bench; passes a bench of six vessels fizzing faster than any of the game's | exact | 715 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
@@ -11256,7 +11376,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A reverse reaction's rate is proportional to the same reactant as the forward one | Malachite reforms from CuO, CO₂ and steam only where some malachite is left; fully decomposed, it never does |
 | Processes applied in sequence | A time shift of about one step |
 | No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged | Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from |
-| Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's |
+| Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening; Stage 721: tipped, the orifice law of a tilted round opening, and a wet vessel's own gases beyond the room's air by buoyancy too, but its liquid's own vapours, a dissolved gas's among them); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's; (Stage 721) a tipped opening's law derived from the orifice law, checked against Linden's doorway, not measured for a round mouth; a wet vessel's vapours keep to diffusion by the user's rule (their buoyant share held at what it was; a liquid's evaporation at its surface is not rated), a dissolved gas's vapour too (ammonia over its solution, carbon dioxide over a fizzing one: a fizzing generator flask tipped pours little of its carbon dioxide, where a real one pours it as it is made; a jar of the gas pours), a vessel with more than four vapours keeping the old rule; (Stage 753) a vessel's gas one cell with a layer's profile by height, not stacked cells: its layer one mix of its own gases (two of them do not part), its edge an error function's at least a tenth of its height, a gas pushed out of it by what is made under it (bulk) its mean, not its mouth's, a hand carrying it or tipping it no mixing; its exchange read at its mouth held to the cells' means (the world's entropy has no layer) |
+| (Stage 753) a gas's layer mixes at a warm vessel's convective rate (and a stir's), whatever its own density contrast | a light gas's layer (hydrogen: a density contrast near 0.9) over gas a fraction of a kelvin warm mixes as fast as a neutral one: in a real flask it would stay layered; a warm wet flask's hydrogen leaves more slowly than a dry one's (10 s: 0.00040 g against 0.00032) |
 | Air is 79% N₂ and 21% O₂ | Argon (0.9%) and the rest are left out |
 | A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's | Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929) |
 | Steam is an ideal gas with a constant heat capacity | Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C |
@@ -11277,7 +11398,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under the glass on the bench (Stage 648: under a beaker's bottom on its gauze, or a crucible's), and laid on each ring of the glass's outside as carbon of the gas burned | The share of soot in a methane flame is good to some third (Stage 535), and is that under a 250 mL beaker's bottom whatever the glass (Stage 648); its side takes the share of the gas that left its base's edge, thinned on the way up as it lays it (Stage 648); a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; where the glass is hot it burns off in the room's air, though a flame's burnt gas may stand against it; its film is drawn on the near face of the glass alone, one darkness for every colour |
 | A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot by measured rates (Stage 535); under what stands over it on the bench, at the bench's one gap, a flame is solved again against a 250 mL beaker on a wire gauze and against a crucible, each as drawn (Stage 648), what is behind either hidden by it | No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a small flame's soot is some five times too much over its area and a tall one's thickest a third of what was measured, its shell as wide as the solver's cell; soot does not cool what it glows from, so no flame smokes; a spirit burner's soot forms as methane's; (Stage 648) whatever stands on a gauze is a 250 mL beaker (a 50 mL beaker and a litre flask alike), and nothing stands over a flame at another gap than the bench's (a vessel being set down is between its free flame and the one solved at the bench's, mixed, not solved); the light behind a glass on the gauze is hidden by it as behind the crucible's porcelain (through clear glass some of it would be seen); what it meets is cold whatever its temperature; the gauze is a pressure loss in one layer of cells, a flame passing it where its gas does (a cold gauze holds back a premixed flame, Davy's lamp; the solver's sheet burns wherever its mixture is), and catches no soot; its quench layer is below the solver's cell (only the wall's cell faded) |
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's gas one plume with its outside's (Stage 706), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
-| What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's | Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; it sinks from the vessel's floor into the bench, not spreading on it; the room's draughts a design number, not measured; one index for every wavelength (589.3 nm) |
+| What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's; (Stage 721) poured from a tipped vessel, falling from its lip; landed on the bench, spreading over it as Britter's gravity current | Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; (Stage 721) its layer over the bench a disc about the vessel's axis, uniform but for its eased top and edge, no raised head, its mixing by the room's draughts a design rate (their speed over its radius), and none spread under a vessel off the bench or poured over the bare bench (it falls to its reach); a tipped vessel's gas leaves from one box at its lip (a heavy one's) or its rim's highest point (a light one's), as wide as half its outflow's depth; poured into a vessel it is drawn to that vessel's mouth, not filling it (the lab gives it to the room's air); the room's draughts a design number, not measured; one index for every wavelength (589.3 nm) |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them; (Stage 1296) only a metal's free, neutral atoms (its measured share in an air-acetylene flame) give and take back its lines, its bands keeping their share | The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's free atoms its measured share in an air-acetylene flame (Stage 1296, flame_free_atoms: their depth that share of the feed's), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
 | (Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone | The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off |
@@ -11370,4 +11491,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out | Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it |
 | (Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards | The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked |
 | (Stage 1164) A water tap's water is pure, at the room's temperature. A town's tap water carries some hundreds of milligrams of salts a litre (calcium, sodium, hydrogencarbonate, chloride) and comes from its main colder than the room | What is rinsed with it and dried is left without the few tenths of a gram of salts a litre that real tap water leaves; its conductivity is pure water's, not some hundreds of uS/cm |
+| (Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's | The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits |
+| (Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular | A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air |
+| (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
+| (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
 | (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
