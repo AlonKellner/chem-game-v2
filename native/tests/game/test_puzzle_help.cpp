@@ -285,8 +285,8 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		return all;
 	};
 	double c0 = 0.0, b0 = 0.0;
-	play("0", false, c0, b0);
-	INFO("let go and left: C " << c0 << " mL, B " << b0);
+	const std::string first = play("0", false, c0, b0);
+	INFO("let go and left: C " << c0 << " mL, B " << b0 << "; told: " << first.substr(first.size() > 1500 ? first.size() - 1500 : 0));
 	REQUIRE(c0 > 1.0);
 	for (const char *move_s : { "0.5", "0.8", "0.2" }) {
 		CAPTURE(move_s);
