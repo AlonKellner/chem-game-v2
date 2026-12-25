@@ -41,7 +41,10 @@ its behaviour the same).
   pours use (Stage 47's floating, the density column's beads). It stands on water's density, the ions' volumes
   (`volume_cm3`) and the elements' weights. Printed to four figures.
 - Held to the measured within 3 % (CRC Handbook, "Concentrative properties of aqueous solutions", NaCl at 20 °C: 1.0340,
-  1.0707, 1.1478; the band set before the numbers were seen): RESULTS.
+  1.0707, 1.1478; the band set before the numbers were seen): the model gives 1.032, 1.069 and 1.145 g/mL at 25 °C,
+  within 0.3 % (the measured at 25 °C are some 0.002 lower than at 20). 151 rows; 14 densities left off for want of a
+  source, each named in `left_off` with why (among them the phases the build makes of a melt or a freeze, molten lead
+  or frozen ethanol, whose density no entry of `data/sources.json` names by their own id).
 
 ### Solubility: "g in 100 g of water", at 0, 20, 60 and 100 °C
 
@@ -54,7 +57,12 @@ its behaviour the same).
   entropy) and the dissolved terms' elements' weights.
 - Stage 58's copper sulfate page is one row: `copper_sulfate_pentahydrate` at each temperature equals
   `calc::solubility(pentahydrate_crystallization, copper_sulfate_aq) × 159.61 / 10` to the printed figures.
-- RESULTS.
+- 107 salts. At 0, 20, 60 and 100 °C: table salt 35.4, 35.7, 36.9, 38.8 g (measured 35.7, 35.9, 37.1, 39.2);
+  saltpetre 12.9, 31.1, 110 g and a dash (measured 13.3, 31.6, 110, 246: past 16 mol/kg); the blue crystals 14.5,
+  19.7, 41.4, 75.5 g of CuSO4 (Stage 58's page, the same numbers); potash salt 29.0, 35.7, 46.9, 56.2 g; alum 2.94,
+  5.81, 19.4, 159 g. Sparing salts in powers (silver chloride 1.5 × 10^−4 g at 20 °C). Some rows are a hydrate's and its
+  anhydrous salt's both (copper sulfate under its blue crystals, and the anhydrous salt's own metastable equilibrium,
+  261 g at 20 °C): each is the model's own; which a puzzle shows is its own choice of rows.
 
 ### Dyes' colours, metals' willingness: declared
 
@@ -115,7 +123,11 @@ named as a vessel (by key, and by an item's label text), and a row that is no su
 
 None moves: nothing the lab steps, saves or digests reads the tables, and `calculator_allowed` reads the same tools the
 same way (no bench of the data says any). The compendium page's helpers moved into its header with their code the
-same. RESULTS.
+same. The two behaviours found on the way (a measured salt's solubility shown on its page; the search to 16 mol/kg)
+change only what the compendium's pages and these tables show: no session, experiment or play opens such a page, and
+the lab's steps never call the search. Run: `test_reference_tables.cpp` (7 cases), `test_compendium_pages.cpp`,
+`test_calculator.cpp`, `test_schema.cpp`, `test_predict.cpp`'s tools case and ctest `chem_tool_reference` on the
+runners; the branch's commit gate.
 
 ## Tests (lab_tests, `test_reference_tables.cpp`)
 
