@@ -358,3 +358,106 @@ the first of the 1014. I had the assert on a branch for an afternoon without see
 RelWithDebInfo build I measured in only reports and carries on — which is exactly why I counted 1014
 firings instead of meeting one abort. Verified together here: **1014 → 0, three cases, 47 assertions,
 all pass.**
+
+## The nine degrees that were not the vent's, and the record copies behind them (2026-12-25)
+
+Watch read the gate on 30a9eefa5 and asked a good question before I made a record again: copper_cycle's beaker at step
+12 was recorded at 75.791 C and read 66.353 C, and nine degrees is not a draught. It is not, and it was not the vent at
+all. The whole of it was a record copy older than main's, carried on this branch since 12-22.
+
+Four things I measured before I found that out, each of which says something worth keeping about what the vent does and
+does not do:
+
+| what | beaker celsius at step 12 |
+|---|---|
+| the record this branch carried | 75.791 |
+| vented, 6 air changes an hour | 66.353 |
+| **sealed, `air_changes_per_h: 0`** | **66.320** |
+| the room-to-outdoors heat edge zeroed, vented | 66.353 |
+| both off (sealed, and no heat edge) | 66.320 |
+| **main's own source, built in this tree** | **66.320** |
+
+Sealing the room moves that reading by 0.03 C, inside its 0.1 resolution. So the vent's air is not what moved it, and
+neither is the 1000 W/K edge this stage hangs between the room and the outdoors: either path alone holds the room near
+20 C, which is why taking away one changed nothing and why a single-variable probe could not see it. Main's own source,
+built in this tree, gives 66.320 to the digit -- the same as this branch. The gap was never between the vent and no
+vent; it was between the code and a record file made before Stage 1179 re-made main's at 09:32 and before the 16:10
+train re-made them again.
+
+Two things follow for anyone else carrying a long-lived branch:
+
+1. **A merge of main does not bring main's records.** This branch merged main at 3a4af754de and HEAD still held the
+   12-22 copy of copper_cycle.readings.jsonl. 188 files under bench/verify differed from main, 82 of them readings.
+   `git checkout origin/main -- bench/verify bench/sessions` is what brings them, and it stages them, so
+   `git diff --cached --stat` is worth reading afterwards to see it named nothing else.
+2. **`verify --check bench/verify` reads the tree it runs in.** I ran main's own binary against this branch's record
+   copy and read the disagreement as main's fault, and said so to Watch; main's record matches main's code exactly. The
+   label was wrong on every number, and the numbers were right. Watch found it from git in one reply.
+
+Against main's own copy, this stage moves copper_cycle by 1070 readings, the most by 2.47 of its resolution (the funnel
+at step 12, 60.284 C to 60.531 C) where against the old copy it read 200. Those are this stage's, and they are listed
+for the user.
+
+### What the vent's own hand on the glass actually is
+
+Worth recording, since it is the stage's own physics and I had it as a false lead before the sealed control killed it as
+the CAUSE: the vent does reach into an open vessel's headspace, and the readings show it. At step 12 the beaker's steam
+falls from 0.081 g to 0.024 g and its hydrogen from 0.0026 g to 7e-7 g, while its nitrogen and oxygen nearly double. A
+just-drained beaker is mostly gas, so what it reads is what its headspace holds. Earlier, at steps 6 to 10, the same
+exchange makes it +1.2 C HOTTER, because what leaves is hydrogen, which carries heat out of a headspace far better than
+air does. The vent cools a vessel full of steam and insulates one full of hydrogen. Both are real; neither is nine
+degrees.
+
+## state.1: what an old save must still hold (Watch, 2026-12-25)
+
+`test_state.cpp`'s state.1 pins the digest of three saves from before Stage 177. The vent gives every lab an outdoors
+cell and an `air_changes_per_h`, so those digests move -- and Watch's objection is the right one: a digest written down
+afresh would pass just as happily if the load had LOST something of theirs. A moved number is not a test.
+
+So the case now says what it means, beside the digest rather than instead of it (the digest check is unchanged, against
+the same three pinned values): it reads the save it loads, sums every species the save holds over its own cells, and
+requires the loaded lab to hold the same amount of each, outside the vent's own outdoors cell -- the one thing the
+migration adds. A load that dropped a vessel's contents fails it whatever its digest says. There is no new number in
+the case: both sides are read from the file under test.
+
+## The records this stage moves, and what moves them (made again 2026-12-25, on main's own base)
+
+Made once on the merged tip with main's `bench/verify` and `bench/sessions` as the base, so every reading below is this
+stage's own and not a copy's age. 17 experiments move; the worst of each, in its own resolution:
+
+| experiment | readings moved | the worst | experiment | readings moved | the worst |
+|---|---|---|---|---|---|
+| dumas | 234 | 70.9 | flames | 3381 | 6.9 |
+| demo | 1028 | 57.8 | freezing_ideal | 61 | 6.65 |
+| triiodide | 5140 | 41.1 | ammine | 7183 | 4.84 |
+| ethanol_rises | 224 | 36.4 | freezing_point | 151 | 3.85 |
+| alum | 2516 | 13.2 | extraction | 3373 | 3.59 |
+| antacid | 670 | 12.1 | separating_funnel | 515 | 2.94 |
+| heating_curve | 212 | 7.32 | magnesium_oxide | 310 | 2.6 |
+
+All 17 are listed for the user beyond their resolution (`make approvals`), to approve after the land, as the rule says.
+
+**What moves them is one reading in the main, and it tells its own story.** The worst move in nearly every experiment is
+a conductivity (`uS/cm`) in an open vessel, and the direction is the same wherever the vessel holds plain water:
+
+    dumas         unknown    5.17e-5 -> 3.34e-5 uS/cm   (down)
+    demo          beaker       1.3212 -> 0.9395  uS/cm   (down)
+    ethanol_rises tube_a       0.2751 -> 0.2251  uS/cm   (down)
+    ethanol_rises tube_a       5.9074 -> 5.9949  pH      (UP)
+
+Conductivity falling while pH rises in the same vessel at the same step is what a room with less carbon dioxide in it
+does to open water: less dissolves, so there is less carbonic acid, so there are fewer ions to carry a current and the
+water is less acid. That is the vent doing exactly what it is for -- the room's air is changed for the outdoors' --
+and the two readings move in opposite directions, which a drift or a lost reading would not do.
+
+**The exception, named rather than explained.** `triiodide`'s funnel_2 goes the OTHER way, 140.515 to 176.812 uS/cm, up
+by 41 of its resolution. The carbon dioxide story does not account for a rise and I have not measured what does. It is
+not claimed here. It is in the list the user approves, and if it wants an answer before that, it is one run away.
+
+### The one before the record was made again
+
+Worth keeping, because its figure looks alarming out of context: the first list this branch made carried a move of
+**2704 of its resolution** in `ammine`. That reading is the room's own warning (`warning 1 s`), recorded at 2704.00011
+on main and 0 here, so the "2704 resolutions" is the warning's own timestamp in seconds against a one-second
+resolution -- the warning not happening at all, which is the section above this one, with its arithmetic and its
+twenty-minute probe. Once the record was made again the figure is gone and ammine's worst is 4.84, a water bath's mass.

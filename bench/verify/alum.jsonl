@@ -1,30 +1,30 @@
-{"digest":"377ea0645d44fd773b288f8cfc593bafa5747dd58d3bf674ad63cb92e2e2eac7","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"02f78e85dfdd3bef96d85fb4b60e8498ea0a98e6bdaf8215facc9a9f19f1540b","do":"step 2: The empty crucible weighed","i":1,"step":0}
-{"digest":"377ea0645d44fd773b288f8cfc593bafa5747dd58d3bf674ad63cb92e2e2eac7","do":"step 3: Off the balance","i":2,"step":0}
-{"digest":"f28a8591f3205ad3129e670254bab7ecdcb34732fb094fff7bf23833c6bc6bbd","do":"step 4: Foil in base","i":3,"step":109}
-{"digest":"f53b5b264a0a2a3f70f82b0b2eedd24a4af6ce1170a0cbe909600d6b52f0622b","do":"step 5: Until the foil is gone","i":4,"step":6158}
-{"digest":"ec54977c53350a86f752419e2785238e42caf5c37b4e3d98ac31b2f1bd4e3494","do":"step 6: Sulfuric acid","i":5,"step":6226}
-{"digest":"2fe300b68645121ea6399ed00d5a81dc306b84d95f7431d44984c4118d6d14e2","do":"step 7: Into the ice bath","i":6,"step":6226}
-{"digest":"e76c159fc675ce89f7ac193aa856fb04bfbb45b3a25c59cbea88922917008386","do":"step 8: Crystals","i":7,"step":11326}
-{"digest":"2cbe42c570a80f5a41642964a1bdca1c832d6531b428c6ea2d658938b44610dc","do":"step 9: The crucible on the suction flask","i":8,"step":11326}
-{"digest":"e03d17a7f091bfc594ec7fab3f85a3dadcead77f93a6f795887625b3167344f1","do":"step 10: Out of the bath","i":9,"step":11326}
-{"digest":"818c5f2660da6b6612c6389e8be9b9ce33a25e9de0e72fa4a64990f27e214181","do":"step 11: Pour it through","i":10,"step":11374}
-{"digest":"98a7a412ba7cae3dc2a268f9265a5974407dc8498c33d4de486c210fdfac85bd","do":"step 12: Until it has run through","i":11,"step":11734}
-{"digest":"4b4a4cf4b1972150a970ffae1dbc197fe94adf81151828542f7c3c9d9d096ced","do":"step 13: The rest","i":12,"step":11774}
-{"digest":"6bf8f70b154a728c6217425c672bcf697d8fd38d6fa681a1392ca288a074ce6a","do":"step 14: Until it has run through","i":13,"step":12080}
-{"digest":"5258c3f0c53a21a4c98c5cd0fb25eba305255d040b49ee63b809469b593e9447","do":"step 15: Washed","i":14,"step":12117}
-{"digest":"d0b341f77cb87ee3d0c43a288d6b5fe42dfa3db4c8661e9093d5122a26018023","do":"step 16: Until it has run through","i":15,"step":12301}
-{"digest":"89d3e9bec0933122b3b3aabf22f6fe8c3adb71e173f57609e8337a8ae9e15c26","do":"step 17: Washed again","i":16,"step":12345}
-{"digest":"24e943e2d0cb75a2e76b36d451a9418f75d72aa89cb113598306b883ba3976c9","do":"step 18: Until it has run through","i":17,"step":13071}
-{"digest":"47398284d952feaa09303a826bc647fdcd26f24cedfa21967b6e5e3bb2384044","do":"step 19: Dry on the suction","i":18,"step":86530}
-{"digest":"cbdf13a7b14b3b408aacab3f3beb8ebfa8f7702585d59caeb2a80573b25ffd0f","do":"step 20: Back to the room's temperature","i":19,"step":96373}
-{"digest":"7c981b9cf78a271de0cc40b55848ba155e0fffe2995193e9d60bbcc2641dec09","do":"step 21: Weighed","i":20,"step":96373}
-{"digest":"029768c4079bba798b8d711202f9ae39feb52ea567a621a5ee338d0f456aeb07","do":"step 22: Off the balance","i":21,"step":96373}
-{"digest":"a58a2d2099c43fda2a444e68f2e66df6ce90c917c114245906b88f9934afc3a5","do":"step 23: The porcelain crucible, tared","i":22,"step":96373}
-{"digest":"4a8120776b240e6127a11def9de7090efdd95010af7440ef8dd21ef3a7530b5d","do":"step 24: About 1 g of your alum","i":23,"step":96373}
-{"digest":"acf657b6484afd08a5daac601d639de8a382908b23d8d0171f578c8f00805252","do":"step 25: Over the burner","i":24,"step":96374}
-{"digest":"9c0fd9a681c655db8829dd35e20c18fc37e4735c2e39f565f110c7a19afed394","do":"step 26: Until its water is gone","i":25,"step":97822}
-{"digest":"4673a5c463df435ed50b665db7408325ab42da65bb539dfd1911d93bfa737189","do":"step 27: Flame off, burner away","i":26,"step":97822}
-{"digest":"b81c06d8b1fc0d71521a107ea226b3449791a7c1fafdd2b1bcf9e8c295dc2a10","do":"step 28: Cold again","i":27,"step":100031}
-{"digest":"11e3aec735f32a8345512bbbab73a5622c697b8f52c7e968df5000b3f8352109","do":"step 29: Weighed","i":28,"step":100031}
-{"digest":"11e3aec735f32a8345512bbbab73a5622c697b8f52c7e968df5000b3f8352109","do":"the report","i":29,"step":100031}
+{"digest":"f57018d81c220dc3a8af8d9b3a56a9ba4ec9cc128c56c434e84c6935e59a3ab4","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"4864467a99aaf86f08292d316b9f7a56c8221dcdd47ae102543e506294ad141a","do":"step 2: The empty crucible weighed","i":1,"step":0}
+{"digest":"f57018d81c220dc3a8af8d9b3a56a9ba4ec9cc128c56c434e84c6935e59a3ab4","do":"step 3: Off the balance","i":2,"step":0}
+{"digest":"74f6b7295f0b22e302cc4e4629392464eeb7850da53bcfc5fd2bc86ca12f9936","do":"step 4: Foil in base","i":3,"step":109}
+{"digest":"3c4fb82807c5a1c2529d91925d2567b9fde43114d46458b66de9f25bf8ced004","do":"step 5: Until the foil is gone","i":4,"step":6158}
+{"digest":"b236ade1192f41d053c70ca0e7b033aeb46777d8cb5c863e0381c491489a52a4","do":"step 6: Sulfuric acid","i":5,"step":6226}
+{"digest":"c26efd6929daf57bb568089f9e95c859e0008c5fe03b844796e51bec8749a039","do":"step 7: Into the ice bath","i":6,"step":6226}
+{"digest":"268c9ae96fbfb4ce3048f6d364bfb3a1076d6c598e6ed74bd246c7b96462f7bc","do":"step 8: Crystals","i":7,"step":11326}
+{"digest":"75c5cb6351002431d563553f51b0022424dbd5e175dd4abd7403b221ad8e56ee","do":"step 9: The crucible on the suction flask","i":8,"step":11326}
+{"digest":"bfcc2e23c7182880abd1856cafac5e520467b634aed7161af189578a4da3b93b","do":"step 10: Out of the bath","i":9,"step":11326}
+{"digest":"e97bd57f4dcb0f500274e78fcc1af2cd23a765c631810ca232c66c0c00460111","do":"step 11: Pour it through","i":10,"step":11374}
+{"digest":"9f7de86699b62421d1ec5419918d48859097bed3a2e7501f16e97d900a5b6bfe","do":"step 12: Until it has run through","i":11,"step":11734}
+{"digest":"546cb386b41a60aa17fe9cf654454485ab330d62f0b7b3fb168a59cb076394cc","do":"step 13: The rest","i":12,"step":11774}
+{"digest":"496f5ff7465ab7050ababb8793a2a72b02cf46d0f73110e3bebb69f6583cb540","do":"step 14: Until it has run through","i":13,"step":12080}
+{"digest":"f8bab8daa7c581e4031b1bcb984ffe7a80f6028ff972117bb2ad00e0b1f7163b","do":"step 15: Washed","i":14,"step":12117}
+{"digest":"b1ba601af8dc74cc916cbf6d953cb4b8f30c5bea3e0ac6c71f71123d72972c3e","do":"step 16: Until it has run through","i":15,"step":12301}
+{"digest":"be0a090a7cc11cd57422014b417c627aea73eb40a0c2fda24c0907197712d650","do":"step 17: Washed again","i":16,"step":12345}
+{"digest":"69417ba5dd2d4c198d01111b5cb349a782daf8ea8e2e122f9bfdaa4ff6a4776d","do":"step 18: Until it has run through","i":17,"step":13071}
+{"digest":"b859664985a39cc5b18a126a6d290478abe11c96ab9c4613b7862f33fa77d04d","do":"step 19: Dry on the suction","i":18,"step":87333}
+{"digest":"528741e84bbd936c028f33dd92027db561cec2fec0a8e58629bd23ae547fe6bd","do":"step 20: Back to the room's temperature","i":19,"step":97068}
+{"digest":"1f27a42894a252ff370fd59d0594a3550d1059cc4c86b60a6d0e4ac8a6654e03","do":"step 21: Weighed","i":20,"step":97068}
+{"digest":"c0ec7acaa78fd1ad739cb4fca82b66b8a28ec36661b07e232c1a9d1654df89c8","do":"step 22: Off the balance","i":21,"step":97068}
+{"digest":"08d11d1e4a347cf56dc2b6decbbb9523bcc4e2c435c57096e6a380b09c8fee03","do":"step 23: The porcelain crucible, tared","i":22,"step":97068}
+{"digest":"f4180791c4b740bd6ca53b0b3844778392ca2ecd1f85a8ede04f1dda47665486","do":"step 24: About 1 g of your alum","i":23,"step":97068}
+{"digest":"c17f05d28f4da20d36f9d9d395fffc4830e298129fabd9590192244427399054","do":"step 25: Over the burner","i":24,"step":97069}
+{"digest":"572c8717d9eb71b68a9bfaaf7bb217730d9c5453af6bbb81ae3de69545da039c","do":"step 26: Until its water is gone","i":25,"step":98683}
+{"digest":"293ea9490ffdd58ec5bfeb366b58c8bc719ec6538ec200f34880931a34d366d1","do":"step 27: Flame off, burner away","i":26,"step":98683}
+{"digest":"14ed4ff6a12ff8ac26b2fe714127d4c74bde62b8cb69669da7bc29117f75c621","do":"step 28: Cold again","i":27,"step":100831}
+{"digest":"0a75c9e6f87976b0709bbd5f20c2505e28bf66b93ba115cb8e6272a29b97845e","do":"step 29: Weighed","i":28,"step":100831}
+{"digest":"0a75c9e6f87976b0709bbd5f20c2505e28bf66b93ba115cb8e6272a29b97845e","do":"the report","i":29,"step":100831}

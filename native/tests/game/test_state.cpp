@@ -71,6 +71,32 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 				}
 				return by_id;
 			};
+			// (Stage 1280, for the ask) what the vent moved in this save, field by field: the digest it now has, and
+			// every key that differs between the save as it stands on disk and the save the loaded lab writes.
+			{
+				std::string moved;
+				const auto walk = [&moved](const json &a, const json &b, const std::string &at, auto &&self) -> void {
+					if (a.is_object() && b.is_object()) {
+						for (const auto &[k, v] : b.items()) {
+							self(a.contains(k) ? a.at(k) : json(), v, at + "/" + k, self);
+						}
+						for (const auto &[k, v] : a.items()) {
+							if (!b.contains(k)) {
+								moved += at + "/" + k + " (gone) ";
+							}
+						}
+						return;
+					}
+					if (a != b && at.find("/cells") == std::string::npos && at.find("/edges") == std::string::npos) {
+						moved += at + " ";
+					}
+				};
+				walk(before, after, "", walk);
+				MESSAGE("1280 moved in " << old.file << ": digest now " << lab->digest() << "; cells "
+										 << before.at("cells").size() << " -> " << after.at("cells").size() << ", edges "
+										 << before.at("edges").size() << " -> " << after.at("edges").size()
+										 << "; fields outside cells/edges: " << (moved.empty() ? "(none)" : moved));
+			}
 			const int outdoors = after.at("bench").value("outdoors", -1);
 			CHECK_MESSAGE(outdoors >= 0, "the save of a loaded lab names its outdoors cell");
 			const std::map<std::string, double> was = totals(before, -1), now = totals(after, outdoors);
