@@ -329,3 +329,52 @@ gas's oxygen falls, `r_f` runs out to infinity, the shell factor returns to `a`,
 `a / r_f` goes to nothing, and what is left is free sublimation into an inert gas at exactly the rate iodine's law
 would give. **Sublimation in nitrogen and a flame in air are the same equation at two ends of its range**, with no rule
 anywhere that asks which case it is in.
+
+## Withdrawn: every ignition figure above, and why the derivation is not enough
+
+**Nothing in this document's figures for where magnesium lights now stands.** Chem took the derivation to its
+conclusion and it fails, and their own estimate falls with it. Both are withdrawn here rather than quietly dropped.
+
+**The derivation's algebra is right and its consequence is absurd.** `n_Mg = 2 n_O2` and `share = a / r_f` both hold,
+and the sheet's position has a closed form, `r_f / a = 1 + D_Mg C_sat / (2 D_O2 C_O2)`. Put that back into the heat
+returned to the metal and it comes to `dH * 4 pi a * 2 D_O2 C_O2`: **`C_sat` cancels**. The heat the flame sends back
+does not depend on the metal's temperature at all, only on the oxygen reaching it. So at 300 K in air a 1 mm piece
+already has `r_f / a = 1.000000` -- the sheet lying on the surface, an endlessly steep gradient drawing all the vapour
+it asks for -- and some 4e5 W/m^2 coming back. **It lights magnesium at room temperature**, and Chem's search for a
+lighting temperature hit the bottom of its range at 17 C.
+
+Chem also corrected the degeneracy I claimed: in a shut crucible `C_O2` falls and the sheet moves **out**, not in
+(`r_f / a` grows). The flame still dies, but because the heat coming back falls with the oxygen, not because the sheet
+retreats to the surface. The equation is still one equation at two ends of its range; I had the end backwards.
+
+**Withdrawn, with what they were:**
+
+- My 836 / 789 / 765 / 725 / 686 C for the surface law alone over 0.15 to 3 mm. Not wrong arithmetic -- that sum is
+  still what a bare surface law gives -- but it describes a mechanism now known to be incomplete, so it predicts
+  nothing about where magnesium lights.
+- Chem's 586 to 624 C, and the 589 to 658 C at Manakari's own specimen that sat so near the measured 590. **Wrong in
+  kind**, in Chem's words: the sum let the vapour thin out over the whole gas layer and yet burned all of it beside the
+  metal, and those two cannot both hold, since burning close by is what steepens the gradient. Its nearness to 590 C
+  was luck and supports nothing.
+- The pressure figures 528, 569 and 496 C at 0.166, 1 and 10 atm fall with it. The **sign** test behind Fassell stands
+  as a question worth asking of whatever replaces this; the numbers do not.
+
+**What is actually missing is a limit on how fast the metal can give up vapour**, and we both left it out. With bare
+metal evaporating at Hertz-Knudsen's rate and nothing sticking in the way, the model lights at 370 C (0.45 mm) and
+352 C (1 mm) -- far too low, and from the other side Wu's measured 4.3e-5 mol/m^2/s at 500 C is some **7,000 times**
+less than bare metal could give. Something holds the vapour back by a large factor, and the oxide skin is the obvious
+candidate.
+
+**It will not be fitted.** A sticking coefficient near 1e-3 would land the model on 590 C, and that is precisely the
+constant nobody here may choose: it would be the written limit reached by picking a number, which is what this whole
+document exists to prevent. The skin's resistance needs a measurement of its own -- magnesium evaporating through its
+own oxide -- and until one is found the vapour is **held**. The surface temperature profile, which stands whatever
+lights the metal, goes on; the flame does not.
+
+**A note on the film, which may be coming back in the other direction.** Earlier in this stage I proposed an oxide film
+that throttles the *oxidation*, and Chem refuted it with Wu's own exponent: the measured gain goes as t^2.06, speeding
+up, so a throttling film cannot give it. That refutation holds. But the skin now wanted throttles the *evaporation*,
+which is a different flux, and the two are not in conflict: a film under one in Pilling-Bedworth ratio is porous and
+lets oxygen through, while a solid layer of oxide still stands physically in the way of metal atoms leaving. Porous to
+the gas coming in and resistant to the metal going out is a coherent picture, not the one Wu refuted. It still needs
+its own measurement, and it gets one or it does not go in.
