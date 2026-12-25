@@ -239,7 +239,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard, WaterTap };
 // (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
@@ -627,13 +627,18 @@ struct Item : Air {
 	// rises through as the bench's fit draws it. So it never rises at once, however long a step or a frame's steps, or the
 	// ideal lab's brought to its real lab's clock (§13.20). Its floor's strata as they lay then, drawn with what has not
 	// yet risen. The picture's alone (what floats is off its floor at once for every step and reading): saved, not
-	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another)
+	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another). (Stage 693) Nor does a picture move
+	// either heap's height, the floor's or the one afloat, by more than that pixel: a heap's last part leaves, and its first
+	// arrives, over as many pictures as its height asks (`allow`)
 	struct Lift {
 		double rise_s = 0.0, elapsed_s = 0.0, share = 1.0;
 		int64_t at = 0;
 		std::vector<Stratum> strata;
 		uint64_t stamp = 0;
 		double shown_s = 0.0;
+		// (Stage 693) this picture's share of it: `share`, or less where a heap's height asks more pictures
+		// (contents::heap_passes, from where it had risen at the picture's start); not saved, as `shown_s`
+		double allow = 0.0;
 		// how far it has risen, 0 to 1
 		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
 		bool running() const { return rose() < 1.0; }
@@ -823,7 +828,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1647,6 +1652,8 @@ struct Lab::Impl {
 	double puddle_radius_cm(const Puddle &p) const;
 	// where on the floor what leaves an item lands: its centre along the bench, and its right silhouette's foot
 	double item_x_cm(const Item &x) const;
+	double spout_x_cm(const Item &tap) const; // (Stage 1164)
+	int under_tap(const Item &tap) const; // (Stage 1164) what its water runs into: the highest open vessel its spout stands over, or none
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
 	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
 	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;

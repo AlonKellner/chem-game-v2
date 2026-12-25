@@ -1,0 +1,26 @@
+{
+	"format": "chem-labels/1",
+	"note": "The compendium's category labels (Stage 1277, GAME_SPEC §13.27, docs/TDD_1277_COMPENDIUM_LIST.md; the user, q1179: 'Perhaps include additional useful labels, like acids, bases, salts, etc. They could be searchable labels'). A label is never written against a substance: each is a rule, stated here and worked out in lab/compendium.hpp from the species table's own facts (its phase, charge, atoms, ions and basis, each already sourced in data/species.json), in this order. A label whose rule cannot be stated from those facts is left off (metal, organic: docs/TDD_1277_COMPENDIUM_LIST.md). groups: the collective names of the Red Book's IR-3.5, each with its elements as the Red Book lists them.",
+	"labels": [
+		{"id": "acid", "rule": "a dissolved species whose conjugate base the table has: another dissolved species (or water, the solvent its basis is written over) whose basis is its own less one or more hydrogen ions; a retired formula unit (its ions together, no one entity) is no partner. The Gold Book's Brønsted acid, a hydron donor, by its conjugate acid-base pair", "refs": ["iupac2025goldbook"]},
+		{"id": "base", "rule": "a dissolved species whose conjugate acid the table has: another dissolved species (or water) whose basis is its own and one or more hydrogen ions more. The Gold Book's Brønsted base, a hydron acceptor", "refs": ["iupac2025goldbook"]},
+		{"id": "salt", "rule": "a neutral compound made of cations and anions of the table's own solution particles, no hydrogen ion among its cations and no hydroxide among its anions: a dissolved one by its ions; a solid by its formula, less its water of hydration, as one or two kinds of cation and one kind of anion whose charges cancel", "refs": ["connelly2005red"]},
+		{"id": "hydroxide", "rule": "a neutral compound of one kind of cation, not the hydrogen ion, and hydroxide ions alone: a dissolved one by its ions, a solid by its formula", "refs": ["connelly2005red"]},
+		{"id": "oxide", "rule": "a neutral binary compound of oxygen and one other element, hydrogen's (water, hydrogen peroxide) left out", "refs": ["connelly2005red"]},
+		{"id": "hydrate", "rule": "a compound written with its water of crystallization after a centred dot (CuSO4·5H2O), the Red Book's addition compounds", "refs": ["connelly2005red"]},
+		{"id": "ion", "rule": "a species with a charge", "refs": ["iupac2025goldbook"]},
+		{"id": "cation", "rule": "an ion of positive charge", "refs": ["iupac2025goldbook"]},
+		{"id": "anion", "rule": "an ion of negative charge", "refs": ["iupac2025goldbook"]},
+		{"id": "element", "rule": "a neutral species of one element alone", "refs": ["iupac2025goldbook"]},
+		{"id": "alkali metal", "rule": "an element of the Red Book's alkali metals", "refs": ["connelly2005red"]},
+		{"id": "alkaline earth metal", "rule": "an element of the Red Book's alkaline earth metals", "refs": ["connelly2005red"]},
+		{"id": "halogen", "rule": "an element of the Red Book's halogens", "refs": ["connelly2005red"]},
+		{"id": "noble gas", "rule": "an element of the Red Book's noble gases", "refs": ["connelly2005red"]}
+	],
+	"groups": {
+		"alkali metal": ["Li", "Na", "K", "Rb", "Cs", "Fr"],
+		"alkaline earth metal": ["Be", "Mg", "Ca", "Sr", "Ba", "Ra"],
+		"halogen": ["F", "Cl", "Br", "I", "At"],
+		"noble gas": ["He", "Ne", "Ar", "Kr", "Xe", "Rn"]
+	}
+}
