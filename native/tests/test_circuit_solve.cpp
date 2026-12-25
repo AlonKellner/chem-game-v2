@@ -132,3 +132,36 @@ TEST_CASE("circuit: the supply lab's split at step 23 is solved at every setting
 		}
 	}
 }
+
+TEST_CASE("circuit: a supply asked for more current than its electrodes pass runs at its voltage, the current what the anode's couples take (Stage 1303)") {
+	// (graphite's anode has one couple that oxidizes, iodine's, at its limit: no more passes, whatever the volts. The
+	// limits set before the run: the supply within a hundredth of a volt of its setting, the current the anode's interfaces'
+	// limits less what they reduce, within a thousandth, every node balanced within the solve's own share)
+	for (const double amps : { 1.0, 3.0, 10.0 }) {
+		for (const double volts : { 12.0, 30.0, 60.0 }) {
+			CAPTURE(amps);
+			CAPTURE(volts);
+			std::vector<CircuitBranch> branches = step_23();
+			branches[17].amps = amps;
+			branches[17].volts = volts;
+			std::vector<double> v;
+			REQUIRE(solve_circuit(branches, 11, v));
+			double most = 0.0; // what the anode's couples take at most, A
+			std::vector<double> into(11, 0.0);
+			for (const CircuitBranch &b : branches) {
+				const double i = current(b, v);
+				into[b.p] -= i;
+				into[b.q] += i;
+				most += b.kind == CircuitBranch::Kind::Interface && b.p == 0 ? b.limit_a * b.area : 0.0;
+			}
+			const double through = -current(branches[17], v);
+			MESSAGE(amps, " A at most, ", volts, " V: passes ", through, " A of the anode's ", most, " at ", v[2] - v[3], " V");
+			CHECK(through < amps);
+			CHECK(std::abs(through - most) < 1e-3 * most);
+			CHECK(std::abs(v[2] - v[3] - volts) < 0.01);
+			for (size_t n = 1; n < into.size(); ++n) {
+				CHECK(std::abs(into[n]) < 1e-8 * through); // (CURRENT_STALLED's)
+			}
+		}
+	}
+}

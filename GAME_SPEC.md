@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1330.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1330.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3001,7 +3001,8 @@ no cell is ever charged.
   (Stage 1283) it moves no interface's or diode's voltage more than 4 R T / F a round (a node's own potential is not
   held: a part of the network moves whole), and is halved while it passes the co-content's least along it (the
   residual, its gradient, still against the step); a round with no such step ends the solve, and a circuit left
-  unsolved is an invariant's failure. (Stage
+  unsolved is an invariant's failure. (Stage 1303) That hold doubles after each round it held whole and halves with a
+  step halved, never under 4 R T / F: a supply asked for more than its electrodes pass runs at its voltage. (Stage
   155) Its tolerance is also 10⁻¹⁰ of the largest branch's current, and a solve that stalls is taken within 10⁻⁸ of
   it; a segment's remainders are placed a unit at a time, first to ions still within their share.
 
