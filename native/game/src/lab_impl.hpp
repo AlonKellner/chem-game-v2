@@ -306,6 +306,7 @@ struct Item : Air {
 	CellId cell; // a vessel's or a bag's contents; a burner's flame
 	CellId sink, drain; // (Stage 1373) a water tap's sink, and what has gone down its drain (counted); none in a save from before it
 	EdgeId sink_vapour; // (Stage 1373) its sink's gas's edge to the room's air, as a puddle's (Stage 350)
+	bool hangs = false; // (Stage 1386) a water tap: placed as what hangs over its sink (false: a save from before, placed on load)
 	// (Stage 1378) a water tap filling the vessel under it (`fill_into`, its index) to `fill_to_ml` (0: none), open at most
 	// `fill_most` of full
 	double fill_to_ml = 0.0, fill_most = 1.0;
@@ -1262,6 +1263,8 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
+	std::optional<SignQuarter> sign_total;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1699,6 +1702,7 @@ struct Lab::Impl {
 	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
 	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
 	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
+	static int tap_shift_squares(); // (Stage 1386) how far an older bench's tap moves along the bench, its spout kept
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
 	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
 	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;
@@ -1992,6 +1996,8 @@ struct Lab::Impl {
 	void tally_signs();
 	void next_sign_quarter();
 	void signs_into(const Item &x, ItemView &v) const;
+	// (Stage 1391) the signs of QUARTERS' extents over CELLS, into V (its reactions, reactions_w, reacted)
+	void signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)

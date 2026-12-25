@@ -270,7 +270,8 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
-	static const Object water_tap{ .name = "a water tap on its main" }; // (Stage 1164)
+	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
+		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -392,6 +393,11 @@ const Object &room() {
 // (Stage 231: a seed per student or per group, and its names, retired)
 const Object &limits() {
 	static const Object withheld{ .name = "instruments withheld", .free = BOOL, .doc = "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted" };
+	static const Object secret{ .name = "a secret rule",
+		.keys = {
+			K("items", ARRAY).el(STRING).d("(Stage 1402) the vessels it covers, by id; none named: all"),
+			K("hides", ARRAY).el(STRING).words({ "contents", "mass", "volume", "ph", "pressure", "conductivity" }).d("(Stage 1402) what each keeps from its details; none named: contents, mass, ph, pressure and conductivity"),
+		} };
 	static const Object o{ .name = "a file's limits",
 		.keys = {
 			K("debug", BOOL).d("false: no debug panel, no export from it"),
@@ -402,7 +408,7 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
-			K("secret", BOOL).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile"),
+			K("secret", BOOL | OBJECT | ARRAY).of_(secret).el(OBJECT).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile. (Stage 1402) Or a rule, or a list of rules: what each covers and keeps"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -427,6 +433,7 @@ const Object &bench() {
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
+			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;

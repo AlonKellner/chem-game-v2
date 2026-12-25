@@ -9,7 +9,28 @@
 		"celsius": 20
 	},
 	"limits": {
-		"secret": true
+		"secret": [
+			{
+				"hides": [
+					"contents",
+					"ph",
+					"pressure",
+					"conductivity"
+				]
+			},
+			{
+				"items": [
+					"lump_1",
+					"lump_2",
+					"lump_3",
+					"lump_4",
+					"lump_5"
+				],
+				"hides": [
+					"volume"
+				]
+			}
+		]
 	},
 	"items": [
 		{
