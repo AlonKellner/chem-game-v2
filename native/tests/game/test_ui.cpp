@@ -648,6 +648,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	// ---- GAME_SPEC §17: done when
 	const LabView view = p.ui->lab().view();
 	CHECK(view.conserved);
+	for (const std::string &event : view.events) {
+		MESSAGE("event: " << event); // (Stage 1042: what one says, where one is)
+	}
 	CHECK(view.events.empty());
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
