@@ -1583,6 +1583,8 @@ Record<Goal> make_goal_record() {
 		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
 		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
 		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		text<Goal>("hint", &Goal::hint, "hint").when([](const Goal &g) { return !g.hint.empty(); }).since(1209),
+		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
 }
 
@@ -2019,6 +2021,12 @@ Record<Lab::Impl> make_bench_record() {
 			std::string why;
 			return j.is_object() && j.contains("list") && j.contains("made") && m.goals_from(j.at("list"), j.at("made").get<int64_t>(), why);
 		}).not_digested());
+	f.push_back(custom<M>(
+		"spoils", { "spoils" }, schema::ARRAY, nullptr, [](const M &m, const Ctx &ctx) { return m.spoils_json(ctx.exact); },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return m.spoils_from(j, why);
+		}).when([](const M &m) { return !m.spoils.empty(); }).since(1209).not_digested());
 	f.push_back(staged<SavedSupply>(
 		"supplies", &Staging::supplies, supply_record,
 		[](const M &m) {

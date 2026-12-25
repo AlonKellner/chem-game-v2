@@ -165,6 +165,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1407.10 (2026-12-24, Stage 1209; a spoilt bench and its fresh start)
+
+- `docs/TDD_1209_SPOILT_BENCH.md`. A bench may declare `"spoils"`, mistakes with a goal's terms and a hint: once one is
+  met the bench is spoilt for good, said once and saved, and the screen's card offers the hint, "start again" (the bench
+  fresh, as the clock's reset gives it) or "go on" (puzzle system 7). Puzzle 2 declares the acid poured onto the water.
+  The bench's, the catalogue's and the save's JSON Schemas gain the key (a golden: the inbox's 1112, for the user after
+  landing). No record moves (no experiment's bench declares a spoil).
+
 ## 0.1407.9 (2026-12-25, Stage 1385; a gate's plan works each source out once, and GitHub is asked through one reader)
 
 - `docs/TDD_1385_ONCE_A_SOURCE.md`. Tooling only: no record, limit or cache key moves. `tools/impact.py` keeps a source's closure

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1407.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1407.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8775,6 +8775,14 @@ does not judge the player: it says what is wanted, and whether what is there mee
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
   liquid. A goal's term asks it with `at_least 1` (is) or `below 1` (is not); its slot says "is purplish blue" or "is not
   yellowish pink", and with a vessel in it, the colour it is now. Another name is refused, naming the 29.
+- **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
+  ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may
+  list `"spoils"`: mistakes it declares, each with a goal's terms, `item` and `for_s`, no slot, and a `"hint"`. Once
+  one is met the bench is spoilt for good (pouring back does not mend it), said once as a warning ("the bench is
+  spoilt: ..."), and saved (history, not digested). The screen shows a card over the bench: "The bench is spoilt",
+  the mistake, "Hint: ..." and two choices, never forced: **start again** (the bench as it was opened, as the clock's
+  reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). Puzzle 2
+  declares its walkthrough's mistake, the acid onto the water.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen

@@ -190,5 +190,79 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "mixed_cup_a",
+			"name": "the acid met the water in cup A",
+			"hint": "Water and acid never part once they touch. Only one liquid can wait in another's cup without mixing: which?",
+			"item": "cup_a",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 50
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.002
+				}
+			]
+		},
+		{
+			"id": "mixed_cup_b",
+			"name": "the acid met the water in cup B",
+			"hint": "Water and acid never part once they touch. Only one liquid can wait in another's cup without mixing: which?",
+			"item": "cup_b",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 50
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.002
+				}
+			]
+		},
+		{
+			"id": "mixed_cup_c",
+			"name": "the acid met the water in cup C",
+			"hint": "Water and acid never part once they touch. Only one liquid can wait in another's cup without mixing: which?",
+			"item": "cup_c",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 50
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.002
+				}
+			]
+		}
 	]
 }

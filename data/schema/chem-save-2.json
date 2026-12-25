@@ -664,6 +664,9 @@
         "goals": {
           "type": "object"
         },
+        "spoils": {
+          "type": "array"
+        },
         "supplies": {
           "type": "array"
         },

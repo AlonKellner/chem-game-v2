@@ -596,6 +596,17 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake met: its card, the mistake named and its hint, and
+	// "start again" (the bench fresh, as the clock's reset opens it) or "go on" (the card away, the bench as it is); the
+	// spoils told (gone on from), the press that answered it
+	std::set<std::string> spoils_told;
+	bool spoil_release = false;
+	static Rect spoil_card() { return Rect{ 560, 340, 800, 330 }; }
+	static Rect spoil_button(bool again) { return Rect{ spoil_card().x + (again ? 140.0f : 420.0f), spoil_card().y + 250, 240, 50 }; }
+	const Goal *spoil_shown() const;
+	bool spoil_press(float x, float y, bool pressed);
+	void paint_spoilt();
+	void reset_bench(); // (the clock's reset, Stage 148; Stage 1209: a spoilt bench's fresh start)
 	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
 	struct ShownText {
 		std::vector<typeset::Run> runs;
