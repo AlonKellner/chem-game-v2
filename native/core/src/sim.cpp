@@ -3040,6 +3040,20 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 	return add;
 }
 
+// (Stage 753, GAME_SPEC §6 Gas layers) each gas cell's layer as the step ends, over the step: what came of its gases in it
+// lies as the layer, what went took the layer's share at its mouth, and it mixed at its rate. As the step ends, not as
+// its exchange began: what the lab reads of its gas at its mouth before the next step (its buoyancy's drive) is its layer
+// as it is, and the time it mixed over is the time the gas came in (a second's step read a layer a second old)
+void Simulation::settle_layers() {
+	const int32_t cells = world_.cell_count();
+	for (int32_t c = 0; c < cells; ++c) {
+		const CellMeta &m = world_.meta(CellId{ c });
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0) {
+			world_.settle_layer(CellId{ c }, world_.snapshot_cell(CellId{ c }), step_seconds_);
+		}
+	}
+}
+
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	guide_burned_.clear();
@@ -3065,6 +3079,20 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
+	// (Stage 753, GAME_SPEC §6 Gas layers) a layered cell's gas read at its mouth's height, its layer's mean over the step
+	// from where the last step left it (settle_layers) and what of its gases came since (this step's reactions): what of
+	// a heavy gas lies low is not at the mouth, what of a light one lies high is
+	std::map<int32_t, std::vector<double>> at_mouth;
+	for (const auto &[index, state] : began) {
+		const CellMeta &m = world_.meta(CellId{ index });
+		double f = 0.0;
+		for (const int32_t s : m.layer_species) {
+			f += s >= 0 ? static_cast<double>(state.amount[static_cast<size_t>(s)]) * MOL_PER_QUANTUM : 0.0;
+		}
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0 && (m.layered > 0.0 || f > m.layer_seen)) {
+			world_.gas_at_over(CellId{ index }, state, m.gas_mouth, step_seconds_, at_mouth[index]);
+		}
+	}
 	for (const int32_t at : mouths) {
 		const auto i = static_cast<size_t>(at);
 		const Edge e = edges[i];
@@ -3072,6 +3100,8 @@ void Simulation::exchange_gases() {
 			continue;
 		}
 		const CellState &a = began.at(e.a.index), &b = began.at(e.b.index);
+		const auto layer_a = at_mouth.find(e.a.index), layer_b = at_mouth.find(e.b.index);
+		const std::vector<double> *read_a = layer_a == at_mouth.end() ? nullptr : &layer_a->second, *read_b = layer_b == at_mouth.end() ? nullptr : &layer_b->second;
 		double na = 0.0, nb = 0.0;
 		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
@@ -3094,7 +3124,7 @@ void Simulation::exchange_gases() {
 		// signed a to b, by species; none where nothing burned
 		const std::vector<double> burned = burned_in(e, a, b, na, nb, [&](SpeciesId id) {
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
-			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection;
+			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection_of(id); // (Stage 721: a wet vessel's vapours damped)
 		});
 		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
@@ -3105,13 +3135,21 @@ void Simulation::exchange_gases() {
 				continue; // (Stage 111: only gases cross by exchange, by diffusion or by buoyancy)
 			}
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
-			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection; // mol/s per unit of fraction
+			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection_of(id); // mol/s per unit of fraction (Stage 721)
 			if (!(rate > 0.0)) {
 				continue;
 			}
-			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
+			// (Stage 753) a layered cell's gas at its mouth's height
+			const double xa = read_a != nullptr ? (*read_a)[s] : static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na;
+			const double xb = read_b != nullptr ? (*read_b)[s] : static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
 			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
+			// (Stage 753) read at a layer's mouth, never against the cells' means nor past them: the world's entropy is the
+			// means' (T2), and the air over a heavy layer, read there, would leave a cell whose mean holds less of it
+			if (read_a != nullptr || read_b != nullptr) {
+				const double ma = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, mb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
+				mol = (ma > mb) == down && ma != mb ? std::min(mol, std::fabs(ma - mb) / inverse) : 0.0;
+			}
 			if (!burned.empty() && burned[s] != 0.0) { // (Stage 507)
 				// (never against its fraction nor past equal fractions, E1: what the burning adds may stop a gas, not turn it)
 				mol = std::clamp(mol + (down ? burned[s] : -burned[s]), 0.0, std::fabs(xa - xb) / inverse);
@@ -6532,6 +6570,7 @@ void Simulation::run_processes() {
 		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
 		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
 		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)
+		{ Process::Exchange, Process::Exchange, &Simulation::settle_layers, Cost::Exchange }, // (Stage 753: last, over the whole step)
 	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {

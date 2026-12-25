@@ -267,7 +267,7 @@ json Ui::Impl::resume_json() const {
 			const std::string tail = journal_tail(journal->text(), FAILURE_RECORDS);
 			failure["journal"] = tail;
 			std::string why;
-			if (std::unique_ptr<Replay> replay = Replay::open(tail, why); replay && failure.contains("from_ticks")) {
+			if (std::unique_ptr<Replay> replay = Replay::open(tail, why, lab->tables()); replay && failure.contains("from_ticks")) { // (Stage 1225: on its own model)
 				if (replay->run_to(failure.at("from_ticks").get<int64_t>()) && replay->lab() != nullptr) {
 					failure["before"] = replay->lab()->save();
 				} else {

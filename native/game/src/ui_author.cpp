@@ -179,9 +179,15 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 	if (author.from.is_object()) {
 		entry["from"] = author.from; // (Stage 236, §13.12) the level it was made from
 	}
+	// (Stage 1225, GAME_SPEC §4.1 "A model"; MODELS.md §6) the bench as kept names the model it was made with, where it
+	// is not the official (a bench with none is the official's, any version: no level's identity moves)
+	json kept_bench = author.file;
+	if (const chemdata::ModelName model = model_of(lab->tables()); model.id != chemdata::OFFICIAL_ID) {
+		kept_bench["model"] = { { "id", model.id }, { "version", model.version }, { "hash", model.hash } };
+	}
 	// in the list now, as the catalogue read again would give it
 	json one = { { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } };
-	one["experiments"][0]["bench"] = author.file;
+	one["experiments"][0]["bench"] = kept_bench;
 	if (tutored) {
 		one["experiments"][0]["tutorial"] = author.tutorial;
 	}
@@ -211,7 +217,7 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 		yours.push_back(made.front());
 	}
 	join_catalogue();
-	authored_files = { exports::File{ "experiments.json", authored.dump(1, '\t') + "\n" }, exports::File{ name + "/bench.json", author.file.dump(1, '\t') + "\n" } };
+	authored_files = { exports::File{ "experiments.json", authored.dump(1, '\t') + "\n" }, exports::File{ name + "/bench.json", kept_bench.dump(1, '\t') + "\n" } };
 	if (tutored) {
 		json t = author.tutorial;
 		t["bench"] = "bench.json"; // (beside it)
