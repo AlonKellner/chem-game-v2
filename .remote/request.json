@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1295",
+ "kind": "check",
+ "lsf": "test_name_cards.cpp",
+ "made": 1798167823,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check os=linux lsf=test_name_cards.cpp",
+ "worktree": "stage-1295"
+}

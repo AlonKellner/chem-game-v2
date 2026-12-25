@@ -50,8 +50,8 @@ in the rows the lab reads at all, and so not on the page: melting and boiling po
 liquid's row at build; boiling is the model's own vapour pressure, a search not made here), "phase at 25 °C" as a claim
 (the page shows the species' own phase, which is what it is, not a measurement: steam is a gas), a liquid's viscosity and
 an electrolyte's conductivity (`data/liquids.json`, `solutions.json`: a later row), colour, hazards and a description
-(row f), the element's shells and configuration (row d2). The counts of facts shown and left off over every species are
-printed by the PG1 case (Runs).
+(row f), the element's shells and configuration (row d2). Over every species the build knows (354 pages), the PG1
+case counts 1269 facts shown and 588 left off for want of a source (run 51710370437).
 
 **Calculators.** grams and moles (either field typed, the other worked out by `calc::moles` or `calc::grams` with the
 table's molar mass), making a solution (`calc::solution_grams`), warned "only about X mol per kg of water dissolves: this
