@@ -163,7 +163,7 @@ auto Ui::Impl::undo_step(bool back) -> void {
 	const int64_t back_by = lab->ticks() - e.lab->ticks(); // (a redo's goes forward: under nought)
 	rebase_flows(flowing, back_by);
 	rebase_flows(other_face.flowing, back_by);
-	lab.place(std::move(e.lab), back ? "undo" : "redo"); // (the journal writes its save: the lab's replay loads it)
+	lab.place(e.lab->copy(), back ? "undo" : "redo"); // (the journal writes its save: the lab's replay loads it)
 	if (journal) {
 		journal->set_procedure(std::move(e.procedure)); // (the report's procedure leaves out what was undone)
 	}
@@ -179,6 +179,36 @@ auto Ui::Impl::undo_step(bool back) -> void {
 	}
 	choose_only(chosen);
 	message = (back ? "Undone: " : "Redone: ") + (e.what.empty() ? std::string("the last action") : e.what) + ".";
+}
+
+// (Stage 1436) a screen placed where another stood (SmoothScreen) keeps its log: the labs are shared, never changed
+struct Ui::UndoKept {
+	std::vector<Impl::UndoEntry> undo, redo;
+	uint64_t gesture_n = 0, gesture_logged = 0, entry_gesture = 0;
+};
+
+std::shared_ptr<const Ui::UndoKept> Ui::undo_kept() const {
+	impl_->collect();
+	auto kept = std::make_shared<UndoKept>();
+	kept->undo = impl_->undo_log;
+	kept->redo = impl_->redo_log;
+	kept->gesture_n = impl_->gesture_n;
+	kept->gesture_logged = impl_->gesture_logged;
+	kept->entry_gesture = impl_->entry_gesture;
+	return kept;
+}
+
+void Ui::set_undo_kept(const UndoKept *kept) {
+	impl_->collect();
+	Impl &m = *impl_;
+	m.undo_clear();
+	if (kept != nullptr) {
+		m.undo_log = kept->undo;
+		m.redo_log = kept->redo;
+		m.gesture_n = kept->gesture_n;
+		m.gesture_logged = kept->gesture_logged;
+		m.entry_gesture = kept->entry_gesture;
+	}
 }
 
 // (Stage 1436, §18 U1) an undo followed by a redo gives the lab as it was before the undo: its digest and its save

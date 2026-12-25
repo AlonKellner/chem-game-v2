@@ -98,6 +98,7 @@ int SmoothScreen::keep() {
 			base->screen = playing_.screen_work();
 			base->debt = playing_.frame_debt();
 			base->booknotes = playing_.booknotes_open();
+			base->undo = playing_.undo_kept(); // (Stage 1436)
 			base->x = x_;
 			base->y = y_;
 			base->mods = mods_;
@@ -187,6 +188,7 @@ bool SmoothScreen::place(const Place &to) {
 			return false;
 		}
 		again_->set_booknotes_open(base.booknotes); // (Stage 783: before its pointer, which keeps a panel open only if it is)
+		again_->set_undo_kept(base.undo.get()); // (Stage 1436: after its resume, which empties the log)
 		adown_ = false;
 		amods_ = base.mods;
 		ax_ = base.x;

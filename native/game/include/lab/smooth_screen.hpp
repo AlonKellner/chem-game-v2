@@ -64,6 +64,7 @@ private:
 		int mods = 0;
 		bool pointed = false;
 		std::array<int, 4> booknotes{}; // (Stage 783: which panels stood open, which no resume point holds)
+		std::shared_ptr<const Ui::UndoKept> undo; // (Stage 1436: its undo log, which no resume point holds)
 		size_t given = 0; // how many of its first frame's inputs it had been given already
 		std::vector<Step> steps;
 	};

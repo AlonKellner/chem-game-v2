@@ -127,6 +127,11 @@ public:
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
 		KeyRight = 11, KeyMenu = 12, KeyRedo = 13 };
 	void key(Key key, uint32_t codepoint = 0);
+	// (Stage 1436) the undo log, kept for a screen placed where this one stood (SmoothScreen: a walk that plays a Ctrl+Z
+	// again is exact); its labs shared, never changed. set_undo_kept(nullptr): the log empty
+	struct UndoKept;
+	std::shared_ptr<const UndoKept> undo_kept() const;
+	void set_undo_kept(const UndoKept *kept);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the bench and the wall above it (Stage 290: the
 	// cabinet and the outbox stay as they are, with the top bar, the readout's column and the panels), from 1x (all of
 	// it) to 16x. Zoomed by `factor` about a point of the screen (what is under it stays under it), moved by a hand's

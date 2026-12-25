@@ -890,7 +890,7 @@ struct Ui::Impl {
 	// the journal's procedure then. An action is a gesture (a pointer's press to its release, a key, a script's press)
 	// whose first command opens its entry (lazily, in act), a reset, or a clock setting; undo and redo move along it.
 	struct UndoEntry {
-		std::unique_ptr<Lab> lab;
+		std::shared_ptr<const Lab> lab; // (shared: a screen placed where another stood shares its log, SmoothScreen; placed by a copy of it)
 		double speed = 1.0;
 		bool paused = false;
 		std::vector<ProcedureEntry> procedure; // (the journal's own, Stage 205)
