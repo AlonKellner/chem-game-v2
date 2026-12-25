@@ -576,8 +576,11 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const auto f = page_fields.find(name.substr(10));
 			e.value = f == page_fields.end() ? std::string() : f->second;
 		}
-		if (starts(name, "page:goto:")) {
-			e.label = "open the page of " + name.substr(10);
+		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
+			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
+			cards::Content content;
+			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
+			e.label = "open the page of " + (known ? content.label : page_of_it);
 		}
 		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
 			for (const compendium::Row &row : comp().rows) {
