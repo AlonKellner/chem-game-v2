@@ -39,6 +39,13 @@ def canonical(v):
     return json.dumps(v, sort_keys=True, separators=(",", ":"))
 
 
+def has_number(value):
+    """Whether a row holds a number data_sources counts (a JSON number, or a string that is one; not a boolean)."""
+    found = set()
+    cs.leaves(value, ["r"], found)
+    return bool(found)
+
+
 def units_of(value, path, out):
     """Each unit under value: a list of unnamed rows (its path ends in '#': a multiset of its rows), or a value alone."""
     if isinstance(value, dict):
@@ -50,8 +57,9 @@ def units_of(value, path, out):
         for v, n in zip(value, named):
             if n is not None:
                 units_of(v, path + [n], out)
-        if unnamed:
-            out["/".join(path + ["#"])] = collections.Counter(canonical(v) for v in unnamed)
+        numbered = [v for v in unnamed if has_number(v)]  # (a row of words alone, an author, a step's text: no number of data/)
+        if numbered:
+            out["/".join(path + ["#"])] = collections.Counter(canonical(v) for v in numbered)
     elif isinstance(value, bool) or value is None:
         return
     elif isinstance(value, (int, float)) or (isinstance(value, str) and cs.NUMBER.match(value)):
@@ -130,7 +138,7 @@ def judge(base_files, base_registry, head_files, head_registry):
         what = (f"    {unit}: {len(added)} row(s) added or changed, {len(removed)} removed or changed"
                 + (f" (the first {SHOWN} of each shown, {more} more)" if more > 0 else ""))
         lines = [what] + rows + [f"      its entry ({kind}): {spaced(text)[:300]}" for kind, text in entries.values()]
-        if held and not said:
+        if held and not said and added:  # (rows only taken away ask no source: what stays is what was sourced)
             fails += lines + ["      !! its entry is unchanged in this branch: say the rows' source or their range in it"]
         else:
             notes += lines
@@ -232,6 +240,20 @@ def self_test():
     both["entries"][0]["measured"] = "Kestin 1978; 200 C from IAPWS 2008"
     both["entries"][2]["measured"] = "a table, and 3,4"
     assert judge(base, csv_reg, two, both)[0] == [], "each change sourced by its own branch: none called unsourced"
+    assert "liquids.json/authors/#" not in units(with_(lambda o: o["liquids.json"].update(authors=["Kestin", "Sokolov"]))), \
+        "a row of words alone is no data row"
+    # no base: a runner's shallow checkout, a rev not there: it fails and says so, never passes unseen
+    said_out = io.StringIO()
+    stdout, sys.stdout = sys.stdout, said_out
+    try:
+        code = main(["--base", "0000000000000000000000000000000000000000"])
+    finally:
+        sys.stdout = stdout
+    assert code == 1 and "no merge base" in said_out.getvalue(), said_out.getvalue()
+    def gone(o):
+        del o["liquids.json"]["liquids"][0]["viscosity"][1]
+    failed, _ = judge(base, reg, with_(gone), reg)
+    assert not failed, "a row taken away asks no source:\n" + "\n".join(failed)
     print("data_source_changes: self-test ok")
     return 0
 

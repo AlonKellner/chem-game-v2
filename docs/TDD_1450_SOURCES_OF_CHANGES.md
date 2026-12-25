@@ -30,6 +30,19 @@ by its own gate before its ask), data/models/<id>/ (held to its own sources.json
 
 ## Measured
 
-Replayed over main's last 30 merges that touched data/ (Stages 1167 to 1391): none would have failed, so no stage
-would have paid for it; the changes they made were under design entries or came with their entries' words. On the
-Mac 0.7 s (only the files that differ from the base are read at it).
+Replayed over main's merges, newest first, until twelve had changed rows of a list or a CSV under an entry that is no
+design (148 merges touching data/ read, back to Stage 648): two would have failed, the rest passed.
+
+| Merge | Unit | What it changed | Its entry |
+|---|---|---|---|
+| Stage 1222 | `flame.json/model/chloride/at_umol` | 8.0 to 4.0 | measured (Meyerriecks and Kosanke), its text unchanged |
+| Stage 898 | `solutions.json/pairs/#` | three bromide Pitzer rows added, each with its own `"source": "PHREEQC v3 pitzer.dat (Stage 898)"` | measured, its text unchanged |
+
+Rows a merge only takes away ask no source (what stays is what was sourced), and a list whose rows hold no number (an
+author's names, a step's words) is no data list. On the Mac 0.7 s: only the files that differ from the base are read
+at it.
+
+## Its limit
+
+It judges a branch's own commit gate: a row added by hand in a merge after that gate (a train's conflict mended) is
+not seen until the next branch's gate that changes that list. A base that cannot be read fails the step, saying so.
