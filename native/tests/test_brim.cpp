@@ -253,6 +253,53 @@ TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spi
 	}
 }
 
+TEST_CASE("brim: a solution smaller than its liquid alone (aluminium sulfate's, its ions' volume below nought) poured past a beaker's brim spills to it: V2 held (Stage 1478)") {
+	// (Stage 1478, the red team's C-19) 341.6 g of water with 0.108 mol of aluminium sulfate, poured into a 50 mL beaker
+	// (74.55 mL to its rim, 5.77 mL over it). Its ions' volume is below nought (Al3+ -45.3 mL/mol), so the solution is
+	// smaller than its water alone, by 0.6 %. The spill took its excess as a share of the LARGER of the two, so each
+	// round left 0.6 % of the excess in the beaker, and three rounds left it over its brim (V2) once a step's pour was
+	// past some 0.04 mL. Sodium chloride (its ions' volume above nought) beside it, as it always was
+	constexpr double RIM = 74.5539e-6, OVER = 5.77e-6; // m^3
+	for (const bool salt : { false, true }) {
+		CAPTURE(salt);
+		World::Builder b(builtin_species());
+		const CellId beaker = b.add_rigid_cell("beaker", RIM);
+		const CellId jug = b.add_cell("jug");
+		const CellId tray = b.add_cell("tray");
+		b.set_amount(jug, builtin::water, mol(341.62 / 18.01528)).set_temperature(jug, 298.15);
+		if (salt) {
+			b.set_amount(jug, builtin::sodium_ion, mol(0.34)).set_amount(jug, builtin::chloride_ion, mol(0.34));
+		} else {
+			b.set_amount(jug, builtin::aluminium_ion, mol(0.216)).set_amount(jug, builtin::sulfate_ion, mol(0.324));
+		}
+		b.set_amount(beaker, builtin::nitrogen, mol(1e-4)).set_temperature(beaker, 298.15);
+		b.set_amount(tray, builtin::nitrogen, mol(1.0)).set_temperature(tray, 298.15);
+		b.add_edge(beaker, tray, PHASES_GAS); // (open to the room)
+		b.set_spill(tray);
+		std::string why;
+		auto built = b.build(&why);
+		REQUIRE_MESSAGE(built.has_value(), why);
+		Simulation sim(std::move(*built), {});
+		World &w = sim.world();
+		EdgeId pour;
+		REQUIRE(w.connect_drain(jug, beaker, &pour) == Refusal::None);
+		REQUIRE(w.set_drain(pour, 10e-6, 1.0) == Refusal::None);
+		REQUIRE(w.set_brim(beaker, OVER) == Refusal::None);
+		int i = 0;
+		for (; i < 6000 && w.snapshot_cell(jug).amount[static_cast<size_t>(builtin::water.index)] > 0; ++i) {
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(w.species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		}
+		REQUIRE(w.snapshot_cell(jug).amount[static_cast<size_t>(builtin::water.index)] == 0);
+		const Thermal at = thermal_state(w.species(), w.snapshot_cell(beaker), &w.meta(beaker));
+		const Fill fill = fill_of(w.species(), w.snapshot_cell(beaker), at.temperature, &w.open_meta());
+		MESSAGE((salt ? "sodium chloride" : "aluminium sulfate") << ": the beaker holds " << fill.condensed * 1e6 << " mL of " << (RIM + OVER) * 1e6 << " after " << i << " steps");
+		CHECK(fill.condensed <= (RIM + OVER) * (1.0 + 1e-12));
+		CHECK(fill.condensed > (RIM + OVER) * (1.0 - 1e-9));
+	}
+}
+
 TEST_CASE("brim: a boiling liquid's swell takes its room under the brim: what it lifts past runs to its own spill, every invariant held, and V2 fires on a cell holding more (Stage 768)") {
 	auto x = bench(BRIM, true);
 	REQUIRE(x.has_value());
