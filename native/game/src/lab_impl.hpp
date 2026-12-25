@@ -1265,6 +1265,8 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
+	std::optional<SignQuarter> sign_total;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1990,6 +1992,8 @@ struct Lab::Impl {
 	void tally_signs();
 	void next_sign_quarter();
 	void signs_into(const Item &x, ItemView &v) const;
+	// (Stage 1391) the signs of QUARTERS' extents over CELLS, into V (its reactions, reactions_w, reacted)
+	void signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)

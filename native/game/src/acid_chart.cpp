@@ -352,7 +352,20 @@ const AcidChart &builtin_acid_chart() {
 
 std::string check_AB1(const AcidChart &file, const AcidChart &fresh, double within) {
 	if (file.rows.size() != fresh.rows.size()) {
-		return "AB1: the chart has " + std::to_string(file.rows.size()) + " rows, a fresh making " + std::to_string(fresh.rows.size());
+		std::string out = "AB1: the chart has " + std::to_string(file.rows.size()) + " rows, a fresh making " + std::to_string(fresh.rows.size());
+		const auto missing = [](const AcidChart &from, const AcidChart &in) {
+			std::string ids;
+			for (const AcidRow &r : from.rows) {
+				if (std::none_of(in.rows.begin(), in.rows.end(), [&](const AcidRow &o) { return o.id == r.id; })) {
+					ids += (ids.empty() ? "" : ", ") + r.id;
+				}
+			}
+			return ids;
+		};
+		const std::string gone = missing(file, fresh), added = missing(fresh, file);
+		out += added.empty() ? "" : "; new: " + added;
+		out += gone.empty() ? "" : "; no longer made: " + gone;
+		return out;
 	}
 	for (size_t k = 0; k < file.rows.size(); ++k) {
 		const AcidRow &a = file.rows[k], &b = fresh.rows[k];

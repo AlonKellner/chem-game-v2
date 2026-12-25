@@ -100,6 +100,16 @@
           "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
           "$ref": "#/$defs/model"
         },
+        "tools": {
+          "description": "(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "calculator"
+            ]
+          }
+        },
         "products_hidden": {
           "description": "(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms",
           "type": "boolean"

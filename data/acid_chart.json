@@ -263,6 +263,27 @@
 			]
 		},
 		{
+			"id": "methyl_orange_aq",
+			"name": "methyl orange",
+			"forms": [
+				"methyl_orange_aq",
+				"methyl_orange_ion"
+			],
+			"formulas": [
+				"C14H15N3O3S",
+				"C14H14N3O3S-1"
+			],
+			"steps": [
+				{
+					"id": "methyl_orange_change",
+					"acid": "methyl_orange_aq",
+					"base": "methyl_orange_ion",
+					"pka": 3.431,
+					"colour": true
+				}
+			]
+		},
+		{
 			"id": "acetic_acid_aq",
 			"name": "acetic acid",
 			"forms": [

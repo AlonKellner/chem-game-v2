@@ -993,6 +993,10 @@ void read(const Files &files, TableSet &set) {
 				if (k.contains("secondary") != k.contains("secondary_order")) {
 					fail(reactions_file, "reaction " + row.id + ": secondary nucleation has its rate and its order, or neither");
 				}
+				row.kinetics.growth_order = k.value("growth_order", 1.0); // (Stage 1294) a measured growth law's order
+				if (!(row.kinetics.growth_order > 0.0) || !(row.kinetics.growth_order < 10.0)) {
+					fail(reactions_file, "reaction " + row.id + ": a growth order is positive, and below 10");
+				}
 				row.kinetics.driver_order = k.value("driver_order", 1.0);
 				if (!(row.kinetics.driver_order > 0.0) || (k.contains("driver_order") && !k.contains("driver"))) {
 					fail(reactions_file, "reaction " + row.id + ": a driver's order is positive, and only a reaction with a driver has one");
