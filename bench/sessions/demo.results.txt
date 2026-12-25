@@ -6,7 +6,7 @@ measured after 13886 s of simulated time (7422 steps)
     H2O(g)             0.005861 g    2.26% of the gas
     N2(g)              0.311978 g   77.24% of the gas
     O2(g)              0.094253 g   20.43% of the gas
-    CuSO4.5H2O(s)      9.570057 g  100.000% of the solids and liquids, in 1863 particles of 1625.1 um
+    CuSO4.5H2O(s)      9.570055 g  100.000% of the solids and liquids, in 1863 particles of 1625.1 um
   submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
     CO2(g)             0.785961 g   54.25% of the gas
     H2O(l)             0.094999 g   99.904% of the solids and liquids
