@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1192; two layers boil to their surface, and boiling mixes them)
-
-- `docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`. The user's Two layers: its bubbles no longer stop at a hard line under the
-  surface (each layer boils at its own boiling point), and a boil mixes its layers: bubbles stir them as a stirrer does,
-  the layer on a flame entrains the one over it past convection's onset (Deardorff, Willis and Stockton), and steam
-  condenses in the first layer under its boiling point. A dry floor draws no bubbles.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -98,6 +91,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1325.7 (2026-12-24, Stage 1192; two layers boil to their surface, and boiling mixes them)
+
+- `docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`. The user's Two layers: its bubbles no longer stop at a hard line under the
+  surface (each layer boils at its own boiling point), and a boil mixes its layers: bubbles stir them as a stirrer does,
+  the layer on a flame entrains the one over it past convection's onset (Deardorff, Willis and Stockton), and steam
+  condenses in the first layer under its boiling point. A dry floor draws no bubbles.
 
 ## 0.1325.6 (2026-12-25, Stage 1306; a copied simulation's memos start empty)
 
