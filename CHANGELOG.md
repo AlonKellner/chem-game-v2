@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1422.3 (2026-12-25, Stage 1307; methyl orange, a dye that is red only in strong acid)
+
+- `docs/TDD_1307_METHYL_ORANGE.md`. An indicator of two forms: its constant from Goto 2026's spectra at twelve pH (pK' 3.298
+  at 25 C in 0.10 mol/L of salt; the game reads 3.299), each form's spectrum the same data's. How deep the colour is, is an
+  estimate, the median of three calibrations. For puzzle 44. No supply of the free lab holds it yet.
+
 ## 0.1422.2 (2026-12-25, Stage 1389; a kit that arrives cut short is fetched once more)
 
 - `docs/TDD_1389_A_KIT_CUT_SHORT.md`. Tooling only. A shard whose build kit does not unpack fetches it once more

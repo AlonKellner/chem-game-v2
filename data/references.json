@@ -2838,6 +2838,32 @@
 			}
 		},
 		{
+			"id": "goto2026indicators",
+			"type": "dataset",
+			"title": "Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria",
+			"author": [
+				{
+					"family": "Goto",
+					"given": "Satoru"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Mendeley Data",
+			"version": "2",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.17632/jp2j9hz6v9.2",
+			"URL": "https://data.mendeley.com/datasets/jp2j9hz6v9/2"
+		},
+		{
 			"id": "gottfried1932perchlorat",
 			"type": "article-journal",
 			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
@@ -3403,6 +3429,45 @@
 				"access": "unstated",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "ibrahim2023methylorange",
+			"type": "article-journal",
+			"title": "Prediction of Methyl Orange (MO) Toxicity and Minimizing Its Pollution in Aquatic Environment by Activated Carbon Adsorption",
+			"author": [
+				{
+					"family": "Ibrahim",
+					"given": "Salwan Sufyan"
+				},
+				{
+					"family": "Adnan",
+					"given": "Safauldeen"
+				},
+				{
+					"family": "Manati",
+					"given": "Ammar Salim"
+				},
+				{
+					"family": "Hammud",
+					"given": "Kafa Khalaf"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"container-title": "Iraqi Journal of Industrial Research",
+			"volume": "10",
+			"issue": "3",
+			"page": "99",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"URL": "http://ijoir.gov.iq/ijoir/index.php/jou/article/download/347/168"
 		},
 		{
 			"id": "iida2015metals",
@@ -5216,6 +5281,41 @@
 			"DOI": "10.1016/j.jct.2012.08.009"
 		},
 		{
+			"id": "monteil2016magnetic",
+			"type": "article-journal",
+			"title": "An efficient recyclable magnetic material for the selective removal of organic pollutants",
+			"author": [
+				{
+					"family": "Monteil"
+				},
+				{
+					"family": "Bar"
+				},
+				{
+					"family": "Bee"
+				},
+				{
+					"family": "Villemin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Beilstein Journal of Nanotechnology",
+			"volume": "7",
+			"page": "1447",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.3762/bjnano.7.136",
+			"URL": "https://doi.org/10.3762/bjnano.7.136"
+		},
+		{
 			"id": "moog2022lead",
 			"type": "report",
 			"title": "Thermodynamic Database for Pb and its compounds",
@@ -6580,6 +6680,53 @@
 			"volume": "76",
 			"page": "1570",
 			"issue": "11"
+		},
+		{
+			"id": "sabatini2021microcapsules",
+			"type": "article-journal",
+			"title": "Design of New Polyacrylate Microcapsules to Modify the Water-Soluble Active Substances Release",
+			"author": [
+				{
+					"family": "Sabatini"
+				},
+				{
+					"family": "Pellicano"
+				},
+				{
+					"family": "Farina"
+				},
+				{
+					"family": "Pargoletti"
+				},
+				{
+					"family": "Annunziata"
+				},
+				{
+					"family": "Ortenzi"
+				},
+				{
+					"family": "Stori"
+				},
+				{
+					"family": "Cappelletti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Polymers",
+			"volume": "13",
+			"page": "809",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.3390/polym13050809",
+			"URL": "https://doi.org/10.3390/polym13050809"
 		},
 		{
 			"id": "sakai1987cuprophan",
