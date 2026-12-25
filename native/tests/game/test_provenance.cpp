@@ -16,6 +16,7 @@
 #include <nlohmann/json.hpp>
 
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -93,17 +94,39 @@ TEST_CASE("provenance: every number of the data has its entry in play, with the 
 	const auto s = data_sources();
 	int values = 0, estimated = 0;
 	const std::filesystem::path root = std::string(CHEM_REPO_ROOT) + "/data";
+	// (Stage 1207) a model's folder, data/models/<id>/, is held to the sources.json beside it, its paths its folder's
+	// (tools/check_sources.py's models()): each of its numbers still to an entry
+	std::map<std::string, std::shared_ptr<const chemdata::Sources>> models;
+	const auto registry = [&](const std::string &name, std::string &local) -> std::shared_ptr<const chemdata::Sources> {
+		local = name;
+		if (!name.starts_with("models/")) {
+			return s;
+		}
+		const size_t slash = name.find('/', 7);
+		REQUIRE(slash != std::string::npos);
+		const std::string id = name.substr(7, slash - 7);
+		local = name.substr(slash + 1);
+		auto &held = models[id];
+		if (held == nullptr) {
+			std::string why;
+			held = chemdata::read_sources(read("data/models/" + id + "/sources.json"), id, why);
+			REQUIRE_MESSAGE(held != nullptr, "data/models/" << id << "/sources.json: " << why);
+		}
+		return held;
+	};
 	for (const auto &f : std::filesystem::recursive_directory_iterator(root)) {
 		const std::string name = std::filesystem::relative(f.path(), root).generic_string();
-		if (!f.is_regular_file() || name == "sources.json" || !(name.ends_with(".json") || name.ends_with(".csv"))) {
+		if (!f.is_regular_file() || name == "sources.json" || name.ends_with("/sources.json") || !(name.ends_with(".json") || name.ends_with(".csv"))) {
 			continue;
 		}
+		std::string local;
+		const std::shared_ptr<const chemdata::Sources> held_by = registry(name, local);
 		std::vector<std::string> held;
 		std::string why;
-		REQUIRE_MESSAGE(chemdata::values_of(name, read("data/" + name), held, why), why);
+		REQUIRE_MESSAGE(chemdata::values_of(local, read("data/" + name), held, why), why);
 		for (const std::string &path : held) {
 			++values;
-			const chemdata::SourceEntry *e = s->of(path);
+			const chemdata::SourceEntry *e = held_by->of(path);
 			if (e == nullptr) {
 				FAIL_CHECK("no entry says where " << path << " comes from");
 				continue;

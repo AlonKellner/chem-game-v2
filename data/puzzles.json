@@ -96,25 +96,26 @@
 			"id": "metals",
 			"title": "Which metals acid takes",
 			"summary": "Acid takes iron and not copper, and heat makes it quicker. A metal that goes into water more willingly puts a less willing one back out.",
-			"explain": ""
+			"explain": "Some metals are more willing than others to give up electrons and go into water as ions. Iron is willing enough to hand electrons to an acid's hydrogen ions, which leave as hydrogen gas; copper is not, so dilute hydrochloric or sulfuric acid leaves it alone. For the same reason iron dust in a copper solution goes into the water and the copper comes out as red metal. Copper heated in air joins with oxygen into black copper oxide, which is no longer a metal, and acid takes that readily. Heat makes these changes quicker."
 		},
 		{
 			"id": "bases",
 			"title": "Bases bring metals out, acids take them back",
 			"summary": "A base brings a metal out of its water as a solid; acid puts it back. Some solids live only between too little base and too much. A weak base cannot go too far.",
-			"explain": ""
+			"explain": "Many metals stay dissolved as ions in acid, but when a base brings hydroxide ions they join into a solid hydroxide that will not dissolve. Acid takes the hydroxide ions away again as water, and the metal goes back. Some hydroxides, such as zinc's and aluminium's, also dissolve in a strong base, by taking on more hydroxide, so they stay solid only in between. A weak base such as ammonia gives too few hydroxide ions to redissolve aluminium's solid, so it cannot overshoot there."
 		},
 		{
 			"id": "gases",
 			"title": "Gases that hurt, and the hood",
 			"summary": "A strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the water. Too much of what you want uses up an acid. A base eats metals too, and not the same ones.",
-			"explain": ""
+			"explain": "A strong base takes a hydrogen ion from the salt of a weak base and sets the weak one free; ammonia set free this way can be boiled off as a gas. Ammonia can also wrap round a copper ion, which makes a deep blue ion that stays in the water. To use up an acid completely without adding anything new, give it more of a solid than it can dissolve and filter off the rest. A strong base also dissolves some metals, such as aluminium, giving off hydrogen, while it leaves magnesium alone."
 		}
 	],
 	"experiments": [
 		{
 			"id": "pour_apart",
 			"title": "Three liquids, three cups",
+			"number": 1,
 			"summary": "The acid in cup A, the water in cup B, the oil in cup C.",
 			"kind": "I",
 			"section": "pour",
@@ -130,13 +131,14 @@
 		{
 			"id": "one_cup_short",
 			"title": "One cup short",
+			"number": 2,
 			"summary": "The acid in cup A, the water in cup B, the oil in cup C, with no other cup.",
 			"kind": "R",
 			"section": "pour",
 			"bench": "puzzles/one_cup_short.json",
 			"tutorial": null,
 			"hints": [
-				"Try it: pour a little acid into the water's cup. Is there a line between them? Could they ever be poured apart again?",
+				"Before any pour, ask: if the acid and the water ever touched, could they be poured apart again? There is no other water, and no spare cup.",
 				"Water and acid must never touch. One liquid can share a cup with either of them and still be poured off again later. Which?",
 				"Oil floats on water and on acid alike. Let it wait on top of another liquid while the other two move; five pours are enough."
 			],
@@ -145,6 +147,7 @@
 		{
 			"id": "two_in_one",
 			"title": "Two in one cup",
+			"number": 3,
 			"summary": "Make both solids disappear.",
 			"kind": "I",
 			"section": "water_takes",
@@ -160,6 +163,7 @@
 		{
 			"id": "no_room",
 			"title": "No room for water",
+			"number": 4,
 			"summary": "Make the chalk disappear, and keep all of the water clean.",
 			"kind": "R",
 			"section": "water_takes",
@@ -175,6 +179,7 @@
 		{
 			"id": "nothing_takes",
 			"title": "What nothing takes",
+			"number": 5,
 			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
 			"kind": "I",
 			"section": "water_takes",
@@ -190,6 +195,7 @@
 		{
 			"id": "wait_pour",
 			"title": "Wait before you pour",
+			"number": 6,
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "R",
 			"section": "wait",
@@ -205,6 +211,7 @@
 		{
 			"id": "cloud",
 			"title": "The cloud that never settles",
+			"number": 7,
 			"summary": "40 mL of clear water.",
 			"kind": "R",
 			"section": "wait",
@@ -220,6 +227,7 @@
 		{
 			"id": "swap",
 			"title": "The swap",
+			"number": 8,
 			"summary": "Dissolve both.",
 			"kind": "T",
 			"section": "wait",
@@ -235,6 +243,7 @@
 		{
 			"id": "wrong_kept",
 			"title": "The wrong one kept",
+			"number": 10,
 			"summary": "Dry salt with no iodine in it.",
 			"kind": "R",
 			"section": "wait",
@@ -250,6 +259,7 @@
 		{
 			"id": "too_much_salt",
 			"title": "Too much salt",
+			"number": 11,
 			"summary": "Dissolve all of the salt.",
 			"kind": "I",
 			"section": "full",
@@ -265,6 +275,7 @@
 		{
 			"id": "two_small_cups",
 			"title": "Two solids, two small cups",
+			"number": 12,
 			"summary": "Dissolve both solids.",
 			"kind": "R",
 			"section": "full",
@@ -280,6 +291,7 @@
 		{
 			"id": "pink_washed",
 			"title": "The pink salt, washed",
+			"number": 13,
 			"summary": "At least 5 g of the pink salt, with no saltpetre on it.",
 			"kind": "R",
 			"section": "full",
@@ -295,6 +307,7 @@
 		{
 			"id": "pink_saved",
 			"title": "Save the pink salt",
+			"number": 14,
 			"summary": "The pink salt, solid.",
 			"kind": "T",
 			"section": "full",
@@ -310,6 +323,7 @@
 		{
 			"id": "water_three_ways",
 			"title": "Water three ways",
+			"number": 15,
 			"summary": "Boil one cup empty, and freeze the water in the tube.",
 			"kind": "I",
 			"section": "ice",
@@ -325,6 +339,7 @@
 		{
 			"id": "too_little_water",
 			"title": "Too little water",
+			"number": 21,
 			"summary": "Dissolve all of the saltpetre.",
 			"kind": "R",
 			"section": "heat",
@@ -340,6 +355,7 @@
 		{
 			"id": "one_burner",
 			"title": "One burner, a little water",
+			"number": 22,
 			"summary": "Dissolve each solid in its own cup.",
 			"kind": "R",
 			"section": "heat",
@@ -355,6 +371,7 @@
 		{
 			"id": "filter_hot",
 			"title": "Filter it hot",
+			"number": 23,
 			"summary": "The sand, clean, with no saltpetre on it.",
 			"kind": "R",
 			"section": "heat",
@@ -370,6 +387,7 @@
 		{
 			"id": "no_cold_bath",
 			"title": "Freeze it without the cold bath",
+			"number": 29,
 			"summary": "Freeze the water in the tube.",
 			"kind": "R",
 			"section": "cold",
@@ -385,6 +403,7 @@
 		{
 			"id": "cold_without_ice",
 			"title": "Cold without ice",
+			"number": 30,
 			"summary": "Cool this water below 12 °C.",
 			"kind": "R",
 			"section": "cold",
@@ -400,6 +419,7 @@
 		{
 			"id": "salt_fire",
 			"title": "Salt back, by the fire",
+			"number": 26,
 			"summary": "At least 5 g of table salt, solid.",
 			"kind": "R",
 			"section": "back",
@@ -415,6 +435,7 @@
 		{
 			"id": "hold_salt",
 			"title": "Which ones hold salt?",
+			"number": 27,
 			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
 			"kind": "R",
 			"section": "back",
@@ -430,6 +451,7 @@
 		{
 			"id": "heavier_for_size",
 			"title": "Heavier for its size",
+			"number": 18,
 			"summary": "Sort the five lumps into aluminium, iron and lead.",
 			"kind": "R",
 			"section": "room",
@@ -445,6 +467,7 @@
 		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
+			"number": 32,
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "I",
 			"section": "base",
@@ -460,6 +483,7 @@
 		{
 			"id": "spend_the_acid",
 			"title": "Spend the acid on the first pile",
+			"number": 33,
 			"summary": "At least 0.9 g of chalk with no salt in it.",
 			"kind": "R",
 			"section": "base",
@@ -475,6 +499,7 @@
 		{
 			"id": "count_the_acid",
 			"title": "Count the acid",
+			"number": 34,
 			"summary": "Dissolve both piles.",
 			"kind": "R",
 			"section": "base",
@@ -490,6 +515,7 @@
 		{
 			"id": "balloon_full",
 			"title": "Fill the balloon, keep it full",
+			"number": 35,
 			"summary": "A balloon still full when everything is back at room temperature.",
 			"kind": "R",
 			"section": "base",
@@ -505,6 +531,7 @@
 		{
 			"id": "lighter",
 			"title": "Lighter, with nothing poured away",
+			"number": 36,
 			"summary": "What is on the scales 2 g lighter, nothing poured off.",
 			"kind": "R",
 			"section": "base",
@@ -520,6 +547,7 @@
 		{
 			"id": "acid_or_water",
 			"title": "Acid or water?",
+			"number": 37,
 			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
 			"kind": "I",
 			"section": "a_little",
@@ -535,6 +563,7 @@
 		{
 			"id": "acid_water_base",
 			"title": "Acid, water or base",
+			"number": 38,
 			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
 			"kind": "R",
 			"section": "a_little",
@@ -550,6 +579,7 @@
 		{
 			"id": "hot_without_fire",
 			"title": "Hot without a fire",
+			"number": 39,
 			"summary": "Dissolve all of the saltpetre.",
 			"kind": "R",
 			"section": "a_little",
@@ -565,6 +595,7 @@
 		{
 			"id": "salt_from_two",
 			"title": "Salt from two that bite",
+			"number": 40,
 			"summary": "Make dry table salt.",
 			"kind": "R",
 			"section": "a_little",
@@ -580,6 +611,7 @@
 		{
 			"id": "four_clear_cups",
 			"title": "Four clear cups",
+			"number": 41,
 			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
 			"kind": "T",
 			"section": "a_little",
@@ -595,6 +627,7 @@
 		{
 			"id": "blue_yellow_blue",
 			"title": "Blue, yellow, blue",
+			"number": 43,
 			"summary": "Make this cup blue, then yellow, then blue again.",
 			"kind": "I",
 			"section": "dye",
@@ -610,6 +643,7 @@
 		{
 			"id": "two_dyes",
 			"title": "Two dyes, six cups",
+			"number": 44,
 			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
 			"kind": "R",
 			"section": "dye",
@@ -625,6 +659,7 @@
 		{
 			"id": "one_dye_a_little_base",
 			"title": "One dye, and a little base",
+			"number": 45,
 			"summary": "The two cups of acid and the two of water into their jugs.",
 			"kind": "R",
 			"section": "dye",
@@ -640,6 +675,7 @@
 		{
 			"id": "green",
 			"title": "Green",
+			"number": 48,
 			"summary": "Make this yellow cup green.",
 			"kind": "R",
 			"section": "dye",
@@ -655,6 +691,7 @@
 		{
 			"id": "rust_clean",
 			"title": "Rust, whole and clean",
+			"number": 51,
 			"summary": "The rust, with no chalk in it.",
 			"kind": "T",
 			"section": "strong_weak",
@@ -670,6 +707,7 @@
 		{
 			"id": "sharp_or_deep",
 			"title": "Sharp, or deep?",
+			"number": 52,
 			"summary": "Dissolve all of the chalk in one of the two cups, and hand that cup in.",
 			"kind": "R",
 			"section": "strong_weak",
@@ -685,6 +723,7 @@
 		{
 			"id": "chalk_off_rust",
 			"title": "The chalk off the rust, with only a strong acid",
+			"number": 54,
 			"summary": "The rust, with no chalk in it.",
 			"kind": "R",
 			"section": "strong_weak",
@@ -700,6 +739,7 @@
 		{
 			"id": "clean_chalk",
 			"title": "Clean chalk out of dirty chalk",
+			"number": 55,
 			"summary": "At least 0.9 g of chalk, with no sand in it.",
 			"kind": "R",
 			"section": "two_waters",
@@ -715,6 +755,7 @@
 		{
 			"id": "pure_water",
 			"title": "Pure water",
+			"number": 56,
 			"summary": "50 mL of water, 99.99 % pure, from this acid.",
 			"kind": "R",
 			"section": "two_waters",
@@ -730,6 +771,7 @@
 		{
 			"id": "everything_back",
 			"title": "Everything back",
+			"number": 57,
 			"summary": "Hand in the table salt, the chalk and the rust, each solid and alone.",
 			"kind": "T",
 			"section": "two_waters",
@@ -745,6 +787,7 @@
 		{
 			"id": "four_salts",
 			"title": "Four salts, four bottles",
+			"number": 58,
 			"summary": "Fill each cup with its salt in water, with no acid or base left in any.",
 			"kind": "R",
 			"section": "halves",
@@ -760,6 +803,7 @@
 		{
 			"id": "without_a_bubble",
 			"title": "Without a bubble",
+			"number": 60,
 			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
 			"kind": "R",
 			"section": "halves",
@@ -775,6 +819,7 @@
 		{
 			"id": "blue_no_base",
 			"title": "Blue, with no base",
+			"number": 61,
 			"summary": "Make this yellow cup blue.",
 			"kind": "R",
 			"section": "halves",
@@ -790,156 +835,226 @@
 		{
 			"id": "copper_from_dust",
 			"title": "The copper out of a grey dust",
+			"number": 62,
 			"summary": "The copper, clean.",
 			"kind": "R",
 			"section": "metals",
 			"bench": "puzzles/copper_from_dust.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try water and paper, then wait. After that put some of the grey dust in the acid and watch closely for a fizz.",
+				"Acid does take one of these two metals, only very slowly in the cold. Think what made dissolving quicker before.",
+				"Tip the dust into the acid, put the burner under it until it boils, take the burner away, wait until the fizzing stops, and filter."
+			],
+			"explain": "First: water and paper keep both metals, and in cold acid the grey grains fizz so slowly that after an hour most of the iron is still there. Then: heat makes it quicker. Solved: put the dust in the acid, heat it until it boils, and stop. The iron fizzes away, giving off hydrogen, within a couple of minutes, and the water turns pale green. The red grains lie untouched. Filter: 0.50 g of copper, no iron. Acid eats some metals and not others; heat makes it quicker."
 		},
 		{
 			"id": "copper_from_blue",
 			"title": "Red copper out of blue crystals",
+			"number": 64,
 			"summary": "At least 0.5 g of red copper metal, handed in.",
 			"kind": "R",
 			"section": "metals",
 			"bench": "puzzles/copper_from_blue.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Dissolve the crystals and filter off the sand. Then see what cold and boiling give you back.",
+				"Cold and fire give the copper back as it went in: blue. It has to be changed. You have seen that acid takes iron and leaves copper, so which of the two would rather be in water?",
+				"Filter the sand out of the blue water, tip in the iron dust, stir until the blue has faded, filter, and hand in the red solid."
+			],
+			"explain": "First: the crystals dissolve and the sand stays on the paper. Cooling gives nothing, and boiling dry gives no copper metal. Then: acid took iron and left copper, so iron goes into water more willingly. Solved: put the iron dust into the clear blue water and stir. Red copper comes where the grey was and the blue fades. There is a little less iron than copper, so no iron is left over: 0.57 g of copper. A metal that goes into water more willingly takes the place of one that goes less willingly."
 		},
 		{
 			"id": "blue_out",
 			"title": "The blue out of the water",
+			"number": 65,
 			"summary": "The blue on the paper, and the water clear.",
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/blue_out.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try paper on the blue water, then cold, then a little acid. Watch whether any of them takes the blue out.",
+				"Paper only holds what is solid. The blue has to become a solid that will not dissolve, and one of your clear liquids can make it one.",
+				"Pour all of the caustic soda into the blue water, then pour it all through the paper."
+			],
+			"explain": "First: the paper lets the blue straight through, cold does nothing, and acid only thins it. Then: the blue must be made into a solid. Solved: pour in the caustic soda. Blue flakes come down. Filter: the paper keeps 0.49 g of them and the water runs through clear. Put flakes into acid and the blue water comes back. A base takes a metal out of water as a solid; acid puts it back."
 		},
 		{
 			"id": "own_helper",
 			"title": "Make your own helper",
+			"number": 66,
 			"summary": "The copper still dissolved, all of it, with none of the iron and no new salt in the water.",
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/own_helper.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Add caustic soda slowly to a small sample and watch the pH. Notice which solid comes first, and what the soda leaves behind in the water.",
+				"Soda takes the iron out but leaves sodium behind. Something that takes the iron out and brings in only copper would do, and you can make it from this very water.",
+				"Put 10 mL of the brownish water in a cup, add 12 mL of soda, filter and rinse the mud twice with water. Stir the mud into the other 40 mL, wait ten minutes, and filter into the second flask."
+			],
+			"explain": "First: soda straight in takes out the iron, but its sodium stays in the water. Then: make the helper from what you already have. Solved: add 12 mL of soda to a 10 mL sample, filter, and rinse the mud twice with 20 mL of water. Stir it into the other 40 mL. The blue flakes go into the water and the iron comes out as rust in their place, within ten minutes. Filter into the second flask: copper only, no iron and no new salt. To bring in nothing new, make your helper from what you have."
 		},
 		{
 			"id": "white_vanishes",
 			"title": "The white that vanishes",
+			"number": 67,
 			"summary": "At least 0.4 g of the white on the paper.",
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/white_vanishes.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Pour the caustic soda in a little at a time, and do not look away. What happens to the white as you go on?",
+				"The white came, so the base worked, and then there was too much of it. What undoes a base?",
+				"Pour in all of the caustic soda, then give acid back a little at a time until the white is thickest, about 44 mL, and filter."
+			],
+			"explain": "First: white flakes come up thick, and as the soda pours on they go away again. Then: too much base took them, so acid can give them back. Solved: add acid a little at a time and stop when the white is thickest, at about 44 of the 60 mL. Filter: about 0.5 g. Go on to the end of the acid and it is all gone again. For some metals too much base is as bad as acid: their solid lives only in between."
 		},
 		{
 			"id": "too_much",
 			"title": "Too much, on purpose",
+			"number": 68,
 			"summary": "The rust alone on one paper and the white alone on the other.",
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/too_much.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Add caustic soda with care, as you learned with the vanishing white, and see what lands on the paper.",
+				"Paper can only part a solid from something dissolved, and one of these two dissolves again in too much base. Last time's mistake is this time's tool.",
+				"Pour in all of the soda and filter on the first paper. Then add acid to the clear water until the white is thickest, about 27 mL, and filter on the second paper."
+			],
+			"explain": "First: with care, rust and white fall together as one brown mud. Then: too much base takes the white back and leaves the rust. Solved: pour in all of the soda and filter: 0.32 g of rust alone. Give acid to the clear water a little at a time until the white is thickest, at about 27 mL, and filter on the second paper: about 0.4 g of white. Do not go on, or it dissolves again. Overdo it on purpose: too much base keeps one and takes the other."
 		},
 		{
 			"id": "weak_base",
 			"title": "The base that cannot go too far",
+			"number": 69,
 			"summary": "At least 0.25 g of the white on the paper.",
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/weak_base.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Add the caustic soda slowly and try to stop at the right moment. Notice how hard the brown makes that.",
+				"If you cannot see where to stop, use a base that does not have to be stopped. Acids came strong and weak, and so do bases.",
+				"Pour all of the ammonia into the brown water, then filter."
+			],
+			"explain": "First: the brown hides the white, so you cannot tell when to stop the caustic soda, and all of it takes the white back. Then: the white dissolves only in a strongly basic water, above about pH 10. Ammonia is a weak base and never gets there. Solved: pour in all of the ammonia. Rust and white both lie there, and filtering gives 0.27 g of the white with the rust. A weak base is strong enough to bring metals out, and too weak to take this white back."
 		},
 		{
 			"id": "base_leaves",
 			"title": "The base that leaves",
+			"number": 71,
 			"summary": "Table salt, dry, with no sal ammoniac in it.",
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/base_leaves.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try on this powder every way you know of parting two salts, and see what is still there when you boil it dry.",
+				"One of the two is half ammonia, and ammonia is a gas that can boil away. A strong base can push a weak one out of its salt.",
+				"Tip the powder into the cup of water, stir in all of the caustic soda, and boil the cup dry with the burner."
+			],
+			"explain": "First: both salts dissolve, and boiled dry as they are, most of the sal ammoniac is still there. Then: sal ammoniac is half ammonia, a weak base and a gas. Solved: dissolve the powder in the cup, add all of the caustic soda, and boil dry. The ammonia goes off and leaves table salt: 3.9 g, more than you began with, because the soda's sodium and the sal ammoniac's chloride made salt too. A strong base pushes a weak one out, and a weak base that is a gas can be boiled away."
 		},
 		{
 			"id": "ammonia_keeps_copper",
 			"title": "Ammonia keeps the copper",
+			"number": 72,
 			"summary": "All of the iron on the paper as rust; all of the copper still dissolved, in the flask.",
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/ammonia_keeps_copper.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try all of the caustic soda first and look at the mud it leaves. Does it part the two metals?",
+				"This base brings both metals down. There is another, weaker one, and in plenty it does something to copper that you have not seen yet.",
+				"Pour all of the ammonia into the water, then pour it through the paper into the flask."
+			],
+			"explain": "First: caustic soda brings down both metals, and with all of it the blue flakes turn black within 15 minutes. Then: the other base. Solved: pour in all of the ammonia. Blue flakes come and then go, and the water turns a far deeper blue than it ever was. Filter: only rust, 0.32 g, stays on the paper, and all of the copper is in the flask. Ammonia holds on to copper, and copper held this way stays in the water."
 		},
 		{
 			"id": "blue_no_acid",
 			"title": "Blue water with no acid in it",
+			"number": 73,
 			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/blue_no_acid.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Heat the acid, put a little black powder in, and watch the colour. Then ask yourself whether any acid is left.",
+				"Caustic soda would spoil your blue, and you cannot measure out just enough. What stops by itself once the acid is used up?",
+				"Heat the acid, tip in all of the black powder, wait until no more of it goes, and filter into the flask."
+			],
+			"explain": "First: the black goes into hot acid and the water turns blue, but acid may be left, and caustic soda throws the copper down as flakes. Then: give the acid more than it can eat. Solved: heat it, tip in all 2 g, and wait until no more goes. Filter: about 1.2 g of black stays on the paper and the water is deep blue, pH 3.7, with almost all the acid's worth of copper. To be rid of the last acid, give it more than it can eat of what you want in the water."
 		},
 		{
 			"id": "red_out_of_black",
 			"title": "Red out of black",
+			"number": 74,
 			"summary": "At least 0.4 g of clean red copper, handed in.",
 			"kind": "T",
 			"section": "gases",
 			"bench": "puzzles/red_out_of_black.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Bring together what you know: burnt copper goes into acid, one metal can push another out of water, and acid eats some metals and not others.",
+				"Iron will bring the copper out, but you cannot tell just how much to use. Use too much, and think how to be rid of what is left over.",
+				"Dissolve the black in hot sulfuric acid, filter, stir in all the iron for an hour, filter, then warm the metal in the hydrochloric acid for twenty minutes near 85 °C and filter."
+			],
+			"explain": "First: heat the sulfuric acid to about 90 °C, tip in the black powder until it has gone, and filter. Then: stir in all of the iron dust for an hour. Red copper comes down, with spare grey iron among it. Solved: put that metal into the hydrochloric acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.48 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
 		},
 		{
 			"id": "not_that_one",
 			"title": "Not that one",
+			"number": 75,
 			"summary": "The magnesium, clean.",
 			"kind": "R",
 			"section": "gases",
 			"bench": "puzzles/not_that_one.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
+				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
+				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
+			],
+			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.30 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
 		},
 		{
 			"id": "three_metals",
 			"title": "Three metals in one water",
+			"number": 76,
 			"summary": "Hand in the brown, the blue and the white solid, each alone.",
 			"kind": "T",
 			"section": "gases",
 			"bench": "puzzles/three_metals.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"This is a test. Recall which white dissolves in too much base, what gives it back, and which base holds on to copper.",
+				"Take the white out first, alone. That leaves brown and blue: put them back in acid and choose a base that keeps only one of them in the water. Then push that base aside.",
+				"All the soda, filter; acid into the clear water for the white. Brown and blue into the small cup of acid, then all the ammonia, filter for the brown. Then strong caustic soda for the blue."
+			],
+			"explain": "First: pour in all the caustic soda and filter soon: brown and blue on the paper. Add acid to the clear water, about 9 mL and then 1 mL at a time, until the white stops thickening, and filter. Then: dissolve brown and blue in the small cup of acid, add all the ammonia and filter: the brown stays. Solved: strong caustic soda into the deep blue pushes the ammonia aside and blue flakes fall. Hand in each solid, which frees the paper. All three metals come back."
 		},
 		{
 			"id": "copper_round",
 			"title": "Copper all the way round",
+			"number": 77,
 			"summary": "Take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper.",
 			"kind": "S",
 			"section": "gases",
 			"bench": "puzzles/copper_round.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Put together all you know of copper: burning, acid, base, and iron. Plan the whole round before you start.",
+				"Copper goes burnt black, into blue water, out as blue flakes, back into blue, and then needs a metal to bring it home. Whatever you add too much of must be got rid of.",
+				"Burn the dust, dissolve it in hot sulfuric acid, add all the soda, filter, dissolve the flakes in the first hydrochloric acid, add the iron, filter, warm the metal in the second acid, filter."
+			],
+			"explain": "First: burn the dust black over the full flame for 15 minutes, and dissolve it in sulfuric acid heated to about 90 °C. Then: add all the caustic soda, filter off the blue flakes, and put them into the first hydrochloric acid: blue again. Solved: stir in all the iron for an hour and filter. Warm that metal in the second acid near 85 °C for 20 minutes to eat the spare iron, and filter: 1.00 g of red copper. The copper went through five forms and came home."
 		}
 	]
 }
