@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1335; puzzles 33, 41, 45 and 48)
-
-- Puzzle 33, spend the acid on the first pile; 41, four clear cups; 45, one dye and a little base; 48, green.
-  `docs/TDD_1335_SPEND_THE_ACID_FOUR_CUPS_AND_GREEN.md`.
-
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
@@ -102,6 +97,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1347.2 (2026-12-25, Stage 1335; puzzles 33, 41, 45 and 48)
+
+- Puzzle 33, spend the acid on the first pile; 41, four clear cups; 45, one dye and a little base; 48, green.
+  `docs/TDD_1335_SPEND_THE_ACID_FOUR_CUPS_AND_GREEN.md`.
 
 ## 0.1347.1 (2026-12-25, Stage 1334; puzzles 23, 26 and 27, filter it hot and boil it down)
 
