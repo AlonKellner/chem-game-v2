@@ -47,6 +47,9 @@ The six experiments with a circuit, made again on the runners (run 51712071746),
 resolution, so there is no list for the user. All six digests move (the solve's last bits). Readings: battery 36 of 249, the most by
 3.3e-7 of its resolution (pot1's pH); electroplating, galvanic_cell, iodide_electrolysis, nernst and specific_heat, none.
 
+On main with 1283 landed (3a50de2f1), four of the six are byte for byte main's (electroplating, galvanic_cell, nernst, specific_heat);
+battery's and iodide_electrolysis's digests are this stage's.
+
 The lab's test, on the runners: asked for 1 A and 3 A at 30 V, the bench passes 0.868 A, constant voltage said, everything conserved.
 
 ## 5. Open
