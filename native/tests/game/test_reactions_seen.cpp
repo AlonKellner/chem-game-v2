@@ -46,6 +46,13 @@ const char *const ACID_ALONE = R"({"format": "chem-bench/2", "grid": [30, 16], "
 	{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
 		"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}}]})";
 
+// the acid and the jar of chalk beside it, nothing tipped yet (Stage 1173's bench, on the screen's grid)
+const char *const CHALK_UNTIPPED = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
+	{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
+		"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}},
+	{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
+		"contents": {"calcium_carbonate": {"g": 20, "particles": 20000}}}]})";
+
 // what a bench hiding its products must not name (Stage 1367's list)
 const std::vector<std::string> PRODUCTS = { "CO2", "CaCl", "H2O", "Ca2+", "HCO3" };
 const std::vector<std::string> TOLD = { "CaCO3", "HCl", "CO2", "CaCl", "H2O", "Ca2+", "HCO3", "Cl-", "H+" };
@@ -453,4 +460,37 @@ TEST_CASE("reactions seen: at a person's pace, a row kept from a puzzle hiding w
 	CHECK(std::find(names.begin(), names.end(), "calcium_carbonate") != names.end());
 	hand.open_by_card("name:calcium_carbonate", "calcium_carbonate");
 	CHECK(hand.ui->compendium_page() == "calcium_carbonate");
+}
+
+TEST_CASE("reactions seen: at a person's pace, a reaction seen while its substance's page is open comes in at the section's top and the rows under it ease down, no frame's jump (SM1) (Stage 1488)") {
+	Hand hand(CHALK_UNTIPPED);
+	// an older row with chalk in it, from progress: chalk's page lists it alone
+	std::string why;
+	const nlohmann::json older{ { "equation", "CaCO3(s) + CO2(aq) + H2O(l) -> Ca2+(aq) + 2 HCO3-(aq)" }, { "heat_kj_mol", -40.0 }, { "vessel", "jar" }, { "bench", "" },
+		{ "ticks", 1000000 }, { "takes", { "calcium_carbonate", "carbon_dioxide_aq", "water" } }, { "makes", { "calcium_ion", "bicarbonate_ion" } } };
+	REQUIRE_MESSAGE(hand.ui->set_progress(nlohmann::json{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() }, { "reactions", { older } } }.dump(), why), why);
+	hand.open_page("calcium_carbonate");
+	hand.scroll_to_reactions();
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(hand.seen("page:reaction:0", rx, ry));
+	// the chalk tipped into the acid as the page stays open: the fizz logged, and listed at the top
+	REQUIRE_MESSAGE(hand.ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 2})", why), why);
+	std::vector<float> ys{ ry };
+	bool listed = false;
+	for (int f = 0; f < 240; ++f) {
+		hand.frame();
+		float qx = 0.0f, qy = 0.0f;
+		listed = listed || hand.seen("page:reaction:1", qx, qy);
+		if (!hand.seen("page:reaction:0", qx, qy)) {
+			break; // (eased down out of the view's foot: watched while wholly shown)
+		}
+		ys.push_back(qy);
+	}
+	CHECK(listed);
+	REQUIRE(ys.size() > 5);
+	CHECK(ys.back() > ys.front() + 20.0f); // (moved down to make room)
+	for (size_t k = 1; k < ys.size(); ++k) {
+		CHECK_MESSAGE(std::fabs(ys[k] - ys[k - 1]) <= 10.0f, "a frame's jump of " << std::fabs(ys[k] - ys[k - 1]) << " px at frame " << k);
+		CHECK(ys[k] >= ys[k - 1] - 0.01f);
+	}
 }

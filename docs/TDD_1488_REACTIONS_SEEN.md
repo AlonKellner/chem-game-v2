@@ -53,8 +53,11 @@ number of `done` experiments, and each row's `hidden` (`seen_key`), so a reactio
 lowered, or a puzzle solved, lays it again. A row added while the page is open is to come in at the section's top,
 faded in, what is below it eased down by its height over `FOCUS_FADE_S` (as Stage 1404's result moves what follows it),
 never at once (SM1). **Owed**: the build so far lays the page again at once (the rows below and the sources step down
-in a frame); the easing, and a person-paced case that tips the chalk while chalk's page is open and holds every part's
-step under SM1's reach, are the first of tomorrow's work.
+in a frame); the easing is the first of tomorrow's work. Its case is written and fails on the build as it stands: `reactions seen: at
+a person's pace, a reaction seen while its substance's page is open comes in at the section's top and the rows under it
+ease down, no frame's jump (SM1)` (an older chalk row from progress, chalk's page open at its section, the chalk then
+tipped into the acid: the new row listed, the older one watched each frame while wholly shown, never more than 10 px a
+frame, only down, 20 px or more in all).
 
 ## The secret rule (R-LESSON-2, Stage 1367)
 
