@@ -6329,3 +6329,5 @@ J. Phys. Chem. Ref. Data 21 (1992) 793–829 (NIST's open copy), read on its pag
   **calibrated** to those four. Not in the law: their rate grows with time, and vials looked at more often went sooner.
 - **How it grows is an estimate**: every soluble salt's rate stands in. Bode et al. measured facets' rates; the paper itself is not open.
 - **Ice and plain salt, without it**: Drebushchak, Ogienko and Yunoshev 2017 (Thermochim. Acta 647, 94; the abstract, by NIST's ThermoML) saw that mixture melt near −27 °C.
+- **Two limits**: no measured temperature of a real bath of ice and salt was found, so none holds the lab's; and Bode et al.'s vials held clear brine, where a bath has grains of salt
+  in it, which may start hydrohalite sooner than the constants say.
