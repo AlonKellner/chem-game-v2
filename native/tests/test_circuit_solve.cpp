@@ -98,7 +98,8 @@ double current(const CircuitBranch &b, const std::vector<double> &v) {
 
 TEST_CASE("circuit: the supply lab's split at step 23 is solved, its cathode's metal and terminal tied to the rest only by interfaces at their limits (Stage 1283)") {
 	// (the limits, set before reading: the supply passes its limit's current within a millionth, every node balanced
-	// within a ten-billionth of it, the solve's own share; Stage 1179's step 23 ended unsolved, 12.0 A off)
+	// within a ten-billionth of it, the solve's own share; Stage 1179's step 23 ended unsolved, 12.0 A off, and so does
+	// this network on main's solve before this stage: run 51693616315)
 	const std::vector<CircuitBranch> branches = step_23();
 	std::vector<double> v;
 	REQUIRE(solve_circuit(branches, 11, v));
@@ -120,7 +121,7 @@ TEST_CASE("circuit: the supply lab's split at step 23 is solved, its cathode's m
 }
 
 TEST_CASE("circuit: the supply lab's split at step 23 is solved at every setting of its supply from 50 mA to 1 A, 2 V to 12 V, within a hundred rounds (Stage 1283)") {
-	// (the node-scaled solve left 0.3 A unsolved at 2, 6 and 12 V, and 1 A at 12 V; Python's copy of it, 2026-12-25)
+	// (the node-scaled solve, main's before this stage, left 1 A at 12 V unsolved: run 51693616315)
 	for (const double amps : { 0.05, 0.3, 1.0 }) {
 		for (const double volts : { 2.0, 6.0, 12.0 }) {
 			std::vector<CircuitBranch> branches = step_23();
