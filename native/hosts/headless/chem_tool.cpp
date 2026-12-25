@@ -34,6 +34,7 @@ int glass_modes(int argc, char **argv); // glass_modes.cpp (Stage 745)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
 int predict(int argc, char **argv); // predict.cpp (Stage 1391)
+int reference(int argc, char **argv); // reference.cpp (Stage 1433)
 
 namespace {
 
@@ -98,6 +99,7 @@ int usage() {
 						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n"
 						 "  predict A B [--T C] [--mol-a MOL] [--mol-b MOL] [--water G] [--seconds S] [--add acid|base] [--add-mol MOL] [--data DIR]\n"
 						 "             what the bench does with two substances, in the calculator's hidden test tube (Stage 1391)\n"
+						 "  reference densities|solubility|dyes|metals [--bench FILE] [--data DIR]  a reference table, each number with its source; --bench: as that bench gives it (Stage 1433)\n"
 						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
 	return 2;
 }
@@ -189,6 +191,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "predict") == 0) {
 		return predict(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "reference") == 0) {
+		return reference(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "estimate") == 0) {
 		return estimate(argc - 2, argv + 2);
