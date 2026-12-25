@@ -24,6 +24,10 @@ int main(void) {
 		fprintf(stderr, "unexpected build name: %s\n", cg_build_name());
 		return 1;
 	}
+	if (strcmp(cg_engine_version(), "1.0") != 0) { /* (Stage 1225) the engine's version: moved only by a stage that says so (chem/version.hpp) */
+		fprintf(stderr, "unexpected engine version: %s\n", cg_engine_version());
+		return 1;
+	}
 	/* (Stage 1240) a string's width in the bundled font: its characters' advances, the bold face wider */
 	if (!(cg_text_width("AV", 12.0f, 0) == cg_text_width("A", 12.0f, 0) + cg_text_width("V", 12.0f, 0) && cg_text_width("AV", 12.0f, 1) > cg_text_width("AV", 12.0f, 0) &&
 				cg_text_width(NULL, 12.0f, 0) == 0.0)) {

@@ -987,6 +987,20 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 		cells.assign(chains[0].rbegin(), chains[0].rend());
 	}
 	cells.push_back(x.cell);
+	// (Stage 1287) what is read of it is its lumps' alone (floored_of, rests_of, slabs_of): a column whose solids are all
+	// grains, a powder or a suspension, has none to place, and its liquid's density by height is not asked
+	const CellState every = whole(x);
+	bool lumps = false;
+	for (const CellId c : cells) {
+		const CellState &state = world().snapshot_cell(c);
+		for (size_t s = state.amount.first(); !lumps && s < state.amount.size(); s = state.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			lumps = state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && lump(every, s);
+		}
+	}
+	if (!lumps) {
+		return out;
+	}
 	const size_t n = cells.size();
 	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
 	std::vector<double> solid; // each solid's own volume in the whole column, m^3
@@ -1008,7 +1022,6 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") where each solid's density is the liquid's, from the floor up: its band in
 	// the first layer whose liquid's density by height (its profile's) meets it (chem::sediment::band), at that layer's foot
 	// where the one under it was lighter, or at the surface
-	const CellState every = whole(x);
 	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	const size_t species = solid.size();
 	std::vector<double> mark(species, 0.0);
