@@ -4864,9 +4864,11 @@ glowing body is measured against.
 - **A hot solid glows:** Planck's law times its emissivity `1 − reflectance`, at 1 nm, as a
   multiple of the room's light at each wavelength: a light in the pass (Stage 21; until then its
   colour, integrated in the lab layer, was added to the pixel outside its history).
-- **A balloon is a ball** of its volume. Its rubber is a wall crossed twice, aslant near the rim
-  (`2t / cos θ`, at most four reference thicknesses), and thinner the further it is stretched
-  (`t ∝ 1/R²`). What condensed inside lies at the bottom.
+- **A balloon is its rubber's shape** (Stage 1429, §13 "A balloon's shape"; until then a ball of its volume): a vessel
+  upside down, its base its top and its brim its neck, traced as any vessel's wall: its rubber refracts with latex's
+  index (Wood and Tilton) and reflects by Fresnel's law at each face, and absorbs by its latex curve over its own
+  thickness there, `h0 / (l1 l2)`, so it is clearer the further it is stretched. What condensed inside lies at the
+  bottom.
 - **An edge covers a pixel by degrees:** depths are multiplied by the coverage (`T^coverage`), a
   solid is mixed in by it.
 
@@ -4957,8 +4959,8 @@ light bends at each of its surfaces:
   the rest of the body were not there, with what its surfaces have passed. Light held in the glass
   of a rim is not followed to its end; a ray through a surface, a vortex and a floor is turned
   back at none, and is followed.
-- **What it does not bend:** a heap of solid (its surface is seen as it lies), the balloon (thin
-  rubber around gas), the liquid's surface. Up and down, from Stage 24, a vessel bends where its
+- **What it does not bend:** a heap of solid (its surface is seen as it lies), the liquid's surface (Stage 1429: a
+  balloon's rubber bends as a vessel's wall does). Up and down, from Stage 24, a vessel bends where its
   shape does (a flare, a corner, a cone, a shoulder, a lip); until then nothing bent up and down.
 
 **A pixel is the light of all its rays** (Stage 20). A pixel is not a point: it gathers the light
@@ -7636,6 +7638,18 @@ input to them, and a session script is a list of them.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
   lists it among the lab's events.
+- **A balloon's shape** (Stage 1429, `lab/balloon.hpp`, `docs/TDD_1429_BALLOON_SHAPES.md`): its rubber is a thin
+  hyperelastic membrane (Gent-Gent, Mangan and Destrade 2015 fitted to Merritt and Weinhaus's balloon), at rest a sphere
+  of 1.9173 cm with an opening of its neck's 5 mm at its foot, its neck held at the mouth it is on (a mouth's outside
+  radius, its own where it is on none). Its shapes are simulated at build time (`chem_balloongen`, `data/balloon.json`:
+  its least strain energy at its volume, on mouths 0.5 to 2.5 cm across at 48 volumes from 1 to 4000 mL) and kept as a
+  few numbers each (its meridian's length, its angle's Chebyshev series of 12 terms, its thinning's of 5), never a grid of
+  points; at runtime they are interpolated (by the mouth, and by the volume's logarithm) and drawn, its heights drawn out
+  till the drawn inside holds its gas. Its rubber's thickness is `h0 / (l1 l2)` where it is stretched `l1` along its
+  meridian and `l2` around (`h0` its mass of latex over its rest area). Under the volume at which it is taut (some
+  32 mL) it is a limp sleeve, drawn in toward a flat disc on the mouth (declared); past the most the law reaches (some
+  3 L) its last shape drawn out. The rubber's pressure on the gas (1.3 to 1.9 kPa over the room's) is not fed to the
+  kernel: the bag stays a slack cell at the room's pressure (§20).
 - **A crucible** (Stage 111; glassware `crucible`, 30 mL, a porcelain wall): over a burner it stands in a pipeclay
   triangle; its **lid** a stopper with `lid_mm`, which rests on any mouth up to its width rather than sealing a neck,
   with a gap (`bore_mm`, `bore_length_mm`) its air exchanges through. A thermometer's `caught_up` condition: its

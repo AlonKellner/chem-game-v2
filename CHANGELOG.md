@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1429; a balloon's shapes simulated, its rubber drawn as a vessel's wall)
+
+- `docs/TDD_1429_BALLOON_SHAPES.md` (the user's walkthrough 20, q1480). **A balloon's shape** (GAME_SPEC §13): its rubber, a
+  thin Gent-Gent membrane (Mangan and Destrade 2015, fitted to Merritt and Weinhaus 1978's balloon) whose neck is held at the
+  mouth it is on, simulated at build time (`chem_balloongen`, `data/balloon.json`) on five mouths at 48 volumes, each shape
+  kept as 18 numbers and interpolated at runtime; under its taut volume a limp sleeve, declared.
+- **It is drawn as a vessel's wall** (GAME_SPEC §12.3), upside down: it refracts with latex's index (Wood and Tilton 1949)
+  and reflects by Fresnel's law, and absorbs over its own thickness, `h0 / (l1 l2)`, clearer the further it is stretched,
+  in place of a ball thinned by its size on the screen. Its box on the screen is its shape's.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
