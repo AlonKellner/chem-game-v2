@@ -143,7 +143,24 @@ the records committed before the mend, and only `credits_drift` and `pace_points
 another matter — a point *is* a saved lab, so every point made on the buggy build is void and the parts measured from
 them with it.
 
-(The rest to be filled once the parts can be recorded at all. The vent moves the air of every
+**The digests.** Every experiment that puts anything into the room moves, which is the point of the stage: 1028 of the
+demo's readings, 670 of `antacid`'s, 348 of `magnesium_oxide`'s, 234 of `dumas`'s, 212 of `heating_curve`'s, 2756 of
+`alum`'s and 9008 of `ammine`'s. Eight experiments carry readings beyond their resolution and are listed for the user
+by `make approvals`; the stage goes on, records landing first and approvals after, as the user settled on 12-19.
+
+**The sessions.** `demo` and `pressure` made again; 23 of `pressure`'s lines are beyond their resolution and listed
+with the rest.
+
+**The points and the parts.** Void and made afresh, for the reason above. With Stage 1300's tool (a part now ends at
+the first moment at or past its point, not only on it) `alum`'s four parts measure [6464, 3840, 3720, 5981] steps
+against the whole's 19922 and `solubility`'s three [2392, 2235, 2484] against 7235. Nothing refused.
+
+**The pace.** `carbonate` 1.29 and `hydrate` 1.31 of their recorded work, the longest part 1.26, in the burner steps
+alone, measured twice and once by Watch. The inbox accepted both under its pace authority (q1315) as this stage's own
+cost and not a debt, and its reason is written beside each ceiling in `work_why`. Nothing else moved: `magnesium_oxide`,
+`spin_law` and `spectra` read over once and held when counted again, and `sedimentation_velocity` is as dear on main.
+
+(Nothing remains here. The vent moves the air of every
 experiment that puts anything into the room, so digests are expected to move; the readings beyond their resolution go
 to `make approvals`, and the pace figures Watch measured — `carbonate` 1.29 and `hydrate` 1.31 of their recorded work
 against a limit of 1.25 — go to the inbox with their reason once they are measured again here.)
