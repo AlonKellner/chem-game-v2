@@ -253,3 +253,49 @@ it is what "the same quantity" means across two sources, one of which states its
 
 Fassell's pressure test stays as agreed, held known-wrong until a measured oxygen order exists (condition 5), and
 Manakari 2017 and Han 2020 go in the registry (condition 4).
+
+## The sheet's heat split, derived before it is evaluated
+
+Chem's point, which settles the design: a gas-cell reaction cannot light anything. If the vapour leaves into the cell
+and burns there, the heat warms the room's air, and evaporation on its own *takes* 147 kJ/mol from the metal -- so that
+path makes a ribbon **colder**, not hotter. The flame has to sit in the metal's own boundary layer: oxygen in, vapour
+out, meeting at a sheet, and the sheet's heat dividing between the metal and the gas by the two conduction paths. The
+share is **derived here, before it is put to any number**, so that knowing the 590 C the model is to be held to cannot
+steer it. This is the classical flame-sheet account of a burning droplet (Godsave and Spalding), applied to a grain the
+kernel already treats as a sphere of diameter d = 2a.
+
+**Where the sheet stands.** The vapour leaving the surface and the oxygen arriving from the gas meet where their fluxes
+are in the reaction's own proportion. Through a spherical shell from a to r, diffusion carries
+
+	n_Mg  = 4 pi D_Mg C_sat (a r_f) / (r_f - a)      outward, from the surface to the sheet
+	n_O2  = 4 pi D_O2 C_O2 r_f                        inward, from the far gas to the sheet
+
+and the reaction takes two of magnesium for each of oxygen, `n_Mg = 2 n_O2`, which fixes `r_f / a`. Nothing here is
+chosen: `C_sat` is the vapour pressure the thermochemistry gives at the surface's own temperature, `C_O2` is the gas
+cell's own oxygen, and both diffusivities are the measured ones.
+
+**How its heat divides.** The sheet is a source between two sinks -- the surface at its temperature and the far gas at
+its own -- so its heat goes each way in inverse proportion to the conduction resistance of that way. For spherical
+shells of the same gas,
+
+	R_in  = (1 / 4 pi k) (1/a - 1/r_f) = (1 / 4 pi k) (r_f - a) / (a r_f)
+	R_out = (1 / 4 pi k) (1 / r_f)
+
+and the share returning to the metal is `(1/R_in) / (1/R_in + 1/R_out)`, which reduces to
+
+	**share back to the metal = a / r_f**
+
+That is the whole split: the grain's radius over the sheet's. It carries no constant to fit and no number to source,
+and it has the right behaviour at both ends without being told to. Plenty of oxygen and little vapour puts the sheet
+close in, `r_f -> a`, and nearly all the heat returns to the metal. A hot metal pouring out vapour pushes the sheet
+out, `r_f / a` grows, and less of the flame's heat comes back -- so the flame limits its own feedback. Neither of
+Chem's bracketing assumptions (all the heat back, or half) is taken; both are special cases of `a / r_f`, which is why
+the stage's answer may fall outside the 589 to 623 C their sum brackets.
+
+**What the oxygen limit becomes.** No more vapour burns than oxygen reaches the sheet, and `n_Mg = 2 n_O2` is exactly
+that statement, so the limit is in the geometry rather than bolted on beside it. A shut crucible, whose gas cell runs
+out of oxygen, has `C_O2` fall, the sheet move inward and the flame die -- by the same equation, with no rule for
+"shut" anywhere. That is condition 2 of q1369 met in the shape the design asked for.
+
+**What the model is expected to give is still not written here**, and will not be until this is in the kernel and run.
+That is the point of writing the derivation first.
