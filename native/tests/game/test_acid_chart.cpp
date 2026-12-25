@@ -99,7 +99,8 @@ TEST_CASE("the acid chart: data/acid_chart.json is the engine's equilibria made 
 		MESSAGE(line);
 	}
 	REQUIRE(file.rows.size() >= 10);
-	CHECK(lab::check_AB1(file, made).empty());
+	const std::string ab1 = lab::check_AB1(file, made);
+	CHECK_MESSAGE(ab1.empty(), ab1 << " (make it again: chem_tool acid-chart --write data/acid_chart.json)");
 	lab::AcidChart read;
 	std::string why;
 	REQUIRE(lab::parse_acid_chart(lab::acid_chart_json(made), read, why));
@@ -122,7 +123,8 @@ TEST_CASE("the acid chart: data/acid_chart.json is the engine's equilibria made 
 	REQUIRE(with_measured != bad.rows.end());
 	with_measured->steps[0].measured->pka += 0.1;
 	CHECK(lab::check_AB1(bad, made).rfind("AB1", 0) == 0);
-	CHECK(lab::check_AB1(file, made, 0.0).empty()); // (the file is the making's, to the digit it keeps)
+	const std::string exact = lab::check_AB1(file, made, 0.0);
+	CHECK_MESSAGE(exact.empty(), exact); // (the file is the making's, to the digit it keeps)
 }
 
 TEST_CASE("the acid chart: its rows are the tables' proton transfers, each pKa the tables' free energy, beside the measured where data/ holds one (Stage 1368)") {
