@@ -780,17 +780,29 @@
 			"x100": {
 				"samples": 40,
 				"worst": 454.4,
-				"work_all": 1930141823,
-				"work_most": 762659815,
-				"all_steps": 1545,
-				"most_steps": 664
+				"work_all": 1355287289,
+				"work_most": 318684148,
+				"all_steps": 1088,
+				"most_steps": 247
 			},
-			"work_all": 5416929900,
-			"work_most": 799440641,
-			"work_why": "Stage 946: the flame on the walls, the dish's dehydration and the boil's swept air held step by step (the user, inbox request 696; owed to Mishap's cost stage)",
-			"all_steps": 3480,
-			"most_steps": 664,
-			"steps_why": "Stage 946: the dehydration at step 7 (Until it is white) steps at a bound that binds through the whole sample -- 664 steps at 1x and 664 at 100x, where all_steps nearly halves between them (3480 and 1545) -- over the caps of 250 and 247. A FAULT, not this stage's price: Stage 1348 (Speed) owns it, the guide's changed_ cell to be named there. Caps kept here under the inbox's pace authority (q1352's successor, 2026-12-25) so the stage can land; the old caps are 2992/250 and 1088/247."
+			"work_all": 4038131756,
+			"work_most": 356323359,
+			"all_steps": 2992,
+			"most_steps": 250,
+			"steps_why": "Stage 946: the dehydration at step 7 (Until it is white) steps at a bound that binds through the whole sample -- 664 steps at 1x and 664 at 100x, where all_steps nearly halves between them (3480 and 1545) -- over the caps of 250 and 247. A FAULT, not this stage's price: Stage 1348 (Speed) owns it, the guide's changed_ cell to be named there. Caps kept here under the inbox's pace authority (q1352's successor, 2026-12-25) so the stage can land; the old caps are 2992/250 and 1088/247.",
+			"owed": {
+				"why": "Stage 946's rise above main's record, accepted by the inbox (q1393, 2026-12-25) in Stage 1344's owed form, no margin, the largest across machines: the flame on the walls gives the ring the dish's heat, 57 W where it was 87, so the dehydration lasts 78 s instead of 48 and its drive falls from 220 K to 88 K -- more steps for a slower, truer dehydration. Owed to Stage 1377 (Speed's), the guide's hidden heat of a dehydrating solid against its own rate",
+				"all_steps": 3480,
+				"most_steps": 664,
+				"work_all": 5416929900,
+				"work_most": 799440641,
+				"x100": {
+					"all_steps": 1545,
+					"most_steps": 664,
+					"work_all": 1930141823,
+					"work_most": 762659815
+				}
+			}
 		},
 		"hydrogen_volume": {
 			"all_steps": 4424,
@@ -1182,17 +1194,29 @@
 			"x100": {
 				"samples": 28,
 				"worst": 72.9,
-				"work_all": 8916371677,
-				"work_most": 1695004147,
-				"all_steps": 1672,
-				"most_steps": 289
+				"work_all": 6361428474,
+				"work_most": 1168365309,
+				"all_steps": 1133,
+				"most_steps": 200
 			},
-			"work_all": 20108807849,
-			"work_most": 1807109928,
-			"work_why": "Stage 946: the glow-heated floor forms copper sulfate trihydrate, which re-hydrates slowly on the paper (+22 %, worst minute +29 %); real chemistry, owed to Speed's optimization debt (the inbox on the user's behalf, question 973, 2026-12-24). Raised again in the same stage: work_all 20.11 G, 1.43 of the 13.90 G it was then held to, the worst at step 13 (The crystals onto the paper). That second rise goes with this row's step caps, whose most_steps is 289 at 1x and 289 at 100x -- a bound that binds through a whole sample, so a fault and not a price -- and is owed to Stage 1348 (Speed) with them; it should fall when that lands. Asked of the inbox in this stage's sign-off, after q1352. work_most falls from 1.846 G to 1.807 G in the same measurement.",
-			"all_steps": 2925,
-			"most_steps": 289,
-			"steps_why": "Stage 946: the same fault as hydrate's, the same fingerprint (most_steps 289 at 1x and at 100x). Owed to Stage 1348 (Speed). The old caps are 2223/214 and 1133/200."
+			"work_all": 13896702315,
+			"work_most": 1394340923,
+			"all_steps": 2223,
+			"most_steps": 214,
+			"steps_why": "Stage 946: the same fault as hydrate's, the same fingerprint (most_steps 289 at 1x and at 100x). Owed to Stage 1348 (Speed). The old caps are 2223/214 and 1133/200.",
+			"owed": {
+				"why": "Stage 946's rise above main's record, accepted by the inbox (q1393, 2026-12-25) in Stage 1344's owed form, no margin, the largest across machines: the flame on the walls gives the ring the dish's heat, 57 W where it was 87, so the dehydration lasts 78 s instead of 48 and its drive falls from 220 K to 88 K -- more steps for a slower, truer dehydration. Owed to Stage 1377 (Speed's), the guide's hidden heat of a dehydrating solid against its own rate",
+				"all_steps": 2925,
+				"most_steps": 289,
+				"work_all": 20108807849,
+				"work_most": 1807109928,
+				"x100": {
+					"all_steps": 1672,
+					"most_steps": 289,
+					"work_all": 8916371677,
+					"work_most": 1695004147
+				}
+			}
 		},
 		"rate": {
 			"all_steps": 1987,
