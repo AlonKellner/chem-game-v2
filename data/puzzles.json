@@ -434,6 +434,17 @@
 			"explain": ""
 		},
 		{
+			"id": "spend_the_acid",
+			"title": "Spend the acid on the first pile",
+			"summary": "At least 0.9 g of chalk with no salt in it.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/spend_the_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "count_the_acid",
 			"title": "Count the acid",
 			"summary": "Dissolve both piles.",
@@ -500,6 +511,17 @@
 			"explain": ""
 		},
 		{
+			"id": "four_clear_cups",
+			"title": "Four clear cups",
+			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
+			"kind": "T",
+			"section": "a_little",
+			"bench": "puzzles/four_clear_cups.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "blue_yellow_blue",
 			"title": "Blue, yellow, blue",
 			"summary": "Make this cup blue, then yellow, then blue again.",
@@ -517,6 +539,28 @@
 			"kind": "R",
 			"section": "dye",
 			"bench": "puzzles/two_dyes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "one_dye_a_little_base",
+			"title": "One dye, and a little base",
+			"summary": "The two cups of acid and the two of water into their jugs.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/one_dye_a_little_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "green",
+			"title": "Green",
+			"summary": "Make this yellow cup green.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/green.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
