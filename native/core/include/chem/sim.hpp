@@ -15,6 +15,7 @@
 #include <string>
 #include <utility>
 #include <map>
+#include <memory>
 #include <vector>
 
 // The simulation: a world advanced one fixed step at a time by its processes
@@ -79,6 +80,9 @@ inline constexpr double GUIDE_TRACE = 0.01;
 // as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
 // carbon dioxide (four hundred) and what a reaction makes keep their own
 inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
+// (Stage 1205) the same for a solid with a surface law while it shrinks where there is a liquid to dissolve in: the last of
+// a crystal, which no balance reads. Growing, or with no liquid (a metal burning away), it keeps its own share
+inline constexpr double GUIDE_SOLID_TRACE = 1.0e-4;
 // (Stage 620) the part of what its cell held of a rate's own species (its driver's) as a step began that the step's extent
 // took for the rate to have spent it, 1 - e^-2 (two of its e-folds): its driver as the step ends is then what was brought
 // in the step, and the guide reads it no more (Simulation::guide_after). A spirit lamp's vapour, burnt as its wick boils
@@ -623,6 +627,7 @@ public:
 	// (Stage 591) what burnt off each wall's face in the last step (Stage 538's rows, traced or not)
 	const std::vector<BurntOff> &burnt_off() const { return burnt_off_; }
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
+	const ReactionsBySpecies &equilibria_by() const { return fast_by_; } // (Stage 1287) their index by species, for a check of the step
 	// the reactions with a rate law, in the order the tally counts them
 	const std::vector<Reaction> &rated() const { return reactions_; }
 	// (Stage 574) the law rated reaction r goes by (src/rates.hpp), as the step asks it
@@ -919,6 +924,17 @@ private:
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
 	// (Stage 1041) a layer's shapes, one a species, as read now (a memo, not state: made again where the world moved)
+	// (Stage 1287) what a layer's memos read of its cell and its column's top: their states, and their meta but the brim
+	// (what the lab sets before each step from the liquid held, read by the overflow alone). Within a tick, a revision a
+	// brim alone drew leaves a memo as it was: the same numbers, read once a step for the floor's solids and its walls
+	struct LayerReads {
+		bool set = false;
+		CellState own, top_state;
+		CellMeta own_meta, top_meta;
+		LayerReads() = default;
+		LayerReads(const World &w, CellId at, CellId top);
+		bool same(const World &w, CellId at, CellId top) const;
+	};
 	struct Shapes {
 		uint64_t revision = 0, top_revision = 0;
 		int64_t ticks = -1;
@@ -928,6 +944,7 @@ private:
 		std::map<int32_t, double> filled; // each other species' share of the volume, for the solvent's
 		std::map<double, double> solvent_at; // (Stage 1041) the solvent's, by the heights read (its room filled each)
 		std::map<int32_t, std::pair<sediment::Galerkin, double>> moded; // (Stage 1041) each moded one's modes, and its scale
+		LayerReads reads;
 	};
 	Shapes *shapes_of(CellId layer);
 	double solvent_profile(CellId layer, const Shapes *shapes, const CellState &c, size_t k, double height, const std::map<int32_t, double> *others = nullptr);
@@ -940,6 +957,7 @@ private:
 		double field = 0.0, gradient = 0.0, h = 0.0;
 		std::vector<double> rho;
 		std::map<int32_t, std::vector<double>> grid; // (each profiled species' at the RESTS + 1 heights, as the band first reads past the floor)
+		LayerReads reads;
 	};
 	Memo<std::map<int32_t, Densities>> densities_;
 	// what a layer needs read once: its column's place, its thickness and the field at its middle
@@ -964,8 +982,26 @@ private:
 	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's
 	// mean (its amounts read to four figures and its temperature to a hundredth of a kelvin: made again only where they
 	// move; a memo, the same bits wherever it is made)
+	// (Stage 1287) its rows made as they are first read, each of its key alone: a profile reads a few of its 65, near its
+	// mean; the rows are the same numbers whichever are made, and when
+	struct TableRows {
+		CellState rounded; // (its key's liquid: what each row is made of, at t kelvin in `whole` m^3 of room)
+		std::vector<int64_t> key;
+		int32_t solvent = -1, species = -1;
+		double whole = 0.0, t = 0.0;
+		bool ion = false;
+		std::vector<size_t> also; // (the species it holds: its own first, then its salt's ions keyed as it is)
+		std::vector<std::vector<double>> sigma, pressed; // [its species][row]: at its room's pressure, and PRESSED_PA over it
+		std::vector<char> made;
+		void make(const SpeciesTable &table, size_t j);
+	};
 	struct Table {
-		std::vector<double> sigma, pressed; // at f = j / TABLE_STEPS * TABLE_MOST: at its room's pressure, and PRESSED_PA over it
+		std::shared_ptr<TableRows> rows; // at f = j / TABLE_STEPS * TABLE_MOST
+		size_t slot = 0;
+		std::shared_ptr<TableRows> hi; // (between whole kelvins: the next kelvin's, f of the way to it)
+		size_t hi_slot = 0;
+		double f = 0.0;
+		void row(const SpeciesTable &table, size_t j, double &bare, double &pressed) const;
 	};
 	// (Stage 1041) at its temperature between the tables of the kelvins either side, each made once (its weight over RT
 	// and its liquid's slow change with temperature, to a part in 1e6 over a kelvin)
@@ -985,7 +1021,7 @@ private:
 	Memo<std::map<int32_t, Ideals>> ideals_; // (Stage 1041) exponents_of's ideal ones, a layer's
 	// (`own`: the species' exponent in the field now at the layer's middle by volume, where the caller has it: a dilute
 	// one's is that field's alone, no table made)
-	sediment::Sigma sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2, double own = 0.0);
+	sediment::Sigma sigma_of(const Placed &at, const CellState &cell, double kelvin, int32_t species, double a0, double w2, double own = 0.0, bool *depth_alone = nullptr);
 	void carry_profiles(const Column &column); // (Stage 1041) a step of each field-ordered layer's Galerkin modes
 	// (Stage 1041) a layer's rest exponents in the field `field`, each species' activity slope read only where its order can
 	// show (its rest in the strongest field it has felt, `reach`, past a tenth of the bound at the steepest slope

@@ -1420,6 +1420,44 @@
 			"volume": "47"
 		},
 		{
+			"id": "connelly2005red",
+			"type": "book",
+			"title": "Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005 (the Red Book)",
+			"editor": [
+				{
+					"family": "Connelly",
+					"given": "N. G."
+				},
+				{
+					"family": "Damhus",
+					"given": "T."
+				},
+				{
+					"family": "Hartshorn",
+					"given": "R. M."
+				},
+				{
+					"family": "Hutton",
+					"given": "A. T."
+				}
+			],
+			"publisher": "RSC Publishing",
+			"publisher-place": "Cambridge",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"ISBN": "0-85404-438-8",
+			"URL": "https://iupac.org/what-we-do/books/redbook/",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "coolprop2026thermophysical",
 			"type": "software",
 			"title": "CoolProp",
@@ -1578,6 +1616,26 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/ed041p48"
+		},
+		{
+			"id": "cos2021chemistry",
+			"type": "report",
+			"title": "Chemistry 010, Intro to Chemistry: laboratory manual (adopted Summer 2021)",
+			"publisher": "College of the Sequoias",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"page": "95-101",
+			"URL": "https://www.cos.edu/en-us/Governance/Academic-Senate/Faculty-Enrichment-Committee/Documents/New%20Chem%2010%20Lab%20Manual.pdf",
+			"custom": {
+				"access": "open copy (cos.edu)",
+				"licence": "facts",
+				"checked": "the full text, p. 96: about 1.5 g of KClO3, the cover slightly ajar, 8 min gently, 12 min strongly, 10 min more (2026-12-25)"
+			}
 		},
 		{
 			"id": "crc1988handbook",
@@ -3469,6 +3527,52 @@
 			}
 		},
 		{
+			"id": "iupac2022periodic",
+			"type": "webpage",
+			"title": "IUPAC Periodic Table of the Elements (dated 4 May 2022)",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"URL": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iupac2025goldbook",
+			"type": "book",
+			"title": "Compendium of Chemical Terminology (the Gold Book), 5th ed., online version 5.0.0",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"DOI": "10.1351/goldbook",
+			"note": "terms: Brønsted acid (10.1351/goldbook.B00744), Brønsted base (10.1351/goldbook.B00745), conjugate acid-base pair, ion, cation, anion, chemical element",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -4759,6 +4863,25 @@
 				"access": "open copy",
 				"licence": "asks",
 				"checked": "the full text, Tables 2 and 3 and the appendix (2026-12-24)"
+			}
+		},
+		{
+			"id": "mhcc2005chlorate",
+			"type": "report",
+			"title": "Percent Potassium Chlorate in a Mixture (CH 104)",
+			"publisher": "Mt. Hood Community College",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"URL": "https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf",
+			"custom": {
+				"access": "open copy (mhchem.org)",
+				"licence": "facts",
+				"checked": "the full text: 0.5 to 0.8 g of MnO2, two weighings within 5 mg; undated, the year is its file's, 2005-08-23 (2026-12-25)"
 			}
 		},
 		{

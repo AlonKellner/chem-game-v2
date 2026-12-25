@@ -80,3 +80,15 @@ An element's slot opens by the substances' rule (on the bench in a vessel the pl
 read), kept with progress; a hidden slot shows nothing of its element. It grows the notebook reference tab's table
 (periods 1–4 today, `paint_reference`); no puzzle has one of its own (Puzzle, 2026-12-24). Its design picture goes to
 the user through the inbox. Stage 1173's metal chart is a different thing, rows of metals by pH, and stays separate.
+
+## The periodic table, as answered (q1211, 2026-12-24)
+
+The table's design picture went to the user as inbox question 1211; the user accepted all six points:
+
+1. **A hidden slot** shows "?" and its outline only: nothing of its element (no symbol, number or colour).
+2. **A slot opens on a look**: hovering or opening a substance whose formula has the element, or hovering the element's
+   name; it is saved with progress.
+3. **A "new" dot** stays on a slot opened since the table was last seen, until it is seen; no sound.
+4. **One switch** over the reference's lists: substances · elements · periodic table.
+5. **Only sourced data** (IUPAC, CIAAW, NIST, CRC); a row with no source is left off, never filled in.
+6. **Its place**: row d2, after the pages; Stage 1173's metal chart stays separate.
