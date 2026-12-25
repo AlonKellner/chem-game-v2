@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10352,6 +10352,43 @@ with, its advances precomputed at build, a gate holding the native widths to the
   `get_string_size` within a pixel (Godot gives a width in whole pixels, the sum rounded up); a kerned pair's width is
   its two characters'; and the screen's own text is as wide as Godot's fallback draws it, to the pixel.
 
+### 13.24 Reaction signs
+Every process that gives or takes heat shows on its vessel as a sign (the user, inbox questions 1085 and 1115,
+2026-12-24): a reaction, a salt dissolving or crystallizing, a change of phase, each a reaction of the tables (§4.1). The
+sign opens to its equation, its heat and, later, its atoms coloured by where they came from. Stage 1165 builds the
+lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); the screen's sign and panel, the atoms' colours and a bench's flag
+hiding what forms come after it.
+- **What turned** comes from the kernel's own extents (`StepFlows::extent`, §13.6: each cell's rated reactions and
+  equilibria, in quanta, forward positive), nothing solved again: each step's are added to a quarter of a lab-second's
+  sum, the lab keeps the last four quarters and the one filling, and a view reads them summed over the item's cells
+  (its own and its layers') and over those seconds. Not saved: a loaded lab's signs start with its first step.
+- **A sign is a net process.** The reactions that turned are joined where they share a species other than water and
+  its ions (H2O(l), H+, OH-: the hubs, which join nothing); each set's net change of each species (Σ ν × extent) is one
+  sign. The kernel's equilibria are solved together and each given its own extent: chalk in an acid turns five of them
+  and one sign shows what they did together. A reaction of hubs alone (water's ions meeting) joins the signs whose ions
+  it balances, shared in proportion to how much of H+ or OH- each makes that it takes up (or takes up that it makes);
+  balancing none, it is a sign of its own.
+- **Its equation**: what it consumed on the left, what it formed on the right, in least whole numbers. A formula
+  changing one way in two phases is one term in the phase most of it is in (the carbon dioxide made, part still in the
+  water, part gone to the gas); a term under 2 % of the largest is left out; the rest, over the least of them, are taken
+  times 1 to 12 until each is within 5 % of a whole number. Where none fits it is written with its numbers as they are
+  (three figures, the least 1) and said not whole. **In formula units** where it can be: each ion paired with the
+  most plentiful spectator ion of the other charge in the vessel (one no process of the sign changes), the salt's
+  formula from the ions' (Ca2+ and Cl-: CaCl2; Zn2+ and PO4 3-: Zn3(PO4)2), the spectators one side has more of paired
+  with each other on the other side; chalk in hydrochloric acid, CaCO3(s) + 2 HCl(aq) -> CaCl2(aq) + CO2(g) + H2O(l).
+  Where no spectator pairs, its ions. Both forms are kept; `data/reactions.json` "written" is not read for signs.
+- **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
+  (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or
+  one the build estimated (`SpeciesDef::hf_estimated`: a salt's from an entropy estimated by its volume, a phase made
+  with an estimated heat capacity, melting point or heat of change), "not known" (none): never guessed. The vessel's
+  total is all its reactions' watts.
+- **Running**: while it turns at least 0.1 % of its scarcer consumed species a lab minute, and at least a micromole a
+  lab minute: less than that changes nothing a player could see or measure. The lab says running or not and gives its
+  rate; the screen fades a sign over 2 s.
+- **In the view** (`ItemView::reactions`, `ReactionSign`): each net process over the last lab second, its exact net
+  change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
+  the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
+  screen's view (shaped), never for a reading's.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -10702,6 +10739,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | J4 | A circuit's energy is its work and its heats (Stage 110): the mains gives each supply's V Q (Stage 139: held to it) and the room takes each load's V Q, to a quantum a leg; each liquid cell takes, besides the enthalpy of what it gained and lost, its interfaces' η Q and reversible heat and its share of each segment's I² R dt | tolerance | 110, 139 |
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
+| RS1 | A vessel's signs add up to what its reactions did (Stage 1165; §13.24; `lab::check_RS1`, `lab/lab.hpp`): over the last lab second, the net changes of a vessel's reaction signs, summed species by species, are the net change its cells' reaction extents made (Σ ν × extent, `ItemView::reacted`); checked as each screen's view is made, the self-test corrupts a sign's change, drops a sign, and moves the kernel's change | a billionth of the largest | 1165 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 
