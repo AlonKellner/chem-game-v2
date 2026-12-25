@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1173",
+ "kind": "check",
+ "made": 1798170848,
+ "os": "linux",
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(metal_chart_drift|data_sources|credits_drift|catalogue_names_self_test|lab_no_engine|.*no_engine)$",
+ "version": 1,
+ "what": "check os=linux regex=^(metal_chart_drift|data_sources|credits_drift|catalogue_names_self_test|lab_no_engine|.*no_engine)$",
+ "worktree": "stage-1173"
+}
