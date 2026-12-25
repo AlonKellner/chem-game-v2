@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1363; a burner's valve named by its right-click, and Not now says what is left)
-
-- Two Playtest findings. A step that opens a burner's valve says to right-click the burner (demo step 30 and twelve
-  others in eight tutorials), held by a check over every tutorial. "Not now" and the screen's other refusals and
-  reminders say only what is left of a step: its parts whose checks all hold are left out (oxygen_chlorate's "Weighed
-  empty", the crucible on the balance: only the "+ mass"). GAME_SPEC §13.2. `docs/TDD_1363_TUTORIAL_STEPS.md`.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -171,6 +164,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1422.1 (2026-12-25, Stage 1363; a burner's valve named by its right-click, and Not now says what is left)
+
+- Two Playtest findings. A step that opens a burner's valve says to right-click the burner (demo step 30 and twelve
+  others in eight tutorials), held by a check over every tutorial. "Not now" and the screen's other refusals and
+  reminders say only what is left of a step: its parts whose checks all hold are left out (oxygen_chlorate's "Weighed
+  empty", the crucible on the balance: only the "+ mass"). GAME_SPEC §13.2. `docs/TDD_1363_TUTORIAL_STEPS.md`.
 
 ## 0.1422.0 (2026-12-25, Stage 1422; the conductor starts by itself after a restart)
 
