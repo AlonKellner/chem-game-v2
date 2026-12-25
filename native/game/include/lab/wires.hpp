@@ -49,8 +49,9 @@ struct Knobs {
 };
 const Knobs &knobs();
 
-// A routed wire: its corners from its first end to its second, each run between two at a multiple of 45 degrees but the
-// stubs' (`found` false: no route keeps the margin; it is then drawn straight, and WR1 names it)
+// A routed wire: its corners from its first end to its second, each run between two at a multiple of 45 degrees (the
+// stubs along their ends' headings; an end or a via off the grid joined to its nearest free node by at most two runs, one
+// diagonal and one straight) (`found` false: no route keeps the margin; it is then drawn straight, and WR1 names it)
 struct Route {
 	std::vector<Point> corners;
 	bool found = false;
@@ -58,10 +59,11 @@ struct Route {
 };
 
 // The least-cost route (A* over the octilinear grid: state a node and the heading it was come in by; turns of 45 and 90
-// degrees only; ties broken by the node's place, row then column, and the heading's number), through each via in order
+// degrees only; ties broken by the node's place, row then column, and the heading's number), through each via in order,
+// exactly; a via within a margin taken at the nearest free node (warned, never refused)
 Route route(const End &a, const End &b, std::span<const Box> standing, std::span<const Point> via, const Knobs &knobs);
 
-// Each run but the stubs at a multiple of 45 degrees, to `tolerance_cm` across its length
+// Each run at a multiple of 45 degrees, to `tolerance_cm` across its length
 bool octilinear(const Route &route, double tolerance_cm);
 // The least distance from the route, past its stubs (`stub_cm` from each end), to any standing box (negative: inside one)
 double clearance(const Route &route, std::span<const Box> standing, double stub_cm);

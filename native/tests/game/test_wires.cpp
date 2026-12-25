@@ -252,8 +252,10 @@ void ok(lab::Lab &l, const std::string &c) {
 
 } // namespace
 
-TEST_CASE("wires lab: a lead's route set by the player (`route`, its vias in cm) is saved with it and loaded the same; set to none it is routed by itself again and saves as before; a lead off takes its vias with it (Stage 1494)") {
+TEST_CASE("wires lab: a lead's route set by the player (route, its vias in cm) is saved with it and loaded the same; set to none it is routed by itself again and saves as before; a lead off takes its vias with it (Stage 1494)") {
 	auto l = battery();
+	ok(*l, R"({"do": "stand", "item": "zinc1", "in": "pot1"})");
+	ok(*l, R"({"do": "stand", "item": "copper1", "in": "pot1"})");
 	ok(*l, R"({"do": "lead", "a": "copper1", "b": "meter.v"})");
 	const std::string before = l->save();
 	ok(*l, R"({"do": "route", "a": "copper1", "b": "meter.v", "via": [[40.0, 30.0]]})");
