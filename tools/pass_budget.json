@@ -85,10 +85,10 @@
 			"written_out": 57621
 		},
 		"SCREEN": {
-			"functions": 410,
-			"instructions": 69759,
-			"reached": 348,
-			"written_out": 650246
+			"functions": 411,
+			"instructions": 70026,
+			"reached": 349,
+			"written_out": 654958
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"
