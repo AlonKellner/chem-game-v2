@@ -7450,7 +7450,7 @@
 			"page": "397-412",
 			"DOI": "10.1016/0584-8547(77)80025-6",
 			"custom": {
-				"access": "paywalled",
+				"access": "abstract only",
 				"licence": "facts",
 				"checked": "the abstract alone (as a search quotes it): beta 0.98, 0.85 and 0.26 for Na, K and Li in the air-acetylene flame; Crossref (2026-12-25)"
 			}
@@ -7481,7 +7481,7 @@
 			"page": "251-260",
 			"DOI": "10.1016/0022-4073(67)90068-4",
 			"custom": {
-				"access": "paywalled",
+				"access": "abstract only",
 				"licence": "facts",
 				"checked": "the abstract alone: copper completely atomised in the acetylene-air flame, proposed as its reference; its table not read; Crossref (2026-12-25)"
 			}
@@ -7513,7 +7513,7 @@
 			"DOI": "10.1021/ac50056a004",
 			"URL": "https://apps.dtic.mil/sti/pdfs/ADA066153.pdf",
 			"custom": {
-				"access": "paywalled (its report DTIC ADA066153 refused to this machine)",
+				"access": "abstract only",
 				"licence": "facts",
 				"checked": "the report's abstract as a search quotes it: barium 0.0089 (helium-oxygen-acetylene) and 0.0035 (air-acetylene); calcium 0.22 and 0.15 (helium-oxygen-acetylene, two oxidant-to-fuel ratios) as Verma 2006, Table 4, quotes them; Crossref (2026-12-25)"
 			}
