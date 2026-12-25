@@ -1859,6 +1859,9 @@ struct Lab::Impl {
 	void set_exchanges();
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
+	double gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const; // (Stage 721)
+	double gas_density_at_mouth(CellId cell, double kelvin) const; // (Stage 753: its gas as its layer has it at its mouth)
+	bool heavy_layer(CellId cell) const; // (Stage 753: its layer's gases heavier than the room's air)
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's
 	// pores full (the cake's solids' volume at its porosity)
 	double cake_keeps_m3(const Item &x, const glass::Vessel &g) const;
@@ -1895,6 +1898,20 @@ struct Lab::Impl {
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
+	// (Stage 770, GAME_SPEC §7 A flame put out) whether the gas a spirit burner's zone draws (what its air edge leads
+	// to, read at its flame's height) puts its flame out: its fuel's vapour burnt with it, from that gas's temperature,
+	// short of the critical flame temperature (lab/flame.hpp); and where its flame stands over that gas's floor, m
+	bool spirit_starved(const Item &x) const;
+	// (Stage 783, GAME_SPEC §6) an item's outside as it stands in a vessel: its glass's; a spirit burner's, its bottle and
+	// collar as a cylinder (flame.json spirit.outside_mm); none for anything else
+	const glass::Vessel *outside_glass(const Item &x) const;
+	// (Stage 783) the gas a burner's flame draws: the vessel it stands in (its gas), else what a vessel's mouth would open to
+	CellId burner_gas(const Item &x) const;
+	// (Stage 783) each spirit burner's zone's air moved to the gas it stands in, its plume to the air over its vessel's mouth
+	void repoint_burners();
+	double spirit_flame_z(const Item &x) const;
+	mutable std::map<int32_t, std::pair<bool, flame::Fuel>> fuels_known; // (Stage 770) a liquid's vapour as a fuel, by the liquid
+	mutable double critical_known = 0.0;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;
 	// (Stage 587) a spirit burner's make, its fuel's; its fuel's liquid; its heat of burning, J/mol (its liquid's to
