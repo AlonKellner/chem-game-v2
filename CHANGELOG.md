@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1347; stages ride behind a set remade in the second lane)
+
+- `docs/TDD_1347_BEHIND_THE_SECOND_LANE.md`. Tooling only. While a set made again gates in the second game lane and the first
+  has no train, the stages held for that set ride stacked behind it. A refused ask for a branch's gate is made again once a minute.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
