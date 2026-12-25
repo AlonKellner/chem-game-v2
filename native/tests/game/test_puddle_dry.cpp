@@ -52,3 +52,13 @@ TEST_CASE("puddle dry: the user's bottle boiled down at a person's pace goes on 
 	MESSAGE("the green bottle's liquid water a minute on: " << water << " g");
 	CHECK(water < 10.36); // it boils on
 }
+
+TEST_CASE("puddle dry: explore from 9 s before (Stage 1381)" * doctest::skip()) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/nickel_puddle_late.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 60 * 12 && ui->lab().failure().empty(); ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	MESSAGE(ui->lab().failure());
+}
