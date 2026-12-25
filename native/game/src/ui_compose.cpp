@@ -697,7 +697,9 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 				}
 			}
 			if (met != nullptr) {
-				p.from_s = met->left + met->falls + drops::splash(met->across_cm, met->cm_s, met->capillary_cm, 0.0).closed_s;
+				p.landed_s = met->left + met->falls;
+				p.across_cm = met->across_cm, p.cm_s = met->cm_s, p.capillary_cm = met->capillary_cm;
+				p.from_s = p.landed_s + drops::splash(met->across_cm, met->cm_s, met->capillary_cm, 0.0).closed_s;
 			}
 		}
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
@@ -1023,7 +1025,32 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				continue;
 			}
 			if (now_s < p.from_s) {
-				continue; // (Stage 1186: its drop lines its crater yet)
+				// (Stage 1186; Worthington: the hollow lined with the drop's milk) its drop lines its crater yet: its liquid a
+				// film over the crater's wall, all of it, between the crater's hemisphere and the one outside it that holds the
+				// drop's volume more (R_out^3 = R^3 + 2 a^3: as the crater closes, a hemisphere of the drop's volume, where its
+				// run goes on). Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each
+				// cell's the mean over a few lines through it (a film thinner than a cell)
+				const double r_in = drops::splash(p.across_cm, p.cm_s, p.capillary_cm, std::max(now_s - p.landed_s, 0.0)).half;
+				const double a3 = p.a_cm * p.a_cm * p.a_cm, r_out = chem::portable::cbrt(r_in * r_in * r_in + 2.0 * a3);
+				constexpr int SUB = 6;
+				for (int z = 0; z < PLUME_NZ && z * grid.cell_h_cm < r_out; ++z) {
+					for (int x = 0; x < PLUME_NX; ++x) {
+						double sum = 0.0;
+						for (int j = 0; j < SUB; ++j) {
+							const double deep = (z + (j + 0.5) / SUB) * grid.cell_h_cm;
+							for (int i = 0; i < SUB; ++i) {
+								const double across = grid.left_cm + (x + (i + 0.5) / SUB) * grid.cell_cm - x_cm, rho2 = across * across + deep * deep;
+								sum += 2.0 * (std::sqrt(std::max(r_out * r_out - rho2, 0.0)) - std::sqrt(std::max(r_in * r_in - rho2, 0.0)));
+							}
+						}
+						const double column = sum / (SUB * SUB);
+						if (column > 0.0) {
+							grid.columns[static_cast<size_t>((z * PLUME_NX + x) * 4)] += static_cast<float>(column);
+							any = true;
+						}
+					}
+				}
+				continue;
 			}
 			const lab::drop_plume::Run &r = *p.run;
 			const double age = (now_s - p.from_s) / p.unit_s;
@@ -3796,13 +3823,6 @@ auto Ui::Impl::compose() -> void {
 			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
 			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
 			body.crater_under = static_cast<float>(under);
-			if (age < s.closed_s && l.made) {
-				// (Stage 1186; Worthington: the hollow lined with the drop's milk) the drop's own liquid while its crater is open,
-				// gathered under its floor: its volume as an upright spheroid as wide as the crater and no narrower than the drop
-				// (so the ball it was as the crater opens and as it closes, where its plume goes on from), a layer nearer the eye
-				const double ball = 0.5 * l.across_cm, wide_cm = std::max(static_cast<double>(body.crater_half), ball), thin = ball * ball * ball / (wide_cm * wide_cm);
-				blob(view.items[static_cast<size_t>(left_from)], l.from + "~lining", bench_cm_x(column), bench_cm_z(y) - static_cast<double>(body.crater_depth) - thin, 0.0, 1.0, thin, wide_cm, wide_cm, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
-			}
 			if (s.jet > 0.0 && l.made) {
 				const double x = bench_cm_x(column), z = bench_cm_z(y);
 				blob(view.items[static_cast<size_t>(left_from)], l.from + "~jet", x, z + 0.5 * s.jet, 0.0, 1.0, 0.5 * s.jet, s.jet_half, s.jet_half, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());

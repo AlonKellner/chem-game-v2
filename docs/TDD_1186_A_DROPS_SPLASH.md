@@ -66,13 +66,14 @@ so the check was written again to what the text says, not loosened.
   is placed at `lands_at` (a stirred liquid's cone there), its depth no more than 0.9 of the liquid under it, its width
   no more than the vessel's. None in a vessel turned or flipped, and none where the supply's picture is drawn alone.
   The plume under it is Stage 1190's, from the same frame: the two are drawn together.
-- **The drop's liquid lines its crater** (Worthington: the hollow lined with milk): while the crater is open the drop
-  is drawn as a body of its own liquid under the crater's floor, an upright spheroid of its volume as wide as the crater
-  and never narrower than the drop. So it is the ball it was as the crater starts to open, flattens as the crater widens,
-  and is the ball again as the crater closes. The plume (Stage 1190) is drawn from that moment (`Flowing::Plume::from_s`),
-  starting from its first frame, the drop just under the surface. The colour hands over from the drop to its lining to
-  its plume. Without the lining, the crater's air took away the dye where the drop went in, and over stirred water the
-  colour step from the drop to the plume was 0.18 against 1190's limit of 0.1.
+- **The drop's liquid lines its crater** (Worthington: the hollow lined with milk): while the crater is open the drop's
+  liquid, all of it, is a film over the crater's wall, between the crater's hemisphere and the one outside it that holds
+  the drop's volume more (`R_out^3 = R^3 + 2 a^3`). It is drawn as the plumes are, the length of each line of sight
+  through it on the plume's grid (band 0, the drop's liquid itself), each cell the mean over 36 lines (the film is
+  thinner than a cell). As the crater closes it is a hemisphere of the drop's volume, and the plume (Stage 1190) goes
+  on from there (`Flowing::Plume::from_s`), from its first frame. Without the lining, the crater's air took away the
+  dye where the drop went in: over stirred water the colour step from the drop to the plume was 0.18 (1190's limit 0.1).
+  A lens of the drop under the crater's floor, tried first, gave 0.153: seen across its width it was darker than the drop.
 - **The speed it lands at** is the drop's own fall as drawn, from hanging at the tip to touching the surface where it
   lands (a stirred liquid's cone there): `sqrt(2 g h)`. The lab's own fall time, which 1190 draws the drop to keep,
   stands for one height for all three benches (some 4.5 cm, 0.94 m/s). Over stirred water the drop is drawn falling
