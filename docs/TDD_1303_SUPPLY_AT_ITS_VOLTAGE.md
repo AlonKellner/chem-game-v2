@@ -26,7 +26,12 @@ No limit moves: the tolerances and the hundred rounds are as they were.
 | 1 A, 30 V | not in 100 (259) | 24 |
 | 3 A, 30 V | not in 100 (253) | 23 |
 
-At most 56 of the twenty settings tried (0.05 to 3 A, 2 to 30 V).
+At most 56 rounds in the twenty settings tried (0.05 to 3 A, 2 to 30 V).
+
+Its cost, in instructions on the Mac (`check_pace.py --hold`), beside Stage 1283's build it starts from: battery 18.23 G against
+18.56, electroplating 8.18 against 8.18, iodide_electrolysis 3.21 against 3.30, specific_heat 12.52 against 12.52. All six
+experiments with a circuit are held to `data/pace.json`. Battery stands at 1.17 of its record and electroplating at 1.21 on both
+builds: 1283 read 1.06 and 1.13 before main was merged into it, so that rise came with main's other stages.
 
 ## 3. The tests
 
@@ -38,7 +43,11 @@ At most 56 of the twenty settings tried (0.05 to 3 A, 2 to 30 V).
 
 ## 4. Records
 
-RECORDS
+The six experiments with a circuit, made again on the runners (run 51712071746), beside Stage 1283's: every reading within its
+resolution, so there is no list for the user. All six digests move (the solve's last bits). Readings: battery 36 of 249, the most by
+3.3e-7 of its resolution (pot1's pH); electroplating, galvanic_cell, iodide_electrolysis, nernst and specific_heat, none.
+
+The lab's test, on the runners: asked for 1 A and 3 A at 30 V, the bench passes 0.868 A, constant voltage said, everything conserved.
 
 ## 5. Open
 
