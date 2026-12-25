@@ -26,6 +26,24 @@
 - Any vessel takes the player's own second label (`relabel`, at most 24 characters), typed on its readout.
 - On a secret bench a goal of the player's own names no substance. No record moves.
 
+## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
+
+- `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
+  (Stage 564), a lattice corner whose key is held as it was is no longer kept through a change of what lies in a vessel
+  by the rows its ray passes: its rays were traced through the index before, and a pixel it serves, traced again, read
+  them. Shared corners and each pixel's own now agree on Stage 946's play (0 of 4,941 corners apart at frame 1908,
+  was 834). No record moves: kept beams only, toward the beams traced afresh.
+
+## Unreleased (2026-12-24, Stage 1213; a lattice corner kept by the pixel's rule)
+
+- A lattice corner (one of the points a pixel shares with its three neighbours) was kept through a
+  change of what lies in a vessel when the rows that changed came within 0.05 px of the rows its ray
+  passed; a pixel's kept beams need a row and a quarter of their rays' spread. So, where dew changed the
+  rows just above a corner, its pixels were traced again and read the corner traced for what was there
+  before (ledger `kept.1`, which held Stages 946, 924 and 1179). The corner now keeps the pixel's margin.
+  `tools/shader_budget.json` written: one line of code, `corner_step` one more line written out.
+  `docs/TDD_1213_CORNER_BESIDE.md`.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
@@ -93,6 +111,120 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1291.0 (2026-12-25, Stage 1291; a train made on one that ended is let go before its records begin, too)
+
+- `docs/TDD_1291_LET_GO_BEFORE_ITS_RECORDS.md`. Tooling only: no behaviour of the lab and no record moves. A train still merging its branches when
+  the one below it ended made all its records, 17 min of them, to be dropped; now it makes none.
+
+## 0.1289.0 (2026-12-25, Stage 1289; main's known failures are not written back from an older main)
+
+- `docs/TDD_1289_NOT_WRITTEN_BACK.md`. Tooling only: no behaviour of the lab and no record moves. A train's reading of an older main's failures no
+  longer replaces a newer main's, so an alarm for a mended test stays closed; the shared repository is tidied before its 3 hours where very untidy.
+
+## 0.1284.0 (2026-12-24, Stage 1284; TDD_1278 corrected: dumas measured again)
+
+- `docs/TDD_1278_SCREEN_PASS_OPEN.md` corrected. Docs only: no behaviour of the lab and no record moves. Dumas's
+  waiting, measured twice more, costs 3.0 ms of screen pass (10 ms of passes), not 11.5 (31.6): the first run was an
+  outlier. A trial of the plumes' reach at a tenth of a pixel leaves its shimmer's tiles as they were.
+
+## 0.1278.10 (2026-12-24, Stage 1271; each test that fails on main has a row of its own)
+
+- `docs/TDD_1271_A_ROW_FOR_EACH_TEST.md`. No behaviour of the lab and no record moves. `make errors` names each test that fails on main, not the
+  failed run alone; Stage 1151's test of the text player no longer reads a list it has just made again.
+
+## 0.1278.9 (2026-12-24, Stage 1262; puzzles 13 and 14, the pink salt)
+
+- `docs/TDD_1262_THE_PINK_SALT.md`. "The pink salt, washed" and "Save the pink salt": water or acid filled with white
+  salt takes the saltpetre and the chalk and leaves the pink crystals whole. No record moves.
+
+## 0.1278.8 (2026-12-24, Stage 1259; puzzles 11 and 12, a liquid gets full)
+
+- `docs/TDD_1259_A_LIQUID_GETS_FULL.md`. A new section: "Too much salt" (a cup that has had enough, and a second cup) and
+  "Two solids, two small cups" (full of one thing, a liquid still takes another). No record moves.
+
+## 0.1278.7 (2026-12-24, Stage 1255; puzzle 7, the cloud that never settles)
+
+- `docs/TDD_1255_THE_CLOUD.md`. A cup of water clouded with fine clay that no wait clears: only paper does. The bench
+  opens cloudy (its setup stirs it up). No record moves.
+
+## 0.1278.6 (2026-12-24, Stage 1253; puzzles 6, 8 and 10, wait or stop it on the paper)
+
+- `docs/TDD_1253_WAIT_OR_THE_PAPER.md`. Three puzzles in a new section: "Wait before you pour" (chalk waited for, then
+  poured off gently), "The swap" (salt and chalk each filtered out of the wrong liquid and swapped) and "The wrong one
+  kept" (oil takes the iodine and leaves the salt). Puzzle 7 needs a bench that starts cloudy: next stage. No record
+  moves.
+
+## 0.1278.5 (2026-12-24, Stage 1241; a pixel's history halved at its tile's turn to a slight move)
+
+- `docs/TDD_1241_TURN_HALVES.md`. kept.1 on Stage 946: a kept pixel, idle while its tile waited for a liquid's slight
+  move (Stage 564), had its history started again at the turn (its estimate 0.316 off, over the halving rule's
+  quarter), where a fresh run coloured every frame halved it; its young history then a frame's noise redder (8.85 on
+  the eye metric). At a tile's turn, a pixel whose rays moved is halved. The table carries the wait as the scene
+  before had it (`STOOD_VECS` 4). Shader budget written. No record moves.
+
+## 0.1278.4 (2026-12-24, Stage 1215; a reaction added to the tables moves no digest)
+
+- `docs/TDD_1215_A_REACTION_MOVES_NO_DIGEST.md`. A lab's digest holds what each reaction did by its cell and its id, no longer by
+  its place in the tables' list: a reaction that nothing on a bench runs moves none of its records. Every digest moves once, no
+  reading does; saves are as they were.
+
+## 0.1278.3 (2026-12-23, Stage 1041; a field-ordered layer is one cell with its profile)
+
+- `docs/TDD_1041_FIELD_PROFILE.md`. No field splits a layer: a spun salt, sugar or caesium chloride solution stays one
+  cell (a CsCl tube had 33), and each dissolved species holds its order as a few-parameter shape (`chem/sediment.hpp`):
+  Mason and Weaver's series with as many terms as its own 1 % bound needs (the half-lines while young), the equilibrium
+  by height and eight Galerkin modes for a concentrated salt, the floor's image then cosines for a tube spun and stopped.
+- Stage 546's 512-part Lamm grid (`chem/lamm.hpp`, FR1) is gone; a protein's front is the layer's series, whose early
+  half-lines in a rotor are the field's own (carried out as e^(s w2 t), stretched, the sector's plateau thinned as
+  (r_m/r_b)^2): haemoglobin reads 4.04 S, 6.04e-7 cm2/s, 64,960 g/mol off the scan. A rotor coming up to speed carries
+  its young profile on; one stopped lets it go by its closed form (the young expansion was 30 % wrong at the floor).
+  A save's `profiles` replaces its `fronts`; an older save loads.
+- **Fixed:** `rest_exponents` reads each species' exponent by its activity's own slope, d ln a/d ln c: a caesium
+  chloride solution's rest was 1.51 times too steep.
+- A bead band is a Gaussian at its isopycnic height in its cell (`Simulation::band`); readings, samples and the picture
+  read every profile by height, through the vessel's own shape (a round foot or a sector holds less low down). CC1 never fires. Reactions in an ordered layer are still solved at its mean (§20, Chem's
+  Stage 1045).
+- Where a column's section or field varies, its profiles are Lamm's equation in its weak form over the section, on
+  Galerkin modes whose number follows the bound both ways (to 32), each over its own mean by volume; Mason and Weaver's
+  closed forms stay where they are exact (an even section in a uniform field, or a front too thin to see either). A
+  salt spun a day in a 50 mL conical tube draws at its foot +1.4e-3 of its mean, as Lamm's equation by finite volumes
+  has it (an even column: +4.8e-4).
+- The rotor's early form takes its field at the layer's middle by height, not by volume: a sector's one cell's front
+  left its meniscus 0.4 % fast (haemoglobin's s read 4.042 S against its own 4.024).
+- A rotor's profiles step at its pace: the weak form's matrices made once for a fixed quadrature and kept while the
+  section stands (a linear species' factored system by its exact key), the slopes d ln a / d ln c kept in two parts
+  joined at the head, the ideal exponents kept in a field of one; a layer whose species are all on modes reads no
+  exponent for its shapes. The rotor experiments' dearest samples still cost 1.30 to 1.41 of their records (the
+  TDD's "Pace").
+- A tube taken out of a rotor leaves its link to the chamber (or its windage's from the mains) at once, not at the next
+  step: a spun tube of one cell held it on its own cell, which the screen took for a coolant's and drew as a condenser, so
+  a strict tutorial's dip (isopycnic, ethanol_rises) missed the tube while its clock stood for the dip.
+
+## 0.1278.2 (2026-12-23, Stage 891; a thin sediment covers its floor by its depth)
+
+- `docs/TDD_891_THIN_SEDIMENT.md` (GAME_SPEC §12; the inbox's questions 419 A, 569 and 574). An opaque sediment thinner
+  than opaque covers its floor's share by its depth, 1 − e^−(φ S/V h), in 20 µm cells (`covers`, the pass and the truth
+  alike); a thick one covers all as before, bit for bit. fizz 2's flask mended; freezing_point 3's and freezing_ideal 2's
+  baths (salt on crushed ice) left to Stage 1208 with what floats drawn in its bed's haze (the inbox's question 1135 B).
+  `keyboard_colour.json` puts the balloon on, as the tutorial asks; D29's aimed-aside
+  self-test on redox_titration; `sediment_flat_residue` on the known-wrong list. What floats is drawn as before
+  (Stage 650): its drawing goes with the salt rule to Stage 1208.
+
+## 0.1278.1 (2026-12-24, Stage 1240; the font and the spans)
+
+- `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25, §18 TX1 (the compendium's row a, `docs/roadmap/COMPENDIUM.md`).
+  No record moves: no screen draws runs yet, and the screen's own text draws in the same face at the same widths.
+- The screen's font is bundled: Open Sans 3.003 (SIL OFL 1.1, `data/fonts/`), SemiBold (the face Godot falls back to)
+  and Bold; cited, credited, its licence packed beside the game. Its advances are read at build
+  (`tools/font_metrics.py`, `data/font_metrics.json`) and a string's width is the sum of them (`lab::typeset::width`,
+  `cg_text_width`). The Godot host draws with the same files, kerning off: the screen's own text as Godot's fallback
+  placed it (its widths the fallback's to the pixel), a run with its glyphs on quarter pixels, its widths held to the
+  native ones within a pixel in each face and size (GUT `test_text_widths.gd`).
+- Text in runs (`lab/text_spans.hpp`): face, colour, subscript and superscript levels (0.70 of the size, lowered 0.20 em;
+  raised 0.35), hover names, wrapping by measured width that never parts a name from its formula, and the
+  `{name:species}` markup (the name bold in the accent, its formula after it in grey, counts as subscripts).
+  `Ui::show_text` shows a block, its hover runs found by `locate` and `name_at`.
 
 ## 0.1278.0 (2026-12-24, Stage 1278; the 120 Hz census's next three and the screen pass, open)
 
