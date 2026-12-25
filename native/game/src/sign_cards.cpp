@@ -88,7 +88,10 @@ std::string check_RS2(std::span<const float> shares, double frame_s) {
 	return {};
 }
 
-std::string label_of(const ReactionSign &s, bool products_hidden) {
+std::string label_of(const ReactionSign &s, bool products_hidden, bool secret) {
+	if (secret) {
+		return std::string(SECRET_WORDS); // (R-LESSON-2) nothing it takes or makes named
+	}
 	if (!products_hidden) {
 		return s.equation;
 	}
@@ -221,12 +224,22 @@ void species_of(const ReactionSign &s, std::vector<int32_t> &consumed, std::vect
 	}
 }
 
-bool content_of(const ReactionSign &s, std::string_view where, bool running, bool products_hidden, const chem::SpeciesTable &table, cards::Content &out) {
+bool content_of(const ReactionSign &s, std::string_view where, bool running, bool products_hidden, const chem::SpeciesTable &table, cards::Content &out,
+	bool secret) {
 	out = cards::Content{};
 	if (s.equation.empty()) {
 		return false;
 	}
 	out.over.push_back(cards::Line{ { run("reaction in " + std::string(where) + (running ? " \u00b7 running" : " \u00b7 stopped"), cards::DIM) }, 13.0f });
+	if (secret) { // (R-LESSON-2) a secret bench not yet solved: that a process runs, and its heat; no equation, no names
+		const std::string_view words = SECRET_WORDS;
+		const size_t colon = words.find(':');
+		out.over.push_back(cards::Line{ { run(std::string(words.substr(0, colon + 1)), cards::INK), run(std::string(words.substr(colon + 2)), cards::ACCENT, typeset::Face::Regular, false, 0.25f) }, 18.0f });
+		out.over.push_back(cards::Line{ { run("heat", cards::DIM), run(heat_said(s), cards::INK, typeset::Face::Regular, false, 0.6f) }, 15.0f });
+		out.label = label_of(s, products_hidden, true);
+		out.said = value_of(s);
+		return true;
+	}
 	out.over.push_back(cards::Line{ equation_runs(s.equation, products_hidden, cards::INK, table), 18.0f });
 	std::vector<int32_t> consumed, formed;
 	species_of(s, consumed, formed);

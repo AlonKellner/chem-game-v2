@@ -85,6 +85,16 @@ bench) is read by `Lab::open` (any other value refused, with the reason) and giv
 keeps it (`truth`, from Stage 1367, not digested, so no verify digest moves; a bench without it saves as before:
 `data/schema/chem-save-2.json`). No experiment sets it yet: a puzzle's bench will.
 
+## A secret bench
+
+The land's own gate (after Stage 1246 reached main) failed in `test_label_actions.cpp`: on a secret bench (Stage 1170's
+`limits.secret`, a mystery label on a cup of salt water), the sign's tree label was the equation and named NaCl before
+the bench was solved. That was a real leak. While `LabView::secret` holds (secret and not yet solved), a sign names no
+substance at all: `signs::label_of` and `signs::content_of` take `secret` and give `signs::SECRET_WORDS`, "a process runs
+here: to find out". The panel says where the process runs, those words and its heat, with no equation and no names.
+`Ui::signs` gives the same words for the equation. The badge, its ring and its heat's mark show as on any bench.
+`products_hidden` is unchanged for a bench that is not secret.
+
 ## Tests (`test_reaction_signs_screen.cpp`, lab_tests)
 
 The bench: chalk tipped into 0.1 mol of hydrochloric acid as it is set out (its `setup`). The sign runs for minutes,
@@ -109,6 +119,11 @@ since the acid's share a lab minute stays over the floor long after.
   the equation and whose value is its heat. Enter pins its panel.
 - A puzzle's bench at a person's pace: the label says products to find out, chalk is named in the panel, and no product
   is named in the tree.
+- A secret bench at a person's pace (the chalk bench with `"limits": {"secret": true}` and no goals, so never solved): the
+  badge is shown whole, a rest opens its panel, and a press pins it without taking the flask. Every `sign:` element's
+  label is the secret words and its value its heat, naming no formula of the reaction. No name element lies in the
+  panel, and the drawing holds the words and no formula more than before the panel opened. Written against the leak
+  that Stage 1246's test caught on the land's gate (the label was the equation).
 
 ## Records
 

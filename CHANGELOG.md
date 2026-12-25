@@ -9,7 +9,9 @@
   A rest opens its panel, a press pins it, and leaving unpins it. The panel gives the equation in runs, what it takes
   and makes as names whose cards open, and the heat, never over its vessel. A press on the badge is the sign's, and a
   pixel off it the vessel's. In the tree it is `sign:<vessel>:<n>`, a button after its vessel's controls. A bench's
-  `"products_hidden": true` shows "?" for what forms and never names it. No record moves.
+  `"products_hidden": true` shows "?" for what forms and never names it. On a secret bench not yet solved (Stage
+  1170), a sign names no substance at all: its badge and heat show, and its panel and the tree say "a process runs
+  here: to find out". No record moves.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

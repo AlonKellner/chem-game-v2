@@ -47,7 +47,7 @@ auto Ui::Impl::card_content(std::string_view name, cards::Content &out) const ->
 	}
 	const int i = item_index(b->vessel);
 	const std::string where = "the " + (i >= 0 && !view.items[static_cast<size_t>(i)].label.empty() ? view.items[static_cast<size_t>(i)].label : a11y::words_of(b->vessel));
-	return signs::content_of(b->sign, where, b->lit, view.products_hidden, table_of(view.table), out);
+	return signs::content_of(b->sign, where, b->lit, view.products_hidden, table_of(view.table), out, view.secret); // (a secret bench: no names)
 }
 
 auto Ui::Impl::follow_signs() -> void {
@@ -246,7 +246,8 @@ std::vector<Ui::SignView> Ui::signs() const {
 	const Impl &m = *impl_;
 	std::vector<SignView> out;
 	for (const Impl::SignBadge &b : m.sign_badges) {
-		out.push_back(SignView{ b.name, b.vessel, b.sign.equation, b.box.x, b.box.y, b.box.w, b.box.h, b.share(), b.lit, b.takes() });
+		const std::string equation = m.view.secret ? std::string(signs::SECRET_WORDS) : b.sign.equation; // (a secret bench: no names)
+		out.push_back(SignView{ b.name, b.vessel, equation, b.box.x, b.box.y, b.box.w, b.box.h, b.share(), b.lit, b.takes() });
 	}
 	return out;
 }

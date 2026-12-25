@@ -42,9 +42,14 @@ float toward(float share, bool up, double dt, double fade_s);
 // what fails (starting "RS2")
 std::string check_RS2(std::span<const float> shares, double frame_s);
 
+// (Stage 1367, R-LESSON-2) what a sign says on a secret bench not yet solved, in its panel and the tree: no substance named,
+// neither what it takes nor what it makes
+inline constexpr std::string_view SECRET_WORDS = "a process runs here: to find out";
+
 // what the tree says of a sign: its label the equation as written (`products_hidden`: what it takes, then "products to
-// find out", what it makes never named); its value "gives heat, 105 W now", "takes heat, 3.2 W now" or "not known"
-std::string label_of(const ReactionSign &s, bool products_hidden);
+// find out", what it makes never named; `secret`: SECRET_WORDS); its value "gives heat, 105 W now", "takes heat, 3.2 W
+// now" or "not known"
+std::string label_of(const ReactionSign &s, bool products_hidden, bool secret = false);
 std::string value_of(const ReactionSign &s);
 // its heat as the panel says it: "−17.8 kJ/mol, gives heat · 105 W now" (U+2212 for the minus), or "not known"
 std::string heat_said(const ReactionSign &s);
@@ -64,7 +69,9 @@ void species_of(const ReactionSign &s, std::vector<int32_t> &consumed, std::vect
 
 // what its panel says, as a card's lines: where it is and whether it runs; its equation; "from" and what it takes as
 // names ("name:<species>", their cards open over it); "makes" and what it makes, or "?" where the bench hides them; its
-// heat. No picture. `label` and `said` the tree's (label_of, value_of)
-bool content_of(const ReactionSign &s, std::string_view where, bool running, bool products_hidden, const chem::SpeciesTable &table, cards::Content &out);
+// heat. No picture. `label` and `said` the tree's (label_of, value_of). `secret` (a secret bench not yet solved): where it
+// is, SECRET_WORDS and its heat, no equation and no names
+bool content_of(const ReactionSign &s, std::string_view where, bool running, bool products_hidden, const chem::SpeciesTable &table, cards::Content &out,
+	bool secret = false);
 
 } // namespace lab::signs

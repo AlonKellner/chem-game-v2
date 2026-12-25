@@ -20,9 +20,11 @@
 namespace {
 
 // chalk tipped into hydrochloric acid as the bench is set out: a sign that runs for minutes (its acid's share a lab minute
-// stays over the floor long after), the jar of chalk beside it; `hidden` a puzzle's bench hiding what forms
-std::string chalk_bench(bool hidden) {
-	return std::string(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, )") + (hidden ? R"("products_hidden": true, )" : "") + R"("items": [
+// stays over the floor long after), the jar of chalk beside it; `hidden` a puzzle's bench hiding what forms, `secret` a
+// bench whose vessels are secret (Stage 1170; no goals, so never solved)
+std::string chalk_bench(bool hidden, bool secret = false) {
+	return std::string(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, )") + (hidden ? R"("products_hidden": true, )" : "") +
+		(secret ? R"("limits": {"secret": true}, )" : "") + R"("items": [
 		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
 			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}},
 		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
@@ -56,9 +58,9 @@ bool overlaps(float ax, float ay, float aw, float ah, float bx, float by, float 
 struct Hand {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 300.0f, y = 300.0f;
-	explicit Hand(bool hidden = false) {
+	explicit Hand(bool hidden = false, bool secret = false) {
 		std::string why;
-		ui = lab::Ui::open(chalk_bench(hidden), why);
+		ui = lab::Ui::open(chalk_bench(hidden, secret), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 	}
 	std::vector<lab::Ui::NameCardView> cards;
@@ -555,4 +557,67 @@ TEST_CASE("reaction signs: at a person's pace, a puzzle's bench hides what forms
 		named = named || (el.name.rfind("name:", 0) == 0 && el.x >= panel->x && el.x + el.w <= panel->x + panel->w && el.y >= panel->y && el.y + el.h <= panel->y + panel->h);
 	}
 	CHECK(named);
+}
+
+TEST_CASE("reaction signs: at a person's pace, a secret bench's sign names nothing it takes or makes, in the tree or the drawing, its badge and heat still shown (Stage 1367)") {
+	Hand hand(false, true);
+	// the flask's first sign, lit and wholly shown (on a secret bench none is found by its equation)
+	const auto first = [&]() -> const lab::Ui::SignView * {
+		for (const lab::Ui::SignView &v : hand.signs) {
+			if (v.vessel == "flask" && v.takes) {
+				return &v;
+			}
+		}
+		return nullptr;
+	};
+	for (int k = 0; k < 600 && !(first() != nullptr && first()->share >= 1.0f); ++k) {
+		hand.frame();
+	}
+	REQUIRE_MESSAGE(first() != nullptr, "no sign shown on the secret bench's flask");
+	REQUIRE(first()->share == doctest::Approx(1.0f)); // (its badge, its ring and its heat's mark, shown as on any bench)
+	const lab::Ui::SignView s = *first();
+	const std::vector<std::string> told = { "CaCO3", "HCl", "CO2", "CaCl", "H2O", "Ca2+", "HCO3", "Cl-", "H+" };
+	const std::string before = hand.ui->draw().text;
+	// to its badge at a person's pace, a rest: its panel opens; a press pins it
+	hand.glide(s.x + s.w / 2.0f, s.y + s.h / 2.0f, 0.6);
+	hand.pause(0.6);
+	REQUIRE(hand.card(s.name) != nullptr);
+	hand.click();
+	hand.pause(0.3);
+	const lab::Ui::NameCardView *p = hand.card(s.name);
+	REQUIRE(p != nullptr);
+	CHECK(p->pinned);
+	CHECK_FALSE(hand.held("flask"));
+	// the tree: each sign says that a process runs, and its heat; no name of the screen's within its panel
+	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+	int said = 0;
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name.rfind("sign:", 0) == 0) {
+			++said;
+			CHECK(e.label == std::string(lab::signs::SECRET_WORDS));
+			CHECK_MESSAGE(heat_value(e.value), e.value);
+			for (const std::string &f : told) {
+				CHECK_MESSAGE(!has(e.label, f), e.label);
+				CHECK_MESSAGE(!has(e.value, f), e.value);
+			}
+		}
+		if (e.name.rfind("name:", 0) == 0) {
+			CHECK_MESSAGE(!overlaps(e.x, e.y, e.w, e.h, p->x, p->y, p->w, p->h), e.name);
+		}
+	}
+	CHECK(said >= 1);
+	// the drawing: the panel's words, and no formula more than before it opened
+	const std::string after = hand.ui->draw().text;
+	CHECK(has(after, "a process runs here"));
+	for (const std::string &f : told) {
+		const auto count = [&](const std::string &text) {
+			size_t n = 0;
+			for (size_t at = text.find(f); at != std::string::npos; at = text.find(f, at + 1)) {
+				++n;
+			}
+			return n;
+		};
+		CHECK_MESSAGE(count(after) <= count(before), f);
+	}
+	CHECK(hand.ui->signs().front().equation == std::string(lab::signs::SECRET_WORDS));
 }

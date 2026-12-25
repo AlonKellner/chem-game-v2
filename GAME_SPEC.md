@@ -10625,6 +10625,10 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
 - **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
   takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
+- **A secret bench** (Stage 1170's `"secret": true`, R-LESSON-2) not yet solved names no substance in a sign at all,
+  neither what it takes nor what it makes, in the tree or the drawing: its badge shows as on any bench (its ring and
+  its heat's mark), and its panel says where it runs, "a process runs here: to find out" and its heat. Its label in the
+  tree is those words. Once the bench is solved, its signs say their equations as on any bench.
 - **Accessible**: each badge is an element, `sign:<vessel>:<n>` (n its slot): a button in the group `bench`, reached by
   Tab after its vessel's own controls. Its label is the equation as written (hidden products not named), and its value
   "gives heat, 105 W now", "takes heat, 3.2 W now" or "not known". Enter pins its panel. `Ui::locate` and `Ui::name_at`
