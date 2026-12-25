@@ -781,14 +781,15 @@ A thinner acid alone does not turn green on the engine: the lab's water holds th
 near 5.3 to 6, yellow.
 
 **Run:** both. Built and run (Flow's Stage 1335, 2026-12-25): the strong soda's smallest pour (0.05 mL of 1 M) takes the cup to pH 11.0,
-blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25). Soda thinned a hundred times, in 0.05 mL pours: pH 5.6
+blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25; Flow's Stage 1336). Soda thinned a hundred times, in 0.05 mL pours: pH 5.6
 at 0.50 mL, 6.73 at 0.65, 6.89 at 0.70, 7.13 at 0.80, 7.41 at 0.95, 7.65 at 1.10: about 0.28 mL of room. Thinned ten thousand times it
 never gets there: the air's carbon dioxide in the lab's water holds soda that thin near pH 7 (6.8 after 120 mL, 6.95 by 195 mL), as real
 water does.
 
-**Open (Chem):** the engine's dye is less blue than its label says: about 28 % blue at pH 7.6, its turning point near pH 8, where the
-literature puts bromothymol blue's at about 7.1. Until Chem settles it, the goal is set by pH, the label's green middle, so it holds
-whichever way the dye's colours move.
+The dye in this cup (Chem, 2026-12-25; its turning point pH 7.48, measured for nearly salt-free water, Shimada and Hasegawa 2017; the
+textbook 7.1 to 7.3 is for 0.1 M salt): about 3 % blue at pH 6.0, 17 % at 6.8, 25 % at 7.0, 45 % at 7.4, 57 % at 7.6. The goal's
+6.8 to 7.4 is the yellow-green to green the eye calls green. The cup slowly takes up the air's carbon dioxide and drifts down (6.58 to
+6.48 in ten minutes), so it is handed in soon after the last pour.
 
 ### 49. White salt, with no colour in it (R)
 **Asked:** dry table salt, white and pure. *Bench: a cup of hydrochloric acid and a bottle of caustic soda, both secret, so their pH is hidden;
