@@ -338,7 +338,8 @@ TEST_CASE("the acid chart: at a person's pace: the acids tab shows a row once vi
 		}
 	}
 	click("notebook");
-	click("item:sour"); // (the vessel handled: chosen)
+	click("item:sour"); // (the vessel handled: picked up)
+	click("item:sour"); // (and put back where it stood)
 	click("notebook");
 	click("notebook:tab:acids");
 	const std::optional<lab::a11y::Element> row = element(*ui, "notebook:acid:acetic_acid_aq");
@@ -372,6 +373,7 @@ TEST_CASE("the acid chart: at a person's pace: the acids tab shows a row once vi
 	CHECK(lines >= 2 * 20); // (each form's curve, in pieces across 0 to 14)
 	// phenolphthalein handled: its own row, and its change marked on vinegar's
 	click("notebook");
+	click("item:pink");
 	click("item:pink");
 	{
 		const std::vector<std::string> met = ui->met_substances();
