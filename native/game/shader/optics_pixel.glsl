@@ -11130,6 +11130,307 @@ float hue_degrees(float b, float a) {
 	return h < 0.0 ? h + 360.0 : h;
 }
 
+// ---- (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") after the spectrum and its colorimetry, what the
+// eye and the display do with a light brighter than the room's white (eye-whites: the light at its exposure, the room's
+// white 1); data/display.json, held to it by native/tests/game/test_display.cpp.
+// Bezold-Bruecke: a light is seen of a hue nearer yellow or blue as its retinal illuminance rises. Purdy measured the
+// shift of the wavelength a spectral light matches from 100 to 1000 trolands (Iwai et al. 1961's replot); the display
+// adds what it cannot give: the shift across that range between the light's own retinal illuminance (its luminance,
+// the room's white 100 cd/m2 at the lights' level, through a pupil open to the room's white: Watson and Yellott 2012)
+// and the pixel's as shown (at most the display's white, 100 cd/m2, a player's pupil open to it), where the light's is
+// the more (what the display shows brighter than it is, the eye's adaptation, Stage 1222, is not taken back). Under
+// 100 trolands none; past 1000 held at the decade's (not carried past Purdy's range). Compounded in quarters of a decade: a colour's
+// OKLab hue is a spectral light's, moved as that light's would be, its lightness and chroma kept. A hue past the
+// spectrum's ends (the purples) moves as its ends do, by its place between them.
+// the spectrum's OKLab hue (degrees) at 460 + 5 i nm (the CIE 1931 observer's)
+float bb_hue(int i) {
+	switch (i) {
+	case 0:
+		return 263.268;
+	case 1:
+		return 251.199;
+	case 2:
+		return 236.595;
+	case 3:
+		return 222.752;
+	case 4:
+		return 211.130;
+	case 5:
+		return 201.076;
+	case 6:
+		return 192.159;
+	case 7:
+		return 183.886;
+	case 8:
+		return 176.865;
+	case 9:
+		return 171.159;
+	case 10:
+		return 166.366;
+	case 11:
+		return 162.325;
+	case 12:
+		return 159.072;
+	case 13:
+		return 156.332;
+	case 14:
+		return 153.658;
+	case 15:
+		return 150.946;
+	case 16:
+		return 148.033;
+	case 17:
+		return 144.723;
+	case 18:
+		return 140.795;
+	case 19:
+		return 135.939;
+	case 20:
+		return 129.763;
+	case 21:
+		return 121.784;
+	case 22:
+		return 111.530;
+	case 23:
+		return 98.871;
+	case 24:
+		return 84.568;
+	case 25:
+		return 70.355;
+	case 26:
+		return 57.952;
+	case 27:
+		return 48.111;
+	case 28:
+		return 40.921;
+	case 29:
+		return 35.549;
+	case 30:
+		return 31.710;
+	case 31:
+		return 28.901;
+	case 32:
+		return 26.849;
+	case 33:
+		return 25.337;
+	case 34:
+		return 24.186;
+	case 35:
+		return 23.262;
+	case 36:
+		return 22.532;
+	case 37:
+		return 21.967;
+	case 38:
+		return 21.560;
+	case 39:
+		return 21.248;
+	case 40:
+		return 21.019;
+	default:
+		return 21.019;
+	}
+}
+// Purdy's shift (nm a decade of light) at 460 + 5 i nm (data/display.json)
+float bb_shift(int i) {
+	switch (i) {
+	case 0:
+		return 5.000;
+	case 1:
+		return 2.500;
+	case 2:
+		return 0.000;
+	case 3:
+		return -1.000;
+	case 4:
+		return -2.000;
+	case 5:
+		return -2.500;
+	case 6:
+		return -3.000;
+	case 7:
+		return -4.000;
+	case 8:
+		return -5.000;
+	case 9:
+		return 0.500;
+	case 10:
+		return 6.000;
+	case 11:
+		return 12.000;
+	case 12:
+		return 18.000;
+	case 13:
+		return 20.000;
+	case 14:
+		return 15.000;
+	case 15:
+		return 13.500;
+	case 16:
+		return 12.000;
+	case 17:
+		return 10.000;
+	case 18:
+		return 8.000;
+	case 19:
+		return 6.000;
+	case 20:
+		return 4.000;
+	case 21:
+		return 2.000;
+	case 22:
+		return 0.000;
+	case 23:
+		return -1.500;
+	case 24:
+		return -3.000;
+	case 25:
+		return -4.750;
+	case 26:
+		return -6.500;
+	case 27:
+		return -6.500;
+	case 28:
+		return -6.500;
+	case 29:
+		return -7.500;
+	case 30:
+		return -8.500;
+	case 31:
+		return -10.500;
+	case 32:
+		return -12.500;
+	case 33:
+		return -13.875;
+	case 34:
+		return -15.250;
+	case 35:
+		return -16.625;
+	case 36:
+		return -18.000;
+	case 37:
+		return -23.500;
+	case 38:
+		return -29.000;
+	case 39:
+		return -31.000;
+	case 40:
+		return -33.000;
+	default:
+		return -33.000;
+	}
+}
+// the spectrum's OKLab hue at a wavelength (460 to 660 nm), and Purdy's shift there
+float bb_hue_at(float nm) {
+	float f = clamp((nm - 460.0) / 5.0, 0.0, 40.0);
+	int i = min(int(f), 39);
+	return mix(bb_hue(i), bb_hue(i + 1), f - float(i));
+}
+float bb_shift_at(float nm) {
+	float f = clamp((nm - 460.0) / 5.0, 0.0, 40.0);
+	int i = min(int(f), 39);
+	return mix(bb_shift(i), bb_shift(i + 1), f - float(i));
+}
+// the wavelength whose hue it is (the hue within the spectrum's, 21 to 263 degrees: it falls as the wavelength rises)
+float bb_nm_of(float h) {
+	int lo = 0;
+	int hi = 40;
+	for (int k = 0; k < 6; k++) {
+		int mid = (lo + hi) / 2;
+		if (bb_hue(mid) > h) {
+			lo = mid;
+		} else {
+			hi = mid;
+		}
+	}
+	float a = bb_hue(lo);
+	float b = bb_hue(hi);
+	return 460.0 + 5.0 * (float(lo) + (a > b ? clamp((a - h) / (a - b), 0.0, 1.0) * float(hi - lo) : 0.0));
+}
+// the pupil's area (mm2) open to a room of `adapting` cd/m2: Watson and Yellott's unified formula (2012), both eyes, a
+// field 60 degrees across (3600 deg2), an eye of 25 (its reference age 28.58)
+float pupil_mm2(float adapting) {
+	float f = pow(max(adapting, 1.0e-6) * 3600.0 / 846.0, 0.41);
+	float d = 7.75 - 5.75 * (f / (f + 2.0));
+	d = d + (25.0 - 28.58) * (0.02132 - 0.009562 * d);
+	return 0.7853981633974483 * d * d;
+}
+// of trolands, Purdy's range's share: 0 at 100 or under, 1 at 1000 or over
+float purdy_decades(float trolands) {
+	return clamp(log(max(trolands, 1.0e-30)) / log(10.0), 2.0, 3.0) - 2.0;
+}
+// `c` the light as the eye takes it (the room's white 1), `cd` the cd/m2 of its 1, `adapting` the room's white's cd/m2
+vec3 bezold_bruecke(vec3 c, float cd, float adapting) {
+	float y = 0.2126729 * c.x + 0.7151522 * c.y + 0.0721750 * c.z;
+	if (!(y > 0.0)) {
+		return c;
+	}
+	float decades = max(purdy_decades(y * cd * pupil_mm2(adapting)) - purdy_decades(min(y, 1.0) * 100.0 * pupil_mm2(100.0)), 0.0);
+	if (!(decades > 0.0)) {
+		return c;
+	}
+	vec3 lab = to_oklab(c);
+	float chroma = sqrt(lab.y * lab.y + lab.z * lab.z);
+	if (!(chroma > 0.0)) {
+		return c;
+	}
+	float h = hue_degrees(lab.z, lab.y);
+	float h_red = bb_hue(40);
+	float h_violet = bb_hue(0);
+	float moved;
+	if (h <= h_violet && h >= h_red) {
+		float nm = bb_nm_of(h);
+		int steps = int(floor(abs(decades) * 4.0)) + 1;
+		float step = decades / float(max(steps, 1));
+		for (int k = 0; k < 32; k++) {
+			if (k >= steps) {
+				break;
+			}
+			float half_nm = nm + 0.5 * step * bb_shift_at(nm);
+			nm = clamp(nm + step * bb_shift_at(half_nm), 460.0, 660.0);
+		}
+		moved = bb_hue_at(nm);
+	} else {
+		// the purples: their place from the red end (0) round to the violet (1), each end's rate of hue a decade
+		float from_red = h < h_red ? h_red - h : h_red + 360.0 - h;
+		float u = from_red / (h_red + 360.0 - h_violet);
+		float rate_red = (bb_hue_at(660.0 + 0.1 * bb_shift(40)) - h_red) / 0.1;
+		float rate_violet = (bb_hue_at(460.0 + 0.1 * bb_shift(0)) - h_violet) / 0.1;
+		moved = h + decades * mix(rate_red, rate_violet, u);
+	}
+	float r = moved / 57.29577951308232;
+	return from_oklab(vec3(lab.x, chroma * cos(r), chroma * sin(r)));
+}
+// The shoulder: BT.2446-1 Method C's form (linear to a knee, logarithmic past it, continuous in slope: a ln(x / knee -
+// c) + b) on a pixel's brightest channel, its hue and chroma kept (Stage 82's way): the room's white at 95 % of the
+// display's signal (BT.2408-9 7.7), 1000 eye-whites the display's white, past them flat. Its knee and c solved from them.
+const float SHOULDER_KNEE = 0.8585720502515688;
+const float SHOULDER_C = 0.9854051373618902;
+const float SHOULDER_PEAK = 1000.0;
+float shoulder1(float x) {
+	if (!(x > SHOULDER_KNEE)) {
+		return x;
+	}
+	if (x >= SHOULDER_PEAK) {
+		return 1.0;
+	}
+	float a = SHOULDER_KNEE * (1.0 - SHOULDER_C);
+	return a * log(x / SHOULDER_KNEE - SHOULDER_C) + SHOULDER_KNEE - a * log(1.0 - SHOULDER_C);
+}
+vec3 shoulder(vec3 c) {
+	float brightest = max(c.x, max(c.y, c.z));
+	if (!(brightest > SHOULDER_KNEE)) {
+		return c;
+	}
+	return c * (shoulder1(brightest) / brightest);
+}
+// what the display shows of a light as the eye takes it (linear, at its exposure): Bezold-Bruecke (its cd/m2 the room's
+// white's at the lights' level, over the exposure), the shoulder, the gamut
+vec3 display_light(vec3 c) {
+	float adapting = 100.0 * clamp(display_level(), 1.0e-4, 1.0); // (as exposure_target takes it)
+	return gamut(shoulder(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting)));
+}
+
 // the eye metric (GAME_SPEC §12.2), fitted to the user's marks: CIEDE2000 with lightness weighed double
 // (kL 0.5), chroma a third (kC 3), hue a half (kH 2), and a grey shown as a colour counted by chroma's ratio
 float eye(vec3 p, vec3 q) {
@@ -12217,7 +12518,7 @@ vec4 wall_shown(vec2 p, float size) {
 		return infrared_shown(1.0); // the room's own temperature (Stage 46)
 	}
 	int profile = wall_profile(p.y);
-	float v = encode1(min(display_exposure() * wall_span(profile, p.x - 0.5 * size, p.x + 0.5 * size), 1.0)); // (Stage 90: at the display's exposure)
+	float v = encode1(min(shoulder1(display_exposure() * wall_span(profile, p.x - 0.5 * size, p.x + 0.5 * size)), 1.0)); // (Stage 90: at the display's exposure; Stage 1275: its shoulder)
 	return vec4(v, v, v, 1.0);
 }
 
@@ -12650,7 +12951,7 @@ vec4 wall_box_shown(vec4 r) {
 	if (scene_vec(4).w > 0.5) {
 		return infrared_shown(1.0);
 	}
-	float v = encode1(min(display_exposure() * wall_box(r), 1.0));
+	float v = encode1(min(shoulder1(display_exposure() * wall_box(r)), 1.0)); // (Stage 1275: its shoulder)
 	return vec4(v, v, v, 1.0);
 }
 
@@ -12894,7 +13195,7 @@ bool seen_apart(vec3 a, vec3 b) {
 	return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))) > SEEN_APART;
 }
 vec3 seen_plain(PixelState s) {
-	vec3 c = gamut(display_exposure() * vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z));
+	vec3 c = display_light(display_exposure() * vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z));
 	return vec3(encode1(c.x), encode1(c.y), encode1(c.z));
 }
 
@@ -12930,7 +13231,7 @@ vec4 shown_bare(Path q, PixelState s) {
 		shimmer = shimmer_through(vec2(q.x, q.y), seen, q.size);
 	}
 #endif
-	vec3 c = gamut(display_exposure() * (vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z) + bubbles_shown(s) + relay_light(q) + shimmer)); // (Stage 90: its exposure)
+	vec3 c = display_light(display_exposure() * (vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z) + bubbles_shown(s) + relay_light(q) + shimmer)); // (Stage 90: its exposure)
 	return vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0);
 }
 

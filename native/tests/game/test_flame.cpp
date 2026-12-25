@@ -218,8 +218,10 @@ TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees i
 	MESSAGE("the flame's pixel: with sodium " << with[0] << " " << with[1] << " " << with[2] << ", without " << without[0] << " " << without[1] << " " << without[2]);
 	CHECK(with[0] > 1.5 * with[2]);
 	CHECK(with[1] > 1.2 * with[2]);
-	// shown (Stage 82: brighter than the display, scaled by its brightest channel): a saturated orange-yellow, its red
-	// the display's brightest, green a fraction of it, no blue
+	// shown (Stage 82: brighter than the display, scaled by its brightest channel; Stage 1275: through the display's
+	// Bezold-Bruecke and shoulder first, as the screen shows it): a saturated orange-yellow, its red the display's
+	// brightest, green a fraction of it, no blue
+	lab::optics_display_light(with, 1.0, 1.0);
 	lab::gamut_map(with);
 	MESSAGE("shown: " << with[0] << " " << with[1] << " " << with[2]);
 	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, the pixel
