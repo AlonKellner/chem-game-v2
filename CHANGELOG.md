@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1479; a merge tried leaves no mark)
+
+- **`make conflicts B=stage-N [ONTO='stage-M ...']`** (tooling): the files a merge of a branch would leave in conflict,
+  with main and with others merged before it, tried in no worktree.
+- **A merge tried and never made leaves no "make again" mark**: the conductor's own (`merges_nothing`) gave the merge
+  drivers no file of their own, so they wrote into the main checkout's git directory (270 lines since 15 December).
+  `land.git` now gives every `merge-tree` one thrown away.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

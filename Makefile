@@ -426,6 +426,11 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 1479) the files a merge of any branch would leave in conflict, with main and with others merged before it; tried in
+# no worktree and leaving no mark (never a bare git merge-tree: the drivers mark the git directory it runs in)
+.PHONY: conflicts
+conflicts:
+	@python3 -I tools/land.py conflicts '$(B)' '$(ONTO)'
 # (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
 # (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
