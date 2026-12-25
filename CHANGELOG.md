@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1434.4 (2026-12-25, Stage 1403; the notebook's table begins under its erase and export buttons)
+
+- `docs/TDD_1403_TABLE_UNDER_ITS_BUTTONS.md`. Playtest (standard_addition): the table's first row was drawn over "export",
+  told "export 0.05 (written)"; it now begins under the buttons.
+
 ## 0.1434.3 (2026-12-25, Stage 1404; the calculator's screen: what two substances do, on a substance's page)
 
 - `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32 (the user's item 51; the inbox's q1384; Screen's review of the
