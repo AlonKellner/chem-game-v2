@@ -12,7 +12,9 @@
 #include "lab/name_cards.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstdint>
 
 namespace lab {
 
@@ -50,8 +52,6 @@ std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color) {
 	return out;
 }
 
-// the calculators' fields, in the order of the page
-constexpr const char *FIELDS[] = { "grams", "moles", "molarity", "volume", "stock", "wanted", "made" };
 
 std::string number_text(double x) {
 	return text_of("%.4g", x);

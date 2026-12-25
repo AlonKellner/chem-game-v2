@@ -93,11 +93,11 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 	at += out.picture.h + 6.0f;
 	lines(c.under);
 	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
-		typeset::Run open;
-		open.text = "open the page \xE2\x80\xBA";
-		open.color = cards::DIM;
-		open.hover = "page:open:" + c.page;
-		lines(std::vector<cards::Line>{ cards::Line{ { open }, 13.0f } });
+		typeset::Run link;
+		link.text = "open the page \xE2\x80\xBA";
+		link.color = cards::DIM;
+		link.hover = "page:open:" + c.page;
+		lines(std::vector<cards::Line>{ cards::Line{ { link }, 13.0f } });
 	}
 	out.h = at + CARD_PAD - y;
 	return out;
