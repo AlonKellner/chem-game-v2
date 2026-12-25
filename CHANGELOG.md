@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1481; each part of a filter, and NOT ASKED)
+
+- **A filter's part that names nothing is said** (QA, Q-13; Watch's; `docs/TDD_1481_EACH_PART_OF_A_FILTER.md`): a
+  TC or LTC pattern no test case has, or an LSF name no file has, refuses a remote check before a runner is asked,
+  saying what to type where it is an entry's name; on the runner each RE alternative and each TC, LTC and LSF name that
+  reaches nothing fails the run by name. A gate never asked exits 4 with a last line `NOT ASKED:`, apart from a
+  failed one's 1. `make remote-check` passes RE, TC, LTC and LSF as written: it sent `RE='^a$|^b$'` as `^a^b`.
+  - **No game change, no record moves**: tooling.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
