@@ -29,7 +29,11 @@ std::string name_words(const SubstanceName &name);
 // A lesson's TEXT with each "{name:<species>}" written out: all three names where TOLD has not that substance yet
 // ("table salt (sodium chloride, NaCl)"), its first name after; TOLD grows by what it tells. Any other "{" stands as it is.
 // false, WHY: a name asked of a species TABLE or data/names.json has not, or one with no end.
-bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why);
+// (Stage 1254, GAME_SPEC §13.26) "{name:<species>|<words>}" is written as its words alone, word for word, and tells
+// nothing to TOLD. MARKED, where given: the text with each name kept as "{name:<species>|<its words>}" for a card's runs
+// (lab/text_spans.hpp's markup), its words what TEXT says of it less the formula, which the runs set after it.
+// "{element:<symbol>}" (or "{element:<symbol>|<words>}") is the element's name (data/elements.json), kept the same way
+bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why, std::string *marked = nullptr);
 
 struct ItemView;
 struct SubstanceView;

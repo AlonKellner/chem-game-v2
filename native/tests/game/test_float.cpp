@@ -1,5 +1,7 @@
 // Floating and banding (GAME_SPEC §6 A settling suspension, Floating and banding; Stage 485, T-SEP-11;
 // docs/TDD_485_FLOATING_AND_BANDING.md): the plastics' data at their sources' conditions.
+#include "lab/contents.hpp"
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
@@ -382,4 +384,48 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 	ok(*m, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
 	ok(*m, json{ { "do", "wait" }, { "seconds", 30 } });
 	CHECK(item(*m, "beaker").off_ml < 0.1 * up.off_ml);
+}
+
+TEST_CASE("float: a heap leaving its floor moves neither its floor's heap nor the one afloat by more than a pixel a picture, its last part and its first over as many pictures as their height asks (Stage 693)") {
+	// contents::heap_passes: each heap's height its free cone's, h = (3 s^2 V / pi)^(1/3); from any share passed, the
+	// share that may pass next moves neither by more than `cm`, and some always may
+	const double s = lab::contents::REPOSE, bulk = 240.0, cm = 0.1;
+	const auto h = [&](double v) { return std::cbrt(3.0 * s * s * std::max(v, 0.0) / 3.14159265358979323846); };
+	for (const double from : { 0.0, 1e-6, 0.01, 0.3, 0.5, 0.9, 0.99, 0.999999 }) {
+		const double next = lab::contents::heap_passes(bulk, s, from, cm);
+		CHECK(next > 0.0);
+		CHECK(next <= 1.0 - from + 1e-15);
+		CHECK(h((from + next) * bulk) - h(from * bulk) <= cm * (1.0 + 1e-9));
+		CHECK(h((1.0 - from) * bulk) - h((1.0 - from - next) * bulk) <= cm * (1.0 + 1e-9));
+	}
+	CHECK(lab::contents::heap_passes(bulk, 0.0, 0.25, cm) == 0.75); // (level: nothing bounds it here)
+	// the lab: 110 g of crushed ice coming off its beaker's floor (Stage 650's bench), each picture's floor heap and the heap
+	// afloat read from the view; their free cones' heights at SM1's reach at the bench's fit (28 x 15: 11.75 px a cm)
+	auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } },
+		{ "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } },
+							 { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", 100 } } } } } },
+				{ { "id", "jug" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 4, 4 } },
+					{ "contents", json{ { "water", { { "g", 300 } } } } } } } } }
+					.dump());
+	ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
+	const double px_cm = 1.0 / lab::glass::fit_px_per_cm(28, 15);
+	const auto heights = [&](const lab::ItemView &v) { return std::pair{ h(v.sediment_ml() / lab::contents::PACKING), h(v.off_ml / lab::contents::PACKING) }; };
+	ok(*l, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
+	std::vector<std::pair<double, double>> shown{ heights(item(*l, "beaker")) };
+	for (int k = 0; k < 600 && item(*l, "beaker").sediment_ml() > 1e-3; ++k) {
+		ok(*l, json{ { "do", "wait" }, { "seconds", 0.05 } });
+		shown.push_back(heights(item(*l, "beaker")));
+	}
+	double floor_most = 0.0, afloat_most = 0.0;
+	for (size_t k = 1; k < shown.size(); ++k) {
+		floor_most = std::max(floor_most, shown[k - 1].first - shown[k].first);
+		afloat_most = std::max(afloat_most, shown[k].second - shown[k - 1].second);
+	}
+	MESSAGE(shown.size() << " pictures; the floor's heap " << shown.front().first << " cm high at first, falling by " << floor_most << " cm a picture at most; the heap afloat rising by "
+						 << afloat_most << " cm at most; a pixel " << px_cm << " cm");
+	CHECK(item(*l, "beaker").sediment_ml() <= 1e-3); // (it gets there)
+	CHECK(shown.front().second <= 1.05 * px_cm); // (the first picture: no heap afloat taller than a pixel)
+	CHECK(floor_most <= 1.05 * px_cm); // (within the view's own rounding of what it shows)
+	CHECK(afloat_most <= 1.05 * px_cm);
+	CHECK(shown.size() > shown.front().first / px_cm); // (its height in pixels: a picture a pixel at most)
 }
