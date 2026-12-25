@@ -7,7 +7,9 @@ in the 09:53 report. GAME_SPEC §13.1: a gesture the lab refuses leaves the benc
 ## What changed
 
 - `Ui::Impl::drop` is now a wrapper around the drop itself (`drop_to`, unchanged). It keeps the thing as it was
-  (`put_down`) until the lab answers, which may be beside the frame, after the drop has returned (a move on the bench is).
+  (`put_down`) until the lab answers, which may be after the drop has returned (a move on the bench waits for what runs
+  beside the frame). Within the drop, an answer the lab takes is a step of it (taken off what it stood on) and keeps it;
+  the next press forgets it.
   When `acted` takes a refusal that left the thing where it was (its place, squares, holder, the vessel it stands in),
   the refusal gains a sentence (`said_back`): `"m2" is back where it was, at "spec"`. An answer the lab took forgets it.
 - The place is said from the view's relations, one rule for every kind (`back_where`):

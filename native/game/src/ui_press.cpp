@@ -6,7 +6,8 @@ namespace lab {
 auto Ui::Impl::drop(int index, float x, float y) -> void {
 	// (Stage 1409, GAME_SPEC §13.1) a put-down the lab refused leaves the thing where it was: said, after the refusal, with
 	// where (before, only the refusal: '"m1" stands there', and the cuvette back in its well unsaid). The lab may answer
-	// beside the frame, after this returns: the thing as it was is kept until it does
+	// after this returns (a move waits for what runs beside the frame): the thing as it was is kept until an answer that
+	// is not a step of the drop, or the next press
 	const bool outer = dropping == 0 && index >= 0 && index < supply_base;
 	if (outer) {
 		put_down = view.items[static_cast<size_t>(index)];
@@ -14,9 +15,6 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	++dropping;
 	drop_to(index, x, y);
 	--dropping;
-	if (outer && !alongside.on) {
-		put_down.reset(); // answered, or nothing asked
-	}
 }
 
 auto Ui::Impl::said_back() -> void {
@@ -254,6 +252,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	put_down.reset(); // (Stage 1409: a gesture of its own)
 	if (details_by_right) {
 		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
 		// what lies under them, shuts them and goes on to what is there
