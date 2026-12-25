@@ -9,8 +9,8 @@
   made as a step first needs them; a reading's view makes no scan's colours; the step's check reads the kept equilibria
   index. Instructions (G, all / most): spin_law 11.30 / 0.50 to 10.08 / 0.412, settle_or_spin 5.95 / 0.71 to
   5.449 / 0.614, sedimentation_velocity 8.49 / 0.228 to 7.843 / 0.205; each within a quarter of its record before 1041.
-  Ceilings written down (`make pace-work`). This stage moves no digest; five that main itself moved (beer, divider, kc,
-  salts_ph, spectra; every reading the same) made again.
+  Ceilings written down (`make pace-work`). This stage moves no digest (five main itself moved, beer, divider, kc,
+  salts_ph and spectra, every reading the same, left to main).
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 

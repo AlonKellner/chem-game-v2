@@ -1,8 +1,8 @@
-{"digest":"8608616fe79981dbcbe1d9358c16d83b4d9268f851e0093d76dd99048fd666e4","do":"step 1: The spectrophotometer","i":0,"step":0}
-{"digest":"4c185032329eec84facbf88d88470c3e3f235ddc0b28d69626a5f04e81d4cba5","do":"step 2: 470 nm","i":1,"step":0}
-{"digest":"ef333a4d8cf641e18a42f0671cf7ae3d9ca37fb0278a111eed77467399a99bb9","do":"step 3: The blank","i":2,"step":0}
-{"digest":"67a79280266a03602f7aa45999a3b26bf65bb43b68d44df89b1edbd1d981801a","do":"step 4: Mixture 1","i":3,"step":0}
-{"digest":"61ce3fc0f75d21a7fc054a4bf187319948a44c7050d2f831b744c1627bbcd469","do":"step 5: Mixture 2","i":4,"step":0}
-{"digest":"deca941d755cb696538106c8cf77ac36366c42f302ac558a491d42af3529b5e4","do":"step 6: Mixture 3","i":5,"step":0}
-{"digest":"e8e9315acc29060ca4a95241d9cb68c4e0630467a8f6b5d24953b50c78b0489b","do":"step 7: Mixture 4","i":6,"step":0}
-{"digest":"e8e9315acc29060ca4a95241d9cb68c4e0630467a8f6b5d24953b50c78b0489b","do":"the report","i":7,"step":0}
+{"digest":"80309bf11f2700fb6743496fbdc356e1625915ac67c81b6a01bf6b279a6d9b5c","do":"step 1: The spectrophotometer","i":0,"step":0}
+{"digest":"39ff9eb2a7477e12b11e8dd6925c3d7524b54250b193fe9674e2d991984dca59","do":"step 2: 470 nm","i":1,"step":0}
+{"digest":"2c4ded89d52144f42da27e87e2f83d65a8a942f0474a5532ffcf9f2ef9382526","do":"step 3: The blank","i":2,"step":0}
+{"digest":"42b6bdddc94445ae61bb4f1f3c313738717f0575bf81306222f7e361dd3a1fa5","do":"step 4: Mixture 1","i":3,"step":0}
+{"digest":"0ea9921ffa6025058ce09c68c60200bba983b9132214499b2a3eb2c40c3f3ce0","do":"step 5: Mixture 2","i":4,"step":0}
+{"digest":"0f2ad0df209c1fbc07de2c7b609b6b0de37681e027a02bb6ae1371b03e3d169b","do":"step 6: Mixture 3","i":5,"step":0}
+{"digest":"ad251f4f31ddf300ffc7d733058eb558fcae4f11b88ac7d828b0bb3f534da85d","do":"step 7: Mixture 4","i":6,"step":0}
+{"digest":"ad251f4f31ddf300ffc7d733058eb558fcae4f11b88ac7d828b0bb3f534da85d","do":"the report","i":7,"step":0}

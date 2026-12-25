@@ -85,11 +85,11 @@ is the lower), none refused.
 
 ## Records
 
-This stage moves no digest. `make verify-record` on main merged (d5561a9e2) made five records again, every reading the
-same (0 of their readings moved): beer, divider, kc, salts_ph and spectra, each from its first step. They are main's
-own: main at d5561a9e2, built alone, makes the same five digests, byte for byte the branch's (`chem_tool verify ID
---record`), and spectra holds no liquid this stage's changes reach. They are made again here and listed, within
-resolution.
+This stage moves no digest, and carries no record. `make verify-record` on main merged (d5561a9e2) found five digests
+apart, every reading the same (0 of their readings moved): beer, divider, kc, salts_ph and spectra, each from its first
+step. They are main's own: main at d5561a9e2, built alone, makes the same five digests, byte for byte the branch's
+(`chem_tool verify ID --record`), and spectra holds no liquid this stage's changes reach. They are left to main (told to
+Watch), not made again here.
 
 A first build read a weak form's held amount (`galerkin_held`) by summing again where the mass's first row was not made
 yet, the last figure of an amount apart; it now reads the row's entries made and sums the rest as `weak_fill` sums them.
