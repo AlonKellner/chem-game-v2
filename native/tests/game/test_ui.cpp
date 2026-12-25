@@ -651,6 +651,11 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	for (const std::string &event : view.events) {
 		MESSAGE("event: " << event); // (Stage 1042: what one says, where one is)
 	}
+	for (const lab::Notice &n : view.notices) { // PROBE1042
+		if (n.level >= lab::Notice::Warning && n.item == "flask") { // PROBE1042
+			MESSAGE("notice " << n.ticks << ": " << n.says); // PROBE1042
+		} // PROBE1042
+	} // PROBE1042
 	CHECK(view.events.empty());
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
