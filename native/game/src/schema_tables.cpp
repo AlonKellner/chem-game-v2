@@ -447,6 +447,7 @@ const Object &bench() {
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
 			K("tools", ARRAY).el(STRING | OBJECT).words({ "calculator", "reference:densities", "reference:solubility", "reference:dyes", "reference:metals" }).of_(tool_rows()).d("(Stage 1391, §13.32) the study aids it offers (none said: every aid but in a puzzle, where none); (Stage 1433, §13.35) a reference table by its name, or with the rows it shows"),
+			K("products_hidden", BOOL).d("(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
