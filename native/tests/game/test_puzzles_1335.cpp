@@ -90,7 +90,7 @@ bool crust(lab::Lab &l, const char *cup) {
 
 // bromothymol blue's blue share
 double blue_share(const lab::Lab &l, const std::string &id) {
-	const double blue = grams_in(l, id, "bromothymol_blue_dianion"), yellow = grams_in(l, id, "bromothymol_blue_ion") + grams_in(l, id, "sodium_bromothymol_blue_aq");
+	const double blue = grams_in(l, id, "bromothymol_blue_dianion"), yellow = grams_in(l, id, "bromothymol_blue_ion"); // (Stage 1336) the sodium salt's name not counted again
 	return blue / std::max(blue + yellow, 1e-30);
 }
 
@@ -213,7 +213,7 @@ TEST_CASE("puzzles: 45, one dye and a little base: the dye alone leaves all four
 	CHECK(all_met(*l));
 }
 
-TEST_CASE("puzzles: 48, green: the smallest pour of the strong soda turns it blue; thinned ten thousand times in two steps, poured slowly, it stops at green (Stage 1335)") {
+TEST_CASE("puzzles: 48, green: the smallest pour of the strong soda turns it blue; thinned a hundred times, poured a drop at a time, it stops at green (Stage 1335; Stage 1336 the green middle)") {
 	auto strong = bench_of("data/puzzles/green.json");
 	must(*strong, pour_ml("soda", "cup", 0.05));
 	must(*strong, stir("cup", true));
@@ -225,27 +225,22 @@ TEST_CASE("puzzles: 48, green: the smallest pour of the strong soda turns it blu
 	must(*l, pour_ml("jug", "cup_1", 99));
 	must(*l, pour_ml("soda", "cup_1", 1));
 	must(*l, stir("cup_1", true));
-	must(*l, wait_s(30));
-	must(*l, pour_ml("jug", "cup_2", 99));
-	must(*l, pour_ml("cup_1", "cup_2", 1));
-	must(*l, stir("cup_2", true));
 	must(*l, stir("cup", true));
 	must(*l, wait_s(30));
 	double poured = 0;
-	while (poured < 90 && item(*l, "cup").ph.value_or(0) < 6.3) {
-		const double step = poured < 40 ? 10 : 1;
-		must(*l, pour_ml("cup_2", "cup", step));
-		poured += step;
-		must(*l, wait_s(20));
+	while (poured < 3 && item(*l, "cup").ph.value_or(0) < 6.8) {
+		must(*l, pour_ml("cup_1", "cup", 0.05));
+		poured += 0.05;
+		must(*l, wait_s(30));
 	}
 	MESSAGE("thinned soda poured: " << poured << " mL, pH " << item(*l, "cup").ph.value_or(-1) << ", " << blue_share(*l, "cup") << " blue");
 	CHECK(all_met(*l));
 	double more = 0;
-	while (more < 30 && all_met(*l)) { // what is left of the thinned soda
-		must(*l, pour_ml("cup_2", "cup", 1));
-		more += 1;
-		must(*l, wait_s(20));
+	while (more < 3 && all_met(*l)) {
+		must(*l, pour_ml("cup_1", "cup", 0.05));
+		more += 0.05;
+		must(*l, wait_s(30));
 	}
-	MESSAGE("room left before blue: " << more << " mL, pH " << item(*l, "cup").ph.value_or(-1) << ", " << blue_share(*l, "cup") << " blue");
-	CHECK(more > 1);
+	MESSAGE("past green after " << more << " mL more: pH " << item(*l, "cup").ph.value_or(-1) << ", " << blue_share(*l, "cup") << " blue");
+	CHECK(more > 0.1);
 }

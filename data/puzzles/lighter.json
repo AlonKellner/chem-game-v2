@@ -1,0 +1,108 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 36 (Stage 1336; PUZZLE_WALKTHROUGHS.md, iteration 3): lighter, with nothing poured away. On the scales: a cup of 50 g of water with 0.1 mol of hydrochloric acid (2 M), a dish of 6 g of chalk, an empty cup: the acid eats 5 g of the chalk and 2.2 g of carbon dioxide leave as gas (the goal on the cup, by all it holds, its air too: 54.0 g of acid and air, with the chalk 60.0 g, at most 58.0 g).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "top_loading",
+			"at": [
+				4,
+				28
+			]
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				10,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.1
+				}
+			}
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				16,
+				23
+			],
+			"label": "chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 6,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "cup"
+		}
+	],
+	"goals": [
+		{
+			"id": "lighter",
+			"name": "what is on the scales 2 g lighter",
+			"slot": 1,
+			"item": "acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g"
+					},
+					"compare": "at_most",
+					"value": 58.0
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 49
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.045
+				}
+			]
+		}
+	]
+}
