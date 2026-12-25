@@ -7,16 +7,15 @@
 		{
 			"part": "Pour it all",
 			"title": "The acid into A",
-			"text": "Pick up the cup of hydrochloric acid, hold it over cup A and press and hold there until it is empty. Then put it back.",
+			"text": "Click the cup of hydrochloric acid to pick it up, carry it over cup A, then press and hold there until it is empty. Then put it back.",
 			"why": "A cup can be poured out whole: the acid is wanted all in one place.",
 			"checks": [
 				{
 					"text": "the acid in cup A",
 					"when": {
-						"item": "cup_a",
-						"species": "water",
-						"above_g": 18
-					}
+						"goal": "acid_in_a"
+					},
+					"kept": true
 				}
 			],
 			"play": [
@@ -37,16 +36,15 @@
 		{
 			"part": "A little at a time",
 			"title": "The oil off the water, into C",
-			"text": "Pick up the cup of oil and water, hold it over cup C and hold the pour. Let go when the line between the layers reaches the lip.",
+			"text": "Click the cup of oil and water to pick it up, carry it over cup C, then press and hold to pour. Let go when the line between the layers reaches the lip.",
 			"why": "The oil lies on top, so it reaches the lip first.",
 			"checks": [
 				{
 					"text": "the oil in cup C",
 					"when": {
-						"item": "cup_c",
-						"species": "cyclohexane",
-						"above_g": 20
-					}
+						"goal": "oil_in_c"
+					},
+					"kept": true
 				},
 				{
 					"text": "the water kept back",
@@ -74,15 +72,14 @@
 		},
 		{
 			"title": "The water into B",
-			"text": "Pick up the same cup, hold it over cup B and pour all that is left.",
+			"text": "Click the same cup, carry it over cup B, then press and hold until all that is left is poured.",
 			"checks": [
 				{
 					"text": "the water in cup B",
 					"when": {
-						"item": "cup_b",
-						"species": "water",
-						"above_g": 45
-					}
+						"goal": "water_in_b"
+					},
+					"kept": true
 				}
 			],
 			"play": [

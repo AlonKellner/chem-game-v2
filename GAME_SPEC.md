@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1407.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1407.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8317,6 +8317,11 @@ gestures, and a run with a tutorial is the same lab as one without.
   `wait` when the lab is waited on for it rather than a gesture; every check of a step that asks
   for no gesture is waited on. One that names an item the bench
   does not have, or a species the tables do not, is refused when the tutorial is opened.
+  (Stage 1339, `docs/TDD_1339_KEPT_CHECKS.md`; Playtest's fault in puzzle 1) A check marked `kept` must hold to the end:
+  if, after its step has passed, it no longer holds, the tutorial goes back to that step, its text led by "No longer so:
+  <the check>.", and follows on from there as before; a step's other checks may come and go once it has passed. A
+  tutorial whose kept checks are its puzzle's goals (`{"goal": id}`) therefore never ends on a puzzle that is not
+  solved. Not saved: a resumed tutorial finds the lost check again at its next look.
 - **Strict or free** (Stage 41; asked for by the user, 2026-11-24). A switch on the card,
   "strict", on as the screen opens, is the player's at any time, like the clock: strict, the
   tutorial holds the player to its steps, as the next two points say; free, it only guides. Free,
