@@ -450,3 +450,49 @@ sends out most of its heat. Using the camera's number would have radiated two to
   remains of Wu's 1.7 per cent.
 - **The cooling of an endothermic surface** (`data/simplifications.json`, `surface_warms_but_does_not_cool`), which
   **Stage 1366** closes.
+
+## What it comes to, in numbers
+
+The check passed every shard on the runners (32 runner-minutes, run 51772817484), so the tests' own figures are not in
+any log: doctest prints a `MESSAGE` only when a case fails. A local run to read them back was refused by the machine's
+own rule -- `chem_tests` would have taken 5.0 minutes against a 300 s limit -- so the figures below are **computed
+again, outside the kernel**, from `data/species.json`'s and `data/reactions.json`'s own rows with the same balance:
+oxygen's diffusion in NIST's form, air's molar heat capacity at 29 J/mol K, the oxide's emittance read between its two
+rows, and the fold found by walking up from the gas's temperature.
+
+They agree with Chem's independent sum to a few thousandths of a per cent, which is the point of writing them twice.
+
+**In air at 500 C** (the conditions of Wu's measurement, 21 % oxygen, 1 atm; k_gas 0.05335 W/m K, emittance 0.3905):
+
+| the piece | its width | the surface stands over its gas | its rate |
+| --- | --- | --- | --- |
+| a grain of the game's own powder | 0.045 mm | 0.011 K | +0.03 % |
+| Chem's Stage 111 grain | 1.64 mm | 0.248 K | +0.74 % |
+| Wu's specimen | 17.5 mm | 0.565 K | +1.69 % |
+
+Wu's lump is the one that matters, because Stage 111 holds the law to that measurement within 3 %: **+1.69 % is inside
+it**, where **without radiation it was +14.7 % and outside it**. Chem forecast 1.7 % and said to trust the run rather
+than the forecast; the run and the forecast agree.
+
+**And the fold** -- the gas temperature above which no steady surface stands, which is this model's own ignition -- for
+a 45 micron grain in air:
+
+| the gas | the surface stands over it | its rate |
+| --- | --- | --- |
+| 400 C | 0.0004 K | +0.002 % |
+| 600 C | 0.14 K | +0.32 % |
+| 700 C | 1.04 K | +1.97 % |
+| 800 C | 5.66 K | +9.09 % |
+| 900 C | 28.3 K | +43.0 % |
+| 1000 C | *no steady surface* | the oxygen's arrival alone |
+
+**This is the gap, and it is why no ignition figure is claimed.** The fold sits between 900 and 1000 C for a grain in
+air, where a magnesium ribbon really goes at **about 510 C** (CAMEO's figure, §"When a magnesium ribbon flares"). The
+surface law alone lights magnesium some four hundred degrees too late, and radiation -- rightly added -- pushes the
+fold *further up*, not down. No tuning of this stage closes that: the heat that lights a ribbon does not come from the
+surface reaction, which is what the withdrawn vapour mechanism was trying to say and what the stage after this one has
+to establish with a measured source.
+
+What this stage does claim is narrower and holds: that a reacting surface is hotter than its gas, by a balance that is
+solved rather than stored, by an amount that rises with the piece and with the temperature, and that at 500 C over a
+17.5 mm lump that amount is 0.565 K and worth 1.69 % of the rate.
