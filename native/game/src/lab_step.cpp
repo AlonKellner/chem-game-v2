@@ -347,6 +347,9 @@ auto Lab::Impl::past_tested(const Item &x, const std::vector<CellId> &its) -> vo
 		const double slack = told != untested.end() ? 1.0 : 0.0;
 		bool hot = false, strong = false;
 		for (const CellId c : its) {
+			if (c.index < 0) {
+				continue; // (Stage 1408) an item with no cell of its own (a salt bridge, a multimeter) holds nothing
+			}
 			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
 			const double kg = grams(c, water) * 1e-3;
 			if (!(kg > 1e-6)) {
