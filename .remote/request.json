@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1246",
+ "command": "make check LTC=\"*Stage 1246*,*Stage 1245*,*Stage 1171*,*Stage 1170*,*Stage 1163*\" && make check LSF=test_ui.cpp && make check LSF=test_a11y.cpp",
+ "kind": "cmd",
+ "made": 1798164700,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "make check LTC=\"*Stage 1246*,*Stage 1245*,*Stage 1171*,*Stage 1170*,*Stage 1163*\" && make check LSF=test_ui.cpp && make ",
+ "worktree": "stage-1246"
+}
