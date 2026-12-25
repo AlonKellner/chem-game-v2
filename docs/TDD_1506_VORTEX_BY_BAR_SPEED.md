@@ -62,6 +62,19 @@ upper bound at most.
 2. **Carried below its range**: Halász's bars are 41-80 mm and cups 76 mm across and up; the lab's bar is 25 mm in a 40
    mm cup. Accept the law carried down, declared, or wait for a small-vessel source.
 
+### The power number: what was found (2026-12-25)
+
+No measured power number for a magnetic stir bar was found; Furukawa, Suzuki, Ikeda and Kato (Nagoya Inst. Tech., ~2017,
+"Application of a new large paddle (HB type) impeller to magnetic stirring", read in full) say magnetic stirring's power
+"cannot be measured directly" and calculate it by a paddle correlation. The nearest measured analogue: two-blade flat
+paddles in unbaffled vessels, Nagata 1956 (Kagaku Kogaku 20, 582) and Kamei et al. 1995/96, as Kato, Obata, Kato,
+Furukawa and Tada 2012 (Kagaku Kogaku Ronbunshu 38, 139) reprint them (read in full; shaft torque, D 183 mm, H = D, the
+paddle at mid-depth). For a 24 × 8 mm bar in a 40.4 mm cup 55 mm deep: Po 1.40 (Kamei) or 1.54 (Nagata) at Re 1,400,
+0.82 or 0.93 at Re 10,000; probably upper bounds (a round bar drags less than a flat blade; on the floor, not mid-depth;
+vessels 4.5 times larger). By them the stir's 10 mW turns a 24 mm bar at some 10-11 rev/s (600-650 rpm), where Halász's
+Eq. 12 gives a funnel 1.0-1.9 cm deep: so either input (speed, or power with Kamei's Po declared) gives a vortex far
+smaller than today's.
+
 ## 6. What moves
 
 Every stirred vessel's drawn surface (vortex records), Stage 1464's softening threshold, the stir's held solids where
