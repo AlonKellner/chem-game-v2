@@ -3654,9 +3654,9 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
 - **A splash** (Stage 1186; the inbox's answer to q980 on the user's behalf: "measured shapes, declared, cheap").
   Where a falling drop lands on a liquid, from the lab's tick it landed at, the pass draws (`drops::splash`,
   `data/splash.json`): a **crater**, a hemisphere of air hanging in the vessel's liquid where the drop met its surface (a
-  stirred liquid's cone there), lined by the drop's own liquid (drawn as the plume's are: the drop at the crater's floor, stretched over its wall
-  as a film by the share the crater's area is of its deepest's, Yan and Tang's dyed drop; gathered back as it closes,
-  its plume going on from the drop just under the surface), its radius by Lherm, Deguen, Alboussière and Landeau's energy balance,
+  stirred liquid's cone there), lined by the drop's own liquid (the drop at the crater's floor, a body of its liquid as it fell, flattening as it
+  is stretched over the wall as a film drawn as the plume's are, by the share the crater's area is of its deepest's,
+  Yan and Tang's dyed drop; gathered back as it closes, its plume going on from the drop just under the surface), its radius by Lherm, Deguen, Alboussière and Landeau's energy balance,
   `1/4 g R^4 + (sigma / rho) R^2 + xi R^3 R'^2 = 2/3 phi Ri^3 U^2`, `phi = Fr^-0.156` on the drop's radius, `xi = 0.34`
   (measured), its front no faster than half the drop's speed, closing in twice that time, slowing to rest at the level (declared); then a **Worthington
   jet** of the drop's own liquid (Worthington's milk "column ... almost entirely of milk"), an upright ellipsoid on that

@@ -1032,29 +1032,22 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				// growing cavity stretches the drop's mass into a continuous thin layer over it) its drop at the crater's floor,
 				// stretched over the crater's wall as the crater opens, all of its liquid: a share of it a film over the wall
 				// (between the crater's hemisphere and the one outside it that holds that share more, R_out^3 = R^3 + 2 s a^3),
-				// the share the crater's area is of its area at its deepest (declared), the rest the drop flattened on the
-				// floor, as wide as the drop and as much thinner as it has given to the film (an oblate spheroid; as the crater
-				// closes, gathered again into the ball just under the surface, where its run goes on). Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each cell's the
+				// the share the crater's area is of its area at its deepest (declared); the rest is the drop flattened on the
+				// floor, drawn as the falling drop was, a body (the splash's, below), and as the crater closes gathered again into
+				// the ball just under the surface, where its run goes on. Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each cell's the
 				// mean over a few lines through it (a film thinner than a cell)
 				const drops::Splash sp = drops::splash(p.across_cm, p.cm_s, p.capillary_cm, std::max(now_s - p.landed_s, 0.0));
 				const double r_in = sp.half, spread = sp.most > 0.0 ? std::clamp(r_in * r_in / (sp.most * sp.most), 0.0, 1.0) : 0.0;
 				const double a3 = p.a_cm * p.a_cm * p.a_cm, r_out = chem::portable::cbrt(r_in * r_in * r_in + 2.0 * spread * a3);
-				const double ball = p.a_cm * (1.0 - spread), ball_at = r_in + ball; // (its half height, and its middle's depth)
 				constexpr int SUB = 6;
-				for (int z = 0; z < PLUME_NZ && z * grid.cell_h_cm < std::max(r_out, ball_at + ball); ++z) { // (the drop's, as wide as it is)
+				for (int z = 0; z < PLUME_NZ && spread > 0.0 && z * grid.cell_h_cm < r_out; ++z) {
 					for (int x = 0; x < PLUME_NX; ++x) {
 						double sum = 0.0;
 						for (int j = 0; j < SUB; ++j) {
 							const double deep = (z + (j + 0.5) / SUB) * grid.cell_h_cm;
 							for (int i = 0; i < SUB; ++i) {
 								const double across = grid.left_cm + (x + (i + 0.5) / SUB) * grid.cell_cm - x_cm, rho2 = across * across + deep * deep;
-								if (spread > 0.0) {
-									sum += 2.0 * (std::sqrt(std::max(r_out * r_out - rho2, 0.0)) - std::sqrt(std::max(r_in * r_in - rho2, 0.0)));
-								}
-								const double off = deep - ball_at;
-								if (ball > 0.0) {
-									sum += 2.0 * std::sqrt(std::max(p.a_cm * p.a_cm - across * across - off * off * (p.a_cm * p.a_cm) / (ball * ball), 0.0));
-								}
+								sum += 2.0 * (std::sqrt(std::max(r_out * r_out - rho2, 0.0)) - std::sqrt(std::max(r_in * r_in - rho2, 0.0)));
 							}
 						}
 						const double column = sum / (SUB * SUB);
@@ -3879,6 +3872,15 @@ auto Ui::Impl::compose() -> void {
 			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
 			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
 			body.crater_under = static_cast<float>(under);
+			// (the drop's own liquid not yet stretched over the crater's wall: the drop flattened on its floor, as wide as
+			// it is and as much thinner as it has given to the lining, a body of its liquid drawn as it fell, a layer nearer
+			// the eye; at the landing the ball that fell, and as the crater closes the ball just under the surface)
+			if (l.made && s.most > 0.0 && age < s.closed_s) {
+				const double its_r = 0.5 * l.across_cm, given = std::clamp(s.half * s.half / (s.most * s.most), 0.0, 1.0), flattened = its_r * (1.0 - given);
+				if (flattened > 0.0) {
+					blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - s.half - flattened, 0.0, -1.0, flattened, its_r, its_r, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
+				}
+			}
 			if (s.jet > 0.0 && l.made) {
 				const double x = bench_cm_x(column), z = bench_cm_z(y);
 				blob(view.items[static_cast<size_t>(left_from)], l.from + "~jet", x, z + 0.5 * s.jet, 0.0, 1.0, 0.5 * s.jet, s.jet_half, s.jet_half, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
