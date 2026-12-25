@@ -187,7 +187,7 @@
 		},
 		{
 			"title": "A gentle flame",
-			"text": "Choose the burner and open its valve halfway.",
+			"text": "Right-click the burner and open its valve halfway.",
 			"checks": [
 				{
 					"text": "the valve about half open",

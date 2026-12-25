@@ -2584,6 +2584,33 @@
 			"page": "18-27"
 		},
 		{
+			"id": "gala1980filtration",
+			"type": "report",
+			"title": "Filtration and Dewatering: Review of Literature",
+			"author": [
+				{
+					"family": "Gala"
+				},
+				{
+					"family": "Chiang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"publisher": "University of Pittsburgh for the U.S. Department of Energy, DOE/ET/14291-1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.osti.gov/servlets/purl/6995919"
+		},
+		{
 			"id": "galleguillos2003solubility",
 			"type": "article-journal",
 			"title": "Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K",
@@ -2811,6 +2838,32 @@
 			}
 		},
 		{
+			"id": "goto2026indicators",
+			"type": "dataset",
+			"title": "Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria",
+			"author": [
+				{
+					"family": "Goto",
+					"given": "Satoru"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Mendeley Data",
+			"version": "2",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.17632/jp2j9hz6v9.2",
+			"URL": "https://data.mendeley.com/datasets/jp2j9hz6v9/2"
+		},
+		{
 			"id": "gottfried1932perchlorat",
 			"type": "article-journal",
 			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
@@ -3023,6 +3076,57 @@
 			}
 		},
 		{
+			"id": "haugen2023sands",
+			"type": "manuscript",
+			"title": "Physical variability in meter-scale laboratory CO2 injections in faulted geometries",
+			"author": [
+				{
+					"family": "Haugen"
+				},
+				{
+					"family": "Saló-Salgado"
+				},
+				{
+					"family": "Eikehaug"
+				},
+				{
+					"family": "Benali"
+				},
+				{
+					"family": "Both"
+				},
+				{
+					"family": "Storvik"
+				},
+				{
+					"family": "Folkvord"
+				},
+				{
+					"family": "Juanes"
+				},
+				{
+					"family": "Nordbotten"
+				},
+				{
+					"family": "Fernø"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.48550/arXiv.2301.07347",
+			"URL": "https://arxiv.org/abs/2301.07347"
+		},
+		{
 			"id": "hayduk1982diffusion",
 			"type": "article-journal",
 			"title": "Correlations for prediction of molecular diffusivities in liquids",
@@ -3073,6 +3177,44 @@
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "hernandezperez2025retention",
+			"type": "article-journal",
+			"title": "An innovative experimental device to quantify the water relative permeability and in situ water retention curves of unconsolidated porous media",
+			"author": [
+				{
+					"family": "Hernandez-Perez"
+				},
+				{
+					"family": "Schäfer"
+				},
+				{
+					"family": "Lehmann"
+				},
+				{
+					"family": "Piri"
+				},
+				{
+					"family": "Toussaint"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Comptes Rendus. Géoscience",
+			"volume": "357",
+			"page": "475-488",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"DOI": "10.5802/crgeos.315"
 		},
 		{
 			"id": "helt1977effects",
@@ -3316,6 +3458,45 @@
 				"access": "unstated",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "ibrahim2023methylorange",
+			"type": "article-journal",
+			"title": "Prediction of Methyl Orange (MO) Toxicity and Minimizing Its Pollution in Aquatic Environment by Activated Carbon Adsorption",
+			"author": [
+				{
+					"family": "Ibrahim",
+					"given": "Salwan Sufyan"
+				},
+				{
+					"family": "Adnan",
+					"given": "Safauldeen"
+				},
+				{
+					"family": "Manati",
+					"given": "Ammar Salim"
+				},
+				{
+					"family": "Hammud",
+					"given": "Kafa Khalaf"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"container-title": "Iraqi Journal of Industrial Research",
+			"volume": "10",
+			"issue": "3",
+			"page": "99",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"URL": "http://ijoir.gov.iq/ijoir/index.php/jou/article/download/347/168"
 		},
 		{
 			"id": "iida2015metals",
@@ -3925,6 +4106,37 @@
 			"volume": "16",
 			"page": "229-262",
 			"issue": "2-3"
+		},
+		{
+			"id": "kato1971dispersion",
+			"type": "article-journal",
+			"title": "Longitudinal dispersion coefficient of liquid in bubble columns",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "Yasuo"
+				},
+				{
+					"family": "Nishiwaki",
+					"given": "Akio"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"container-title": "Kagaku Kogaku",
+			"DOI": "10.1252/kakoronbunshu1953.35.912",
+			"volume": "35",
+			"page": "912-916",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "kato1979aluminium",
@@ -5156,6 +5368,41 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.jct.2012.08.009"
+		},
+		{
+			"id": "monteil2016magnetic",
+			"type": "article-journal",
+			"title": "An efficient recyclable magnetic material for the selective removal of organic pollutants",
+			"author": [
+				{
+					"family": "Monteil"
+				},
+				{
+					"family": "Bar"
+				},
+				{
+					"family": "Bee"
+				},
+				{
+					"family": "Villemin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Beilstein Journal of Nanotechnology",
+			"volume": "7",
+			"page": "1447",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.3762/bjnano.7.136",
+			"URL": "https://doi.org/10.3762/bjnano.7.136"
 		},
 		{
 			"id": "moog2022lead",
@@ -6584,6 +6831,53 @@
 			"volume": "76",
 			"page": "1570",
 			"issue": "11"
+		},
+		{
+			"id": "sabatini2021microcapsules",
+			"type": "article-journal",
+			"title": "Design of New Polyacrylate Microcapsules to Modify the Water-Soluble Active Substances Release",
+			"author": [
+				{
+					"family": "Sabatini"
+				},
+				{
+					"family": "Pellicano"
+				},
+				{
+					"family": "Farina"
+				},
+				{
+					"family": "Pargoletti"
+				},
+				{
+					"family": "Annunziata"
+				},
+				{
+					"family": "Ortenzi"
+				},
+				{
+					"family": "Stori"
+				},
+				{
+					"family": "Cappelletti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Polymers",
+			"volume": "13",
+			"page": "809",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.3390/polym13050809",
+			"URL": "https://doi.org/10.3390/polym13050809"
 		},
 		{
 			"id": "sakai1987cuprophan",
