@@ -1028,22 +1028,31 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				continue; // (Stage 1186, SM1: its drop drawn in the air yet, the lab having taken it in a step the frame is in)
 			}
 			if (now_s < p.from_s) {
-				// (Stage 1186; Worthington: the hollow lined with the drop's milk) its drop lines its crater yet: its liquid a
-				// film over the crater's wall, all of it, between the crater's hemisphere and the one outside it that holds the
-				// drop's volume more (R_out^3 = R^3 + 2 a^3: as the crater closes, a hemisphere of the drop's volume, where its
-				// run goes on). Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each
-				// cell's the mean over a few lines through it (a film thinner than a cell)
-				const double r_in = drops::splash(p.across_cm, p.cm_s, p.capillary_cm, std::max(now_s - p.landed_s, 0.0)).half;
-				const double a3 = p.a_cm * p.a_cm * p.a_cm, r_out = chem::portable::cbrt(r_in * r_in * r_in + 2.0 * a3);
+				// (Stage 1186; Worthington: the hollow lined with the drop's milk; Yan and Tang 2023, a dyed water drop: the
+				// growing cavity stretches the drop's mass into a continuous thin layer over it) its drop at the crater's floor,
+				// stretched over the crater's wall as the crater opens, all of its liquid: a share of it a film over the wall
+				// (between the crater's hemisphere and the one outside it that holds that share more, R_out^3 = R^3 + 2 s a^3),
+				// the share the crater's area is of its area at its deepest (declared), the rest a ball of the drop's size
+				// under the floor (as the crater closes, gathered again into the ball just under the surface, where its run goes
+				// on). Seen through, the length of its line of sight in it (band 0: the drop's liquid itself), each cell's the
+				// mean over a few lines through it (a film thinner than a cell)
+				const drops::Splash sp = drops::splash(p.across_cm, p.cm_s, p.capillary_cm, std::max(now_s - p.landed_s, 0.0));
+				const double r_in = sp.half, spread = sp.most > 0.0 ? std::clamp(r_in * r_in / (sp.most * sp.most), 0.0, 1.0) : 0.0;
+				const double a3 = p.a_cm * p.a_cm * p.a_cm, r_out = chem::portable::cbrt(r_in * r_in * r_in + 2.0 * spread * a3);
+				const double ball = p.a_cm * chem::portable::cbrt(1.0 - spread), ball_at = r_in + ball; // (its radius, and its middle's depth)
 				constexpr int SUB = 6;
-				for (int z = 0; z < PLUME_NZ && z * grid.cell_h_cm < r_out; ++z) {
+				for (int z = 0; z < PLUME_NZ && z * grid.cell_h_cm < std::max(r_out, ball_at + ball); ++z) {
 					for (int x = 0; x < PLUME_NX; ++x) {
 						double sum = 0.0;
 						for (int j = 0; j < SUB; ++j) {
 							const double deep = (z + (j + 0.5) / SUB) * grid.cell_h_cm;
 							for (int i = 0; i < SUB; ++i) {
 								const double across = grid.left_cm + (x + (i + 0.5) / SUB) * grid.cell_cm - x_cm, rho2 = across * across + deep * deep;
-								sum += 2.0 * (std::sqrt(std::max(r_out * r_out - rho2, 0.0)) - std::sqrt(std::max(r_in * r_in - rho2, 0.0)));
+								if (spread > 0.0) {
+									sum += 2.0 * (std::sqrt(std::max(r_out * r_out - rho2, 0.0)) - std::sqrt(std::max(r_in * r_in - rho2, 0.0)));
+								}
+								const double off = deep - ball_at;
+								sum += 2.0 * std::sqrt(std::max(ball * ball - across * across - off * off, 0.0));
 							}
 						}
 						const double column = sum / (SUB * SUB);

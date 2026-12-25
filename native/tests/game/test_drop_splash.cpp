@@ -15,31 +15,61 @@ namespace {
 
 constexpr double G_CM = 980.665;
 
-// (TDD 1186 §7, q1312 b) what a clear body bends: over the pixels its outline wholly covers, where each pixel's ray ends
-// by the exact tracer (on the wall, or a face of the room), against where it ends with the body not there, in the
-// screen's pixels. A ray that ends on another surface than it would (another face, or out of the room) is displaced, and
-// has no distance to average; `turned`: those a drop's crater turned back whole (total internal reflection)
+// (TDD 1186 §7, q1312 b) what a clear body bends: over the pixels its outline wholly covers, where each pixel's ray meets
+// the first surface behind the body, by the exact tracer, against where it meets it with the body not there, in the
+// screen's pixels. A body in front of the vessel (a drop, its jet): that surface the vessel's outside, where the line as
+// it came to the vessel meets its round wall (its axis the vessel's, as wide as it is drawn); where the line meets no
+// vessel, the room behind it (the wall or a face). A ray that meets another surface than it would is displaced, and has
+// no distance to average. The crater, inside the vessel's liquid, is seen to the room behind (the exact tracer keeps no
+// place within a body), so its backdrop is farther than the vessel's back wall: no less displaced. `turned`: those the
+// crater turned back whole (total internal reflection)
 struct Refraction {
 	int px = 0, displaced = 0, turned = 0, measured = 0;
 	double sum = 0.0;
 	double share() const { return px > 0 ? static_cast<double>(displaced) / px : 0.0; }
 	double mean() const { return measured > 0 ? sum / measured : 0.0; }
-	// which surface a ray's end is on: -1 out of the room, 0 the wall, 1 + a face's index
-	static int surface_of(const lab::OpticsRay &r) {
+	// where a ray meets what is behind: on the vessel (0), the room's wall (1), a face (2 + its index), out of the room (-1)
+	struct Behind {
+		int on = -1;
+		double x = 0.0, y = 0.0;
+	};
+	static Behind behind(const lab::OpticsScene &scene, const lab::OpticsRay &r, const std::string &vessel) {
 		namespace L = lab::optics_layout;
-		return !r.lands ? -1 : r.x >= 0.5 * L::FACE_X ? 1 + static_cast<int>(std::floor((r.x - L::FACE_X + 0.5 * L::FACE_STRIDE) / L::FACE_STRIDE)) : 0;
+		Behind out;
+		const int v = vessel.empty() ? -1 : lab::optics_body(scene, vessel);
+		for (int k = 0; k < r.bent && v >= 0; ++k) {
+			if (r.body[k] != v) {
+				continue;
+			}
+			const Box b = box(scene, vessel);
+			const double *c = r.came[k], ax = b.x + 0.5 * b.w, radius = 0.5 * b.w, dz = c[2] - r.plane_z[k], dx = c[0] - ax;
+			// (x - ax)^2 + (z - plane)^2 = radius^2 along the line: its nearer root
+			const double qa = c[3] * c[3] + c[5] * c[5], qb = 2.0 * (dx * c[3] + dz * c[5]), qc = dx * dx + dz * dz - radius * radius, disc = qb * qb - 4.0 * qa * qc;
+			if (qa > 0.0 && disc >= 0.0) {
+				const double t = (-qb - std::sqrt(disc)) / (2.0 * qa);
+				out.on = 0, out.x = c[0] + t * c[3], out.y = c[1] + t * c[4];
+				return out;
+			}
+		}
+		if (!r.lands) {
+			return out;
+		}
+		out.on = r.x >= 0.5 * L::FACE_X ? 2 + static_cast<int>(std::floor((r.x - L::FACE_X + 0.5 * L::FACE_STRIDE) / L::FACE_STRIDE)) : 1;
+		out.x = r.x, out.y = r.y;
+		return out;
 	}
-	void at(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y) {
+	void at(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y, const std::string &vessel = {}) {
 		lab::optics_turned_whole(10, true);
 		const lab::OpticsRay a = lab::optics_exact_ray(with, x + 0.5, y + 0.5, 550.0);
 		turned += lab::optics_turned_whole(10, true) > 0 ? 1 : 0;
 		const lab::OpticsRay b = lab::optics_exact_ray(without, x + 0.5, y + 0.5, 550.0);
+		const Behind ba = behind(with, a, vessel), bb = behind(without, b, vessel);
 		++px;
-		if (surface_of(a) != surface_of(b) || surface_of(a) < 0) {
+		if (ba.on != bb.on || ba.on < 0) {
 			++displaced;
 			return;
 		}
-		const double moved = std::hypot(a.x - b.x, a.y - b.y);
+		const double moved = std::hypot(ba.x - bb.x, ba.y - bb.y);
 		sum += moved, ++measured;
 		displaced += moved >= 1.0 ? 1 : 0;
 	}
@@ -105,7 +135,7 @@ struct Watch {
 		for (int y = static_cast<int>(std::floor(cy - r)); y <= static_cast<int>(std::ceil(cy + r)); ++y) {
 			for (int x = static_cast<int>(std::floor(cx - r)); x <= static_cast<int>(std::ceil(cx + r)); ++x) {
 				if (std::hypot(static_cast<float>(x) + 0.5f - cx, static_cast<float>(y) + 0.5f - cy) <= r - WHOLE) {
-					out.at(s, empty, x, y);
+					out.at(s, empty, x, y, d.beaker);
 				}
 			}
 		}
@@ -126,7 +156,7 @@ struct Watch {
 				for (int x = static_cast<int>(std::floor(cx - fd.r)); x <= static_cast<int>(std::ceil(cx + fd.r)); ++x) {
 					const float q = (static_cast<float>(x) + 0.5f - cx) / std::max(fd.r - WHOLE, 0.1f), v = (static_cast<float>(y) + 0.5f - cy) / std::max(along - WHOLE, 0.1f);
 					if (q * q + v * v <= 1.0f) {
-						out.at(s, empty, x, y);
+						out.at(s, empty, x, y, d.beaker);
 					}
 				}
 			}
@@ -198,7 +228,7 @@ struct Watch {
 					f.jet_changed += apart(shown(s, x, y), then->second) > SEEN ? 1 : 0;
 					const float qi = (static_cast<float>(x) + 0.5f - f.s.x) / std::max(a - WHOLE, 0.1f), vi = (static_cast<float>(y) + 0.5f - middle) / std::max(c - WHOLE, 0.1f);
 					if (clear && qi * qi + vi * vi <= 1.0f) {
-						f.jet_bent.at(s, empty, x, y);
+						f.jet_bent.at(s, empty, x, y, d.beaker);
 					}
 				}
 			}

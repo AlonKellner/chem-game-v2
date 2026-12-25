@@ -187,6 +187,7 @@ Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s) 
 	}
 	out.over = age_s >= closed_s + lasts;
 	out.closed_s = closed_s;
+	out.most = 100.0 * b.most;
 	out.depth = 100.0 * r;
 	out.half = 100.0 * r;
 	out.jet = 100.0 * std::max(jet, 0.0);

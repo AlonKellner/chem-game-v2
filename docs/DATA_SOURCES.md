@@ -6191,6 +6191,13 @@ bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
   as they show the cavity's retraction and its jet "stay capillary driven", and as Worthington's 5.1 mm drop from 8.1 cm
   (Fr 31, We 112) threw a column. Iqbal's heights are taken at their own Weber numbers (We = Bo Fr, Bo 0.884) by the same
   choice; between We 60 and their first point, straight.
+- **The drop's liquid in the crater** (declared, after a measurement): Yan and Tang 2023, "Impact dynamics of droplet
+  containing particle suspensions on deep liquid pool", arXiv 2306.16543v2, its supplement S4 and Fig. S4 (**text
+  read**, its figures not seen): a dyed water drop into water at We 74 is not stretched into a thin film; at We 157 and
+  214 the cavity's growth stretches "the dyed mass from the droplet into a continuous thin layer". Drawn: the drop at the
+  crater's floor, a share of it stretched over the wall as an even film, the share the crater's area is of its area at
+  its deepest; gathered back as the crater closes, so that its plume goes on from the drop just under the surface. One
+  rule for every Weber number (the source's threshold between 74 and 157 is not drawn).
 - **The jet's time and width** (declared): from the crater's closing, up and back in the time a thing thrown to its
   height takes (`2 sqrt(2 g H) / g`), its height `H sin^2(pi t / T)`, from rest to rest; half as wide as the drop.
 - **Held to a drawing**: Worthington 1895, *The Splash of a Drop* (SPCK; Project Gutenberg 27125, **text read**, its

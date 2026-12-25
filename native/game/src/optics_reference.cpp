@@ -739,6 +739,8 @@ struct Met {
 	bool through_hand = false; // (and whether it was seen through what is in hand)
 	double gas = -1.0; // (Stage 382) Exact's
 	double stratum = 0.0; // (Stage 476) Exact's
+	Line came = {}; // (Stage 1186) the line as it came to it (the screen's pixels; z away from the eye)
+	double plane_z = 0.0; // and its axis's plane
 };
 // (Stage 109) where a mirror's own ray starts its walk: the line the first clear surface turned it back along, that
 // body's layer (its bodies first to hi), and the walk's state there
@@ -865,6 +867,8 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 			out.met.back().gas = e.gas;
 			out.met.back().stratum = e.stratum;
+			out.met.back().came = arrive;
+			out.met.back().plane_z = zb;
 		}
 	};
 	// (Stage 114, the user's rules) from the eye in, a layer at a time and each layer once: in a layer the complex the line
@@ -992,6 +996,8 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 					out.met.back().gas = e.gas;
 					out.met.back().stratum = e.stratum;
+					out.met.back().came = line;
+					out.met.back().plane_z = z_of(g_best.bodies[i]);
 				}
 				line = line_best;
 				// it ended in it, or heads away again (the layers behind were all walked): the room
@@ -1890,6 +1896,9 @@ OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double 
 			if (out.bent < 2) {
 				out.route[out.bent] = m.route & 0x7fffffffu;
 			}
+			const double came[6] = { m.came.x, m.came.y, m.came.z, m.came.ux, m.came.uy, m.came.uz };
+			std::copy_n(came, 6, out.came[out.bent]);
+			out.plane_z[out.bent] = m.plane_z;
 			++out.bent;
 		}
 	}

@@ -932,6 +932,10 @@ struct OpticsRay {
 	uint32_t route[2] = { 0, 0 }; // the first two's own routes through their surfaces
 	int ways = 1; // in how many ways it could go on from a grating it met
 	bool solid = false; // it ended in a vessel's sediment (Stage 30)
+	// (Stage 1186; optics_exact_ray's alone) the line as it came to each: a place (the screen's pixels, z away from the eye)
+	// and its way; and the plane of that body's axis
+	double came[3][6] = {};
+	double plane_z[3] = { 0.0, 0.0, 0.0 };
 };
 // which body of the scene an item is (by its id, as its tag was made from it), or -1
 int optics_body(const OpticsScene &scene, const std::string &id);

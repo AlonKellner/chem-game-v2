@@ -68,6 +68,7 @@ struct Splash {
 	double depth = 0.0, half = 0.0; // the crater under the surface: how deep, and half as wide
 	double jet = 0.0, jet_half = 0.0; // the jet's height over the surface, and half its width
 	double closed_s = 0.0; // the age its crater has closed at (s): the drop's liquid lines it till then
+	double most = 0.0; // its crater's radius at its deepest (cm)
 	bool over = false; // nothing is left of it from here on
 };
 Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s);
