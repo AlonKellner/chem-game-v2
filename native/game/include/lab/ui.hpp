@@ -479,6 +479,11 @@ public:
 		float share = 0.0f, dot = 0.0f;
 	};
 	std::vector<PtableSlotView> periodic_table() const;
+	// (Stage 1486, GAME_SPEC §13.35; RT-B) the notebook reference tab's pages as its strip lists them now, in order (each
+	// a button "notebook:ref:<page>": in the free lab and the tutorials every page; in a puzzle the compendium and the tables
+	// its bench's "tools" give, and no other), and the page shown ("" where the reference tab is not)
+	std::vector<std::string> reference_pages() const;
+	std::string reference_page() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
