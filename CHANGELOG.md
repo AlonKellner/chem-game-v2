@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1434.0 (2026-12-25, Stage 1434; no error is told to a session that is gone)
+
+- **Errors with no owner go to Watch** (tooling; `docs/TDD_1434_NO_RETIRED_OWNER.md`): the alarms, the ledger and the efficiency
+  report named Dev, a session closed since; the ledger's self-test now fails where it names one that is not open. A train
+  judged on its moved ref counts as its lane's, so a settled failure no longer comes back.
+
 ## 0.1422.10 (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
 
 - `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1 (the user's item 51; the inbox's q1384). Given two substances
