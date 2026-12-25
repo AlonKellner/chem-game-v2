@@ -1289,7 +1289,7 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 				const Cut c = cut_until(vessel, turn, h, false, [&](double half) { return (peak - h) - slope * half > 0.0; }, said);
 				return said || (peak - h) - slope * (c.any ? std::min(c.half, c.deep()) : 0.0) > 0.0;
 			};
-			const double first = lowest + 1e-6 * span;
+			const double first = lowest + FLAT_FIRST * span;
 			flat = slope > 0.0 ? first : peak; // (level: no pile)
 			if (slope > 0.0 && short_of(first)) {
 				double lo = first, hi = peak;

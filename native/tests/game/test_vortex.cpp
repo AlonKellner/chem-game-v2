@@ -305,11 +305,8 @@ TEST_CASE("vortex: on the screen a stirred vessel's liquid has its vortex, a con
 		REQUIRE(body >= 0);
 		const double *lie = &scene.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4];
 		CHECK(lie[16] == 0.0); // no vortex
-		CHECK(lie[19] >= 1.0); // its powder a sediment
-		// (Stage 891) its 3 g all in its cone, its floor beside it bare: lie 19's open share (its fraction over COVER_SPAN)
-		// should be 1. Known wrong (data/simplifications.json, sediment_flat_residue): the lying solve leaves a flat
-		// section of some 0.1 um under the cone, which covers its share of the floor
-		MESSAGE("known wrong (sediment_flat_residue): the floor beside the cone " << 100.0 * (1.0 - (lie[19] - 1.0) / 0.49) << " % covered, where none is");
+		// (Stage 891, Stage 1208) its powder a sediment, its 3 g all in its cone: its floor beside it bare (lie 19's open share 1)
+		CHECK(lie[19] == doctest::Approx(1.49).epsilon(1e-12));
 		CHECK(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4] == 0.0f); // no haze
 	}
 	REQUIRE(ui->lab().command(R"({"do": "stir", "vessel": "beaker", "on": true})", why));

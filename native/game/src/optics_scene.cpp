@@ -2643,7 +2643,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						shadows += gr.particles * PI * d * d / 4.0;
 						volume += gr.particles * PI * d * d * d / 6.0;
 					}
-					const double depth = std::max(l.solid_level - l.lowest, 0.0);
+					// (Stage 1208) from the solve's first section: a flat one there is none, all in its pile (sediment_flat_residue)
+					const double depth = std::max(l.solid_level - (l.lowest + contents::FLAT_FIRST * (l.highest - l.lowest)), 0.0);
 					const double thick = all && volume > 0.0 ? std::min(PACKING / bulky(v), PACKING) * shadows / volume * depth : BED_OPAQUE;
 					if (thick < BED_OPAQUE) {
 						const double open = std::round(chem::portable::exp(-thick) * COVER_STEPS) / COVER_STEPS;

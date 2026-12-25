@@ -96,6 +96,9 @@ Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked);
 // The angle of repose's tangent (35 degrees), and how much of a heap of powder is powder (the rest is what it
 // lies in): as the heap was drawn before (GAME_SPEC §12.3).
 inline constexpr double REPOSE = 0.7, PACKING = 0.5;
+// (Stage 1208) the lowest flat section a sediment's solve tries, a share of the inside's height over its lowest: one at it
+// is none, its sediment all in its pile (its residue covers no floor)
+inline constexpr double FLAT_FIRST = 1e-6;
 
 // What lies in the vessel turned by `turn`, pouring from its right lip (side 1) or its left (-1): `liquid_cm3` of
 // liquid (what is dissolved in it with it), `solid_cm3` of sediment (the solids' own volume: the pile's is that
