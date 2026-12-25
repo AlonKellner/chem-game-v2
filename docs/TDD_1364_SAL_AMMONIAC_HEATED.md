@@ -96,3 +96,10 @@ solve (GAME_SPEC §8) of that cell takes 89 rounds, then a second one takes its 
 
 **Tried and taken out**: the solver's cure for a swing (Stage 297, a secant step) made to work after cut steps too. It ends that cell's endless swing (12 solves given up in the experiment's recorded cells, then 6). It does
 not lessen the rounds in all (2149, then 2214), and it is a change to every cell's solver for one part in forty of this sample. What is owed is a joint solve that is quick on a cell of a few quanta.
+
+The Inbox accepted it (question 1427, A, 2026-12-25): recorded as owed beside the old ceiling, and paid by Speed's Stage 1393, a joint solve that is quick on a cell of a few quanta, with no trace trimmed and no threshold.
+
+## 7. Playtest's case (2026-12-25)
+
+1 g of sal ammoniac with 3 g of table salt in a 50 mL beaker over a burner at 0.85: `test_sal_ammoniac_heated.cpp`. Before, 1.0000 g left at 546 °C. Now under a milligram is left at 110 s, and none at three minutes; the
+table salt is whole. The limits (1 mg left, the salt whole to 1 mg) were written before the run.
