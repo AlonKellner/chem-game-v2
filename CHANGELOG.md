@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1434.7 (2026-12-25, Stage 1402; what a secret bench keeps is its own data's)
+
+- `docs/TDD_1402_SECRET_RULES.md`. `limits.secret` may be a rule or a list of rules (items, hides: contents, mass,
+  volume, ph, pressure, conductivity). Puzzle 18 tells its lumps' weights again and keeps their room; a hand that reads
+  only the screen solves it by its walk-through.
+
 ## 0.1434.6 (2026-12-25, Stage 1405; the Godot suite has a home of its own)
 
 - **The Godot suite has a home of its own** (tooling; `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`): it no longer reads or writes the player's game

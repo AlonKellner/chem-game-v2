@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1434.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1434.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9614,6 +9614,14 @@ be edited): a level edited is another challenge (T-COM-1).
   41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
   with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
   meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
+  (Stage 1402, Playtest's finding: 1362 left puzzle 18 unsolvable, its weights hidden with what the lumps are) What a
+  secret bench keeps is its own data's: `"secret"` is `true`, or a rule `{"items": [...], "hides": [...]}`, or a list of
+  rules. A rule covers the vessels it names (none: all) and keeps any of `contents` (what it holds, its spectrum, where
+  its numbers come from), `mass` (its contents' weight, told as "N g in it" where kept back from nothing else), `volume`
+  (the room its solids and liquids take), `ph` (unmeasured), `pressure`, `conductivity`; none named: contents, mass, ph,
+  pressure and conductivity, as `true`. A vessel keeps what any rule covering it keeps; the rest is told. Puzzle 18 tells
+  its lumps' weights and keeps their room, and its glass tells its level. Every secret puzzle is played by what the
+  screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
