@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1282; hydrohalite, the solid that ice and salt meet at -21 C with)
+
+- `docs/TDD_1282_HYDROHALITE.md`. Salt's dihydrate, NaCl.2H2O, which cold brine grows below about 0 C, with Archer
+  1992's energies: with ice and brine it stands at 252.1 K, with salt and brine at 273.3 K, each held within the spread
+  of the measurements. It starts as slowly as in Bode et al. 2015's vials (days at -18 C), so a fresh bath of ice and
+  salt still passes -21 C to about -26, where ice meets plain salt, and settles at -21 only once hydrohalite has come.
+  Its growth rate is an estimate, every soluble salt's.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move

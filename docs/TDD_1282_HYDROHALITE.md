@@ -1,6 +1,6 @@
 # TDD: Stage 1282, hydrohalite, the solid that ice and salt meet at -21 C with
 
-Ice and salt met at about -26 C, where a real bath of them stands at -21.1. The solid that sets that point was missing: hydrohalite, NaCl.2H2O, which a
+Ice and salt met at about -26 C, where they meet at -21.1 at equilibrium. The solid that sets that point was missing: hydrohalite, NaCl.2H2O, which a
 strong salt solution grows below about 0 C. (GAME_SPEC §20's row on ice said so; the inbox asked on 2026-12-24 why puzzle 29's bowl reads -22.9 C.)
 
 ## 1. What is added
