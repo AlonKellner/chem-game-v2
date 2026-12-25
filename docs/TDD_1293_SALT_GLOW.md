@@ -150,3 +150,23 @@ known-wrong check fires to be taken off).
 - `test_flame_floor.cpp` (Stage 648, light in most of the box's rows; a narrow flame's box under a body): the glow's
   box, at 1e-5 of its most, is taller than the plain flame's light, and under a body it passes the body's bottom.
 - `test_flame_colours.cpp`: potassium's known-wrong check (an improvement: off the list).
+
+## Re-scoped (q1558, 2026-12-26 ~00:45 UTC, answered by the inbox on the user's behalf: "(a), as recommended")
+
+The edge: main already falls at the photographs' 0.80 decades/mm by their own method (photo_fall.py: the log10 slope
+between 3 % and 60 % of each row's peak), so it is held there by the test at that method and the limit written
+before reading, 0.64-0.96 per mm. 1332's "1.45" was a 90-10 % width, a different measure; the comparison was wrong
+(corrected here and in TDD_1332 §5).
+
+The stage becomes **the plume's height**: why the salt's light rises 2.5-6 times too high, mended in the solver's
+physics (simulationist, nothing fitted), with QA/Chem's data fixes (Q-19) and the dip's ramp (SM1 made smooth, never
+recorded) in the same single solve.
+
+**The height's limit, written before any try's numbers are read.** Measured the same way on the photographs and on
+the game's truth image: on the flame's axis column, from the flame's top (the height where the flame's own
+non-salt glow falls to 10 % of its axis peak; in the game, the same burner's plain flame) to the height where the
+salt's light falls to 10 % of its own axis peak. The photographs give 13-25 mm. **Limit: 9-33 mm**, the photographs'
+range with a tolerance of one third named now for the camera's share (TDD_1332 §5 found the camera makes at most a
+quarter of what is seen) and the photographs' few flames. Widening it after the numbers is the user's. The script
+that reads the photographs reads the game's image too, and both readings go in the TDD. The ask carries before/after
+side-by-sides for a blind look.
