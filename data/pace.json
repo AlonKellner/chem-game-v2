@@ -56,64 +56,64 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6104,
+					"all_steps": 5925,
 					"most_steps": 233,
-					"samples": 95,
-					"work_all": 107144961312,
-					"work_most": 4154075327,
+					"samples": 92,
+					"work_all": 103999629771,
+					"work_most": 4145327214,
 					"x100": {
-						"all_steps": 1655,
+						"all_steps": 1649,
 						"most_steps": 215,
-						"samples": 95,
-						"work_all": 26688376137,
-						"work_most": 3562811719
+						"samples": 92,
+						"work_all": 26488973127,
+						"work_most": 3550991569
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "cafd00fd52b98a1c57cfbd37b9fbea929865"
 				},
 				{
-					"all_steps": 4200,
+					"all_steps": 3600,
 					"most_steps": 60,
-					"samples": 70,
-					"work_all": 78149000220,
+					"samples": 60,
+					"work_all": 68787096215,
 					"work_most": 1289608505,
 					"x100": {
-						"all_steps": 743,
+						"all_steps": 672,
 						"most_steps": 15,
-						"samples": 70,
-						"work_all": 13869949160,
+						"samples": 60,
+						"work_all": 12634397138,
 						"work_most": 277449400
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "cafd00fd52b98a1c57cfbd37b9fbea929865"
 				},
 				{
 					"all_steps": 3900,
 					"most_steps": 60,
 					"samples": 65,
 					"work_all": 66479105647,
-					"work_most": 1043618679,
+					"work_most": 1043175087,
 					"x100": {
-						"all_steps": 652,
-						"most_steps": 11,
+						"all_steps": 624,
+						"most_steps": 10,
 						"samples": 65,
-						"work_all": 11931363826,
-						"work_most": 197125304
+						"work_all": 11535525781,
+						"work_most": 188807299
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "cafd00fd52b98a1c57cfbd37b9fbea929865"
 				},
 				{
-					"all_steps": 5718,
+					"all_steps": 6441,
 					"most_steps": 159,
-					"samples": 90,
+					"samples": 102,
 					"work_all": 134252317949,
 					"work_most": 4584431278,
 					"x100": {
-						"all_steps": 1358,
+						"all_steps": 1461,
 						"most_steps": 155,
-						"samples": 90,
+						"samples": 102,
 						"work_all": 35022085921,
 						"work_most": 4466893637
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "cafd00fd52b98a1c57cfbd37b9fbea929865"
 				}
 			]
 		},
