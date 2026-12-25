@@ -360,6 +360,7 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
+			K("secret", BOOL).d("(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -769,6 +770,11 @@ const Object &command() {
 			K("value", NUMBER).req().d("the number"),
 			K("unit", STRING).d("its unit"),
 		} };
+	static const Object relabel{ .name = "relabel",
+		.keys = {
+			K("item", STRING).req().d("(Stage 1170) a vessel"),
+			K("text", STRING).req().d("the player's own label, at most 24 characters; empty clears it"),
+		} };
 	static const Object rules{ .name = "rules",
 		.keys = {
 			K("limits", OBJECT).req().of_(limits()).d("(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies"),
@@ -928,6 +934,7 @@ const Object &command() {
 			{ "untube", &untube },
 			{ "tubing", &tubing },
 			{ "note", &note },
+			{ "relabel", &relabel },
 			{ "rules", &rules },
 			{ "knob", &knob },
 			{ "preset", &preset },
