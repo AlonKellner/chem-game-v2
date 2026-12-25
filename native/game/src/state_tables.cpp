@@ -601,7 +601,7 @@ Record<Item> make_item_record() {
 	f.push_back(list<Item>("labels", ITEM(labels), vessel_label_record).when([](const Item &x) { return !x.labels.empty(); }).since(1245).not_digested());
 	// (Stage 1170) the player's own label
 	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
-	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return outlet_of(x) != nullptr && x.pours_into < 0 && x.cap != 0.0; }).since(52));
+	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return (outlet_of(x) != nullptr || x.kind == Kind::WaterTap) && x.pours_into < 0 && x.cap != 0.0; }).since(52));
 	f.push_back(num<Item>("thermometer", ITEM(read_kelvin)).when([](const Item &x) { return !std::isnan(x.read_kelvin); }).since(52));
 
 	// a thermal camera's frame and settings (Stage 48)
@@ -2035,6 +2035,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
 	f.push_back(derived<M>({ "contents_only" }, "(Stage 1041) a view asked for its contents alone, while load_of reads it: false between calls"));
+	f.push_back(derived<M>({ "unlit" }, "(Stage 1287) a view asked for a reading that is no colour, while item_view makes it: false between calls"));
 	return Record<M>("bench", std::move(f));
 }
 

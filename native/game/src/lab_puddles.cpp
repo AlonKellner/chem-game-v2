@@ -271,6 +271,11 @@ auto Lab::Impl::puddle_at(double x_cm) -> CellId {
 	// a free one, or a new one: its cell open to nothing but its heat to the plate (the room's)
 	auto free = std::find_if(puddles.begin(), puddles.end(), [](const Puddle &p) { return !p.used; });
 	if (free == puddles.end()) {
+		// (Stage 1319) after a command's transfers, already the next step's, no cell is made: none yet, and what would
+		// land there waits for the next step's boundary (each of its callers)
+		if (world().mid_step()) {
+			return CellId{};
+		}
 		Puddle fresh;
 		Refusal why = Refusal::None;
 		fresh.cell = world().add_cell("floor~" + std::to_string(puddles.size()), world().open_meta(), &why);
@@ -321,7 +326,9 @@ auto Lab::Impl::follow_puddles() -> void {
 	// what came to the tray with no place of its own (a vessel that overflowed with no coat): to the floor's middle
 	const int tray = find("tray");
 	if (tray >= 0 && liquid_m3(items[static_cast<size_t>(tray)].cell) > 0.0) {
-		pour_all(items[static_cast<size_t>(tray)].cell, puddle_at(0.5 * static_cast<double>(cols) * glass::square_cm()));
+		if (const CellId onto = puddle_at(0.5 * static_cast<double>(cols) * glass::square_cm()); onto.index >= 0) { // (Stage 1319: or later)
+			pour_all(items[static_cast<size_t>(tray)].cell, onto);
+		}
 	}
 	// what each is made of, as the screen draws it
 	const auto made_of = [&](CellId cell) {
