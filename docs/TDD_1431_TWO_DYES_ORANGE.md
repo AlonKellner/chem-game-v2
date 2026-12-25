@@ -14,7 +14,7 @@ acids red; in the first dye acid and water one yellow and the base blue; so neit
   0.2 µmol: at 0.2 µmol methyl orange's acid tube was a pale pink (L* 90), 13.6 from water.
   Its strength: 2 µmol of sodium methyl orange (327.3 g/mol) is 0.65 mg in 10 mL, a 0.0065 % solution (65 mg/L), about a
   fifteenth of the bench's usual 0.1 %; a tube takes 0.5 mL of it (some ten drops), 0.1 µmol in its 2.5 mL (4e-5 mol/L,
-  over its 1.5 cm an absorbance near 1 in the acid). The same colour from the 0.1 % stock would be under a drop a tube.
+  over its 1.5 cm an absorbance near 1 in the acid). The bottle's 2 µmol is about 13 drops (0.65 mL) of the usual 0.1 %.
 - `test_puzzles_1305.cpp`: 44's walk reads methyl orange's red share.
 - `test_puzzles_1431.cpp`: the colour table below. Each tube as the walk-through's (2 mL of the cup, 0.5 mL of the dye, 30 s),
   its colour the screen's (daylight across its liquid, `lab::shown`), two colours told apart by the game's eye metric
