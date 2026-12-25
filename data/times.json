@@ -248,9 +248,9 @@
 			"minutes": 7
 		},
 		"job": {
-			"screen_s": 303.8,
+			"screen_s": 339.2,
 			"reading_s": 359.5,
-			"minutes": 11
+			"minutes": 12
 		},
 		"kc": {
 			"screen_s": 138.6,
@@ -448,9 +448,9 @@
 			"minutes": 4
 		},
 		"standard_addition": {
-			"screen_s": 285.1,
+			"screen_s": 317.1,
 			"reading_s": 343.5,
-			"minutes": 10
+			"minutes": 11
 		},
 		"standardise": {
 			"screen_s": 133.3,
