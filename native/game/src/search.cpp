@@ -1,4 +1,5 @@
 // Search in Supplies and in Storage (GAME_SPEC §13.1, Stage 61): lab/search.hpp.
+#include "lab/names.hpp"
 #include "lab/search.hpp"
 #include "kinds.hpp"
 #include "lab/conditions.hpp"
@@ -75,6 +76,10 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 		holds = holds || !room_air(s, gas);
 		add_name(out, s.species);
 		add_name(out, s.formula);
+		if (const SubstanceName *known = name_of(s.species)) { // (Stage 1163) "table salt", "sodium chloride"
+			add_name(out, known->everyday);
+			add_name(out, known->scientific);
+		}
 		out.push_back(s.phase == 's' ? "solid" : s.phase == 'l' ? "liquid" : s.phase == 'g' ? "gas" : "dissolved");
 		if (s.phase == 'a') {
 			out.push_back("solution");
@@ -101,6 +106,10 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 			const chem::SpeciesDef &d = table.species(chem::SpeciesId{ k });
 			add_name(out, std::string(d.id));
 			add_name(out, std::string(d.formula));
+			if (const SubstanceName *known = name_of(d.id)) { // (Stage 1163) a solution's own: "washing soda"
+				add_name(out, known->everyday);
+				add_name(out, known->scientific);
+			}
 		}
 	}
 	if ((v.kind == "vessel" || v.kind == "balloon") && !holds) {

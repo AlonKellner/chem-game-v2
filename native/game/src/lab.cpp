@@ -381,6 +381,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				Impl::Supply s;
 				s.id = item.id;
 				s.spec = j;
+				if (j.contains("stock")) { // (Stage 1206) how many copies the bench gives
+					if (!j.at("stock").is_number_integer() || j.at("stock").get<int64_t>() < 0 || j.at("stock").get<int64_t>() > 1000000) {
+						why = "the supply \"" + item.id + "\": a stock is a whole number of copies, 0 or more";
+						return nullptr;
+					}
+					s.stock = j.at("stock").get<int>();
+					s.spec.erase("stock"); // (its template is a bench of one thing on a square)
+				}
 				impl->supplies.push_back(std::move(s));
 				continue;
 			}
@@ -605,6 +613,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
 				why = "item \"" + item.id + "\": a label is text";
+				return nullptr;
+			}
+			if (j.contains("stock")) { // (Stage 1206) a stock is a supply's
+				why = "item \"" + item.id + "\": a stock is a supply's (a thing with no square)";
 				return nullptr;
 			}
 			item.label = j.value("label", ""); // what it is called on its glass (Stage 50)
@@ -1337,6 +1349,7 @@ LabView Lab::view() const {
 		v.id = s.id;
 		v.place = "supplies";
 		v.col = v.row = -1;
+		v.left = s.stock >= 0 ? std::max(s.stock - s.copies, 0) : -1; // (Stage 1206)
 		out.supplies.push_back(std::move(v));
 		out.copies.push_back(s.copies);
 	}

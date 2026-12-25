@@ -1051,3 +1051,53 @@ TEST_CASE("water tap: at a person's pace, chosen and its handle dragged open in 
 	hand.pause(0.5);
 	CHECK(hand.item("dish").liquid_ml == doctest::Approx(shut).epsilon(1e-3));
 }
+
+TEST_CASE("names: at a person's pace, a jar pointed at and chosen has its substance's everyday and scientific names and its formula read in Details, frame by frame, and they stay while the pointer goes there (Stage 1163)") {
+	Hand hand;
+	hand.must(R"({"do": "place", "item": "jar", "at": [22, 21]})");
+	hand.must(R"({"do": "place", "item": "acid", "at": [34, 21]})");
+	hand.pause(0.5);
+	hand.move_to("booknote:details");
+	hand.pause(0.3);
+	hand.click(); // (pinned open)
+	const auto drawn = [&](const std::string &words) {
+		const lab::DrawList &list = hand.ui->draw();
+		return std::any_of(list.commands.begin(), list.commands.end(), [&](const lab::DrawCommand &c) {
+			return c.type == lab::DrawCommand::Text && std::string(&list.text[static_cast<size_t>(c.first)]).find(words) != std::string::npos;
+		});
+	};
+	CHECK_FALSE(drawn("copper(II) carbonate hydroxide"));
+	const auto chosen = [&](const std::string &item) { // a right-click's choice: its Details, told
+		hand.move_to(item, 50);
+		hand.pause(0.3);
+		hand.down = true;
+		hand.mods = lab::Ui::ModRight;
+		hand.frame();
+		hand.pause(0.1);
+		hand.down = false;
+		hand.frame();
+		hand.mods = 0;
+		hand.pause(0.5);
+	};
+	chosen("item:jar");
+	CHECK(drawn("malachite (")); // its everyday name, then the scientific one
+	CHECK(drawn("copper(II) carbonate hydroxide"));
+	CHECK(drawn("Cu2CO3(OH)2"));
+	// the pointer over to the panel, slowly: the names are there in every frame on the way
+	int without = 0;
+	const float sx = hand.x, sy = hand.y;
+	float tx = 0, ty = 0;
+	hand.point("booknote:details", tx, ty);
+	for (int f = 1; f <= 60; ++f) {
+		const float t = static_cast<float>(f) / 60.0f;
+		hand.x = sx + (tx - sx) * t;
+		hand.y = sy + (ty - sy) * t;
+		hand.frame();
+		without += drawn("malachite (") ? 0 : 1;
+	}
+	CHECK(without == 0);
+	// another chosen: its names in the jar's place
+	chosen("item:acid");
+	CHECK(drawn("sulfuric acid"));
+	CHECK_FALSE(drawn("malachite ("));
+}

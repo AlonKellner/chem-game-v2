@@ -9279,6 +9279,12 @@ be edited): a level edited is another challenge (T-COM-1).
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed).
+- **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
+  counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
+  refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
+  "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
+  exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
+  of copies, or on a thing on a square, is refused.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
@@ -9644,6 +9650,12 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 **Its second part** (Stage 273, `docs/TDD_273_ACCESSIBILITY_COLOUR.md`; D29): colour is never the only sign, every
 slider answers the arrows, and a reading is said once it settles.
 
+- **A substance named** (Stage 1163, `docs/TDD_1163_SUBSTANCE_NAMES.md`): each substance has a scientific name, and an
+  everyday one where one is in use (`data/names.json`, `lab/names.hpp`; a frozen or melted form has its substance's). A
+  content's row says its names before its formula ("table salt (sodium chloride), NaCl(s)  3.0000 g"), a long one on two
+  rows; Supplies, Storage and the author's add are searched by either; a lesson writes `{name:sodium_chloride}`, told in
+  full the first time in a tutorial and as its everyday name after. A vessel with no label that holds one substance, dry,
+  pure or in water, is labelled by it, where what it holds is told anyway: by instruments it is not.
 - **A colour named**: what the readout shows of a thing (§13.1: the item under the pointer, chosen or carried) says
   its colour as drawn, "colour: bluish green, lightness 62":
   - *what is named*: what reaches the eye from a small disc (the probe's, §12) at the centre of what the thing holds
