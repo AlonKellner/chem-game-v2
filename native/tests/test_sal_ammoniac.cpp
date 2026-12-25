@@ -83,6 +83,34 @@ TEST_CASE("measured: hydrogen chloride over hydrochloric acid at 25 C is Bates a
 	}
 }
 
+TEST_CASE("measured: hydrogen chloride leaves hot water as Simonson and Palmer measured it: boiling salt water gives off a trace (Stage 1364)") {
+	// Simonson, Palmer and Carter 1994 (OSTI 889220), Fig. 4: log KD of HCl, its mol per kg of steam over its ions' activities,
+	// at water's own vapour pressure; read off the plot, -0.8 at 150 C and 0.0 at 200. The limit, 0.2, is how finely the plot
+	// can be read (its axis goes by 2), written before the first run. The steam tables' vapour pressures of water, kPa
+	const SpeciesTable &t = builtin_species();
+	const Reaction &r = builtin_reactions()[static_cast<size_t>(builtin::reaction::hydrogen_chloride_dissolution)];
+	const struct {
+		double celsius, steam_kpa, log_kd;
+	} rows[] = { { 150.0, 476.2, -0.8 }, { 200.0, 1554.9, 0.0 } };
+	for (const auto &row : rows) {
+		const double kelvin = row.celsius + 273.15, m = 1e-4, share = 1e-5; // (so dilute that an ion's activity is its molality)
+		World::Builder b(t);
+		const CellId cell = b.add_cell("acid");
+		b.set_amount(cell, builtin::water, mol(1.0 / 0.0180153)).set_amount(cell, builtin::hydrogen_ion, mol(m)).set_amount(cell, builtin::chloride_ion, mol(m));
+		b.set_amount(cell, builtin::nitrogen, mol(1.0)).set_amount(cell, builtin::hydrogen_chloride, mol(share)).set_temperature(cell, kelvin);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		bool defined = false;
+		const double a = affinity(t, world->snapshot_cell(cell), r.terms(), kelvin, defined);
+		REQUIRE(defined);
+		const double pascal = P_ATMOSPHERE * share / (1.0 + share) * std::exp(-a / (GAS_CONSTANT * kelvin));
+		const double log_kd = std::log10(pascal / (row.steam_kpa * 1e3) / 0.0180153 / (m * m));
+		MESSAGE(row.celsius << " C: log KD " << log_kd << ", measured " << row.log_kd);
+		CHECK(std::fabs(log_kd - row.log_kd) < 0.2);
+	}
+}
+
 TEST_CASE("measured: sal ammoniac's two gases press as its rows say, over Smith and Calvert's by a quarter: known wrong, its one crystal's (Stage 1364)") {
 	// Table VI, mmHg. The 4 % it is held to is missed (docs/TDD_1364, 3): what is held here is the miss itself, both ways
 	const struct {

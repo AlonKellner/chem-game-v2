@@ -137,3 +137,13 @@ and two all but dry crucibles of `sulfate`'s (3.5 µmol of water). With them the
 - Puzzle 40 (`test_puzzles_1301.cpp`): the 1 M acid boiled alone leaves nothing, as real hydrochloric acid does; the syrup of 2 g was there only because the acid had no gas to leave as. The puzzle and its text stand.
 - `test_author.cpp` (Stage 220): `lab.json`'s limewater alone is no longer held to the copy taken from the shelf, but to the same bench opened from its own source, still at two quanta: opened beside the concentrated acid it draws in air with
   107 quanta of its vapour, which a copy made by itself does not. All 35 benches with something taken are held to their source as well, each at 0 quanta. No limit is widened.
+
+## 12. A trace of acid in distilled salt water (2026-12-25)
+
+A train of seven stages failed on `chemsim_folder` (Stage 809: "the receiver holds the water, and none of the salt"): 75.9 g of distilled water held 8.0e-8 g of chloride (2.2e-9 mol) and no sodium. No salt was carried over: boiling
+salt water gives off a trace of hydrogen chloride, and since this stage the game has that gas. This stage's own gate did not run the entry.
+
+The law, apart from the engine: from the textbook heats, entropies and heat capacities of HCl(g) and its ions, a(H)a(Cl)/P is 2.0e6 at 25 °C and 2.9e3 at 100. With water's own acidity at 100 °C, and the salt going from 1 to 4.7 mol/kg as
+the flask boils down, that is 1.5e-9 to 2.2e-9 mol; 1.1e-8 (3.8e-7 g) at the very most, at pH 5.6 throughout and 105 °C.
+
+Held to a measurement: `measured: hydrogen chloride leaves hot water as Simonson and Palmer measured it` (150 and 200 °C; -0.94 against -0.8 and -0.18 against 0.0 in the log, limit 0.2: the second passes narrowly, the game's is the lower).

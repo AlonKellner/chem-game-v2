@@ -6443,5 +6443,8 @@ listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives 
   Mian 1969 they give in nitrogen, 324 to 523 K (132, 198, 259, 318, 370), and lies within 9 % of each. The game carries it on past 523 K.
 - **Over hydrochloric acid**: Bates and Kirschman 1919 (J. Am. Chem. Soc. 41, 1991), Table I, 25 °C: 0.00780 mmHg at 3.240 mol/kg, 0.0557 at 5.041, 0.385 at 7.148, 4.260 at 9.990; their mean deviation
   2.8 %. No constant of its own is in `data/`: the balance is the gas's and the ions' own rows, and the ions' activity.
+- **Over hot water**: Simonson, Palmer and Carter 1994 (OSTI 889220), Fig. 4: the log of its distribution constant (mol per kg of steam over its ions' activities) at water's own vapour pressure, read off the
+  plot: -0.8 at 150 °C, 0.0 at 200. The game: -0.94 and -0.18, held to 0.2, how finely the plot can be read. So boiling salt water gives off a trace of it. Their own paper of 1993 (Geochim. Cosmochim. Acta 57),
+  50 to 350 °C, was not to be had: no measured value at 100 °C is in hand.
 - **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
 - **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)

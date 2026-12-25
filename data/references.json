@@ -8836,6 +8836,37 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "simonson1994vapor",
+			"type": "paper-conference",
+			"title": "Liquid-vapor partitioning of NaCl(aq) from concentrated brines at temperatures to 350 °C",
+			"author": [
+				{
+					"family": "Simonson"
+				},
+				{
+					"family": "Palmer"
+				},
+				{
+					"family": "Carter"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "Proceedings, Nineteenth Workshop on Geothermal Reservoir Engineering (Stanford), SGP-TR-147",
+			"page": "245-251",
+			"URL": "https://www.osti.gov/biblio/889220",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "OSTI's record and the report itself"
+			}
 		}
 	]
 }
