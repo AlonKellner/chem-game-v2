@@ -148,7 +148,7 @@ bool Ui::Impl::batch_done() {
 }
 
 bool Ui::Impl::at_rest() const {
-	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving());
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() || room_level != room_set); // (Stage 1222: the lights following the dimmer)
 }
 
 void Ui::Impl::collect() {
@@ -763,6 +763,15 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
 			m.moved = true; // a drag, not a click: a hand shakes a little
+			if (!(mods & ModAny)) {
+				// (Stage 1248; the user, 2026-12-24, q1182: "a drag carries too") pressed on an item and moved, it is carried as a
+				// click carries it, and its release puts it down where it is let go: onto a vessel, what to pour asked
+				if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
+					m.choose_only(m.drag);
+				}
+				m.carrying = true;
+				m.putting_down = true;
+			}
 		}
 		m.px = x;
 		m.py = y;
@@ -789,6 +798,8 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.slide(x);
 			} else if (m.speed_drag) {
 				m.set_speed(x);
+			} else if (m.lights_drag) {
+				m.lights_slide(x); // (Stage 1222)
 			} else if (m.valve_drag >= 0) {
 				m.turn(x);
 			} else if (m.plunging >= 0) {
@@ -878,7 +889,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				}
 			} else if (m.drag >= 0 && m.moved) {
 				m.lands(); // (Stage 547)
-				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
+				m.drag = -1; // (with a modifier: the selection's gesture) a drag over an item moves nothing
 			} else if (m.drag >= 0) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
 				// selection, or takes it away
@@ -908,6 +919,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.valve_drag = -1;
 			m.slider_drag = false;
 			m.speed_drag = false;
+			m.lights_let_go(); // (Stage 1222: let go where it was pressed, a click)
 		}
 		if (!down) {
 			const int at = m.item_at(x, y);
@@ -1112,6 +1124,7 @@ void Ui::frame(double seconds) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
 	++m.frames_made; // (Stage 244)
+	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
 		return;
@@ -1358,6 +1371,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_shown_text(); // (Stage 1240)
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2206,7 +2220,7 @@ bool Ui::infrared() const {
 
 double Ui::room_level() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	return impl_->room_level;
+	return impl_->room_set; // (Stage 1222: where the dimmer is set; the room drawn follows it, optics().lights_level)
 }
 
 void Ui::set_budget(double ms) {
@@ -2427,6 +2441,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return centre(j.r);
 	}
+	for (const typeset::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.25) a hover run of Ui::show_text's: its box
+		if (!l.run.hover.empty() && l.run.hover == what) {
+			const typeset::Box b = typeset::box_of(l.run, l.at);
+			return centre(Rect{ b.x, b.y, b.w, b.h });
+		}
+	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
 		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details }) {
@@ -2485,6 +2505,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
+	if (what == "safety:lungs" || what == "safety:room") { // (Stage 1220) the person's two bars
+		return !m.author.on && centre(Impl::safety_bar(what == "safety:room"));
+	}
 	if (what == "shadow:real" || what == "shadow:ideal" || what == "shadow:both") { // (Stage 300) a pair's toggle; (Stage 301) "both"
 		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:both" ? 2 : what == "shadow:ideal" ? 1 : 0));
 	}
@@ -2507,6 +2530,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
+	}
+	if (what == "bar:pour" || what == "bar:into") { // (Stage 1231) a pour's bars, while a hand pours
+		const std::optional<Impl::Bar> bar = what == "bar:pour" ? m.pour_bar() : m.into_bar();
+		if (!bar) {
+			return false;
+		}
+		covers(bar->box());
+		return centre(bar->box());
+	}
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:") {
+		Rect r; // (Stage 1171) the puzzles' help
+		return m.help_rect(what, r) && centre(r);
 	}
 	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
 		covers(READOUT);
@@ -2754,6 +2789,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		m.place_on(i, u, v, x, y);
 		return true;
 	}
+	if (after("supply:", rest)) { // (Stage 1206) a supply in the cabinet, where a copy on the bench bears its id
+		for (int i = m.supply_base; i < static_cast<int>(m.view.items.size()); ++i) {
+			if (m.view.items[static_cast<size_t>(i)].id == rest) {
+				return m.visible(i) && !m.hidden(i) && centre(m.rect(i));
+			}
+		}
+		return false;
+	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);
 		return i >= 0 && m.view.items[static_cast<size_t>(i)].kind != "tray" && m.visible(i) && !m.hidden(i) && centre(m.rect(i)); // (not scrolled out of the cabinet's sight: Stage 48)
@@ -2762,7 +2805,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return centre(Impl::notices_button());
 	}
 	if (what == "debug") {
-		return m.lab_view.limits.debug && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
+		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
 	}
 	if (what == "lights") { // (Stage 90)
 		return centre(Impl::lights_button());
@@ -3011,6 +3054,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
+	}
+	if (what.substr(0, 6) == "label:") { // (Stage 1245) a vessel's HUD label: the screen's own, at no view
+		const Impl::HudLabel *l = m.hud_label(what);
+		return l != nullptr && centre(l->rect());
+	}
+	if (after("relabel:", rest)) { // (Stage 1170) the chosen vessel's "label" button, its field while typed
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.relabel_rect(i, r) && centre(r);
 	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);

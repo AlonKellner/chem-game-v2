@@ -589,6 +589,16 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
+	struct ShownText {
+		std::vector<typeset::Run> runs;
+		float x = 0.0f, y = 0.0f, size = 18.0f, width = 0.0f;
+		std::vector<typeset::Laid> laid;
+	};
+	ShownText shown_text;
+	void paint_shown_text();
+	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
+	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
 	bool woken(bool pressed = false);
 	void fall_asleep();
@@ -1093,6 +1103,8 @@ struct Ui::Impl {
 			double bed_share = 0.5;
 			double wet_ml = 0.0, liquid_ml = 0.0; // (emptied: what it held beyond its solids that went with them, of it liquid)
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
+			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
+			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
@@ -1399,6 +1411,18 @@ struct Ui::Impl {
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
+	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
+	// pour by hand stops, what went over and what is left, said
+	struct BarSaid {
+		double held = 0.0; // as its marks read, mL
+		std::vector<double> bounds; // its liquids' boundaries from the bottom, its surface left out
+		std::string target; // "to be left: 51 mL", "after the pour: 28 mL"
+	};
+	BarSaid pour_said, into_said;
+	void bars_told(std::vector<a11y::Element> &out) const;
+	std::string plain_name(int index) const; // an item's id as it is said: "cup c"
+	double segment_ml = -1.0; // what was in it as it began to run; under nought: nothing has run since the last was said
+	void say_poured(double held, double runs_ml_s);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed);
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
@@ -1674,6 +1698,8 @@ struct Ui::Impl {
 	LevelView level_view() const;
 	LevelView judge_level(LevelView v) const; // (Stage 243) by this catalogue: v's id, title, sha256 and from given
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
+	// (Stage 1171, §13.7 Puzzles) a puzzle's steps are always free: its held pours are the lesson, and strict takes none
+	bool strictly() const { return strict && !puzzle_shown(); }
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
 		std::string id, title, summary, bench, tutorial;
@@ -1696,6 +1722,28 @@ struct Ui::Impl {
 	};
 	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
 	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
+	// ---- (Stage 1171, §13.7 Puzzles; ui_help.cpp) the puzzles' help: what was asked of each this session, and a
+	// section's summary while its card is up
+	enum class Walk { Shut, Asked, Shown };
+	std::map<std::string, int> hints_seen;
+	std::map<std::string, Walk> walk_seen;
+	std::string summary_of; // the section's id; "" for no card
+	bool summary_more = false;
+	struct HelpPart { // the card (first, unnamed), its words and its buttons
+		std::string name, label, value;
+		Rect at{};
+		bool button = false;
+		std::vector<std::pair<std::string, uint32_t>> lines;
+	};
+	bool puzzle_shown() const;
+	bool section_solved(const std::string &section) const;
+	std::vector<HelpPart> help_layout() const;
+	bool help_at(float x, float y) const;
+	bool help_press(float x, float y);
+	std::optional<Rect> summary_row_button(int j) const;
+	bool help_rect(std::string_view what, Rect &out) const;
+	std::vector<std::string> help_names() const;
+	void paint_help();
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
@@ -1895,6 +1943,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Watched> parts_watched;
 	static std::vector<std::pair<std::string, std::string>> value_parts(const std::string &value);
+	// (Stage 1274) the foot of the lowest control or drawing painted since the details' lines began: the next line stands
+	// ROW_GAP under it, whatever its kind left for it
+	float details_foot = 0.0f;
+	static constexpr float ROW_GAP = 6.0f;
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
 	// its spectrum's place
@@ -1921,6 +1973,23 @@ struct Ui::Impl {
 	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
 	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
 	double focus_changed_at = -1.0e9;
+	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
+	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
+	struct HudLabel {
+		std::string name, item, text; // name: "label:<item>:<type>", with ":2" for a second of its type
+		int type = 0; // lab::labels::TYPES'
+		bool met = false, gone = false; // gone: no longer worn, fading where it was
+		float w = 0.0f, h = 0.0f, dx = 0.0f, dy = 0.0f, ax = 0.0f, ay = 0.0f, alpha = 0.0f, tick = 0.0f;
+		bool ringed = false; // the pair's ring of chips lies over it
+		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
+	};
+	std::vector<HudLabel> hud_labels;
+	double hud_labels_at = -1.0; // the screen's clock as they were last placed (under nought: never)
+	const Lab *hud_labels_of = nullptr; // the lab they were placed for: another's come at once, as its bench does
+	void follow_labels();
+	void paint_labels();
+	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
+	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
@@ -2315,6 +2384,17 @@ struct Ui::Impl {
 	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
+	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
+	// follows it in its logarithm over some 0.25 s (SM1); a click steps it as Stage 90's did, a drag along the button moves
+	// it a decade a button's width (right brighter), from where it was set at the press
+	double room_set = 1.0;
+	bool lights_drag = false, lights_moved = false;
+	float lights_from_x = 0.0f;
+	double lights_from = 1.0;
+	static constexpr double LIGHTS_LEAST = 0.01, LIGHTS_EASE_S = 0.08, LIGHTS_PX_PER_DECADE = 110.0;
+	void lights_slide(float x);
+	void lights_let_go();
+	void lights_ease(double seconds);
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
 	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
 	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };
@@ -2387,12 +2467,12 @@ struct Ui::Impl {
 	bool menu_press(float x, float y);
 	void paint_menu();
 	// ---- the tutorial's switch (Stage 41): on its card, while there is one
-	bool strict_shown() const { return tutorial != nullptr && !notices_open && !debug_open; }
+	bool strict_shown() const { return tutorial != nullptr && !puzzle_shown() && !notices_open && !debug_open; }
 	static Rect strict_rect() { return Rect{ TUTOR.x + TUTOR.w - 168, TUTOR.y + 10, 150, 28 }; }
 
 	// ---- a running tutorial allows only its step's gestures (§13.2), while it is strict (Stage 41)
 	bool running() const { return tutorial && tutorial->view().state == TutorialView::Running; }
-	bool guided() const { return running() && strict; }
+	bool guided() const { return running() && strictly(); }
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time)
 	bool held() const { return guided() && !tutorial->waiting() && plunging < 0; }
@@ -2495,6 +2575,11 @@ struct Ui::Impl {
 	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
+	// (Stage 1170, R-LESSON-2) the player's own label on the chosen vessel: its button by the readout's title, or while
+	// it is typed its field over that row; the vessel typed for ("": none) and what is typed
+	std::string relabel_of, relabel_text;
+	bool relabel_rect(int index, Rect &r) const;
+	bool type_relabel(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
 	// the square of an item's footprint its body's centre is on, as it would stand on the bench
 	void body_square(int index, int &c, int &r) const;
@@ -2785,6 +2870,21 @@ struct Ui::Impl {
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
+	// health and what the room's air is worth, each full at 1 and empty at 0
+	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is
+	// where (Ui::locate) and the names it tells all follow it, so a stage that lays the screen out again moves them by
+	// changing it alone. Today the top bar's one free place: the recorder's buttons end at 1432 and the lights' begin at
+	// 1550 (the clock's text and "keeping" stand at 1120 and 1220, the notebook's button to 1110). Interim, by the
+	// inbox's q1260 and Screen's word: their labelled pair goes in a pill left of the clock once Stage 779 takes the top
+	// bar away, by giving this rect the pill's place (220 px wide and the words fit beside the bars).
+	static Rect safety_rect() { return Rect{ 1436, 6, 110, 52 }; }
+	static Rect safety_bar(bool room) {
+		const Rect r = safety_rect();
+		return Rect{ r.x, r.y + (room ? 26.0f : 4.0f), r.w, 18 };
+	}
+	static bool safety_wide() { return safety_rect().w >= 200.0f; } // room for the words beside the bars, not in them
+	void paint_safety();
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
 	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70, VIEWED.y + 6, 64, 28 }; }
@@ -3092,6 +3192,9 @@ struct Ui::Impl {
 	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
 	// reads of the item
 	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		if (lab_view.secret && kind == QuantityKind::Material) {
+			return {}; // (Stage 1170) a secret vessel's substances are not offered
+		}
 		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
 		if (!lab_view.limits.sensing) {
 			return all;
@@ -3279,6 +3382,7 @@ struct Ui::Impl {
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
 		rect_fill(r, on ? BUTTON_ON : BUTTON);
 		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
+		details_foot = std::max(details_foot, r.y + r.h);
 	}
 
 	// a signal part (§13.3): its name, its state, a lamp lit while it signals, its port

@@ -74,8 +74,8 @@ Made on the runners (run 51696153236), every reading within its resolution; no l
 
 | Experiment | Digest | Readings moved | The most, of its resolution |
 |---|---|---|---|
-| battery | moved | 36 | 4.2e-5 (pot1's conductivity, 17737 uS/cm, steps 6 and 7) |
-| electroplating | moved | 27 | 5.1e-5 (the beaker's conductivity, 145987 uS/cm) |
+| battery | moved | 36 | 5.2e-7 (pot1's pH, 4.84894, steps 6 and 7) |
+| electroplating | moved | 27 | 9.7e-9 (the beaker's hydrogen sulfate, 8.10604 g) |
 | galvanic_cell | moved | 0 | |
 | iodide_electrolysis | moved | 0 | |
 | nernst | moved | 0 | |

@@ -59,7 +59,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:room" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -214,7 +214,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		const std::string &id = it.id;
 		add("item:" + id);
 		for (const char *f : { "stir:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "button:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
-				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:" }) {
+				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:", "relabel:" }) {
 			add(f + id);
 		}
 		if (ScanControls scan; scan_rects(i, scan)) { // (Stage 546) an analytical ultracentrifuge's plot: its cursor
@@ -247,6 +247,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 		for (const CameraButton &b : camera_buttons(selected)) {
 			add("readout:camera:" + b.name);
+		}
+	}
+	for (const typeset::Laid &l : shown_text.laid) {
+		if (!l.run.hover.empty()) {
+			add(l.run.hover); // (Stage 1240, §13.25) Ui::show_text's hover runs
 		}
 	}
 	return out;

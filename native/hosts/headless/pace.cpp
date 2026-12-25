@@ -40,6 +40,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -573,6 +574,7 @@ int pace(int argc, char **argv) {
 	int part = -1; // (Stage 299) --part K: the play from the golden record's point K - 1 to its point K's step
 	bool split = false; // (Stage 975) --split: the whole play, its samples split at the points' cut: a line a part
 	std::string corpus_file; // (Stage 149: --corpus FILE)
+	std::string points_file; // (Stage 1300: --points FILE)
 	int table_times = 0; // (Stage 525: --table N: the lab on a table N times the build's size, chemdata/padded.hpp)
 	std::vector<std::string> converge_scales; // (Stage 173: --converge SCALES)
 	nlohmann::json converge_rows = nlohmann::json::array();
@@ -587,6 +589,9 @@ int pace(int argc, char **argv) {
 		}
 		if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
 			part = std::atoi(argv[++i]);
+		}
+		if (std::strcmp(argv[i], "--points") == 0 && i + 1 < argc) { // (Stage 1300) the parts' points from this file, not the record's
+			points_file = argv[++i];
 		}
 		split = split || std::strcmp(argv[i], "--split") == 0;
 		if (std::strcmp(argv[i], "--corpus") == 0 && i + 1 < argc) {
@@ -651,6 +656,7 @@ int pace(int argc, char **argv) {
 	bool mid_first = false; // (a part from a point in a step's wait: that step's gestures made, its first sample taken)
 	int end_step = -1; // (a part that ends in a step's wait: where, by the lab's ticks)
 	int64_t end_ticks = -1;
+	bool missed_end = false; // (Stage 1300) the part never stood on its end: it stops at the first moment past it, and says so
 	std::vector<std::pair<int, int64_t>> mids; // (Stage 975) each point's mid step and ticks ({-1, -1}: at a step's end)
 	{
 		const std::string parts_text = read_file("bench/verify/parts.json");
@@ -660,7 +666,12 @@ int pace(int argc, char **argv) {
 			n = parts.value(id, 1);
 		}
 		std::vector<nlohmann::json> points;
-		std::istringstream points_in(n > 1 ? read_file("bench/verify/" + id + ".points.jsonl") : std::string());
+		std::string points_text = n > 1 ? read_file("bench/verify/" + id + ".points.jsonl") : std::string();
+		if (n > 1 && !points_file.empty()) {
+			std::ifstream given(points_file, std::ios::binary);
+			points_text.assign(std::istreambuf_iterator<char>(given), std::istreambuf_iterator<char>());
+		}
+		std::istringstream points_in(points_text);
 		for (std::string line; n > 1 && std::getline(points_in, line);) {
 			if (!line.empty()) {
 				points.push_back(nlohmann::json::parse(line));
@@ -769,6 +780,10 @@ int pace(int argc, char **argv) {
 			std::fprintf(stderr, "{\"i\": %d, \"step\": %lld, \"digest\": \"%s\"}\n", step - 1, static_cast<long long>(ui->lab().step()), ui->lab().digest().c_str());
 			passed = step;
 		}
+		if (end_step >= 0 && step > end_step) {
+			stopped = missed_end = true; // (Stage 1300) the step its end lies in is over, its end not reached
+			break;
+		}
 		if (step >= last) {
 			ended = "complete"; // (as far as asked)
 			break;
@@ -799,6 +814,7 @@ int pace(int argc, char **argv) {
 		while (ui->tutorial()->view().step == step && ui->tutorial()->view().state == lab::TutorialView::Running) {
 			if (step == end_step && ui->lab().ticks() >= end_ticks) { // (Stage 783) at or past it: a build whose steps differ (753's gas layers) ends there too, as --split counts
 				part_ended = true; // (Stage 299) a part's end, in this step's wait (the run first stands there)
+				missed_end = ui->lab().ticks() != end_ticks; // (Stage 1300) or past it: the points are another build's
 				break;
 			}
 			if (split && cut < bounds.size() && mids[cut].first == step && ui->lab().ticks() >= mids[cut].second) {
@@ -889,6 +905,9 @@ int pace(int argc, char **argv) {
 	if (part >= 0) {
 		out["part"] = part; // (Stage 299)
 		out["parts_of"] = bounds.size() + 1;
+		if (missed_end) {
+			out["missed_end"] = ui->lab().ticks(); // (Stage 1300) the moment it stopped at
+		}
 		out["points"] = points_digest; // (the points it was played from: the record's parts are held to the same)
 	}
 	if (!converge_rows.empty()) {

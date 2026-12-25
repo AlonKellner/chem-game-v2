@@ -465,6 +465,13 @@
 			"tutorial": "tutorials/galvanic_cell.json"
 		},
 		{
+			"id": "effusion",
+			"title": "Graham's law",
+			"summary": "Air, carbon dioxide, hydrogen, helium and an unknown gas, each pushed out of a syringe through a pinhole by the same weight. Time each, hold the ratios against the square roots of the molar masses, and name the unknown. A guess first.",
+			"bench": "benches/effusion.json",
+			"tutorial": "tutorials/effusion.json"
+		},
+		{
 			"id": "glassware",
 			"title": "How accurate is glassware?",
 			"summary": "The same 10 mL of water measured by a beaker's graduation, a measuring cylinder, a burette and a volumetric pipette, each weighed on the analytical balance: a volume is a mass over water's density at the room's temperature, and each glass's error against its class. Then an unknown liquid's density by the pipette, and on the density meter.",
@@ -671,6 +678,13 @@
 			"summary": "Magnesium ribbon burned in a porcelain crucible, its lid lifted now and then, weighed before and after: the moles of magnesium and of oxygen, one to one. Where the crucible's oxygen runs out, a little nitride; the air and a few drops of water see to it.",
 			"bench": "benches/magnesium_oxide.json",
 			"tutorial": "tutorials/magnesium_oxide.json"
+		},
+		{
+			"id": "oxygen_chlorate",
+			"title": "The oxygen in potassium chlorate",
+			"summary": "Potassium chlorate heated in a crucible with a little manganese dioxide until its mass no longer falls, weighed before and after: the mass lost is its oxygen, 39 % of it. The dioxide is all still there.",
+			"bench": "benches/oxygen_chlorate.json",
+			"tutorial": "tutorials/oxygen_chlorate.json"
 		},
 		{
 			"id": "alum",

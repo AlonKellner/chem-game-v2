@@ -2922,6 +2922,7 @@ def main_known(main_tip=None, known=None):
     """(Stage 337) Main's known failures (ci.known_failures) on main's tip: {entry: info}, each with "expired" where
     main first failed it over KNOWN_MOST_H hours ago; None when GitHub cannot be asked."""
     try:
+        main_tip = main_tip or (None if known else L.out("rev-parse", L.MAIN))  # (Stage 1289: the tip read is the tip noted)
         got = (known or ci.known_failures)(main_tip or L.out("rev-parse", L.MAIN))
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"main's known failures not had ({e})")
@@ -3264,9 +3265,17 @@ def ci_gate(tip, entries, stop=None, ref=None):
     start = time.time()
     end, said, misses, looked = start + WAIT_S, "", 0, 0.0
     unread, done_seen, done_at, jobs_looked, past = 0, None, start, 0.0, False
+    asked_again = None
     while True:
         state, url = L.ci_state(tip)
         misses = misses + 1 if state == "offline" else 0
+        if state == "cancelled" and run_of(url):  # (Stage 1311) no verdict: the same run once more, here and now
+            if asked_again is None and not (stop and stop()) and cancelled_again(
+                    tip, url, EARLY.get(tip) or ref, [e["branch"] for e in entries]):
+                asked_again = time.time()
+            if asked_again is not None and time.time() - asked_again < RERUN_LEAVE_S:  # (cancelled still, until GitHub shows it)
+                time.sleep(L.CI_POLL_S)
+                continue
         if state == "failed" and run_of(url):
             note = ci_forgiven(tip, url)
             if note:
@@ -3309,7 +3318,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
             log(f"CI's full gate on {tip[:9]}: {state} {url}")
             said = state
         # (Stage 499) its build failed while its shards run: its verdict is known, they are not waited for
-        if state == "running" and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
+        # (Stage 1311) or "queued": GitHub says so of a run whose jobs run while another of them waits for a runner
+        if state in ("running", "queued") and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
             looked = time.time()
             early_ended(tip, url)  # (Stage 1012)
             job = build_failed(run_of(url))
@@ -3724,6 +3734,8 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     local, logf = box["local"]
     if local != "ok":
         if state not in ("ok", "failed", "cancelled"):
+            # (Stage 1311) said: a stacked train is settled only after the train below it, and its log told nothing till then
+            log(f"the train {tip[:9]}: failed here ({logf}): its CI run cancelled {url}")
             cancel(url)
         return local, "failed", logf
     return local, state, url
@@ -3740,6 +3752,29 @@ def rerun_failed(url):
     if not run:
         return False
     return subprocess.run(["gh", "run", "rerun", str(run), "--failed"], cwd=ROOT, capture_output=True).returncode == 0
+
+
+def run_again(url):
+    """(Stage 1311) URL's run once more, whole: True where GitHub took it."""
+    return subprocess.run(["gh", "run", "rerun", str(run_of(url))], cwd=ROOT, capture_output=True).returncode == 0
+
+
+CANCELLED_AGAIN = set()  # (Stage 1311) the tips whose cancelled run was run once more: never twice
+
+
+def cancelled_again(tip, url, ref, names, again=None, heads=None, out_of=None):
+    """(Stage 1311, docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md) TIP's run, cancelled from outside, run once more: True where
+    asked. Not twice; not where a branch of the train was taken out (Stage 1035: made again without it); not where REF has
+    another tip (that push cancelled it, preland.yml's concurrency, and a re-run would cancel the newer run in turn)."""
+    if tip in CANCELLED_AGAIN or (out_of or carried_out)(names):
+        return False
+    if (heads or remote_heads)([ref]).get(ref) != tip:
+        return False
+    CANCELLED_AGAIN.add(tip)
+    if not (again or run_again)(url):
+        return False
+    log(f"the train {tip[:9]}: its run was cancelled, not by the conductor: no verdict, run once more {url}")
+    return True
 
 
 def infra_failed(url):
@@ -4847,6 +4882,9 @@ def failed_jobs(run, lookup=None):
 # main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
 # LAND_OUT_ENDS=0: only where every branch is out, as before
 OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+# (Stage 1291, docs/TDD_1291_LET_GO_BEFORE_ITS_RECORDS.md; Watch, 2026-12-25 00:24) the trains ended while one was being made on
+# them (their tips): one whose records had not begun had nothing to stop yet, and made them all (17 min) to be dropped
+LET_GONE = set()
 LET_GO = []  # (Stage 1090) the threads letting a stacked train being made go (self-tests join them)
 
 
@@ -4910,12 +4948,19 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     watching = threading.Event()
     if ref:
         def early(tip, carried):
+            if on is not None and on in LET_GONE:
+                L.STOPS[scratch] = threading.Event()
+                L.STOPS[scratch].set()
+                log(f"the train {on[:9]} below ended: {tip[:9]}, made on it, makes no records and no early run (Stage 1291)")
+                return
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
                 if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
                     L.STOPS[scratch] = threading.Event()
                     threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True,
                                      kwargs={"names": [e["branch"] for e, _ in carried]}).start()
+                    if on is not None and on in LET_GONE:  # (Stage 1291: it ended between the look above and here)
+                        L.STOPS[scratch].set()
     try:
         tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
                                         **({"carry": carry} if carry else {}))
@@ -5013,8 +5058,9 @@ def unstacked(tip, carried, gating, why):
 
 def newer_entries(names, which="game", lane_of=None):
     """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made; (Stage 375) of lane
-    WHICH alone."""
+    WHICH alone; (Stage 1318) nor another conductor's, one that ends with its trains (its lanes' locks)."""
     taken = claimed_elsewhere(which)  # (Stage 743) a second lane's branch rides no stacked train of the first's
+    taken |= {b for w in LANES if w != which for b in lane_elsewhere(w) or []}  # (read before the queue: Stage 855)
     with Queue() as q:
         items = [e for e in q.items if e["branch"] not in names and e["branch"] not in taken]
     return lane(in_lane(items, which, lane_of))  # (Stage 371) the highest priority's alone
@@ -5122,6 +5168,7 @@ def conduct_once(entries, which="game"):
         # (Stage 1090; Watch, 2026-12-24 00:05) a train being made on one that failed is let go now, not after the
         # failed one is made again (halved, bisected: a whole train's round, its early run running all the while):
         # its records stopped (Stage 1089's STOPS), its branches queued again as they were
+        LET_GONE.add(tip)  # (Stage 1291: before the look, so a stop asked for before its records begin is met there)
         e = L.STOPS.get(scratch_dir(1, which))
         if e is not None:
             e.set()
@@ -5713,6 +5760,12 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     "queued again as it was")
         log(f"the train {tip[:9]}: no verdict from CI: {', '.join(names)} queued again as they were")
         timed_out(tip, names, url)
+        return []
+    if local == "ok" and state == "cancelled":  # (Stage 1311) nothing in it failed: never halved, no branch out
+        for e, _ in carried:
+            outcome(e["branch"], "queued", train_with=None, train_hint=f"its train's CI run was cancelled ({url}): "
+                    "queued again as it was")
+        log(f"the train {tip[:9]}: cancelled, no verdict: {', '.join(names)} queued again as they were")
         return []
     try:
         note_flakes(tip, url, names, flakes_of(tip, local, url))
@@ -8726,6 +8779,41 @@ def self_test_1108():
         STACKED_MOVED = was
 
 
+@beside
+def self_test_1291():
+    """(Stage 1291) A train made on one that ended starts no early run and stops its records, also where the stop came
+    before they began; one made on a train still under way, or on main, is made as before."""
+    import contextlib
+    import io
+    import tempfile
+    saved_dir, saved_make, saved_watch = L.cache_dir, make_train, early_fatal_watch
+    pushes, stopped = [], []
+
+    def make(entries, base, scratch, early=None, **k):
+        carried = [(e, "c") for e in entries]
+        early("T" * 40, carried)
+        stopped.append(L.stopped(scratch))
+        return "T" * 40, carried, []
+    with tempfile.TemporaryDirectory() as d:
+        L.cache_dir = lambda: d
+        globals()["make_train"], globals()["early_fatal_watch"] = make, lambda *a, **k: None
+        try:
+            LET_GONE.add("B" * 40)
+            with contextlib.redirect_stdout(io.StringIO()):
+                for on, ends in (("B" * 40, False), ("C" * 40, False), (None, False), ("D" * 40, True)):
+                    def push(tip, entries, ref):
+                        pushes.append(on)
+                        if ends:  # (the train below ends just as the run is pushed)
+                            LET_GONE.add(on)
+                        return True
+                    prepare([{"branch": "stage-1", "tip": "a" * 40}], on or "M" * 40, d, on=on, ref="land/x", push=push)
+        finally:
+            L.cache_dir = saved_dir
+            globals()["make_train"], globals()["early_fatal_watch"] = saved_make, saved_watch
+            LET_GONE.difference_update({"B" * 40, "D" * 40})
+    assert pushes == ["C" * 40, None, "D" * 40] and stopped == [True, False, False, True], (pushes, stopped)
+
+
 def self_test_1090():
     """(Stage 1090) A branch taken out stops a train's records at the next look, and its CI wait."""
     import contextlib
@@ -9809,6 +9897,99 @@ def self_test_493():
                 os.environ.pop("LAND_STATE_DIR", None)
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+@beside
+def self_test_1318():
+    """(Stage 1318) A stacked train takes no branch of a train another conductor holds: written in its lane's lock."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": f"stage-{n}", "tip": "x"} for n in (1, 2, 3)]
+            names = lambda: [e["branch"] for e in newer_entries({"stage-1"}, "game", lambda e: "game")]
+            held = lane_taken("game-2", ["stage-2"])
+            assert not CLAIMED and names() == ["stage-3"], names()
+            held.close()  # (its train over: what the lock says still is nobody's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own = lane_taken("game", ["stage-1", "stage-2"])  # (its own lane's lock says nothing of another's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own.close()
+        finally:
+            if saved is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved
+
+
+@beside
+def self_test_1311():
+    """(Stage 1311) A train's run cancelled from outside is run once more on the same tip and its verdict taken; not twice,
+    not for a branch taken out, not where its ref has moved on; settled cancelled, its branches are queued as they were.
+    Its early run ends, and its failed build is seen, while GitHub calls the run queued."""
+    url, ref = "https://x/actions/runs/9/job/1", "land/train2"
+    names = ("log", "note_cost", "passed_before", "early_on", "early_ended", "build_failed", "end_run", "remote_heads",
+             "run_again", "carried_out", "outcome", "note_flakes", "RERUN_LEAVE_S")
+    saved = {n: globals()[n] for n in names}
+    saved_l, saved_time = (L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S), time.time
+    clock, reruns, outs, ended, said = [1000.0], [], [], [], []
+    a, b, c, d = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
+    entries = [{"branch": "stage-1", "tip": "x"}, {"branch": "stage-2", "tip": "y"}]
+    try:
+        time.time = lambda: clock[0]
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "origin\n", "")
+        L.LAND_CI, L.CI_POLL_S = "1", 0
+
+        def states(*seq):
+            it = iter(seq)
+
+            def state(t):
+                clock[0] += 60.0
+                return next(it), url
+            return state
+        globals().update(log=said.append, note_cost=lambda *a: None, passed_before=lambda *a: None, early_on=lambda *a: True,
+                         early_ended=lambda tip, url: ended.append(tip), build_failed=lambda run: None,
+                         remote_heads=lambda refs: {moved: a, ref: d}, run_again=lambda u: reruns.append(u) or True,
+                         carried_out=lambda names: [], outcome=lambda b, o, **k: outs.append((b, o)),
+                         note_flakes=lambda *a: 1 / 0, RERUN_LEAVE_S=100.0)
+        moved = moved_ref(ref)  # (as a tip its records moved: land/train-moved2)
+        EARLY.update({t: moved for t in (a, b, c, d)})
+        # cancelled, read so once more until GitHub shows the re-run, then its own verdict; the look is made while queued
+        L.ci_state = states("queued", "cancelled", "cancelled", "queued", "ok")
+        assert ci_gate(a, entries, ref=ref) == ("ok", url) and reruns == [url] and ended == [a, a], (reruns, ended, said)
+        # cancelled again: given back so, never a third run
+        L.ci_state = states("cancelled")
+        assert ci_gate(a, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # stopped by the conductor itself (it failed here, as 43432bbe0 at 03:29:38): never run once more
+        CANCELLED_AGAIN.discard(a)
+        L.ci_state = states("cancelled")
+        assert ci_gate(a, entries, stop=lambda: True, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        said.clear()
+        got = gates("s", a, entries, lambda s, t: ("fail", "its log"), lambda t, e, stop, ref: ("stopped", url), ended.append, ref=ref)
+        assert got == ("fail", "failed", "its log") and ended[-1] == url and "failed here (its log)" in said[-1], (got, said)
+        # its ref holds a newer tip: that push cancelled it
+        L.ci_state = states("cancelled")
+        assert ci_gate(b, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # a branch taken out: made again without it, this tip not run
+        globals().update(remote_heads=lambda refs: {moved: c}, carried_out=lambda names: ["stage-2"])
+        L.ci_state = states("cancelled")
+        assert ci_gate(c, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # GitHub calls it queued, its build has failed: ended now
+        globals().update(carried_out=lambda names: [], build_failed=lambda run: "build-linux", end_run=lambda u: True)
+        L.ci_state = states("queued")
+        assert ci_gate(d, entries, ref=ref) == ("failed", url)
+        # settled cancelled: every branch queued as it was, nothing halved
+        assert settle(a, "M", [(entries[0], "x"), (entries[1], "y")], ["stage-1", "stage-2"], "ok", "cancelled", url, ref) == []
+        assert outs == [("stage-1", "queued"), ("stage-2", "queued")], outs
+    finally:
+        time.time = saved_time
+        globals().update(saved)
+        L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S = saved_l
+        for t in (a, b, c, d):
+            EARLY.pop(t, None)
+            CANCELLED_AGAIN.discard(t)
 
 
 def self_test_632():

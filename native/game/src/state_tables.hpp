@@ -33,12 +33,14 @@ struct SavedLab {
 	std::vector<chem::Edge> edges;
 	std::vector<double> heat, reaction, nucleation, work;
 	std::vector<std::pair<uint64_t, double>> carried; // (Stage 116) by each flow's key
-	// (Stage 546) the fronts kept inside its columns' layers: the column's top, the species, its shares from the top
-	struct Front {
-		int32_t top = -1, species = -1;
-		std::vector<double> share;
+	// (Stage 1041) the Galerkin modes its field-ordered layers keep: the layer, the species, the field they formed in, their
+	// basis and their amplitudes (none: at rest in that field). Stage 546's fronts, a save's, are read and dropped
+	struct Profile {
+		int32_t cell = -1, species = -1;
+		double field = 0.0, gradient = 0.0, sb = 0.0, h = 0.0;
+		std::vector<double> a;
 	};
-	std::vector<Front> fronts;
+	std::vector<Profile> profiles;
 	std::vector<double> bubbling; // (Stage 202) by cell: what its bubbles stir it by on the next step, W/kg
 	std::vector<int32_t> sized; // (Stage 441) the sealed vessels sized as they stand, by their tops' cells
 	// (Stage 591) each wall face's knots as the world reads them: set before each step, kept by one set before it where
@@ -63,6 +65,7 @@ struct SavedSupply {
 	std::string id;
 	int copies = 0;
 	json bench;
+	int stock = -1; // (Stage 1206) how many copies the bench gives (-1: no end)
 };
 
 // glass tubing (Stage 97): the lab's tubing, and its tube's cells and edges in the world, adopted once it is built
@@ -116,6 +119,7 @@ const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
 const Record<Item::Aloft> &aloft_record(); // (Stage 174) what has left a tip and not landed
 const Record<Item::Aloft::Part> &aloft_part_record(); // (Stage 208) what it is made of
+const Record<VesselLabel> &vessel_label_record(); // (Stage 1245)
 const Record<Item::Stratum> &stratum_record();
 const Record<Item::Stratum::Solid> &stratum_solid_record(); // (Stage 476) // (Stage 473) a deposit of what lies
 const Record<Lab::Impl::Puddle> &puddle_record(); // (Stage 265) a puddle on the floor
