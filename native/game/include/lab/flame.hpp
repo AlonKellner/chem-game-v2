@@ -23,14 +23,17 @@ namespace lab::flame {
 inline constexpr int NM = 401; // 380 to 780 nm at 1 nm
 
 // what an element's light is made of at a temperature: each line's (or band's) centre (nm), its width (nm: 0 a line,
-// as narrow as the flame makes it), and its share of the element's light (all of them summing to 1)
+// as narrow as the flame makes it), and its share of the element's light (all of them summing to 1); (Stage 1195) a
+// band's hat: its spectrum straight from its peak to nought `left` below it and `right` above (its width their mean)
 struct Part {
-	double nm = 0.0, fwhm = 0.0, share = 0.0;
+	double nm = 0.0, fwhm = 0.0, share = 0.0, left = 0.0, right = 0.0;
 };
-std::vector<Part> parts(const std::string &element, double kelvin, double chloride_mol = 0.0); // (Stage 498) beside so much chloride in the flame
-// how bright an element's atoms are at a temperature against sodium's at 1927 C (Boltzmann's sum over its lines over
-// its ground level's g), times what its bands add
-double brightness(const std::string &element, double kelvin, double chloride_mol = 0.0);
+// (Stage 498) beside so much chloride in the flame; (Stage 1195) `mol` of the element in the flame, whose atoms take back
+// their own lines' light (negative: a loop's drop of 0.1 M)
+std::vector<Part> parts(const std::string &element, double kelvin, double chloride_mol = 0.0, double mol = -1.0);
+// how bright an element's atoms are at a temperature against sodium's at 1927 C, a loop's drop of each (Boltzmann's sum
+// over its lines, each as much as leaves the flame, over its ground level's g), plus what its bands add
+double brightness(const std::string &element, double kelvin, double chloride_mol = 0.0, double mol = -1.0);
 // the elements a flame shows
 bool shows(const std::string &element);
 // (Stage 498) what shows no light of its own but in a metal's molecule (chlorine), and the metals it shows in (copper, its
