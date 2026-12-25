@@ -357,7 +357,7 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	const lab::Ui::NameCardView *c = hand.card("name:malachite");
 	REQUIRE(c != nullptr);
 	CHECK(c->share == doctest::Approx(1.0f));
-	CHECK(c->x + c->w <= 736.0f + 1.0f); // (the notebook's left edge: the card beside it)
+	CHECK(c->x + c->w <= 800.0f + 1.0f); // (the notebook's left edge: the card beside it; Stage 779: the booknotes narrower, the notebook at 800)
 	// the elements of its formula looked at by that: new
 	const std::vector<std::pair<std::string, bool>> looked = hand.ui->looked_elements();
 	CHECK(looked == std::vector<std::pair<std::string, bool>>{ { "C", true }, { "Cu", true }, { "H", true }, { "O", true } });
