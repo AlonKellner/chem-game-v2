@@ -1,0 +1,5 @@
+move <booknote:supplies>
+move <item:flask>
+click
+move <square:24,20>
+click

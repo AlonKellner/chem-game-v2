@@ -1,0 +1,3 @@
+move <walkthrough>
+click
+says walk-through

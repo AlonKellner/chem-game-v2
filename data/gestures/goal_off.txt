@@ -1,0 +1,6 @@
+given {"do": "goal", "slot": 4, "name": "some water", "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 1}]}
+move <booknote:storage>
+move <goal:4>
+click
+move <edit:remove>
+click

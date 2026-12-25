@@ -1,0 +1,10 @@
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:knobs:kinetics>
+click
+move <settings:laws>
+click
+move <settings:law:malachite_decomposition>
+click

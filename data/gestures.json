@@ -1,8 +1,24 @@
 {
 	"format": "chem-gestures/1",
 	"note": "Every gesture of the screen (GAME_SPEC §13.21, Every gesture; tools/gestures.py): a row's script is data/gestures/<id>.txt.",
-	"no_gesture": {},
-	"not_played": {},
+	"no_gesture": {
+		"do wait": "the clock runs by itself: no hand waits for the lab (its speed and its pause are rows)",
+		"do wait_until": "a command of scripts and recorded lessons alone",
+		"do scrap": "a command of older recordings: a part is put in the trash (to_trash)",
+		"do unsense": "a command of recordings alone: a sensing line is led to another thing (monitor_reads)",
+		"do tie": "a command of recordings and benches alone: no control ties a membrane yet",
+		"do untie": "a command of recordings and benches alone: no control takes a membrane off yet",
+		"bar": "read: how far a held pour has come (pour_by_hand)",
+		"flame": "read: a lit burner's flame, where a probe is let go (viewer_probe)",
+		"holder": "read: a viewer's holder (viewer_probe_home)",
+		"lens": "read: a thermal camera's lens (camera_frame is its frame's)",
+		"screen": "read: what a viewer or a camera shows",
+		"safety": "read: the player's health and the room's air",
+		"outbox": "read: Storage as a whole; a slot takes a thing (outbox's row)"
+	},
+	"not_played": {
+		"do button": "no experiment or puzzle has a safety burner yet; tested in test_safety.cpp"
+	},
 	"rows": [
 		{"id": "take_up", "since": 27, "at": "fizz", "does": "take a thing in hand with a click", "marks": ["click item"]},
 		{"id": "put_down", "since": 27, "at": "fizz", "does": "put what is in hand down on a free square, with a second click", "marks": ["click item", "click square", "do place"]},
@@ -88,7 +104,7 @@
 		{"id": "notices", "since": 53, "at": "fizz", "does": "open the notices and shut them", "marks": ["click notices"]},
 		{"id": "experiments_list", "since": 41, "at": "fizz", "does": "open the list of experiments", "marks": ["click menu"]},
 		{"id": "choose_experiment", "since": 41, "at": "fizz", "does": "choose another experiment from the list", "marks": ["click experiment"]},
-		{"id": "experiments_search", "since": 78, "at": "fizz", "does": "find an experiment by typing in the list's search", "marks": ["key text"]},
+		{"id": "experiments_search", "since": 78, "at": "fizz", "does": "find an experiment by typing in the list's search", "marks": ["click experiments", "key text"]},
 		{"id": "strict_switch", "since": 41, "at": "fizz", "does": "switch the tutorial between strict and free", "marks": ["click tutorial"]},
 		{"id": "outbox", "since": 13, "at": "quota", "does": "hand a thing in at the outbox", "marks": ["click item", "click slot", "do submit"]},
 		{"id": "part_out", "since": 34, "at": "fizz", "does": "take a monitor out of Supplies and stand it on the bench", "marks": ["click drawer", "click square", "do part"]},
@@ -150,6 +166,13 @@
 		{"id": "notebook_log_stop", "since": 54, "at": "fizz", "does": "stop the readings the notebook writes by itself", "marks": ["click notebook", "do unlog"]},
 		{"id": "label_ring", "since": 1246, "at": "pour_apart", "does": "press a vessel's label to open what it has to say", "marks": ["click label"]},
 		{"id": "label_given", "since": 1170, "at": "pour_apart", "does": "write a label on a vessel", "marks": ["click relabel", "key text", "key enter", "do relabel"]},
-		{"id": "focus_squares", "since": 262, "at": "fizz", "does": "go from thing to thing on the bench with the arrow keys, and take one with Enter", "marks": ["key right", "key enter"]}
+		{"id": "focus_squares", "since": 262, "at": "fizz", "does": "go from thing to thing on the bench with the arrow keys, and take one with Enter", "marks": ["key right", "key enter"]},
+		{"id": "hint", "since": 1171, "at": "pour_apart", "does": "ask for a puzzle's hint", "marks": ["click hint"]},
+		{"id": "walkthrough", "since": 1171, "at": "pour_apart", "does": "read a puzzle's walk-through", "marks": ["click walkthrough"]},
+		{"id": "name_card", "since": 1254, "at": "fizz", "does": "press a substance's name to keep its card open", "marks": ["click name"]},
+		{"id": "goal_off", "since": 53, "at": "quota", "does": "take a goal off a slot of the outbox", "marks": ["click edit", "do ungoal"]},
+		{"id": "beam_wavelength", "since": 546, "at": "sedimentation_equilibrium", "does": "change the wavelength a spinning cell is read at", "marks": ["click beam", "do scan"]},
+		{"id": "reaction_law", "since": 386, "at": "free_lab", "does": "change how fast a reaction goes, in the settings", "marks": ["click settings", "do law"]},
+		{"id": "take_a_copy", "since": 61, "at": "free_lab", "does": "take a new flask from the free lab's supplies", "marks": ["click item", "do take"]}
 	]
 }

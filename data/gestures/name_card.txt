@@ -1,0 +1,4 @@
+move <booknote:details>
+move <name:malachite>
+click
+says malachite

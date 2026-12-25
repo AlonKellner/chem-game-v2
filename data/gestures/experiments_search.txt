@@ -1,4 +1,6 @@
 move <menu:experiments>
 click
+move <experiments:search>
+click
 type titration
 says titration
