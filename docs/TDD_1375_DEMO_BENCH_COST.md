@@ -52,8 +52,11 @@ under `Lab::run` (the counted steps) alone: the screen's views, played between t
 | Rule 2 | 88.72 G (-3.19) | 75.77 G (-3.04) | 11.35 M (-0.46) | 1.43x |
 | Rule 1, the profile (and the knots' reads of it) | 87.06 G (-1.67), 10,277 steps | 74.30 G (-1.47), 6,672 steps | 11.14 M (-0.22) | 1.40x |
 | Rule 1, the strain | 84.98 G (-2.07) | 72.41 G (-1.89) | 10.85 M (-0.28) | 1.37x |
+| 1345 merged again (main's Stage 1167, the acetone speck's fix) | 86.31 G (+1.33), 10,277 steps | 73.79 G (+1.38), 6,672 steps | 11.06 M (+0.21) | 1.39x |
+| Rule 4 | 84.93 G (-1.38) | 72.79 G (-1.00) | 10.91 M (-0.15) | 1.37x |
 
-In all, -0.96 M a step from step 31 on (-8.1 %), -6.4 G of it from step 31 and -6.9 G over the whole lesson.
+In all, rules 1, 2 and 4 take -1.11 M a step from step 31 on (-9.4 % of 1345's), -7.4 G of it from step 31 and
+-8.3 G over the whole lesson; the merge of 1345 again (Stage 1167's wet solids under it) gave 0.21 M a step back.
 
 ### Rule 2: pure geometry kept (bit-exact)
 
@@ -154,13 +157,66 @@ it: V1 bounds it by its volume and its brim, but the kept safe walk is a hundred
 volume, so the bound would never skip. The warning is of what happens once it boils, so how far below boiling it is
 says nothing. Left.
 
-### Rule 4: not touched (Stage 1376 may overlap)
+### Rule 4: a cell near what its last solve left rests (GAME_SPEC §8 "Taken")
 
-`EquilibriumSolver::settle` is 24 % of the counted steps after rules 1 and 2 (sampled); the draft's profile put
-+246 ms of 773's +1,015 ms over main there (`project()` solving again on any exact change, `rest_key_`). A cell resting
-while its change since its last solve stays under the guide's floor would save most of that extra: some 1.2 to 1.5 M a
-step from step 31 on, by the draft's shares. Left for after Stage 1376 (the guide judging a species by its
-components' share).
+`Simulation::project` solved an open cell afresh on any exact change of it (Stage 64's `rest_key_` keeps only a cell
+left exactly as it was found at rest). Now each open cell keeps what its last solve left (`Simulation::SolvedAt`: its
+amounts, its temperature, the pressure the solve read). A cell is not solved again while both hold:
+
+- every species within the step guide's floor of that state (GUIDE_FLOOR of the cell's matter, or GUIDE_QUANTA),
+  none come from nothing or gone; its temperature within GUIDE_KELVIN; the pressure the solve reads within GUIDE_FLOOR;
+- no fast reaction would move a quantum of it: each the cell holds anything for (`fast_by_`) asked by `reach`, as the
+  step's own settling asks it, to one quantum.
+
+It then rests (`rest_key_` kept) as a cell the settling found nothing to move in. The drift is measured from the last
+solve, not the last step, so a slow one is solved once it passes the floor. A sealed or pressed cell and a speck
+(Stage 1345) keep none and are taken as before; `retable` (a knob's laws) forgets every one. It is state: a save holds
+it (`"solved"`, from 1375, not digested: what the cells hold is, and this decides only whether a cell near it is solved
+again), so a loaded or copied lab rests where the saved one would (D2: test_copy, test_bath's saves pass). Nothing
+changes a cell but what changed it before: a rest moves nothing, and the solve and the settling are as they were.
+
+**The variants, measured** on the demo (the merged tip, `pace demo` whole, a switch in one build):
+
+| Variant | Whole lesson | Against none |
+|---|---|---|
+| None (the solve on any change) | 86.22 G | |
+| A: near its last solve, the solve skipped and the step's own settling (a reaction at a time) takes it | 86.82 G | +0.60 |
+| B (built): near it, and no fast reaction would move a quantum: it rests; else solved | 84.87 G | -1.35 |
+| B, the reaction found moving last asked first | 85.00 G | -1.22 |
+| Near it alone: rests (no reaction asked) | fails P1 at step 1,238 | |
+
+Of 413,000 solvable cells asked over a pace of the demo, 301,000 (73 %) stood near their last solve; 158,000 of those
+rested (no reaction moved a quantum), 143,000 had one that would and were solved. The other 103,000 had a species past
+the floor (5,000 the temperature, 1,500 a species come or gone, 2,000 never solved). Asking every reaction costs some
+5,400 instructions a cell (B's check, made and ignored: +1.64 G); a near cell's solve, what a rest saves, some 19,000.
+So the solves rule 4 takes away are the cheap ones, of cells near their balance: the dear ones are cells that moved,
+and the draft's 1.2 to 1.5 M a step (read off the solve's share of a profile) was never in near cells. Asking the
+reaction that moved last first saves nothing (a cell that rests asks every one). Resting near cells without asking
+breaks P1 (a cell left off its balance by a whole quantum: the demo's flask, water's vaporization at -6.8 J/mol).
+
+**Its saving** (`chem_tool pace ID -v`, the whole lesson, instructions; the merged tip with and without rule 4):
+
+FIGURES_TABLE
+
+**Its effect on digests**, held to the merged tip's own records without rule 4 (`verify ID --modes strict --record`
+by it, `--check` with the rule):
+
+| Experiment | Readings moved | The most, of its resolution | Which |
+|---|---|---|---|
+| alum | 1,477 | 0.283 | the bath's water, 439.3031 to 439.3003 g (its ice 2.8 mg more) |
+| demo | 1,336 | 0.012 | the bath's water, 432.6064 to 432.6063 g |
+| copper_cycle | 198 | 0.067 | the flask's celsius, 31.732 to 31.739 C |
+| yield | 116 | 0.021 | the beaker's celsius |
+| separate | 31 | 2.8e-9 | |
+| titration | 6 | 5.2e-10 | |
+| buffer, activity_series | none | | the same, digest for digest |
+| demo session | none | | reproduces its record, digest for digest |
+
+Every reading within its resolution; none moved past a third of one, so the rule stands as built. The ice baths again
+take the most: a bath's ice melts by what its cell's settling takes each step, summed over the lesson, and a rest
+leaves a joint balance to the reactions' own quanta. (alum's figure is the measuring build's, the rule behind a switch:
+the built one gives every other experiment's the same to the reading, and its own alum check ran past this machine's
+five minutes while it was full.)
 
 ### Left, outside these rules
 

@@ -2694,6 +2694,12 @@ The solve's answer is made a state, and a step can take it:
   cell held there from the next round (a film at the edge, stepped past it by the ideal slope, came back in a score of
   part steps); a cell stands past the edge only by more than the numbers can tell (a part in 1e12 of the range's sums).
   A speck of liquid holding ions, fewer than 1000 quanta, is left to the step's own settling: no solution the activity model can say.
+  (Stage 1375) A cell within the step guide's floor of what its last solve left (each species by a millionth of the
+  cell's matter or 1000 quanta, none come from nothing or gone, its temperature by GUIDE_KELVIN, the pressure the solve
+  reads by a millionth) is not solved again while no fast reaction would move a quantum of it: it rests as it is. Its
+  drift is measured from that solve, not from the last step, so a slow one is solved once it passes the floor. A save
+  holds each cell's last solve (a loaded lab rests where the saved one would); a sealed, a pressed or a speck's cell
+  keeps none, and a retable (a knob's laws) forgets them all.
 - **In the step** (`Simulation::set_solving`; Stage 160: on as a simulation is made and as a lab opens): an open cell that
   is neither sealed nor pressed is settled by `World::settle` (§4.3) with the whole state's change, where the
   step's settling would take its fast reactions one by one. The change is told in the step's flows as whole

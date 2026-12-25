@@ -6,8 +6,10 @@
   heights, the glass found) is worked out once a shape, and a puddle's shape once a state: no digest moves. A wall's
   profile is made of its inputs on the grid they are read at (what passes and holds heat to 20 bits of its own size)
   and kept while they stand, its hoop stress with it; a vessel's strain stands while its glass and what it touches
-  move under a kelvin, far from a warning or a crack. The demo from its step 31 costs 10.85 M instructions a step, not
-  11.81 (main's 7.95); every reading within its resolution.
+  move under a kelvin, far from a warning or a crack. A cell within the step guide's floor of what its last solve left
+  rests unsolved while no fast reaction would move a quantum of it, measured from that solve so a slow drift is solved
+  once past the floor; a save holds each cell's last solve. The demo from its step 31 costs 10.91 M instructions a
+  step, not 11.81 (main's 7.95; 11.06 on 1345 merged again); every reading within its resolution.
 
 ## Unreleased (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
