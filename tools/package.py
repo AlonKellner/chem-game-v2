@@ -137,7 +137,8 @@ def fetch_templates(os_name, godot):
 
 
 # (Stage 674) what a package carries beside the game: its name there, and where the repository has it
-NOTICES = {"LICENSE.txt": "LICENSE", "THIRD_PARTY.md": "THIRD_PARTY.md", "DATA_LICENSE.md": "data/LICENSE.md", "DATA_CREDITS.md": "data/CREDITS.md"}
+NOTICES = {"LICENSE.txt": "LICENSE", "THIRD_PARTY.md": "THIRD_PARTY.md", "DATA_LICENSE.md": "data/LICENSE.md", "DATA_CREDITS.md": "data/CREDITS.md",
+	"FONT_LICENSE.txt": "data/fonts/OFL.txt"}  # (Stage 1240: the screen's font's, Open Sans, the SIL OFL 1.1)
 GODOT_NOTICE = "GODOT_COPYRIGHT.txt"
 # (Stage 684) and of the smell table, a part under a licence of its own, where this copy has it
 PART_NOTICES = {"SMELL_LICENSE.md": "data/smell/LICENSE.md", "SMELL_CREDITS.md": "data/smell/CREDITS.md"}
