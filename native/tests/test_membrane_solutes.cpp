@@ -51,7 +51,8 @@ std::vector<CellId> chain(World::Builder &b, CellId top, const std::string &name
 }
 
 // a tall tube split down its middle by a membrane: `water_l` and `water_r` mL of water a side, each side's sucrose
-Riser tube(const CellMeta::Divider &membrane, double water_l, double sucrose_l, double water_r, double sucrose_r) {
+// (Stage 1463) and `other_l` mol of `other` in the left
+Riser tube(const CellMeta::Divider &membrane, double water_l, double sucrose_l, double water_r, double sucrose_r, SpeciesId other = SpeciesId{}, double other_l = 0.0) {
 	World::Builder b(builtin_species());
 	Riser out;
 	const double whole = PI * RADIUS * RADIUS * TALL;
@@ -78,6 +79,9 @@ Riser tube(const CellMeta::Divider &membrane, double water_l, double sucrose_l, 
 	}
 	if (sucrose_r > 0.0) {
 		b.set_amount(out.right[0], builtin::sucrose_aq, amount_of(sucrose_r));
+	}
+	if (other_l > 0.0) {
+		b.set_amount(out.left[0], other, amount_of(other_l));
 	}
 	std::string why;
 	auto world = b.build(&why);
@@ -158,6 +162,39 @@ TEST_CASE("a membrane's own solute drives the water at its own reflection (Stage
 		}() };
 	REQUIRE(moved[1] < 0.0); // (water runs to the sucrose: out of the right)
 	CHECK(moved[0] / moved[1] == doctest::Approx(0.163).epsilon(0.01));
+}
+
+TEST_CASE("a membrane's own solutes drive the water each by its own difference across, with its sign: a leaky one on one side takes its reflection's share from a held one's draw on the other (Stage 1463)") {
+	// sucrose held whole (sigma 1) in the right, 10 mol/m^3; hydrogen peroxide at sigma 0.1 in the left. Kedem and
+	// Katchalsky's J_v = L_p (dp - sum sigma_i dpi_i): the sucrose's 10 less a tenth of the peroxide's, so of what the
+	// sucrose alone draws to itself, 0.9 against 10 mol/m^3 of peroxide, 0.8 against 20 (twice the sucrose's own
+	// strength: the water still runs to the sucrose) and 0.4 against 60. Every invariant holds on the step.
+	const auto drawn = [](double peroxide_mol) {
+		CellMeta::Divider d = membrane(1e-11, 1.0, 0.0);
+		d.solutes.push_back(CellMeta::Divider::Solute{ builtin::hydrogen_peroxide_aq.index, 0.1, 0.0 });
+		Riser t = tube(d, 25.0, 0.0, 25.0, 2.5e-4, builtin::hydrogen_peroxide_aq, peroxide_mol);
+		const Side r0 = side_of(t, t.right);
+		run(t, 1);
+		return side_of(t, t.right).water_mol - r0.water_mol;
+	};
+	const double alone = drawn(0.0);
+	REQUIRE(alone > 0.0); // (water runs to the sucrose: into the right)
+	const double against[3][2] = { { 2.5e-4, 0.9 }, { 5e-4, 0.8 }, { 1.5e-3, 0.4 } }; // the peroxide, mol in the left's 25 mL; the law's share
+	for (const auto &row : against) {
+		CAPTURE(row[0]);
+		CHECK(drawn(row[0]) / alone == doctest::Approx(row[1]).epsilon(0.02));
+	}
+}
+
+TEST_CASE("a membrane's own solute carried with the water up its own difference: the world's entropy never falls, whatever the two sides' strengths (Stage 1463)") {
+	// sucrose at Visking's sigma (0.163) on both sides, the left's twice, ten, a hundred and a thousand times the right's,
+	// with no permeability of its own: the water runs to the left and carries the right's sucrose with it, up its
+	// difference. Every invariant holds at every step (T2: what the water's fall makes pays for it).
+	for (const double share : { 0.5, 0.1, 0.01, 0.001 }) {
+		CAPTURE(share);
+		Riser t = tube(membrane(1e-11, 0.163, 0.0), 25.0, 2.5e-4, 25.0, 2.5e-4 * share);
+		run(t, 20, 1);
+	}
 }
 
 TEST_CASE("a membrane's own solute at no reflection is carried with the water: a solution runs across as a whole (Stage 882)") {
