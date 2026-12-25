@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 67 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): the white that vanishes. 50 g of water with 5 mmol of zinc nitrate; 50 mL of 0.8 M caustic soda; a small cup of acid (20 mmol in 30 g); a funnel with paper over a flask: zinc's white lives only between too little base and too much (R12 a2: all of the soda 0.03 g; 13 mL 0.497 g; acid after too much 0.438 g).",
+	"note": "Puzzle 67 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): the white that vanishes. 50 g of water with 5 mmol of zinc nitrate; 50 mL of 0.8 M caustic soda; a cup of acid (40 mmol in 60 g, more than it takes to bring the white back: Stage 1321, Puzzle's ask); a funnel with paper over a flask: zinc's white lives only between too little base and too much (R12 a2: all of the soda 0.03 g; 13 mL 0.497 g; acid after too much 0.438 g); all of this acid takes the white away again.",
 	"grid": [
 		56,
 		30
@@ -55,20 +55,20 @@
 			"id": "acid",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 50,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 40,
+			"wall_g": 80,
 			"at": [
 				14,
-				23
+				22
 			],
 			"label": "acid",
 			"contents": {
 				"water": {
-					"g": 30
+					"g": 60
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.02
+					"mol": 0.04
 				}
 			}
 		},
@@ -80,7 +80,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				24,
 				15
 			],
 			"label": "funnel with paper"
@@ -93,7 +93,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				22,
+				24,
 				22
 			],
 			"label": "flask"
@@ -112,7 +112,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.4
+					"value": 0.38
 				}
 			]
 		}

@@ -937,6 +937,7 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
 	bool at_right_press(float x, float y) const; // (Stage 1191) where the right button opened them, within a press's wobble
 	bool right_holds(float x, float y) const; // (Stage 1191) the details the right button opened hold something at this point of the screen
