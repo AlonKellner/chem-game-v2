@@ -8,7 +8,7 @@
   the bubbles' work pays for. In the user's play the front stays a line for some two minutes while the lower layer
   heats (its bubbles collapse below the front), then in the last 15 s widens on screen from 2.7 to 12.1 pixels and the
   two layers become one. A heated layer's own convection leaves the front sharp: no source gives it a thickness (§20).
-  - **No record moves.**
+  - **Records**: oxygen_chlorate's made again, within its resolution.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

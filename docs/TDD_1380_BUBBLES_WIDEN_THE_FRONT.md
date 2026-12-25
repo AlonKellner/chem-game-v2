@@ -60,7 +60,9 @@ the step, is recorded (`Simulation::thickened_`), and the step's own dt is what 
 
 ## Records
 
-No record's bench boils a layered column with gas crossing a front: none moves (`make records`, below).
+Checked on the runners (`make verify-check`, `make sessions-check`): 102 of the 103 experiments and both sessions the same,
+digest for digest. **oxygen_chlorate** moved within its resolution (121 readings, the most by 0.0017 of it: the oxygen
+its melt gives off crossing its layers' front): its record made again (`make verify-record ID=oxygen_chlorate`).
 
 ## Open
 
