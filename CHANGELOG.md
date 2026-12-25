@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1392.3 (2026-12-25, Stage 1373; a sink under the tap)
+
+- Every water tap has a sink under its spout (`docs/TDD_1373_TAP_SINK.md`): what would land on the floor over it lands in
+  it, and it drains by an outlet's law through a 38 mm waste into a counted drain; its film dries as a puddle. The tap's
+  water with nothing under it, and a vessel run over in the sink, no longer make a puddle. No record moves.
+
 ## 0.1392.2 (2026-12-25, Stage 1342; four faults Playtest's beginners found in the cards and labels)
 
 - `docs/TDD_1342_TUTORIAL_FAULTS.md`. Playtest's beginners on standard_addition and job (main bff954172): step 11 now
