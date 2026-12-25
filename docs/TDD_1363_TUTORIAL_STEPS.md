@@ -65,10 +65,12 @@ Card text moves `data/times.json`'s `reading_s` (words at 120 a minute), no `min
 | Experiment | reading_s | Moved |
 |---|---|---|
 | dumas | 181.0 -> 182.5 | +0.83 % |
-| flames | 660.0 -> 662.0 | +0.30 % |
+| flames | 761.0 -> 763.0 | +0.26 % |
 | magnesium_oxide | 215.0 -> 217.0 | +0.93 % |
 | oxygen_chlorate | 277.5 -> 282.5 | +1.80 % |
 | specific_heat | 175.5 -> 177.0 | +0.85 % |
 | vacuum | 221.5 -> 223.0 | +0.68 % |
 
-demo and heating_curve keep their word counts.
+demo and heating_curve keep their word counts. All six are made again here (`make times-record
+ID='dumas,flames,magnesium_oxide,specific_heat,vacuum,oxygen_chlorate'`); oxygen_chlorate's moves beyond the 1 % its
+test allows, so it is listed for the user (`make approvals`: land first, approve after).
