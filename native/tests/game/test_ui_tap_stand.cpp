@@ -178,8 +178,12 @@ TEST_CASE("tap stand: by the keys, Enter on its stop while it fills stops it sho
 
 TEST_CASE("tap stand: a play's click on `fill:<id>@<mL>` rests on the vessel, then presses its bar at that mark, as a hand does: filled to it (Stage 1412)") {
 	Bench b;
+	float x = 0, y = 0; // (Screen's check) no bar shown: neither its own nor another vessel's mark is located
+	CHECK_FALSE(b.ui->locate("fill:beaker@175", x, y));
+	CHECK_FALSE(b.ui->locate("fill:nothing@50", x, y));
 	std::string missed;
 	REQUIRE_MESSAGE(lab::tap(*b.ui, "fill:beaker@175", missed), missed);
+	CHECK_FALSE(b.ui->locate("fill:nothing@50", x, y)); // (its bar shown, or its fill under way: another's still none)
 	b.frames(60 * 8);
 	CHECK(b.item("beaker").liquid_ml * b.item("beaker").print_scale == doctest::Approx(175.0).epsilon(0.02));
 	CHECK(b.times_said() == 1);

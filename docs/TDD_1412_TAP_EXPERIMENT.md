@@ -40,6 +40,9 @@ The marks are each vessel's own: the 1000 mL beaker's `print_scale` is 0.963 (it
 1.014 (its 150, 148 mL). The tutorial's checks are on the true volume, just under each mark's (518 and 147 mL): a check
 met while the tap still eased in let the next step's hand take the beaker before its line (the pointer walk read 485 g,
 the keys 518).
+These are the glass's own modelled error, not a fault: a beaker's marks are within ±5 % of true (`marks_error` 0.05 in
+`data/glassware.json`, GAME_SPEC §12.3 A vessel's print), each vessel's drawn once from the bench's seed. 0.963 and 1.014 are
+inside it, so nothing is mended.
 - `test_tap_bench_before.cpp`: the user's bench, as above.
 
 ## Records
