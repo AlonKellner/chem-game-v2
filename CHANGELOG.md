@@ -1,11 +1,15 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1186; a drop's splash)
+## Unreleased (2026-12-25, Stage 1186; a drop's splash)
 
 - `docs/TDD_1186_A_DROPS_SPLASH.md`. The screen only: no record moves.
-- A drop that lands on a liquid makes a splash on its surface, from the frame the liquid takes it, for 0.18 s: a small
-  crater, a ring running out and a little Worthington jet, in the drop's colour (a clear one's a lens). Fitted shapes
-  by the drop's Froude and Weber numbers, drawn at twice their size (declared).
+- A drop that lands on a liquid opens a crater where it met the surface (a stirred liquid's cone there), from the lab's
+  tick it landed, and once that has closed throws a Worthington jet of its own liquid; then nothing. One measured law
+  for any drop and liquid by its Froude and Weber numbers: the crater by Lherm et al.'s energy balance, the jet as high
+  as Iqbal et al. measured, none under Michon et al.'s onset (We 60). A burette's water drop from 10 cm: a crater 6.6 mm
+  deep, closed by 34 ms, a jet 13 mm high at 86 ms; from 2 cm, a crater 4.2 mm deep and no jet.
+- Drawn by the pass, not over it: the crater is a surface of the liquid (it bends and turns back light as the vortex's
+  cone does, a clear liquid's as a coloured one's), the jet a body of the drop's liquid as the falling drop is.
 
 ## Unreleased (2026-12-24, Stage 1190; a drop as one body, a stirred surface met)
 
