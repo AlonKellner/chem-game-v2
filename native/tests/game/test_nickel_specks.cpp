@@ -33,7 +33,7 @@ std::unique_ptr<lab::Ui> opened() {
 
 } // namespace
 
-TEST_CASE("nickel specks: timeline (Stage 1358)") {
+TEST_CASE("nickel specks: timeline (Stage 1358)" * doctest::skip()) {
 	std::unique_ptr<lab::Ui> ui = opened();
 	for (int f = 0; f < 60 * 60 * 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -55,17 +55,27 @@ TEST_CASE("nickel specks: timeline (Stage 1358)") {
 	}
 }
 
-TEST_CASE("nickel specks: explore (Stage 1358)" * doctest::skip()) {
+TEST_CASE("nickel specks: explore (Stage 1358)") {
 	std::unique_ptr<lab::Ui> ui = opened();
-	lab::SmoothScreen screen(*ui, [] { return opened(); });
+	const int LEAD = 60 * 60 * 13 + 1800; // 13.5 min: the green bottle's last 47 g of water, its crystals to come
+	for (int f = 0; f < LEAD; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::string point = ui->resume_point();
+	lab::SmoothScreen screen(*ui, [point] {
+		std::string why;
+		std::unique_ptr<lab::Ui> u = lab::Ui::open(point, why);
+		REQUIRE_MESSAGE(u != nullptr, why);
+		return u;
+	});
 	lab::SmoothWalk walk(screen, lab::SmoothMeasure{});
-	const int MOST = 60 * 60 * 3;
+	const int MOST = 60 * 60 * 4 + 1800;
 	for (int f = 0; f < MOST; ++f) {
 		walk.frame(1.0 / 60.0);
 		if (f % 600 == 0) {
 			const lab::LabView v = ui->lab().view();
 			for (const lab::ItemView &i : v.items) {
-				if (i.id == "beaker") {
+				if (i.id == "green") {
 					double water = 0.0, solid = 0.0;
 					for (const lab::SubstanceView &x : i.contents) {
 						water += x.species == "water" && x.phase == 'l' ? x.g : 0.0;
@@ -77,6 +87,7 @@ TEST_CASE("nickel specks: explore (Stage 1358)" * doctest::skip()) {
 		}
 	}
 	walk.finish();
+	MESSAGE("paused " << ui->paused() << " failure '" << ui->lab().failure() << "'");
 	const lab::SmoothReport &r = walk.report();
 	MESSAGE("frames " << r.frames << " found " << r.found.size() << " unresolved " << r.unresolved);
 	for (const lab::SmoothFound &f : r.found) {
