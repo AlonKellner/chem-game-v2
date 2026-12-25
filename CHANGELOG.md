@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1333; hints and walk-throughs for thirteen more puzzles)
-
-- `docs/TDD_1333_PUZZLE_HINTS.md`. Puzzles 4, 32, 37-40, 43, 44, 51, 52 and 54-56 have three hints and a walk-through
-  each, and the sections `base`, `a_little`, `dye`, `strong_weak` and `two_waters` their longer explanations
-  (`data/puzzles.json`). Content only: no record moves.
-
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
@@ -103,6 +97,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1347.4 (2026-12-25, Stage 1333; hints and walk-throughs for thirteen more puzzles)
+
+- `docs/TDD_1333_PUZZLE_HINTS.md`. Puzzles 4, 32, 37-40, 43, 44, 51, 52 and 54-56 have three hints and a walk-through
+  each, and the sections `base`, `a_little`, `dye`, `strong_weak` and `two_waters` their longer explanations
+  (`data/puzzles.json`). Content only: no record moves.
 
 ## 0.1347.3 (2026-12-25, Stage 1336; puzzles 36 and 66, and 48's green middle)
 
