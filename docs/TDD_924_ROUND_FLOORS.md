@@ -167,3 +167,40 @@ this stage, and say so here rather than leave it to be found. It is one more cel
 means making a cell's step cheaper for every cell in the lab: a kernel change, Speed's lane, not something to improvise
 inside a stage about a floor's geometry. This stage's own pace parts are recorded at that cost (magnesium_oxide, rate,
 antacid above), and Speed profiles it on main once this lands, as the inbox put it.
+
+## What moved in magnesium_oxide, and why (found by Watch, 2026-12-25)
+
+Watch checked the thing I had guessed at -- that main's own records had moved under this branch -- and the figures say
+otherwise. Main's pace run on the same kind of runner (71bb9bad9) misses no step cap in `magnesium_oxide`, `rate`,
+`oxygen_chlorate`, `vacuum` or `manometer`, and its work sits at 1.00 to 1.10 of the records. **The rises are this
+stage's.** They are listed here rather than left for a records pass to write down as the new truth.
+
+**The reading that moved furthest is a warning, and the cause is this stage's own floor.**
+
+| the reading | recorded | now | resolutions |
+| --- | --- | --- | --- |
+| step 17-20, warning | 4699.006 s | 4722.252 s | 23.25 |
+| step 17-18, crucible | 411.173 C | 410.477 C | 6.96 |
+| step 12-13, crucible | 684.932 C | 684.664 C | 2.69 |
+| step 10-11, water | 2.9091 uS/cm | 2.9169 uS/cm | 0.54 |
+
+The crucible stands **0.70 C cooler** at step 17 and 0.27 C cooler at step 12, and the dryness warning comes **23
+seconds later** in a run of 4700 seconds -- half a per cent. Both follow from the same change this stage was built to
+make: a crucible's floor is now the glass to its foot, 1.89 cm3 of it with a 9.57 cm2 outside, where it was a slice at
+the inside's lowest point. More glass under the contents and more outside to lose by is a crucible that warms a little
+slower and sits a little cooler, and a warning that waits on dryness waits a little longer for it. The 60 K in
+`crucible_lab` above is the same cause at its largest; this is the same cause at its smallest.
+
+Nothing here reads as a defect, and every one of these is in the direction the geometry predicts. They go to the user
+as readings moved beyond their resolution (`make approvals`), after the land and not before it.
+
+**The steps are a separate matter and are not written over the caps.** `magnesium_oxide` takes 9652 steps against a
+record of 6336, `oxygen_chlorate` 319 at most against 247 with its work 1.37 to 1.47 of the record (at step 13, *Heated
+again*), `rate` 611 against 537 at 100x, `vacuum` 26 against 23, `manometer` 94 and 39 against 81 and 33. The worst rows
+are all heated vessels, which is what a thicker floor ring with a larger face would do to the solver: the conduction
+network under a hot vessel is stiffer, so the adaptive step is shorter. Per Watch and Stage 1344 these go in the rows'
+`owed` fields rather than over the caps, so the caps stand as they were and what this stage costs is on the record as
+this stage's.
+
+**And one thing the Inbox should hear**: Stage 946 carries this stage's `walls.cpp` whole, so part of the rise the Inbox
+agreed as 946's under q1352 is really this stage's. Whichever lands first, the figures belong here.
