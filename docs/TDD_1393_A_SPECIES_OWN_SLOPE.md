@@ -71,3 +71,15 @@ coefficient's own slope on the diagonal, the rest as before.
   - Not early rest: rest judged by the unshrunk step gives the same 60.536. Not the liquid-going test either: judged
     by the unshrunk step, the same. Neither answer is the truer. The wait's end is a step either way, and the solve's
     tolerance decides which.
+  - The funnel's cell through those steps with the slope off (main's run; Watch asked, to show neither value is the
+    truer). It cools evenly, about 0.25 K a step at steps of 0.11–0.13 s (some 2 K/s: some 0.09 g of liquid at 61 C
+    against its glass at 52–54 C). No jump: the record's 60.284 is step 2282's, 1393's 60.535 step 2281's:
+
+    | lab step | t (s) | step (s) | funnel (C) | its liquid (mol) |
+    |---|---|---|---|---|
+    | 2277 | 252.861 | 0.0668 | 61.5772 | 5.0334e-3 |
+    | 2278 | 252.970 | 0.1092 | 61.3306 | 5.0316e-3 |
+    | 2279 | 253.085 | 0.1142 | 61.0819 | 5.0298e-3 |
+    | 2280 | 253.204 | 0.1189 | 60.8327 | 5.0280e-3 |
+    | 2281 | 253.328 | 0.1244 | 60.5820 | 5.0262e-3 |
+    | 2282 | 253.458 | 0.1301 | 60.2844 | 2.1999e-4 (the rest aloft, 4.805e-3 mol, at 60.47 C: running out) |
