@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1314; LSF names several test files and each is run)
+
+- `docs/TDD_1314_EACH_FILE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make check` and `make remote-check`: every file of `LSF=a.cpp,b.cpp` runs, the files are printed, and a name that is no test file is said.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
