@@ -92,6 +92,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1315.0 (2026-12-25, Stage 1315; an entry of the data that main moved is there once after a merge)
+
+- `docs/TDD_1315_AN_ENTRY_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. The merge of the data's JSON
+  (`tools/merge_tables.py`) no longer keeps an entry without a name twice where main moved it and the branch still had it.
+- Stage 1311's document put right (the run it was made for was cancelled by the conductor itself, rightly); its test holds
+  that such a run is never run once more, and the conductor logs at once that a train failed its local check.
+
 ## 0.1314.0 (2026-12-25, Stage 1314; LSF names several test files and each is run)
 
 - `docs/TDD_1314_EACH_FILE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
