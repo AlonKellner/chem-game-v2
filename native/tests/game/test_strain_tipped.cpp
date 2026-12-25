@@ -6,6 +6,7 @@
 // WHY THIS IS NOT A WRONG LINE OF TEXT: the same `worst` that warns in lab_strain.cpp:225 cracks the glass at 221. A
 // false 59 % is 59 % of the way to a vessel destroyed for nothing. These cases exist to find out how far it can go.
 #include "pupil.hpp"
+#include "lab/walls.hpp"
 
 #include "lab/lab.hpp"
 #include "lab/verify.hpp"
@@ -448,4 +449,25 @@ TEST_CASE("strain: a solid tipped out of a big hot vessel does not crack it for 
 	}
 	MESSAGE("the worst of the four: " << 100.0 * worst_seen << " % of what cracks it");
 	CHECK_FALSE(any_cracked);
+}
+
+// (GAME_SPEC §18 WS1) The self-test the catalogue asks of every invariant: the cases above prove the mend on the lab's
+// own vessels, which is not the same as proving the check would catch the fault coming back. This one corrupts the
+// pairing on purpose -- a ring cut at one split against a conductance set at another -- and holds that WS1 says so.
+TEST_CASE("invariants: WS1 fires on a ring cut at one split against a conductance set at another (Stage 1399)") {
+	using namespace lab::walls;
+	// It holds where the reading and the edges are one split, where no wall is set yet, and over nothing at all
+	CHECK(check_WS1({ { "beaker", 2.5, 2.5 }, { "funnel", 0.0, 0.0 } }).empty());
+	CHECK(check_WS1({ { "beaker", 2.5, -1.0 } }).empty()); // no wall set: there is nothing to pair it with
+	CHECK(check_WS1({}).empty());
+	// And it fires on the fault this stage mended, named and with both splits in it
+	const std::string two = check_WS1({ { "beaker", 2.5, 2.5 }, { "funnel", 0.41, 1.27 } });
+	REQUIRE_FALSE(two.empty());
+	CHECK(two.find("WS1") == 0);
+	CHECK(two.find("funnel") != std::string::npos);
+	MESSAGE(two);
+	// A difference too small to be a different cut is still a different cut: the splits are copied, not computed
+	CHECK(check_WS1({ { "flask", 1.0, 1.0000000001 } }).find("WS1") == 0);
+	// The first failing row is the one reported, so a lab of many vessels names the one that broke
+	CHECK(check_WS1({ { "a", 1.0, 1.0 }, { "b", 2.0, 3.0 }, { "c", 4.0, 5.0 } }).find("b") != std::string::npos);
 }

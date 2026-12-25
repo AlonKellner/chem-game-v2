@@ -5,6 +5,7 @@
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 #include "lab/shock.hpp"
+#include "lab/walls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -775,6 +776,20 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		if (const std::string cr1 = shock::check_CR1(strained); !cr1.empty()) {
 			broken = true;
 			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", cr1 } });
+			note(Notice::Danger, "", why + ": the lab stopped");
+			return false;
+		}
+	}
+	if (check && traceable) { // (Stage 1399, GAME_SPEC §18 WS1) strain read on the wall its edges were set on
+		std::vector<walls::Row> walled;
+		for (const Item &x : items) {
+			if (x.kind == Kind::Vessel && x.rings.size() == 3 && !x.retired && !x.burst) {
+				walled.push_back(walls::Row{ x.id, x.strain_read_at, x.strain_set_at });
+			}
+		}
+		if (const std::string ws1 = walls::check_WS1(walled); !ws1.empty()) {
+			broken = true;
+			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", ws1 } });
 			note(Notice::Danger, "", why + ": the lab stopped");
 			return false;
 		}

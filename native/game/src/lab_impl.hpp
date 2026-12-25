@@ -427,6 +427,10 @@ struct Item : Air {
 	// moved wall gives: for the one step between the two, dividing the second by the first reads a flux that never
 	// flowed. -1: no wall set yet, and strain_walls falls back to the wall as it stands.
 	double split_set = -1.0;
+	// (Stage 1399, GAME_SPEC §18 WS1) the split strain_walls last READ its rings at, and the split its edges were set
+	// at as it read them. Written together, at the reading, so the pair never goes stale between readings:
+	// strain_walls runs every STRAIN_EVERY steps, set_walls every step. Derived; no digest reads either.
+	double strain_read_at = -1.0, strain_set_at = -1.0;
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
 	// soot, by the heights it lays it at: lay_soot's, each step); none: by the glass's inside area
 	std::vector<std::pair<int32_t, std::vector<double>>> laid_at;

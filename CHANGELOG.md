@@ -20,6 +20,13 @@
   for a mismatch lasting a single step in which only strain, its warnings and its cracks can differ at all. So the
   reading is mended where the reading is wrong and the flow is left to the solver that owns it; `split_set` is
   `derived` in `state_tables.cpp`, so no digest reads it.
+- **GAME_SPEC §18 WS1, with its self-test**: a wall's strain is read on the wall its edges were set on. `walls::Row`
+  and `walls::check_WS1` (`lab/walls.hpp`), filled on every checked step beside CR1's, with `Item::strain_read_at` and
+  `strain_set_at` written together inside `strain_walls` so the pair cannot go stale between readings (`strain_walls`
+  runs every `STRAIN_EVERY` steps, `set_walls` every step); both `derived`, so no digest reads either. The pair is
+  equal by construction in the mended code, which is the point: a change back to `rings_now` makes `read_at` the
+  current split against edges set at the old one, and the check fires on the very step the fault lives in. The
+  self-test corrupts the pairing by hand rather than waiting for the regression.
 - The funnel that found this has a second fault, **not mended here and written down so it is not lost**: its floor
   ring's inside face is 2.05e-10 cm2, a cell with next to no face at all behind 7.5 cm of stem. A cell with next to no
   face should not exist, but giving a vessel one fewer cell moves every digest that vessel appears in -- a records

@@ -57,7 +57,29 @@ down here so it is not lost: **the degenerate ring is owed, and it is mine.**
 - a tipped vessel whose glass has heated unevenly, where the two causes could have hidden each other;
 - `copper_cycle`'s own funnel, the case that read 59.840 %.
 
-Owed, and the reason this stage is not yet asked: **a self-test at the walls level** -- one that corrupts the pairing
-on purpose (a ring cut at one split against a conductance set at another) and proves the check fires on it, as
-GAME_SPEC Section 18 asks of every invariant. The cases above prove the mend on the lab's own vessels; they do not yet
-prove the check would catch the fault coming back.
+## The check, and the self-test that proves it fires (GAME_SPEC §18 WS1)
+
+The cases above prove the mend on the lab's own vessels. That is not the same as proving the fault would be caught if
+it came back, which is what §18 asks of every invariant, so the stage now carries a named check of its own.
+
+**WS1: a wall's strain is read on the wall its edges were set on.** `walls::Row` is a vessel, the split its rings were
+cut at for the reading (`read_at`) and the split its edges' conductances were set at (`set_at`, -1 where no wall is set
+yet); `walls::check_WS1` returns "" where they pair and what failed where they do not. `lab_step.cpp` fills it on every
+checked, traceable step, beside CR1's, and a failure stops the lab as any invariant's does.
+
+**The two fields are written together, at the reading.** `Item::strain_read_at` and `Item::strain_set_at` are both set
+inside `strain_walls`, from the branch it actually took: the paired branch writes the split twice, the fallback writes
+`wall_split` against -1. That matters, because `strain_walls` runs every `STRAIN_EVERY` steps while `set_walls` runs
+every step -- comparing a stored split against `split_set` as it stands later would go stale and fire on nothing. Both
+are `derived` in `state_tables.cpp`, so no digest reads either.
+
+**What makes it a real guard and not a tautology.** In the mended code the pair is equal by construction, which is the
+point: if `strain_walls` is ever changed back to reading `rings_now`, `read_at` becomes the CURRENT split while
+`set_at` stays the one the conductances belong to, and the check fires on exactly the step the fault lives in. The
+self-test does that corruption by hand rather than waiting for the regression -- a ring cut at one split against a
+conductance set at another, which it holds is named, reported with both splits, and reported for the first vessel that
+breaks so a lab of many names the one at fault. It also holds the two honest passes: one split for both, and a vessel
+with no wall set yet.
+
+The comparison is exact, not within a tolerance, and the test pins that: the splits are **copied**, never recomputed,
+so two that differ in the twelfth digit differ because they are different cuts.

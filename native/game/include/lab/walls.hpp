@@ -5,6 +5,7 @@
 // liquid (water's properties, data/solutions.json's solvent) or into air (data/walls.json: Lemmon and Jacobsen's).
 #include "lab/glassware.hpp"
 
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -181,6 +182,18 @@ struct Membrane {
 	};
 	std::vector<Solute> solutes;
 };
+// (GAME_SPEC §18 WS1, Stage 1399) a wall's strain read on the wall its edges were set on: each row a vessel, the split
+// its rings were cut at FOR THE READING (`read_at`) and the split its edges' conductances were set at (`set_at`, -1
+// where no wall is set yet). set_walls cuts the rings and sets the conductances together, so the two are one split;
+// move_splits then moves the glass, and for the step before the next set_walls the wall as it stands is NOT the wall
+// the conductances belong to. Reading a ring's area off the moved wall divides a real flow by an area it never flowed
+// through. "" where they pair; else what fails
+struct Row {
+	std::string id;
+	double read_at = -1.0, set_at = -1.0;
+};
+std::string check_WS1(const std::vector<Row> &rows);
+
 const Membrane *membrane(std::string_view id); // nullptr: none of that name
 inline constexpr double SPHERES = 1.25; // (Zehner and Schlünder's shape constant for spheres, as Kandula gives it)
 

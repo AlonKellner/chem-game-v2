@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <cstdint>
 #include <cmath>
 #include <functional>
@@ -658,6 +659,19 @@ double dew_cos(std::string_view liquid, double own) {
 		}
 	}
 	return own;
+}
+
+// (GAME_SPEC §18 WS1) the reading's rings and the edges' conductances came from one split, or no wall is set yet
+std::string check_WS1(const std::vector<Row> &rows) {
+	char text[240];
+	for (const Row &r : rows) {
+		if (r.set_at >= 0.0 && r.read_at != r.set_at) {
+			std::snprintf(text, sizeof text, "WS1: %s reads its wall at a split of %.6g, its edges set at %.6g", r.id.c_str(),
+					r.read_at, r.set_at);
+			return text;
+		}
+	}
+	return {};
 }
 
 } // namespace lab::walls

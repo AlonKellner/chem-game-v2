@@ -118,8 +118,11 @@ auto Lab::Impl::strain_walls() -> void {
 		// Only the READING changes. The conductance itself is left alone, because that one drives the heat every
 		// experiment records: scaling it would move every digest in the game for a mismatch that lasts a single step,
 		// where here only strain, its warnings and its cracks can differ.
-		const std::vector<walls::Ring> rings = x.split_set >= 0.0 && x.rings.size() == 3 ? walls::rings_at(*g, x.split_set)
-																						: rings_now(x, g);
+		const bool paired = x.split_set >= 0.0 && x.rings.size() == 3;
+		const std::vector<walls::Ring> rings = paired ? walls::rings_at(*g, x.split_set) : rings_now(x, g);
+		// (GAME_SPEC §18 WS1) where this reading's rings came from, and where its edges were set, written together
+		x.strain_read_at = paired ? x.split_set : wall_split(x, g); // rings_now cuts at wall_split
+		x.strain_set_at = paired ? x.split_set : -1.0; // no wall set yet: nothing to pair it with
 		std::vector<CellId> column{ x.cell };
 		for (const CellId c : layers_of(x)) {
 			column.push_back(c);
