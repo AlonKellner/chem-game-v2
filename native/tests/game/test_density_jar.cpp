@@ -100,7 +100,7 @@ TEST_CASE("density jar: tared with the jar on it, the balance keeps the jar's le
 	CHECK_FALSE(item(*l, "scale").tare_ml.has_value());
 }
 
-TEST_CASE("density jar: on the screen, the balance chosen reads its grams and the rise together (Stage 1460)") {
+TEST_CASE("density jar: at a person's pace, the balance chosen on the screen reads its grams and the rise together (Stage 1460)") {
 	std::unique_ptr<lab::Ui> ui = open_ui(pupil::read(JAR));
 	CHECK(reads(*ui).find("+0 mL") != std::string::npos);
 	std::string why;
@@ -114,7 +114,7 @@ TEST_CASE("density jar: on the screen, the balance chosen reads its grams and th
 	CHECK(line.find("+10 mL") != std::string::npos);
 }
 
-TEST_CASE("density jar: where the bench keeps the jar's volume, the balance tells no rise (Stage 1460)") {
+TEST_CASE("density jar: at a person's pace, where the bench keeps the jar's volume, the balance tells no rise (Stage 1460)") {
 	nlohmann::json bench = nlohmann::json::parse(pupil::read(JAR));
 	bench["limits"]["secret"].push_back({ { "items", { "cylinder" } }, { "hides", { "volume" } } });
 	std::unique_ptr<lab::Ui> ui = open_ui(bench.dump());
