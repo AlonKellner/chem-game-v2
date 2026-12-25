@@ -137,7 +137,10 @@ jobs:
         with:
           name: kit-linux
           path: .ci
-      - run: tar -xzf .ci/kit.tgz
+      - name: the kit unpacked  # (Stage 1389: fetched once more where it arrived cut short)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/kit_unpack.sh "kit-linux"
       - run: python3 -I tools/remote.py shard linux ${{ matrix.index }}
       - uses: actions/upload-artifact@v4
         if: always()

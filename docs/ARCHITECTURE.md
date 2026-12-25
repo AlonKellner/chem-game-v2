@@ -1781,6 +1781,7 @@ header. The clauses stage by stage follow, a section a layer.
   and once a binary in a plan. `tools/gh_direct.py` (ctest `gh_direct`): GitHub is asked through `tools/ci.py` alone; its `ALLOWED` only shrinks.
 - (Stage 1388, `docs/TDD_1388_GATED_WHILE_HELD.md`) `train.py` `Early`, `held_settled`: a held train made again on the set it waits for and
   gated meanwhile, settled only where every branch of that set is in main; `running_noted`: what each lane gates (`train.running.json`).
+- (Stage 1389, `docs/TDD_1389_A_KIT_CUT_SHORT.md`) `tools/ci/kit_unpack.sh`: a shard's kit unpacked, fetched once more where it arrived cut short.
 - (Stage 1360, `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`) `land/main_known.json` keeps what main mended for a day (`mended`): a gate that
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
 - (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
