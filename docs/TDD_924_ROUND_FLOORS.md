@@ -204,3 +204,32 @@ this stage's.
 
 **And one thing the Inbox should hear**: Stage 946 carries this stage's `walls.cpp` whole, so part of the rise the Inbox
 agreed as 946's under q1352 is really this stage's. Whichever lands first, the figures belong here.
+
+## The three step counts are this stage's own (the control, 2026-12-25)
+
+I claimed in `ddd685be98` that the three step counts over their caps were pre-existing and not this stage's. **That
+claim is wrong, and this section withdraws it.** What I had measured was the floor cache alone: with `foot()`'s cache
+taken out altogether, magnesium_oxide still reads `all_steps` 9652, the same figure to the step as with it. That is a
+sound result and it still stands -- a cache that returns the same number cannot move a step count -- but it says only
+that the CACHE is innocent. This stage is not only a cache: it also changes `lab_strain.cpp`, `lab_vessels.cpp`,
+`lab_boilover.cpp` and the geometry in `walls.cpp`. I read a narrow result as a wide one.
+
+The control is main's own tree at this branch's merge base (da959a7ec), built and measured here, which is the thing I
+should have measured first:
+
+| experiment, the figure over its cap | main at the merge base | the record | this stage |
+|---|---|---|---|
+| magnesium_oxide, `all_steps` | 6336 | 6336 | **9652** (+52 %) |
+| rate, `all_steps` at 100x | 537 | 537 | **611** (+14 %) |
+| vacuum, `most_steps` at 100x | 23 | 23 | **26** (+13 %) |
+
+Main holds its records exactly, to the step, on all three (`check_pace: 3 of 3 experiments' instructions held to
+data/pace.json: ok`). So the rise is this stage's, and the cause is the round floor itself rather than the cache that
+made it cheap to ask for: a floor that is round changes a vessel's wall cells, and the adaptive stepper subdivides more
+where the geometry it is given varies more. That is the stage's own cost and it is a behaviour change, not a fault.
+
+What that leaves is a question and not a fix of mine to make: a cap is not widened by the session that went over it,
+and these three were recorded before these numbers were seen. Stage 1344 (found on Stage 946, this session's own) gives
+exactly the place for an accepted rise -- `owed`, holding `all_steps` and `most_steps` beside the old cap, written by
+`make pace-work ONLY=ID OWED='...'`, with no margin over the figure owed. Whether magnesium_oxide's +52 % belongs there
+at all, or wants this stage to make the round floor cheaper first, is the inbox's to say, and it is asked.
