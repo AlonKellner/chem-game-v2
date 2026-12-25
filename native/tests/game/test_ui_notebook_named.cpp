@@ -1,6 +1,7 @@
 // (Stage 1462, Playtest writing Stage 1438's scripts, GAME_SPEC §13.18) the notebook's buttons are told by the words painted
 // on them: the buttons that log the last reading every 1, 5 and 30 s and the one that stops it were told "button (no
-// name)" to whoever plays by a reader, the keyboard or by hand
+// name)" to whoever plays by a reader, the keyboard or by hand; and "submit" and "merge", names with no place (left since
+// Stage 234), were told at 6,6 where nothing is painted
 #include "lab/a11y_gaps.hpp"
 #include "lab/hand_player.hpp"
 #include "lab/lab.hpp"
@@ -44,6 +45,10 @@ TEST_CASE("notebook: at a person's pace, opened with a reading recorded, every b
 		++buttons;
 	}
 	CHECK(buttons > 4);
+	for (const lab::a11y::Element &e : p.ui().elements()) { // (and no name told where nothing is painted: submit and merge had no place, told at 6,6)
+		CHECK_MESSAGE(e.name != "notebook:submit", "told at " << e.x << "," << e.y);
+		CHECK_MESSAGE(e.name != "notebook:merge", "told at " << e.x << "," << e.y);
+	}
 	const std::string told = p.act("move " + middle(p.ui(), "notebook:log:5") + " in 0.5");
 	INFO(told);
 	CHECK(told.find("\"5 s\"") != std::string::npos);
