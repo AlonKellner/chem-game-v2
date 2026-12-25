@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1448; a rate law's molality is the activities' own)
+
+- **A reaction in solution reads its molalities per kilogram of the liquids that dissolve, each by its own mass** (the
+  red team's finding C-7), as the activities always did. It counted every liquid's moles as 18.015 g of water: in equal
+  masses of water and ethanol each molality came out 1.44 times too high (a second-order rate 2.07 times), and an oil
+  or mercury in the cell slowed every rate.
+  - **In water alone nothing moves**, to the bit. The records it moved are in `docs/TDD_1448_RATE_MOLALITY.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
