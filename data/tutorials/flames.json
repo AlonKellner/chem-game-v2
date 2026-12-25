@@ -304,7 +304,7 @@
 		},
 		{
 			"title": "The flame clears",
-			"text": "Wait until the flame is clean: its own blue to your eye, and nothing of the sodium left that the viewer can see, which takes longer: the viewer is far keener than your eye (some twenty-five seconds; speed the clock up if you like). Each test starts from a clean flame, so that what you see is only what the loop brings.",
+			"text": "Wait until the flame is clean: its own blue to your eye, and nothing of the sodium left that the viewer can see, which takes longer: the viewer is far keener than your eye (some half a minute; speed the clock up if you like). Each test starts from a clean flame, so that what you see is only what the loop brings.",
 			"checks": [
 				{
 					"text": "the flame clean, to the viewer too",
@@ -314,13 +314,13 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
 			],
 			"play": [],
-			"why": "A flame looks clean to the eye long before it is clean to the viewer, which still sees a line from a thousandth of the drop. Waiting until the viewer sees nothing of the last salt keeps its lines out of the next one's spectrum."
+			"why": "A flame looks clean to the eye long before it is clean to the viewer, which still finds potassium's line from a hundred-thousandth of a drop. Waiting until what is left of the last salt is no more than a faint line keeps it from outshining the next one's spectrum."
 		},
 		{
 			"title": "Lithium",
@@ -396,7 +396,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -521,7 +521,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -603,7 +603,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -684,7 +684,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -720,7 +720,7 @@
 		},
 		{
 			"title": "Ba's band in the notebook",
-			"text": "In the notebook, write the label Ba and the wavelength of the viewer's peak: its green bands' brightest, barium chloride's 514 nm on its hydroxide's 513. Barium's own atomic line, the 554 among its lines, is sharp but fainter: the barium atoms in the flame take most of its light back.",
+			"text": "In the notebook, write the label Ba and the wavelength of the viewer's peak: its green bands' brightest, barium chloride's 514 nm on its hydroxide's 513. Barium's own atomic line, the 554 among its lines, is sharp but fainter: few of barium's atoms are free in the flame, most are bound in the molecules whose bands are the green.",
 			"checks": [
 				{
 					"text": "a wavelength written as Ba",
@@ -765,7 +765,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -846,7 +846,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -928,7 +928,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
@@ -973,7 +973,7 @@
 							"what": "flame_umol"
 						},
 						"compare": "below",
-						"value": 0.0005
+						"value": 0.00002
 					},
 					"wait": true
 				}
