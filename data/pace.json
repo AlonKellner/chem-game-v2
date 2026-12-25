@@ -199,17 +199,17 @@
 			"work_most": 514074920
 		},
 		"bell_jar": {
-			"all_steps": 636,
-			"most_steps": 372,
+			"all_steps": 637,
+			"most_steps": 373,
 			"samples": 3,
-			"worst": 25.7,
+			"worst": 27.3,
 			"work_all": 5952693909,
 			"work_most": 3790835955,
 			"x100": {
-				"all_steps": 586,
-				"most_steps": 372,
+				"all_steps": 587,
+				"most_steps": 373,
 				"samples": 3,
-				"worst": 25.8,
+				"worst": 28.6,
 				"work_all": 5197996675,
 				"work_most": 3554295280
 			}
@@ -506,14 +506,14 @@
 			"all_steps": 3653,
 			"most_steps": 271,
 			"samples": 50,
-			"worst": 85.4,
+			"worst": 71.1,
 			"work_all": 19375085035,
 			"work_most": 1300171736,
 			"x100": {
-				"all_steps": 1753,
+				"all_steps": 1740,
 				"most_steps": 271,
 				"samples": 50,
-				"worst": 83.3,
+				"worst": 85.9,
 				"work_all": 7913412001,
 				"work_most": 1214232740
 			}
@@ -551,19 +551,19 @@
 			}
 		},
 		"emulsion": {
-			"all_steps": 5308,
-			"most_steps": 699,
+			"all_steps": 5206,
+			"most_steps": 670,
 			"samples": 16,
-			"worst": 5.4,
+			"worst": 6.3,
 			"work_all": 99220003538,
-			"work_most": 16326880123,
+			"work_most": 16039236765,
 			"x100": {
-				"all_steps": 4922,
-				"most_steps": 699,
+				"all_steps": 4820,
+				"most_steps": 670,
 				"samples": 16,
-				"worst": 5.5,
+				"worst": 6.6,
 				"work_all": 86961030434,
-				"work_most": 15756732754
+				"work_most": 15443623187
 			}
 		},
 		"entropy": {
@@ -599,17 +599,17 @@
 			}
 		},
 		"extraction": {
-			"all_steps": 7049,
+			"all_steps": 7048,
 			"most_steps": 655,
 			"samples": 53,
-			"worst": 4.8,
+			"worst": 4.7,
 			"work_all": 202891371961,
 			"work_most": 23563982420,
 			"x100": {
-				"all_steps": 5203,
+				"all_steps": 5202,
 				"most_steps": 655,
 				"samples": 53,
-				"worst": 4.8,
+				"worst": 4.9,
 				"work_all": 127238315259,
 				"work_most": 22843480673
 			}
@@ -666,14 +666,14 @@
 			"all_steps": 2991,
 			"most_steps": 421,
 			"samples": 22,
-			"worst": 45.6,
+			"worst": 43.5,
 			"work_all": 18492628996,
 			"work_most": 2125740961,
 			"x100": {
 				"all_steps": 2482,
 				"most_steps": 421,
 				"samples": 22,
-				"worst": 51.0,
+				"worst": 49.4,
 				"work_all": 12959717363,
 				"work_most": 2010813707
 			}
@@ -714,14 +714,14 @@
 			"all_steps": 7795,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 54.1,
+			"worst": 58.0,
 			"work_all": 73187492866,
 			"work_most": 1564576342,
 			"x100": {
-				"all_steps": 5397,
+				"all_steps": 5384,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 60.1,
+				"worst": 63.1,
 				"work_all": 37165626492,
 				"work_most": 1195708493
 			}
@@ -743,17 +743,17 @@
 			}
 		},
 		"heating_curve": {
-			"all_steps": 2721,
+			"all_steps": 2712,
 			"most_steps": 586,
 			"samples": 20,
-			"worst": 39.7,
+			"worst": 40.1,
 			"work_all": 12137420687,
 			"work_most": 2232597695,
 			"x100": {
-				"all_steps": 2076,
+				"all_steps": 2058,
 				"most_steps": 586,
 				"samples": 20,
-				"worst": 41.2,
+				"worst": 37.5,
 				"work_all": 8337080543,
 				"work_most": 2149698841
 			}
@@ -855,20 +855,20 @@
 			}
 		},
 		"job": {
+			"all_steps": 1356,
+			"most_steps": 89,
 			"samples": 20,
-			"worst": 71.3,
-			"x100": {
-				"samples": 20,
-				"worst": 86.5,
-				"work_all": 7647212749,
-				"work_most": 1134063048,
-				"all_steps": 504,
-				"most_steps": 80
-			},
+			"worst": 72.1,
 			"work_all": 26887211093,
 			"work_most": 1439624404,
-			"all_steps": 1356,
-			"most_steps": 89
+			"x100": {
+				"all_steps": 504,
+				"most_steps": 80,
+				"samples": 20,
+				"worst": 86.1,
+				"work_all": 7647212749,
+				"work_most": 1134063048
+			}
 		},
 		"kc": {
 			"all_steps": 441,
@@ -922,14 +922,14 @@
 			"all_steps": 6336,
 			"most_steps": 555,
 			"samples": 63,
-			"worst": 73.6,
+			"worst": 71.0,
 			"work_all": 14096171840,
 			"work_most": 945181863,
 			"x100": {
 				"all_steps": 3805,
 				"most_steps": 555,
 				"samples": 63,
-				"worst": 72.8,
+				"worst": 76.6,
 				"work_all": 7375496954,
 				"work_most": 885117983
 			},
@@ -1089,20 +1089,20 @@
 			}
 		},
 		"partial_molar_volume": {
+			"all_steps": 572,
+			"most_steps": 156,
 			"samples": 6,
-			"worst": 143.4,
-			"x100": {
-				"samples": 6,
-				"worst": 190.0,
-				"work_all": 1469281316,
-				"work_most": 632553740,
-				"all_steps": 320,
-				"most_steps": 132
-			},
+			"worst": 182.6,
 			"work_all": 2667749283,
 			"work_most": 760379829,
-			"all_steps": 572,
-			"most_steps": 156
+			"x100": {
+				"all_steps": 320,
+				"most_steps": 132,
+				"samples": 6,
+				"worst": 162.4,
+				"work_all": 1469281316,
+				"work_most": 632553740
+			}
 		},
 		"peroxide": {
 			"all_steps": 508,
@@ -1314,18 +1314,18 @@
 			}
 		},
 		"separating_funnel": {
-			"all_steps": 3166,
+			"all_steps": 2981,
 			"most_steps": 670,
 			"samples": 16,
-			"worst": 18.8,
-			"work_all": 27426990502,
+			"worst": 21.1,
+			"work_all": 26223391829,
 			"work_most": 5109503811,
 			"x100": {
-				"all_steps": 2597,
+				"all_steps": 2409,
 				"most_steps": 670,
 				"samples": 16,
-				"worst": 19.7,
-				"work_all": 21377366836,
+				"worst": 22.6,
+				"work_all": 20053304409,
 				"work_most": 4948847786
 			}
 		},
@@ -1379,20 +1379,20 @@
 			}
 		},
 		"soap": {
+			"all_steps": 5229,
+			"most_steps": 702,
 			"samples": 15,
-			"worst": 4.9,
+			"worst": 5.9,
+			"work_all": 102418049018,
+			"work_most": 16811008536,
 			"x100": {
+				"all_steps": 4842,
+				"most_steps": 702,
 				"samples": 15,
-				"worst": 5.2,
-				"work_all": 91037174658,
-				"work_most": 17463243726,
-				"all_steps": 5004,
-				"most_steps": 783
-			},
-			"work_all": 103199458170,
-			"work_most": 18014454414,
-			"all_steps": 5391,
-			"most_steps": 783
+				"worst": 6.2,
+				"work_all": 89874693388,
+				"work_most": 16261930038
+			}
 		},
 		"solubility": {
 			"all_steps": 7235,
@@ -1474,19 +1474,19 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1316,
-			"most_steps": 82,
+			"all_steps": 1183,
+			"most_steps": 63,
 			"samples": 19,
-			"worst": 109.9,
+			"worst": 126.0,
 			"work_all": 11231322594,
-			"work_most": 835507759,
+			"work_most": 712968360,
 			"x100": {
-				"all_steps": 484,
-				"most_steps": 45,
+				"all_steps": 293,
+				"most_steps": 22,
 				"samples": 19,
-				"worst": 235.9,
-				"work_all": 3871739897,
-				"work_most": 386870366
+				"worst": 450.9,
+				"work_all": 2460668569,
+				"work_most": 197585099
 			},
 			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them"
 		},
@@ -1556,20 +1556,20 @@
 			}
 		},
 		"standard_addition": {
-			"samples": 19,
-			"worst": 84.3,
-			"x100": {
-				"samples": 19,
-				"worst": 85.7,
-				"work_all": 6727376567,
-				"work_most": 1058079671,
-				"all_steps": 500,
-				"most_steps": 83
-			},
-			"work_all": 22527270838,
-			"work_most": 1281141559,
 			"all_steps": 1295,
-			"most_steps": 87
+			"most_steps": 87,
+			"samples": 19,
+			"worst": 78.6,
+			"work_all": 22527270838,
+			"work_most": 1278616058,
+			"x100": {
+				"all_steps": 500,
+				"most_steps": 83,
+				"samples": 19,
+				"worst": 96.1,
+				"work_all": 6727376567,
+				"work_most": 1058079671
+			}
 		},
 		"standardise": {
 			"all_steps": 1422,
@@ -1588,20 +1588,20 @@
 			}
 		},
 		"sulfate": {
+			"all_steps": 7740,
+			"most_steps": 186,
 			"samples": 82,
-			"worst": 62.3,
-			"x100": {
-				"samples": 82,
-				"worst": 72.2,
-				"work_all": 36525902491,
-				"work_most": 1151677473,
-				"all_steps": 5426,
-				"most_steps": 186
-			},
+			"worst": 68.4,
 			"work_all": 67243386201,
 			"work_most": 1312808910,
-			"all_steps": 7738,
-			"most_steps": 186
+			"x100": {
+				"all_steps": 5404,
+				"most_steps": 186,
+				"samples": 82,
+				"worst": 74.2,
+				"work_all": 36525902491,
+				"work_most": 1151677473
+			}
 		},
 		"syringes": {
 			"all_steps": 317,
@@ -1701,20 +1701,20 @@
 			"work_why": "Stage 780: the air comes back through the stopcock, not a hole: +36 % work, +45 % at 100x, accepted at its real cost (the user, 2026-12-23; inbox q544, request 597)"
 		},
 		"triiodide": {
+			"all_steps": 5889,
+			"most_steps": 673,
 			"samples": 49,
 			"worst": 0.6,
+			"work_all": 366793063178,
+			"work_most": 187383794578,
 			"x100": {
+				"all_steps": 4005,
+				"most_steps": 673,
 				"samples": 49,
 				"worst": 0.6,
 				"work_all": 305183466032,
-				"work_most": 186599617485,
-				"all_steps": 4005,
-				"most_steps": 673
-			},
-			"work_all": 366793063178,
-			"work_most": 187383794578,
-			"all_steps": 5889,
-			"most_steps": 673
+				"work_most": 186599617485
+			}
 		},
 		"vacuum": {
 			"all_steps": 4248,
