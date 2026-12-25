@@ -1514,7 +1514,7 @@ struct Ui::Impl {
 	static constexpr float NOZZLE_GAP = 6.0f; // the vessel's mouth under the nozzle, pixels
 	bool begin_tap_fill(int tap);
 	void tap_fill_frame(double seconds);
-	void end_tap_fill();
+	void end_tap_fill(bool tell = true); // (tell: its tap shut, if it was filling)
 	std::optional<Bar> tap_bar() const;
 	double tap_bar_target(float y) const;
 	std::vector<double> tap_bar_stops() const;

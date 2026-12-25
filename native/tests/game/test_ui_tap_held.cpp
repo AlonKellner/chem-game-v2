@@ -152,3 +152,57 @@ TEST_CASE("tap held: moved mid-fill the tap shuts until it is still again; let g
 	const lab::hand::Point back = b.where("held:beaker");
 	CHECK(std::hypot(back.x - b.at.x, back.y - b.at.y) < 120.0f); // (in the hand again)
 }
+
+TEST_CASE("tap held: Esc mid-fill shuts the tap and puts the beaker back; taken up again it is at the hand, not the nozzle; a reset mid-fill ends it too (Stage 1398, Screen's review)") {
+	Bench b;
+	b.held_under();
+	b.go(b.at.x, b.at.y - 200.0f, true);
+	b.frames(75);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyEscape); // put back where it was, mid-fill
+	b.frames(3);
+	CHECK(b.item("water_tap").cap == 0.0);
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(b.ui->locate("held:beaker", x, y)); // (not in hand)
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(60);
+	const double left = b.item("beaker").liquid_ml;
+	b.frames(60);
+	CHECK(b.item("beaker").liquid_ml == doctest::Approx(left));
+	CHECK(b.item("water_tap").runs_into.empty());
+	const lab::hand::Point from = b.where("item:beaker");
+	b.press(from.x, from.y); // taken up again: held at the hand, not at the nozzle
+	b.go(from.x + 100.0f, from.y - 50.0f, false);
+	b.frames(30);
+	const lab::hand::Point held = b.where("held:beaker");
+	CHECK(std::hypot(held.x - b.at.x, held.y - b.at.y) < 120.0f);
+	// a reset mid-fill: the hand empty, the tap of the lab opened again shut
+	b.held_under();
+	b.go(b.at.x, b.at.y - 100.0f, true);
+	b.frames(75);
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(2);
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(b.ui->locate("reset", rx, ry));
+	b.press(rx, ry);
+	b.frames(30);
+	CHECK_FALSE(b.ui->locate("held:beaker", x, y));
+	CHECK(b.item("water_tap").cap == 0.0);
+}
+
+TEST_CASE("tap held: Backspace mid-fill, the button still held, puts the beaker in the trash: the tap shut, nothing held at the nozzle (Stage 1398, Screen's review)") {
+	Bench b;
+	b.held_under();
+	b.go(b.at.x, b.at.y - 200.0f, true);
+	b.frames(75);
+	REQUIRE(b.item("water_tap").cap > 0.0);
+	b.ui->key(lab::Ui::KeyBackspace);
+	b.frames(3);
+	CHECK(b.item("water_tap").cap == 0.0);
+	CHECK(b.item("beaker").place == "trash");
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(b.ui->locate("held:beaker", x, y));
+	b.ui->pointer(b.at.x, b.at.y, false);
+	b.frames(30);
+	CHECK(b.item("water_tap").cap == 0.0);
+}

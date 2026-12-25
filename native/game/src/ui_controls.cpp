@@ -1987,6 +1987,7 @@ auto Ui::Impl::begin_pour(int target) -> bool {
 }
 
 auto Ui::Impl::stop_pouring(bool tell) -> void {
+	end_tap_fill(tell); // (Stage 1398, Screen's review: every way a hand's pour ends, a tap's fill ends too: Esc, put back, another lab)
 	pour_next = -1;
 	if (!pouring) {
 		return;

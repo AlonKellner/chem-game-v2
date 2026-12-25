@@ -38,12 +38,18 @@ held, as the target bar of a pour (Stage 381) does.
 - `test_tap_held.cpp` (lab, 3): a beaker held under the spout, its square elsewhere, fills to 150 mL within 0.6 mL and
   the tap shuts and lets it go, none missing it; shut by hand at 0.8 s it stops short and nothing more runs in; a
   stoppered vessel, or past its brim, is refused; saved mid-fill, loaded, it fills on to the same digest.
-- `test_ui_tap_held.cpp` (person-paced, 2): carried to the tap and pressed, the beaker goes under the nozzle (its middle
+- `test_ui_tap_held.cpp` (person-paced, 4): carried to the tap and pressed, the beaker goes under the nozzle (its middle
   within 4 px of the tap's), no frame moving it more than 60 px (the way is some 400); `bar:tap` beside it, away from
   the pillar; held still at the press, nothing runs; raised 90 px and held, nothing within its second, then it fills
   to 40–120 mL and the tap shuts, said once; held on, nothing more; the up arrow a mark more and it fills on; let go,
   nothing under the tap. Raised 200 px and filling, moved: shut within 3 frames; still again: filling on; let go early:
   shut within 3 frames, short of the line, nothing more runs, back in the hand with no frame's jump over 60 px.
+- (Session Screen's review: every way out ends it, or the vessel would stay held at the nozzle) `end_tap_fill` runs in
+  `stop_pouring`, so every way a hand's pour ends ends a tap's fill: Esc, Backspace (to the trash), put back, another
+  lab (reset, load, a puzzle's or tutorial's restart: `begin`); `tap_fill_frame` ends it when the hand is empty or the
+  tap or the vessel is gone from the bench (a command, an undo). Tested: Esc mid-fill shuts the tap and puts the beaker
+  back, and taken up again it is at the hand, not the nozzle; Backspace mid-fill, the button held, the beaker in the
+  trash and the tap shut; a reset after it, nothing held.
 - Run alongside: `test_ui_tap_front.cpp` (5), `test_tap_fill.cpp` (4), `ui: *pour*` (33), `ui: *bar*` (21).
 
 ## INCOMPLETE: by the keys

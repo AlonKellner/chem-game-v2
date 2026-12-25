@@ -138,7 +138,9 @@ auto Ui::Impl::tap_fill_frame(double seconds) -> void {
 	if (tap_fill < 0) {
 		return;
 	}
-	if (drag < 0 || drag >= static_cast<int>(view.items.size()) || tap_fill >= static_cast<int>(view.items.size()) || !carrying) {
+	// (Screen's review) the vessel or the tap gone (a command, an undo), or the hand empty: ended, the vessel never left
+	// held at the nozzle
+	if (drag < 0 || drag >= static_cast<int>(view.items.size()) || tap_fill >= static_cast<int>(view.items.size()) || !carrying || view.items[static_cast<size_t>(tap_fill)].kind != "water_tap" || view.items[static_cast<size_t>(tap_fill)].place != "bench" || view.items[static_cast<size_t>(drag)].place != "bench") {
 		end_tap_fill();
 		return;
 	}
@@ -164,11 +166,11 @@ auto Ui::Impl::tap_fill_frame(double seconds) -> void {
 	}
 }
 
-auto Ui::Impl::end_tap_fill() -> void {
+auto Ui::Impl::end_tap_fill(bool tell) -> void {
 	if (tap_fill < 0) {
 		return;
 	}
-	if (tap_running && tap_fill < static_cast<int>(view.items.size())) {
+	if (tell && tap_running && tap_fill < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(tap_fill)].kind == "water_tap") {
 		act({ { "do", "cap" }, { "item", view.items[static_cast<size_t>(tap_fill)].id }, { "to", 0.0 } }); // let go early: shut
 	}
 	if (drag >= 0 && drag < static_cast<int>(view.items.size())) {
