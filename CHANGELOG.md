@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 693; a heap leaving its floor, a pixel a picture)
-
-- `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox, request 153). Ice coming off a bath's
-  floor is drawn rising so that no picture moves the heap left on the floor, or the heap afloat, by more than a pixel: a
-  heap's last part (and its first) over as many pictures as its height asks. It took freezing_ideal's step 8 row
-  (Stage 650's lift met by Stage 675's timing). The picture alone: no digest, reading or record moves.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -98,6 +91,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1343.3 (2026-12-21, Stage 693; a heap leaving its floor, a pixel a picture)
+
+- `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox, request 153). Ice coming off a bath's
+  floor is drawn rising so that no picture moves the heap left on the floor, or the heap afloat, by more than a pixel: a
+  heap's last part (and its first) over as many pictures as its height asks. It took freezing_ideal's step 8 row
+  (Stage 650's lift met by Stage 675's timing). The picture alone: no digest, reading or record moves.
 
 ## 0.1343.2 (2026-12-24, Stage 1277; the compendium's list)
 
