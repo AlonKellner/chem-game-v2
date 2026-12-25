@@ -1,0 +1,123 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 40 (Stage 1301; PUZZLE_WALKTHROUGHS.md, iteration 3): salt from two that bite. 40 mL of 1 M hydrochloric acid and 40 mL of 1 M caustic soda (0.040 mol each), a burner, chalk: each boiled alone gives no salt; all of both into the dish, boiled dry, gives 2.3 g of table salt.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				6,
+				22
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				13,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				19,
+				23
+			],
+			"label": "crumbs of chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "dish"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				32,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "salt",
+			"name": "dry table salt",
+			"slot": 1,
+			"item": "dish",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 2.2
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				}
+			]
+		}
+	]
+}

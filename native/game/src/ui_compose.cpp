@@ -2416,6 +2416,22 @@ auto Ui::Impl::compose() -> void {
 					g = flame::glow(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_add = &g;
 					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
+					{
+						// (Stage 1222, GAME_SPEC §12.5) the glow is its light where the flame's mantle is thickest (a pixel's light
+						// its glow times its mantle's path, in pixels: its column times the body's scale): so much the glow over
+						// that path, and each pixel its share of it as its column is of the most, at any zoom
+						const flame_field::Field &field = flame_fields[v.id].field;
+						float most = 0.0f;
+						for (int z = 0; z < flame_field::GRID_Z; ++z) {
+							for (int x = 0; x < flame_field::GRID_X; ++x) {
+								most = std::max(most, field.at(x, z, flame_field::MANTLE));
+							}
+						}
+						const double path = lit.light[flame_field::MANTLE] * flame_px_m(r, drawn_as) * static_cast<double>(most);
+						for (double &x : g) {
+							x = path > 0.0 ? x / path : 0.0;
+						}
+					}
 					flame_field::add_light(lit, flame_field::MANTLE, g);
 					bodies[k].field_x = lit.xyz[0];
 					bodies[k].field_weights = lit.xyz[1];
