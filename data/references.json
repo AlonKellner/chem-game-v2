@@ -336,6 +336,32 @@
 			"DOI": "10.1063/1.555853"
 		},
 		{
+			"id": "archer1999nickel",
+			"type": "article-journal",
+			"title": "Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds",
+			"author": [
+				{
+					"family": "Archer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "28",
+			"page": "1485-1507",
+			"custom": {
+				"access": "open copy (NIST's Standard Reference Data)",
+				"licence": "facts"
+			},
+			"URL": "https://srd.nist.gov/jpcrdreprint/1.556044.pdf",
+			"DOI": "10.1063/1.556044"
+		},
+		{
 			"id": "assael2006metals",
 			"type": "article-journal",
 			"title": "Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron",
@@ -1755,6 +1781,31 @@
 			}
 		},
 		{
+			"id": "dimaras1957nickel",
+			"type": "article-journal",
+			"title": "[The crystal structure of anhydrous nickel sulfate (COD 2310561)]",
+			"author": [
+				{
+					"family": "Dimaras"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1957
+					]
+				]
+			},
+			"container-title": "Acta Crystallographica",
+			"volume": "10",
+			"page": "313-315",
+			"custom": {
+				"access": "second-hand: its cell, as the Crystallography Open Database gives it",
+				"licence": "facts"
+			},
+			"URL": "https://www.crystallography.net/cod/2310561.html"
+		},
+		{
 			"id": "djordjevic2013ternary",
 			"type": "article-journal",
 			"title": "Prediction of thermophysical and transport properties of ternary organic non-electrolyte systems including water by polynomials",
@@ -2714,6 +2765,29 @@
 			"DOI": "10.1016/0016-7037(84)90098-x"
 		},
 		{
+			"id": "hayat2025sulfates",
+			"type": "thesis",
+			"title": "Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents",
+			"author": [
+				{
+					"family": "Hayat"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"publisher": "PUC-Rio",
+			"URL": "https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "hayduk1982diffusion",
 			"type": "article-journal",
 			"title": "Correlations for prediction of molecular diffusivities in liquids",
@@ -3665,6 +3739,33 @@
 			"page": "738-740"
 		},
 		{
+			"id": "kohler1964nickel",
+			"type": "article-journal",
+			"title": "[Steam pressures over nickel sulfate's hydrates]",
+			"author": [
+				{
+					"family": "Köhler"
+				},
+				{
+					"family": "Zäske"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1964
+					]
+				]
+			},
+			"container-title": "Zeitschrift für anorganische und allgemeine Chemie",
+			"volume": "331",
+			"page": "1",
+			"custom": {
+				"access": "second-hand: as Archer 1999 gives it",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "korad2026ka3000",
 			"type": "report",
 			"title": "Korad KA3000 series datasheet",
@@ -4235,6 +4336,37 @@
 			"volume": "56",
 			"page": "1",
 			"issue": "1"
+		},
+		{
+			"id": "manomenova2016nickel",
+			"type": "article-journal",
+			"title": "Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology",
+			"author": [
+				{
+					"family": "Manomenova"
+				},
+				{
+					"family": "Rudneva"
+				},
+				{
+					"family": "Voloshin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Russian Chemical Reviews",
+			"volume": "85",
+			"page": "585-609",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.1070/RCR4530"
 		},
 		{
 			"id": "marcus1991ionic",

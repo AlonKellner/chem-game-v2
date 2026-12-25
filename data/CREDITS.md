@@ -499,6 +499,17 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: the second-order line of the pure salt at 480 C (Freeman and Rudloff 1968, AD0832051, Fig. 10, p. 51), its slope over its intercept read off the plot, 7.95e-5 /s, carried by 51 kcal/mol: 5.00e10 /s; nothing fitted to the runs it is checked against (Stage 1037)
 - `reactions.json`: a line by least squares through ln k of eight stretches at one temperature (260 to 339 C) in four of the five runs of Goldblatt's Table 4C (thesis, Brunel University, 1998, p. 4-19; 80 : 20 by weight, 7 to 9 mg, nitrogen), each read as first order between its two shares: 268.3 /s and 63.70 kJ/mol, the worst stretch 2.06 times off the line; its fifth run (316 C) left out, and its rate there is 0.64 of the line's (Stage 911)
 - `reactions.json`: from the temperatures at which half had gone, heated at 10 C a minute, with 0.14 to 4.05 mol % of the dioxide against 8 to 26 % (Goldblatt's Table 4A, p. 4-17): the constant that gives each, over the law's own, 0.30, 0.52, 0.95 and 2.05 at 0.14, 0.42, 1.55 and 4.05 %, and about 3.0 from 8 % up: a power of 0.56, level from 9.6 mol % (Stage 911)
+- `species.json`: (Stage 1196) the NBS tables (Wagman et al. 1982), p. 2-167, read on the scanned page: NiSO4.4H2O(cr) -2104.1 kJ/mol, NiSO4(cr) -872.91
+- `species.json`: (Stage 1196) to the measured steam over the hexahydrate and the tetrahydrate, log10(p/Torr) = 9.34 - 2478 K/T from 313.15 to 327.15 K (Koehler and Zaeske 1964, as Archer 1999, section 15, gives it), with the table's own hexahydrate
+- `species.json`: (Stage 1196) Weller 1965's heat capacity 99.08 J/(mol K) and Stuve, Ferrante and Ko 1978's entropy 101.3, as Archer 1999, section 12, gives them; NBS's own 138 and 92 are of 1863 and an estimate
+- `species.json`: (Stage 1196) no source read gives it: the anhydrous salt's and what the first water adds in five neighbours, -315.98 kJ/mol the mean of Mg -317.2, Zn -321.69, Cu -314.47, Mn -311.25 and Fe -315.29 (NBS 1982)
+- `species.json`: (Stage 1196) the monohydrate's entropy the anhydrous salt's and the first water's in Mg, Zn and Cu, 33.3 J/(mol K) the mean of 34.8, 28.0 and 37 (NBS 1982), its heat capacity the anhydrous salt's and copper sulfate's first water's 34; the tetrahydrate's heat capacity between the monohydrate's and the hexahydrate's 327.86, three fifths of the way
+- `species.json`: (Stage 1196) from the crystals' cells: the monohydrate's 3.357 g/cm3 from the synthetic crystal's (Handbook of Mineralogy, dwornikite: C2/c, 6.824, 7.594, 7.457 A, 117.79 degrees, Z 4); the anhydrous salt's 4.01 from Dimaras 1957's (COD 2310561: Cmcm, 256.217 A3, Z 4)
+- `species.json`: (Stage 1196) none read: its molar volume between the monohydrate's 51.5 cm3/mol and the hexahydrate's 126.6, three fifths of the way
+- `reactions.json`: (Stage 1196) 15 +- 2 kcal/mol, of powder in vacuum from 35 to 50 C (Thomas and Renshaw 1969, as Manomenova, Rudneva and Voloshin 2016, Russ. Chem. Rev. 85, 585, give it), measured there for the loss to the monohydrate; taken for the first two waters in air
+- `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
+- `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
+- `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
 
 ## Works of the United States government
 
@@ -656,6 +667,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [aoki2021malachite] Aoki; Yamamoto; Koga (2021). Thermal decomposition of spherically granulated malachite: physico-geometrical constraints and overall kinetics. Physical Chemistry Chemical Physics 23, 15107-15118. https://doi.org/10.1039/d1cp02519h
 - [aqion2026diffusion] aqion.de (2026). [aqion.de's table of ionic diffusion coefficients, after Vanysek]. https://www.aqion.de (accessed 2026-12-22)
 - [archer1990dielectric] Archer; Wang (1990). The Dielectric Constant of Water and Debye-Hückel Limiting Law Slopes. Journal of Physical and Chemical Reference Data 19, 371-411. https://doi.org/10.1063/1.555853
+- [archer1999nickel] Archer (1999). Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds. Journal of Physical and Chemical Reference Data 28, 1485-1507. https://doi.org/10.1063/1.556044
 - [assael2006metals] Assael; et al. (2006). Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron. Journal of Physical and Chemical Reference Data 35, 285-300. https://doi.org/10.1063/1.2149380
 - [assael2012viscosity] Assael; et al. (2012). Reference Data for the Density and Viscosity of Liquid Cadmium, Cobalt, Gallium, Indium, Mercury, Silicon, Thallium, and Zinc. Journal of Physical and Chemical Reference Data 41, 033101. https://doi.org/10.1063/1.4729873
 - [assael2013ethanol] Assael; et al. (2013). Reference Correlation of the Thermal Conductivity of Ethanol from the Triple Point to 600 K and up to 245 MPa. Journal of Physical and Chemical Reference Data 42, 023102. https://doi.org/10.1063/1.4797368
@@ -710,6 +722,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [darrall1968triiodide] Darrall; Oldham (1968). The diffusion coefficients of the tri-iodide ion in aqueous solutions. Journal of the Chemical Society A: Inorganic, Physical, Theoretical, 2584. https://doi.org/10.1039/j19680002584
 - [davis2025calorimetry] Davis; Hill; Hast (2025). Green Calorimetry through 3D Printing─Coffee Cup Calorimetry. Journal of Chemical Education 102, 1281-1284. https://doi.org/10.1021/acs.jchemed.4c01511
 - [diki2021iron] Diki; et al. (2021). Mild steel corrosion inhibition by synthesized 7-(Ethylthiobenzimidazolyl) Theophylline. Journal of Electrochemical Science and Engineering 11, 97. https://doi.org/10.5599/jese.952
+- [dimaras1957nickel] Dimaras (1957). [The crystal structure of anhydrous nickel sulfate (COD 2310561)]. Acta Crystallographica 10, 313-315. https://www.crystallography.net/cod/2310561.html
 - [dryer1973methane] Dryer; Glassman (1973). High-temperature oxidation of CO and CH4. Symposium (International) on Combustion 14, 987-1003. https://doi.org/10.1016/s0082-0784(73)80090-6
 - [dupont2020filmtec] DuPont (2020). DuPont FilmTec BW30-400 Product Data Sheet (45-D01505-en Rev. 4). https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf
 - [dwk2015duran] DWK Life Sciences (2015). DURAN technical information (DURAN 09, version 5.2.2). (version 5.2.2).
@@ -745,6 +758,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [hamer1972activity] Hamer; Wu (1972). Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C. Journal of Physical and Chemical Reference Data 1, 1047-1100. https://doi.org/10.1063/1.3253108
 - [harper1913thermometer] Harper (1913). Thermometric lag. Bulletin of the Bureau of Standards 8(4), 659. https://doi.org/10.6028/bulletin.201
 - [harvie1984mineral] Harvie; Moller; Weare (1984). The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C. Geochimica et Cosmochimica Acta 48, 723-751. https://doi.org/10.1016/0016-7037(84)90098-x
+- [hayat2025sulfates] Hayat (2025). Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents. PUC-Rio. https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF
 - [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
 - [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
 - [heyrovska2016mercury] Heyrovska, R. (2016). Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves. Journal of The Electrochemical Society 163, H639-H641. https://doi.org/10.1149/2.0301608jes
@@ -784,6 +798,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [kimble2026centrifuge] Kimble (2026). KIMAX 0553832C, 50 mL conical centrifuge tube (Fisher Scientific's listing). (accessed 2026-12-12)
 - [king1931persulfate] King; Jacobs (1931). The oxidation of iodide ion by persulfate ion. IV. Kinetics of the reaction in highly dilute aqueous solution. Journal of the American Chemical Society 53, 1704-1714. https://doi.org/10.1021/ja01356a010
 - [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com
+- [kohler1964nickel] Köhler; Zäske (1964). [Steam pressures over nickel sulfate's hydrates]. Zeitschrift für anorganische und allgemeine Chemie 331, 1.
 - [korad2026ka3000] Korad (2026). Korad KA3000 series datasheet.
 - [koutian2017cyclohexane] Koutian; et al. (2017). Reference Correlation of the Thermal Conductivity of Cyclohexane from the Triple Point to 640 K and up to 175 MPa. Journal of Physical and Chemical Reference Data 46, 013102. https://doi.org/10.1063/1.4974325
 - [krumgalz1996volumetric] Krumgalz; Pogorelsky; Pitzer (1996). Volumetric properties of single aqueous electrolytes from zero to saturation concentration at 298.15 K represented by Pitzer's ion-interaction equations. Journal of Physical and Chemical Reference Data 25, 663-689. https://doi.org/10.1063/1.555981
@@ -805,6 +820,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [macinnes1939electrochemistry] MacInnes (1939). The Principles of Electrochemistry. Reinhold. https://archive.org/details/dli.ernet.474912
 - [majima1980copper] Majima (1980). Acid dissolution of cupric oxide. Metallurgical Transactions B 11, 209-214. https://doi.org/10.1007/bf02668403
 - [malmberg1956dielectric] Malmberg; Maryott (1956). Dielectric constant of water from 0 to 100 C. Journal of Research of the National Bureau of Standards 56(1), 1. https://doi.org/10.6028/jres.056.001
+- [manomenova2016nickel] Manomenova; Rudneva; Voloshin (2016). Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology. Russian Chemical Reviews 85, 585-609. https://doi.org/10.1070/RCR4530
 - [marcus1991ionic] Marcus (1991). Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K. J. Chem. Soc., Faraday Trans. 87, 2995-2999. https://doi.org/10.1039/ft9918702995
 - [marcus2012hydronium] Marcus (2012). Ions in water and biophysical implications. Springer. https://doi.org/10.1007/978-94-007-4647-3
 - [marelac2026] CRAN (2026). marelac (R package).

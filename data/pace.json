@@ -40,19 +40,15 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19922,
-			"most_steps": 233,
 			"samples": 320,
 			"worst": 22.0,
-			"work_all": 378135969011,
-			"work_most": 4444188730,
 			"x100": {
-				"all_steps": 4407,
-				"most_steps": 215,
 				"samples": 320,
 				"worst": 23.9,
-				"work_all": 85887479171,
-				"work_most": 4327852787
+				"work_all": 86123790476,
+				"work_most": 4327852787,
+				"all_steps": 4407,
+				"most_steps": 215
 			},
 			"parts": [
 				{
@@ -115,7 +111,11 @@
 					},
 					"points": "0149825ddec17b512132d4452b9382af9538"
 				}
-			]
+			],
+			"work_all": 378135969011,
+			"work_most": 4444188730,
+			"all_steps": 19922,
+			"most_steps": 233
 		},
 		"ammine": {
 			"all_steps": 6572,
@@ -615,20 +615,20 @@
 			}
 		},
 		"flames": {
-			"all_steps": 2015,
-			"most_steps": 63,
 			"samples": 32,
 			"worst": 106.9,
-			"work_all": 25998673236,
-			"work_most": 821670671,
 			"x100": {
-				"all_steps": 383,
-				"most_steps": 12,
 				"samples": 32,
 				"worst": 477.4,
 				"work_all": 4073062275,
-				"work_most": 132971902
-			}
+				"work_most": 132971902,
+				"all_steps": 383,
+				"most_steps": 12
+			},
+			"work_all": 26059490352,
+			"work_most": 823931355,
+			"all_steps": 2015,
+			"most_steps": 63
 		},
 		"freezing_ideal": {
 			"all_steps": 2227,
@@ -1556,20 +1556,20 @@
 			}
 		},
 		"sulfate": {
-			"all_steps": 7738,
-			"most_steps": 186,
 			"samples": 82,
 			"worst": 66.3,
-			"work_all": 68061234527,
-			"work_most": 1313041412,
 			"x100": {
-				"all_steps": 5426,
-				"most_steps": 186,
 				"samples": 82,
 				"worst": 75.9,
-				"work_all": 37228151458,
-				"work_most": 1159777330
-			}
+				"work_all": 37255838434,
+				"work_most": 1159777330,
+				"all_steps": 5426,
+				"most_steps": 186
+			},
+			"work_all": 68061234527,
+			"work_most": 1313041412,
+			"all_steps": 7738,
+			"most_steps": 186
 		},
 		"syringes": {
 			"all_steps": 317,
