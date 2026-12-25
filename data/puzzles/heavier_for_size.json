@@ -8,6 +8,30 @@
 	"room": {
 		"celsius": 20
 	},
+	"limits": {
+		"secret": [
+			{
+				"hides": [
+					"contents",
+					"ph",
+					"pressure",
+					"conductivity"
+				]
+			},
+			{
+				"items": [
+					"lump_1",
+					"lump_2",
+					"lump_3",
+					"lump_4",
+					"lump_5"
+				],
+				"hides": [
+					"volume"
+				]
+			}
+		]
+	},
 	"items": [
 		{
 			"id": "lump_1",

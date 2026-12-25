@@ -26,7 +26,13 @@
 					"g": 20,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "saltpetre"
+				}
+			]
 		},
 		{
 			"id": "cup",
@@ -44,7 +50,13 @@
 				"water": {
 					"g": 30
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "burner",

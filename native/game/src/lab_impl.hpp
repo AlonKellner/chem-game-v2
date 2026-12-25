@@ -304,6 +304,13 @@ struct Item : Air {
 	std::string id;
 	Kind kind = Kind::Vessel;
 	CellId cell; // a vessel's or a bag's contents; a burner's flame
+	CellId sink, drain; // (Stage 1373) a water tap's sink, and what has gone down its drain (counted); none in a save from before it
+	EdgeId sink_vapour; // (Stage 1373) its sink's gas's edge to the room's air, as a puddle's (Stage 350)
+	bool hangs = false; // (Stage 1386) a water tap: placed as what hangs over its sink (false: a save from before, placed on load)
+	// (Stage 1378) a water tap filling the vessel under it (`fill_into`, its index) to `fill_to_ml` (0: none), open at most
+	// `fill_most` of full
+	double fill_to_ml = 0.0, fill_most = 1.0;
+	int fill_into = -1;
 	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
 	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
 	// at no speed), for a scripted pour's while
@@ -712,6 +719,7 @@ struct Item : Air {
 	std::string model, label;
 	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
 	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
+	std::vector<StartedSubstance> started; // (Stage 1292) what it held as the bench was opened (a mystery's vessel alone)
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
@@ -1232,6 +1240,7 @@ struct Lab::Impl {
 	LastWatch last_watch;
 	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
 	std::vector<Goal> goals;
+	std::vector<Goal> spoils; // (Stage 1209, GAME_SPEC §13.5) the mistakes the bench declares: each spoils it once met
 	int64_t goals_made = 0;
 	// notices (GAME_SPEC §13.4): what happened, and what the detectors last saw
 	std::vector<Notice> notices;
@@ -1254,6 +1263,8 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
+	std::optional<SignQuarter> sign_total;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1331,6 +1342,8 @@ struct Lab::Impl {
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
+	json spoils_json(bool exact) const; // (Stage 1209)
+	bool spoils_from(const json &list, std::string &why);
 	bool goals_from(const json &list, int64_t count, std::string &why);
 
 	// a control's value now; none when it is not one of the lab's
@@ -1624,6 +1637,11 @@ struct Lab::Impl {
 	// whether its lip holds back a film its law would pass at `runs_ml_s` (slower than a drop in LIP_HOLDS_S)
 	// (a lip's drop as `aired` works it out, from its liquid now where none was yet: Stage 174, Lab::pour_starts)
 	bool film_holds(const Item &x, double runs_ml_s) const;
+	// (Stage 1167) m^3 of its liquid that its bed's pores keep when the rest is poured off (GAME_SPEC §11 A wet solid)
+	double bed_keeps_m3(const Item &x) const;
+	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
+	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
+	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
 	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)
@@ -1676,6 +1694,10 @@ struct Lab::Impl {
 	double item_x_cm(const Item &x) const;
 	double spout_x_cm(const Item &tap) const; // (Stage 1164)
 	int under_tap(const Item &tap) const; // (Stage 1164) what its water runs into: the highest open vessel its spout stands over, or none
+	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
+	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
+	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
+	static int tap_shift_squares(); // (Stage 1386) how far an older bench's tap moves along the bench, its spout kept
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
 	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
 	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;
@@ -1857,6 +1879,9 @@ struct Lab::Impl {
 	void set_exchanges();
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
+	double gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const; // (Stage 721)
+	double gas_density_at_mouth(CellId cell, double kelvin) const; // (Stage 753: its gas as its layer has it at its mouth)
+	bool heavy_layer(CellId cell) const; // (Stage 753: its layer's gases heavier than the room's air)
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's
 	// pores full (the cake's solids' volume at its porosity)
 	double cake_keeps_m3(const Item &x, const glass::Vessel &g) const;
@@ -1893,6 +1918,20 @@ struct Lab::Impl {
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
+	// (Stage 770, GAME_SPEC §7 A flame put out) whether the gas a spirit burner's zone draws (what its air edge leads
+	// to, read at its flame's height) puts its flame out: its fuel's vapour burnt with it, from that gas's temperature,
+	// short of the critical flame temperature (lab/flame.hpp); and where its flame stands over that gas's floor, m
+	bool spirit_starved(const Item &x) const;
+	// (Stage 783, GAME_SPEC §6) an item's outside as it stands in a vessel: its glass's; a spirit burner's, its bottle and
+	// collar as a cylinder (flame.json spirit.outside_mm); none for anything else
+	const glass::Vessel *outside_glass(const Item &x) const;
+	// (Stage 783) the gas a burner's flame draws: the vessel it stands in (its gas), else what a vessel's mouth would open to
+	CellId burner_gas(const Item &x) const;
+	// (Stage 783) each spirit burner's zone's air moved to the gas it stands in, its plume to the air over its vessel's mouth
+	void repoint_burners();
+	double spirit_flame_z(const Item &x) const;
+	mutable std::map<int32_t, std::pair<bool, flame::Fuel>> fuels_known; // (Stage 770) a liquid's vapour as a fuel, by the liquid
+	mutable double critical_known = 0.0;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;
 	// (Stage 587) a spirit burner's make, its fuel's; its fuel's liquid; its heat of burning, J/mol (its liquid's to
@@ -1952,6 +1991,8 @@ struct Lab::Impl {
 	void tally_signs();
 	void next_sign_quarter();
 	void signs_into(const Item &x, ItemView &v) const;
+	// (Stage 1391) the signs of QUARTERS' extents over CELLS, into V (its reactions, reactions_w, reacted)
+	void signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)

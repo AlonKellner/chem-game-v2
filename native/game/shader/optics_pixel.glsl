@@ -31,7 +31,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 60; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each)
+const int HEADER_VECS = 68; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks; Stage 706: six vectors each; Stage 721: seven)
 const int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
 const int FLOCS_DRAWN = 11;
 const int MAX_BODIES = 256;
@@ -3459,6 +3459,17 @@ int map_steps(float bend, float nm) {
 }
 
 vec4 share(float u);
+
+// (Stage 1346, GAME_SPEC §12.2) Where a part of a band lies within one whole nanometre (its ends `lo_nm` and `hi_nm`, less
+// 380, to a cut's own precision: 22 halvings of the share, a sixteenth of a nanometre in the light's last entry), every
+// point reads it at its middle, the moving ones as the fixed estimate does: every row is straight between whole
+// nanometres, so its middle is its mean (Stage 498: a flame's lines are cut at each of theirs), and a point anywhere
+// else in it adds only scatter, a pixel's own (a line's two slopes, read at one offset, cancel but for the light's
+// fall across them: a flat flame's pixels stood apart by 1.6 on the eye metric). Elsewhere the moving point, `offset`.
+const float CUT_NM = 0.0625;
+float straight_point(float lo_nm, float hi_nm, float offset) {
+	return floor(lo_nm + CUT_NM) == floor(hi_nm - CUT_NM) && hi_nm - lo_nm <= 1.0 + 2.0 * CUT_NM ? 0.5 : offset;
+}
 
 // the wavelength at the share u of the light's energy; or `one_nm`, if one wavelength alone is asked for
 float nm_at(float u, float one_nm) {
@@ -9718,7 +9729,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 #endif
 				vec4 a = share(from);
 				vec4 c = share(to);
-				float nm_point = share(mix(from, to, offset)).x + 380.0;
+				float nm_point = share(mix(from, to, straight_point(a.x, c.x, offset))).x + 380.0;
 #ifdef OPTICS_CORRECTIONS_APART
 				// (Stage 221) a part of a kept beam's band read apart: its light (and its correction's, if it has one: the
 				// same place and turn as below) added to the pixel's estimate there, by the weight it has here (its
@@ -11026,7 +11037,7 @@ vec3 batch(Path q, int n, float offset, Cuts cuts) {
 			}
 			float hi = j < cuts.count && cuts.u[j] < band_hi ? cuts.u[j] : band_hi;
 			vec4 upto = share(hi);
-			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, offset, 0.0);
+			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, straight_point(before.x, upto.x, offset), 0.0);
 			before = upto;
 			lo = hi;
 			if (hi >= band_hi) {
@@ -12290,9 +12301,10 @@ vec4 wall_key() {
 #define OPTICS_NO_SHIMMER 1
 #endif
 const int SHIMMER_VEC = 11; // the header's: its x, how many sources of heat shimmer (Stage 380)
-const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT)
-const int SOURCE_VECS = 6;
+const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE, S_TINT, S_GROUND)
+const int SOURCE_VECS = 7;
 const int S_TINT = 5; // (Stage 706) the aid's: its colour, its opacity a unit of its column of index
+const int S_GROUND = 6; // (Stage 721) where a sinking plume lands (pixels; 0: none), and its layer over the bench there: radius, depth (half widths), deficit
 const int SOURCES_MOST = 8;
 const int SHIMMER_WAVES = 12;
 
@@ -12394,6 +12406,21 @@ float shimmer_side(vec4 sh, vec4 side, float s, float r, float x) {
 	return sh.y * 1.06666667 * sqrt(2.0 * r * d) * side.y * pow(1.0 - a, 2.5);
 }
 
+// (Stage 721, GAME_SPEC §12.5 A mouth's gas) a heavy gas's layer over the bench where its plume lands (S_GROUND): a
+// disc of its radius about its plume's axis, as deep as it, seen across: its deficit times its chord (eased to nothing
+// over its edge's tenth), its depth's profile eased from all of it at the bench to none at its top (m)
+float shimmer_layer(vec4 sh, vec4 ground, float u, float above) {
+	if (!(ground.y > 0.0) || !(ground.z > 0.0) || ground.w == 0.0) {
+		return 0.0;
+	}
+	float e = abs(u);
+	if (e >= ground.y || above >= ground.z) {
+		return 0.0;
+	}
+	float chord = 2.0 * sqrt(ground.y * ground.y - e * e) * shimmer_ease((ground.y - e) / (0.1 * ground.y));
+	return sh.y * ground.w * chord * shimmer_ease(1.0 - max(above, 0.0) / ground.z);
+}
+
 // a source's column of delta at the place p of the screen (m, at its true size), at the display's phase (with none: its
 // mean): a flame's, or (Stage 380) a vessel's outside's
 float shimmer_column(int src, vec2 p) {
@@ -12420,13 +12447,21 @@ float shimmer_column(int src, vec2 p) {
 		// its box)
 		float hand = over > 0.0 ? shimmer_ease(side.y != 0.0 ? over : over / 0.1) : 0.0;
 		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
-		if (hand > 0.0 && sm.y != 0.0 && over < sm.w) {
+		// (Stage 721) a sinking one's to where it lands, faded to nothing over its last half width there, and its layer
+		vec4 ground = scene_vec(at + S_GROUND);
+		float landed = 1.0;
+		if (cold && ground.x > 0.0) {
+			float to_ground = (ground.x - p.y) / half_w;
+			landed = shimmer_ease(to_ground / 0.5);
+			col = col + shimmer_layer(sh, ground, u, to_ground);
+		}
+		if (hand > 0.0 && sm.y != 0.0 && over < sm.w && landed > 0.0) {
 			PlumeAt pl = shimmer_plume(sh, sm, over, u);
 			float plume = pl.col * shimmer_ease((sm.w - over) / max(0.2 * sm.w, 1.0e-3));
 			if (t >= 0.0 && sm.x > 0.0) {
 				plume = plume * (1.0 + shimmer_ease(over / 0.5) * sm.x * shimmer_noise(u / pl.b, pl.travel, t, pl.speed * wh.z / pl.b, wh.z));
 			}
-			col = col + plume * hand;
+			col = col + plume * hand * landed;
 		}
 		return col;
 	}
@@ -12512,7 +12547,8 @@ bool shimmer_near(int src, vec2 p) {
 		bool cold = sm.y < 0.0 || (sm.y == 0.0 && side.y < 0.0);
 		float along = (cold ? p.y - rect.y : rect.y + rect.w - p.y) / half_w;
 		float tall = rect.w / half_w;
-		if (along < -1.0 / half_w || along > tall + max(reach, 1.0) + 1.0 / half_w) {
+		float lands = cold && scene_vec(at + S_GROUND).x > 0.0 ? (scene_vec(at + S_GROUND).x - rect.y) / half_w : 0.0; // (Stage 721: its layer's)
+		if (along < -1.0 / half_w || along > max(tall + max(reach, 1.0), lands) + 1.0 / half_w) {
 			return false;
 		}
 		float wide = 1.0 + (side.z > 0.0 ? side.z * pow(tall, 0.25) : 0.0);
@@ -12520,6 +12556,11 @@ bool shimmer_near(int src, vec2 p) {
 			float s = max((sh.z + min(along - tall + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4), 0.2);
 			float e = sm.y * pow(s, -5.0 / 3.0);
 			wide = max(wide, 3.5 * sm.z * s * sqrt(max((1.0 + e) / (1.0 + sm.y), 0.0)));
+		}
+		// (Stage 721) and its layer over the bench where it lands
+		vec4 ground = scene_vec(at + S_GROUND);
+		if (cold && ground.x > 0.0 && ground.y > 0.0 && p.y <= ground.x + 1.0 && p.y >= ground.x - ground.z * half_w - 1.0) {
+			wide = max(wide, ground.y);
 		}
 		return dx <= wide * half_w + 1.0;
 	}

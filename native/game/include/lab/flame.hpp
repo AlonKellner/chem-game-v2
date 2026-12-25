@@ -86,6 +86,7 @@ struct Spirit {
 	// and radiant share); its wick out of its collar, mm: as it is made, and the least and the most it is turned to
 	std::string fuel = "ethanol";
 	double wick_mm = 0.0, wick_least_mm = 0.0, wick_most_mm = 0.0;
+	double outside_diameter = 0.0, outside_height = 0.0; // (Stage 783) its bottle and collar, as it stands in a vessel, m
 };
 const Spirit &spirit();
 // (Stage 587) a spirit burner of a fuel: ethanol's, or another's of data/flame.json's "spirit" "fuels"; none for one it lacks
@@ -96,6 +97,29 @@ const Spirit *spirit_of(const std::string &fuel);
 double wick_share(const Spirit &s, double mm);
 // its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
 double wick_kg_s(const Spirit &s);
+
+// (Stage 770, GAME_SPEC §7 A flame put out) a fuel by its atoms of carbon, hydrogen and oxygen and its enthalpy of
+// formation as a gas, J/mol
+struct Fuel {
+	double c = 0.0, h = 0.0, o = 0.0, hf = 0.0;
+	double oxygen() const { return c + 0.25 * h - 0.5 * o; } // the oxygen a mole of it burns with, mol
+};
+// a species' (a gas, or a liquid's vapour: its formula of C, H and O alone); false: none
+bool fuel_of(const chem::SpeciesTable &table, chem::SpeciesId id, Fuel &out);
+// the adiabatic temperature, K, of a fuel burnt to carbon dioxide and steam with as much of a gas (`x`: its fractions by
+// the table's species) as brings the oxygen it needs, all from `kelvin`, at the table's heat capacities (constant): the
+// gas's other species heated with what it makes. 0: the gas has no oxygen
+double adiabatic_k(const chem::SpeciesTable &table, const Fuel &fuel, const std::vector<double> &x, double kelvin);
+// the critical flame temperature, K: a flame goes out where its fuel's adiabatic temperature in the gas it draws falls
+// under it (the thermal theory of extinction). Methane's and heptane's, each at carbon dioxide's measured cup-burner
+// concentration in air at 25 C (data/flame.json "spirit" "extinction"), their mean
+double critical_k(const chem::SpeciesTable &table);
+// the room's air (0.79 nitrogen, 0.21 oxygen, dry) with a share `co2` of carbon dioxide, by the table's species
+std::vector<double> air_with_co2(const chem::SpeciesTable &table, double co2);
+// carbon dioxide's share of such air at which a fuel's adiabatic temperature from 25 C is the critical one (its
+// extinguishing concentration as this law has it); 0: it never burns, 1: none puts it out
+double co2_limit(const chem::SpeciesTable &table, const Fuel &fuel);
+
 // (Stage 514, GAME_SPEC §7, A gas burner's flame; §13, The Bunsen burner; data/flame.json's "bunsen") A gas burner's
 // flame, its gas burned as it comes
 struct Bunsen {

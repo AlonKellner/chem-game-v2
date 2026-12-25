@@ -184,6 +184,13 @@ Record<VesselLabel> make_vessel_label_record() {
 										   truth<T>("right", &T::right, "right").when([](const T &l) { return l.right; }) });
 }
 
+// (Stage 1292) a species a mystery's vessel held as its bench was opened
+Record<StartedSubstance> make_started_substance_record() {
+	using T = StartedSubstance;
+	return Record<T>("what a vessel held as its bench was opened",
+			{ text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
+}
+
 // (Stage 473, GAME_SPEC §11 A sediment as strata) a deposit of what lies: its solids' volume, where it arrived (a point
 // across the floor, or rain), how steep it stands
 Record<Item::Stratum> make_stratum_record() {
@@ -594,11 +601,20 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
+	f.push_back(truth<Item>("hangs", ITEM(hangs)).when([](const Item &x) { return x.kind == Kind::WaterTap; }).since(1386));
+	f.push_back(ref<Item>("sink", ITEM(sink)).when([](const Item &x) { return x.sink.index >= 0; }).since(1373)); // (a water tap's)
+	f.push_back(ref<Item>("drain", ITEM(drain)).when([](const Item &x) { return x.drain.index >= 0; }).since(1373));
+	f.push_back(ref<Item>("sink_vapour", ITEM(sink_vapour)).when([](const Item &x) { return x.sink_vapour.index >= 0; }).since(1373));
+	f.push_back(num<Item>("fill_to_ml", ITEM(fill_to_ml)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378)); // (a tap's)
+	f.push_back(num<Item>("fill_most", ITEM(fill_most)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
+	f.push_back(whole<Item>("fill_into", ITEM(fill_into)).when([](const Item &x) { return x.fill_to_ml > 0.0; }).since(1378));
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
 	// (Stage 1245) its declared labels
 	f.push_back(list<Item>("labels", ITEM(labels), vessel_label_record).when([](const Item &x) { return !x.labels.empty(); }).since(1245).not_digested());
+	// (Stage 1292) what a mystery's vessel held as the bench was opened
+	f.push_back(list<Item>("started", ITEM(started), started_substance_record).when([](const Item &x) { return !x.started.empty(); }).since(1292).not_digested());
 	// (Stage 1170) the player's own label
 	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
 	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return (outlet_of(x) != nullptr || x.kind == Kind::WaterTap) && x.pours_into < 0 && x.cap != 0.0; }).since(52));
@@ -1006,6 +1022,38 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.stirrer", "meta.landing" }, "a stirrer's power and length and a stream's landing: set before each step by whoever acts (Stage 49, 697, 51)"));
+	// (Stage 753) a gas's layer's gases, its gas's height, its mouth's and its mixing: set by whoever holds the vessel
+	// before a step, but only where they moved past what it reads (and not at all for a vessel stoppered, or tipped into
+	// another): what the step reads of them is what was set last, so saved, not made again. Written while it has a layer's
+	// gases (none: nothing reads the rest)
+	f.push_back(custom<C>(
+		"gas_layer_at", { "meta.layer_species", "meta.gas_height", "meta.gas_mouth", "meta.gas_mixing" }, schema::ARRAY,
+		[](const C &c) { return c.meta.layer_species[0] >= 0; },
+		[](const C &c, const Ctx &ctx) {
+			json out = json::array();
+			for (const int32_t s : c.meta.layer_species) {
+				out.push_back(s);
+			}
+			for (const double v : { c.meta.gas_height, c.meta.gas_mouth, c.meta.gas_mixing }) {
+				out.push_back(ctx.exact ? json(bits(v)) : json(v));
+			}
+			return out;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			const size_t n = c.meta.layer_species.size();
+			bool read = j.is_array() && j.size() == n + 3;
+			for (size_t i = 0; read && i < n; ++i) {
+				read = j.at(i).is_number_integer() && j.at(i).get<int64_t>() >= -1;
+				c.meta.layer_species[i] = read ? j.at(i).get<int32_t>() : -1;
+			}
+			return read && from_bits(j.at(n), c.meta.gas_height) && from_bits(j.at(n + 1), c.meta.gas_mouth) && from_bits(j.at(n + 2), c.meta.gas_mixing);
+		}));
+	f.back().since(753);
+	// (Stage 753, GAME_SPEC §6 Gas layers) a gas's layer: what lies as it, how long since, and what of its gases there were as
+	// the last exchange began: a save with none saves and digests as before
+	f.push_back(tuple<C>("gas_layer", { num<C>("layered", META(layered)), num<C>("age", META(layer_age)), num<C>("seen", META(layer_seen)) })
+			.when([](const C &c) { return c.meta.layered != 0.0 || c.meta.layer_age != 0.0 || c.meta.layer_seen != 0.0; })
+			.since(753));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.swell" }, "the room a boiling liquid's vapour takes in it: set by the lab before each step from its item's swell (Stage 768)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
@@ -1154,6 +1202,27 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
+	// (Stage 721) a wet vessel's own gases, crossing by buoyancy at all of it, every other at a share (Edge::buoyant,
+	// damped_share)
+	f.push_back(custom<E>(
+		"buoyant", { "buoyant" }, schema::ARRAY, [](const E &e) { return e.damped_share < 1.0; },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const int32_t d : e.buoyant) {
+				out.push_back(d);
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			bool read = j.is_array() && j.size() == e.buoyant.size();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				read = j.at(i).is_number_integer() && j.at(i).get<int64_t>() >= -1;
+				e.buoyant[i] = read ? j.at(i).get<int32_t>() : -1;
+			}
+			return read;
+		}));
+	f.back().since(721);
+	f.push_back(num<E>("damped_share", EDGE(damped_share)).when([](const E &e) { return e.damped_share < 1.0; }).since(721));
 	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(num<E>("soot", EDGE(soot)).when([](const E &e) { return e.soot > 0.0; }).since(538)); // (a wall in a flame, mol/s of carbon)
 	f.push_back(truth<E>("glass", EDGE(glass)).when([](const E &e) { return e.glass; }).since(591)); // (along one wall's glass: its split moved by it)
@@ -1515,6 +1584,8 @@ Record<Goal> make_goal_record() {
 		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),
 		num<Goal>("for_s", &Goal::for_s, "for_s").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
 		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
+		text<Goal>("hint", &Goal::hint, "hint").when([](const Goal &g) { return !g.hint.empty(); }).since(1209),
+		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
 }
 
@@ -1951,6 +2022,12 @@ Record<Lab::Impl> make_bench_record() {
 			std::string why;
 			return j.is_object() && j.contains("list") && j.contains("made") && m.goals_from(j.at("list"), j.at("made").get<int64_t>(), why);
 		}).not_digested());
+	f.push_back(custom<M>(
+		"spoils", { "spoils" }, schema::ARRAY, nullptr, [](const M &m, const Ctx &ctx) { return m.spoils_json(ctx.exact); },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return m.spoils_from(j, why);
+		}).when([](const M &m) { return !m.spoils.empty(); }).since(1209).not_digested());
 	f.push_back(staged<SavedSupply>(
 		"supplies", &Staging::supplies, supply_record,
 		[](const M &m) {
@@ -2039,7 +2116,9 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "opened", "arranged", "arranged_made" }, "the bench a lab was opened from, the commands it took before any time passed (Stage 198) and what each made (Stage 220): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
+	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
+	f.push_back(derived<M>({ "sign_total" }, "(Stage 1391) the calculator's whole run of extents, summed from each step's flows since Lab::keep_totals: none in a save or a copy's state"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
@@ -2117,6 +2196,11 @@ const Record<Item::Aloft> &aloft_record() {
 }
 const Record<Item::Stratum::Solid> &stratum_solid_record() {
 	static const Record<Item::Stratum::Solid> record = make_stratum_solid_record();
+	return record;
+}
+
+const Record<StartedSubstance> &started_substance_record() {
+	static const Record<StartedSubstance> record = make_started_substance_record();
 	return record;
 }
 
