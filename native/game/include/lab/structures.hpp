@@ -66,7 +66,8 @@ bool layout(std::string_view smiles, Picture &out, std::string &why);
 bool make_pictures(std::string_view species_json, std::string_view structures_json, const chem::SpeciesTable &table,
 		std::vector<Picture> &out, std::string &why);
 
-// the pictures as data/structure_pictures.json holds them (every number to a thousandth of a bond), and back
+// the pictures as data/structure_pictures.json holds them (every number to a thousandth of a bond; ASCII alone, as it is
+// embedded in pieces), and back
 std::string pictures_json(const std::vector<Picture> &pictures);
 bool parse_pictures(std::string_view text, std::vector<Picture> &out, std::string &why);
 

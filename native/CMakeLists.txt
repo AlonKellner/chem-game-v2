@@ -319,7 +319,17 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}
 configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/font_metrics_data.hpp" @ONLY)
 # (Stage 1423) Each substance's structure picture (data/structure_pictures.json, GAME_SPEC §13.26; made by chem_tool structures
 # from the SMILES of data/species.json and data/structures.json), embedded the same way.
-file(READ "${CHEM_DATA_DIR}/structure_pictures.json" CHEM_STRUCTURE_PICTURES_JSON)
+# Pieces of 30,000 bytes: a string literal past 65,536 is more than a compiler must take (-Woverlength-strings); the file is
+# ASCII, so no piece cuts a character.
+file(READ "${CHEM_DATA_DIR}/structure_pictures.json" chem_structure_pictures)
+string(LENGTH "${chem_structure_pictures}" chem_structure_pictures_n)
+set(CHEM_STRUCTURE_PICTURES_PIECES "")
+set(chem_at 0)
+while(chem_at LESS chem_structure_pictures_n)
+    string(SUBSTRING "${chem_structure_pictures}" ${chem_at} 30000 chem_piece)
+    string(APPEND CHEM_STRUCTURE_PICTURES_PIECES "R\"pictures(${chem_piece})pictures\",\n")
+    math(EXPR chem_at "${chem_at} + 30000")
+endwhile()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/structure_pictures.json")
 configure_file(game/structure_pictures_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/structure_pictures_data.hpp" @ONLY)
 # The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.

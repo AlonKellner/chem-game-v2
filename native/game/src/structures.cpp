@@ -957,7 +957,7 @@ const char *side_name(Side s) {
 } // namespace
 
 std::string pictures_json(const std::vector<Picture> &pictures) {
-	std::string out = "{\n\t\"format\": \"chem-structure-pictures/1\",\n\t\"note\": \"(Stage 1423, GAME_SPEC §13.26; lab/structures.hpp) each substance's "
+	std::string out = "{\n\t\"format\": \"chem-structure-pictures/1\",\n\t\"note\": \"(Stage 1423, GAME_SPEC section 13.26; lab/structures.hpp) each substance's "
 					  "structure picture, laid out at build from its SMILES (data/species.json's smiles, else data/structures.json's PubChem one) by "
 					  "chem_tool structures --write, never by hand; the ctest structures_drift holds it to a fresh making, ST1 to its species. "
 					  "In bond lengths from the top left, y down. atoms: [symbol, x, y, charge, hydrogens, shown, the side its hydrogens are "
@@ -1037,7 +1037,11 @@ const std::vector<Picture> &builtin_pictures() {
 	static const std::vector<Picture> pictures = [] {
 		std::vector<Picture> out;
 		std::string why;
-		parse_pictures(structure_pictures_data::STRUCTURE_PICTURES_JSON, out, why);
+		std::string text;
+		for (const char *piece : structure_pictures_data::STRUCTURE_PICTURES_PIECES) {
+			text += piece;
+		}
+		parse_pictures(text, out, why);
 		return out;
 	}();
 	return pictures;

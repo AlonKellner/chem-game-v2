@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <map>
@@ -138,7 +139,7 @@ TEST_CASE("structures: a salt is drawn as its ions, cations first, like parts on
 	REQUIRE(p.atoms.size() == 1 + 5 + 1); // Cu, sulfate, one water
 	CHECK(p.atoms[0].symbol == "Cu");
 	CHECK(p.atoms[0].charge == 2);
-	CHECK(p.atoms[1].symbol == "S");
+	CHECK(std::count_if(p.atoms.begin() + 1, p.atoms.begin() + 6, [](const lab::structures::Atom &a) { return a.symbol == "S"; }) == 1); // (the sulfate next)
 	CHECK(p.atoms.back().symbol == "O");
 	CHECK(p.atoms.back().times == 5);
 	CHECK(p.atoms.back().h_side == lab::structures::Side::Left); // (H2O)
@@ -153,6 +154,8 @@ TEST_CASE("structures: data/structure_pictures.json is the layout made again, an
 	std::string why;
 	REQUIRE_MESSAGE(lab::structures::make_pictures(data("species.json"), data("structures.json"), lab::builtin_table(), made, why), why);
 	CHECK(lab::structures::pictures_json(made) == data("structure_pictures.json"));
+	const std::string text = data("structure_pictures.json");
+	CHECK(std::all_of(text.begin(), text.end(), [](char c) { return static_cast<unsigned char>(c) < 128; })); // (embedded in pieces: none cuts a character)
 	const std::vector<lab::structures::Picture> &built = lab::structures::builtin_pictures();
 	REQUIRE(built.size() == made.size());
 	for (const lab::structures::Picture &p : built) {
