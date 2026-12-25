@@ -15,6 +15,7 @@
  * Stage 7: the lab, driven by commands.
  * Stage 9: the screen: a pointer in, a draw list out.
  * Stage 145: exports, a set of named files the host writes.
+ * Stage 1391: the calculator's prediction, a job off the frame.
  */
 #ifndef CHEM_API_H
 #define CHEM_API_H
@@ -852,6 +853,25 @@ CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
  * (it opens), or one the open panels cover, the pointer left off them.
  * 0 when it is nowhere to be scrolled to. */
 CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
+
+/* ---- (Stage 1391, GAME_SPEC §13.32) the calculator's prediction: two substances and the conditions, what the bench
+ * itself does with them (a hidden test tube, the bench's own kernel), run on a worker thread of its own, off the frame.
+ * ASK_JSON: {"a": species, "b": species, "celsius": 25, "mol_a": 0.1, "mol_b": 0.1, "water_g": 1000, "seconds": 600,
+ * "add": "acid"|"base", "add_mol": 0.1} (all but a and b as given). TABLES: a loaded set (the job keeps it alive), or
+ * NULL: the build's. MET_JSON: a JSON array of the species the player has met (NULL: any may be asked; an unmet one is
+ * refused, an unmet product flagged). SOURCES_JSON: data/sources.json's text (NULL: each number's path alone). NULL,
+ * with cg_last_error, where the ask is no ask. */
+typedef struct cg_prediction cg_prediction;
+CG_API cg_prediction *cg_predict_start(const char *ask_json, const cg_tables *tables, const char *met_json, const char *sources_json);
+/* nonzero once it is done */
+CG_API int32_t cg_predict_done(const cg_prediction *prediction);
+/* its result as JSON ({"kind": "reacts"|"unknown"|"slow"|"back"|"refused", "said", "processes", ...}), waiting where
+ * it is not done; borrowed until the prediction is freed */
+CG_API const char *cg_predict_result(cg_prediction *prediction);
+/* the wall milliseconds it took (0 until done) */
+CG_API double cg_predict_ms(const cg_prediction *prediction);
+/* waits for it where it runs */
+CG_API void cg_predict_free(cg_prediction *prediction);
 
 #ifdef __cplusplus
 }

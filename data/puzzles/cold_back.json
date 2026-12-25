@@ -1,0 +1,115 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 24 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3): saltpetre back, by the cold. 40 g of water holding 12.5 g of saltpetre (full at 20 C: 31.6 g in 100 g), a few grains (0.3 g in 300) left at the bottom; an ice bath; a funnel with paper over a flask; a burner: at 0 C the water holds 13.3 g in 100 g, so some 7 g have no room; stirred, they grow on the grains within twenty minutes (Stage 1294's growth and breeding).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "saltpetre water, a few grains at the bottom",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"potassium_nitrate_aq": {
+					"mol": 0.124
+				},
+				"potassium_nitrate": {
+					"g": 0.3,
+					"particles": 300
+				}
+			}
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"wall_g": 230,
+			"at": [
+				14,
+				20
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 300,
+					"particles": 6000
+				},
+				"water": {
+					"g": 100
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				30,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				40,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "solid",
+			"name": "at least 5 g of saltpetre, solid",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 5
+				}
+			]
+		}
+	]
+}

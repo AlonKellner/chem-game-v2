@@ -63,6 +63,8 @@
 		{"scientific": "bromothymol blue ion (1-)", "species": ["bromothymol_blue_ion"]},
 		{"scientific": "methyl red ion", "species": ["methyl_red_ion"]},
 		{"scientific": "methyl red", "species": ["methyl_red_aq"]},
+		{"scientific": "methyl orange ion", "species": ["methyl_orange_ion"]},
+		{"scientific": "methyl orange", "species": ["methyl_orange_aq"]},
 		{"scientific": "sodium bromothymol blue", "species": ["sodium_bromothymol_blue_aq"]},
 		{"scientific": "phthalate ion", "species": ["phthalate_ion"]},
 		{"scientific": "hydrogen phthalate ion", "species": ["hydrogen_phthalate_ion"]},

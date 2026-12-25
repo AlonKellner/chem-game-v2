@@ -1581,6 +1581,11 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 // where a part of it was past the view's edge, which the bench's layer ends at, and that part was gone at once; Stage 557: all
 // the way, for a vessel let go over an instrument was behind its case at once, and an instrument let go low behind the bench's
 // edge). It stands on an instrument, or on the bench, with nothing of it behind either: there the layer is told by nothing
+auto Ui::Impl::nearer_eye(int index, const Rect &r) const -> bool {
+	const ItemView &it = view.items[static_cast<size_t>(index)];
+	return hand_has(index) || (alongside.on && index == alongside.drag) || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(index, r);
+}
+
 auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
 	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
@@ -2740,7 +2745,7 @@ auto Ui::Impl::compose() -> void {
 			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
 			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
-			add(i, at, with_hand || to_pour || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(i, at));
+			add(i, at, nearer_eye(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
@@ -3520,9 +3525,11 @@ auto Ui::Impl::compose() -> void {
 		if ((into < 0 && !tap) || into >= static_cast<int>(view.items.size())) {
 			continue;
 		}
-		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
-		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
+		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it;
+		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
+		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const int layer = nearer_eye(i, from_r) ? 1 : 0;
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the

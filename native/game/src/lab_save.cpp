@@ -85,8 +85,15 @@ bool fold(json &items, std::vector<std::pair<std::string, json>> &held, const js
 		item["id"] = made.front();
 		return item;
 	};
+	// (Stage 1386) a tap put on a square by a command: its "at" what hangs over its sink, as the lab has it
+	const auto hung = [](json &item) {
+		if (item.value("kind", "") == "water_tap") {
+			item["hangs"] = true;
+		}
+	};
 	const auto put = [&](json item, const json &at) {
 		item["at"] = at;
+		hung(item);
 		items.push_back(std::move(item));
 		return true;
 	};
@@ -119,6 +126,7 @@ bool fold(json &items, std::vector<std::pair<std::string, json>> &held, const js
 			return false;
 		}
 		(*x)["at"] = c.at("at");
+		hung(*x);
 		return true;
 	}
 	if (what == "move" && made.empty() && only_keys(c, { "do", "items", "by" }) && c.contains("items") && c.contains("by") && square(c.at("by"))) {
@@ -726,6 +734,13 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			if (x.place == Place::Trash && !x.retired && impl->trash_at(x.id) < 0) {
 				why = "the save holds \"" + x.id + "\" in a trash that does not list it";
 				return nullptr;
+			}
+		}
+		for (Item &x : impl->items) { // (Stage 1386) a save from before it: its tap's spout where it was
+			if (x.kind == Kind::WaterTap && !x.hangs) {
+				x.col += x.col >= 0 ? Impl::tap_shift_squares() : 0;
+				x.home_col += x.home_col >= 0 ? Impl::tap_shift_squares() : 0; // (where the trash puts it back)
+				x.hangs = true;
 			}
 		}
 		for (Item &x : impl->items) { // a save from before the slots: each in the first free one
