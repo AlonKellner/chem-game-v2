@@ -2482,7 +2482,7 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   salt's, copper oxide's from cuprate), with every fast equilibrium that trades with no gas, its solvent as it
   stands. What can crystallize comes out, and the solve takes the solvent on toward the edge again; up to eight such
   passes a step, the last the solve's (P1). (Stage 555: where a pass leaves the cell as it met it, to the quantum, the
-  rest would do the same, and the last is taken at once.) (One solve of both has its answer at the corner where the liquid
+  rest would do the same, and the last is taken at once.) (Stage 1345: the passes end where one moved no species by more than the step guide's floor, its dry solve and solve together: the film drying slower than passes help, the next step's settling takes it on.) (One solve of both has its answer at the corner where the liquid
   vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
@@ -2582,6 +2582,10 @@ The solve's answer is made a state, and a step can take it:
   and forth. A cell past the activity model's range, which
   the solve would bring back to the range's edge against its entropy, is left to the step's own settling; so is a
   cell the solve finds no answer for (among them one so far past the range that its excess is no number).
+  (Stage 1345) A round's step that would take a cell within the range past its edge is taken only to the edge and the
+  cell held there from the next round (a film at the edge, stepped past it by the ideal slope, came back in a score of
+  part steps); a cell stands past the edge only by more than the numbers can tell (a part in 1e12 of the range's sums).
+  A speck of liquid, fewer than 1000 quanta, is left to the step's own settling: no solution the activity model can say.
 - **In the step** (`Simulation::set_solving`; Stage 160: on as a simulation is made and as a lab opens): an open cell that
   is neither sealed nor pressed is settled by `World::settle` (§4.3) with the whole state's change, where the
   step's settling would take its fast reactions one by one. The change is told in the step's flows as whole

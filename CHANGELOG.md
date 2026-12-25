@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1345; a dried film settles in a few rounds)
+
+- `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and
+  held there, not past it and back; a dish's drying passes stop once a pass moves nothing the step guide would see; a
+  speck of liquid is left to the step's own settling. copper_cycle's cooling dish settles in 21 to 26 rounds, not 470 to
+  640; Stage 773's dearer steps are paid back for copper_cycle and separate, most of yield's.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
