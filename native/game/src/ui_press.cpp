@@ -5,23 +5,35 @@ namespace lab {
 
 auto Ui::Impl::drop(int index, float x, float y) -> void {
 	// (Stage 1409, GAME_SPEC §13.1) a put-down the lab refused leaves the thing where it was: said, after the refusal, with
-	// where (before, only the refusal: '"m1" stands there', and the cuvette back in its well unsaid)
+	// where (before, only the refusal: '"m1" stands there', and the cuvette back in its well unsaid). The lab may answer
+	// beside the frame, after this returns: the thing as it was is kept until it does
 	const bool outer = dropping == 0 && index >= 0 && index < supply_base;
-	const ItemView was = index >= 0 && index < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(index)] : ItemView{};
-	const int refused_before = refusals;
+	if (outer) {
+		put_down = view.items[static_cast<size_t>(index)];
+	}
 	++dropping;
 	drop_to(index, x, y);
 	--dropping;
-	const int now = outer && refusals > refused_before && !message.empty() ? item_index(was.id) : -1;
+	if (outer && !alongside.on) {
+		put_down.reset(); // answered, or nothing asked
+	}
+}
+
+auto Ui::Impl::said_back() -> void {
+	if (!put_down || message.empty()) {
+		return;
+	}
+	const ItemView was = *put_down;
+	put_down.reset();
+	const int now = item_index(was.id);
 	if (now < 0 || now >= supply_base) {
 		return;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(now)];
-	if (v.place != was.place || v.col != was.col || v.row != was.row || v.on != was.on || v.held_by != was.held_by || v.held_at != was.held_at || v.stands_in != was.stands_in) {
+	if (v.place != was.place || v.col != was.col || v.row != was.row || v.held_by != was.held_by || v.held_at != was.held_at || v.stands_in != was.stands_in) {
 		return; // it went elsewhere: what the refusal said is all
 	}
-	const std::string where = back_where(now);
-	if (!where.empty()) {
+	if (const std::string where = back_where(now); !where.empty()) {
 		message += (message.back() == '.' ? " " : ". ") + ("\"" + v.id + "\" is back where it was, " + where);
 	}
 }

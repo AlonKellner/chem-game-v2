@@ -3269,7 +3269,9 @@ struct Ui::Impl {
 	// after a refusal that left the thing where it was, that it is back there and where
 	void drop_to(int index, float x, float y);
 	std::string back_where(int index) const;
-	int refusals = 0, dropping = 0;
+	void said_back(); // (acted, on a refusal: the put-down's thing where it was, said)
+	std::optional<ItemView> put_down; // the thing let go as it was, until the lab answers its put-down (beside the frame too)
+	int dropping = 0;
 
 	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on
 	// its button. The bench's plane in centimetres (x from its left edge, z up from its lowest row's foot, where a

@@ -1081,7 +1081,6 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 	const bool shown_ideal = showing_ideal();
 	refresh(); // (Stage 301: a pair made, or ended, by it: its faces)
 	message = ideal_shown ? ideal_says : real_says;
-	refusals += ok ? 0 : 1; // (Stage 1409: drop() tells a refused put-down where the thing went back)
 	// (Stage 1028, Playtest: a vessel set on the square a burner stands on: "\"burner\" stands there", and no more) a
 	// burner in the way says how a vessel is heated
 	if (!ok && message.size() > 13 && message.compare(message.size() - 13, 13, " stands there") == 0) {
@@ -1092,6 +1091,11 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 				break;
 			}
 		}
+	}
+	if (!ok) {
+		said_back(); // (Stage 1409)
+	} else {
+		put_down.reset(); // (a put-down the lab took: nothing to say of it)
 	}
 	if (faced) {
 		other_face.message = ideal_shown ? real_says : ideal_says;
