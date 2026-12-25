@@ -1,10 +1,10 @@
-{"digest":"47364fe9c71ebd91e6f04c2c86c7ec6bd7563ed32c1c2ad7c0ddfd4e76fe00c2","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"47364fe9c71ebd91e6f04c2c86c7ec6bd7563ed32c1c2ad7c0ddfd4e76fe00c2","do":"step 2: Log the air syringe","i":1,"step":0}
-{"digest":"47364fe9c71ebd91e6f04c2c86c7ec6bd7563ed32c1c2ad7c0ddfd4e76fe00c2","do":"step 3: Log the carbon dioxide syringe","i":2,"step":0}
-{"digest":"47364fe9c71ebd91e6f04c2c86c7ec6bd7563ed32c1c2ad7c0ddfd4e76fe00c2","do":"step 4: Log the hydrogen syringe","i":3,"step":0}
-{"digest":"47364fe9c71ebd91e6f04c2c86c7ec6bd7563ed32c1c2ad7c0ddfd4e76fe00c2","do":"step 5: Log the helium syringe","i":4,"step":0}
-{"digest":"47364fe9c71ebd91e6f04c2c86c7ec6bd7563ed32c1c2ad7c0ddfd4e76fe00c2","do":"step 6: Log the unknown gas X syringe","i":5,"step":0}
-{"digest":"f45c220f077b3f7920de085353ffc0bc987a49a43b0624d770a59d76e7236082","do":"step 7: Take the caps off","i":6,"step":0}
-{"digest":"d0c09f547f0be40e76153a9c392862c572d76d7809534f4da47d19bebc1e4e9a","do":"step 8: Watch the plungers","i":7,"step":12078}
-{"digest":"d0c09f547f0be40e76153a9c392862c572d76d7809534f4da47d19bebc1e4e9a","do":"step 9: Stop the logs","i":8,"step":12078}
-{"digest":"d0c09f547f0be40e76153a9c392862c572d76d7809534f4da47d19bebc1e4e9a","do":"the report","i":9,"step":12078}
+{"digest":"c92361a17d1d4377afcdc1d50c59c6ba1fd24b0bc51017eeac6c2a1cef24efdd","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"c92361a17d1d4377afcdc1d50c59c6ba1fd24b0bc51017eeac6c2a1cef24efdd","do":"step 2: Log the air syringe","i":1,"step":0}
+{"digest":"c92361a17d1d4377afcdc1d50c59c6ba1fd24b0bc51017eeac6c2a1cef24efdd","do":"step 3: Log the carbon dioxide syringe","i":2,"step":0}
+{"digest":"c92361a17d1d4377afcdc1d50c59c6ba1fd24b0bc51017eeac6c2a1cef24efdd","do":"step 4: Log the hydrogen syringe","i":3,"step":0}
+{"digest":"c92361a17d1d4377afcdc1d50c59c6ba1fd24b0bc51017eeac6c2a1cef24efdd","do":"step 5: Log the helium syringe","i":4,"step":0}
+{"digest":"c92361a17d1d4377afcdc1d50c59c6ba1fd24b0bc51017eeac6c2a1cef24efdd","do":"step 6: Log the unknown gas X syringe","i":5,"step":0}
+{"digest":"b217da80ccd4059d22f74cb9be8ade82e84d762de70dc888c721cdf388859c6a","do":"step 7: Take the caps off","i":6,"step":0}
+{"digest":"6224e3dd15ca177ddda184ae8bb5c787f295656a82fb54b0f6191d4bb083df87","do":"step 8: Watch the plungers","i":7,"step":12078}
+{"digest":"6224e3dd15ca177ddda184ae8bb5c787f295656a82fb54b0f6191d4bb083df87","do":"step 9: Stop the logs","i":8,"step":12078}
+{"digest":"6224e3dd15ca177ddda184ae8bb5c787f295656a82fb54b0f6191d4bb083df87","do":"the report","i":9,"step":12078}

@@ -154,15 +154,20 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
 
 ## Records
 
-Made on the runners (`make records`), after the main merges of 2026-12-24 and 2026-12-25:
+Made on the runners and this Mac (`make records`, `make sessions`) on the code with main merged (GAME_SPEC 0.1360.0 and
+Stage 1192), each compared with main's record:
 
-- **Beyond their resolution** (listed for the user, `make approvals`): vacuum (the most by 5.76 of its resolution), rate
-  (2.46), boiling (3.59), mountain (2.83), bell_jar (4.41), quota (3.09), boiling_point (1.69), mixtures (1.13),
-  extraction (21.2), triiodide (3.67), copper_cycle (1.58), magnesium_oxide (1.88), alum (37.8), ammine (25.5); the
-  sessions demo and pressure (23 lines each, the most 5.98: the burner's warnings' seconds).
-- **Within it**: the rest of the 101 that moved.
-- **Pace**: alum's parts (6104 steps to 5744, 4200 to 3720) and solubility's, chosen again (their kept points no longer
-  stood at); fewer steps, no rise.
+- **Beyond their resolution** (listed for the user, `make approvals`; the most, in resolutions): boiling_point (2076: the
+  water left after step 10, 86.4 g to 65.6 g, as step 9 boils on to its kept target of 100.5 °C, its water now boiling
+  at 100.0 °C, not below it), mountain (150: 1.5 g more boiled off), boiling (63: the boil at 99.67 °C, was 100.08),
+  mixtures (52), alum (39), specific_heat (34), extraction (21), copper_cycle (17), magnesium_oxide (17), precipitate (15),
+  vacuum (15), vapour (10), demo (6.2), antacid, heating_curve, quota, standard, torricelli, triiodide, ammine,
+  separating_funnel, gravimetric, bell_jar, sulfate, oxygen_chlorate, rate, ksp (each under 5). Most are a hot bath's or
+  a boil's water a fraction of a gram less, as steam's vapour pressure over it is a real gas's; the sessions demo and
+  pressure (23 lines each, the most 5.98: the burner's warnings' seconds).
+- **Within it**: the other 73 that moved.
+- **Pace**: alum's and solubility's parts chosen again (their kept points no longer stood at), the wholes the same
+  (19923 and 7235 steps; at 100x 4412 and 1665): no rise.
 - **Times** at a person's pace: boiling_point 64.1 s to 67.8 s (step 9's target now asks more of the boil), mountain
   40.3 to 41.6, solubility 6303.7 to 6310.0, boiling 292.1 to 285.8; nine others within 3 s.
 
