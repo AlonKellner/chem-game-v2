@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1504; the bead puzzle's entry says it names no work)
+
+- **`puzzles/bead_hangs.json`'s entry in `data/sources.json` has its `refs`** (none: a design, as every other puzzle's).
+  Without them ctest `references` fails from 2026-12-26 01:00 UTC, when its grace ends. No value, reading or limit moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
