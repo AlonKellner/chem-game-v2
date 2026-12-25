@@ -114,6 +114,32 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1361.3 (2026-12-24, Stage 1246; a focused label opens its ring of actions, and a solved mystery label says whether its guess was right)
+
+- `docs/TDD_1246_LABEL_ACTIONS.md`; R-LESSON-2, q1181. A HUD label is focused by a press or Tab: the ring of chips
+  about it by its type (edit and remove; what counts and progress; a mystery's answer), its vessel outlined.
+- A solved secret bench's mystery label shows a tick, or a cross and what the vessel held. No record moves.
+
+## 0.1361.2 (2026-12-24, Stage 1232; the pour bar's target locks onto the line between layers)
+
+- `docs/TDD_1232_POUR_TO_THE_LINE.md`. The user (2026-12-24): pouring exactly to the line should be trivial. A vessel
+  in hand that stands in layers has a stop at each boundary between them on its pour bar, locking from 24 px (half
+  the way to the next boundary at most, up to an end) unless the pointer is nearer a mark; a mark beside a boundary
+  gives way to it. Puzzle 1's oil goes over with no water from a hand
+  14 px off the line. The pour stays physical; no record moves (the screen's target only).
+
+## 0.1361.1 (2026-12-22, Stage 701; a heap that goes, a pixel a picture)
+
+- `docs/TDD_701_A_HEAP_THAT_GOES.md` (GAME_SPEC §11, §18 SM1; the user, inbox request 164). A heap on a floor that melts
+  or dissolves is drawn going, its height falling by no more than a pixel a picture, and the stirred vortex over it with
+  it: heating_curve's step 12 (the last ice, 21.0 since Stages 675 and 693; main 6.4) is gone. The picture
+  alone: no digest, reading or record moves.
+
+## 0.1361.0 (2026-12-25, Stage 1361; specific_heat's step caps are back, what is owed beside them)
+
+- `docs/TDD_1361_STEP_DEBTS_MOVED.md`. One row of `data/pace.json`: the caps of before Stage 693 again, its accepted steps
+  as a debt of Stage 1049's.
+
 ## 0.1360.5 (2026-12-24, Stage 1190; a drop as one body, a stirred surface met)
 
 - `docs/TDD_1190_DROP_ONE_BODY.md`. The screen alone: no record moves.
