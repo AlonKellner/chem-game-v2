@@ -181,3 +181,37 @@ a lining of it is wider than the drop, and seen across its width, darker. Withou
   bench's hand-over checks find a drop by its darkness and were built for coloured drops. Its crater changes 13 of 89
   pixels at its deepest and its jet 8 of 59: a clear hollow and column bend a plain background little.
 
+
+## 7. Clear drops, refraction checks (limits set before reading, awaiting q1312)
+
+Written 2026-12-25 before any run has measured these, at the inbox's request; used only if the user chooses (b) in
+q1312. A clear body is seen by what it does to what lies behind it, not by its darkness.
+
+**The measure, the same for each body.** For each pixel of the body's footprint (the pixels its drawn outline covers
+wholly), the point of the backdrop that pixel's ray meets, by the reference tracer (`optics_area_truth`; its ray's end
+on the first surface behind the body, exposed for the test if it is not already), against the point the straight line
+from the eye meets. Its displacement is the distance between the two in screen pixels. A ray turned back (total
+internal reflection) counts as displaced. Two numbers per body per frame: the **share** of the footprint displaced by
+at least 1 px, and the **mean** displacement over the footprint (px). Being a ray's end, not a colour, this is the same
+whether what lies behind is plain or patterned.
+
+**Whence the limits.** A sphere (or a cylinder across its axis) of radius R and relative index n bends a ray at height
+h from its axis by about h / f, with f = n R / (2 (n - 1)) from its middle (paraxial). On a backdrop a distance L
+behind, the ray's point moves by about h (L / f - 1). So every pixel farther from the axis than h1 = f p / L moves by
+1 px or more, where p is a pixel's size (cm). Over a disc the mean |h| is 2R/3, so the mean displacement is about
+(2R/3)(L/f - 1). The limits below take those, then leave a factor of about two for the paraxial approximation, the
+partly covered pixels at the edge, and where L is uncertain. Numbers are for the bench as it is: ethanol (n 1.361 in
+air), its drop D 3.1 mm (R 1.55 mm), water's n 1.333, the bench zoomed to about 34 px a cm (p 0.029 cm). L is taken no
+larger than these, each its least (the backdrop could only be farther): 10 cm behind the hanging drop (the room's
+wall), 2 cm behind the falling drop and the jet (the beaker's far wall), the beaker's inner radius (2 cm) behind the
+crater.
+
+| body | its optics | expected | share limit (displaced at least 1 px) | mean limit |
+|---|---|---|---|---|
+| The hanging drop at the tip | a ball, n 1.361, R 1.55 mm: f 2.9 mm; L at least 10 cm | h1 0.009 mm: all but its middle pixel; mean about 35 R | at least 3/4 | at least R/2 in px (2.6 px) |
+| The falling drop (1190's streak, as wide as the drop, drawn length l) | its bending 1 + (n - 1) 2R / l (Stage 1190's blend): for l up to 2.7 cm, n_eff - 1 at least 0.042, so f_eff at most 19 mm across its width; L at least 2 cm | h1 about 0.3 mm (1 px): all but its middle column; mean about 2R/3 (3.5 px) | at least 1/2 | at least 1 px |
+| The crater: a hemisphere of air in water, R_c as drawn (the law's 4 mm) | relative index 0.75 (diverging, f = -1.5 R_c); total internal reflection beyond h = 0.75 R_c (44 % of the disc's area); L at least 2 cm | all but its middle pixel displaced or turned back | at least 3/4 of the half disc under the surface; and at least 1/4 of it turned back (TIR) | (none: a ray turned back has no displacement to average) |
+| The jet: an upright spheroid of ethanol, half width 0.25 D (0.78 mm, 2.6 px) | a cylinder across, n 1.361: f 1.5 mm; L at least 2 cm | h1 0.02 mm: all of it; mean about 9 R_j | at least 1/2 (its edges are mostly partly covered pixels), in frames where it is at least 3 px wide | at least 1 px |
+
+These limits stand as written, whatever a run later reads. If one fails, it is reported as failing, and the cause is
+found in the drawing or the measure, never by changing the number.
