@@ -40,7 +40,9 @@ These rows are in `data/species.json` and used by the game. Sources:
 - **Cp** is the Shomate fit of Chase 1998, as listed in the WebBook, evaluated at 298.15 K:
   `Cp = A + B t + C t² + D t³ + E/t²`, `t = T/1000`. The game holds it constant (GAME_SPEC §20).
 - **ISO 3585**: borosilicate glass 3.3, mean specific heat 0.8 kJ/kg·K over 20–100 °C and density
-  2.23 g/cm³; the same figures are in SCHOTT's DURAN data sheet.
+  2.23 g/cm³; the same figures are in SCHOTT's DURAN data sheet. (Stage 1452) Its density, Young's modulus and Poisson's
+  ratio have one home, `data/walls.json` `shock.materials.glass`, read by the balance (a wall's air), the sound of a
+  wall and the thermal shock alike; `optics/media.json` keeps its own for the optics' table set (a model's set may differ).
 
 | Species | ΔHf° (kJ/mol) | S° (J/mol·K) | Cp (J/mol·K) | Source |
 |---|---|---|---|---|
@@ -420,7 +422,7 @@ Until Stage 675 they were Lienhard, *A Heat Transfer Textbook* 6.00, Table A.3, 
 conductivity is up to 1 % lower (the 2011 formulation), the viscosity up to 0.5 %, the rest within 0.1 %; the expansion within
 2 % from 12 °C up, and by 0.03 × 10⁻⁴ a kelvin about 4 °C, where it passes through nought.
 
-**Surface tension**, `surface_tension`: Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
+**Surface tension**, `surface_tension` (Stage 1452: the core's, `data/flow.json` `tension`, the IAPWS release itself: its one home; it stood here in `data/boiling.json` too, the same numbers in mN/m): Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
 (1 − T/Tc)] mN/m, Tc 647.096 K: 58.9 mN/m at 100 °C (his Example 9.2's 0.0589), 72.0 at 25 °C.
 
 **Natural convection off the floor** (code, `lab::bubbles::convection`): a plate heated from below, facing up,
@@ -3497,7 +3499,7 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   record read, "ethanol + water, Relative permittivity at zero frequency", 293.15 K, 91.3 kPa): x(ethanol) 0, 0.05, 0.1,
   0.2 ... 0.9, 0.95, 0.98, 1: 79.99, 74.7, 69.4, 59.98, 52.2, 46.1, 41.1, 37.01, 33.5, 30.36, 27.55, 26.28, 25.53,
   25.02, read straight between its rows; water's 79.99 and ethanol's 25.02 its ends (Malmberg and Maryott 1956 give
-  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). At other temperatures the same (Åkerlöf 1932, which
+  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). (Stage 1452) Water has two by design: the mixture's 79.99 (`data/liquids.json`) is this series' own end, so a mixture's runs to pure water with no step; the solvent's by temperature (`data/solutions.json`, Malmberg and Maryott, 80.10 at 20 C) is the ions' atmosphere's. They are held together, the first to the series' row exactly and within half a percent of the second (`liquids: water's dielectric constant in a mixture is the ethanol series' own end, and within half a percent of its table by temperature at 20 C`). At other temperatures the same (Åkerlöf 1932, which
   has them, not read: paywalled). Primary.
 - **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
   Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in

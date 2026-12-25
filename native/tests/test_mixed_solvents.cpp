@@ -229,3 +229,29 @@ TEST_CASE("invariant: salt in three liquids keeps Gibbs and Duhem (Stage 1135)")
 		}
 	}
 }
+
+TEST_CASE("liquids: water's dielectric constant in a mixture is the ethanol series' own end, and within half a percent of its table by temperature at 20 C (Stage 1452)") {
+	// (Stage 1452, docs/DATA_SOURCES.md "The mixture's dielectric constant") two values of water's by design: the Born
+	// term's (data/liquids.json, 79.99) is Mohsen-Nia and Amiri's x = 0 row, so a mixture's runs to its ends with no
+	// step; the solvent's by temperature (data/solutions.json, Malmberg and Maryott: 80.10 at 20 C) is the ions'
+	// atmosphere's. Held together, so neither moves alone
+	const SolutionDef &s = builtin_species().solution();
+	const LiquidPairDef *series = nullptr;
+	for (const LiquidPairDef &p : s.liquid_pairs) {
+		if (!p.dielectric.empty() && (p.a == builtin::ethanol.index || p.b == builtin::ethanol.index)) {
+			series = &p;
+		}
+	}
+	REQUIRE(series != nullptr);
+	const double water_end = series->b == builtin::ethanol.index ? series->dielectric.front().second : series->dielectric.back().second;
+	CHECK(s.water_dielectric == water_end);
+	double at_20 = 0.0;
+	for (const DielectricPoint &d : s.dielectric) {
+		if (std::abs(d.kelvin - 293.15) < 1e-6) {
+			at_20 = d.epsilon;
+		}
+	}
+	REQUIRE(at_20 > 0.0);
+	MESSAGE("water's: " << s.water_dielectric << " in a mixture, " << at_20 << " by temperature at 20 C");
+	CHECK(std::abs(s.water_dielectric / at_20 - 1.0) < 0.005);
+}

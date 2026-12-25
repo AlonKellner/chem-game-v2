@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1452; one home each for water's surface tension and borosilicate glass)
+
+- **A value stands in one file** (QA, the findings ledger's Q-8; Chem's choices; `docs/TDD_1452_ONE_HOME_EACH.md`):
+  water's surface tension is `data/flow.json`'s alone (boiling's bubbles read the core's), and borosilicate glass's
+  density, Young's modulus and Poisson's ratio are `data/walls.json`'s alone (the balance and the sound of a wall read
+  them there). Water's two dielectric constants, the mixture's and the solvent's by temperature, are written down as
+  a choice and held together by a test.
+  - **No record moves**: every value read is the same number.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
