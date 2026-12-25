@@ -86,6 +86,9 @@ struct UiKind {
 	const char *record = nullptr;
 };
 
+// (Stage 1164, GAME_SPEC §13 water tap) its nozzle's mouth on the screen, its drawn rectangle given
+void tap_mouth(const Rect &r, float &x, float &y);
+
 // a kind's screen entry, by its name; none for a kind not written as components
 const UiKind *ui_kind(std::string_view kind);
 std::span<const UiKind> ui_kinds();

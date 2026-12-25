@@ -100,6 +100,7 @@ const Command COMMANDS[] = {
 	{ "untube", &Lab::Impl::cmd_untube, 0 },
 	{ "tubing", &Lab::Impl::cmd_tubing, 0 },
 	{ "note", &Lab::Impl::cmd_note, 0 },
+	{ "relabel", &Lab::Impl::cmd_relabel, 0 }, // (Stage 1170)
 	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "knob", &Lab::Impl::cmd_knob, TRASH_OK },
 	{ "preset", &Lab::Impl::cmd_preset, TRASH_OK },
@@ -1973,8 +1974,9 @@ bool Lab::Impl::cmd_unpour(const json &c, std::string &why) {
 
 // `cap` (GAME_SPEC §13)
 bool Lab::Impl::cmd_cap(const json &c, std::string &why) {
-	int thing = -1;
-	if (!item(c, "item", Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
+	int thing = c.contains("item") && c.at("item").is_string() ? find(c.at("item").get<std::string>()) : -1;
+	const bool tap = thing >= 0 && items[static_cast<size_t>(thing)].kind == Kind::WaterTap; // (Stage 1164) its handle
+	if (!item(c, "item", tap ? Kind::WaterTap : Kind::Vessel, thing, why) || refuse_tied(items[static_cast<size_t>(thing)], why)) { // (Stage 900)
 		return false;
 	}
 	const double to = number(c, "to", -1.0);
@@ -2095,20 +2097,31 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
 		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
+		const bool all = c.value("all", false);
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			const double left = wanted - ran, there = liquid_m3(y);
+			// (Stage 693) "all" is all there is at its last steps, not what was there at the start: a liquor that gained (a
+			// salt dissolving, a vapour taken up) while it ran out goes with the rest. Its last is all there is then, given at
+			// once, and the pour ends there: what condenses after (a dew on its glass) is not run after. Its last step is
+			// given a whole step's volume, not the volume measured before it: the drain takes what is there when it runs,
+			// so no hair of a solution is left in the emptied glass (a nanogram cell its equilibria then solve every step)
+			const double there = liquid_m3(y), step = full_rate * sim->step_seconds();
+			const bool last = all && wanted - ran <= step;
+			const double left = last ? std::max(there, step) : wanted - ran;
 			if (!(left > wanted * 1e-9) || there <= 0.0) {
 				break;
 			}
 			y.pour_left_m3 = left;
-			ran += std::min({ full_rate * sim->step_seconds(), left, there });
+			ran += std::min({ step, left, there });
 			if (!step_once(why)) {
 				return false;
 			}
 			if (after_step != nullptr) {
 				(*after_step)(); // (Stage 527)
+			}
+			if (last && there <= step) {
+				break; // its last, all of it, given in one step
 			}
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
@@ -3260,6 +3273,20 @@ bool Lab::Impl::cmd_note(const json &c, std::string &why) {
 	return true;
 }
 
+// `relabel` (Stage 1170, GAME_SPEC §13, R-LESSON-2): the player's own label on a vessel; empty clears it
+bool Lab::Impl::cmd_relabel(const json &c, std::string &why) {
+	int i = -1;
+	if (!c.contains("text") || !c.at("text").is_string() || c.at("text").get<std::string>().size() > 24) {
+		why = refuse("relabel_item_text_most_24", "a relabel is {{\"item\" (a vessel), \"text\" (at most 24 characters)}}");
+		return false;
+	}
+	if (!item(c, "item", Kind::Vessel, i, why)) {
+		return false;
+	}
+	items[static_cast<size_t>(i)].second_label = c.at("text").get<std::string>();
+	return true;
+}
+
 // `rules` (Stage 238, GAME_SPEC §13.13): the rules the player sets in the free lab or a level of their own, from the
 // settings: the lab's limits but its supplies (what the cabinet holds is not a rule the panel sets), and its readings.
 // What is locked in a published level is the screen's: the command is the lab's, and journalled like any
@@ -3273,6 +3300,7 @@ bool Lab::Impl::cmd_rules(const json &c, std::string &why) {
 		return false;
 	}
 	next.supplies = limits.supplies;
+	next.secret = next.secret || limits.secret; // (Stage 1170) a bench's secret is no rule the panel lifts
 	limits = next;
 	instruments = next.instruments;
 	return true;
@@ -3359,6 +3387,16 @@ bool Lab::Impl::cmd_goal(const json &c, std::string &why) {
 	}
 	if (!terms_from(c.value("terms", json()), g.terms, why)) {
 		return false;
+	}
+	// (Stage 1170, R-LESSON-2) on a secret bench a goal of the player's own names no substance: it would tell what a
+	// vessel holds
+	if (secret_now()) {
+		for (const GoalTerm &t : g.terms) {
+			if (table().has(table().find(t.quantity.what))) {
+				why = refuse("secret_goal_names_no_substance", "a secret bench: a goal of your own names no substance ({what})", { { "what", t.quantity.what } });
+				return false;
+			}
+		}
 	}
 	if (there >= 0) {
 		g.id = goals[static_cast<size_t>(there)].id;

@@ -99,8 +99,12 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
   - Stage 591's 32 wall knots for dew and deposit (`walls::KNOTS`: `Item::lying`, `FaceKnots`, saved): Wall, Stage 1049.
   - Stage 1045's link grid: withdrawn before it was built (Chem: one number per reaction on the link).
   - Stage 265's rivulet way, 32 cells of liquid on a wall (`rivulet::WAY_CELLS`, `Way::m3`, likely not saved): Wall, Stage 1049 (with the knots: one front position and one film thickness).
-  - Stage 473's sediment strata, up to 8 (`STRATA_MOST`, `Item::strata`, likely not saved): Sep; first measured whether fewer cells with a profile hold
-    strata that are truly distinct deposits.
+  - Stage 473's sediment strata (`Item::strata`, at most `STRATA_MOST`, 4): measured in Stage 1286, and they ARE the one
+    model: each stratum is a few-parameter shape (its solids, volume, apex, slope, packing, grains). A new one splits off
+    only where a deposit arrives that its neighbour cannot hold: other solids, other grains (Stage 500's
+    `grains_apart`), another arrival (a point or rain), or another slope. Like neighbours merge (`alike`), and past the cap
+    the two thinnest join. No fold is needed; the test "the same solid tipped twice onto the same point is one stratum"
+    holds it.
   - GAME_SPEC §6 "Grown as it needs" (Stage 47): layers grown where a steep step wants one, a split by steepness: Sep,
     Stage 909 (its step-splitting removed); the bullet marked superseded once 909 lands.
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused

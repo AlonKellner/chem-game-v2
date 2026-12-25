@@ -27,6 +27,7 @@ struct Data {
 	Supply supply; // (Stage 151)
 	Rack rack; // (Stage 423)
 	Refractometer refractometer; // (Stage 474)
+	WaterTap tap; // (Stage 1164)
 	DensityMeter density; // (Stage 474)
 	Led led; // (Stage 140)
 	double lead_ohms = 0.0;
@@ -84,6 +85,8 @@ const Data &data() {
 		o.refractometer.air_k3 = rf.at("air_k3").get<double>();
 		o.refractometer.air_k = rf.at("air_k").get<double>();
 		o.refractometer.air_pa = rf.at("air_pa").get<double>();
+		const json &wt = j.at("water_tap"); // (Stage 1164)
+		o.tap = WaterTap{ wt.at("full_ml_s").get<double>(), wt.at("bore_mm").get<double>(), wt.at("rim_mm").get<double>(), wt.at("reach_squares").get<double>(), wt.at("main_mol").get<double>() };
 		const json &dm = j.at("density_meter"); // (Stage 474)
 		o.density.low = dm.at("range_g_cm3").at(0).get<double>();
 		o.density.high = dm.at("range_g_cm3").at(1).get<double>();
@@ -185,6 +188,10 @@ Supply supply() {
 
 Rack rack() {
 	return data().rack;
+}
+
+WaterTap water_tap() {
+	return data().tap;
 }
 
 Refractometer refractometer() {
