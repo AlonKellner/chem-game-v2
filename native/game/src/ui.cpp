@@ -148,7 +148,8 @@ bool Ui::Impl::batch_done() {
 }
 
 bool Ui::Impl::at_rest() const {
-	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving());
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
+			lists_moving());
 }
 
 void Ui::Impl::collect() {
@@ -511,6 +512,9 @@ void Ui::Impl::frame_beside(Ui &ui, double seconds) {
 		lab_view = std::move(*on[k]);
 		view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
 		note_flows();
+		if (k == 0) {
+			see_reactions(); // (Stage 1173) the real lab's
+		}
 		if (swaps) {
 			swap_face();
 		}
@@ -1139,6 +1143,7 @@ void Ui::frame(double seconds) {
 	}
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
+	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -1957,7 +1962,16 @@ std::string Ui::progress() const {
 	for (const std::string &id : impl_->done) {
 		done.push_back(id);
 	}
-	return nlohmann::json{ { "format", "chem-progress/1" }, { "done", done } }.dump();
+	nlohmann::json out{ { "format", "chem-progress/1" }, { "done", done } };
+	// (Stage 1173, GAME_SPEC §13.29) the reaction log and what was met, each only where it holds something: an old file
+	// is written back as it was
+	if (!impl_->reaction_log.rows.empty()) {
+		out["reactions"] = log_json(impl_->reaction_log);
+	}
+	if (!impl_->metals_met.empty()) {
+		out["met"] = { { "elements", impl_->metals_met.elements }, { "species", impl_->metals_met.species } };
+	}
+	return out.dump();
 }
 
 bool Ui::set_progress(std::string_view progress_json, std::string &why) {
@@ -1975,7 +1989,37 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 		}
 		done.insert(id.get<std::string>()); // (an id the catalogue has not is kept: another catalogue may)
 	}
+	ReactionLog log;
+	if (j.contains("reactions") && !log_from_json(j.at("reactions"), log, why)) {
+		return false;
+	}
+	MetMemory met;
+	if (j.contains("met")) {
+		const nlohmann::json &m = j.at("met");
+		const auto names = [&](const char *key, std::set<std::string> &to) {
+			if (!m.contains(key)) {
+				return true;
+			}
+			if (!m.at(key).is_array()) {
+				return false;
+			}
+			for (const nlohmann::json &n : m.at(key)) {
+				if (!n.is_string()) {
+					return false;
+				}
+				to.insert(n.get<std::string>());
+			}
+			return true;
+		};
+		if (!m.is_object() || !names("elements", met.elements) || !names("species", met.species)) {
+			why = "progress's \"met\" is {\"elements\": [symbols], \"species\": [ids]}";
+			return false;
+		}
+	}
 	impl_->done = std::move(done);
+	impl_->reaction_log = std::move(log); // (Stage 1173)
+	impl_->metals_met = std::move(met);
+	impl_->log_scroll = impl_->chart_scroll = Impl::Scrolled{};
 	return true;
 }
 
@@ -2097,6 +2141,9 @@ void Ui::zoom(float x, float y, float factor) {
 	Impl &m = *impl_;
 	m.booknotes_hover(x, y); // (Stage 679: the wheel's point is the pointer's)
 	m.to_panel(x, y);
+	if (factor > 0.0f && factor != 1.0f && std::isfinite(factor) && m.lists_wheel(x, y, factor > 1.0f ? -1.0 : 1.0)) {
+		return; // (Stage 1173) over the notebook's reaction log or metal chart: it scrolls, eased
+	}
 	if (CABINET.has(x, y) && factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 		m.cabinet_scroll(factor > 1.0f ? -1 : 1); // the wheel over the cabinet scrolls it, a row a notch (Stage 48)
 		return;
@@ -3046,6 +3093,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("notebook:", rest)) {
 		// (Stage 58) on the tab that shows it: the calculator's, the reference's, the notebook's own
 		const std::string name(rest);
+		if (name.rfind("reaction:", 0) == 0 || name.rfind("metal:", 0) == 0 || name == "list") { // (Stage 1173) a row wholly in sight; the list
+			Rect row_box;
+			return m.notebook_open && m.list_rect(name, row_box) && centre(row_box);
+		}
 		const int tab = name.rfind("calc:", 0) == 0 ? 1 : name.rfind("ref:", 0) == 0 ? 2 : name.rfind("plan:", 0) == 0 ? 3 : name.rfind("tab:", 0) == 0 || name == "close" ? m.notebook_tab : 0;
 		if (name.rfind("plan:", 0) == 0 && name.find_first_of("0123456789") != std::string::npos && std::atoi(name.c_str() + name.rfind(':') + 1) >= static_cast<int>(m.plan_reactions.size())) {
 			return false;

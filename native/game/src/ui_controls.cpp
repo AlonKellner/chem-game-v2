@@ -1029,6 +1029,7 @@ auto Ui::Impl::act(const json &command) -> bool {
 	if (clearing && !clears(text)) { // (Stage 689) not asked for, and it clears nothing: refused, nothing changed
 		return not_now();
 	}
+	meet_named(command); // (Stage 1173, §13.29) what the vessels it names held, met
 	const bool ok = lab->command(text, why);
 	if (ok) {
 		cleared = cleared || tried;
@@ -1039,7 +1040,11 @@ auto Ui::Impl::act(const json &command) -> bool {
 	} else {
 		keep_refusal(command);
 	}
-	return acted(ok, why);
+	const bool out = acted(ok, why);
+	if (ok) {
+		meet_named(command); // (and what they hold now)
+	}
+	return out;
 }
 
 auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {

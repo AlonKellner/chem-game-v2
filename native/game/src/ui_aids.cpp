@@ -630,11 +630,15 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	rect_fill(NOTEBOOK, PANEL_FILL);
 	outline(NOTEBOOK, GLASS, 1);
-	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner" };
-	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, 14); // (Stage 58)
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "reactions", "metals" };
+	for (int k = 0; k < TAB_COUNT; ++k) {
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, k == LOG_TAB || k == CHART_TAB ? 13.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart)
 	}
-	button(notebook_rect("close"), "close");
+	button(notebook_rect("close"), "close", false, 13);
+	if (notebook_tab == LOG_TAB || notebook_tab == CHART_TAB) {
+		paint_lists();
+		return;
+	}
 	if (notebook_tab == 1) {
 		paint_calculator();
 		return;

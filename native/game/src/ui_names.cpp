@@ -120,6 +120,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 				add(std::string("notebook:") + n + std::to_string(k));
 			}
 		}
+		for (const ListRow &r : list_rows()) { // (Stage 1173) the log's rows, the chart's
+			add("notebook:" + r.name);
+		}
 	}
 	// a tutorial's report and predictions
 	if (tutorial) {
