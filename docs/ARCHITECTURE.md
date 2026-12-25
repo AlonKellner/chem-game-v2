@@ -1097,6 +1097,7 @@ header. The clauses stage by stage follow, a section a layer.
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
   `ui_geometry.cpp` by the screen's `flame_rect`).
 - (Stage 909) a pour landing moves its liquid before the step: `set_ideals` sets every vessel's ideal limits at the step's head too.
+- (Stage 1363, `docs/TDD_1363_TUTORIAL_STEPS.md`) `tutorial.hpp`: `TutorialView::left` (a step's text without its parts done); `src/tutorial.cpp` `parts_of`, `told_words`, `parts_asked` (each check asked for by the parts that share most of its words), `left_of`; `src/ui_impl.hpp` `asks_still`, said by "Not now" and the screen's other refusals and reminders. `native/tests/game/test_tutorial_steps.cpp`: `SHOWS_VALVE`, the gesture that shows a valve, written once.
 
 ## `native/capi/`
 
