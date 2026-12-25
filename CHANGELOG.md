@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1463; a membrane's solutes each with its own sign, carried by Spiegler and Kedem's law)
+
+- **Water crosses a membrane toward the right side when its solutes differ** (the red team's finding C-6). Kedem and
+  Katchalsky's J_v = L_p (Δp − Σσ_i ΔΠ_i) takes each solute's own difference with its sign; the model weighted one
+  share for both sides by the sizes of the differences and lost the signs.
+  - **What was wrong**: sucrose held whole on one side, hydrogen peroxide at σ 0.1 on the other at twice its
+    strength: the law draws water to the sucrose at 0.8 of what the sucrose alone draws; the model sent it the other
+    way, at 0.40. At equal strengths it stood still (0.0005 where the law gives 0.9).
+  - **Now**: each side's osmotic pressure drives at its own solutes' reflections (`membrane::driving`, a share a
+    side). Solutes alike on both sides drive nothing, as before.
+- **What the water carries of a solute is Spiegler and Kedem's**: the upstream side's strength where the water
+  outruns the solute's own crossing, the two sides' mean where the solute's crossing outruns the water. At the mean
+  always, a solute carried up a tenfold difference took more entropy than the water's fall made. Every crossing
+  solute is carried so, on a membrane with a list of its own or without one.
+  - **What moves**: osmosis and dialysis across Visking tubing by a little (its solutes' own crossing outruns its
+    water: the share is within a few parts in a hundred of the mean); a membrane with opposed solutes by its sign.
+    The records it moved are in `docs/TDD_1463_MEMBRANE_SIGNS.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
