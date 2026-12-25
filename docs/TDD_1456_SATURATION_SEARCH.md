@@ -81,6 +81,11 @@ The branch's gate failed Stage 1404's test of the calculator's screen: blue vitr
   and calcium carbonate in hydrochloric acid, Epsom salt and zinc sulfate in caustic soda, copper in silver nitrate,
   slaked lime in hydrochloric acid (react); zinc and iron in hydrochloric acid (slow); calcium carbonate in acetic
   acid (unknown).
+- **Two tests' "slow" pair** (Year1's word): zinc in iron(II) sulfate was the calculator's example of "it would go,
+  but slowly" (`test_predict.cpp` (b), `test_calculator_screen.cpp`'s "why not, in words"). It was slow as one lump; in
+  grains its own law turns 49 % of the zinc in the ten minutes, and the page says "They react". Both tests now ask iron
+  in hydrochloric acid, slow in grains too (0.15 % in the ten minutes; 0.9 % in an hour at 25 °C and 89 % at 80 °C,
+  Diki et al.'s corrosion current and 92 kJ/mol, Stage 92); each test's checks are as they were.
 - **The screen's test** (Stage 1404, "a long prediction shows working"; Year1's design and word): it hung on this pair
   taking seconds. `predict::Job` takes a test's hold (an atomic it waits on before it begins; none in play) and
   `Ui::hold_predictions(bool)` sets the screen's: the test holds, asks, steps a second and a half of frames ("working"

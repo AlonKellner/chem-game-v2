@@ -361,7 +361,8 @@ TEST_CASE("calculator screen: at a person's pace, why not, in words: none the la
 		std::vector<std::string> markers;
 	};
 	for (const Case &c : { Case{ "pet", "pmma", "Nothing the lab knows joins them", "not a claim about nature", { "page:source:predict:reach" } },
-		     Case{ "iron_ii_sulfate_aq", "zinc", "It would go, but slowly", "too little to see", { "page:source:predict:cold", "page:source:predict:hot" } },
+		     // (Stage 1456; Year1's word: it was zinc in iron(II) sulfate, slow only as one lump; iron in the acid is slow in grains too)
+		     Case{ "hydrochloric_acid_aq", "iron", "It would go, but slowly", "too little to see", { "page:source:predict:cold", "page:source:predict:hot" } },
 		     Case{ "sodium_chloride", "potassium_nitrate_aq", "It would go back", "Q is under K", { "page:source:predict:k", "page:source:predict:q" } } }) {
 		CAPTURE(c.page);
 		Hand hand;
@@ -376,6 +377,7 @@ TEST_CASE("calculator screen: at a person's pace, why not, in words: none the la
 		const std::string said = hand.element("page:predict:result")->value;
 		CHECK(said.find(c.title) != std::string::npos);
 		CHECK_MESSAGE(said.find(c.words) != std::string::npos, said);
+		MESSAGE(c.page << " with " << c.with << ": " << said);
 		hand.down_to("page:predict:note");
 		for (const std::string &m : c.markers) {
 			REQUIRE_MESSAGE(hand.seen(m), m);
