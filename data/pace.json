@@ -227,7 +227,14 @@
 				"samples": 9,
 				"worst": 1536.6,
 				"work_all": 266161636,
-				"work_most": 37004324
+				"work_most": 74336034
+			},
+			"work_why": "Stage 1042: steam a real gas, water boils at 100.0 C, so step 9 boils on to the kept target of 100.5 C (q883), its water ending at 65.6 g, not 86.4: more boil simulated, not dearer steps (the inbox pace authority, 2026-12-25)",
+			"owed": {
+				"why": "since Stage 1042; none owes a fix: steam a real gas boils at 100.0 C, so step 9 boils on to the kept 100.5 C (q883), more boil simulated, its steps the physics (the inbox pace authority, 2026-12-25)",
+				"x100": {
+					"most_steps": 23
+				}
 			}
 		},
 		"boiling_point": {
@@ -235,15 +242,23 @@
 			"most_steps": 64,
 			"samples": 14,
 			"worst": 228.7,
-			"work_all": 3950883632,
+			"work_all": 5656936220,
 			"work_most": 375972217,
 			"x100": {
 				"all_steps": 166,
 				"most_steps": 15,
 				"samples": 14,
 				"worst": 1010.0,
-				"work_all": 673512299,
+				"work_all": 901049281,
 				"work_most": 56774959
+			},
+			"work_why": "Stage 1042: steam a real gas, water boils at 100.0 C, so step 9 boils on to the kept target of 100.5 C (q883), its water ending at 65.6 g, not 86.4: more boil simulated, not dearer steps (the inbox pace authority, 2026-12-25)",
+			"owed": {
+				"why": "since Stage 1042; none owes a fix: steam a real gas boils at 100.0 C, so step 9 boils on to the kept 100.5 C (q883), more boil simulated, its steps the physics (the inbox pace authority, 2026-12-25)",
+				"all_steps": 1108,
+				"x100": {
+					"all_steps": 201
+				}
 			}
 		},
 		"boyle": {
@@ -756,6 +771,15 @@
 				"worst": 36.0,
 				"work_all": 8013523674,
 				"work_most": 2149698841
+			},
+			"owed": {
+				"why": "since Stage 1042; Speed owes the fix in Stage 1390 (per-step work): every gas mixture carries its second virial residual, step 4 Stir the cup (the inbox pace authority, 2026-12-25)",
+				"work_all": 12999354387,
+				"work_most": 2837952778,
+				"x100": {
+					"work_all": 8737454734,
+					"work_most": 2752602962
+				}
 			}
 		},
 		"henry": {

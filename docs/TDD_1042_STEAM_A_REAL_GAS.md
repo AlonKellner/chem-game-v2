@@ -167,7 +167,13 @@ Stage 1192), each compared with main's record:
   pressure (23 lines each, the most 5.98: the burner's warnings' seconds).
 - **Within it**: the other 73 that moved.
 - **Pace**: alum's and solubility's parts chosen again (their kept points no longer stood at), the wholes the same
-  (19923 and 7235 steps; at 100x 4412 and 1665): no rise.
+  (19923 and 7235 steps; at 100x 4412 and 1665). Dearer, under the inbox's pace authority (2026-12-25): boiling_point
+  (1108 steps against 868, at 100x 201 against 166; its work raised, 1.43 of the record) and boiling (most steps at 100x
+  23 against 17): the physics, more boil simulated, not dearer steps; water now boils at 100.0 °C, so step 9 boils on to
+  its kept target of 100.5 °C (q883), its water ending at 65.6 g, not 86.4. Their steps are written as owed (Stage 1344:
+  steps rise by no other way) to no fix. heating_curve's work_most, 1.26 of its record (step 4, Stir the cup: every gas
+  mixture carries its second virial residual), owed to Speed's Stage 1390 (per-step work). specific_heat's rise is the
+  known one owed to Stage 1049 (q1161).
 - **Times** at a person's pace: boiling_point 64.1 s to 67.8 s (step 9's target now asks more of the boil), mountain
   40.3 to 41.6, solubility 6303.7 to 6310.0, boiling 292.1 to 285.8; nine others within 3 s.
 
