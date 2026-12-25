@@ -1,5 +1,7 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+
+#include "lab/text_metrics.hpp"
 #include "chem/builtin_ids.hpp"
 
 namespace lab {
@@ -294,6 +296,12 @@ auto Ui::Impl::paint_calculator() -> void {
 		}
 	}
 	button(notebook_rect("calc:note"), r.ok ? "write " + r.label + " in the notebook" : std::string("nothing to write yet"), false, 13);
+	// (Stage 1404, §13.32; Screen: no eighth tab, so it is found) what two substances do: on a substance's page
+	const Rect link = notebook_rect("calc:compendium");
+	text_in(NOTEBOOK.x + 20, link.y + 17.0f, CALC_TO_PAGE, DIM, 13.0f, typeset::Face::Regular);
+	text_in(link.x, link.y + 17.0f, "compendium", cards::ACCENT, 13.0f, typeset::Face::Bold);
+	line(link.x, link.y + 20.0f, link.x + link.w - 4.0f, link.y + 20.0f, cards::ACCENT, 1);
+	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
 
 auto Ui::Impl::paint_reference() -> void {
@@ -330,7 +338,7 @@ auto Ui::Impl::paint_reference() -> void {
 		if (page_shown()) {
 			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
 		} else {
-			paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table
+			paint_comp_views(); // (Stage 1277, §13.27) the substances met, in place of the species' table; (Stage 1411, §13.33) or the periodic table
 		}
 	} else if (reference_page == 2) {
 		float y = y0;
@@ -615,11 +623,20 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	rect_fill(NOTEBOOK, PANEL_FILL);
 	outline(NOTEBOOK, GLASS, 1);
-	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner" };
-	for (int k = 0; k < 4; ++k) {
-		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, 14); // (Stage 58)
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "log", "metal", "pH" }; // (Stage 1368, Screen: the new three short; the tree says them whole)
+	for (int k = 0; k < TAB_COUNT; ++k) {
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, list_tab(k) ? 16.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart; Stage 1368: the acids, the three at 16 px)
 	}
-	button(notebook_rect("close"), "close");
+	{ // (Stage 1173) "×" in the middle of its 40 by 30, which a press takes whole; read aloud "close" (ui_a11y.cpp)
+		const Rect r = notebook_rect("close");
+		const float size = 22.0f, w = static_cast<float>(typeset::width("\u00d7", size, typeset::Face::Regular));
+		rect_fill(r, BUTTON);
+		text(r.x + (r.w - w) / 2.0f, r.y + r.h / 2.0f + size / 3.0f, "\u00d7", INK, size);
+	}
+	if (list_tab(notebook_tab)) {
+		paint_lists();
+		return;
+	}
 	if (notebook_tab == 1) {
 		paint_calculator();
 		return;

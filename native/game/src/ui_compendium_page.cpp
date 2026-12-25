@@ -84,7 +84,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
 	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
-			std::to_string(w.short_form.size());
+			std::to_string(w.short_form.size()) + pred_key();
 	PageKept &k = page_kept;
 	if (k.key == key) {
 		return k;
@@ -94,7 +94,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	const float x0 = PAGE_VIEW.x, W = PAGE_VIEW.w;
 	float y = 0.0f;
 	const auto add = [&](PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
-		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size });
+		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size, {}, 0 });
 	};
 	const auto heading = [&](const std::string &words) {
 		y += 18.0f;
@@ -225,13 +225,30 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	add(PagePart::Field, "page:calc:made", Rect{ x0 + 92.0f, y + 62.0f, 80.0f, FIELD_H }, "mL");
 	add(PagePart::Note, "page:calc:note:dilution", Rect{ x0 + 12.0f, y + 94.0f, 230.0f, 22.0f }, "dilution");
 	y += 128.0f;
+	// (Stage 1404, §13.32) what it does with another substance: its box, its result; what follows moves as its height eases
+	pred_lay(k, x0, W, y);
+	const size_t below = k.parts.size();
 	// the reactions seen: a hook (Stage 1165's reaction signs are not on this base)
 	heading("REACTIONS YOU HAVE SEEN");
 	add(PagePart::Words, "page:reactions", Rect{ x0, y, W, 20.0f }, "not kept yet: the reactions you see will be listed here", 0, DIM, 13.0f);
 	y += 24.0f;
 	sources_list();
+	for (size_t i = below; i < k.parts.size(); ++i) {
+		k.parts[i].layer = 2;
+	}
 	k.height = y;
 	return k;
+}
+
+auto Ui::Impl::pred_key() const -> std::string {
+	// what the prediction's layout stands on: the second, the added, the fields it says, its phase and its answer
+	std::string key = "#" + pred_with + "#" + pred_add + "#" + std::to_string(pred_phase()) + "#" + std::to_string(pred_done) + "#" +
+			(pred_phase() == 3 && pred_done - pred_started >= PRED_WORKING_S && a11y_clock - pred_done < FOCUS_FADE_S ? "w" : "") + (pred_offered() ? "o" : "");
+	for (const char *f : { "celsius", "minutes", "water", "mol_a", "mol_b", "add_mol" }) {
+		const auto it = page_fields.find(f);
+		key += "#" + (it != page_fields.end() ? it->second : std::string());
+	}
+	return key;
 }
 
 auto Ui::Impl::page_scroll() const -> float {
@@ -269,13 +286,48 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		r = page_cite_rect();
 		return page_cite_open && "page:cite:" + page_cite == what;
 	}
+	if (pred_picking && starts(what, "page:predict:")) { // (Stage 1404) the search, over the page
+		if (what == "page:predict:search") {
+			r = pred_search_rect();
+			return true;
+		}
+		const std::vector<std::string> choices = pred_choices();
+		for (size_t k = 0; k < choices.size(); ++k) {
+			if (what == "page:predict:pick:" + choices[k]) {
+				r = pred_choice_rect(k);
+				return true;
+			}
+		}
+	}
 	for (const PagePart &p : page_now().parts) {
 		if (!p.name.empty() && p.name == what) {
 			r = page_rect(p);
+			if (p.name == "page:predict:result") { // (Stage 1404) the answer, a region: where it shows, faded in
+				const float top = std::max(r.y, PAGE_VIEW.y), foot = std::min({ r.y + r.h, PAGE_VIEW.y + PAGE_VIEW.h, pred_area_bottom() });
+				r = Rect{ r.x, top, r.w, foot - top };
+				return pred_share() >= 1.0f && r.h >= 20.0f;
+			}
+			if (p.layer == 1 && !pred_whole(r)) {
+				return false; // (Stage 1404) a part of the answer, found only once it is shown whole
+			}
 			return r.y >= PAGE_VIEW.y - 0.5f && r.y + r.h <= PAGE_VIEW.y + PAGE_VIEW.h + 0.5f; // (all of it in the view)
 		}
 	}
 	return false;
+}
+
+auto Ui::Impl::pred_area_bottom() const -> float {
+	for (const PagePart &p : page_now().parts) {
+		if (p.kind == PagePart::Box && p.text == "what it does with another substance") {
+			const Rect b = page_rect(p);
+			return b.y + b.h + pred_shift() - 10.0f;
+		}
+	}
+	return PAGE_VIEW.y + PAGE_VIEW.h;
+}
+
+auto Ui::Impl::pred_whole(const Rect &r) const -> bool {
+	return pred_share() >= 1.0f && r.y + r.h <= pred_area_bottom() + 0.5f;
 }
 
 auto Ui::Impl::page_names() const -> std::vector<std::string> {
@@ -288,6 +340,12 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 	for (const PagePart &p : page_now().parts) {
 		if (!p.name.empty()) {
 			out.push_back(p.name);
+		}
+		if (p.name == "page:predict:with" && pred_picking) { // (Stage 1404) its search, after it in the tree's order
+			out.push_back("page:predict:search");
+			for (const std::string &c : pred_choices()) {
+				out.push_back("page:predict:pick:" + c);
+			}
 		}
 	}
 	if (page_cite_open) {
@@ -327,6 +385,7 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	page_cite.clear();
 	page_cite_open = false;
 	page_fields.clear();
+	pred_reset(); // (Stage 1404) its calculator's defaults, nothing asked
 	page_from = page_to = 0.0f; // (a new page from its top)
 	page_since = a11y_clock;
 }
@@ -336,6 +395,7 @@ auto Ui::Impl::page_back_to() -> void {
 	page_cite_open = false;
 	page_cite.clear();
 	page_fields.clear();
+	pred_reset();
 	if (!page_trail.empty()) {
 		page_open = page_trail.back();
 		page_trail.pop_back();
@@ -348,19 +408,32 @@ auto Ui::Impl::page_back_to() -> void {
 
 auto Ui::Impl::page_cite_text(const std::string &fact) const -> std::string {
 	const PageKept &k = page_now();
-	for (const page::Fact &f : k.facts) {
-		if (f.id != fact) {
-			continue;
-		}
-		std::string out = f.how.empty() ? std::string() : f.how + ". ";
-		std::vector<const chemdata::SourceEntry *> told;
-		for (const page::Source &s : f.sources) {
-			if (s.entry != nullptr && std::find(told.begin(), told.end(), s.entry) == told.end()) {
-				told.push_back(s.entry);
-				out += (told.size() > 1 ? " | " : "") + page::cited(*s.entry, works());
+	for (const std::vector<page::Fact> *all : { &k.facts, &k.pred_facts }) {
+		for (const page::Fact &f : *all) {
+			if (f.id != fact) {
+				continue;
 			}
+			std::string out = f.how.empty() ? std::string() : f.how + ". ";
+			std::vector<const chemdata::SourceEntry *> told;
+			std::vector<std::string> none;
+			for (const page::Source &s : f.sources) {
+				if (s.entry != nullptr && std::find(told.begin(), told.end(), s.entry) == told.end()) {
+					told.push_back(s.entry);
+					out += (told.size() > 1 ? " | " : "") + page::cited(*s.entry, works());
+				}
+				if (s.entry == nullptr) {
+					none.push_back(s.path);
+				}
+			}
+			if (!none.empty()) { // (Stage 1404) the engine's numbers are shown whatever their sources: what has none, named
+				out += std::string(told.empty() ? "" : " | ") + "with no entry of its own in data/sources.json: data/" + none.front();
+				for (size_t i = 1; i < none.size() && i < 3; ++i) {
+					out += ", data/" + none[i];
+				}
+				out += none.size() > 3 ? text_of(" and %.0f more", static_cast<double>(none.size() - 3)) : std::string();
+			}
+			return out;
 		}
-		return out;
 	}
 	return {};
 }
@@ -404,6 +477,9 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		return false;
 	}
 	page_focus.clear();
+	if (pred_press(x, y)) {
+		return true; // (Stage 1404) its search, over the page
+	}
 	if (page_back().has(x, y)) {
 		page_back_to();
 		return true;
@@ -437,6 +513,9 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			return true;
 		}
 		shut_cite();
+		if (pred_part_press(p)) {
+			return true; // (Stage 1404) the prediction's
+		}
 		if (p.kind == PagePart::Field) {
 			page_focus = p.name.substr(10);
 			page_fresh = true;
@@ -491,6 +570,9 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 auto Ui::Impl::type_page(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!page_shown()) {
 		return false;
+	}
+	if (pred_type(key, codepoint)) {
+		return true; // (Stage 1404) its search typed into
 	}
 	if (page_focus.empty()) {
 		if (key != Ui::KeyEscape) {
@@ -555,9 +637,18 @@ auto Ui::Impl::paint_page() -> void {
 			}
 		}
 	};
+	pred_unmet_boxes.clear();
+	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
-		const Rect r = page_rect(p);
-		const float a = page_part_shown(r);
+		Rect r = page_rect(p);
+		if (p.kind == PagePart::Box && p.text == "what it does with another substance") {
+			r.h += pred_shift(); // (Stage 1404) its answer's height as shown (SM1)
+		}
+		float a = page_part_shown(r);
+		if (p.layer == 1) { // (Stage 1404) the answer faded in, and shown above its area's foot as that eases down
+			a *= p.kind == PagePart::Working ? 1.0f : pred_share();
+			a *= std::clamp(1.0f - (r.y + r.h - foot) / COMP_FADE_PX, 0.0f, 1.0f);
+		}
 		if (a <= 0.0f) {
 			continue;
 		}
@@ -682,8 +773,58 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Words:
-			text_in(r.x, r.y + p.size, p.text, faded(p.color, a), p.size, typeset::Face::Regular);
+			if (!p.text.empty()) {
+				text_in(r.x, r.y + p.size, p.text, faded(p.color, a), p.size, p.index == 1 ? typeset::Face::Bold : typeset::Face::Regular);
+			}
 			break;
+		case PagePart::Runs: // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
+			for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
+				const typeset::Run &run = p.runs[q.run];
+				if (!run.text.empty()) {
+					text_in(q.x, q.y, run.text, faded(run.color, a), q.size, run.face);
+				}
+				if (!run.hover.empty() && a >= 1.0f) {
+					name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
+				}
+				if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
+					pred_unmet_boxes[p.name.substr(19)] = hover_box(run, q);
+				}
+			}
+			break;
+		case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
+			const bool on = p.index == 1;
+			rect_fill(r, faded(on ? BOX_FILL : BUTTON, a));
+			if (on) {
+				outline(r, faded(cards::ACCENT, a), 2);
+			}
+			const float tw = static_cast<float>(typeset::width(p.text, 12.0f));
+			text_in(r.cx() - tw / 2.0f, r.y + 17.0f, p.text, faded(on ? cards::ACCENT : INK, a), 12.0f, typeset::Face::Regular);
+			break;
+		}
+		case PagePart::Button: { // (Stage 1404) "with ...": a field's look, its choice in the accent; "work it out": the action, filled
+			const bool with = p.name == "page:predict:with", run = p.name == "page:predict:run";
+			rect_fill(r, faded(with ? rgba(24, 24, 24) : run ? (pred_with.empty() ? BUTTON : BUTTON_ON) : BUTTON, a));
+			if (with) {
+				outline(r, faded(pred_picking ? GUIDE : pred_with.empty() ? GRID : cards::ACCENT, a), pred_picking ? 2.0f : 1.0f);
+			}
+			const uint32_t ink = with ? (pred_with.empty() ? DIM : cards::ACCENT) : run && pred_with.empty() ? DIM : INK;
+			text_in(r.x + 10.0f, r.y + r.h / 2.0f + 5.0f, p.text, faded(ink, a), with ? 14.0f : 13.0f, run || with ? typeset::Face::Bold : typeset::Face::Regular);
+			break;
+		}
+		case PagePart::Working: { // (Stage 1404) faded in past PRED_WORKING_S; out over a fade as the answer comes
+			const float in = static_cast<float>(std::clamp((now - pred_started - PRED_WORKING_S) / FOCUS_FADE_S, 0.0, 1.0));
+			const float out = pred_phase() == 3 ? static_cast<float>(std::clamp(1.0 - (now - pred_done) / FOCUS_FADE_S, 0.0, 1.0)) : 1.0f;
+			const float s = a * std::min(in, out);
+			const float cx = r.x + 10.0f, cy = r.y + 12.0f, turn = static_cast<float>(std::fmod(now * 4.0, 6.283185307179586));
+			circle(cx, cy, 8.0f, faded(GRID, s));
+			for (int i = 0; i < 6; ++i) { // a quarter turning: the work goes on
+				const float t0 = turn + static_cast<float>(i) * 0.26f;
+				const auto at = [&](float t, bool y) { return (y ? cy : cx) + 8.0f * static_cast<float>(y ? chem::portable::sin(t) : chem::portable::cos(t)); };
+				line(at(t0, false), at(t0, true), at(t0 + 0.26f, false), at(t0 + 0.26f, true), faded(cards::ACCENT, s), 2);
+			}
+			text_in(r.x + 26.0f, r.y + 17.0f, p.text, faded(INK, s), 13.0f, typeset::Face::Regular);
+			break;
+		}
 		case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
 			rect_fill(r, faded(BOX_FILL, a));
 			std::string first = p.text;
@@ -708,6 +849,7 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 	}
+	pred_paint(k); // (Stage 1404) its search, over the page
 	// the open source's box, over the page, faded as a card is (SM1)
 	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now);
 	if (share > 0.0f && !page_cite.empty()) {
