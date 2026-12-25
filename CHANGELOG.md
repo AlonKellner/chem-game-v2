@@ -118,6 +118,103 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.6 (2026-12-24, Stage 1228; a drag let go away from its place says how an item is carried)
+
+- `docs/TDD_1228_DRAG_SAYS_HOW.md`. Playtest A: a beaker pressed, dragged onto a cup and let go there did nothing and
+  said nothing (a drag over an item moves nothing, Stage 27). Now such a release says how an item is carried and that,
+  clicked onto a vessel, it asks what to pour. A said word alone: no lab behaviour and no record moves.
+
+## 0.1297.5 (2026-12-24, Stage 1265; puzzle 15, water three ways)
+
+- `docs/TDD_1265_WATER_THREE_WAYS.md`. A new section, "Ice, water and steam": a cup boiled empty and a tube frozen in ice
+  and salt, each waiting at its change, 100 °C and 0 °C. No record moves.
+
+## 0.1297.4 (2026-12-24, Stage 1252; the last of a drained film leaves whole)
+
+- `docs/TDD_1252_LAST_OF_A_FILM.md`. A beaker of chalk and water filled over its brim with acid no longer stops the lab:
+  the last few quanta of the film on its outside go with the rest, where a rounding of its ions stayed beside a quantum
+  of water (X3, an ionic strength of 222).
+
+## 0.1297.3 (2026-12-22, Stage 712; a liquid's trace held by its room)
+
+- `docs/TDD_712_TRACE_BY_ROOM.md` (GAME_SPEC §3, the guide; Stage 256's trace; the user's B, inbox request 198; its design
+  A, request 216). A liquid under 1 % of its cell is measured against the larger of the cell's matter and the liquid its
+  room would hold: dew in an empty measuring cylinder no longer holds the whole bench to 0.07 s steps at 100x.
+- specific_heat at 100x: 365 steps over the play (692: 556), 31 in its dearest frame (45). The cylinder's dew over ten
+  lab seconds: 0.47 mg at 100x, 0.75 mg at 10x, well within the balance's 0.01 g (as before Stage 692).
+
+## 0.1297.2 (2026-12-24, Stage 1171; the puzzles' help)
+
+- `docs/TDD_1171_PUZZLE_HELP.md`. No behaviour of the lab changes and no record moves.
+- A puzzle's hints are asked for one at a time, its walk-through after a question; a section's summary comes up when its
+  puzzles are all solved, and the puzzles' list offers it again. Puzzle 1 has guided steps.
+
+## 0.1297.1 (2026-12-24, Stage 1163; every substance has its names)
+
+- `docs/TDD_1163_SUBSTANCE_NAMES.md` (puzzle system 4). The screen's words alone: no golden record moves.
+- A substance is told by its everyday name, its scientific one and its formula: in a vessel's readout ("table salt (sodium
+  chloride), NaCl(s)"), in the search, on a vessel nobody labelled, and in a lesson that writes `{name:sodium_chloride}`.
+
+## 0.1297.0 (2026-12-25, Stage 1297; the build output of worktrees nobody has touched for a day is cleared)
+
+- `docs/TDD_1297_BUILDS_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves. `tools/worktrees.py clear` says, and with `--yes`
+  clears, what builds left in worktrees not landed and untouched for a day; no source, branch or uncommitted work goes.
+
+## 0.1291.8 (2026-12-22, Stage 843; Graham's law: gases effuse through a pinhole)
+
+- `docs/TDD_843_EFFUSION.md`. A new first-year experiment, `effusion` (experiment 31's effusion part): air, carbon
+  dioxide, hydrogen, helium and an unknown gas, each pushed out of a syringe through a pinhole by the same weight;
+  their times held against Graham's square roots, and the unknown's molar mass. No behaviour of the lab changes.
+
+## 0.1291.7 (2026-12-23, Stage 1091; the percent oxygen in potassium chlorate)
+
+- `docs/TDD_1091_PERCENT_OXYGEN.md`. A new first-year experiment: potassium chlorate heated in a crucible with a little manganese
+  dioxide to constant mass, weighed before and after; the loss is its oxygen, against 39.17 %.
+
+## 0.1291.6 (2026-12-24, Stage 1195; salt flames held to their spectra)
+
+- `docs/TDD_1195_FLAME_COLOURS.md`. Each salt's flame is held to Meyerriecks and Kosanke's measured colours (J.
+  Pyrotechnics 18, 2003, Table 3) within 0.02 in u'v', its picture drawn on a dark ground within 0.03.
+- A flame's lines are taken back by their own atoms (a Doppler curve of growth, its one scale potassium's measured
+  colour): the resonance lines of calcium (422.7), strontium (460.7) and barium (553.5 nm) fall to a third or less
+  against sodium's, so strontium is no longer pinked by its blue line nor calcium by its violet one.
+- A molecule's bands are its measured peaks read as its spectrum (straight between neighbours), not 4 nm spikes: calcium's
+  flame is an orange-red (0.077 off before, 0.023 now), copper's a yellowish green (0.044 off before, a neon bluer green).
+- Calcium's, strontium's and barium's chlorides show their bands beside their hydroxides' (CaCl, SrCl, BaCl), as copper's
+  did; a drop of their chloride carries its chlorine into the flame (the burner's flame load, so the flames and qualitative
+  experiments' digests move, no reading).
+- Known wrong: potassium's lilac does not show over the burner's blue; calcium's flame 0.023 off and copper's 0.020 (their
+  hydroxides' bands as read); the flames are still drawn flat at the display's brightest (`docs/TDD_1195_FLAME_COLOURS.md`).
+
+## 0.1291.5 (2026-12-24, Stage 1218; a puzzle played by text is a puzzle)
+
+- `docs/TDD_1218_PUZZLES_BY_TEXT.md`. The headless tools alone: no behaviour of the lab and no record moves.
+- `chem_tool play` and `replay --screen` read the puzzles' catalogue beside the experiments', as the Godot host does.
+
+## 0.1291.4 (2026-12-24, Stage 1147; a residue that goes whole is drawn going)
+
+- Separate's last residue, tipped onto the filter's cake, no longer goes in one frame: a residue too thin to see by its
+  height goes over a tip, paired by the same solid's move, its grains on the layer they began on. A tip's grains now
+  take the time a fall takes: the fall's time was a tenth of it since Stage 720 (centimetres divided by 100 a second
+  time). `docs/TDD_1147_RESIDUE_GOES.md`.
+
+## 0.1291.3 (2026-12-24, Stage 1196; nickel sulfate loses its water when it is heated)
+
+- `docs/TDD_1196_HYDRATES_LOSE_WATER.md`. Green nickel sulfate heated dry gives up its water in three steps, to the tetrahydrate, the monohydrate and the yellow anhydrous
+  salt; until now it stayed the hexahydrate at any heat (found in the user's play). Its rates are an estimate, declared in GAME_SPEC §20: the steps' temperatures are measured, their energies are of other works.
+
+## 0.1291.2 (2026-12-24, Stage 1216; the Windows build compiles again)
+
+- `docs/TDD_1216_WINDOWS_COMPILES.md`. One comparison in the palette, ambiguous on Windows since Stage 1166. No behaviour of the lab
+  and no record moves.
+
+## 0.1291.1 (2026-12-24, Stage 1206; a supply's stock)
+
+- `docs/TDD_1206_STOCK.md`. A supply may say `"stock": n`: the cabinet gives it at most n times, then refuses with
+  the reason, and says what is left under its picture (puzzle system 6: exact stocks, cup counts; with the limits'
+  `supplies`, no more water). The bench's and the catalogue's JSON Schemas gain the optional key (+92 lines each, one per kind of item) (a golden: the inbox's
+  1112, for the user after landing). No record moves (no bench in `data/` stocks a supply).
+
 ## 0.1291.0 (2026-12-25, Stage 1291; a train made on one that ended is let go before its records begin, too)
 
 - `docs/TDD_1291_LET_GO_BEFORE_ITS_RECORDS.md`. Tooling only: no behaviour of the lab and no record moves. A train still merging its branches when

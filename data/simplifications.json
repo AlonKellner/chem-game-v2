@@ -1227,8 +1227,8 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g",
-			"error": "The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption by amount (a strong sodium flame's lines do not reverse; potassium's red against its violet at one measured flame's ratio, Stage 498); of the chlorides' own bands copper's alone, in proportion to the chloride (the others' are not seen from a watery drop); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only)"
+			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by a Doppler line's curve of growth, its depth set by potassium's one measured flame; a molecule's bands its measured peaks read as a spectrum, straight between them",
+			"error": "The drop is not taken from the vessel (0.02 mL, under the hand's resolution); self-absorption by a Doppler profile alone (no collisional wings, so a very deep line is taken back the more), every metal's atoms all free in the flame and its lines' depth scaled from potassium's (no element's own share of free atoms), a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only)"
 		},
 		{
 			"id": "discharge_lamp_lines",
@@ -1966,6 +1966,20 @@
 			"touches": ["all"],
 			"text": "(Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies",
 			"error": "A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is"
+		},
+		{
+			"id": "nickel_sulfate_dries_by_estimate",
+			"about": "model",
+			"touches": ["reaction:nickel_hexahydrate_dehydration", "reaction:nickel_tetrahydrate_dehydration", "reaction:nickel_monohydrate_dehydration"],
+			"text": "(Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out",
+			"error": "Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it"
+		},
+		{
+			"id": "effusion_unmeasured_gases",
+			"about": "model",
+			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
+			"text": "(Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards",
+			"error": "The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked"
 		}
 	]
 }

@@ -690,7 +690,7 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 		    f"holds {h.get('slots') or 'a place beside the'} of the Mac's slots for {ago(s)}, its estimate {ago(h['estimate'])}: is it wanted?")
 	if free_gb is not None and free_gb < DISK_LOW_GB:
 		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
-		    "tools/worktrees.py list says what its landed worktrees hold; prune them on the Inbox's yes", "Watch")
+		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Inbox's standing rule; tell it how much", "Watch")
 	for name, why in stuck:
 		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
 	return out

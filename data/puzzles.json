@@ -6,7 +6,7 @@
 			"id": "pour",
 			"title": "Pour it all, or a little at a time",
 			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
-			"explain": ""
+			"explain": "Water and hydrochloric acid are both watery liquids: their molecules attract each other, so poured together they mix into one liquid, and no pour can part them again. Oil (cyclohexane) is made of molecules that water does not hold on to, so the two stay apart, and the lighter one, the oil, lies on top. A cup tips its top layer out first, which is why layers can be poured apart: hold the pour, and stop when the line between them reaches the lip. That is also why oil can wait in another liquid's cup and be poured off again later, while water and acid can never share one."
 		},
 		{
 			"id": "water_takes",
@@ -27,6 +27,12 @@
 			"explain": ""
 		},
 		{
+			"id": "ice",
+			"title": "Ice, water and steam",
+			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
+			"explain": ""
+		},
+		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
@@ -41,9 +47,13 @@
 			"kind": "I",
 			"section": "pour",
 			"bench": "puzzles/pour_apart.json",
-			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"tutorial": "tutorials/pour_apart.json",
+			"hints": [
+				"Pick a cup up, hold it over another and pour: tip it all at once, or hold the pour to let it out a little at a time.",
+				"In the cup of oil and water, the oil lies on top. What reaches the lip first when that cup is tipped?",
+				"Hold the pour on the oil-and-water cup over cup C, and stop when the line between the layers reaches the lip. The water left behind goes into B."
+			],
+			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Hold the pour on the oil-and-water cup over C, watching the pour bars, and stop when the line between the layers reaches the lip: the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first."
 		},
 		{
 			"id": "one_cup_short",
@@ -53,8 +63,12 @@
 			"section": "pour",
 			"bench": "puzzles/one_cup_short.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try it: pour a little acid into the water's cup. Is there a line between them? Could they ever be poured apart again?",
+				"Water and acid must never touch. One liquid can share a cup with either of them and still be poured off again later. Which?",
+				"Oil floats on water and on acid alike. Let it wait on top of another liquid while the other two move; five pours are enough."
+			],
+			"explain": "First: the acid is wanted in A, so it goes onto the water there, and the two become one liquid that cannot be parted. Then: water and acid must never touch, but oil lay on water in the last puzzle and came off again: it is the only liquid that can wait in someone else's cup. Solved: 1. the oil (B) onto the acid in C, where it floats; B is empty. 2. The water (A) into B. 3. Pour the oil off C, by a held pour, onto the water in B. 4. The acid (C) into A. 5. Pour the oil off B into C. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while."
 		},
 		{
 			"id": "two_in_one",
@@ -162,6 +176,17 @@
 			"kind": "T",
 			"section": "full",
 			"bench": "puzzles/pink_saved.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "water_three_ways",
+			"title": "Water three ways",
+			"summary": "Boil one cup empty, and freeze the water in the tube.",
+			"kind": "I",
+			"section": "ice",
+			"bench": "puzzles/water_three_ways.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

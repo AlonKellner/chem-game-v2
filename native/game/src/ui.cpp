@@ -879,6 +879,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				}
 			} else if (m.drag >= 0 && m.moved) {
 				m.lands(); // (Stage 547)
+				if (!m.own_place(m.drag, x, y)) {
+					m.message = m.CARRY_HOW; // (Stage 1228, Playtest: a beaker dragged onto a cup did nothing and said nothing)
+				}
 				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
 			} else if (m.drag >= 0) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
@@ -2484,6 +2487,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:") {
+		Rect r; // (Stage 1171) the puzzles' help
+		return m.help_rect(what, r) && centre(r);
+	}
 	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
 		covers(READOUT);
 		return centre(READOUT);
@@ -2729,6 +2736,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		m.place_on(i, u, v, x, y);
 		return true;
+	}
+	if (after("supply:", rest)) { // (Stage 1206) a supply in the cabinet, where a copy on the bench bears its id
+		for (int i = m.supply_base; i < static_cast<int>(m.view.items.size()); ++i) {
+			if (m.view.items[static_cast<size_t>(i)].id == rest) {
+				return m.visible(i) && !m.hidden(i) && centre(m.rect(i));
+			}
+		}
+		return false;
 	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);

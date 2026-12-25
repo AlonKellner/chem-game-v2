@@ -1,7 +1,10 @@
 // The puzzles (GAME_SPEC §13.7 Puzzles; puzzle system 1, Stage 1174): their own catalogue, in sections, each puzzle's
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
+#include "lab/a11y.hpp"
 #include "lab/conditions.hpp"
+#include "lab/hand.hpp"
+#include "lab/text_player.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 #include "pupil.hpp"
@@ -10,6 +13,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <string>
@@ -197,9 +201,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 		p.frames(10);
 	};
 	click("menu:experiments");
-	REQUIRE(p.drawn("puzzles (13)"));
+	REQUIRE(p.drawn("puzzles (14)"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of 13 solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of 14 solved; next: Three liquids, three cups"));
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -237,7 +241,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of 13 solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of 14 solved; next: One cup short"));
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -245,6 +249,52 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:puzzles"); // "experiments": back to theirs
 	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
 	CHECK(p.drawn("with steps done"));
+}
+
+// (Stage 1228, Playtest A: "dragging a beaker onto a cup does nothing and says nothing ... two believed it had poured")
+TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and let go there is never silent: what it did, or a word on how to pour, is said (Stage 1228)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(lab::hand::FRAME_S);
+		}
+	};
+	frames(10);
+	lab::hand::Point at{ 960.0f, 1000.0f };
+	uint32_t nth = 0;
+	const auto go = [&](float x, float y, bool down) {
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui->pointer(p.x, p.y, down);
+			frames(1);
+			at = p;
+		}
+	};
+	float ax = 0.0f, ay = 0.0f, cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui->locate("item:acid", ax, ay));
+	REQUIRE(ui->locate("item:cup_a", cx, cy));
+	const auto ml = [&](const char *id) {
+		const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+		REQUIRE(v != nullptr);
+		return v->liquid_ml;
+	};
+	const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
+	go(ax, ay, false);
+	frames(8);
+	ui->pointer(at.x, at.y, true); // pressed on the beaker
+	frames(6);
+	go(cx, cy, true); // carried onto the cup, held down
+	frames(8);
+	ui->pointer(at.x, at.y, false); // let go there
+	frames(30);
+	const bool poured = acid_ml - ml("acid") > 1.0 && ml("cup_a") - cup_ml > 1.0; // (a pour, not a liquid's evaporation)
+	const std::string said = ui->message();
+	INFO("poured: " << poured << "; said: \"" << said << "\"");
+	CHECK((poured || !said.empty()));
+	if (!poured) {
+		CHECK_MESSAGE(said.find("pour") != std::string::npos, said); // (how to pour, in a word)
+	}
 }
 
 // (Stage 1242) puzzle 22, one burner and a little water: the walkthrough's two ways, as R11 ran them (q1.py d). Its cups
@@ -542,4 +592,42 @@ TEST_CASE("puzzles: 14, save the pink salt: plain acid takes all three; acid ful
 	auto good = fill_and_wash("data/puzzles/pink_saved.json", "acid");
 	MESSAGE("in full acid: " << grams_in(*good, "funnel", "pink_rock_salt") << " g of the pink salt on the paper, " << grams_in(*good, "funnel", "calcium_carbonate") << " g of chalk");
 	CHECK(all_met(*good));
+}
+
+// (Stage 1265) puzzle 15, water three ways: its temperature waits while it changes
+namespace {
+const lab::ItemView &item_of(const lab::LabView &v, const char *id) {
+	for (const lab::ItemView &it : v.items) {
+		if (it.id == id) {
+			return it;
+		}
+	}
+	FAIL("no item " << id);
+	return v.items.front();
+}
+} // namespace
+
+TEST_CASE("puzzles: 15, water three ways: the cup boils empty waiting at 100 C, the tube freezes waiting at 0 C (Stage 1265)") {
+	auto l = bench_of("data/puzzles/water_three_ways.json");
+	must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", "cup" } });
+	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.3 } });
+	must(*l, nlohmann::json{ { "do", "stand" }, { "item", "tube" }, { "in", "bath" } });
+	bool boiled_at_100 = false, froze_at_0 = false;
+	for (int i = 0; i < 40; ++i) {
+		must(*l, wait_s(30));
+		const lab::LabView v = l->view();
+		const lab::ItemView &cup = item_of(v, "cup");
+		const lab::ItemView &tube = item_of(v, "tube");
+		const double water = grams_in(*l, "cup", "water"), ice = grams_in(*l, "tube", "ice");
+		boiled_at_100 = boiled_at_100 || (water > 5.0 && water < 25.0 && std::abs(cup.celsius - 100.0) < 1.5);
+		froze_at_0 = froze_at_0 || (ice > 1.0 && ice < 9.0 && std::abs(tube.celsius) < 1.0);
+		if (i % 4 == 3) {
+			MESSAGE((30 * (i + 1)) << " s: the cup " << water << " g at " << cup.celsius << " C; the tube " << ice << " g of ice at " << tube.celsius << " C");
+		}
+	}
+	CHECK(boiled_at_100);
+	CHECK(froze_at_0);
+	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
+	CHECK(all_met(*l));
+	CHECK(item_of(l->view(), "tube").celsius < -5.0);
 }
