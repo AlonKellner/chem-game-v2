@@ -97,6 +97,7 @@ void ChemOpticsDemo::optics_frame() {
 	if (demo_ != nullptr && cg_demo_optics(demo_, &optics) == CG_OK) {
 		compute_.upload(optics);
 		compute_.run(16.0);
+		compute_.glare(optics.view, optics.view, optics.room, false); // (Stage 1332: none at no angle, the passes' picture)
 	}
 }
 

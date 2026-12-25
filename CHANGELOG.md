@@ -244,6 +244,64 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1479.0 (2026-12-25, Stage 1479; a merge tried leaves no mark)
+
+- **`make conflicts B=stage-N [ONTO='stage-M ...']`** (tooling): the files a merge of a branch would leave in conflict,
+  with main and with others merged before it, tried in no worktree.
+- **A merge tried and never made leaves no "make again" mark**: the conductor's own (`merges_nothing`) gave the merge
+  drivers no file of their own, so they wrote into the main checkout's git directory (270 lines since 15 December).
+  `land.git` now gives every `merge-tree` one thrown away.
+
+## 0.1474.0 (2026-12-25, Stage 1474; tooling: the approvals, one entry a move)
+
+- `docs/TDD_1474_ONE_ENTRY_A_MOVE.md`. `make approvals` showed 461 lists; it shows the 22 moves of main's records that wait.
+  A branch's lists wait for its land, its newest replaces the older, a move listed several times is one entry under the
+  stage that moved it, and an older record a merge brought back is no move. Nothing is deleted (`superseded/`, `withdrawn/`).
+
+## 0.1465.0 (2026-12-25, Stage 1465; puzzle 19, the bead that hangs)
+
+- **Puzzle 19, the bead that hangs** (`docs/TDD_1465_BEAD_HANGS.md`): full salt water, then water laid gently over it, and a nylon
+  bead hangs at their boundary for ten minutes. Stirred, or the other way round, it lies on the floor. The goal reads where the bead
+  rests (`rests_ml`). No record moves.
+
+## 0.1459.11 (2026-12-25, Stage 1413; crystals born through the liquid, and a film's bubbles thinned out)
+
+- `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`. The user's bottle of nickel sulfate boiling down no longer jumps (SM1)
+  as its crystals come out or as its water thins to a film: what a step makes is born through the liquid (the settling
+  cloud's top goes up by its share), and a film shallower than a bubble boils by the share of each bubble it holds,
+  x²(3 − 2x), where Stage 1192 stopped its bubbles in one frame.
+
+## 0.1459.10 (2026-12-25, Stage 1454; each thermal camera palette button says the palette it sets)
+
+- **The thermal camera's palette buttons are named by their own palette** (Playtest, found writing the gesture scripts):
+  four of the five said another palette's name ("arctic" set white_hot). Each now says its palette's short name.
+  `docs/TDD_1454_CAMERA_PALETTE_NAMES.md`.
+
+## 0.1459.9 (2026-12-25, Stage 1440; a check within a share of one or more fails)
+
+- **`within` takes a share under one** (QA, the findings ledger's Q-1 and Q-2; `docs/TDD_1440_WITHIN_A_SHARE.md`): the
+  tests' `testing_support::within(value, share, margin)` fails a share outside (0, 1) or a negative margin, with a
+  self-test. Two checks it held to nothing are mended: methane's heat in `test_shimmer.cpp` (its share and margin had
+  changed places: a share of 1500 passed nought) and a Bunsen's mirror bend (a thousandth of the bend squared).
+  - **No record moves**: tests alone.
+
+## 0.1459.8 (2026-12-25, Stage 1332; the eye's glare)
+
+- `docs/TDD_1332_GLARE.md`. The eye's glare drawn (§12.5, `display_glare`): CIE 135's veil of the light past the
+  display's white over what the passes show, one rule for any light (flames, lamps, glints): each pixel's excess past
+  its brightest channel's 1, written by the meter's pass, on a pyramid (each level taken by 1, 3, 3 and 1 eighths each
+  way, so a light's place within a coarse pixel is kept), each level blurred by a Gaussian of 1.2 of its pixels (the
+  finest by 0.5 too), taken up bilinearly, the levels' weights fitted by least squares to Stage 1275's reference
+  (`lab::optics_glare_fit`, `optics_glare_drawn`, `optics_glare_shown`; the GPU's `GLARE` pass, its pyramid in a
+  storage buffer in half precision). Where nothing is past white the picture is the same to the byte.
+- `make glare-check`: the GPU's veil read back and held to the reference (within a tenth at 0.1 to 2 degrees), and the
+  lit bench with its burner out held the same to the byte (`data/plays/glare.json`, `tools/glare_check.py`;
+  `LAB_GLARE_PROBE`, `LAB_GLARE=0`, `LAB_PASS_TIMES=glare` each step's milliseconds).
+- C API: `cg_optics.eye_deg_per_px`, `cg_optics_glare_head`, `cg_optics_glare_held`.
+- Tests: `test_glare_drawn.cpp` (the pass against the reference for a small light and a barium flame at 1 %; the lit
+  bench, its burner out, the same to the byte; a plain flame lit measured; the lights dragged over a lit sodium flame
+  frame by frame, no jump).
+
 ## 0.1459.7 (2026-12-25, Stage 1444; an invariant's id is its alone)
 
 - **§18's ids one invariant each** (QA, the findings ledger's Q-4; Chem's review; `docs/TDD_1444_ONE_ID_ONE_INVARIANT.md`):
