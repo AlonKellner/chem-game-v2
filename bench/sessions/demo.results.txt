@@ -1,27 +1,34 @@
-measured after 13763 s of simulated time (7181 steps)
+measured after 13885 s of simulated time (7400 steps)
   warnings and dangers:
-    1893.2 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
-  submitted: flask, at 20.26 C, 347.2 mL of gas, 4.17 mL of solids and liquids
-    CO2(g)             0.000494 g    0.08% of the gas
-    H2O(g)             0.005823 g    2.24% of the gas
-    N2(g)              0.312006 g   77.23% of the gas
-    O2(g)              0.094381 g   20.45% of the gas
-    CuSO4.5H2O(s)      9.530255 g  100.000% of the solids and liquids, in 1922 particles of 1606.0 um
-  submitted: balloon, at 20.00 C, 795.4 mL of gas, 0.11 mL of solids and liquids
-    CO2(g)             0.791542 g   54.40% of the gas
-    H2O(l)             0.109428 g   99.905% of the solids and liquids
-    H2O(g)             0.013738 g    2.31% of the gas
-    N2(g)              0.316813 g   34.20% of the gas
-    O2(g)              0.096193 g    9.09% of the gas
+    1796.7 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
+  submitted: flask, at 20.41 C, 342.9 mL of gas, 8.53 mL of solids and liquids
+    CO2(g)             0.000472 g    0.08% of the gas
+    H2O(l)             4.177617 g   28.343% of the solids and liquids
+    H2O(g)             0.005691 g    2.22% of the gas
+    N2(g)              0.307996 g   77.24% of the gas
+    O2(g)              0.093182 g   20.46% of the gas
+    CuSO4.5H2O(s)      9.569817 g   64.926% of the solids and liquids, in 1862 particles of 1625.4 um
+    H+(aq)             0.003639 g    0.025% of the solids and liquids
+    Cu2+(aq)           0.247952 g    1.682% of the solids and liquids
+    SO4 2-(aq)         0.359809 g    2.441% of the solids and liquids
+    HSO4-(aq)          0.380709 g    2.583% of the solids and liquids
+    CuOH+(aq)          0.000000 g    0.000% of the solids and liquids
+    CO2(aq)            0.000005 g    0.000% of the solids and liquids
+  submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
+    CO2(g)             0.785961 g   54.25% of the gas
+    H2O(l)             0.094999 g   99.905% of the solids and liquids
+    H2O(g)             0.013679 g    2.31% of the gas
+    N2(g)              0.316568 g   34.32% of the gas
+    O2(g)              0.096118 g    9.12% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000001 g    0.001% of the solids and liquids
-    CO2(aq)            0.000104 g    0.095% of the solids and liquids
-  submitted: beaker, at 19.79 C, 294.4 mL of gas, 36.04 mL of solids and liquids
+    CO2(aq)            0.000090 g    0.095% of the solids and liquids
+  submitted: beaker, at 19.78 C, 294.3 mL of gas, 36.08 mL of solids and liquids
     CO2(g)             0.000440 g    0.08% of the gas
-    H2O(l)            35.974887 g  100.000% of the solids and liquids
-    H2O(g)             0.005025 g    2.28% of the gas
-    N2(g)              0.264822 g   77.20% of the gas
-    O2(g)              0.080090 g   20.44% of the gas
+    H2O(l)            36.012585 g  100.000% of the solids and liquids
+    H2O(g)             0.005021 g    2.28% of the gas
+    N2(g)              0.264803 g   77.20% of the gas
+    O2(g)              0.080083 g   20.44% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
     CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids
