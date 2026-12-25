@@ -132,6 +132,40 @@ TEST_CASE("complexes: ammonia turns copper deep blue and dissolves silver chlori
 	}
 }
 
+TEST_CASE("measured: zinc hydroxide dissolves in caustic soda a little more as it warms, by Dietrich and Johnston's rows on the solid itself (Stage 1467)") {
+	using namespace builtin;
+	// Dietrich and Johnston 1927 (J. Am. Chem. Soc. 49, 1419; IUPAC Solubility Data Series 23, p. 199; their average
+	// deviation under 0.5 %) shook zinc hydroxide, the solid itself, with sodium hydroxide and gave R, the zinc dissolved
+	// to the soda taken: at 0 C 0.0470 in 1.204 M; at 25 C 0.0552 in 1.167 M and 0.1253 in 2.700 M; at 35 C 0.0688 in
+	// 1.383 M. Each zinc takes two hydroxides (Zn(OH)2 + 2 OH- -> Zn(OH)4 2-; the little held as Zn(OH)3- is left in the
+	// sum), so what is compared between two temperatures at one strength of soda is K' = R / (1 - 2 R)^2, never R alone:
+	// the soda used up is then counted, and the rows' own strength cancels. R at 25 C in 1.204 and 1.383 M is read
+	// between its two rows there (0.05689, 0.06508). So measured: K'(0 C) / K'(25 C) = 0.7904 in 1.204 M and
+	// K'(35 C) / K'(25 C) = 1.0755 in 1.383 M (by van 't Hoff +6.4 and +5.6 kJ/mol). (Their 35 C row in 0.962 M lies
+	// under the weakest 25 C row: reading R there past the rows moves it 2 %, so it is not held.)
+	// The limits, set before the model was run: the ion's heat is a convention (docs/DATA_SOURCES.md: zinc oxide's
+	// route at no heat), resting on zinc oxide's own heat of formation, CODATA's -350.46 against the NBS tables'
+	// -348.28 kJ/mol: 2.2 kJ/mol, which is 8.4 % on the ratio from 0 to 25 C and 2.9 % from 25 to 35 C; and the rows'
+	// 0.5 %: 8.9 % and 3.4 %
+	const auto litres = [](const CellState &e) { return fill_of(builtin_species(), e, T0).condensed * 1000.0; };
+	const auto k_of = [&](double molar, double celsius) {
+		double lo = 0.1, hi = 6.0, m = 0.0; // the soda's mol/kg that is `molar` at 25 C, by the model's own volume
+		for (int k = 0; k < 40; ++k) {
+			m = 0.5 * (lo + hi);
+			(m / litres(Cell().put(sodium_hydroxide_aq, m).state) < molar ? lo : hi) = m;
+		}
+		const CellState e = testing::settled(Cell().put(sodium_hydroxide_aq, m).put(zinc_hydroxide, 1.0).state, celsius + 273.15);
+		REQUIRE(mol_of(e, zinc_hydroxide) > 0.0); // (the solid in excess)
+		const double r = (1.0 - mol_of(e, zinc_hydroxide)) / m;
+		MESSAGE("zinc hydroxide in " << molar << " M sodium hydroxide at " << celsius << " C: R " << r << ", K' " << r / ((1.0 - 2.0 * r) * (1.0 - 2.0 * r)));
+		return r / ((1.0 - 2.0 * r) * (1.0 - 2.0 * r));
+	};
+	const double cold = k_of(1.204, 0.0) / k_of(1.204, 25.0), warm = k_of(1.383, 35.0) / k_of(1.383, 25.0);
+	MESSAGE("K'(0 C) / K'(25 C) in 1.204 M: " << cold << " (Dietrich and Johnston: 0.7904); K'(35 C) / K'(25 C) in 1.383 M: " << warm << " (1.0755)");
+	CHECK(cold == doctest::Approx(0.7904).epsilon(0.089));
+	CHECK(warm == doctest::Approx(1.0755).epsilon(0.034));
+}
+
 TEST_CASE("measured: iron(III) thiocyanate at Below, Connick and Coppel's and Lister and Rivington's quotients; cobalt blue at Bjerrum's chloride, and warm; dichromate in acid (Stage 81)") {
 	using namespace builtin;
 	const auto litres = [](const CellState &e) { return fill_of(builtin_species(), e, T0).condensed * 1000.0; };
