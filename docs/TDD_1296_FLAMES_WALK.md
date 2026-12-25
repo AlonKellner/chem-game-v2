@@ -97,7 +97,13 @@ last load). Potassium's eight lines stand at 0.010 to 0.37 of what the eye sees,
 the twelve pairs the cap allows. Sodium's D lines are cut, and its next lines stand at 1e-5, far under the cut, as they
 did. The grain grows because each line is less taken back (fewer free atoms, so a thinner line and a brighter one at the
 same load), not because a line is left to the points. The same rule cannot bring them back without a new knob (a
-thirteenth pair, or a finer cut), so both stay for the user.
+thirteenth pair, or a finer cut), so both stay for the user. Tried on this machine (the test's own frames, 1.3 s a run): the cut at
+1e-7, 1e-3 or 1e-2 of what the eye sees leaves potassium at 1.598 and sodium at 4.54 to 4.57; no cut at all, 237 and
+37. A thirteenth pair has no line to take: every one of potassium's lines lies within its twelve, and the pass's 24
+cuts (`MAX_CUTS`) are all used. The glow scaled by 0.9, 1.0, 1.1, 1.2 and 1.5 gives potassium 1.35, 1.60, 1.48, 1.67
+and 2.06, and sodium 4.54, 4.54, 4.57, 4.71 and 4.70. The grain is the pass's per-pixel points as each step's load
+fades, so it is not monotonic in the light. The limits sit at its scatter (all atoms free: 1.49 and 4.34), and a fix
+belongs to the pass, not to the flame.
 
 ## 6. Not done
 
