@@ -160,5 +160,5 @@ activity model's own errors at 100 °C are not worked out. So the band waits for
 
 The user approved the 20 % band (2026-12-25, "Recommendations approved"; question 1502, A, by the inbox): written as judgement; the game's 9 % in weak brine and 6 % in strong are a known miss, C-18 in the review ledger, for Critic to trace.
 
-`qualitative` at 100x, a third row owed beside the old ceiling (request 1521): its dearest frame costs 1.251 of its record's instructions, 1.25 allowed. Main had crept from 1.00 to 1.06 since the record; this stage made it 1.23, and
-the last merge of main 1.251. Chem pays, with the two rows of question 1444.
+`qualitative` at 100x: request 1521 accepted a third figure over its ceiling, its dearest frame at 1.251 of its record's instructions, 1.25 allowed. It is paid here instead, and no row was kept for it: the kernel's memory of a solution's excess
+(Stage 383, `excess_of_kept`) held 16 mixtures, each in one place, and a bench of several flasks put its own out; it holds 128. The same inputs give the same bits, so no digest moves by it. The two step counts of question 1444 stay owed.
