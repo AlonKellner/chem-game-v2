@@ -2031,6 +2031,30 @@
 				"seconds": 5
 			}
 		],
+		"bead_hangs": [
+			{
+				"do": "pour",
+				"from": "salt_water",
+				"to": "glass",
+				"ml": 20,
+				"gentle": false
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 20,
+				"gentle": true
+			},
+			{
+				"do": "wait",
+				"seconds": 700
+			}
+		],
 		"chalk_with_acid": [
 			{
 				"do": "pour",
