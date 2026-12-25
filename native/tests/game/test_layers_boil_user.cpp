@@ -40,16 +40,29 @@ const lab::ItemView *beaker_of(const lab::LabView &v) {
 
 } // namespace
 
-TEST_CASE("layers boil front: the user's two-layer beaker boiling, the front between its layers widens and never sharpens while both stand (Stage 1357)") {
+TEST_CASE("layers boil front: the user's two-layer beaker heated to a boil, the front between its layers widens and never sharpens while both stand (Stage 1357)") {
 	// the limits, set before the play was read: a front's half-width falls by no more than its rounding while two layers
-	// stand and the beaker boils, and it is wider when the boil has gone on than when it began (or the two are one)
+	// stand under a lit burner, and it is wider when they are last two than when the burner was lit
 	const double ROUNDING_MM = 1e-6;
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/two_layers_boil_crisp.json"), why);
+	// the user's procedure, as their save holds it (its screen's): the burner taken from the cabinet 2.1 s in, put under the
+	// beaker at 2.6 s, opened full at 6.4 s; then the bench at a person's pace. (Their save is of after: one layer)
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("data/benches/layers.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	double was = -1.0, first = -1.0, last = -1.0;
-	int narrowed = 0, boiling = 0, two = 0;
-	const int MOST = 60 * 60 * 4; // four minutes of frames
+	const auto at = [&](double seconds) {
+		while (static_cast<double>(ui->lab().view().ticks) / lab::TICKS_PER_SECOND < seconds) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	at(2.08);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "take", "supply": "burner"})", why), why);
+	at(2.64);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	at(6.43);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1.0})", why), why);
+	double was = -1.0, first = -1.0, last = -1.0, least = 1e9;
+	int narrowed = 0, boiling = 0, two = 0, first_narrow = -1;
+	const int MOST = 60 * 60 * 5; // five minutes of frames
 	for (int f = 0; f < MOST; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::LabView view = ui->lab().view();
@@ -64,18 +77,23 @@ TEST_CASE("layers boil front: the user's two-layer beaker boiling, the front bet
 			}
 			MESSAGE("frame " << f << ": boiling " << b->boiling << " bubbles end " << b->bubbles_end_cm << " cm (surface " << b->bubbles_surface << ") depth " << b->depth_cm << " cm; layers (top first)" << layers.str());
 		}
-		if (both && b->boiling) {
-			++boiling;
+		if (both) {
 			++two;
+			boiling += b->boiling ? 1 : 0;
 			first = first < 0.0 ? front : first;
 			last = front;
-			narrowed += was >= 0.0 && front < was - ROUNDING_MM ? 1 : 0;
+			least = std::min(least, front);
+			if (was >= 0.0 && front < was - ROUNDING_MM) {
+				first_narrow = first_narrow < 0 ? f : first_narrow;
+				++narrowed;
+			}
 		}
 		was = both ? front : -1.0;
 	}
-	MESSAGE(boiling << " frames boiling with two layers; the front from " << first << " mm to " << last << " mm; narrowed in " << narrowed);
+	MESSAGE(two << " frames of two layers, " << boiling << " of them boiling; the front from " << first << " mm to " << last << " mm, " << least << " at least; narrowed in " << narrowed << ", first at frame " << first_narrow);
+	CHECK(two > 0);
 	CHECK(narrowed == 0);
-	CHECK((two == 0 || last > first));
+	CHECK(last > first);
 }
 
 TEST_CASE("layers boil surface: the user's two-layer beaker boiling, its bubbles drawn as far as the sound hears them, to its surface (Stage 1357)") {
