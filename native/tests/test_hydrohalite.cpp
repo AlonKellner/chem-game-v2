@@ -137,13 +137,16 @@ TEST_CASE("hydrohalite: with some of it there, ice and salt water settle where t
 	REQUIRE_MESSAGE(world.has_value(), why);
 	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
 	const double point = meet(reaction::water_freezing, reaction::sodium_chloride_dihydrate_crystallization, 245.0, 262.0).first;
+	double kelvin = 0.0;
 	for (int step = 1; step <= 60 * 3600; ++step) {
 		const StepTrace trace = sim.step();
 		if (step % 36000 == 0) {
 			const Violations v = check_all(t, trace, sim.equilibria());
 			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
-			MESSAGE(step / 3600 << " min: " << sim.world().temperature(bath) << " K");
+			REQUIRE(sim.world().temperature(bath, kelvin));
+			const int minutes = step / 3600;
+			MESSAGE("after " << minutes << " min: " << kelvin << " K");
 		}
 	}
-	CHECK(std::abs(sim.world().temperature(bath) - point) < 0.1);
+	CHECK(std::abs(kelvin - point) < 0.1);
 }
