@@ -6385,6 +6385,41 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+## The metal chart (Stage 1173)
+GAME_SPEC §13.29. Made 2026-12-25. `data/metal_chart.json`; `lab::builtin_metal_chart` (`lab/metal_chart.hpp`).
+**Generated from the engine, not fetched.** `chem_tool metal-chart --write` computes each row by the engine's own
+speciation (`lab::make_metal_chart`: `chem::equilibrium_open` with the simulation's equilibria, a kilogram of water
+holding 0.01 mol of the metal ion and its nitrate at 25 °C, sodium hydroxide or nitric acid added, each edge bisected on
+the base). Its numbers are the tables' own, read through the engine: the solubility products, hydrolysis and complex
+constants of `data/species.json` and `data/reactions.json`, each with its own entry and source; the file adds none. The
+molality (0.01 mol/kg), the temperature (25 °C), the bar's end (pH 14) and the edge's share (0.1 % of the metal in the
+solid) are the design's (the user's, inbox question 1089). ctest `metal_chart_drift` and lab_tests (MC1) hold the file to
+a fresh making within 0.01 pH; lab_tests hold copper's and aluminium's edges to the lab's live vessels within 0.05 pH.
+**No measured precipitation pH** is in `data/`: a row would show one beside it, with its source, where the file gave it;
+the engine is never fitted to one.
+## The acid chart (Stage 1368)
+GAME_SPEC §13.30. Made 2026-12-25. `data/acid_chart.json` and `data/acid_constants.json`; `lab::builtin_acid_chart`,
+`lab::builtin_acid_constants` (`lab/acid_chart.hpp`).
+**Generated from the engine, not fetched.** `chem_tool acid-chart --write` makes each row from the tables (`lab::make_acid_chart`):
+each equilibrium of `data/reactions.json` that moves one hydrogen ion between two dissolved species is a step, the steps
+joined by their forms a row; each pKa is the step's standard free energy at 25 °C from `data/species.json` (ΔfH − T S°,
+each with its own entry and source) over RT ln 10. The file adds no number of its own but the temperature (25 °C) and
+the plot's end (pH 14), the design's (the inbox's answer to question 1384), and the measured pKa it copies from
+`data/acid_constants.json`. ctest `acid_chart_drift` and lab_tests (AB1) hold it to a fresh making within 0.01.
+**The measured constants** (`data/acid_constants.json`, chem-acid-constants/1): each a step's pKa at 25 °C and no ionic
+strength, as its source gives it, the very numbers the tables' own tests already hold the species' free energies to:
+PHREEQC v3's minteq.v4.dat (NIST SRD 46's selection; [@nist2026srd46]) for acetic acid (4.757), phosphoric acid
+(21.721 − 19.573, 19.573 − 12.375, 12.375), hydrogen chromate (6.51) and EDTA (its cumulative constants' differences);
+PHREEQC's pitzer.dat and phreeqc.dat ([@phreeqc2026pitzer]) for hydrogen sulfate (1.988), ammonium (9.252) and carbonic
+acid (16.681 − 10.329 = 6.352; 10.329); Goldberg, Kishore and Lennen 2002, Table 7.63 ([@goldberg2002thermodynamic]),
+for tartaric acid (3.036, 4.366); Goldberg and Parker 1985, Table 9 ([@goldberg1985thermodynamics]), for sulfurous
+acid (ΔG 10.60 and 40.94 kJ/mol over RT ln 10: 1.857, 7.172). Shown beside the engine's, never fitted to; lab_tests hold
+each within 0.04 of the engine's (the largest gaps: HPO4 2-'s 12.342 against 12.375, HCrO4-'s 6.477 against 6.51).
+**Not in the file**: phthalic acid's (Hamer, Pinching and Acree 1945), the indicators' (Tamura et al. 1996, Shimada and
+Hasegawa 2017, Ramette et al. 1962) and Eriochrome Black T's (Lindstrom 1959, at 0.1 ionic strength: 11.50 and 6.91, the
+engine's 12.36 and 7.34 at none) are cited only in `data/sources.json`'s free text, not yet in `data/references.json`;
+the engine's own constants for the first two were set from them. Hypochlorous and hypobromous acid's come from NBS's free
+energies alone; no measured pKa of theirs is read.
 
 ## The compendium's labels (Stage 1277)
 

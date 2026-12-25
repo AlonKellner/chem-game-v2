@@ -87,7 +87,8 @@ a11y::Role role_of(std::string_view name) {
 			return Role::Region;
 		}
 	}
-	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:")) {
+	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids')
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -479,6 +480,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		return false;
 	};
 	const std::vector<HelpPart> help = help_layout();
+	const std::vector<ListRow> listed = list_rows(); // (Stage 1173)
 	for (const std::string &name : screen_names()) {
 		if (left_out(name) || !seen.insert(name).second) {
 			continue;
@@ -580,6 +582,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+		} else if (name == "notebook:close") {
+			e.label = "close"; // (Stage 1173) its "×" said in words
+		} else if (starts(name, "notebook:tab:")) {
+			e.label = std::string(name.substr(13)); // (Stage 1368) a tab by its whole word, as its short one is drawn ("log": reactions)
 		} else if (e.role != a11y::Role::Region && !starts(name, "label:")) {
 			e.label = drawn_in(r);
 			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {
@@ -736,6 +742,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				if (!p.button) {
 					e.actions.clear();
 				}
+			}
+		}
+		for (const ListRow &row : listed) { // (Stage 1173, §13.29) a row of the reaction log or the metal chart: its words
+			if (name.size() == 9 + row.name.size() && name.compare(9, std::string::npos, row.name) == 0) {
+				e.label = row.metal != nullptr ? row.metal->name : row.acid != nullptr ? row.acid->name : "reaction seen";
+				e.value = row.said;
+				e.actions.clear();
 			}
 		}
 		if (starts(name, "item:")) {

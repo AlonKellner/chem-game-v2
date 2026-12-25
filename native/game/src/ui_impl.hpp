@@ -31,6 +31,9 @@
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
+#include "lab/metal_chart.hpp"
+#include "lab/acid_chart.hpp"
+#include "lab/reaction_log.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 #include "chemdata/model.hpp"
@@ -605,6 +608,9 @@ struct Ui::Impl {
 	};
 	ShownText shown_text;
 	void paint_shown_text();
+	// (Stage 1173, §13.29) laid runs painted: a Text command a run with text, a mark (the reaction arrow) a Line and a
+	// Polygon; each colour's alpha times `fade` (0 to 1)
+	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f);
 	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
@@ -2433,7 +2439,8 @@ struct Ui::Impl {
 
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
 	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
-	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
+	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
+	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
 	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
@@ -2577,6 +2584,51 @@ struct Ui::Impl {
 	bool type_plan(Ui::Key key, uint32_t codepoint);
 	void paint_planner();
 	void paint_notebook();
+	// ---- (Stage 1173, GAME_SPEC §13.29) the notebook's reaction log and metal chart, its tabs 4 and 5: each process seen
+	// running, once (kept with progress); a row a metal met, from the chart the engine made at build
+	static constexpr int LOG_TAB = 4, CHART_TAB = 5;
+	static constexpr int ACID_TAB = 6; // (Stage 1368, §13.30) the acid chart: a row an acid or a base met
+	static bool list_tab(int tab) { return tab == LOG_TAB || tab == CHART_TAB || tab == ACID_TAB; }
+	ReactionLog reaction_log;
+	// a list's scroll: where it goes (px down from its top) and where it is drawn, eased there by the screen's clock (no
+	// frame's jump: SM1's rule on the screen's own panels); a row logged above what is shown moves both, so nothing moves
+	struct Scrolled {
+		double to = 0.0, at = 0.0;
+	};
+	Scrolled log_scroll, chart_scroll, acid_scroll;
+	static constexpr double SCROLL_EASE_S = 0.12; // the easing's time constant
+	static constexpr double SCROLL_NOTCH_PX = 60.0; // a wheel's notch
+	static constexpr float LOG_SIZE = 15.0f, LOG_NOTE_SIZE = 13.0f, LIST_GAP = 12.0f;
+	static constexpr float CHART_ROW_H = 92.0f;
+	// (Stage 1368) an acid row: its name, the pKa's numbers, the plot of its forms' shares, the axis, a line a colour change
+	static constexpr float ACID_HEAD_H = 36.0f, ACID_PLOT_H = 60.0f, ACID_AXIS_H = 16.0f, ACID_CHANGE_H = 15.0f;
+	float acid_row_height(size_t changes) const {
+		return ACID_HEAD_H + ACID_PLOT_H + ACID_AXIS_H + static_cast<float>(changes) * ACID_CHANGE_H + LIST_GAP;
+	}
+	static Rect list_area() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 56, NOTEBOOK.w - 40, NOTEBOOK.h - 76 }; }
+	// a row as laid: the log's (its index in the log, newest first on the screen) or the chart's (its row), its box at the
+	// scroll drawn, its runs, its words for who reads the screen
+	struct ListRow {
+		std::string name; // "reaction:K" (K from 0, the newest), "metal:<ion>"
+		Rect box;
+		std::vector<typeset::Laid> laid;
+		std::string said;
+		const MetalRow *metal = nullptr;
+		const AcidRow *acid = nullptr; // (Stage 1368) "acid:<its most acid form>"
+		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
+	};
+	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
+	float log_row_height(const LoggedReaction &r) const;
+	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	double list_height(int tab) const; // all its rows, px
+	bool list_rect(const std::string &name, Rect &r) const;
+	std::string bench_id() const;
+	void see_reactions(); // as each view of the real lab is taken
+	void ease_lists(double seconds);
+	bool lists_moving() const { return log_scroll.at != log_scroll.to || chart_scroll.at != chart_scroll.to || acid_scroll.at != acid_scroll.to; }
+	bool lists_wheel(float x, float y, double notches); // the wheel over the log or the chart: true where it took it
+	void paint_lists();
+	void paint_acid_row(const ListRow &row); // (Stage 1368) its plot, its pKa, the colour changes met
 	// ---- the report (GAME_SPEC §13.2, Stage 54): once a tutorial is complete, under its card in place of the readout
 	bool report_active() const { return tutorial && tutorial->view().state == TutorialView::Complete && !tutorial->report().empty(); }
 	void clear_report();

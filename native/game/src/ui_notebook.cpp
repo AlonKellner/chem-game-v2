@@ -142,10 +142,16 @@ auto Ui::Impl::refresh() -> void {
 	ideal_shown = ideal_shown && paired;
 	refresh_face();
 	note_flows(); // (Stage 265: the shown lab's, as each view is taken, not as often as the screen is composed)
+	if (!ideal_shown) {
+		see_reactions(); // (Stage 1173, §13.29) the real lab's processes seen running, logged once
+	}
 	if (faced) {
 		swap_face();
 		refresh_face();
 		note_flows();
+		if (ideal_shown) {
+			see_reactions(); // (the real lab's, behind the ideal one shown)
+		}
 		swap_face();
 	}
 	if (!tab_shown(cabinet_tab)) {
@@ -285,13 +291,20 @@ auto Ui::Impl::paint_notices() -> void {
 
 auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	// (Stage 58) the panel's tabs; the reference's pages; the calculator's kinds, its reaction's arrows, its note
-	for (int k = 0; k < 4; ++k) {
+	for (int k = 0; k < TAB_COUNT; ++k) {
 		if (what == TABS[k]) {
+			if (list_tab(k)) { // (Stage 1173) after the planner, the first four where they were; (Stage 1368, Screen) three short
+				// words at 16 px between the planner's and the close, each as wide as its word and 9 px: log, metal, pH
+				return k == LOG_TAB ? Rect{ NOTEBOOK.x + 356, NOTEBOOK.y + 12, 33, 30 } : k == CHART_TAB ? Rect{ NOTEBOOK.x + 392, NOTEBOOK.y + 12, 54, 30 } : Rect{ NOTEBOOK.x + 449, NOTEBOOK.y + 12, 31, 30 };
+			}
 			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 84, NOTEBOOK.y + 12, 80, 30 }; // (Stage 60: four)
 		}
 	}
-	if (what == "close" || what == "erase") {
-		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + (what == "close" ? 12.0f : 52.0f), 80, 30 };
+	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, room for the log's and the chart's tabs; never smaller)
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + 12, 40, 30 };
+	}
+	if (what == "erase") {
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + 52, 80, 30 };
 	}
 	if (what == "export") { // (Stage 145) beside erase
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 190, NOTEBOOK.y + 52, 80, 30 };
@@ -568,7 +581,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (!notebook_open) {
 		return false;
 	}
-	for (int k = 0; k < 4; ++k) {
+	for (int k = 0; k < TAB_COUNT; ++k) {
 		if (notebook_rect(TABS[k]).has(x, y)) {
 			notebook_tab = k; // (Stage 58)
 			note_focus = 0;
@@ -589,6 +602,9 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_tab == 3) {
 		plan_press(x, y);
 		return NOTEBOOK.has(x, y);
+	}
+	if (list_tab(notebook_tab)) {
+		return NOTEBOOK.has(x, y); // (Stage 1173) rows to read: a press on them does nothing
 	}
 	if (notebook_tab == 2) {
 		for (int k = 0; k < 4; ++k) {

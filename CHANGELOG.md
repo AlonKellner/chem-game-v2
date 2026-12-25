@@ -13,6 +13,38 @@
   1170), a sign names no substance at all: its badge and heat show, and its panel and the tree say "a process runs
   here: to find out". No record moves.
 
+## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
+
+- `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
+  chart of how an acid or a base answers its surroundings. The notebook's seventh tab, "pH" (the tree's "acids"), after the metal chart's: a row
+  for each acid or base met (Stage 1277's compendium memory: one of its forms met, or a formula unit holding one), the
+  share of each of its forms stacked against pH from 0 to 14, each pKa a tick with its number, and, once an indicator
+  is met, its colour change (its step's pKa plus or minus one) marked under every row with its name. The rows are the
+  engine's own: each equilibrium that moves one hydrogen ion between two dissolved species is a step, the steps joined
+  by their forms a row (16: phosphoric acid's four forms, carbonic acid's three from dissolved CO2, ammonium and ammonia,
+  EDTA's five, the indicators...); a metal's hydroxo ions stay the metal chart's. Each pKa is the tables' free energy at
+  25 C, made at build by `chem_tool acid-chart` (`data/acid_chart.json`, embedded), held to a fresh making by AB1 (ctest
+  `acid_chart_drift`). A measured pKa beside it where `data/acid_constants.json` (new, every number cited) holds one;
+  never fitted. The shares are the ideal dilute solution's, held to the lab's live vessels within what the activities
+  move them. Each row is an element of the tree, its pKa in words. The tabs' row is full, so the three new tabs (the log's,
+  the metal chart's and this one) are short words at 16 px, "log", "metal" and "pH", the tree saying them whole; the
+  close stays at the row's top right. No record moves.
+
+## Unreleased (2026-12-25, Stage 1173; the notebook's reaction log and metal chart)
+
+- `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`, GAME_SPEC §13.29, §18 MC1 (0.1343.7). The notebook's two new tabs.
+  "reactions": each net process the player has seen running (a reaction sign of Stage 1165, running and whole, for a
+  vessel on the bench), once, by its equation: its heat, the vessel and the lab's clock where first seen; kept with
+  progress (`chem-progress/1`'s "reactions", written only where it holds a row: an old file is written back as it was);
+  rows of text runs, newest on top, the arrow a drawn mark (`typeset::Mark::Arrow`, 1.25 em, in the measured width:
+  TX1), scrolled by the wheel and eased (no frame's jump). "metals": a row for each metal met (a vessel holding it
+  handled: a species of it met in Stage 1277's compendium memory, progress's "met"), its solid's pH range on a 0 to 14 bar with the edges' numbers,
+  amphoteric aluminium and zinc dissolving again in strong base, copper's "dissolves in much ammonia" once ammonia was
+  met. The rows are the engine's own speciation at 0.01 mol/kg and 25 C, made at build by `chem_tool metal-chart`
+  (`data/metal_chart.json`, embedded), held to a fresh making by MC1 (ctest `metal_chart_drift`) and to the lab's live
+  vessels. `data/` holds no measured precipitation pH, so none is shown. The notebook's first four tabs stand where they
+  were; "close" is a 40 by 30 "×" at the panel's edge, named "close" for the accessibility tree. No record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

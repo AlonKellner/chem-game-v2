@@ -29,7 +29,7 @@ header. The clauses stage by stage follow, a section a layer.
   the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (a level's rules: what a file keeps from view while it is open), `knobs.hpp` (the physics knobs: `data/knobs.json`, each phenomenon on or off as its ideal limit), `shadow.hpp` (a lab's ideal lab: one input, one clock, D32), `level.hpp` (a level's identity: SHA-256 over its files; what a replay's level is to its viewer), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`; `flame_field.hpp`, a flame's shape solved at build time by `chem_flamegen` (`flame_solve.hpp`, the solver alone, Stage 481); `shimmer.hpp`, what its hot gas bends; `plume.hpp`, a plume whose heat is kept at every height; `drop_plume.hpp`, a drop's plume in a liquid solved at build time by `chem_plumegen`, `drop_plume_table.hpp` what the play reads of its table, Stage 716; `sound.hpp`, the lab's sounds, Stage 715; `shell.hpp`, a glass vessel's shell modes, Stage 745),
   what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `wall_profile.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
-  `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `text_metrics.hpp` and `text_spans.hpp` (Stage 1240, `lab::typeset`: the screen's font measured by its advances, and text in runs: faces, subscripts, hover names, wrapping by width), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `actions.hpp` (Stage 738: what a thing in hand can do with what it is over, one rule for every player), `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
+  `planner.hpp`; `reaction_log.hpp` and `metal_chart.hpp`, Stage 1173: the notebook's reaction log and metal chart, the chart made by the engine at build; `acid_chart.hpp`, Stage 1368: its acid chart, made the same way), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `text_player.hpp` (the game played by lines of text), `text_metrics.hpp` and `text_spans.hpp` (Stage 1240, `lab::typeset`: the screen's font measured by its advances, and text in runs: faces, subscripts, hover names, wrapping by width), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `actions.hpp` (Stage 738: what a thing in hand can do with what it is over, one rule for every player), `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record). `shock.hpp` (a vessel's glass under heat: its thermal stress, its strength and its crack; Stage 714).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `play`, `verify`, `trust`, `levels`, `pack`).
 - `native/hosts/chemsim/` — `chemsim` (Stage 711, T-HEAD): the lab from a shell for anyone, on the C API (`run`, `step`, `do`, `read`, `show`, `export`, `diff`, `check`, `species`, `reactions`, `version`, `help`; commands in words); `native/tests/headless/` its tests, the binary run as a person runs it.
@@ -1150,6 +1150,26 @@ header. The clauses stage by stage follow, a section a layer.
   `conditions.hpp`: `recorded_of`; `recorder.cpp` proposes it; `probe_in_flame` (the condition's, defined in
   `ui_geometry.cpp` by the screen's `flame_rect`).
 - (Stage 909) a pour landing moves its liquid before the step: `set_ideals` sets every vessel's ideal limits at the step's head too.
+- (Stage 1173, `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`, GAME_SPEC §13.29, §18 MC1) `text_spans.hpp`: `Mark`
+  (`Run::mark`, `ARROW_EM`, `ARROW_AXIS_EM`, `ARROW_HEAD_EM`, `ARROW_PAD_EM`), `ArrowShape`, `arrow_of` (a mark's width in
+  `width_of`, TX1 and `wrap`); `reaction_log.hpp` (`LoggedReaction`, `ReactionLog::see`, `log_json`, `log_from_json`,
+  `equation_runs`, `table_formula`, `heat_said`), `src/reaction_log.cpp`; `metal_chart.hpp` (`MetalRow`, `MetalChart`,
+  `MeasuredPh`, `make_metal_chart`, `metal_mixture`, `metal_chart_json`, `parse_metal_chart`, `builtin_metal_chart`
+  (`data/metal_chart.json` embedded as `lab/metal_chart_data.hpp`), `check_MC1`, `rows_met` and `met_formula` (over the compendium memory's met species), `row_said`),
+  `src/metal_chart.cpp`; `ui_impl.hpp`: `TABS` (six: `tab:reactions`, `tab:metals`), `TAB_COUNT`, `LOG_TAB`, `CHART_TAB`,
+  `reaction_log`, `met`, `Scrolled`, `log_scroll`, `chart_scroll`, `list_area`, `ListRow`, `list_rows`, `list_rect`,
+  `see_reactions` (from `refresh`), `ease_lists` (from `Ui::frame`),
+  `lists_wheel` (from `Ui::zoom`), `paint_lists`, `paint_laid` (`src/ui_log.cpp`, `src/ui_text.cpp`); the names
+  `notebook:reaction:K`, `notebook:metal:<ion>`, `notebook:list`; `Ui::progress`'s "reactions". Tests:
+  `test_reaction_log.cpp`, `test_metal_chart.cpp`.
+- (Stage 1368, `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1) `acid_chart.hpp` (`MeasuredPka`, `AcidStep`,
+  `AcidRow`, `AcidChart`, `make_acid_chart`, `builtin_acid_constants` (`data/acid_constants.json`), `form_shares`,
+  `acid_chart_json`, `parse_acid_chart`, `builtin_acid_chart` (`data/acid_chart.json`; both embedded as
+  `lab/acid_chart_data.hpp`), `check_AB1`, `acid_rows_met`, `ColourChange`, `colour_changes_met`, `acid_row_said`),
+  `src/acid_chart.cpp`; `ui_impl.hpp`: `TABS` (seven: `tab:acids`), `ACID_TAB`, `list_tab`, `acid_scroll`,
+  `ACID_HEAD_H` and its like, `acid_row_height`, `ListRow::acid`, `paint_acid_row` (`src/ui_log.cpp`); `notebook_rect`'s
+  three new tabs narrowed (`TAB_NAMES` "log", "metal", "pH"; the tree's labels the tabs' names); the name
+  `notebook:acid:<form>`. Tests: `test_acid_chart.cpp`.
 - (Stage 1207, `docs/TDD_1207_MODEL_SWITCH.md`, GAME_SPEC §13.7 "A model") `ui.hpp`: `Ui::model`; `Ui::experiments` reads the
   catalogue's `"models"` and keeps its reader; `ui_impl.hpp`: `tables_kept`, `InstalledModel`, `models`, `model_k`,
   `menu_models`, `models_read`, `models_button`, `read_models`, `models_layout`, `models_rect`, `models_press`,
@@ -1272,6 +1292,12 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 621) `study carry`: the tear's room is `Ui::view_room`; `MARK_MOST` 640000.
 - (Stage 695, `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`) `smooth ID`: an experiment with no tutorial walked by `lab::Pupil::watching_tutorial` (its catalogue entry's `watch_s`, 600 s where none).
 - (Stage 622) `study pass --limits` with `LAB_SECOND_RATIO=N` (the second colour by ratio while its changes count under N; 1 every one read) and `LAB_RATIO_STUDY` (each one by ratio held to the exact one: a `ratio` line a mark, its distances by quarters and by changes since a read, and O51; `pass_limits.cpp` `optics_ratio_report`).
+- (Stage 1173) `metal-chart --write PATH | --check PATH | --print` (`metal_chart.cpp`): the notebook's metal chart made
+  by the engine's speciation (`lab::make_metal_chart`), `data/metal_chart.json`; ctest `metal_chart_drift` holds the file
+  to it (MC1).
+- (Stage 1368) `acid-chart --write PATH | --check PATH | --print` (`acid_chart.cpp`): the notebook's acid chart made from
+  the engine's equilibria (`lab::make_acid_chart`), `data/acid_chart.json`; ctest `acid_chart_drift` holds the file to it
+  (AB1).
 - (Stage 715) `sound SCENES.json OUT.wav [--rate HZ]` (`sound.cpp`): the lab's sound of scenes given as key frames, a 1/60 s frame each, through `lab::sound::Mixer`, as a 16-bit stereo WAV (a maker's ear: the samples asked of the user).
 
 ## `native/hosts/chemsim/`
