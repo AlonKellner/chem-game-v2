@@ -322,7 +322,9 @@ TEST_CASE("label actions: a mystery poured away before the bench is solved still
 	c["contents"]["sodium_chloride"] = { { "g", 2 } };
 	json fuller = goal("other", 3);
 	fuller["terms"][0]["value"] = 30; // (more water than it starts with: met only once poured)
-	auto ui = screen(bench(json::array({ c, cup("other", 26) }), json::array({ fuller }), true));
+	json other = cup("other", 26);
+	c["glassware"] = other["glassware"] = "beaker"; // (poured from and into)
+	auto ui = screen(bench(json::array({ c, other }), json::array({ fuller }), true));
 	lab::Lab &l = ui->lab();
 	std::string why;
 	frames(*ui, 260);
