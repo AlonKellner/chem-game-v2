@@ -375,7 +375,7 @@ const Object &room() {
 			K("celsius", NUMBER).req().u("C").d("its temperature"),
 			K("kpa", NUMBER).in(1, 1000).u("kPa").d("(Stage 101) its pressure, fixed (one atmosphere unless given)"),
 			K("air_mol", NUMBER).u("mol").d("its air"),
-			K("co2_ppm", NUMBER).in(0, 100000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
+			K("co2_ppm", NUMBER).in(0, 500000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
 			K("humidity_pct", NUMBER).in(0, 100).u("%").d("(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry)"),
 			K("air", OBJECT).of_(room_air()).d("(Stage 1280) what its air already holds, a gas's mol each"),
 			K("air_changes_per_h", NUMBER).in(0, 12).u("1/h").d("(Stage 1280, GAME_SPEC §13.25) its vent: the times its whole air is changed an hour (OSHA's 4 to 12; 0 seals the room; six unless given)"),
