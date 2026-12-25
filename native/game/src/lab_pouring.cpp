@@ -3242,6 +3242,10 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		made_of(a, left);
 		x.aloft.push_back(a);
 	};
+	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
+	// command's transfers (already the next step's, in its ledger) a vessel that has no air cell yet lets nothing leave
+	// in this step; what would have left is owed, and leaves in the next, its cell made at that step's boundary
+	const bool waits = into.index >= 0 && x.aloft_cell.index < 0 && world().mid_step();
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
@@ -3258,7 +3262,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		}
 		x.drop_share = o.share > 0.0 && o.share <= 1.0 ? o.share : 1.0;
 		const double drop = x.drop_m3 * x.drop_share; // (of the liquid itself)
-		if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
+		if (waits && (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share)) {
+			x.owed_m3 += o.law * dt; // (Stage 1279) a stream begins at the next step, with this one's owed
+		} else if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
 			// a stream (or what is no liquid, which hangs from nothing): and with it what was owed
 			const double leaves = o.law * dt + x.owed_m3;
 			x.owed_m3 = 0.0;
@@ -3272,11 +3278,11 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 				x.owed_began = now; // (Stage 264, the user 2026-12-08: a lip's drop begins, and is on its way to leaving)
 			}
 			x.owed_m3 += o.law * dt;
-			if ((x.owed_m3 >= drop || overdue) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+			if (!waits && (x.owed_m3 >= drop || overdue) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 				drop_leaves(drop);
 			}
 		}
-	} else if (o.edge && overdue && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+	} else if (o.edge && overdue && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 		drop_leaves(x.drop_m3 * x.drop_share); // (Stage 265) nothing more comes to a coat's foot: what hangs there leaves in its time
 	} else if (lip && x.owed_m3 > 0.0) {
 		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
@@ -3285,13 +3291,13 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	if (!(x.owed_m3 > 0.0)) {
 		x.owed_began = -1;
 	}
-	if (o.solids > 0.0 && !(o.law > 0.0)) {
+	if (o.solids > 0.0 && !(o.law > 0.0) && !waits) {
 		stream_leaves(o.solids * dt, o.solids * dt, true); // a powder alone: its stream
 	}
 	// the air between: a cell of its own, made when first something leaves; its drains from the vessel and into the
 	// one under it (the first before the second, so that what a long step lets go can land in it)
 	const bool anything = exits > 0.0 || o.solids > 0.0 || !x.aloft.empty();
-	if (anything && into.index >= 0) {
+	if (anything && into.index >= 0 && !waits) {
 		if (x.aloft_cell.index < 0) {
 			Refusal why = Refusal::None;
 			CellMeta aloft_meta = world().open_meta();
