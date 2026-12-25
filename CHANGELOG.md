@@ -5,12 +5,6 @@
 - Tooling (docs/TDD_1507_MAINS_OWN_FAULT.md): where a session's ask for a gate is refused by a quick check that main's own tip fails too, it
   says that the fault is main's, and whom to tell.
 
-## Unreleased (2026-12-25, Stage 1477; the gate's quick checks before it is asked)
-
-- Tooling (docs/TDD_1477_QUICK_CHECKS_FIRST.md): a session's ask for a gate first runs the gate's checks that need no build, on its merge with
-  main, 13 s in the median; a fault is said with its mend and no gate asked. On a day's gates: 20 of 20 that had failed on these alone, none
-  of 40 that had passed. A gate asked meanwhile for the same commit is seen.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -175,6 +169,115 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1479.8 (2026-12-25, Stage 1477; the gate's quick checks before it is asked)
+
+- Tooling (docs/TDD_1477_QUICK_CHECKS_FIRST.md): a session's ask for a gate first runs the gate's checks that need no build, on its merge with
+  main, 13 s in the median; a fault is said with its mend and no gate asked. On a day's gates: 20 of 20 that had failed on these alone, none
+  of 40 that had passed. A gate asked meanwhile for the same commit is seen.
+
+## 0.1479.7 (2026-12-25, Stage 1466; indicator lamps a named SM1 exception)
+
+- **An indicator lamp lit or put out at once is no SM1 violation** (the user's choice through the inbox, beside their
+  "a light switch turning on ... rare and explicitly excluded"): a monitor's alarm lamp, a pump's run lamp. Only the
+  lamp's own pixels are not judged. `docs/TDD_1466_INDICATOR_LAMPS.md`.
+
+## 0.1479.6 (2026-12-25, Stage 1445; an ion's limiting current by its own coefficient)
+
+- **An electrode's limiting current divides by the ion's coefficient in its couple** (the red team's finding C-5):
+  `i_L = n F D c Sh / (|ν| h)`. It was `n F D c Sh / h`, right only where one ion takes the couple's electrons (Cu²⁺,
+  Zn²⁺, I₃⁻): hydrogen ions' limit (`2 H⁺ + 2 e⁻ → H₂`) was twice the law's and iodide's at an anode
+  (`3 I⁻ → I₃⁻ + 2 e⁻`) three times.
+  - **What moves**: a current held by hydrogen ions' or iodide's reaching the rod; where neither is near its limit the
+    change is the limit's small term in Butler and Volmer's law. The records it moved are in
+    `docs/TDD_1445_LIMITING_CURRENT.md`.
+
+## 0.1479.5 (2026-12-25, Stage 1421; the clock's keys step 1, 2, 5 a decade)
+
+- `docs/TDD_1421_SPEED_KEYS_ONE_TWO_FIVE.md`. The user's yes to q1415: `]`/`+`/`=` step the clock 1x, 2x, 5x, 10x,
+  20x ... and `[`/`-` 1/2x, 1/5x, 1/10x ..., so the lab's sound is heard on its tape (Stage 1359) between 1x and 10x
+  without the slider. The slider's stops are as they were. No record moves: no play or session presses these keys.
+
+## 0.1479.4 (2026-12-25, Stage 1462; the notebook tells only the buttons it draws)
+
+- **The notebook tells a screen reader only what it draws** (Playtest): its log buttons were told nameless before any
+  reading was recorded, and "submit" and "merge", with no place, at a corner. `docs/TDD_1462_NOTEBOOK_TOLD_AS_DRAWN.md`.
+
+## 0.1479.3 (2026-12-25, Stage 1472; tooling: a command too long for Windows)
+
+- `docs/TDD_1472_A_LONG_COMMAND.md`. Main's Windows build failed since methyl orange's spectra: the renderer's key took its
+  79 files in the command itself, past the 8191 characters Windows takes. The lists go by a file; the key is the same. A
+  ctest (`custom_command_length`) holds every generated command to 4000 characters, on any machine.
+
+## 0.1479.2 (2026-12-25, Stage 1471; puzzles 22, 24 and 34 as round 3 has them)
+
+- `docs/TDD_1471_ROUND3_BENCHES.md`: 22 starts with its burner under the wrong cup; 24 has no burner; 34's four cups are clamped.
+  Each is still solved as before. No record moves.
+
+## 0.1479.1 (2026-12-25, Stage 1426; a bed's strata keep their grains)
+
+- `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`. A crystallising bed's strata no longer lose all but a billionth of their
+  grains a step (the user's nickel bottle: grain sizes past a metre, then infinite, read by each stratum's packing). What the
+  strata hold over the solid's count comes from a stratum that lost some by the share that went with it, the rest from every
+  stratum alike.
+
+## 0.1479.0 (2026-12-25, Stage 1479; a merge tried leaves no mark)
+
+- **`make conflicts B=stage-N [ONTO='stage-M ...']`** (tooling): the files a merge of a branch would leave in conflict,
+  with main and with others merged before it, tried in no worktree.
+- **A merge tried and never made leaves no "make again" mark**: the conductor's own (`merges_nothing`) gave the merge
+  drivers no file of their own, so they wrote into the main checkout's git directory (270 lines since 15 December).
+  `land.git` now gives every `merge-tree` one thrown away.
+
+## 0.1474.0 (2026-12-25, Stage 1474; tooling: the approvals, one entry a move)
+
+- `docs/TDD_1474_ONE_ENTRY_A_MOVE.md`. `make approvals` showed 461 lists; it shows the 22 moves of main's records that wait.
+  A branch's lists wait for its land, its newest replaces the older, a move listed several times is one entry under the
+  stage that moved it, and an older record a merge brought back is no move. Nothing is deleted (`superseded/`, `withdrawn/`).
+
+## 0.1465.0 (2026-12-25, Stage 1465; puzzle 19, the bead that hangs)
+
+- **Puzzle 19, the bead that hangs** (`docs/TDD_1465_BEAD_HANGS.md`): full salt water, then water laid gently over it, and a nylon
+  bead hangs at their boundary for ten minutes. Stirred, or the other way round, it lies on the floor. The goal reads where the bead
+  rests (`rests_ml`). No record moves.
+
+## 0.1459.11 (2026-12-25, Stage 1413; crystals born through the liquid, and a film's bubbles thinned out)
+
+- `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`. The user's bottle of nickel sulfate boiling down no longer jumps (SM1)
+  as its crystals come out or as its water thins to a film: what a step makes is born through the liquid (the settling
+  cloud's top goes up by its share), and a film shallower than a bubble boils by the share of each bubble it holds,
+  x²(3 − 2x), where Stage 1192 stopped its bubbles in one frame.
+
+## 0.1459.10 (2026-12-25, Stage 1454; each thermal camera palette button says the palette it sets)
+
+- **The thermal camera's palette buttons are named by their own palette** (Playtest, found writing the gesture scripts):
+  four of the five said another palette's name ("arctic" set white_hot). Each now says its palette's short name.
+  `docs/TDD_1454_CAMERA_PALETTE_NAMES.md`.
+
+## 0.1459.9 (2026-12-25, Stage 1440; a check within a share of one or more fails)
+
+- **`within` takes a share under one** (QA, the findings ledger's Q-1 and Q-2; `docs/TDD_1440_WITHIN_A_SHARE.md`): the
+  tests' `testing_support::within(value, share, margin)` fails a share outside (0, 1) or a negative margin, with a
+  self-test. Two checks it held to nothing are mended: methane's heat in `test_shimmer.cpp` (its share and margin had
+  changed places: a share of 1500 passed nought) and a Bunsen's mirror bend (a thousandth of the bend squared).
+  - **No record moves**: tests alone.
+
+## 0.1459.8 (2026-12-25, Stage 1332; the eye's glare)
+
+- `docs/TDD_1332_GLARE.md`. The eye's glare drawn (§12.5, `display_glare`): CIE 135's veil of the light past the
+  display's white over what the passes show, one rule for any light (flames, lamps, glints): each pixel's excess past
+  its brightest channel's 1, written by the meter's pass, on a pyramid (each level taken by 1, 3, 3 and 1 eighths each
+  way, so a light's place within a coarse pixel is kept), each level blurred by a Gaussian of 1.2 of its pixels (the
+  finest by 0.5 too), taken up bilinearly, the levels' weights fitted by least squares to Stage 1275's reference
+  (`lab::optics_glare_fit`, `optics_glare_drawn`, `optics_glare_shown`; the GPU's `GLARE` pass, its pyramid in a
+  storage buffer in half precision). Where nothing is past white the picture is the same to the byte.
+- `make glare-check`: the GPU's veil read back and held to the reference (within a tenth at 0.1 to 2 degrees), and the
+  lit bench with its burner out held the same to the byte (`data/plays/glare.json`, `tools/glare_check.py`;
+  `LAB_GLARE_PROBE`, `LAB_GLARE=0`, `LAB_PASS_TIMES=glare` each step's milliseconds).
+- C API: `cg_optics.eye_deg_per_px`, `cg_optics_glare_head`, `cg_optics_glare_held`.
+- Tests: `test_glare_drawn.cpp` (the pass against the reference for a small light and a barium flame at 1 %; the lit
+  bench, its burner out, the same to the byte; a plain flame lit measured; the lights dragged over a lit sodium flame
+  frame by frame, no jump).
 
 ## 0.1459.7 (2026-12-25, Stage 1444; an invariant's id is its alone)
 
