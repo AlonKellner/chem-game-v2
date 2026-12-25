@@ -200,6 +200,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 	}
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
+	if (!relabel_of.empty()) {
+		// (Stage 1170) a press in the label's field leaves it; any other leaves the label as it was
+		if (Rect r; relabel_rect(selected, r) && r.has(x, y)) {
+			return;
+		}
+		relabel_of.clear();
+	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
@@ -343,7 +350,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
 				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
-				if (species != "solid" || !view.instruments) {
+				if (species != "solid" || !(view.instruments || lab_view.secret)) { // (Stage 1170)
 					command["species"] = species;
 				}
 				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {
@@ -644,6 +651,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
+	}
+	if (Rect r; !carrying && relabel_rect(selected, r) && r.has(x, y)) { // (Stage 1170) its own label, to type
+		if (allowed_click("relabel:" + id(selected))) {
+			relabel_of = id(selected);
+			relabel_text = view.items[static_cast<size_t>(selected)].second_label;
+		}
+		return;
 	}
 	for (const auto &[what, r] : record_buttons()) {
 		if (r.has(x, y) && !carrying) {

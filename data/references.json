@@ -86,6 +86,38 @@
 			}
 		},
 		{
+			"id": "albers1983loop",
+			"type": "article-journal",
+			"title": "Accuracy of calibrated-loop transfer",
+			"author": [
+				{
+					"family": "Albers",
+					"given": "A. C."
+				},
+				{
+					"family": "Fletcher",
+					"given": "R. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1983
+					]
+				]
+			},
+			"container-title": "Journal of Clinical Microbiology",
+			"volume": "18",
+			"issue": "1",
+			"page": "40-42",
+			"DOI": "10.1128/jcm.18.1.40-42.1983",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract: loops calibrated to deliver 0.001 and 0.01 mL (2026-12-24)"
+			}
+		},
+		{
 			"id": "alluard1865solubility",
 			"type": "article-journal",
 			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
@@ -2082,6 +2114,45 @@
 			}
 		},
 		{
+			"id": "ferwerda1996adaptation",
+			"type": "paper-conference",
+			"title": "A model of visual adaptation for realistic image synthesis",
+			"author": [
+				{
+					"family": "Ferwerda",
+					"given": "James A."
+				},
+				{
+					"family": "Pattanaik",
+					"given": "Sumanta N."
+				},
+				{
+					"family": "Shirley",
+					"given": "Peter"
+				},
+				{
+					"family": "Greenberg",
+					"given": "Donald P."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1996
+					]
+				]
+			},
+			"container-title": "Proceedings of SIGGRAPH 96",
+			"page": "249-258",
+			"DOI": "10.1145/237170.237262",
+			"URL": "https://en-cg-web.coecis.cornell.edu/pubs/1996/FPSG96.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text, eqs. 3 to 6: the cones' threshold against the adaptation luminance, eq. 4 (2026-12-24)"
+			}
+		},
+		{
 			"id": "fish1971diffusion",
 			"type": "article-journal",
 			"title": "Diffusion Coefficient of SO2 in Air",
@@ -2732,6 +2803,31 @@
 			},
 			"DOI": "10.6028/bulletin.201",
 			"page": "659"
+		},
+		{
+			"id": "harvey2016analytical",
+			"type": "book",
+			"title": "Analytical Chemistry 2.1",
+			"author": [
+				{
+					"family": "Harvey",
+					"given": "David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"publisher": "DePauw University (LibreTexts)",
+			"URL": "https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "section 10.4, atomic absorption: as much as 95 % of a nebulised solution never reaches the flame (2026-12-24)"
+			}
 		},
 		{
 			"id": "harvie1984mineral",
@@ -3439,6 +3535,25 @@
 			"custom": {
 				"access": "second-hand: NIST's ThermoML file",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "jenway2011pfp7",
+			"type": "report",
+			"title": "PFP7 Flame Photometer Manual",
+			"publisher": "Jenway (Bibby Scientific)",
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"URL": "https://assets.wolflabs.co.uk/AssetsStore/Jenway_Flame-Photometer_PFP7_manual.pdf",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts",
+				"checked": "the full text (the copy of 2011-10-05), p. 7, specification: sample uptake 2 to 6 mL/min, air 6 L/min (2026-12-24)"
 			}
 		},
 		{
@@ -4997,6 +5112,141 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/acs.jpcc.5b08848"
+		},
+		{
+			"id": "niosh1994idlh",
+			"type": "report",
+			"title": "NIOSH Documentation for Immediately Dangerous to Life or Health Concentrations (IDLH)",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/idlh/intridl4.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007ammonia",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Ammonia",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0028.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007bromine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Bromine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0064.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007chlorine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Chlorine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0115.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007sulfurdioxide",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0575.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
 		},
 		{
 			"id": "nist2026srd46",
@@ -7177,6 +7427,41 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.5194/acp-8-5017-2008"
+		},
+		{
+			"id": "vantrigt1965damping",
+			"type": "article-journal",
+			"title": "Determination of the a'-parameter of resonance lines in flames",
+			"author": [
+				{
+					"family": "van Trigt",
+					"given": "C."
+				},
+				{
+					"family": "Hollander",
+					"given": "Tj."
+				},
+				{
+					"family": "Alkemade",
+					"given": "C. Th. J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1965
+					]
+				]
+			},
+			"container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+			"volume": "5",
+			"page": "813-833",
+			"URL": "https://dspace.library.uu.nl/handle/1874/17027",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the scanned full text: a' = sqrt(ln 2) times the Lorentz over the Doppler full widths (the standard a); Table 2, p. 827; a' as T to -1.1 to -1.3, p. 829 (2026-12-24)"
+			}
 		},
 		{
 			"id": "verhoeckx1987adsorption",
