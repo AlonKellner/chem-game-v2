@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1455; GAME_SPEC §20's iodine and metals rows say what the model holds)
-
-- **Two declared simplifications no longer deny what the model has** (Critic's find, QA's mend;
-  `docs/TDD_1455_SIMPLIFICATIONS_SINCE.md`): iodine's row said there was no liquid iodine and no iodine in water
-  (species since Stage 572), the metals' row that there were no zincate, aluminate or ammine complexes (since Stage 81).
-  - **No record moves**: the text of §20 and the trust pages alone.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -171,6 +164,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1459.6 (2026-12-25, Stage 1455; GAME_SPEC §20's iodine and metals rows say what the model holds)
+
+- **Two declared simplifications no longer deny what the model has** (Critic's find, QA's mend;
+  `docs/TDD_1455_SIMPLIFICATIONS_SINCE.md`): iodine's row said there was no liquid iodine and no iodine in water
+  (species since Stage 572), the metals' row that there were no zincate, aluminate or ammine complexes (since Stage 81).
+  - **No record moves**: the text of §20 and the trust pages alone.
 
 ## 0.1459.5 (2026-12-25, Stage 1446; chem_tool run reports a bench with a balance)
 
