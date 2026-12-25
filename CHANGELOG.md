@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1388.2 (2026-12-25, Stage 1351; hints and walk-throughs for fifteen more puzzles)
+
+- Puzzles 18, 23, 26, 27, 33 to 36, 41, 45, 48, 57, 58, 60 and 61 have three hints and a walk-through, and the sections
+  back, room and halves their longer explanations. Content only. `docs/TDD_1351_PUZZLE_HINTS.md`.
+
 ## 0.1388.1 (2026-12-24, Stage 1179; Stage 783 on main without 693)
 
 - No behaviour of its own: Stage 783 (a burner stood in a vessel) and its stack carried to a branch without Stage 693's merge (`docs/TDD_1179_783_ON_MAIN_WITHOUT_693.md`).
