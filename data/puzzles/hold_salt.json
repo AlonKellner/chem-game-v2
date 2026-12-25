@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 27 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): which ones hold salt? Six clear cups filled to different heights, three of 1 M table salt (20, 30 and 40 g of water) and three of water (25, 35 and 15 g); a small dish; two jugs; a burner: a few drops boiled dry tell a cup, and the cup itself is kept.",
+	"note": "Puzzle 27 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): which ones hold salt? Six clear cups filled to different heights, three of 1 M table salt (20, 30 and 40 g of water) and three of water (25, 35 and 15 g); a small dish; two jugs; a burner: a few drops boiled dry tell a cup, and the cup itself is kept. (Stage 1451) A pipette (a few drops): the 0.2 mL one, a tool to take a little of a cup with nothing wasted.",
 	"grid": [
 		56,
 		30
@@ -24,6 +24,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 20
@@ -45,6 +52,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 25
@@ -63,6 +77,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 30
@@ -84,6 +105,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 35
@@ -102,6 +130,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 40
@@ -123,6 +158,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 15
@@ -177,6 +219,19 @@
 				42,
 				22
 			]
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 0.2,
+			"wall": "glass",
+			"wall_g": 1,
+			"at": [
+				38,
+				20
+			],
+			"label": "pipette (a few drops)"
 		}
 	],
 	"goals": [
