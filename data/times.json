@@ -98,7 +98,7 @@
 			"minutes": 3
 		},
 		"combustion_ideal": {
-			"screen_s": 31.7,
+			"screen_s": 35.4,
 			"reading_s": 142.5,
 			"minutes": 3
 		},
@@ -178,12 +178,12 @@
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 304.0,
-			"reading_s": 660.0,
-			"minutes": 16
+			"screen_s": 450.2,
+			"reading_s": 761.0,
+			"minutes": 20
 		},
 		"freezing_ideal": {
-			"screen_s": 36.9,
+			"screen_s": 43.5,
 			"reading_s": 176.5,
 			"minutes": 4
 		},
@@ -373,7 +373,7 @@
 			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 55.5,
+			"screen_s": 62.5,
 			"reading_s": 161.0,
 			"minutes": 4
 		},

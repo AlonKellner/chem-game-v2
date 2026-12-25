@@ -1061,6 +1061,16 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 			now.push_back(i);
 		}
 	}
+	if (const LabelRing *ring = open_ring()) { // (Stage 1246) a focused label's vessel
+		for (const HudLabel &l : hud_labels) {
+			if (l.name == ring->label) {
+				const int i = item_index(l.item);
+				if (i >= 0 && i != drag && std::find(now.begin(), now.end(), i) == now.end()) {
+					now.push_back(i);
+				}
+			}
+		}
+	}
 	return now;
 }
 

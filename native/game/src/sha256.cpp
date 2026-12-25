@@ -1,5 +1,6 @@
 #include "lab/sha256.hpp"
 
+#include <algorithm>
 #include <bit>
 #include <cstring>
 
@@ -103,6 +104,54 @@ std::string Sha256::hex() {
 		}
 	}
 	return out;
+}
+
+std::string files_sha256(std::vector<std::pair<std::string, std::string>> files) {
+	std::stable_sort(files.begin(), files.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	Sha256 h;
+	for (size_t k = 0; k < files.size(); ++k) {
+		if (k > 0 && files[k].first == files[k - 1].first) {
+			continue;
+		}
+		const auto &[path, bytes] = files[k];
+		const char nought = 0;
+		h.update(path.data(), path.size());
+		h.update(&nought, 1);
+		h.update_u64(bytes.size());
+		h.update(bytes.data(), bytes.size());
+	}
+	return h.hex();
+}
+
+std::string manifest_sha256(std::string_view manifest) {
+	std::string bytes(manifest);
+	const auto space = [&](size_t at) { return at < bytes.size() && (bytes[at] == ' ' || bytes[at] == '\t' || bytes[at] == '\n' || bytes[at] == '\r'); };
+	for (size_t at = bytes.find("\"hash\""); at != std::string::npos; at = bytes.find("\"hash\"", at + 1)) {
+		if (at > 0 && bytes[at - 1] == '\\') {
+			continue; // (inside a text: \"hash\")
+		}
+		size_t k = at + 6;
+		while (space(k)) {
+			++k;
+		}
+		if (k >= bytes.size() || bytes[k] != ':') {
+			continue;
+		}
+		++k;
+		while (space(k)) {
+			++k;
+		}
+		if (k >= bytes.size() || bytes[k] != '"') {
+			continue;
+		}
+		for (++k; k < bytes.size() && ((bytes[k] >= '0' && bytes[k] <= '9') || (bytes[k] >= 'a' && bytes[k] <= 'f') || (bytes[k] >= 'A' && bytes[k] <= 'F')); ++k) {
+			bytes[k] = '0';
+		}
+		break; // (its own: the first)
+	}
+	Sha256 h;
+	h.update(bytes.data(), bytes.size());
+	return h.hex();
 }
 
 } // namespace lab

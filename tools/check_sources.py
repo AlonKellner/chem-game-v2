@@ -36,6 +36,7 @@ STATUSES = ("open", "unsaid", "unread", "restricted")  # what a licence's terms 
 TEST_CASE = re.compile(r'TEST_CASE\("((?:[^"\\]|\\.)*)"')
 GUT_TEST = re.compile(r"^func (test_\w+)", re.M)
 PARTS = ("smell",)  # folders a copy may leave out (Stage 684; data/smell/LICENSE.md): their entries are not stale without them
+MODELS = "models"  # (Stage 1207) data/models/<id>/: a model's own folder, held to its own sources.json, not to data/sources.json
 
 
 def leaves(value, path, out):
@@ -66,10 +67,13 @@ def data_leaves(files):
 	return out
 
 
-def read_data():
+def read_data(root=DATA, skip_models=True):
+	"""(Stage 1207) the official model's files leave out data/models/: each model's folder is read alone (models())."""
 	files = {}
-	for path in sorted(glob.glob(os.path.join(DATA, "**", "*"), recursive=True)):
-		rel = os.path.relpath(path, DATA).replace(os.sep, "/")
+	for path in sorted(glob.glob(os.path.join(root, "**", "*"), recursive=True)):
+		rel = os.path.relpath(path, root).replace(os.sep, "/")
+		if skip_models and rel.split("/")[0] == MODELS:
+			continue
 		if path.endswith(".json"):
 			with open(path, encoding="utf-8") as f:
 				files[rel] = json.load(f)
@@ -158,8 +162,8 @@ def check_terms(label, entry, kind, licences):
 	return []
 
 
-def check(files, registry, names, doc):
-	"""The failures, as sentences."""
+def check(files, registry, names, doc, where=""):
+	"""The failures, as sentences. (Stage 1207) `where`: a model's folder under data/ ("models/dev/"), its own registry's."""
 	errors = []
 	entries = registry.get("entries", [])
 	licences, methods = registry.get("licences", {}), registry.get("methods", {})
@@ -206,16 +210,42 @@ def check(files, registry, names, doc):
 			for v in sorted(set().union(*singles.values())):
 				covered.add(v)
 				if first.setdefault(v, n) != n:
-					errors.append(f"data/{v}: two entries say where it comes from ({first[v]} and {n}): a value has one")
+					errors.append(f"data/{where}{v}: two entries say where it comes from ({first[v]} and {n}): a value has one")
 			part = pattern.split("/")[0]
 			if part in PARTS and not any(f.startswith(part + "/") for f in files):
 				continue
 			# each of its names, alone: a misspelt or vanished one is stale too
 			for single, matched in singles.items():
 				if not matched:
-					errors.append(f"{label}: '{single}' matches no value in data/ (stale)")
+					errors.append(f"{label}: '{single}' matches no value in data/{where} (stale)")
 	for v in sorted(values - covered):
-		errors.append(f"data/{v}: no entry in data/{REGISTRY} says where it comes from")
+		errors.append(f"data/{where}{v}: no entry in data/{where}{REGISTRY} says where it comes from")
+	return errors
+
+
+def models():
+	"""(Stage 1207) each model's folder, data/models/<id>/: (its place under data/, its files, its registry or None)."""
+	out = []
+	for folder in sorted(glob.glob(os.path.join(DATA, MODELS, "*"))):
+		if not os.path.isdir(folder):
+			continue
+		where = MODELS + "/" + os.path.basename(folder) + "/"
+		registry = None
+		if os.path.exists(os.path.join(folder, REGISTRY)):
+			with open(os.path.join(folder, REGISTRY), encoding="utf-8") as f:
+				registry = json.load(f)
+		out.append((where, read_data(folder, False), registry))
+	return out
+
+
+def check_models(scopes, names, doc):
+	"""(Stage 1207) each model's folder against its own registry: a model's numbers are its own, the official's are data/'s."""
+	errors = []
+	for where, files, registry in scopes:
+		if registry is None:
+			errors.append(f"data/{where}: a model's folder holds its own {REGISTRY}, saying where each of its numbers comes from")
+			continue
+		errors += check(files, registry, names, doc, where)
 	return errors
 
 
@@ -295,13 +325,28 @@ def self_test():
 	f = {k: v for k, v in files.items() if k.split("/")[0] not in PARTS}
 	assert not check(f, r, names, doc), "a copy without data/smell passes"
 	cases.append(("a stale entry of a part that is there", {**f, "smell/table.json": {}}, r, names, doc, "'smell/table.json/gone/#' matches no value"))
+	# (Stage 1207) a model's number with no entry in its own registry, and a model's folder with no registry
+	scopes = models()
+	assert scopes and not check_models(scopes, names, doc), "the models' folders pass first"
+	where, mf, mr = scopes[0]
+	mf = copy.deepcopy(mf)
+	mf["model.json"]["version_n"] = 2
+	model_cases = [("a model's new number", [(where, mf, mr)], f"data/{where}model.json/version_n: no entry in data/{where}{REGISTRY}"),
+		("a model's folder with no registry", [(where, scopes[0][1], None)], f"data/{where}: a model's folder holds its own {REGISTRY}")]
+	assert not any(k.split("/")[0] == MODELS for k in files), "the official model's files leave data/models/ out"
 	failed = 0
+	for what, s, expected in model_cases:
+		errors = check_models(s, names, doc)
+		if not any(expected in e for e in errors):
+			print(f"self-test: {what} was not detected (expected '{expected}'; got {errors})")
+			failed += 1
 	for what, f, r, n, d, expected in cases:
 		errors = check(f, r, n, d)
 		if not any(expected in e for e in errors):
 			print(f"self-test: {what} was not detected (expected '{expected}'; got {errors})")
 			failed += 1
-	print(f"check_sources self-test: {len(cases) - failed} of {len(cases)} corruptions detected")
+	total = len(cases) + len(model_cases)
+	print(f"check_sources self-test: {total - failed} of {total} corruptions detected")
 	return 1 if failed else 0
 
 
@@ -347,11 +392,12 @@ def main():
 	if "--twin" in sys.argv[1:]:
 		return twin(sys.argv[sys.argv.index("--twin") + 1])
 	files, registry, names, doc = repository()
-	errors = check(files, registry, names, doc)
+	scopes = models()
+	errors = check(files, registry, names, doc) + check_models(scopes, names, doc)
 	for e in errors:
 		print(e)
 	values = data_leaves(files)
-	print(f"check_sources: {len(values)} values in data/, {len(registry.get('entries', []))} entries, {len(errors)} failures")
+	print(f"check_sources: {len(values)} values in data/, {len(registry.get('entries', []))} entries; {len(scopes)} models' folders; {len(errors)} failures")
 	return 1 if errors else 0
 
 
