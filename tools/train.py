@@ -4669,6 +4669,30 @@ def self_test_1414():
 
 
 @beside
+def self_test_1422():
+    """(Stage 1422) A queue with work and no conductor: a make starts one, once in START_AGAIN_S; none for an empty queue,
+    a young one, or one a conductor runs; and one that could not be started is not said to be."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path, starts, now = os.path.join(d, "again"), [], 1e9
+        start = lambda: starts.append(1) or True
+        again = lambda at=now: started_again(at, start, path)
+        old = [{"branch": "stage-1", "at": now - STALL_GRACE_S - 1}]
+        with contextlib.redirect_stderr(io.StringIO()):
+            assert stalled_banner(now, [], False, ["x"], again) == "" and not starts, "an empty queue: started"
+            assert stalled_banner(now, [{"branch": "stage-1", "at": now}], False, ["x"], again) == "" and not starts, "young: started"
+            assert stalled_banner(now, old, True, ["x"], again) == "" and not starts, "one runs: another started"
+            assert "started now" in stalled_banner(now, old, False, ["x"], again) and len(starts) == 1, "not started"
+            assert "started now" not in stalled_banner(now + 60, old, False, ["x"], lambda: again(now + 60)) and len(starts) == 1, \
+                "started again a minute after"
+            assert again(now + START_AGAIN_S) and len(starts) == 2, "not started again after the while"
+            assert not started_again(now + 9 * START_AGAIN_S, lambda: False, path), "said to be started where it was not"
+            assert again(now + 9 * START_AGAIN_S) and len(starts) == 3, "a start that failed counted"
+            assert "started now" not in stalled_banner(now, old, False, ["x"]), "a test's queue started a conductor"
+
+
 def self_test_1407():
     """(Stage 1407) A train is held while the set's lane runs, however long; let go at the third look in a row that finds it run by
     nobody; a lane idle for a look or two between its trains holds it on. The lane's real lock tells: held here, or free."""
@@ -7490,10 +7514,34 @@ TOOLS_GRACE_S = 3600  # (a change on main an hour old: a session merging main of
 STALL_GRACE_S = 120  # (Stage 318) a queue just joined: its conductor is starting
 
 
-def stalled_banner(now=None, items=None, conducting=None, lines=None):
+# (Stage 1422, docs/TDD_1422_STARTED_AGAIN.md) once a while: a conductor that keeps ending is not started at every make
+START_AGAIN_S = 600
+
+
+def started_again(now=None, start=None, path=None):
+    """(Stage 1422) A conductor started for a queue nobody works, once in START_AGAIN_S on this machine: whether it was."""
+    now = time.time() if now is None else now
+    path = path or os.path.join(L.cache_dir(), "conductor_started_again")
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if 0 <= now - float(open(path).read()) < START_AGAIN_S:
+                return False
+        except (OSError, ValueError):
+            pass
+        if not (start or start_conductor)():
+            return False
+        with open(path, "w") as f:
+            f.write(f"{now}\n")
+    return True
+
+
+def stalled_banner(now=None, items=None, conducting=None, lines=None, again=None):
     """(Stage 318) At every make, in every worktree: a queue whose oldest entry is over STALL_GRACE_S old with no
     conductor running, said with the conductor's last line (2026-12-08: it ended on one branch's CHANGELOG, said in its
-    log alone, and three stages waited 40 minutes). Returns the line said, or ""."""
+    log alone, and three stages waited 40 minutes). Returns the line said, or "". (Stage 1422) And one is started
+    (AGAIN): on 2026-12-25 this Mac's restart ended it, and 24 branches waited until a person saw it."""
+    again = again or (started_again if items is None and not os.environ.get("GITHUB_ACTIONS") else lambda: False)
     if items is None:
         with Queue() as q:
             items = list(q.items)
@@ -7504,7 +7552,8 @@ def stalled_banner(now=None, items=None, conducting=None, lines=None):
         return ""
     last = (last_lines(1) if lines is None else lines) or [""]
     line = (f"!! the land train is stopped: {len(items)} queued ({', '.join(it['branch'] for it in items)[:120]}), no "
-            f"conductor running; its log's last line: {last[-1][:200]} -- make land (any queued branch's) starts one")
+            f"conductor running; its log's last line: {last[-1][:200]} -- "
+            + ("one is started now (Stage 1422)" if again() else "make land (any queued branch's) starts one"))
     print(line, file=sys.stderr)
     return line
 
@@ -7947,6 +7996,7 @@ def self_tests():
     self_test_416()
     self_test_447()
     self_test_492()
+    self_test_1422()
     self_test_493()
     self_test_499()
     self_test_618()

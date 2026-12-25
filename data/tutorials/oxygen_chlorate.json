@@ -261,7 +261,7 @@
 		{
 			"part": "Heating",
 			"title": "Gently, 8 minutes",
-			"text": "Pick up the crucible and click a free square of the bench; pick up the burner and click the crucible to set it under it; open its valve to about a quarter. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
+			"text": "Pick up the crucible and click a free square of the bench; pick up the burner and click the crucible to set it under it; right-click the burner, open its valve to about a quarter. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
 			"why": "Heated gently first, the oxygen leaves slowly and nothing is thrown out of the crucible. The lid stays on, a little ajar (its hole), to keep the powder in and let the gas out.",
 			"checks": [
 				{
@@ -317,7 +317,7 @@
 		},
 		{
 			"title": "Strongly, 12 minutes",
-			"text": "Open the valve fully and heat for 12 minutes more.",
+			"text": "Right-click the burner, open its valve fully and heat for 12 minutes more.",
 			"why": "2 KClO3 -> 2 KCl + 3 O2: the oxygen leaves as gas and the white potassium chloride stays with the black dioxide.",
 			"checks": [
 				{
@@ -438,7 +438,7 @@
 		},
 		{
 			"title": "Heated again, 10 minutes",
-			"text": "Back to the bench, the burner under it, its valve fully open, for 10 minutes.",
+			"text": "Back to the bench, the burner under it; right-click the burner and open its valve fully, for 10 minutes.",
 			"why": "Whether all the oxygen has gone is not seen by looking: heat again and weigh again. A mass that no longer falls (within 5 mg) says it is done.",
 			"checks": [
 				{
