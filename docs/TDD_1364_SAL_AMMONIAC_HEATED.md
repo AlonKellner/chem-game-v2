@@ -104,3 +104,16 @@ The owed figure is the largest measured: 3.25 G for that sample on GitHub's x86 
 
 1 g of sal ammoniac with 3 g of table salt in a 50 mL beaker over a burner at 0.85: `test_sal_ammoniac_heated.cpp`. Before, 1.0000 g left at 546 °C. Now under a milligram is left at 110 s, and none at three minutes; the
 table salt is whole. The limits (1 mg left, the salt whole to 1 mg) were written before the run.
+
+## 8. What moves (2026-12-25)
+
+Every experiment of the catalogue against its record, on GitHub's runners, before main's Stage 1179 (with 721) was merged. Four move a reading beyond its instrument's resolution; 21 move within it, the most by 0.06 of it; the other 78 are the same.
+
+| Experiment | Reading | Was | Now | Resolutions | Why |
+|---|---|---|---|---|---|
+| `copper_cycle` | the emptied beaker, step 15 | 44.27 °C | 43.79 | 4.8 | its hydrochloric acid gives off a trace of its gas; the hot beaker's last film, and with it the air's exchange at its mouth, ends at another moment |
+| `sulfate` | the crucible, step 21, drying | 88.78 °C | 88.42 | 3.6 | the same, in the crucible it dries in |
+| `antacid` | the flask at its end point | pH 9.073 | 9.104 | 3.1 | the end point: some 5e-8 mol of acid gone moves it; the conductivity moves by 0.005 % |
+| `lechatelier` | the warmed tube, step 8 | 55.29 °C | 55.10 | 1.9 | 1.9 mg of hydrogen chloride leaves its strong acid, and takes its heat |
+
+The causes of the first two are read from the readings beside them, not traced step by step. The acid of `lechatelier` is where the law gives too much gas (§20, `strong_acid_vapour_high`).
