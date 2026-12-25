@@ -791,6 +791,7 @@
 				"species:phenolphthalein*",
 				"species:bromothymol_blue*",
 				"species:methyl_red*",
+				"species:methyl_orange*",
 				"species:acetic_acid_aq",
 				"species:*phthala*",
 				"species:ammonium_ion"
@@ -804,10 +805,11 @@
 			"touches": [
 				"species:phenolphthalein*",
 				"species:bromothymol_blue*",
-				"species:methyl_red*"
+				"species:methyl_red*",
+				"species:methyl_orange*"
 			],
-			"text": "The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64)",
-			"error": "Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes"
+			"text": "The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64); how deep methyl orange's colour is, an estimate (Stage 1307)",
+			"error": "Their colours do not move with temperature; methyl orange's depth is −20 to +30 % sure; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes"
 		},
 		{
 			"id": "salts_grow_at",

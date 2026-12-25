@@ -1567,6 +1567,18 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
   KHP reads pH 3.987 against IUPAC's primary standard 4.005 (`measured: phthalic acid's constants`), K⁺ with hydrogen
   phthalate given no Pitzer pair.
 
+## Methyl orange (Stage 1307)
+
+- **Its constant**: Goto 2026, Mendeley Data 10.17632/jp2j9hz6v9, version 2 (CC BY 4.0), spectra in water at twelve pH from 2 to 7, 25.0 ± 0.1 °C, 0.10 mol/L of NaCl, 10 mm cells.
+  Two forms and one constant through every nanometre from 350 to 650 give pK' 3.298 (3.289 to 3.320 by halves of the range); how it is read was written before it was computed
+  (`docs/TDD_1307_METHYL_ORANGE.md`). At zero ionic strength 3.431, by the game's own activities; the gate holds the game to 3.289 to 3.320 at the dataset's salt.
+- **Its colours**: the shapes are the same dataset's (red's peak 508 nm, yellow's 464, crossing at 471). The scale is **an estimate**: the yellow form 19,652 L/mol/cm at 464 nm, the
+  median of three measured calibrations in water, 15,877 (Monteil et al. 2016, pH 14), 19,652 (Ibrahim et al. 2023) and 25,320 (Sabatini et al. 2021, pH 5.5); the red form is then
+  34,300 at 508. Some −20 to +30 %. Refused by terms written before: 5,680 and about 7,700 (too weak for the band), and Inagawa et al. 2020's stated 1.0 × 10⁻⁵ mol/L and a
+  126,161 at 505 nm (too strong); the median of all seven is the same.
+- **No heat of ionisation is read**: its colour does not move with temperature, as the other indicators' does not.
+- **Diffusion** 4.3 × 10⁻¹⁰ m²/s, both forms, estimated: the mean of the Wilke–Chang and Hayduk–Minhas correlations (5.23 and 3.30), Le Bas's volume 330 cm³/mol.
+
 ## Ice (Stage 71)
 
 `docs/TDD_71_ICE.md`; GAME_SPEC §8, §9. Fetched 2026-11-27.
