@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1388; a held train is gated again while it waits)
+
+- `docs/TDD_1388_GATED_WHILE_HELD.md`. Tooling only. A passed train held over 5 min for another lane's remade set is made again on that
+  set's train and gated there meanwhile; its first pass is kept in case the set does not land. `LAND_HELD_GATED=0`: as before.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
