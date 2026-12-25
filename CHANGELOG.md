@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1309; puzzles 54, 55 and 56, two clear waters make a solid)
+
+- Three puzzles: the chalk off the rust with only a strong acid (vinegar's salt turns it into vinegar), clean chalk out
+  of dirty chalk (the soda water brings the dissolved chalk back) and pure water (baryta leaves a salt that does not
+  dissolve); puzzle 52 gets a fresh portion of chalk. `docs/TDD_1309_TWO_CLEAR_WATERS.md`.
+
 ## Unreleased (2026-12-25, Stage 1308; puzzles 51 and 52, strong acids and weak ones)
 
 - Two puzzles in a new section, "Strong acids and weak ones": rust, whole and clean (vinegar takes the chalk and leaves

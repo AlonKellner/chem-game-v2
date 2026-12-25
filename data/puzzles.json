@@ -67,6 +67,12 @@
 			"title": "Strong acids and weak ones",
 			"summary": "A strong acid shows all it has at once and bites hard; a weak one holds most back, and lets it out as it is used.",
 			"explain": ""
+		},
+		{
+			"id": "two_waters",
+			"title": "Two clear waters make a solid",
+			"summary": "What acid has changed comes back only by a second change. Two clear waters can make a solid, and an acid and a base can leave nothing behind.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -363,6 +369,39 @@
 			"kind": "R",
 			"section": "strong_weak",
 			"bench": "puzzles/sharp_or_deep.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "chalk_off_rust",
+			"title": "The chalk off the rust, with only a strong acid",
+			"summary": "The rust, with no chalk in it.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/chalk_off_rust.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "clean_chalk",
+			"title": "Clean chalk out of dirty chalk",
+			"summary": "At least 0.9 g of chalk, with no sand in it.",
+			"kind": "R",
+			"section": "two_waters",
+			"bench": "puzzles/clean_chalk.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "pure_water",
+			"title": "Pure water",
+			"summary": "50 mL of water, 99.99 % pure, from this acid.",
+			"kind": "R",
+			"section": "two_waters",
+			"bench": "puzzles/pure_water.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
