@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1338; a pour goes where the hand is)
+
+- `docs/TDD_1338_POUR_WHERE_THE_HAND_IS.md`. Playtest's faults on bff954172: a press over another cup while a pour by
+  hand comes back no longer tilts it again over the cup it left; it comes back and pours from the hand into the cup under
+  it. Reset empties the hand. The cabinet's parts and its glass tubing are named in the tree as painted under their
+  boxes. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
