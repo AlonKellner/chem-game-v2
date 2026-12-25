@@ -1,0 +1,32 @@
+# TDD 1307: methyl orange, an indicator (Stage 1307)
+
+Asked by Puzzle (2026-12-25) for puzzle 44, "two dyes, six cups": a dye that is red only in strong acid, so that water and a
+base look alike. A dye of Stage 64's kind: two forms, one acid constant, a measured spectrum for each form.
+
+## 1. How its constant's paper is chosen (written before any paper on it is read)
+
+The constant is taken from one primary measurement, chosen by its method and conditions, not by its value:
+
+1. The paper reports its own measurement. A handbook, a review, a compilation or a web page is not taken.
+2. Made in water with no organic solvent, by spectrophotometry or by potentiometry, both forms' share of the dye read at each point.
+3. At 25 C, or over a range of temperatures that includes it.
+4. Given at zero ionic strength, or with the ionic strength and the activity correction stated, so that the game can be held to it at
+   the paper's own conditions.
+5. Of several that meet 1 to 4: first one that also measures the change with temperature (it gives the heat of ionisation too), then
+   the later one.
+6. The text itself is read. If the first by this order cannot be read, the next is taken, and this section says so.
+
+The paper chosen is named here, with why, before its value is written into `data/`. The constant is then cited, documented and tested at
+that paper's conditions. If it disagrees with anything else, it is not exchanged for another.
+
+**What was known when this was written.** Two things, so that a reader can judge the rule:
+
+- By mistake the author saw five rows of the evaluation's sealed set on this constant (2026-12-25, 03:25 UTC; told to the inbox at
+  once). They are used nowhere and their values are not written here. The evaluation counts methyl orange's constant as seen.
+- Puzzle's request gave an approximate value, and a web search's summary quoted one from an encyclopedia. The same search named one
+  candidate paper by its abstract: Suleimenov and Boily, J. Solution Chem. 34 (2005) 1387, spectrophotometry in water from 10 to 90 C.
+  By the abstract it would rank first under rule 5. The rule was written knowing of that paper, but not the constant it reports.
+
+## 2. Its spectra
+
+Open: a measured visible absorption curve of the red form and of the yellow one, from a source whose terms allow the use.
