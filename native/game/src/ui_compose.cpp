@@ -2971,7 +2971,7 @@ auto Ui::Impl::compose() -> void {
 		y = e.y + 0.02f * e.h;
 		return true;
 	};
-	// (Stage 1495, SM1) each as drawn (leads_shown): put on, it grows from its first end over LEAD_S of the screen's clock;
+	// (Stage 1518, SM1) each as drawn (leads_shown): put on, it grows from its first end over LEAD_S of the screen's clock;
 	// taken off, or an end of it no longer drawn, it is drawn back into that end from where it last lay, and is gone
 	// after. Composed alone for a supply's picture, the leads are as the lab has them and nothing is brought on.
 	const bool leads_move = capture_only.empty();

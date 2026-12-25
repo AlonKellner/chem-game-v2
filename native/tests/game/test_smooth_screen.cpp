@@ -1847,11 +1847,11 @@ TEST_CASE("smooth: a burette carried at a person's pace and let go over a flask 
 	CHECK(most == 0);
 }
 
-// (Stage 1495, GAME_SPEC §12.8 SM1) battery's step 5 (bench/smooth/battery.json's row, "the screen's own"): the LED's
+// (Stage 1518, GAME_SPEC §12.8 SM1) battery's step 5 (bench/smooth/battery.json's row, "the screen's own"): the LED's
 // leads taken off and the resistor's put on. A lead taken off was gone from the next frame, its six bars at once; one put
 // on came whole. Now each is drawn over LEAD_S of the screen's clock: back into its first end from where it lay, and grown
 // from its first end, never more than a tenth of its length in a frame at 60 Hz.
-TEST_CASE("smooth: at a person's pace, battery's step 5: a lead taken off is drawn back into its end over a quarter of a second and is gone after, and one put on grows from its first end, never a tenth of it in a frame (Stage 1495)") {
+TEST_CASE("smooth: at a person's pace, battery's step 5: a lead taken off is drawn back into its end over a quarter of a second and is gone after, and one put on grows from its first end, never a tenth of it in a frame (Stage 1518)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/battery.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
