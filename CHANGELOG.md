@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1360; a gate is judged by what main failed when it ran)
+
+- `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`. Tooling only. A stage is not put out of the queue for a failure of main's that main
+  has mended since the stage's gate ran.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
