@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1478; a spill takes its share of the solution's own volume)
+
+- **A beaker overflowing with a solution smaller than its water is left at its brim** (the red team's finding C-19,
+  found by a fuzzer of random benches). The spill took its excess as a share of the larger of the solution's volume and
+  its liquid's alone; where what is dissolved has a volume below nought (aluminium sulfate's ions) the solution is the
+  smaller, so each round spilled too little and the beaker was left over its brim: 342 g of 0.32 mol/kg aluminium
+  sulfate poured into a 50 mL beaker failed V2. The share is now of the solution's own volume
+  (`docs/TDD_1478_SPILL_OF_A_SMALLER_SOLUTION.md`).
+  - **No record is meant to move**: a solution larger than its liquid spills as it did, to the bit.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

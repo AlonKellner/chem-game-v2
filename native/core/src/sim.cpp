@@ -2664,7 +2664,11 @@ double Simulation::spill_out(CellId cell, double excess, double kelvin, CellId i
 	if (!fill.defined || !(liquid > 0.0) || !(excess > 0.0)) {
 		return 0.0; // solids alone: nothing can run out (V2 reports it)
 	}
-	const double solution = std::max(fill.condensed - solids - walls, liquid);
+	// (Stage 1478) the solution's own volume, its liquid's alone only where that is not known: it took the larger of the
+	// two, and a solution smaller than its liquid (its solutes' volume below nought: aluminium sulfate's, by 0.6 % at
+	// 0.3 mol/kg) spilled that much too little each round, three rounds leaving its vessel over its brim (V2)
+	const double own = fill.condensed - solids - walls;
+	const double solution = own > 0.0 ? own : liquid;
 	const double fraction = excess < solution ? excess / solution : 1.0;
 	std::vector<SpeciesAmount> amounts;
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {

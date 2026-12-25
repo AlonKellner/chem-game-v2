@@ -911,6 +911,9 @@ its `Cp`.
 that holds more solids and liquids than its volume then spills the excess of its liquid, with
 what is dissolved in it, into that cell, at the end of the step: it is left full to the brim. In
 a world with no such cell, a drain gives a rigid cell only what fits and the rest stays above.
+**Stage 1478:** the share that spills is the excess over the solution's own volume, what is dissolved in it counted at
+its own volume in the mixture, below nought where it is (it was the larger of that and the liquid's alone, which left a
+solution smaller than its liquid over its brim).
 **Stage 264:** an open rigid cell may hold its **brim** over its volume (`CellMeta::brim`, m³: the liquid that stands
 over a vessel's brim by its tension, §11 Over the brim), and spills what is past both to its own **spill**
 (`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.

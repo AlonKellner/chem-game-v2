@@ -294,7 +294,7 @@ TEST_CASE("brim: a solution smaller than its liquid alone (aluminium sulfate's, 
 		REQUIRE(w.snapshot_cell(jug).amount[static_cast<size_t>(builtin::water.index)] == 0);
 		const Thermal at = thermal_state(w.species(), w.snapshot_cell(beaker), &w.meta(beaker));
 		const Fill fill = fill_of(w.species(), w.snapshot_cell(beaker), at.temperature, &w.open_meta());
-		MESSAGE((salt ? "sodium chloride" : "aluminium sulfate") << ": the beaker holds " << fill.condensed * 1e6 << " mL of " << (RIM + OVER) * 1e6 << " after " << i << " steps");
+		MESSAGE(std::string(salt ? "sodium chloride" : "aluminium sulfate") << ": the beaker holds " << fill.condensed * 1e6 << " mL of " << (RIM + OVER) * 1e6 << " after " << i << " steps");
 		CHECK(fill.condensed <= (RIM + OVER) * (1.0 + 1e-12));
 		CHECK(fill.condensed > (RIM + OVER) * (1.0 - 1e-9));
 	}
