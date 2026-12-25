@@ -1,6 +1,8 @@
 // The game played by text (Stage 686, GAME_SPEC §13.21, §18 D35; lab/text_player.hpp)
 #include "lab/a11y.hpp"
+#include "lab/conditions.hpp"
 #include "lab/hand.hpp"
+#include "lab/hand_player.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/text_player.hpp"
 #include "lab/tutorial.hpp"
@@ -10,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <sstream>
 #include <memory>
@@ -465,4 +468,102 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
 	p.press("item:stopper");
 	CHECK(p.held("item:stopper"));
+}
+
+namespace {
+
+// what a bench's vessel holds of a species, g
+double grams_in(lab::TextPlayer &t, const std::string &id, const std::string &species) {
+	for (const lab::ItemView &v : t.ui().lab().view().items) {
+		if (v.id == id) {
+			return lab::grams(v, species);
+		}
+	}
+	return -1.0;
+}
+
+} // namespace
+
+TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words alone: where the bar stands, its scale and its liquids' boundary told, the pointer held at that height, the pour's stop said (Stage 1231)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::HandPlayer t(std::move(ui), {}, "test");
+	const auto place = [&](const std::string &words, const char *what, double &x, double &y, double &w, double &h) { // "... middle at X,Y, size W by H"
+		const size_t at = words.find(what);
+		REQUIRE_MESSAGE(at != std::string::npos, what << " is not told in: " << words);
+		const size_t m = words.find("middle at ", at);
+		REQUIRE(m != std::string::npos);
+		REQUIRE(std::sscanf(words.c_str() + m, "middle at %lf,%lf, size %lf by %lf", &x, &y, &w, &h) == 4);
+	};
+	const auto to = [&](double x, double y) { return "move " + std::to_string(std::lround(x)) + "," + std::to_string(std::lround(y)); };
+	double x = 0, y = 0, w = 0, h = 0;
+	const std::string bench = t.look();
+	CHECK(!has(bench, "pour bar"));
+	place(bench, "\"layers, beaker\"", x, y, w, h);
+	took(t, to(x, y));
+	took(t, "click");
+	place(bench, "\"cup c, beaker\"", x, y, w, h);
+	const double over_x = x;
+	took(t, to(x, y));
+	const std::string held = took(t, "press");
+	INFO(held);
+	// the vessel in hand's bar: what is in it, its liquids' boundary, its brim; and the other's, what it will hold after
+	const size_t bar = held.find("\"pour bar, layers\"");
+	REQUIRE(bar != std::string::npos);
+	double boundary = 0, brim = 0;
+	const size_t b = held.find("a boundary at ", bar), c = held.find("its top ", bar);
+	REQUIRE(b != std::string::npos);
+	REQUIRE(c != std::string::npos);
+	REQUIRE(std::sscanf(held.c_str() + b, "a boundary at %lf mL", &boundary) == 1);
+	REQUIRE(std::sscanf(held.c_str() + c, "its top %lf mL", &brim) == 1);
+	CHECK(boundary == doctest::Approx(50.0).epsilon(0.02)); // the water under the oil
+	CHECK(has(held, "\"target bar, cup c\""));
+	CHECK(has(held, "to be left: none"));
+	// the target bar runs past the screen's foot: the part on it is told, and what that part's foot reads
+	place(held, "\"target bar, cup c\"", x, y, w, h);
+	double foot = -1.0, top = 0.0;
+	const size_t f = held.find("its foot ", held.find("\"target bar, cup c\""));
+	REQUIRE(f != std::string::npos);
+	REQUIRE(std::sscanf(held.c_str() + f, "its foot %lf mL, its top %lf mL", &foot, &top) == 2);
+	CHECK(y + 0.5 * h <= 1081.0);
+	CHECK(h < 299.0);
+	CHECK(foot == doctest::Approx(top * (1.0 - h / 300.0)).epsilon(0.03)); // (300 pixels from nothing to its brim)
+	place(held, "\"pour bar, layers\"", x, y, w, h);
+	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
+	const std::string aimed = took(t, to(over_x, y + 0.5 * h - (boundary + 1.0) / brim * h));
+	INFO(aimed);
+	const std::string left = std::to_string(std::lround(boundary + 1.0)) + " mL";
+	CHECK(has(aimed, "to be left: " + left));
+	const std::string poured = took(t, "wait 20");
+	INFO(poured);
+	CHECK(has(poured, "The pour has stopped: ")); // (said as it stops, the button still down, and the wait ends there)
+	CHECK(has(poured, " mL poured into cup c, " + left + " left in layers"));
+	CHECK(!has(poured, "Waited 20.0 s"));
+	took(t, "wait 5"); // (held on: no more runs)
+	CHECK(grams_in(t, "cup_c", "cyclohexane") >= 20.0);
+	CHECK(grams_in(t, "cup_c", "water") <= 0.5);
+	const std::string upright = took(t, "release") + took(t, "wait 2");
+	CHECK(has(upright, "- ")); // (the bars gone with the hand's hold)
+	CHECK(!has(t.look(), "pour bar"));
+}
+
+TEST_CASE("pour told: by name, a held pour let go says how much went over and what is left; one that never ran says nothing (Stage 1231)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::TextPlayer t(std::move(ui), {}, "test");
+	took(t, "click item:acid");
+	CHECK(!has(took(t, "hold item:cup_a 0.4") + took(t, "wait 2"), "The pour has stopped"));
+	const std::string some = took(t, "hold item:cup_a 3") + took(t, "wait 2");
+	INFO(some);
+	const size_t at = some.find("The pour has stopped: ");
+	REQUIRE(at != std::string::npos);
+	double ml = 0;
+	REQUIRE(std::sscanf(some.c_str() + at, "The pour has stopped: %lf mL poured into cup a", &ml) == 1);
+	double there = 0;
+	for (const lab::ItemView &v : t.ui().lab().view().items) {
+		there = v.id == "cup_a" ? v.liquid_ml : there;
+	}
+	CHECK(std::fabs(ml - there) <= 1.0); // (what fell as it was said lands after)
 }
