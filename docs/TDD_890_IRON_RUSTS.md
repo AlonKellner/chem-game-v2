@@ -154,3 +154,12 @@ GitHub's runner). Main of that night was at 1.145 and 1.108; this stage adds 16 
 Both records are written at this stage's cost (the inbox, question 1349, A). They were inside the margin on the Mac, so
 `make pace-work` left them as they were: the figures are `make pace-hold`'s of this build, put in by hand. **Owed to the speed
 work: the dissolved gas in the equilibrium solver.** Every other short experiment is held.
+
+## The room's oxygen over a wet vessel (2026-12-25)
+
+A train of ten stages failed on `test_crucible_lab.cpp`'s wet flask (Stage 548, its rule Stage 721's): 0.005227 g of its hydrogen left after 10 s, expected 0.005569 within 3 %. Stage 721 weighs the gas at a wet vessel's mouth
+without its liquid's own vapours, and takes as one any gas whose dissolved form lies in the liquid. It was written when ammonia, carbon dioxide and iodine alone had one. With `oxygen_aq` (Stage 830) the room's own oxygen was left out,
+the rest weighed less than it does, and the exchange was too fast.
+
+**The mend** (`lab_vessels.cpp`): by its dissolved form a gas is the liquid's vapour only where there is more of it than the room's air holds, by the measure 721 has for a vessel's own gases (more than twice its share). The flask keeps
+0.005583 g, 0.2 % over. The test and its limit are as they were. Neither of this stage's gates of that day ran the test: Stage 721 landed between them and the train.
