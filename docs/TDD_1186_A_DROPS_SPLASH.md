@@ -165,3 +165,19 @@ a lining of it is wider than the drop, and seen across its width, darker. Withou
 - A measured closing of the crater; a measured jet width and its time course (Michon et al. give the jet's speed, not a
   width).
 - Drops and pools of unlike density (Lherm et al.'s balance has both; ours takes one).
+
+### 5.1 After the film (run f5e0c7c81)
+
+- The film keeps all of the drop's liquid, but over stirred water by the first frame it is spread over a crater 5.6 mm
+  wide. It is lighter than the drop seen whole: darkness 0.20 against the drop's 0.51, a colour step of 0.31 (the lens
+  gave 0.153, darker; the 1190 limit is 0.1). Into still water and with the burette shut the hand-overs pass. The
+  colour step and the width step (8 px against 3.5) come from the same thing, the crater being wider than the drop by
+  the first 60 Hz frame. Both are part of the user's pending question (inbox 1312).
+- The stirred landing: the splash sits on the cone at the drop's own column. The test had read the surface 0.7 px
+  aside, where the cone's slope at its foot makes 1.36 px; it now reads it at the splash's column, and the check passes.
+- Ethanol: the bench's 4x zoom was refused because the burette's details, opened by pressing it, lay over the ethanol's
+  beaker. The bench now zooms before the press (34 px/cm, as the others). A clear drop against the plain wall is then
+  seen only by its edge, 1 px by 3 at the tip (darkness 0.12), and in its first falling frame not at all: the 1190
+  bench's hand-over checks find a drop by its darkness and were built for coloured drops. Its crater changes 13 of 89
+  pixels at its deepest and its jet 8 of 59: a clear hollow and column bend a plain background little.
+
