@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1286; a sediment's strata measured against the one model)
+
+- REDESIGN §3: Stage 473's strata are already the one model's cells. Each is a few-parameter pile, split only where a deposit differs (its solids, grains, arrival or slope), and merged where alike. Nothing to fold. A test holds that the same solid tipped twice onto one point is one stratum. docs/TDD_1286_STRATA_ONE_MODEL.md.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
