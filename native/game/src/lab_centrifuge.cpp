@@ -179,6 +179,13 @@ auto Lab::Impl::unload_centrifuge(const json &c, int holder, std::string &why) -
 	x.held_by = -1;
 	x.held_at = 0;
 	forget_walls(x);
+	// (Stage 1041) out of the rotor, its link to the chamber (or its windage's from the mains) goes with it, not at the next
+	// step: a tube of one cell (a profile, no layers) holds it on its own cell, where the screen took it for a coolant's
+	// (a condenser's picture, a strict step's dip missing the tube while the clock stood for it)
+	if (x.windage.index >= 0) {
+		world().disconnect(x.windage);
+		x.windage = EdgeId{};
+	}
 	if (m.kind != Kind::Centrifuge && x.screwed) { // (Stage 508) out of its bucket, its cap with it
 		set_control(x.id, "cap", 1.0, "player");
 	}

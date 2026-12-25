@@ -1358,6 +1358,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_shown_text(); // (Stage 1240)
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2394,6 +2395,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return false;
 		}
 		return centre(j.r);
+	}
+	for (const typeset::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.25) a hover run of Ui::show_text's: its box
+		if (!l.run.hover.empty() && l.run.hover == what) {
+			const typeset::Box b = typeset::box_of(l.run, l.at);
+			return centre(Rect{ b.x, b.y, b.w, b.h });
+		}
 	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
