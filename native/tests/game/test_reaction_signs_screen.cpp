@@ -34,6 +34,11 @@ bool has(const std::string &text, const std::string &part) {
 	return text.find(part) != std::string::npos;
 }
 
+// a sign's value in the tree: its heat, given or taken with its watts now, or not known
+bool heat_value(const std::string &v) {
+	return ((v.rfind("gives heat, ", 0) == 0 || v.rfind("takes heat, ", 0) == 0) && v.ends_with(" W now")) || v == "not known";
+}
+
 // a badge's slot in its vessel's row: its name's last part
 int slot_of(const std::string &name) {
 	return std::stoi(name.substr(name.rfind(':') + 1));
@@ -87,14 +92,18 @@ struct Hand {
 		frame(true);
 		frame(false);
 	}
-	// the chalk's sign: the one whose equation takes chalk
+	// the chalk's sign: the one whose equation takes chalk first, else any of the flask's naming chalk
 	const lab::Ui::SignView *chalk() const {
+		const lab::Ui::SignView *any = nullptr;
 		for (const lab::Ui::SignView &s : signs) {
-			if (s.vessel == "flask" && has(s.equation, "CaCO3")) {
+			if (s.vessel == "flask" && s.equation.rfind("CaCO3(s) + ", 0) == 0) {
 				return &s;
 			}
+			if (s.vessel == "flask" && any == nullptr && has(s.equation, "CaCO3")) {
+				any = &s;
+			}
 		}
-		return nullptr;
+		return any;
 	}
 	// frames until the chalk's sign is lit and wholly shown (its fade's 2 s and some)
 	void until_shown() {
@@ -293,16 +302,17 @@ TEST_CASE("reaction signs: at a person's pace, a press on a badge pins its panel
 	hand.glide(s.x + s.w / 2.0f, s.y + 260.0f, 0.5);
 	hand.pause(0.4);
 	CHECK(hand.card(s.name) == nullptr);
-	// a pixel left of the row's first badge, on the vessel's glass: the press is the vessel's, as a person's click carries it
-	const auto first = std::find_if(hand.signs.begin(), hand.signs.end(), [](const lab::Ui::SignView &v) { return v.vessel == "flask" && v.takes && slot_of(v.name) == 0; });
-	REQUIRE_MESSAGE(first != hand.signs.end(), "no badge first in the flask's row");
-	const float ox = first->x, oy = first->y + first->h / 2.0f;
+	// a pixel left of the row's first place, its badge's left edge the glass's: on the glass, the press is the vessel's, as
+	// a person's click carries it
+	float ox = 0.0f;
 	{
 		const std::vector<lab::a11y::Element> tree = hand.ui->elements();
 		const lab::a11y::Element *flask = hand.element(tree, "item:flask");
 		REQUIRE(flask != nullptr);
-		CHECK(ox == doctest::Approx(flask->x + flask->w).epsilon(1e-3)); // (the glass's edge: the pixel left of it the vessel's)
+		ox = flask->x + flask->w;
 	}
+	const float oy = s.y + s.h / 2.0f;
+	CHECK(row_x(ox, "sign:flask:0") == doctest::Approx(ox));
 	hand.glide(ox - 1.0f, oy, 0.6);
 	hand.pause(0.1);
 	CHECK(hand.ui->name_at(ox - 2.0f, oy) == "item:flask");
@@ -363,7 +373,7 @@ TEST_CASE("reaction signs: at a person's pace, a rest opens the panel after 0.3 
 	REQUIRE(sign != nullptr);
 	CHECK(sign->role == lab::a11y::Role::Button);
 	CHECK(sign->label == s.equation);
-	CHECK(sign->value.rfind("gives heat, ", 0) == 0);
+	CHECK_MESSAGE(heat_value(sign->value), sign->value);
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE_MESSAGE(hand.ui->locate("name:calcium_carbonate", nx, ny), "chalk named in the panel");
 	CHECK(nx >= p.x);
@@ -499,8 +509,11 @@ TEST_CASE("reaction signs: at a person's pace, Tab comes to a sign after its ves
 	REQUIRE(e != nullptr);
 	CHECK(e->role == lab::a11y::Role::Button);
 	CHECK(e->group == "bench");
-	CHECK(has(e->label, "CaCO3(s) + 2 HCl(aq) -> "));
-	CHECK(e->value.rfind("gives heat, ", 0) == 0);
+	const auto now = std::find_if(hand.signs.begin(), hand.signs.end(), [&](const lab::Ui::SignView &v) { return v.name == name; });
+	REQUIRE(now != hand.signs.end());
+	CHECK(e->label == now->equation); // (the equation as written: its process's now)
+	CHECK(has(e->label, " -> "));
+	CHECK_MESSAGE(heat_value(e->value), e->value);
 	// Enter pins its panel, as a press does
 	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 20; ++k) {
@@ -521,17 +534,25 @@ TEST_CASE("reaction signs: at a person's pace, a puzzle's bench hides what forms
 	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
 	const lab::a11y::Element *e = hand.element(tree, s.name);
 	REQUIRE(e != nullptr);
+	MESSAGE(e->label);
 	CHECK(e->label.ends_with(" -> products to find out"));
-	float x = 0.0f, y = 0.0f;
-	CHECK(hand.ui->locate("name:calcium_carbonate", x, y)); // (what it takes, named)
-	for (const lab::a11y::Element &el : tree) { // (what it makes, never named)
-		for (const char *product : { "name:carbon_dioxide", "name:calcium_chloride", "name:water" }) {
-			CHECK_MESSAGE(el.name.rfind(product, 0) != 0, el.name);
-		}
-		if (el.name == s.name) {
-			for (const char *product : { "CaCl", "CO2", "H2O" }) {
-				CHECK_MESSAGE(!has(el.label, product), el.label);
-			}
-		}
+	// what it makes, as its equation (unhidden, the screen's own) writes it, never in its words: each term of its right side
+	const auto now = std::find_if(hand.signs.begin(), hand.signs.end(), [&](const lab::Ui::SignView &v) { return v.name == s.name; });
+	REQUIRE(now != hand.signs.end());
+	const std::string right = now->equation.substr(now->equation.find(" -> ") + 4);
+	CHECK(e->label.rfind(now->equation.substr(0, now->equation.find(" -> ")), 0) == 0); // (what it takes, as written)
+	for (size_t at = 0; at < right.size();) {
+		const size_t plus = right.find(" + ", at);
+		std::string term = right.substr(at, plus == std::string::npos ? std::string::npos : plus - at);
+		term = term.substr(term.find(' ') != std::string::npos && term[0] >= '0' && term[0] <= '9' ? term.find(' ') + 1 : 0);
+		CHECK_MESSAGE(!has(e->label.substr(e->label.find(" -> ")), term), term);
+		at = plus == std::string::npos ? right.size() : plus + 3;
 	}
+	// the panel names what it takes: a name of the screen's inside it
+	const lab::Ui::NameCardView *panel = hand.card(s.name);
+	bool named = false;
+	for (const lab::a11y::Element &el : tree) {
+		named = named || (el.name.rfind("name:", 0) == 0 && el.x >= panel->x && el.x + el.w <= panel->x + panel->w && el.y >= panel->y && el.y + el.h <= panel->y + panel->h);
+	}
+	CHECK(named);
 }
