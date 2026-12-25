@@ -5,7 +5,7 @@
 **Stage:** 677. **Iteration 4** (2026-12-25), from the user's notes on iteration 3 (`# Puzzles Feedback.md`, beside this file: "With this
 feedback applied, this is ready for implementation. From here it's just smaller refinements."). New puzzles carry the number of the one
 before them and a letter (2a, 18 in three sets, 55a, 62a ...) until the user renumbers; the user's questions on 19, 22, 41, 44/45/48, 52,
-56 and 63/64/66 are asked in one question, and the answers marked here *(asked)* follow it. Iteration 3 (2026-12-23) was written from the
+56 and 63/64/66 were asked in one question (q1481), and the user approved every recommendation (2026-12-25), marked here *(approved)*. Iteration 3 (2026-12-23) was written from the
 user's notes on iteration 2 (`Puzzle_Feedback.md`). The
 principles are in `PUZZLES.md` §2 (P1 to P19). The amounts that were played on the engine by script are in `research/R11` to `R13`. Nobody has
 played any puzzle on the screen yet.
@@ -437,23 +437,19 @@ the first time (the user's round 3, Year1's calculators); the player has the tab
 their weight and keep their room, and the glass its level (Playtest found 1362 had hidden the weights). Only written: sets A and B, and the
 density jar (an instrument to build: a jar on a scale that shows both).
 
-### 19. The bead that hangs (R) (the user's 3, made a riddle)
-**Asked:** make the bead hang in the middle of the water, neither on the bottom nor at the top. *Bench: a tall glass of water with a nylon
-bead lying on its bottom; table salt; a jug of water.*
-**First:** stir hard. The bead rises and sinks again.
-**Then:** it sinks because it is heavier for its size than the water (18). The bead cannot be changed. Can the water? Salt went into water in 3
-without taking up room for itself. What does it do to the water's weight for its size?
-**Solved:** salt in, a spoon at a time, stirring. Near 25 g in 200 mL the bead lifts off the bottom. A little water to bring it down, a little
-salt to raise it, until it hangs.
-*Salt in water makes it heavier for its size. A thing floats in a liquid that is heavier for its size than itself.*
+### 19. The bead that hangs (R) (the user's 3, made a riddle; layered, round 3)
+**Asked:** make the bead hang in the middle of the glass, neither on the bottom nor at the top, and stay there for ten minutes. *Bench: a tall
+glass with a nylon bead lying on its bottom; a cup of full salt water (26 %); a jug of water.*
+**First:** stir salt water and water together in the glass: the bead lifts, and it goes all the way to the top, or stays at the bottom. Never
+the middle.
+**Then:** it floats in what is heavier for its size than itself (18), and sinks in what is lighter. The salt water is heavier than the bead,
+the water lighter. Mixed, the glass is one water, all the same. The bead needs heavier water below and lighter above.
+**Solved:** the salt water first, 20 mL, then the water poured gently on top, 20 mL. The bead rises off the floor to the boundary and stays
+there. (The other way round, salt water onto water, they mix and the bead sinks.)
+*A thing floats in what is heavier for its size than itself. Layers that are not stirred keep their places.*
 
-**Run:** only written. Iteration 2 ran a bead in salt water (`a21`: a light bead rests at the top in 6 g of salt in 60 mL).
-
-**Round 3** *(asked)*: the user asks whether the bead should truly hang in a gradient, made without stirring. On the engine it does (Chem,
-2026-12-25): 20 mL of 26 % salt water, 20 mL of water poured gently on top, and the bead comes to rest at the boundary within 10 s and is
-still there an hour later. Poured the other way round, salt water onto water, the two mix and the bead sinks. So the puzzle could be
-"make it hang", solved by layering, and the order and the gentleness are the aha (two cells and the profile between them, as the density
-column already works).
+**Run:** on the engine (Chem, 2026-12-25): the bead rests at the boundary (20.0 mL) within 10 s and is still there after an hour (19.94 mL);
+salt water poured onto water mixes, and the bead sinks to the floor. Iteration 3's stirred form is gone.
 
 ### 19a. Heavier water (R) (new, the user's round 3 on 27)
 **Asked:** the salt water cups into their jug, the water cups into theirs. *Bench: four cups, each holding exactly 50 mL, two of salt water and
@@ -496,7 +492,7 @@ in what is heavier for its size. A gas swells with heat, and a liquid barely doe
 
 ### 22. One burner, a little water (R)
 **Asked:** dissolve each solid in its own cup. *Bench: 9 g of table salt, 14 g of saltpetre; two cups of 20 mL of water, clamped to the bench
-and marked "salt" and "saltpetre"; 10 mL of water more; a burner.*
+and marked "salt" and "saltpetre"; 10 mL of water more; a burner, standing under the salt cup (round 3: it starts the wrong way round).*
 The cups are clamped, and the goal names each cup's solid, so 12's trick of sharing does not apply (`PUZZLES.md` §7, "fixed vessels").
 **First:** each into its cup. Both keep a rest. The choice of cure looks free, so many will heat the salt and give the water to the saltpetre:
 the hot salt keeps 1.6 g, the saltpetre 7 g.
@@ -506,7 +502,7 @@ the hot salt keeps 1.6 g, the saltpetre 7 g.
 
 **Run:** both.
 
-**Round 3** *(asked)*: start it the wrong way round. The burner already stands under the salt cup, and the saltpetre's cup is off it; the
+**Round 3** *(approved, q1481)*: start it the wrong way round. The burner already stands under the salt cup, and the saltpetre's cup is off it; the
 cups are clamped, so the burner is what moves. The first step of the solution is to see that the fire is under the wrong cup. It keeps the
 constraints: each cup's goal still names its solid, and sharing is still shut out.
 
@@ -821,16 +817,18 @@ The goal sits on the dish, so either order of pouring meets it (Flow's Stage 130
 compendium page and the reactions met so far are the further hints.
 
 ### 41. Four clear cups (T)
-**Asked:** acid, caustic soda, salt water and water, all clear and at different heights. Write each one's name on its second label. *Bench: the
-four cups, eight test tubes, crumbs of chalk, a dish, a burner. No dye.*
+**Asked:** acid, caustic soda, salt water, saltpetre water and water, all clear and at different heights. Write each one's name on its second
+label. *Bench: the five cups, ten test tubes, crumbs of chalk, a dish, a burner, the cold bath. No dye.* (Round 3: the fifth cup.)
 **First:** a crumb in a little of each. It fizzes in one: the acid. The other three are all "not acid".
 **Solved:**
 1. The acid is found.
 2. A little of the *acid just found* into a tube of each of the other three, and a crumb. Where it fizzes: salt water or water. Where it lies
    still: caustic soda.
-3. Two left. A few drops of each on the dish, boiled dry. A crust: salt water. Nothing: water.
+3. Three left. A few drops of each on the dish, boiled dry. Nothing: water. A crust from two.
+4. The two that crusted: a little of each, boiled down until nearly full, into the cold bath. Crystals come back from one: saltpetre (24). The
+   other: salt water.
 
-*Uses 27, 37 and 38. A cup they have named becomes a tool.*
+*Uses 24, 27, 37 and 38. A cup they have named becomes a tool.*
 
 **Constraints** (the user's D). There are only enough tubes and enough of each cup for this road and one mistake. Each cup's height is
 different, so it cannot be told by how full it is. The salt water is thin enough that its weight for its size does not give it away
@@ -840,7 +838,7 @@ different, so it cannot be told by how full it is. The salt water is thin enough
 water 30 g, water 20 g; eight tubes, three spare): 3 mL of each with a 20 mg crumb of chalk, only the acid fizzes; 3 mL of each other
 cup with 2 mL of the acid and a crumb, the soda lies still and the other two fizz; 2 mL of the salt water boiled dry leaves a crust.
 
-**Round 3** *(asked)*: the user asks whether 41 is too close to 38, and whether a fifth cup, saltpetre water, would drive it home. The
+**Round 3** *(approved, q1481)*: the user asks whether 41 is too close to 38, and whether a fifth cup, saltpetre water, would drive it home. The
 recommendation: yes, a fifth cup, because it brings a new step and not only a fifth answer. Boiled dry, salt water and saltpetre water both
 leave a crust, so the dish cannot part them. Part one can: a little of each, boiled down until it is nearly full and cooled in the cold
 bath, gives crystals back only from the saltpetre (24: cold takes room away; salt hardly cares, 22). So the test uses chalk, the acid just
@@ -892,7 +890,7 @@ the second dye is methyl red (red below pH 4.4, yellow above 6.2): water, at pH 
 red. It still splits acid from the rest, but it also tells water from base by a shade, which weakens "two dyes box it in". The puzzle as
 designed wants a dye that turns between pH 3 and 4.5, as methyl orange does (Chem's Stage 1307; its acid cups at pH 2.5 or below, where it is over 85 % red).
 
-**Round 3** *(asked)*: "Wouldn't water be greenish?" No (Chem, on the engine): water open to the air is pH 5.6, where only 1 % of the first
+**Round 3** *(approved, q1481)*: "Wouldn't water be greenish?" No (Chem, on the engine): water open to the air is pH 5.6, where only 1 % of the first
 dye is blue, so water and acid are the same yellow, and bases blue. The first dye shows two colours, not three. The weak spot is the second
 dye: methyl red, built for now, is orange in water, between the acid's red and the base's yellow, so it can tell all three apart alone.
 Methyl orange (Chem's Stage 1307, on a train) is red in acid and yellow in water and base alike; with it neither dye is enough alone, and
@@ -912,7 +910,7 @@ yellow: the drop was used up.
 the dye alone, water 0.5 % blue and acid 0.0003 %, all four yellow; a 0.05 mL drop of 0.1 M soda (5 µmol) turns water 99.98 % blue at
 pH 11.2, and the acid stays yellow at pH 2.2. One drop is enough.
 
-**Round 3** *(asked)*: it works as designed (Chem): in the first dye the water is yellow like the acid (pH 5.6, 1 % blue), so the drop of
+**Round 3** *(approved, q1481)*: it works as designed (Chem): in the first dye the water is yellow like the acid (pH 5.6, 1 % blue), so the drop of
 base is truly needed. No pH meter here (P16): the dye is the lesson.
 
 ### 46. Ten times thinner (I) (the user's 34: dilution)
@@ -961,7 +959,7 @@ textbook 7.1 to 7.3 is for 0.1 M salt): about 3 % blue at pH 6.0, 17 % at 6.8, 2
 6.8 to 7.4 is the yellow-green to green the eye calls green. The cup slowly takes up the air's carbon dioxide and drifts down (6.58 to
 6.48 in ten minutes), so it is handed in soon after the last pour.
 
-**Round 3** *(asked)*: green needs a narrow point, and it is reached by the road written here (Chem, by hand: about 7 to 13 µmol of base in
+**Round 3** *(approved, q1481)*: green needs a narrow point, and it is reached by the road written here (Chem, by hand: about 7 to 13 µmol of base in
 all once the cup has settled with the air, 7 to 13 µL of the strong soda undiluted, which no hand can pour; thinned a hundred times it is
 0.7 to 1.3 mL, three or four pours). The jug that thins the soda is what makes it possible.
 
@@ -1009,8 +1007,9 @@ chalk on the paper).
 **Run:** both (Flow's Stage 1308, 2026-12-25: stirred, then poured by hand through the paper).
 
 ### 52. Sharp, or deep? (R) (the user's 35, second part)
-**Asked:** dissolve all of the chalk in one of the two cups. *Bench: two dishes of 2 g of chalk; two cups of 50 mL, a thin strong acid and a thick vinegar;
-two pinches of rust.*
+**Asked:** dissolve all of the chalk in one of the two cups. *Bench: two dishes of 4 g of chalk; two cups of 50 mL, a strong acid (1 M,
+pH 0.0) and a thick vinegar (5 M, pH 2.0); two pinches of rust.* (Round 3: the strong acid made stronger; the amounts below are iteration
+3's and are set again when it is built: A stops with 1.49 g left, B takes all 4 g within a minute.)
 **First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.8) and lies whole in the second (pH 2.4). So the
 chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 1.55 g lie there.
 **Then:** the rust told how sour the cup is *now*. It did not tell how much acid there is behind it (34).
@@ -1022,7 +1021,7 @@ Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the 
 
 **Run:** both (Flow's Stage 1308, 2026-12-25).
 
-**Round 3** *(asked)*: a stronger strong acid works if the chalk grows too (Chem, on the engine): cup A 1 M hydrochloric acid (pH 0.0, 0.05
+**Round 3** *(approved, q1481)*: a stronger strong acid works if the chalk grows too (Chem, on the engine): cup A 1 M hydrochloric acid (pH 0.0, 0.05
 mol), cup B 5 M vinegar (pH 2.0, 0.25 mol), 4 g of chalk in each dish. A stops with 1.49 g left; B takes all 4 g within a minute. With 2 g
 both cups would take it all, and the puzzle would break. The goal's calcium doubles, to about 0.040 mol. Whether the stronger fizz foams
 over is to be run.
@@ -1097,7 +1096,7 @@ base: 0.4 % more baryta reads pH 9.0 but leaves 11 µmol of barium, over the goa
 
 **Run:** both (Flow's Stage 1309, 2026-12-25).
 
-**Round 3** *(asked)*: baryta water and barium white must not be new here. A setup puzzle opens the section, 55a "Make these solids": a few
+**Round 3** *(approved, q1481)*: baryta water and barium white must not be new here. A setup puzzle opens the section, 55a "Make these solids": a few
 acids, a few bases and salt waters, and a list of target solids, each in its own goal; the player pairs clear liquids, watches what comes
 down, and puts each solid in its goal. Barium white is one of them, made from baryta water and sulfuric acid. 56 then asks for that pair on
 purpose. 58 becomes its harder twin: the pairs are not given, and the player deduces them.
@@ -1201,7 +1200,7 @@ water turning pale green. The red ones lie untouched. Filter: 0.50 g of copper, 
 of iron still there after an hour). The rate is measured (mild steel in 1 M HCl, Diki et al. 2021). Built and run (Flow's Stage 1313,
 2026-12-25): heated to 101 °C and the burner off, the iron gone within two minutes; cold for an hour, 0.47 g of iron left.
 
-**Round 3, the setup that follows** (asked): two new puzzles come between 62 and 63, so that 63's burning and 64's iron are prepared:
+**Round 3, the setup that follows** (approved, q1481): two new puzzles come between 62 and 63, so that 63's burning and 64's iron are prepared:
 62a "Burn them" (I): fine copper, iron and magnesium powders on dishes; asked to turn each into what the flame makes of it. Each changes
 colour and grows heavier on the scale: burnt metal is metal and air. 62b "Only the red" (R): copper powder mixed with black copper powder,
 asked for the copper that is still metal. Acid takes the black (blue water) and leaves the red; filter. Now the player has seen that the
@@ -1265,7 +1264,7 @@ among it, for there was a little less iron than copper.
 **Run:** both (`a22`, `a23`, barium sulfate in sand's place: 0.57 g and no iron after three hours). Built and run (Flow's Stage 1313,
 2026-12-25): stirred, 0.57 g of copper and no iron in under half an hour; the blue water boiled dry gives no copper. The goal is handed in.
 
-**Round 3** *(asked)*: the user finds the leap here strange and unfair, since red copper in acid does nothing and 62 said nothing about iron
+**Round 3** *(approved, q1481)*: the user finds the leap here strange and unfair, since red copper in acid does nothing and 62 said nothing about iron
 and copper together. A setup puzzle comes first, 63a "Who goes first" (R): black copper powder and iron dust, each alone into acid, both
 dissolve (blue, and pale green with fizz). Together, into the same acid: the iron goes, and where the black was, red copper is left, for the
 copper that went into the water is put back out by the iron. Then 64's road follows from what was seen. Here the bench's reference table
@@ -1328,7 +1327,7 @@ soda straight in, the brown water from pH 2.45 to 4.4 with 7.5 mL of 0.2 M: the 
 10 mL with 12 mL of the soda, 0.097 g of blue flakes and 0.009 g of rust; rinsed twice with 20 mL, no sodium; into the other 40 mL, the
 iron out within 10 minutes at pH 5.2; filtered, 4.6 mmol of copper.
 
-**Round 3** *(asked)*: the user wants both halves seen before they are combined. 65 shows caustic soda bringing blue flakes out of blue
+**Round 3** *(approved, q1481)*: the user wants both halves seen before they are combined. 65 shows caustic soda bringing blue flakes out of blue
 water. A new 65a "Blue into brown" (R) shows the other half: blue flakes, given, stirred into a brownish water with iron in it. The rust
 comes down and the flakes go in, the water turning blue. 66 then joins the two: make the flakes from the water itself. Its name now follows
 from what the player knows.
@@ -1370,15 +1369,31 @@ aluminium row says its white dissolves only above pH 10.
 **Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): caustic soda, pH 13.2 and no white; ammonia, pH 9.6 and 0.27 g of the
 white.
 
+### 75. Not that one (R) (the user's 53)
+**Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid; caustic soda; a
+burner; a funnel; a flask. The chart's aluminium row; magnesium's label says "like iron in acid".*
+**First:** acid, as in 62. The magnesium is gone and the aluminium lies there: the wrong one was kept.
+**Then:** as with the iodine (10), the liquid was wrong. The chart says aluminium's white dissolves in strong base (69), and magnesium's label
+does not. Would the metal go too?
+**Solved:** the second portion into the caustic soda, and heat it. The aluminium fizzes away and the magnesium stays. Filter.
+*A base eats metal too, and not the same ones.*
+
+On this bench 14 mg of the aluminium is still with the magnesium after 15 minutes at 80 °C.
+
+The idea is read off the chart, not guessed. The puzzle is in seeing that what is true of the white solid may be true of the metal.
+
+**Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): acid leaves 0.30 g of aluminium; hot caustic soda (80 °C, 15 minutes)
+leaves 0.30 g of magnesium and 14 mg of aluminium.
+
+
 **Section summary:** a base brings metals out of water and acid puts them back. Some solids live only in between, so too much base can be a
 tool. A weak base cannot overshoot.
 
 ## Gases that hurt, and the hood
 
-**Round 3, the sections' cohesion** (the user's note on 74): only 70, 71 and 72 are about gases and the hood. 73 and 74 are about giving too
-much on purpose and removing the rest; 75 is about a base eating a metal; 76 and 77 gather the metals. The proposal, to be numbered with the
-user: "Gases that hurt, and the hood" keeps 70 to 72; a section "Too much, then take the rest away" holds 73 and 74; 75 closes "Bases bring
-metals out, acids take them back" (a base eats metal too); "Every form of a metal" holds 76 and 77.
+**Round 3, the sections' cohesion** (the user's note on 74; approved, q1481): this section keeps 70 to 72, the gases and the hood. 73 and
+74 are in "Too much, then take the rest away"; 75 closes "Bases bring metals out, acids take them back" (a base eats metal too); 76 and 77
+are in "Every form of a metal". Their numbers change in the one renumbering after this round.
 
 ### 70. Boil it safely (I) (the user's 50)
 **Asked:** boil this ammonia water until it no longer smells, with the room's air and your own health kept above the line. *Bench: 30 mL of
@@ -1427,6 +1442,8 @@ On this bench all of the caustic soda does not leave the flakes blue: within 15 
 20 to 30 mL of it they stay blue, 0.29 g); ammonia leaves 0.32 g of rust alone on the paper and 0.39 g of the copper's ammine, deep blue,
 in the flask. No hood or gear: the lab has none yet.
 
+## Too much, then take the rest away (round 3: regrouped from "Gases that hurt")
+
 ### 73. More than it can eat (R)
 **Asked:** a blue water in the flask with at least 9.5 mmol of copper dissolved in it, pH 3.5 or above, and no solid in it. *Bench: 60 mL of
 acid (20 mmol), 2 g of black copper powder, a burner, caustic soda, a funnel, a flask.*
@@ -1456,21 +1473,7 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 0.48 g of copper and 0.17 g of grey iron; warm acid at 85 °C for 20 min then eats the iron, 0.48 g of clean copper (at 70 °C for 10 min,
 0.05 g of iron stayed).
 
-### 75. Not that one (R) (the user's 53)
-**Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid; caustic soda; a
-burner; a funnel; a flask. The chart's aluminium row; magnesium's label says "like iron in acid".*
-**First:** acid, as in 62. The magnesium is gone and the aluminium lies there: the wrong one was kept.
-**Then:** as with the iodine (10), the liquid was wrong. The chart says aluminium's white dissolves in strong base (69), and magnesium's label
-does not. Would the metal go too?
-**Solved:** the second portion into the caustic soda, and heat it. The aluminium fizzes away and the magnesium stays. Filter.
-*A base eats metal too, and not the same ones.*
-
-On this bench 14 mg of the aluminium is still with the magnesium after 15 minutes at 80 °C.
-
-The idea is read off the chart, not guessed. The puzzle is in seeing that what is true of the white solid may be true of the metal.
-
-**Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): acid leaves 0.30 g of aluminium; hot caustic soda (80 °C, 15 minutes)
-leaves 0.30 g of magnesium and 14 mg of aluminium.
+## Every form of a metal (round 3: regrouped)
 
 ### 76. Three metals in one water (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
