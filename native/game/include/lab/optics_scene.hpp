@@ -121,6 +121,10 @@ inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN, FLA
 // of); 0 for any other body.
 inline constexpr int FLAME_PARTS = 12, FIELD_PARTS_MOST = 2, FIELD_PART_SETS = 32;
 inline constexpr int FIELD_BLOCKS = 7;
+// (Stage 1293) a flame's field as the lab holds it: five channels a cell (lab/flame_solve.hpp: INNER, MANTLE, SOOT, HOT,
+// GLOW), 16 x 48 cells; the pass reads four a cell (a vec4), so a body whose channel is the fifth (its burner's stream,
+// glowing: a salt's light) has its field written with that channel in the first's place (its channel the first there)
+inline constexpr int FIELD_CHANNELS = 5, FIELD_GLOW = 4, FIELD_FLOATS = 16 * 48 * FIELD_CHANNELS;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
@@ -572,8 +576,8 @@ struct OpticsBody {
 	// read in the visible and `field_lwir` in the long-wave (-1: none), times `field_scale` pixels of path a unit (its
 	// long-wave rows, `field_lwir_row`'s in data/optics/media.json "flames", times `field_lwir_factor` more). Bodies of
 	// one flame share one field.
-	const std::array<float, 3072> *field = nullptr;
-	const std::array<std::array<float, 3072>, 6> *field_wave = nullptr; // (Stage 314) its cycle's harmonics
+	const std::array<float, optics_layout::FIELD_FLOATS> *field = nullptr;
+	const std::array<std::array<float, optics_layout::FIELD_FLOATS>, 6> *field_wave = nullptr; // (Stage 314) its cycle's harmonics
 	double field_hz = 0.0; // (Stage 314) how fast it puffs
 	std::array<float, 4> field_weights{}; // (Stage 314) each channel's luminance a unit of its column
 	std::array<float, 4> field_x{}, field_z{}; // (Stage 498) its CIE X and Z (none: its luminance's, its colour one)
