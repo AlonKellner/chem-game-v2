@@ -862,6 +862,8 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 		seen += 1
 		arm['counted'].append(i)
 		arm['near'] += [i] * (ratios is not None and near_ceiling(run, rec, pace['rules']))
+		for m in [m for k, m in every if k == 'steps']:  # (Stage 1344) not judged here: verify_golden does, on the train for many
+			print(f"  !! pace: {i}: steps over the cap, its verify_golden will fail: {m}")
 		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
@@ -1390,6 +1392,12 @@ def self_test():
 		if got != 1 or text.count('not compared: played from other points') != 2 or 'no longer dearer' in text \
 				or not text.rstrip().endswith('1 of 3 experiments\' instructions held to ' + PACE + ': 2 not compared'):
 			print(f'check_pace --self-test: other points in a hold: {got}, {text!r}')
+			bad += 1
+		# (Stage 1344) a step cap missed is said by a hold and fails none (946's hydrate, 664 steps for 250, was seen by nobody)
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = hold('t', ['e'], runs=lambda t, i, j: {'e': {**cheap, 'all_steps': 9 * w['all_steps']}})
+		if got != 0 or said.getvalue().count('steps over the cap') != 1 or f'"e": [{9 * w["all_steps"]}, ' not in said.getvalue():
+			print(f'check_pace --self-test: a step cap missed in a hold: {got}, {said.getvalue()!r}')
 			bad += 1
 	PACE = saved
 	# (Stage 820) the parts' points against the golden record's: alike, made again (670's alum), one part left, none
