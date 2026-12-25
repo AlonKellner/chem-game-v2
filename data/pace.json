@@ -52,65 +52,65 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5864,
+					"all_steps": 5623,
 					"most_steps": 233,
-					"samples": 91,
-					"work_all": 98117357195,
-					"work_most": 4154075327,
+					"samples": 87,
+					"work_all": 93499320125,
+					"work_most": 4142218586,
 					"x100": {
-						"all_steps": 1601,
+						"all_steps": 1578,
 						"most_steps": 215,
-						"samples": 91,
-						"work_all": 24966522558,
+						"samples": 87,
+						"work_all": 24389523367,
 						"work_most": 3562811719
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
+					"points": "5663500680f2aa2c1d530e01f74b678dc524"
 				},
 				{
-					"all_steps": 4142,
-					"most_steps": 62,
-					"samples": 69,
+					"all_steps": 4500,
+					"most_steps": 60,
+					"samples": 75,
 					"work_all": 71871938636,
 					"work_most": 1181741510,
 					"x100": {
-						"all_steps": 760,
-						"most_steps": 22,
-						"samples": 69,
+						"all_steps": 843,
+						"most_steps": 16,
+						"samples": 75,
 						"work_all": 13095636009,
-						"work_most": 351270948
+						"work_most": 267029930
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3",
+					"points": "5663500680f2aa2c1d530e01f74b678dc524",
 					"work_why": "Stage 693 pour of all ends a step sooner, so alum part 1 heaviest command moves: 1.27 of its record at 100x, a twelfth of the whole longest; accepted by the inbox under the pace authority (q1309)."
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 3960,
 					"most_steps": 60,
-					"samples": 68,
-					"work_all": 64840354332,
+					"samples": 66,
+					"work_all": 63023783500,
 					"work_most": 966784213,
 					"x100": {
-						"all_steps": 670,
+						"all_steps": 640,
 						"most_steps": 10,
-						"samples": 68,
-						"work_all": 11390840001,
+						"samples": 66,
+						"work_all": 10931948221,
 						"work_most": 174253790
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
+					"points": "5663500680f2aa2c1d530e01f74b678dc524"
 				},
 				{
-					"all_steps": 5778,
+					"all_steps": 5779,
 					"most_steps": 159,
 					"samples": 91,
 					"work_all": 128583767916,
 					"work_most": 4392723874,
 					"x100": {
-						"all_steps": 1372,
+						"all_steps": 1351,
 						"most_steps": 155,
 						"samples": 91,
-						"work_all": 33570848348,
+						"work_all": 33305495270,
 						"work_most": 4283646042
 					},
-					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
+					"points": "5663500680f2aa2c1d530e01f74b678dc524"
 				}
 			],
 			"work_all": 378135969011,
@@ -1423,49 +1423,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2454,
+					"all_steps": 2392,
 					"most_steps": 107,
-					"samples": 37,
-					"work_all": 24378111655,
+					"samples": 36,
+					"work_all": 23993992262,
 					"work_most": 991105975,
 					"x100": {
-						"all_steps": 664,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 37,
-						"work_all": 5513402440,
+						"samples": 36,
+						"work_all": 5480691021,
 						"work_most": 662191002
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "353085c97e51ba0097b750e1"
 				},
 				{
-					"all_steps": 2421,
+					"all_steps": 2235,
 					"most_steps": 63,
-					"samples": 39,
-					"work_all": 22616109600,
+					"samples": 36,
+					"work_all": 20937778073,
 					"work_most": 612334581,
 					"x100": {
-						"all_steps": 484,
+						"all_steps": 440,
 						"most_steps": 20,
-						"samples": 39,
-						"work_all": 3839222296,
+						"samples": 36,
+						"work_all": 3502602936,
 						"work_most": 153381230
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "353085c97e51ba0097b750e1"
 				},
 				{
-					"all_steps": 2298,
+					"all_steps": 2484,
 					"most_steps": 63,
-					"samples": 37,
+					"samples": 40,
 					"work_all": 22691218567,
-					"work_most": 723158498,
+					"work_most": 721953676,
 					"x100": {
-						"all_steps": 505,
+						"all_steps": 542,
 						"most_steps": 33,
-						"samples": 37,
+						"samples": 40,
 						"work_all": 4198775213,
-						"work_most": 265152016
+						"work_most": 265011510
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "353085c97e51ba0097b750e1"
 				}
 			]
 		},
