@@ -791,6 +791,7 @@
 				"species:phenolphthalein*",
 				"species:bromothymol_blue*",
 				"species:methyl_red*",
+				"species:methyl_orange*",
 				"species:acetic_acid_aq",
 				"species:*phthala*",
 				"species:ammonium_ion"
@@ -804,10 +805,11 @@
 			"touches": [
 				"species:phenolphthalein*",
 				"species:bromothymol_blue*",
-				"species:methyl_red*"
+				"species:methyl_red*",
+				"species:methyl_orange*"
 			],
-			"text": "The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64)",
-			"error": "Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes"
+			"text": "The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64); how deep methyl orange's colour is, an estimate (Stage 1307)",
+			"error": "Their colours do not move with temperature; methyl orange's depth is −20 to +30 % sure; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes"
 		},
 		{
 			"id": "salts_grow_at",
@@ -940,7 +942,7 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "Complete decanting",
+			"text": "Complete draining: a filter paper's and a crucible's cake keeps no liquid (a vessel's bed does: Stage 1167)",
 			"error": "Real crystals keep a film of liquid"
 		},
 		{
@@ -1847,6 +1849,13 @@
 			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
 		},
 		{
+			"id": "wet_bed_keeps",
+			"about": "model",
+			"touches": [["phase:solid", "phase:liquid"]],
+			"text": "(Stage 1167) What a poured vessel's bed keeps is a drained bed's at rest, as if it had stood level as long as it needs: Brownell and Katz's height and film, of a heap half solid whatever its deposits, its grains one size by their surface",
+			"error": "A tipped vessel's bed stands higher than level, and coarse gravel then keeps less than here; draining past what its pores hold takes minutes, here none; a fresh sludge keeps more than a heap's pores; a siphon, a pipette and a filter paper still take a bed's liquid whole; gas first enters a sand at half the height taken here as full; the film is a fifth to a third low in sands over 1 mm"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
@@ -2030,6 +2039,7 @@
 		{"id": "gas_share_mean_plume", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular", "error": "A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air"},
 		{"id": "smell_mixture_rule", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds", "error": "Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at"},
 		{"id": "burner_stood_as_drawn", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back", "error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"},
+		{"id": "kno3_breeding_stirring", "about": "model", "touches": ["reaction:potassium_nitrate_crystallization"], "text": "(Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg", "error": "Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller"},
 		{"id": "front_widened_by_bubbles_alone", "about": "model", "touches": ["phase:liquid"], "text": "(Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width", "error": "A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it"}
 	]
 }
