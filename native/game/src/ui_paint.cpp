@@ -522,6 +522,14 @@ auto Ui::Impl::paint_falls() -> void {
 auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
 	if (!pour) {
+		// (Stage 1400) a standing vessel's fill bar: its line where the pointer is over it, or what it fills to, or what
+		// it holds
+		if (const std::optional<Bar> stand = tap_fill < 0 ? tap_bar() : std::nullopt) {
+			const double has = std::min(view.items[static_cast<size_t>(stand->item)].held_ml(), stand->capacity);
+			const double line = stand_running ? stand_to : stand_preview_y >= 0.0f ? bar_line(*stand, has, stand_preview_y) : std::max(bar_ml, has);
+			paint_bar(*stand, line, text_of("%.0f mL after", line * stand->scale), stand_running ? BAR_WRITING : GOOD, GUIDE, bar_colours, bar_bed);
+			pour_said.target = text_of("to be held: %.0f mL", line * stand->scale);
+		}
 		return;
 	}
 	if (tap_fill >= 0) { // (Stage 1398) what it is to hold: waiting its second, or filling to it

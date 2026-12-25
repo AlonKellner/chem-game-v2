@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1400; the tap hands-free)
+
+- A vessel standing under the tap shows its fill bar once the pointer rests on it, or the keys' focus is on its square;
+  a press on the bar, or Enter on it after the arrows, fills it to that height (`docs/TDD_1400_TAP_STAND.md`). No record
+  moves.
+
 ## Unreleased (2026-12-25, Stage 1398; a vessel held under the tap)
 
 - A vessel in hand, pressed over the tap, is held under its nozzle and filled to the line its bar is set to, as a pour by
