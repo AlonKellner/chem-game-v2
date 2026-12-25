@@ -8,17 +8,17 @@
 	},
 	"experiments": {
 		"activity_series": {
-			"all_steps": 801,
-			"most_steps": 141,
+			"all_steps": 771,
+			"most_steps": 126,
 			"samples": 9,
-			"worst": 29.3,
+			"worst": 27.4,
 			"work_all": 17780739161,
 			"work_most": 3186427040,
 			"x100": {
-				"all_steps": 482,
-				"most_steps": 135,
+				"all_steps": 454,
+				"most_steps": 121,
 				"samples": 9,
-				"worst": 47.8,
+				"worst": 50.8,
 				"work_all": 8253436107,
 				"work_most": 1801753240
 			}
@@ -121,14 +121,14 @@
 			"all_steps": 6557,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 8.7,
+			"worst": 9.0,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
 				"all_steps": 3676,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 10.0,
+				"worst": 9.9,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -410,14 +410,14 @@
 			"all_steps": 2689,
 			"most_steps": 663,
 			"samples": 21,
-			"worst": 18.0,
+			"worst": 17.4,
 			"work_all": 27466288650,
 			"work_most": 5107584908,
 			"x100": {
 				"all_steps": 2045,
 				"most_steps": 665,
 				"samples": 21,
-				"worst": 17.4,
+				"worst": 17.5,
 				"work_all": 19360313760,
 				"work_most": 4955295461
 			}
@@ -718,17 +718,17 @@
 			}
 		},
 		"gravimetric": {
-			"all_steps": 7795,
+			"all_steps": 7784,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 58.0,
+			"worst": 50.8,
 			"work_all": 73187492866,
 			"work_most": 1564576342,
 			"x100": {
-				"all_steps": 5384,
+				"all_steps": 5389,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 63.1,
+				"worst": 59.2,
 				"work_all": 37165626492,
 				"work_most": 1195708493
 			}
@@ -737,14 +737,14 @@
 			"all_steps": 1038,
 			"most_steps": 105,
 			"samples": 15,
-			"worst": 124.7,
+			"worst": 98.8,
 			"work_all": 10895128188,
 			"work_most": 789636689,
 			"x100": {
 				"all_steps": 321,
 				"most_steps": 77,
 				"samples": 15,
-				"worst": 170.8,
+				"worst": 160.7,
 				"work_all": 2551035153,
 				"work_most": 565059645
 			}
@@ -1611,14 +1611,14 @@
 			"all_steps": 7729,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 60.9,
+			"worst": 60.6,
 			"work_all": 67243386201,
 			"work_most": 1312808910,
 			"x100": {
 				"all_steps": 5387,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 63.2,
+				"worst": 64.6,
 				"work_all": 36525902491,
 				"work_most": 1151677473
 			}

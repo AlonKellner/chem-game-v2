@@ -289,6 +289,15 @@ def ref_name(branch, sha):
     return f"run/{b}/{sha[:9]}"
 
 
+FILTERS = ("regex", "tc", "ltc", "lsf")  # (Stage 1453) a check that names what it runs
+
+
+def doctest_cases(text):
+    """(Stage 1453) The test cases doctest ran, summed over the summaries in TEXT (None: no summary at all)."""
+    found = [int(n) for n in re.findall(r"^\[doctest\] test cases: +(\d+) \|", text, re.M)]
+    return sum(found) if found else None
+
+
 def summary_of(statuses, expected):
     """The run's outcome in Markdown, and whether every shard passed: STATUSES the shards' status files,
     EXPECTED their (os, index) as planned (a shard with no status died)."""
@@ -305,6 +314,12 @@ def summary_of(statuses, expected):
         lines.append(f"- {s['os']} shard {s['index']}: {'ok' if good else '**FAILED**'}, {s.get('count', 0)} "
                      f"{s.get('unit', 'entries')} in {s.get('seconds', 0):.0f} s"
                      + (f"; failed: {', '.join(failed[:20])}" + (" ..." if len(failed) > 20 else "") if failed else ""))
+    # (Stage 1453) a filter that reached no test passed as "every shard passed" (TC= with LSF=: chem_tests given
+    # lab_tests' files, 0 cases): over the whole run, since one shard of several may rightly hold none
+    filtered = [s for s in statuses if s.get("filter")]
+    if filtered and sum(s.get("cases") or 0 if s.get("unit") == "filter" else s.get("count", 0) for s in filtered) == 0:
+        ok = False
+        lines.append(f"- **nothing matched the filter** ({filtered[0]['filter']}): no test case and no entry ran on any shard")
     head = "**remote: every shard passed**" if ok else "**remote: FAILED**"
     return "\n".join([head, ""] + lines) + "\n", ok
 
@@ -567,6 +582,14 @@ def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, 
         except (ci.Offline, OSError, ValueError, KeyError) as e:
             say(f"remote: its failures not read ({e})")
         return 1
+    if state == "ok":  # (Stage 1458) what it left out is said, and kept by run (ci.run_failures)
+        try:
+            import gate_cache
+            said = gate_cache.left_said(failures(url).get("left") or {}, ci.run_id_of(url))
+            if said:
+                say(f"remote: {said}")
+        except (ci.Offline, OSError, ValueError, KeyError) as e:
+            say(f"remote: what it left out not read ({e})")
     return 0 if state == "ok" else (0 if no_wait else 1)
 
 
@@ -1261,6 +1284,8 @@ def runner_shard(os_, index):
     if plan.get("remote_sparse"):
         r["sparse"] = plan["remote_sparse"]  # (Stage 1113)
     status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
+    if any(r.get(k) for k in FILTERS):  # (Stage 1453) judged over the whole run: did the filter reach any test?
+        status["filter"] = r.get("what") or "a filter"
     tree = tree_of(r)
     build = f"native/build-{tree}"
     asan_env = "CHEM_SWEEP_WORLDS=300 LAB_CHECK=0 " if tree == "asan" else ""
@@ -1271,6 +1296,7 @@ def runner_shard(os_, index):
             (f" -sf='{lsf_pattern(r['lsf'])}'" if r.get("lsf") else "")
         status["rc"] = sh(f"{asan_env}{sparse}{build}/{binary} {args}", env, log)
         status["unit"], status["count"] = "filter", 1
+        status["cases"] = doctest_cases(open(log).read() if os.path.isfile(log) else "")  # (Stage 1453)
         if status["rc"]:
             status["failed"] = [f"{binary} {args}"]
     elif plan.get("kind") == "cmd":
@@ -1402,6 +1428,14 @@ def self_test_417():
                                            sleep=lambda s: None, most=60, say=said.append, **kw)
     assert run({"h": [("queued", "u"), ("running", "u"), ("ok", "u")]}) == 0
     assert run({"h": ("failed", "u")}) == 1 and any("x.1" in t for t in said)
+    # (Stage 1458) a gate that passed says what it left out, and is not failed by it, nor by GitHub away as it is asked
+    def away(url):
+        raise ci.Offline("away")
+    for failures, word in ((lambda url: {"left": {"limit": ["a"], "cover": ["b"]}}, "2 tests the change reaches were NOT run"),
+                           (lambda url: {"entries": {}}, ""), (away, "not read")):
+        said.clear()
+        assert gate_outcome("h", "h", "ok", "u/actions/runs/7/job/8", False, None, failures, None, 1, said.append) == 0
+        assert len(said) == 1 + bool(word) and word in said[-1], said
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
@@ -1722,6 +1756,21 @@ def self_test():
     text, ok = summary_of([{"os": "linux", "index": 0, "rc": 8, "failed": ["lab_tests.ui.2"], "count": 3, "seconds": 5}],
                           [("linux", 0)])
     assert not ok and "lab_tests.ui.2" in text
+    # (Stage 1453) a filter that ran nothing fails, judged over the run: the runs of 2026-12-25 that said they passed
+    none = "[doctest] test cases:    0 |    0 passed | 0 failed | 809 skipped\n"
+    assert doctest_cases(none) == 0 and doctest_cases("no summary") is None
+    assert doctest_cases(none + "[doctest] test cases:   12 |   12 passed\n") == 12
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 1, "unit": "filter", "cases": 0,
+                            "filter": "check tc=tests: * lsf=test_shimmer.cpp"}], [("linux", 0)])
+    assert not ok and "nothing matched the filter" in text and "test_shimmer" in text, text
+    text, ok = summary_of([{"os": "linux", "index": i, "rc": 0, "failed": [], "count": n, "filter": "check regex=x"}
+                           for i, n in ((0, 0), (1, 3))], [("linux", 0), ("linux", 1)])
+    assert ok, "a shard of several with none is no failure"
+    text, ok = summary_of([{"os": "linux", "index": i, "rc": 0, "failed": [], "count": 0, "filter": "check regex=^nope$"}
+                           for i in (0, 1)], [("linux", 0), ("linux", 1)])
+    assert not ok and "nothing matched" in text
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 0}], [("linux", 0)])
+    assert ok, "an unfiltered run is judged as before"
     text, ok = summary_of([{"os": "macos", "index": 0, "rc": 0, "failed": [], "count": 1, "seconds": 5}], [("macos", 0)])
     assert ok and "every shard passed" in text
     # the Mac's list parses (a pattern a line, comments after #)
@@ -1807,6 +1856,9 @@ def main(argv):
                     return 0
                 o["regex"] = entries_regex(names)
                 o["entries_count"] = len(names)
+            if o.get("tc") and (o.get("ltc") or o.get("lsf")):  # (Stage 1453) one binary is built and run
+                raise SystemExit("remote: TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks, or name "
+                                 "their ctest entries with RE= (each would have run nothing of the other's)")
             if o.get("area", "all") not in AREAS:
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")

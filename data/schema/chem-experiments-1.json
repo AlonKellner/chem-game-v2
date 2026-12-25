@@ -279,6 +279,10 @@
               "calculator"
             ]
           }
+        },
+        "products_hidden": {
+          "description": "(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms",
+          "type": "boolean"
         }
       },
       "required": [
@@ -4737,7 +4741,7 @@
           }
         },
         "hides": {
-          "description": "(Stage 1402) what each keeps from its details; none named: contents, mass, ph, pressure and conductivity",
+          "description": "(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)",
           "type": "array",
           "items": {
             "type": "string",
