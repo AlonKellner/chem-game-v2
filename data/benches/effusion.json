@@ -1,0 +1,116 @@
+{
+	"format": "chem-bench/2",
+	"note": "Graham's law by effusion (GAME_SPEC §13, Stage 843; docs/CURRICULUM.md, first-year experiment 31): five 100 mL gas syringes, each with a pinhole plate on its nozzle (Buckingham and Edwards' orifice No. 28, 0.069 mm), 1000 g on its plunger and its own gas: air, carbon dioxide, hydrogen, helium and an unknown gas X. Capped, each weight holds its gas at the same pressure, some 11 kPa over the room's; uncapped, the gas goes out through its pinhole, and the time its plunger takes from 80 to 30 mL is read from the notebook's log.",
+	"seed": 843,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "air_s",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 100,
+			"capped": true,
+			"pinhole": "pinhole_28",
+			"weight_g": 1000,
+			"fill": {
+				"nitrogen": 0.79,
+				"oxygen": 0.21
+			},
+			"at": [
+				8,
+				21
+			],
+			"label": "air"
+		},
+		{
+			"id": "co2",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 100,
+			"capped": true,
+			"pinhole": "pinhole_28",
+			"weight_g": 1000,
+			"fill": {
+				"carbon_dioxide": 1
+			},
+			"at": [
+				16,
+				21
+			],
+			"label": "carbon dioxide"
+		},
+		{
+			"id": "h2",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 100,
+			"capped": true,
+			"pinhole": "pinhole_28",
+			"weight_g": 1000,
+			"fill": {
+				"hydrogen": 1
+			},
+			"at": [
+				24,
+				21
+			],
+			"label": "hydrogen"
+		},
+		{
+			"id": "he",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 100,
+			"capped": true,
+			"pinhole": "pinhole_28",
+			"weight_g": 1000,
+			"fill": {
+				"helium": 1
+			},
+			"at": [
+				32,
+				21
+			],
+			"label": "helium"
+		},
+		{
+			"id": "x",
+			"kind": "vessel",
+			"glassware": "gas_syringe",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"plunger_ml": 100,
+			"capped": true,
+			"pinhole": "pinhole_28",
+			"weight_g": 1000,
+			"fill": {
+				"methane": 1
+			},
+			"at": [
+				40,
+				21
+			],
+			"label": "unknown gas X"
+		}
+	]
+}
