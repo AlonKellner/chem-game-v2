@@ -257,6 +257,9 @@ READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over
 READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
 # (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
 # is 3,600 an hour, the rest the conductor's)
+# (Stage 1383, docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md; Watch, 2026-12-25 11:47) A wait doubles where GitHub still refuses once it is
+# over, not where the conductor, which asks on in it, meets the same limit again: it met one five times in 73 s, and every session
+# waited 15 min while GitHub had 4,200 questions left for the hour. An answer in a wait leaves the first wait of it at most.
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -419,8 +422,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
         if code != 0:
             if d and rate_limited(err):
                 was = _backoff(d)
-                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
-                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                if was.get("until", 0) > t:  # (Stage 1383) the same limit, met again by the conductor in its wait
+                    step = was.get("step", BACKOFF_FIRST_S)
+                else:
+                    step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                               if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
                 if cached and not fresh:
@@ -430,8 +436,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
             raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
         if d:
             _reads_log(d, "asked", args, t)
-            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+            was = _backoff(d)
+            if was.get("until", 0) and was["until"] <= t:
                 _set_backoff(d, {})
+            elif was.get("until", 0) > t + BACKOFF_FIRST_S:  # (Stage 1383) GitHub answers again: the first wait at most is left
+                _set_backoff(d, {**was, "until": t + BACKOFF_FIRST_S})
         if key:
             try:
                 with open(key + f".{os.getpid()}", "w") as f:
@@ -1346,9 +1355,24 @@ def self_test_626():
                 assert False
             except Offline:
                 pass
-            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            assert _backoff(d)["step"] == BACKOFF_FIRST_S                  # (Stage 1383) the same limit within it: not doubled
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S      # ... and waited out from here
+            for _ in range(3):
+                clock[0] += BACKOFF_FIRST_S + 1                            # refused once a wait was over: each doubled
+                answers.append((1, "", "HTTP 429: too many requests"))
+                try:
+                    gh("api", "repos/o/r/limited-again", now=now)
+                    assert False
+                except Offline:
+                    pass
+                step = _backoff(d)["step"]
+                clock[0] += step - BACKOFF_FIRST_S
+            assert step == 8 * BACKOFF_FIRST_S, step
+            clock[0] -= step - 2 * BACKOFF_FIRST_S                         # well inside the last: an answer, and a minute is left
+            assert gh("api", "repos/o/r/conductor2", now=now) == "a"
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S and _backoff(d)["step"] == step, _backoff(d)
             PRIORITY = False
-            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            clock[0] += BACKOFF_FIRST_S + 1
             assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
             assert _backoff(d) == {}
             # another failure is no backoff
@@ -1492,6 +1516,19 @@ def self_test_337():
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
         assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+    # (Stage 1395) 5757f3040's run, 2026-12-25 14:07: three compile jobs refused by GitHub's rate limit, which the run goes on
+    # without: nothing failed; and beside a shard's failed entries they are no failure of their own
+    refused = [job(f"g / compile ({k})", "failure", ["Run python3 -I tools/split_build.py due"]) for k in (1, 2, 3)]
+    for more, entries in (([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "success")], {}),
+                          ([job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "success")], {"core": ["b"]})):
+        api = {"runs/9/jobs": {"jobs": refused + more}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                           fetcher(shard_results if entries else [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}] * 2), cache=False)
+        assert got["why"] == [] and {t: v for t, v in got["entries"].items() if v} == entries and not got["infra"], got
+    gate = os.path.join(ROOT, ".github", "workflows", "gate.yml")
+    if os.path.exists(gate):  # (a checkout of tools/ alone has none)
+        jobs_ = re.split(r"(?m)^  (?=[a-z][a-z-]*:$)", open(gate).read().split("\njobs:\n", 1)[1])
+        assert {j.split(":", 1)[0] for j in jobs_ if re.search(r"(?m)^    continue-on-error: true$", j)} == MAY_FAIL
     # (Stage 415) a shard that failed making its runner ready (12-10: apt's mirror, exit 100) is the runner's; a build's
     # failure, a failed entry or a shard lost after its setup is not
     ok_results = [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}]
@@ -1619,8 +1656,9 @@ def recent_trains(ref):
 
 
 # (Stage 1010) a game train's tip its records moved, pushed at once beside its early run (tools/train.py moved_ref)
-MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2")
-TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
+MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2", "land/train-moved-22")  # (Stage 1347) ...-22: stacked in the second lane
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2",
+              "land/train-22", "land/train-tools-22") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
@@ -1758,7 +1796,7 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
 
 # (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
 # lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
-GAME_REFS = ("land/train", "land/train2", "land/train-2") + MOVED_REFS  # (Stage 1010) the moved tips' too
+GAME_REFS = ("land/train", "land/train2", "land/train-2", "land/train-22") + MOVED_REFS  # (Stage 1010) the moved tips' too
 BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
 
@@ -1900,6 +1938,9 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # unchanged, a shard's own set-up) is not an entry's
 QUICK_STEP = "the quick checks first"  # (Stage 938, gate.yml)
 ENTRY_STEPS = {"build-linux": {QUICK_STEP}, "shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+# (Stage 1395, docs/TDD_1395_JOBS_THAT_MAY_FAIL.md; Watch, 2026-12-25 14:08) gate.yml's jobs that may fail (continue-on-error on the
+# job: the run and its verdict go on without them): no failure of a run. The self-test holds them to gate.yml
+MAY_FAIL = {"compile"}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
 # (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
@@ -2738,7 +2779,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
             shards += 1
-        if j.get("conclusion") not in ("failure", "timed_out", "cancelled"):
+        if j.get("conclusion") not in ("failure", "timed_out", "cancelled") or kind in MAY_FAIL:
             continue
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
@@ -2796,6 +2837,9 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
+NEWEST_JUDGED = None
+
+
 def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
@@ -2807,6 +2851,7 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
     failures = failures or (lambda run: run_failures(run, lookup=None))
     ancestor = ancestor or (lambda a, b: subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", a, b],
                                                        capture_output=True).returncode == 0)
+    global NEWEST_JUDGED
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
         # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
@@ -2837,6 +2882,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
+    # (Stage 1360) when main's newest judged run began (the earliest, of its workflows): what it cleared was mended by then
+    NEWEST_JUDGED = min((w.get("created_at", "") for w in newest_runs), default="") or None
     shown = remote_known(main_sha, r, lookup, failures, first_parent)
     if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
         shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}

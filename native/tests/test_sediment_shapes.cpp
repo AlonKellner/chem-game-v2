@@ -470,3 +470,43 @@ TEST_CASE("sediment shapes: a salt spun a day in a conical tube's rotor field re
 	CHECK(most_off < 0.05 * structure);
 	CHECK(std::fabs(even_foot - (fv[399] - 1.0)) > 0.2 * structure); // (the cone's narrowing gathers at its foot)
 }
+
+TEST_CASE("sediment shapes: a rest whose sigma reads no concentration is the same, read once at each depth (Stage 1287)") {
+	const sediment::Sigma by = [](double down, double) { return salt_sigma(down); };
+	const sediment::Rest each = sediment::equilibrium(CONE_H, by), once = sediment::equilibrium(CONE_H, by, true);
+	REQUIRE(each.ln_p.size() == once.ln_p.size());
+	for (size_t j = 0; j < each.ln_p.size(); ++j) {
+		CHECK(each.ln_p[j] == once.ln_p[j]); // (bit for bit: the same sums, made once)
+	}
+}
+
+TEST_CASE("sediment shapes: the weak form's matrices, made as a step first needs them, read the same as made at once, linear or not (Stage 1287)") {
+	const double sb = salt_sigma(0.5 * CONE_H), per = SALT_S * OMEGA2 / SALT_D;
+	const sediment::Linear linear{ salt_sigma(0.0), per };
+	const sediment::Sigma by = [](double down, double) { return salt_sigma(down); };
+	const sediment::Sigma stiff = [](double down, double p) { return salt_sigma(down) * (1.0 + 0.1 * p); };
+	for (const bool dilute : { true, false }) {
+		const sediment::Sigma &sigma = dilute ? by : stiff;
+		const sediment::Linear *lin = dilute ? &linear : nullptr;
+		sediment::Galerkin ten = sediment::galerkin_uniform(sb, CONE_H, 10);
+		sediment::galerkin_step(ten, SALT_D, 600.0, sigma, cone_area, lin); // (a weak form out of the step's matrices for ten modes)
+		const std::vector<double> start = ten.a;
+		sediment::Galerkin fresh = sediment::galerkin_uniform(sb, CONE_H, 10), grown = sediment::galerkin_uniform(sb, CONE_H, 6);
+		fresh.a = start;
+		sediment::galerkin_step(grown, SALT_D, 600.0, sigma, cone_area, lin); // (its form made for six modes)
+		grown.a = start;
+		const std::vector<double> areas = sediment::weak_areas(CONE_H, cone_area);
+		sediment::Galerkin made = ten;
+		made.a = start;
+		double whole_made = 0.0, whole_part = 0.0;
+		CHECK(sediment::galerkin_held(made, areas, whole_made) == sediment::galerkin_held(grown, areas, whole_part)); // (six modes' entries made, ten read)
+		sediment::galerkin_step(fresh, SALT_D, 600.0, sigma, cone_area, lin);
+		sediment::galerkin_step(grown, SALT_D, 600.0, sigma, cone_area, lin); // (the same form, its entries for ten made now)
+		REQUIRE(fresh.a.size() == grown.a.size());
+		for (size_t m = 0; m < fresh.a.size(); ++m) {
+			CHECK(fresh.a[m] == grown.a[m]);
+		}
+		double whole_fresh = 0.0, whole_grown = 0.0;
+		CHECK(sediment::galerkin_held(fresh, areas, whole_fresh) == sediment::galerkin_held(grown, areas, whole_grown));
+	}
+}

@@ -163,6 +163,7 @@ struct ItemView {
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
 	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)
+	double sink_ml = 0.0, drained_ml = 0.0; // (Stage 1373) a water tap: what stands in its sink, and what has gone down its drain
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
@@ -332,6 +333,11 @@ struct ItemView {
 	// place floating at its surface is under it by its solids' weight over what their volume of its liquid weighs
 	// (Archimedes), the rest over it. Its liquid's surface stands as its liquid and what is under it hold
 	double over_ml = 0.0;
+	// (Stage 701, GAME_SPEC §11 A heap that goes) the picture's alone: what of its floor's heap has gone since the picture
+	// before (melted, dissolved) and is drawn yet, cm^3 of its own, so the heap's height falls by no more than SM1's reach a
+	// picture; and its solids as they were last drawn (their colour). In no reading, no condition and no other part of it
+	double going_ml = 0.0;
+	std::vector<SubstanceView> going;
 	// what lies on its floor, cm^3 of its own
 	double sediment_ml() const {
 		if (!(off_ml > 0.0)) {
@@ -534,6 +540,7 @@ struct ItemView {
 	struct Plume {
 		int nx = 0, nz = 0;
 		double left_cm = 0.0, cell_cm = 0.0, cell_h_cm = 0.0, half_cm = 0.0;
+		double top_cm = 0.0; // (Stage 1190) how far under the level its grid begins: where its drops met a stirred surface
 		std::vector<float> columns;
 		std::vector<LayerView> mixes;
 	};

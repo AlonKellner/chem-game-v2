@@ -1168,6 +1168,10 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 		why = refuse("lamp_heats_nothing", "\"{id}\" is a lamp: it heats nothing", { { "id", flame.id } });
 		return false;
 	}
+	if (flame.stands_in >= 0 && flame.place == Place::In) { // (Stage 783) a burner standing in a vessel heats nothing over it
+		why = refuse("take_out_first", "\"{id}\" {value}: take it out first", { { "id", flame.id }, { "value", "stands in a vessel" } });
+		return false;
+	}
 	for (const Item &o : items) { // (Stage 124) a spirit burner weighed goes under nothing until it is off the balance
 		if (o.under == burner && stands_under(o.kind)) {
 			why = refuse("stands_take_off_first", "\"{id}\" stands on \"{id2}\": take it off first", { { "id", flame.id }, { "id2", o.id } });
@@ -2295,6 +2299,9 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 // `fill` (GAME_SPEC §13)
 bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
+	if (c.contains("tap")) {
+		return fill_from_tap(c, why); // (Stage 1378)
+	}
 	// to the mark (Stage 52): a pipette draws, a volumetric flask is made up, from a vessel's liquid with what is
 	// dissolved in it, until its own stands at its mark (its true volume there, within its class's tolerance)
 	int thing = -1, from = -1;
@@ -2446,13 +2453,17 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 	if (what == "stand") {
 		// (Stage 71, GAME_SPEC §6) a vessel stood in another, upright on its floor: what it displaces raises the other's
 		// layers and its level, and each of its rings faces each of the other's cells it overlaps
+		// (Stage 783) or anything with an outside (outside_glass: a spirit burner, its bottle), as a vessel stands
 		int inner = -1, outer = -1;
-		if (!item(c, "item", Kind::Vessel, inner, why) || !item(c, "in", Kind::Vessel, outer, why)) {
+		const bool burner = c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
+			outside_glass(items[static_cast<size_t>(find(c.at("item").get<std::string>()))]) != nullptr &&
+			items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Burner;
+		if (!item(c, "item", burner ? Kind::Burner : Kind::Vessel, inner, why) || !item(c, "in", Kind::Vessel, outer, why)) {
 			return false;
 		}
 		Item &i = items[static_cast<size_t>(inner)];
 		Item &o = items[static_cast<size_t>(outer)];
-		const glass::Vessel *gi = glass::find(i.glassware, i.nominal_ml), *go = glass::find(o.glassware, o.nominal_ml);
+		const glass::Vessel *gi = outside_glass(i), *go = glass::find(o.glassware, o.nominal_ml);
 		if (inner == outer || gi == nullptr || go == nullptr) {
 			why = refuse("vessel_stands_another_each_piece_glassware", "a vessel stands in another, each a piece of glassware");
 			return false;
@@ -2462,7 +2473,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		}
 		// (Stage 79) one standing in another vessel moves from that one into this
 		const bool moving = i.place == Place::In && i.stands_in >= 0 && i.stands_in != outer;
-		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i)) {
+		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i) || (burner && i.under >= 0)) {
 			why = refuse("cannot_moved_joined_something", "\"{id}\" cannot be moved as it is: it is joined to something", { { "id", i.id } });
 			return false;
 		}
@@ -2498,7 +2509,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		int beside = 0;
 		for (const Item &other : items) {
 			if (other.stands_in == outer && !other.retired) {
-				const glass::Vessel *g = glass::find(other.glassware, other.nominal_ml);
+				const glass::Vessel *g = outside_glass(other);
 				across += g != nullptr ? g->diameter * g->diameter : 0.0;
 				++beside;
 			}
