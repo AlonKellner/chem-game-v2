@@ -1003,6 +1003,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 158, Stage 160) and with its open cells settled by the step's own settling alone (LAB_SOLVE=0: the lab's
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
+    # (Stage 1446) a bench with a balance run to its closing report, not quiet: the results printed by each item, a kind
+    # reported by its components among them (it aborted on the balance's row, which has no "submitted")
+    add_test(NAME chem_tool_run_balance COMMAND chem_tool run ../../native/tests/data/sessions/balance.json)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
     # single build's frames; one asked, fewer rays
@@ -1250,6 +1253,13 @@ if(CHEM_BUILD_TESTS)
     foreach(t simplifications_drift simplifications_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
     endforeach()
+    # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
+    # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
+    add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
+    add_test(NAME doc_test_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py --self-test)
+    foreach(t doc_test_names doc_test_names_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_doc_tests.py" "reads:GAME_SPEC.md" "reads:docs" "reads:native/tests" "reads:native/core/include" "reads:native/game/include" "reads:native/tables/include" "reads:native/capi/include" "reads:native/hosts")
+    endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
     # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused
@@ -1372,6 +1382,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    # (Stage 1405) run_tests_parallel.sh: the Godot suite's home made and removed; not made, nothing run and nothing removed
+    add_test(NAME suite_home COMMAND bash ${CHEM_REPO_ROOT}/tools/test_suite_home.sh)
+    set_property(TEST suite_home APPEND PROPERTY LABELS "reads:run_tests_parallel.sh" "reads:tools/test_suite_home.sh")
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
     add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
     add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
