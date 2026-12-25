@@ -41,4 +41,5 @@ hover that tells nothing while a thing is in hand is Screen's, not this stage's.
 No digest moves: an item's label is not digested (`state_tables.cpp`), and no record reads a card's text (verify's
 records name steps by their titles, unchanged). The cards' words move `data/times.json`'s `reading_s` within its test's
 1 %: standard_addition 340.5 to 343.5 s (+0.9 %), job 357.5 to 359.5 s, ammine 588.0 to 589.5 s; kc, glassware and
-metal_unknown none (a word for a word). Their minutes are as they were. The entries are not made again here.
+metal_unknown none (a word for a word). Their minutes are as they were. The three entries are made again here (`make
+times-record ID='standard_addition,job,ammine'`): moved within the reading's resolution.
