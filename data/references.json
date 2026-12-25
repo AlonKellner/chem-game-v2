@@ -86,6 +86,38 @@
 			}
 		},
 		{
+			"id": "albers1983loop",
+			"type": "article-journal",
+			"title": "Accuracy of calibrated-loop transfer",
+			"author": [
+				{
+					"family": "Albers",
+					"given": "A. C."
+				},
+				{
+					"family": "Fletcher",
+					"given": "R. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1983
+					]
+				]
+			},
+			"container-title": "Journal of Clinical Microbiology",
+			"volume": "18",
+			"issue": "1",
+			"page": "40-42",
+			"DOI": "10.1128/jcm.18.1.40-42.1983",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract: loops calibrated to deliver 0.001 and 0.01 mL (2026-12-24)"
+			}
+		},
+		{
 			"id": "alluard1865solubility",
 			"type": "article-journal",
 			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
@@ -334,6 +366,32 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1063/1.555853"
+		},
+		{
+			"id": "archer1999nickel",
+			"type": "article-journal",
+			"title": "Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds",
+			"author": [
+				{
+					"family": "Archer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "28",
+			"page": "1485-1507",
+			"custom": {
+				"access": "open copy (NIST's Standard Reference Data)",
+				"licence": "facts"
+			},
+			"URL": "https://srd.nist.gov/jpcrdreprint/1.556044.pdf",
+			"DOI": "10.1063/1.556044"
 		},
 		{
 			"id": "assael2006metals",
@@ -977,6 +1035,38 @@
 			"DOI": "10.1351/pac200274112169"
 		},
 		{
+			"id": "buckingham1920efflux",
+			"type": "article-journal",
+			"title": "Efflux of gases through small orifices",
+			"author": [
+				{
+					"family": "Buckingham",
+					"given": "E."
+				},
+				{
+					"family": "Edwards",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1920
+					]
+				]
+			},
+			"container-title": "Scientific Papers of the Bureau of Standards",
+			"volume": "15",
+			"number": "359",
+			"page": "573",
+			"DOI": "10.6028/nbsscipaper.023",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "bugajski1986magnesium",
 			"type": "article-journal",
 			"title": "Dissolution kinetics of MgO in aqueous, acidic media",
@@ -1330,6 +1420,44 @@
 			"volume": "47"
 		},
 		{
+			"id": "connelly2005red",
+			"type": "book",
+			"title": "Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005 (the Red Book)",
+			"editor": [
+				{
+					"family": "Connelly",
+					"given": "N. G."
+				},
+				{
+					"family": "Damhus",
+					"given": "T."
+				},
+				{
+					"family": "Hartshorn",
+					"given": "R. M."
+				},
+				{
+					"family": "Hutton",
+					"given": "A. T."
+				}
+			],
+			"publisher": "RSC Publishing",
+			"publisher-place": "Cambridge",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"ISBN": "0-85404-438-8",
+			"URL": "https://iupac.org/what-we-do/books/redbook/",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "coolprop2026thermophysical",
 			"type": "software",
 			"title": "CoolProp",
@@ -1488,6 +1616,26 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/ed041p48"
+		},
+		{
+			"id": "cos2021chemistry",
+			"type": "report",
+			"title": "Chemistry 010, Intro to Chemistry: laboratory manual (adopted Summer 2021)",
+			"publisher": "College of the Sequoias",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"page": "95-101",
+			"URL": "https://www.cos.edu/en-us/Governance/Academic-Senate/Faculty-Enrichment-Committee/Documents/New%20Chem%2010%20Lab%20Manual.pdf",
+			"custom": {
+				"access": "open copy (cos.edu)",
+				"licence": "facts",
+				"checked": "the full text, p. 96: about 1.5 g of KClO3, the cover slightly ajar, 8 min gently, 12 min strongly, 10 min more (2026-12-25)"
+			}
 		},
 		{
 			"id": "crc1988handbook",
@@ -1721,6 +1869,31 @@
 				"licence": "facts",
 				"checked": "Crossref"
 			}
+		},
+		{
+			"id": "dimaras1957nickel",
+			"type": "article-journal",
+			"title": "[The crystal structure of anhydrous nickel sulfate (COD 2310561)]",
+			"author": [
+				{
+					"family": "Dimaras"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1957
+					]
+				]
+			},
+			"container-title": "Acta Crystallographica",
+			"volume": "10",
+			"page": "313-315",
+			"custom": {
+				"access": "second-hand: its cell, as the Crystallography Open Database gives it",
+				"licence": "facts"
+			},
+			"URL": "https://www.crystallography.net/cod/2310561.html"
 		},
 		{
 			"id": "djordjevic2013ternary",
@@ -1999,6 +2172,45 @@
 			}
 		},
 		{
+			"id": "ferwerda1996adaptation",
+			"type": "paper-conference",
+			"title": "A model of visual adaptation for realistic image synthesis",
+			"author": [
+				{
+					"family": "Ferwerda",
+					"given": "James A."
+				},
+				{
+					"family": "Pattanaik",
+					"given": "Sumanta N."
+				},
+				{
+					"family": "Shirley",
+					"given": "Peter"
+				},
+				{
+					"family": "Greenberg",
+					"given": "Donald P."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1996
+					]
+				]
+			},
+			"container-title": "Proceedings of SIGGRAPH 96",
+			"page": "249-258",
+			"DOI": "10.1145/237170.237262",
+			"URL": "https://en-cg-web.coecis.cornell.edu/pubs/1996/FPSG96.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text, eqs. 3 to 6: the cones' threshold against the adaptation luminance, eq. 4 (2026-12-24)"
+			}
+		},
+		{
 			"id": "fish1971diffusion",
 			"type": "article-journal",
 			"title": "Diffusion Coefficient of SO2 in Air",
@@ -2164,6 +2376,66 @@
 			"custom": {
 				"access": "second-hand: as Chemeo's compilation gives it",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "freeman1967oxides",
+			"type": "report",
+			"title": "The catalytic activity of metal oxides on thermal decomposition reactions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0814879",
+			"URL": "https://archive.org/details/DTIC_AD0814879",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
+			"id": "freeman1968catalysis",
+			"type": "report",
+			"title": "The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1968
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0832051",
+			"URL": "https://archive.org/details/DTIC_AD0832051",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
 			}
 		},
 		{
@@ -2458,6 +2730,36 @@
 			}
 		},
 		{
+			"id": "gottfried1932perchlorat",
+			"type": "article-journal",
+			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
+			"author": [
+				{
+					"family": "Gottfried",
+					"given": "C."
+				},
+				{
+					"family": "Schusterius",
+					"given": "C."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1932
+					]
+				]
+			},
+			"container-title": "Zeitschrift für Kristallographie",
+			"volume": "84",
+			"page": "65-73",
+			"URL": "https://www.crystallography.net/cod/1010611.cif",
+			"custom": {
+				"access": "second-hand: the cell as the Crystallography Open Database gives it (COD 1010611)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "hagemann1999lead",
 			"type": "report",
 			"title": "[Pitzer parameters and constants of lead(II) in salt solutions]",
@@ -2561,6 +2863,31 @@
 			"page": "659"
 		},
 		{
+			"id": "harvey2016analytical",
+			"type": "book",
+			"title": "Analytical Chemistry 2.1",
+			"author": [
+				{
+					"family": "Harvey",
+					"given": "David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"publisher": "DePauw University (LibreTexts)",
+			"URL": "https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "section 10.4, atomic absorption: as much as 95 % of a nebulised solution never reaches the flame (2026-12-24)"
+			}
+		},
+		{
 			"id": "harvie1984mineral",
 			"type": "article-journal",
 			"title": "The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C",
@@ -2590,6 +2917,29 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/0016-7037(84)90098-x"
+		},
+		{
+			"id": "hayat2025sulfates",
+			"type": "thesis",
+			"title": "Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents",
+			"author": [
+				{
+					"family": "Hayat"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"publisher": "PUC-Rio",
+			"URL": "https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "hayduk1982diffusion",
@@ -3137,6 +3487,92 @@
 			}
 		},
 		{
+			"id": "ito1992flame",
+			"type": "article-journal",
+			"title": "Quantitative characterization of flame color and its application: introduction of CIE 1931 standard colorimetric system",
+			"author": [
+				{
+					"family": "Ito",
+					"given": "Kenichi"
+				},
+				{
+					"family": "Ihara",
+					"given": "Hiroyuki"
+				},
+				{
+					"family": "Tatsuta",
+					"given": "Setsuo"
+				},
+				{
+					"family": "Fujita",
+					"given": "Osamu"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1992
+					]
+				]
+			},
+			"container-title": "JSME International Journal, Series 2",
+			"volume": "35",
+			"issue": "2",
+			"page": "287-292",
+			"DOI": "10.1299/jsmeb1988.35.2_287",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "J-STAGE's page and its scanned full text, Fig. 2 (2026-12-24)"
+			}
+		},
+		{
+			"id": "iupac2022periodic",
+			"type": "webpage",
+			"title": "IUPAC Periodic Table of the Elements (dated 4 May 2022)",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"URL": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iupac2025goldbook",
+			"type": "book",
+			"title": "Compendium of Chemical Terminology (the Gold Book), 5th ed., online version 5.0.0",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"DOI": "10.1351/goldbook",
+			"note": "terms: Brønsted acid (10.1351/goldbook.B00744), Brønsted base (10.1351/goldbook.B00745), conjugate acid-base pair, ion, cation, anion, chemical element",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -3203,6 +3639,25 @@
 			"custom": {
 				"access": "second-hand: NIST's ThermoML file",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "jenway2011pfp7",
+			"type": "report",
+			"title": "PFP7 Flame Photometer Manual",
+			"publisher": "Jenway (Bibby Scientific)",
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"URL": "https://assets.wolflabs.co.uk/AssetsStore/Jenway_Flame-Photometer_PFP7_manual.pdf",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts",
+				"checked": "the full text (the copy of 2011-10-05), p. 7, specification: sample uptake 2 to 6 mL/min, air 6 L/min (2026-12-24)"
 			}
 		},
 		{
@@ -3541,6 +3996,33 @@
 			"container-title": "Monatshefte für Chemie",
 			"volume": "91",
 			"page": "738-740"
+		},
+		{
+			"id": "kohler1964nickel",
+			"type": "article-journal",
+			"title": "[Steam pressures over nickel sulfate's hydrates]",
+			"author": [
+				{
+					"family": "Köhler"
+				},
+				{
+					"family": "Zäske"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1964
+					]
+				]
+			},
+			"container-title": "Zeitschrift für anorganische und allgemeine Chemie",
+			"volume": "331",
+			"page": "1",
+			"custom": {
+				"access": "second-hand: as Archer 1999 gives it",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "korad2026ka3000",
@@ -4115,6 +4597,37 @@
 			"issue": "1"
 		},
 		{
+			"id": "manomenova2016nickel",
+			"type": "article-journal",
+			"title": "Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology",
+			"author": [
+				{
+					"family": "Manomenova"
+				},
+				{
+					"family": "Rudneva"
+				},
+				{
+					"family": "Voloshin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Russian Chemical Reviews",
+			"volume": "85",
+			"page": "585-609",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.1070/RCR4530"
+		},
+		{
 			"id": "marcus1991ionic",
 			"type": "article-journal",
 			"title": "Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K",
@@ -4319,6 +4832,56 @@
 			"custom": {
 				"access": "second-hand: search results' quotation; page not opened",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "meyerriecks2003color",
+			"type": "article-journal",
+			"title": "Color values and spectra of the principal emitters in colored flames",
+			"author": [
+				{
+					"family": "Meyerriecks",
+					"given": "Will"
+				},
+				{
+					"family": "Kosanke",
+					"given": "K. L."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "Journal of Pyrotechnics",
+			"volume": "18",
+			"page": "1-22",
+			"URL": "https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "asks",
+				"checked": "the full text, Tables 2 and 3 and the appendix (2026-12-24)"
+			}
+		},
+		{
+			"id": "mhcc2005chlorate",
+			"type": "report",
+			"title": "Percent Potassium Chlorate in a Mixture (CH 104)",
+			"publisher": "Mt. Hood Community College",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"URL": "https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf",
+			"custom": {
+				"access": "open copy (mhchem.org)",
+				"licence": "facts",
+				"checked": "the full text: 0.5 to 0.8 g of MnO2, two weighings within 5 mg; undated, the year is its file's, 2005-08-23 (2026-12-25)"
 			}
 		},
 		{
@@ -4674,6 +5237,141 @@
 			"DOI": "10.1021/acs.jpcc.5b08848"
 		},
 		{
+			"id": "niosh1994idlh",
+			"type": "report",
+			"title": "NIOSH Documentation for Immediately Dangerous to Life or Health Concentrations (IDLH)",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/idlh/intridl4.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007ammonia",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Ammonia",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0028.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007bromine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Bromine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0064.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007chlorine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Chlorine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0115.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007sulfurdioxide",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0575.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "nist2026srd46",
 			"type": "dataset",
 			"title": "NIST Critically Selected Stability Constants of Metal Complexes (SRD 46)",
@@ -4876,6 +5574,34 @@
 			"custom": {
 				"access": "maker's sheet",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "opensans2023",
+			"type": "software",
+			"title": "Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf)",
+			"publisher": "The Open Sans Project Authors (Google Fonts)",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"version": "3.003",
+			"URL": "https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "database (github.com/googlefonts/opensans, the font files themselves)",
+				"licence": "ofl"
 			}
 		},
 		{
@@ -5200,6 +5926,32 @@
 			"volume": "94",
 			"issue": "5",
 			"page": "573-600"
+		},
+		{
+			"id": "prohaska2022weights",
+			"type": "article-journal",
+			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
+			"author": [
+				{
+					"family": "Prohaska",
+					"given": "Thomas"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Pure and Applied Chemistry",
+			"volume": "94",
+			"page": "573-600",
+			"DOI": "10.1515/pac-2019-0603",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "pubchem2026hsdb",
@@ -6798,6 +7550,41 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.5194/acp-8-5017-2008"
+		},
+		{
+			"id": "vantrigt1965damping",
+			"type": "article-journal",
+			"title": "Determination of the a'-parameter of resonance lines in flames",
+			"author": [
+				{
+					"family": "van Trigt",
+					"given": "C."
+				},
+				{
+					"family": "Hollander",
+					"given": "Tj."
+				},
+				{
+					"family": "Alkemade",
+					"given": "C. Th. J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1965
+					]
+				]
+			},
+			"container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+			"volume": "5",
+			"page": "813-833",
+			"URL": "https://dspace.library.uu.nl/handle/1874/17027",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the scanned full text: a' = sqrt(ln 2) times the Lorentz over the Doppler full widths (the standard a); Table 2, p. 827; a' as T to -1.1 to -1.3, p. 829 (2026-12-24)"
+			}
 		},
 		{
 			"id": "verhoeckx1987adsorption",

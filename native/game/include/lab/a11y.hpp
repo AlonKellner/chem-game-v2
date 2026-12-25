@@ -11,8 +11,8 @@
 namespace lab::a11y {
 
 // what an element is to a screen reader (each the platform's role of the same name)
-enum class Role : int32_t { Button = 0, Tab, TextField, Slider, Row, Item, Grid, Cell, Region };
-std::string_view role_name(Role r); // "button", "tab", "text field", "slider", "row", "item", "grid", "cell", "region"
+enum class Role : int32_t { Button = 0, Tab, TextField, Slider, Row, Item, Grid, Cell, Region, Label };
+std::string_view role_name(Role r); // "button", "tab", "text field", "slider", "row", "item", "grid", "cell", "region", "label"
 
 enum State : uint32_t { None = 0, On = 1, Focused = 2, Held = 4 };
 

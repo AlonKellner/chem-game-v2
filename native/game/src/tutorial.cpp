@@ -1,5 +1,6 @@
 #include "lab/tutorial.hpp"
 #include "schema_check.hpp"
+#include "lab/names.hpp"
 #include "lab/notebook.hpp"
 
 #include "chem/species.hpp"
@@ -15,6 +16,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <optional>
+#include <set>
 #include <utility>
 
 namespace lab {
@@ -164,6 +166,7 @@ struct Check {
 
 struct Step {
 	std::string part, title, text, why;
+	std::string text_marked, why_marked; // (Stage 1254) "" where it names none
 	std::vector<Check> checks;
 	std::vector<TutorialGesture> gestures;
 	std::vector<Watch> watches; // (Stage 404)
@@ -588,12 +591,16 @@ struct Tutorial::Impl {
 			view.title = s.title;
 			view.text = s.text;
 			view.why = s.why;
+			view.text_marked = s.text_marked;
+			view.why_marked = s.why_marked;
 			show_checks(s.checks, x);
 		} else {
 			view.part = title;
 			view.title = "The goal";
 			view.text.clear();
 			view.why.clear();
+			view.text_marked.clear();
+			view.why_marked.clear();
 			show_checks(goal, x);
 		}
 	}
@@ -646,6 +653,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		return nullptr;
 	}
 	std::string part;
+	std::set<const SubstanceName *> told_names; // (Stage 1163) those a step before has told in full
 	for (const json &j : steps) {
 		Step s;
 		if (!j.is_object() || !j.contains("title") || !j.contains("text") || !j.contains("checks")) {
@@ -663,6 +671,16 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		s.title = j.value("title", "");
 		s.text = j.value("text", "");
 		s.why = j.value("why", "");
+		for (const auto &[lesson, marked] : { std::pair{ &s.text, &s.text_marked }, std::pair{ &s.why, &s.why_marked } }) {
+			const bool names = lesson->find("{name:") != std::string::npos || lesson->find("{element:") != std::string::npos;
+			if (std::string no_name; !names_written(*lesson, table_of(bench.table), told_names, no_name, marked)) {
+				why = "the step \"" + s.title + "\": " + no_name;
+				return nullptr;
+			}
+			if (!names) {
+				marked->clear(); // (Stage 1254) a lesson naming none is painted as it always was
+			}
+		}
 		if (!r.checks(j["checks"], "checks", s.checks) || (s.checks.empty() && !r.fail("the step \"" + s.title + "\" has no checks"))) {
 			why = r.why;
 			return nullptr;
