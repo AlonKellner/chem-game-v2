@@ -2034,6 +2034,15 @@
 			],
 			"text": "(Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower",
 			"error": "Heated sal ammoniac may leave faster than the real salt does; by how much is not known"
+		},
+		{
+			"id": "strong_acid_vapour_high",
+			"about": "model",
+			"touches": [
+				"species:hydrogen_chloride"
+			],
+			"text": "(Stage 1364) The hydrogen chloride over hydrochloric acid follows from the ions' activity, whose law was fitted to weaker solutions",
+			"error": "Right within 0.1 % at 3.2 and 5.0 mol/kg at 25 C; 14 % too much at 7.1 mol/kg and 40 % at 10, and more in the strongest acid"
 		}
 	]
 }

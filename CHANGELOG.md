@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1364; sal ammoniac heated leaves as two gases)
+
+- `docs/TDD_1364_SAL_AMMONIAC_HEATED.md`. Heated dry, sal ammoniac parts into ammonia and hydrogen chloride and is gone, as fast as the two spread away through the air. Before, a gram of it reached
+  546 °C and stayed whole. The surface law carries several gases off a solid together; iodine's is as it was.
+- New: `hydrogen_chloride`, `ammonium_chloride_dissociation`, `hydrogen_chloride_dissolution`. Hydrochloric acid holds the gas over it as measured (Bates and Kirschman 1919) up to 5 mol/kg. It harms who breathes it.
+- Known wrong: the salt's pressure is 15 to 26 % over the measured. The white solid does not yet settle on cool glass.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:

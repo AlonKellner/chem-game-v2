@@ -68,3 +68,17 @@ gases together, in the salt's proportion. Until it is built, no text may say the
 
 **Built (the sum alone).** `spreading_rate`, `test_spreading.cpp`: one gas against its closed form, two against their quadratic, to 1e-10. Iodine keeps its closed form in the code, so its numbers
 cannot move; no other reaction in `data/` reaches the widened branch (the magnesium ones have a gas driver and return before it). Not yet run in a cell: that waits for hydrogen chloride's rows.
+
+## 5. The first run (2026-12-25)
+
+| Held to | Limit, written before the run | Read |
+|---|---|---|
+| Hydrogen chloride over acid of 3.240 mol/kg, 25 °C (Bates and Kirschman 1919: 0.00780 mmHg) | 7 % | 0.00781, +0.1 % |
+| The salt's first loss at 450 K, the two gases' spreading worked by hand | 3 % | 1.0265 mg/s for 1.0271 |
+| The same at 520 K | 3 % | 26.157 mg/s for 26.184 |
+| Smith and Calvert's pressures, 250 to 350 °C | 4 % | **missed**, 15 to 26 % over (section 3) |
+
+Told, not held (no limit was set for it): the stronger acids. 5.041 mol/kg reads 0.0557 mmHg, as measured; 7.148 reads 14 % over and 9.990 40 % over. The activity law was fitted to weaker solutions. Nothing in
+`data/` was turned to any of these.
+
+**Dissolving reaches past the salt**: every solution with hydrogen and chloride ions now has some of the gas over it. Which records and speeds that moves is measured next, before the Inbox is asked.
