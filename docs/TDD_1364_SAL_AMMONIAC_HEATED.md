@@ -42,3 +42,9 @@ Two ways, to choose between before anything is built:
 - **A**: the row as it is, the pressure listed as known wrong, 15 to 26 % over.
 - **B**: the salt's two crystals as two solids, their change at 184.5 °C a reaction of its own, each with its own sourced row: the general law, no special path, one more substance.
   What the constant heat capacities still miss after that is worked out before it is chosen.
+
+**Chosen: A (2026-12-25).** In temperature the miss is small: the game reaches a measured pressure 3.5 K early at 250 °C, 6.9 at 300 and 8.1 at 350, and one atmosphere at 329.6 °C where the
+measured law has 337.6. B, summed the same way, reads 2 to 8 % under (0.956 of the measured at 250 °C, 0.977 at 300, 0.951 at 330, 0.921 at 350), so it misses the limit as well at 250, 330 and
+350 °C, for one more substance and one more reaction. The simpler model is taken. The 4 % stays the limit, the test says the miss by its figures, and `data/simplifications.json` gets its
+line: one row for the salt's two crystals, its heat capacity constant. What would mend it for every substance is a heat capacity that grows with temperature, a matter for the kernel, not
+for this salt. The change of crystal at 184 °C, and the heat it takes, is not in the game.
