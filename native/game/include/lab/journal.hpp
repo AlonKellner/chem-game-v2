@@ -69,6 +69,8 @@ public:
 	// `choose` or `reset` begins it again), like ones in a row kept as one; not taken with the text
 	std::vector<ProcedureEntry> procedure() const;
 	void clear_procedure(); // (a screen's work placed: what it holds is the procedure before)
+	// (Stage 1436, GAME_SPEC §13.1 "Undo") an undo's or a redo's: the procedure as it stood then (what was undone left out)
+	void set_procedure(std::vector<ProcedureEntry> procedure);
 
 private:
 	void line(std::string text);

@@ -146,6 +146,11 @@ void Journal::clear_procedure() {
 	procedure_.clear();
 }
 
+void Journal::set_procedure(std::vector<ProcedureEntry> procedure) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	procedure_ = std::move(procedure);
+}
+
 std::vector<ProcedureEntry> Journal::procedure() const {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	return procedure_;
@@ -263,7 +268,7 @@ void Journal::opened(const Lab &lab, std::string_view why) {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();
 	if (why == "open" || why == "choose" || why == "reset") {
-		procedure_.clear(); // (Stage 205: another lab's procedure begins)
+		procedure_.clear(); // (Stage 205: another lab's procedure begins; Stage 1436: an undo's or a redo's is set by set_procedure)
 	}
 	flush_run();
 	flush_frames(); // (Stage 200: a screen replay places it after the frames before it)

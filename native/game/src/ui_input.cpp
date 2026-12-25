@@ -289,24 +289,12 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 	if (draft.edit == Draft::None && type_supply(key, codepoint)) {
 		return; // (Stage 151) a supply's voltage or current
 	}
-	if (draft.edit == Draft::None && (key == Ui::KeyBackspace || key == Ui::KeyUndo)) {
-		// Nothing being typed (Stage 34): Backspace puts what is in hand, or what is chosen, in the trash; the
-		// undo key brings back what was last put there. A tutorial's step asks for neither.
+	if (draft.edit == Draft::None && key == Ui::KeyBackspace) {
+		// Nothing being typed (Stage 34): Backspace puts what is in hand, or what is chosen, in the trash; (Stage 1436)
+		// the undo key brings it back as it undoes any action (Ui::Impl::undo_step). A tutorial's step asks for neither.
 		if (guided() || panel || making >= 0) {
 			if (guided()) {
 				not_now();
-			}
-			return;
-		}
-		if (key == Ui::KeyUndo) {
-			const int top = trash_top();
-			if (top < 0) {
-				message = "the trash is empty";
-				return;
-			}
-			const std::string back = id(top);
-			if (act({ { "do", "restore" } })) {
-				choose_only(item_index(back));
 			}
 			return;
 		}
@@ -337,6 +325,7 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			// (Stage 174; the user, 2026-12-05: "I want to be able to speed up and down time with a keyboard shortcut")
 			// the clock's speed to the slider's next stop: ] or + faster, [ or - slower; the player's at any time, as
 			// the slider is (a hand at work still runs at real time at the most)
+			undo_mark("the clock's speed"); // (Stage 1436: a clock setting is an action)
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
 			return;
 		}

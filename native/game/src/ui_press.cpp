@@ -112,6 +112,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 		if (!message.empty() && (now < 0 || view.items[static_cast<size_t>(now)].place == "outbox")) {
 			const std::string refused = message;
 			lab.place(std::move(before), "rollback"); // (Stage 186: why, for a journal)
+			undo_rolled_back(); // (Stage 1436: no action)
 			refresh();
 			message = refused;
 		}
@@ -517,6 +518,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (pause_rect().has(x, y)) {
+		undo_mark(paused ? "the clock let run" : "the pause"); // (Stage 1436: a clock setting is an action)
 		if (paused) {
 			play();
 		} else {
@@ -525,6 +527,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (speed_rect().has(x, y)) {
+		undo_mark("the clock's speed"); // (Stage 1436: one drag of the slider, one action)
 		speed_drag = true;
 		set_speed(x);
 		play();
@@ -535,6 +538,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (reset_rect().has(x, y)) {
+		undo_mark("the reset"); // (Stage 1436: undoing it gives back the lab as it stood)
 		reset_bench();
 		return;
 	}

@@ -1,0 +1,167 @@
+// Undo and redo (Stage 1436, GAME_SPEC §13.1 "Undo", docs/TDD_1436_UNDO_REDO.md; the user, 2026-12-25: "ctrl-z jump to
+// last action, which goes back in the action sequence, not really time"). The log of the lab as it stood before each
+// action (Lab::copy, Stage 188), placed again by Ctrl+Z and the action's own lab by Ctrl+Shift+Z; a new action drops what
+// could be redone. Restored by copy, journaled by its save (Journal::opened, why "undo" or "redo": D2 and D9 keep the
+// lab's replay exact). Chem-progress (`done`) and the screen's own notes are never touched: a solve is kept.
+#include "ui_impl.hpp"
+
+#include <algorithm>
+
+namespace lab {
+
+auto Ui::Impl::undo_now(std::string what) const -> UndoEntry {
+	UndoEntry e;
+	e.lab = lab->copy();
+	e.speed = speed;
+	e.paused = paused;
+	if (journal) {
+		e.procedure = journal->procedure(); // (Stage 205: the report's procedure then)
+	}
+	e.what = std::move(what);
+	return e;
+}
+
+auto Ui::Impl::undo_push(UndoEntry entry) -> void {
+	undo_log.push_back(std::move(entry));
+	if (undo_log.size() > UNDO_MOST) {
+		undo_log.erase(undo_log.begin()); // (one more: the oldest goes)
+	}
+	gesture_logged = gesture_n;
+	entry_gesture = gesture_n;
+	redo_parked = std::move(redo_log); // a new action: what could be redone goes (kept until the gesture stands)
+	redo_log.clear();
+}
+
+auto Ui::Impl::undo_opens() const -> bool {
+	return gesture_n != 0 && gesture_logged != gesture_n;
+}
+
+auto Ui::Impl::undo_mark(const std::string &what) -> void {
+	if (undo_opens()) {
+		undo_push(undo_now(what));
+	}
+}
+
+auto Ui::Impl::undo_named(const json &command) -> void {
+	if (undo_log.empty() || entry_gesture != gesture_n) {
+		return;
+	}
+	UndoEntry &e = undo_log.back();
+	if (e.what.empty()) {
+		e.what = undo_words(command);
+	}
+	for (const char *key : { "item", "from", "vessel" }) {
+		if (command.contains(key) && command.at(key).is_string()) {
+			const std::string named = command.at(key).get<std::string>();
+			if (std::find(e.items.begin(), e.items.end(), named) == e.items.end()) {
+				e.items.push_back(named);
+			}
+		}
+	}
+}
+
+auto Ui::Impl::undo_rolled_back() -> void {
+	if (undo_log.empty() || entry_gesture != gesture_n) {
+		return;
+	}
+	undo_log.pop_back(); // (Stage 188's rollback: the gesture changed nothing, no action)
+	redo_log = std::move(redo_parked);
+	redo_parked.clear();
+	entry_gesture = 0;
+}
+
+auto Ui::Impl::undo_clear() -> void {
+	undo_log.clear();
+	redo_log.clear();
+	redo_parked.clear();
+	gesture_logged = gesture_n; // (the gesture that opened the bench opens no entry of it)
+	entry_gesture = 0;
+}
+
+// What an action was, in the player's words: its first command's verb and the items it names, each as it is said
+// ("the pour of acid into cup a"); a secret vessel is named by its id, as its label shows it
+auto Ui::Impl::undo_words(const json &command) const -> std::string {
+	const auto named = [&](const char *key) -> std::string {
+		if (!command.contains(key) || !command.at(key).is_string()) {
+			return {};
+		}
+		const std::string id_of = command.at(key).get<std::string>();
+		const int at = item_index(id_of);
+		if (at >= 0) {
+			return plain_name(at);
+		}
+		std::string said = id_of;
+		std::replace(said.begin(), said.end(), '_', ' ');
+		return said;
+	};
+	const std::string verb = command.value("do", std::string());
+	std::string words = "the " + (verb.empty() ? std::string("action") : verb);
+	for (const char *key : { "item", "from", "vessel", "supply" }) {
+		if (const std::string n = named(key); !n.empty()) {
+			words += " of " + n;
+			break;
+		}
+	}
+	if (const std::string n = named("to"); !n.empty()) {
+		words += " into " + n;
+	}
+	std::replace(words.begin(), words.end(), '_', ' ');
+	return words;
+}
+
+auto Ui::Impl::undo_step(bool back) -> void {
+	gesture_logged = gesture_n; // (what the frames after it command is no action of the player's)
+	entry_gesture = 0;
+	redo_parked.clear();
+	if (guided()) {
+		not_now(); // (as Stage 34's undo: a strict tutorial's step asks for neither)
+		return;
+	}
+	std::vector<UndoEntry> &off = back ? undo_log : redo_log;
+	std::vector<UndoEntry> &onto = back ? redo_log : undo_log;
+	if (off.empty()) {
+		message = back ? "Nothing to undo." : "Nothing to redo.";
+		return;
+	}
+	// a hand at work first does what Escape does: what is in hand goes back, a pour stops (nothing refused)
+	stop_pouring(false);
+	carrying = putting_down = hand_held = panel = false;
+	drag = draining = -1;
+	UndoEntry e = std::move(off.back());
+	off.pop_back();
+	UndoEntry now = undo_now(e.what); // the lab as it stands: the way back
+	now.items = e.items;
+	onto.push_back(std::move(now));
+	if (onto.size() > UNDO_MOST) {
+		onto.erase(onto.begin());
+	}
+	lab.place(std::move(e.lab), back ? "undo" : "redo"); // (the journal writes its save: the lab's replay loads it)
+	if (journal) {
+		journal->set_procedure(std::move(e.procedure)); // (the report's procedure leaves out what was undone)
+	}
+	speed = e.speed; // (the clock wound back with the lab, its settings as they were: q1555)
+	paused = e.paused;
+	owed = 0.0;
+	refresh();
+	int chosen = -1; // the action's items chosen, as Stage 34's undo chose what came back
+	for (const std::string &one : e.items) {
+		if (const int at = item_index(one); at >= 0 && chosen < 0) {
+			chosen = at;
+		}
+	}
+	choose_only(chosen);
+	message = (back ? "Undone: " : "Redone: ") + (e.what.empty() ? std::string("the last action") : e.what) + ".";
+}
+
+// (Stage 1436, §18 U1) an undo followed by a redo gives the lab as it was before the undo: its digest and its save
+std::string check_u1(const Lab &before_undo, const Lab &after_redo) {
+	if (before_undo.digest() != after_redo.digest()) {
+		return "U1: an undo and its redo gave another digest (" + after_redo.digest() + ", where it was " + before_undo.digest() + ")";
+	}
+	if (before_undo.save() != after_redo.save()) {
+		return "U1: an undo and its redo gave another save";
+	}
+	return {};
+}
+
+} // namespace lab

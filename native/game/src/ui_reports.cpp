@@ -482,6 +482,7 @@ auto Ui::Impl::step_once() -> void {
 		message = "The clock waits for you: " + tutorial->view().left; // (Stage 1363) what is left of the step
 		return;
 	}
+	undo_mark("a single step"); // (Stage 1436: a clock setting is an action)
 	paused = true;
 	owed = 0.0;
 	std::string why;
@@ -669,6 +670,9 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	stop_pouring(false);
 	carrying = putting_down = hand_held = panel = false;
 	drag = draining = -1;
+	if (std::string_view(why) != "reset") {
+		undo_clear(); // (Stage 1436) another bench, or its limits: the undo log starts (a reset is an action of it)
+	}
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();

@@ -405,7 +405,9 @@ struct Ui::Impl {
 				of->collect();
 			}
 			held = std::move(next);
-			if (of != nullptr && std::string_view(why) != "rollback") {
+			// (Stage 1436) an undo or a redo places the same bench, as a rollback does: the screen's notes of it stand
+			const bool same = std::string_view(why) == "rollback" || std::string_view(why) == "undo" || std::string_view(why) == "redo";
+			if (of != nullptr && !same) {
 				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
 				of->supports.clear(); // (Stage 547: what stands on another bench stands whole)
 				of->lids.clear();
@@ -415,7 +417,7 @@ struct Ui::Impl {
 				of->nearness.clear();
 			}
 			if (of != nullptr && of->journal && held) {
-				const bool another = std::string_view(why) != "rollback";
+				const bool another = !same;
 				if (another && !of->left_screen.empty()) {
 					// (Stage 243) the level left, as it ended: the replay library reads how it went (written where the
 					// journal is flushed already: no run split)
@@ -883,6 +885,33 @@ struct Ui::Impl {
 	double owed = 0.0; // (Stage 117) the clock's ticks not yet run (below 0: a whole step's overrun), at `owed_speed`
 	double owed_speed = 1.0;
 	bool speed_drag = false; // (Stage 115) the speed's slider, held
+	// (Stage 1436, GAME_SPEC §13.1 "Undo"; docs/TDD_1436_UNDO_REDO.md) the undo log: each action the lab as it stood
+	// before it (Lab::copy, Stage 188: the same save and digest, goes on as it would, D2), the clock's settings then and
+	// the journal's procedure then. An action is a gesture (a pointer's press to its release, a key, a script's press)
+	// whose first command opens its entry (lazily, in act), a reset, or a clock setting; undo and redo move along it.
+	struct UndoEntry {
+		std::unique_ptr<Lab> lab;
+		double speed = 1.0;
+		bool paused = false;
+		std::vector<ProcedureEntry> procedure; // (the journal's own, Stage 205)
+		std::string what; // the action, in the player's words ("the pour of acid into cup a")
+		std::vector<std::string> items; // what its commands named, chosen as it is undone (as Stage 34's undo chose)
+	};
+	static constexpr size_t UNDO_MOST = 64; // (as the trash's 64 and chem_tool shell's undo; the user, q1555)
+	std::vector<UndoEntry> undo_log, redo_log;
+	std::vector<UndoEntry> redo_parked; // (what a new action dropped, given back where its gesture is rolled back)
+	uint64_t gesture_n = 0, gesture_logged = 0; // the gesture now, and the last one that opens no more entries
+	uint64_t entry_gesture = 0; // the gesture whose entry is the log's top (0: none of a gesture still going)
+	bool undo_opens() const; // whether a command now opens an entry
+	void undo_push(UndoEntry entry); // an action's entry: the log's top, what could be redone dropped
+	void undo_gesture() { ++gesture_n; } // a gesture begins: its first command opens an entry
+	UndoEntry undo_now(std::string what) const; // the lab, the clock and the procedure as they stand
+	void undo_mark(const std::string &what); // the gesture's entry, opened where it has none
+	void undo_named(const json &command); // a command of the gesture's: its words and its items, the entry's
+	void undo_rolled_back(); // (Stage 188's rollback: the gesture changed nothing) its entry dropped
+	void undo_clear(); // another bench, or other limits: the log empty
+	void undo_step(bool back); // KeyUndo (true) or KeyRedo
+	std::string undo_words(const json &command) const;
 	// the frame's budget for the lab's steps (Stage 36): 0, none
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };

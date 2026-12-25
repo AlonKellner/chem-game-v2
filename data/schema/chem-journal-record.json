@@ -22,7 +22,9 @@
                 "load",
                 "reset",
                 "choose",
-                "rollback"
+                "rollback",
+                "undo",
+                "redo"
               ]
             },
             "ticks": {

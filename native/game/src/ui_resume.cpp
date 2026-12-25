@@ -91,6 +91,7 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 		why = "not the screen's work: " + why;
 		return false;
 	}
+	undo_clear(); // (Stage 1436) a resume: the undo log starts here
 	// the tutorial first, on the lab it is set on: refused, nothing is set and no lab placed
 	const LabView on = placed ? placed->view() : lab->view();
 	std::unique_ptr<Tutorial> t;

@@ -1089,8 +1089,14 @@ auto Ui::Impl::act(const json &command) -> bool {
 	if (clearing && !clears(text)) { // (Stage 689) not asked for, and it clears nothing: refused, nothing changed
 		return not_now();
 	}
+	// (Stage 1436) the gesture's first command: the lab as it stood, the action's entry where the command runs
+	std::optional<UndoEntry> before = undo_opens() ? std::optional<UndoEntry>(undo_now({})) : std::nullopt;
 	const bool ok = lab->command(text, why);
 	if (ok) {
+		if (before) {
+			undo_push(std::move(*before));
+		}
+		undo_named(command);
 		cleared = cleared || tried;
 		clearing = false;
 		if (command.value("do", "") == "take") {
@@ -1148,6 +1154,7 @@ auto Ui::Impl::settle_fresh() -> void {
 		const std::string refused = message;
 		if (fresh_undo) { // (Stage 188: the lab as it was, copied)
 			lab.place(std::move(fresh_undo), "rollback"); // (Stage 186: why, for a journal)
+			undo_rolled_back(); // (Stage 1436: no action)
 			drag = -1;
 			carrying = false;
 			refresh();

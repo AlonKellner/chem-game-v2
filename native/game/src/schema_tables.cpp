@@ -1584,7 +1584,7 @@ const Object &journal() {
 const Object &journal_record() {
 	static const Object open{ .name = "open",
 		.keys = {
-			K("why", STRING).req().words({ "open", "load", "reset", "choose", "rollback" }).d("why the lab was placed"),
+			K("why", STRING).req().words({ "open", "load", "reset", "choose", "rollback", "undo", "redo" }).d("why the lab was placed"),
 			K("ticks", UNSIGNED).req().d("its clock"),
 			K("save", STRING).req().d("its save (chem-save/2), as text"),
 			K("digest", STRING).req().d("its digest"),

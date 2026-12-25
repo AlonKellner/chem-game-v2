@@ -93,6 +93,10 @@ struct PuzzleView {
 	bool operator==(const PuzzleView &) const = default;
 };
 
+// (Stage 1436, GAME_SPEC §18 U1) an undo followed by its redo gives the lab as it stood before the undo, its digest and
+// its save: "" where it holds, else the violation (its message starts "U1")
+std::string check_u1(const Lab &before_undo, const Lab &after_redo);
+
 class Ui {
 public:
 	// a bench, or (Stage 71) a lab's save (chem-save/2 or an older /1, the debug panel's export) as it was saved
@@ -117,8 +121,9 @@ public:
 	// press the focus (a field focused takes them as typed). A press so is the press a click at the focus makes, and
 	// recorded as the pointer's.
 	// (Stage 1436, GAME_SPEC §13.1 "Undo"; docs/TDD_1436_UNDO_REDO.md) KeyUndo (Ctrl+Z, Cmd+Z) the last action undone, the
-	// lab as it was before it; KeyRedo (Ctrl+Shift+Z, Cmd+Shift+Z) the action undone done again. A stub until the stage
-	// lands: KeyRedo is recorded and does nothing, KeyUndo is still Stage 34's trash's
+	// lab as it was before it (its clock too); KeyRedo (Ctrl+Shift+Z, Cmd+Shift+Z, Ctrl+Y) the action undone done again.
+	// An action is a gesture that commanded the lab, a reset or a clock setting; 64 are kept, from when the bench opened;
+	// a new action drops what could be redone. Stage 34's trash undo is one of them (what was put there comes back)
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
 		KeyRight = 11, KeyMenu = 12, KeyRedo = 13 };
 	void key(Key key, uint32_t codepoint = 0);

@@ -356,6 +356,8 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 		then(act(command)); // (no display waits for it: a script's press finds it done)
 		return;
 	}
+	undo_mark({}); // (Stage 1436: a command beside the frames is its gesture's, its entry opened before it)
+	undo_named(command);
 	collect();
 	alongside.command = command;
 	alongside.then = std::move(then);
@@ -655,6 +657,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	if (down && !m.down && !m.kb_pressing) {
 		m.kb_shown = false; // (Stage 262: a pointer's press: the keyboard's ring away until a key moves it)
 		++m.pointer_presses; // (Stage 288)
+	}
+	if (down && !m.down) {
+		m.undo_gesture(); // (Stage 1436) a press to its release is one gesture: its first command opens an action
 	}
 	// (Stage 679) a panel opened or shut by where the pointer is, before anything takes it; over an open panel, a point of
 	// its space (on a booknote, the screen's: a press there pins its panel)
@@ -2141,9 +2146,12 @@ void Ui::key(Key key, uint32_t codepoint) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
-	if (key == KeyRedo) {
-		return; // (Stage 1436: a stub until the undo log, docs/TDD_1436_UNDO_REDO.md)
+	if (key == KeyUndo || key == KeyRedo) {
+		impl_->undo_step(key == KeyUndo); // (Stage 1436, GAME_SPEC §13.1 "Undo": the log, not a gesture of its own)
+		impl_->follow();
+		return;
 	}
+	impl_->undo_gesture(); // (Stage 1436) a key is a gesture: its first command opens an action
 	if (impl_->tutor_rec) {
 		// (Stage 234) as a typing writes it: text, and Enter, Backspace and Escape as "\n", "\b", "\x1b"
 		impl_->tutor_rec->typed(key == KeyText ? utf8_text(codepoint) : key == KeyEnter ? "\n" : key == KeyBackspace ? "\b" : key == KeyEscape ? "\x1b" : "");
