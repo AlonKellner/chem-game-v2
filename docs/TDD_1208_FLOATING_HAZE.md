@@ -67,12 +67,27 @@ On GitHub's runners, against main's own walk of the same base (`5fe189cf4`):
 What each part does, by probes on the runners: without the drawn lift freezing_point 11's bath is 13.4 and freezing_ideal
 8's bath 31.1; the drawn lift alone (no index rule, no cut) shows freezing_point 11's bath by 8.8.
 
-### 4.1 Open: what floats touching its floor a moment
+### 4.1 freezing_point 11 and 12's bath: no grounding (question 1359)
 
-freezing_point 11 and 12's bath: the lab grounds its floating heap a moment (its liquid lowers until the heap touches its
-floor: `Floored::off_m3` 0, `Item::afloat` made again), so 36 mL drawn afloat falls into the bed in one picture, and
-leaving again the drawn lift starts from nothing. Main does the same, unseen (its floating ice and its bed both opaque
-white). Asked of the inbox (question 1359).
+Asked whether the bath's heap touches its floor (question 1359: the picture follows the simulation; name which it was).
+It does not. Traced tick by tick on the runners (an env-guarded probe in `floored_of`, not landed): the bath is aground
+(the liquid its heap's pores need, `needs`, past what there is down to its floor, `deep`) until the salt's brine bears it,
+`needs` 6.004e-5 m³ under `deep` 6.023e-5 m³ at lab 47.9 s, and afloat after, never aground again: one lift of 78 mL,
+real and gradual. The "off 0, sediment 83 mL" pictures of the first probe were the walk's bisection replaying times
+before the lift.
+
+What does go at once:
+
+- **Step 11 (lab 67 s and 76 s), while the drawn lift rises.** It moves a third of SM1's reach a picture, but it goes
+  on by views, not by the lab's time: a walk's frame halved to 0.5 ns still moves it a share, by 8.2 over 7 tiles. What
+  it leaves on its floor (a bed seen through, its haze) thins all over at once a picture, which no reach bounds.
+- **Step 12 (lab 163 s), after it has risen.** The floating heap's flat top drops 0.67 cm in one picture (5.651 to
+  4.977 cm, 1.6 s of lab a frame) while its surface rises 0.21 cm and what floats is all but the same (6.534e-5 to
+  6.520e-5 m³): its heap's foot dips under its surface, and cut there (§2), vanishes rather than moves.
+
+Next: what floats under its surface drawn in its bed's own haze, as asked (question 1135: "in its bed's own see-through
+haze"), not vanishing: its slabs' and its cone's parts under its surface a chord of the bed's wet scattering in
+`bed_depth` (shared by the pass and the truth), the bed's code written while all of it floats too.
 
 ## 5. Phases
 
@@ -81,5 +96,6 @@ white). Asked of the inbox (question 1359).
 | 1208.1 | the index rule and the drawn lift from Stage 891's branch, without a heap standing on its floor | done |
 | 1208.2 | what floats cut at its surface in a bed seen through, where it is drawn (pass and truth) | done |
 | 1208.3 | `sediment_flat_residue` mended (`contents::FLAT_FIRST`) | done |
-| 1208.4 | freezing_point 11 and 12's bath (§4.1) | open (question 1359) |
-| 1208.5 | docs; the walks on the final commit; ask; land | |
+| 1208.4 | freezing_point 11 and 12's bath (§4.1): no grounding, traced | done |
+| 1208.5 | what floats under its surface in its bed's haze (§4.1 Next) | open |
+| 1208.6 | docs; the walks on the final commit; ask; land | |
