@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1401; a layer about to go no longer stops the lab)
+
+- **Three liquids in one vessel, one of them just enough to form its own layer, are split rightly** (`docs/TDD_1401_A_LAYER_ABOUT_TO_GO.md`): water carrying mercury poured onto dodecane over water stopped the lab (T1, 2.3e-8 J/K; found by
+  Year1). Within three quanta of the mercury's last layer the other two liquids' split was left unfinished. No tolerance changed.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
