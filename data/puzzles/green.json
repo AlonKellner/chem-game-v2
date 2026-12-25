@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 48 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): green. 50 g of 0.0001 M hydrochloric acid (pH 4, 5 umol) with the first dye in it (1 umol of bromothymol blue: green from pH 6.0 to 7.6); a bottle of 1 M caustic soda; a jug of water; a measuring glass; two cups: the smallest pour of the soda (0.05 mL, 50 umol) is ten times the acid; thinned ten thousand times in two steps of a hundred, about 50 mL of it turns the cup green.",
+	"note": "Puzzle 48 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): green. 50 g of 0.0001 M hydrochloric acid (pH 4, 5 umol) with the first dye in it (1 umol of bromothymol blue: green from pH 6.0 to 7.6); a bottle of 1 M caustic soda; a jug of water; a measuring glass; two cups: the smallest pour of the soda (0.05 mL, 50 umol) is ten times the acid; thinned a hundred times, 0.68 to 0.95 mL of it puts the cup at pH 6.8 to 7.4, the label's green middle (Stage 1336, at Puzzle's word).",
 	"grid": [
 		56,
 		30
@@ -115,7 +115,7 @@
 	"goals": [
 		{
 			"id": "green",
-			"name": "the cup green",
+			"name": "the cup green: pH 6.8 to 7.4",
 			"slot": 1,
 			"item": "cup",
 			"terms": [
@@ -124,14 +124,14 @@
 						"what": "ph"
 					},
 					"compare": "at_least",
-					"value": 6.0
+					"value": 6.8
 				},
 				{
 					"quantity": {
 						"what": "ph"
 					},
 					"compare": "at_most",
-					"value": 7.6
+					"value": 7.4
 				}
 			]
 		}

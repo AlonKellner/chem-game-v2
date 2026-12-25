@@ -467,6 +467,17 @@
 			"explain": ""
 		},
 		{
+			"id": "lighter",
+			"title": "Lighter, with nothing poured away",
+			"summary": "What is on the scales 2 g lighter, nothing poured off.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/lighter.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "acid_or_water",
 			"title": "Acid or water?",
 			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
@@ -693,6 +704,17 @@
 			"kind": "R",
 			"section": "bases",
 			"bench": "puzzles/blue_out.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "own_helper",
+			"title": "Make your own helper",
+			"summary": "The copper still dissolved, all of it, with none of the iron and no new salt in the water.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/own_helper.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

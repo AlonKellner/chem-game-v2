@@ -98,6 +98,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1347.3 (2026-12-25, Stage 1336; puzzles 36 and 66, and 48's green middle)
+
+- Puzzle 36, lighter with nothing poured away; 66, make your own helper; 48's goal pH 6.8 to 7.4, with the soda
+  thinned a hundred times. `docs/TDD_1336_LIGHTER_OWN_HELPER_AND_GREEN.md`.
+
 ## 0.1347.2 (2026-12-25, Stage 1335; puzzles 33, 41, 45 and 48)
 
 - Puzzle 33, spend the acid on the first pile; 41, four clear cups; 45, one dye and a little base; 48, green.
