@@ -11460,6 +11460,170 @@ vec3 display_light(vec3 c) {
 	return gamut(shoulder(bezold_bruecke(c, adapting / max(display_exposure(), 1.0e-6), adapting)));
 }
 
+// ---- (Stage 1332, GAME_SPEC §12.5 "A light past the display's white") The eye's glare drawn: CIE 135/1999's veil of
+// the light past the display's white, on a pyramid. Its store, the includer's (glare_get, glare_set: a colour at an
+// index; glare_head: its head's numbers, GLARE_HEAD of them: each level's weight, the finest's narrower Gaussian's, how
+// many levels, the picture's width and height, the two Gaussians' taps):
+//   D  each level's light past the white, its pixels the means of the four under them (level 0 the picture's own);
+//   T  a level's light blurred across, by a Gaussian of 1.2 of its pixels (the finest's by one of 0.5 in F too);
+//   U  each level's veil (from level 1): its light blurred down too, weighted, and the coarser level's taken up again
+//      (bilinear between its pixels' middles; none outside the picture), the last level's alone.
+// The veil of a pixel is level 0's so made; its weights optics_glare_fit's (least squares to the reference's
+// Gaussians: lab::optics_glare_veil). A host runs each step over each pixel of its level in turn: glare_down from level
+// 1 up, glare_across and glare_upward from the last level down to 1, then glare_across and glare_veil at level 0.
+const int GLARE_MOST = 12;
+const int GLARE_TAPS = GLARE_MOST + 4; // (the head: the weights, the levels, w, h, then the taps)
+const int GLARE_REACH = 4;
+const int GLARE_FINE_REACH = 2;
+const int GLARE_HEAD = GLARE_TAPS + GLARE_REACH + GLARE_FINE_REACH + 2;
+int glare_levels() {
+	return int(glare_head(GLARE_MOST + 1));
+}
+int glare_w(int l) {
+	return (int(glare_head(GLARE_MOST + 2)) + (1 << l) - 1) >> l;
+}
+int glare_h(int l) {
+	return (int(glare_head(GLARE_MOST + 3)) + (1 << l) - 1) >> l;
+}
+// where level l begins in D; D's end (T's beginning: one level 0's size, then F's, then U's levels from 1)
+int glare_at(int l) {
+	int at = 0;
+	for (int k = 0; k < GLARE_MOST; k++) {
+		if (k >= l) {
+			break;
+		}
+		at += glare_w(k) * glare_h(k);
+	}
+	return at;
+}
+int glare_t() {
+	return glare_at(glare_levels());
+}
+int glare_f() {
+	return glare_t() + glare_w(0) * glare_h(0);
+}
+int glare_u(int l) {
+	return glare_f() + glare_w(0) * glare_h(0) + glare_at(l) - glare_at(1);
+}
+// the light past the display's white of a light as the eye takes it: past its brightest channel's 1, the colour scaled
+// to it is shown, the rest is its excess
+vec3 glare_excess(vec3 c) {
+	float b = max(c.x, max(c.y, c.z));
+	if (!(b > 1.0)) {
+		return vec3(0.0);
+	}
+	return c * (1.0 - 1.0 / b);
+}
+// level l's pixel (x, y) of D: the mean of the four under it (none outside the picture)
+void glare_down(int l, int x, int y) {
+	int w = glare_w(l - 1);
+	int h = glare_h(l - 1);
+	int at = glare_at(l - 1);
+	vec3 sum = vec3(0.0);
+	for (int j = 0; j < 2; j++) {
+		for (int i = 0; i < 2; i++) {
+			int u = 2 * x + i;
+			int v = 2 * y + j;
+			if (u < w && v < h) {
+				sum = sum + glare_get(at + v * w + u);
+			}
+		}
+	}
+	glare_set(glare_at(l) + y * glare_w(l) + x, sum * 0.25);
+}
+// a Gaussian's tap at d: the head's (of 1.2 pixels to GLARE_REACH, or the fine one's of 0.5 to GLARE_FINE_REACH; each
+// over its taps' sum)
+float glare_tap(int d, bool fine) {
+	int a = d < 0 ? -d : d;
+	return glare_head(fine ? GLARE_TAPS + GLARE_REACH + 1 + a : GLARE_TAPS + a);
+}
+// a row's blur at (x, y) of a w-wide picture at `from`
+vec3 glare_row(int from, int w, int x, int y, bool fine) {
+	int reach = fine ? GLARE_FINE_REACH : GLARE_REACH;
+	vec3 sum = vec3(0.0);
+	for (int d = -GLARE_REACH; d <= GLARE_REACH; d++) {
+		int u = x + d;
+		if (d >= -reach && d <= reach && u >= 0 && u < w) {
+			sum = sum + glare_get(from + y * w + u) * glare_tap(d, fine);
+		}
+	}
+	return sum;
+}
+// and a column's
+vec3 glare_column(int from, int w, int h, int x, int y, bool fine) {
+	int reach = fine ? GLARE_FINE_REACH : GLARE_REACH;
+	vec3 sum = vec3(0.0);
+	for (int d = -GLARE_REACH; d <= GLARE_REACH; d++) {
+		int v = y + d;
+		if (d >= -reach && d <= reach && v >= 0 && v < h) {
+			sum = sum + glare_get(from + v * w + x) * glare_tap(d, fine);
+		}
+	}
+	return sum;
+}
+// level l's pixel across: into T (and at level 0, by the narrower Gaussian, into F)
+void glare_across(int l, int x, int y) {
+	int w = glare_w(l);
+	glare_set(glare_t() + y * w + x, glare_row(glare_at(l), w, x, y, false));
+	if (l == 0) {
+		glare_set(glare_f() + y * w + x, glare_row(glare_at(0), w, x, y, true));
+	}
+}
+// level l + 1's veil taken up to level l's pixel (x, y): bilinear between its pixels' middles, none outside
+vec3 glare_up(int l, int x, int y) {
+	if (l + 1 >= glare_levels()) {
+		return vec3(0.0);
+	}
+	int w = glare_w(l + 1);
+	int h = glare_h(l + 1);
+	int at = glare_u(l + 1);
+	float fx = (float(x) + 0.5) * 0.5 - 0.5;
+	float fy = (float(y) + 0.5) * 0.5 - 0.5;
+	int x0 = int(floor(fx));
+	int y0 = int(floor(fy));
+	float tx = fx - float(x0);
+	float ty = fy - float(y0);
+	vec3 sum = vec3(0.0);
+	for (int j = 0; j < 2; j++) {
+		for (int i = 0; i < 2; i++) {
+			int u = x0 + i;
+			int v = y0 + j;
+			if (u >= 0 && v >= 0 && u < w && v < h) {
+				float share = (i == 0 ? 1.0 - tx : tx) * (j == 0 ? 1.0 - ty : ty);
+				sum = sum + glare_get(at + v * w + u) * share;
+			}
+		}
+	}
+	return sum;
+}
+// level l's (from 1) pixel down: its veil into U
+void glare_upward(int l, int x, int y) {
+	int w = glare_w(l);
+	vec3 own = glare_column(glare_t(), w, glare_h(l), x, y, false) * glare_head(l);
+	glare_set(glare_u(l) + y * w + x, own + glare_up(l, x, y));
+}
+// level 0's pixel down: its veil
+vec3 glare_veil(int x, int y) {
+	int w = glare_w(0);
+	int h = glare_h(0);
+	return glare_column(glare_t(), w, h, x, y, false) * glare_head(0) + glare_column(glare_f(), w, h, x, y, true) * glare_head(GLARE_MOST) + glare_up(0, x, y);
+}
+// what a pixel shows with its veil: `seen` as it was shown (sRGB), `excess` its own light past the white (its light
+// again from it: the excess e of a light c is c (1 - 1 / b), b its brightest channel's, so b = 1 + e's brightest), at
+// the display's exposure; where the veil is none, as it was
+float glare_linear(float v) {
+	return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+}
+vec4 glare_shown(vec4 seen, vec3 excess, vec3 veil) {
+	if (!(veil.x > 0.0 || veil.y > 0.0 || veil.z > 0.0) || !(seen.w > 0.0)) {
+		return seen;
+	}
+	float e = max(excess.x, max(excess.y, excess.z));
+	vec3 c = e > 0.0 ? excess * ((1.0 + e) / e) : vec3(glare_linear(seen.x), glare_linear(seen.y), glare_linear(seen.z));
+	vec3 d = display_light(c + veil);
+	return vec4(encode1(d.x), encode1(d.y), encode1(d.z), seen.w);
+}
+
 // the eye metric (GAME_SPEC §12.2), fitted to the user's marks: CIEDE2000 with lightness weighed double
 // (kL 0.5), chroma a third (kC 3), hue a half (kH 2), and a grey shown as a colour counted by chroma's ratio
 float eye(vec3 p, vec3 q) {

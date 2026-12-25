@@ -123,7 +123,174 @@ std::vector<double> blur(const std::vector<double> &in, int w, int h, double sig
 	return out;
 }
 
+// (Stage 1332) the pass's pyramid in one dimension (its steps are each a row's and a column's, so a light's veil about
+// it is the product of two of these): what a level alone, weighted 1, gives at d pixels from a light of 1 at the finest,
+// the mean over where the light lies in its level's pixel (each level a half of the one under it, its pixels' means;
+// blurred by the Gaussian's taps; taken up again bilinearly, none outside)
+constexpr int LINE = 8192;
+
+std::vector<double> taps(double sigma, int reach) {
+	std::vector<double> t(static_cast<size_t>(reach + 1));
+	double sum = 0.0;
+	for (int d = -reach; d <= reach; ++d) {
+		sum += chem::portable::exp(-d * d / (2.0 * sigma * sigma));
+	}
+	for (int d = 0; d <= reach; ++d) {
+		t[static_cast<size_t>(d)] = chem::portable::exp(-d * d / (2.0 * sigma * sigma)) / sum;
+	}
+	return t;
+}
+
+std::vector<double> level_line(int level, bool fine) {
+	const std::vector<double> t = fine ? taps(OpticsGlare::FINE, OpticsGlare::FINE_REACH) : taps(OpticsGlare::SIGMA, OpticsGlare::REACH);
+	const int reach = static_cast<int>(t.size()) - 1;
+	std::vector<double> mean(LINE, 0.0);
+	const int places = std::min(1 << level, 32), step = (1 << level) / places;
+	for (int p = 0; p < places; ++p) {
+		const int at = LINE / 2 + p * step;
+		std::vector<std::vector<double>> d(1, std::vector<double>(LINE, 0.0));
+		d[0][static_cast<size_t>(at)] = 1.0;
+		for (int l = 1; l <= level; ++l) {
+			const std::vector<double> &under = d.back();
+			std::vector<double> next((under.size() + 1) / 2, 0.0);
+			for (size_t i = 0; i < next.size(); ++i) {
+				next[i] = 0.5 * (under[2 * i] + (2 * i + 1 < under.size() ? under[2 * i + 1] : 0.0));
+			}
+			d.push_back(next);
+		}
+		const std::vector<double> &top = d.back();
+		std::vector<double> u(top.size(), 0.0);
+		for (int i = 0; i < static_cast<int>(top.size()); ++i) {
+			for (int k = -reach; k <= reach; ++k) {
+				const int j = i + k;
+				if (j >= 0 && j < static_cast<int>(top.size())) {
+					u[static_cast<size_t>(i)] += top[static_cast<size_t>(j)] * t[static_cast<size_t>(k < 0 ? -k : k)];
+				}
+			}
+		}
+		for (int l = level - 1; l >= 0; --l) {
+			std::vector<double> fine_u(d[static_cast<size_t>(l)].size(), 0.0);
+			for (int x = 0; x < static_cast<int>(fine_u.size()); ++x) {
+				const double f = (x + 0.5) * 0.5 - 0.5;
+				const int x0 = static_cast<int>(f + 1.0) - 1;
+				const double tx = f - x0;
+				const auto at_u = [&](int i) { return i >= 0 && i < static_cast<int>(u.size()) ? u[static_cast<size_t>(i)] : 0.0; };
+				fine_u[static_cast<size_t>(x)] = (1.0 - tx) * at_u(x0) + tx * at_u(x0 + 1);
+			}
+			u = fine_u;
+		}
+		for (int i = 0; i < LINE; ++i) {
+			const int k = i - at + LINE / 2;
+			if (k >= 0 && k < LINE) {
+				mean[static_cast<size_t>(k)] += u[static_cast<size_t>(i)] / places;
+			}
+		}
+	}
+	return mean;
+}
+
+// each level's line, and the finest's narrower Gaussian's last (made once)
+const std::vector<std::vector<double>> &lines() {
+	static const std::vector<std::vector<double>> all = [] {
+		std::vector<std::vector<double>> l;
+		for (int k = 0; k < OpticsGlare::MOST; ++k) {
+			l.push_back(level_line(k, false));
+		}
+		l.push_back(level_line(0, true));
+		return l;
+	}();
+	return all;
+}
+
 } // namespace
+
+OpticsGlare optics_glare_fit(double deg_per_px, int w, int h) {
+	OpticsGlare g;
+	if (w <= 0 || h <= 0 || !(deg_per_px > 0.0)) {
+		return g;
+	}
+	// levels until the coarsest is some 4 pixels across the picture's longer side
+	int levels = 1;
+	while (levels < OpticsGlare::MOST && (std::max(w, h) >> levels) >= 4) {
+		++levels;
+	}
+	g.levels = levels;
+	g.deg_per_px = deg_per_px;
+	// the reference's veil of a light, its sum of Gaussians, at radii of 1 pixel to the picture's diagonal; each level's
+	// (and the finest's narrower Gaussian's) at the same radii along a row and along a diagonal, in its share of it
+	const double reach = std::sqrt(static_cast<double>(w) * w + static_cast<double>(h) * h);
+	const Fit f = fit(deg_per_px, reach);
+	const auto reference = [&](double r) {
+		double sum = 0.0;
+		for (size_t k = 0; k < f.sigma.size(); ++k) {
+			sum += f.weight[k] * chem::portable::exp(-r * r / (2.0 * f.sigma[k] * f.sigma[k])) / (2.0 * PI * f.sigma[k] * f.sigma[k]);
+		}
+		return sum;
+	};
+	const std::vector<std::vector<double>> &line = lines();
+	std::vector<int> basis;
+	for (int k = 0; k < levels; ++k) {
+		basis.push_back(k);
+	}
+	basis.push_back(OpticsGlare::MOST);
+	const size_t n = basis.size();
+	std::vector<double> ata(n * n, 0.0), atb(n, 0.0);
+	for (double r = 1.0; r <= std::min(reach, LINE / 2.0 - 1.0); r *= 1.1) {
+		for (int diagonal = 0; diagonal < 2; ++diagonal) {
+			const int dx = static_cast<int>(diagonal ? r / 1.4142135623730951 + 0.5 : r + 0.5), dy = diagonal ? dx : 0;
+			const double want = reference(std::sqrt(static_cast<double>(dx) * dx + static_cast<double>(dy) * dy));
+			if (!(want > 0.0) || dx < 1) {
+				continue;
+			}
+			std::vector<double> row(n);
+			for (size_t i = 0; i < n; ++i) {
+				const std::vector<double> &l = line[static_cast<size_t>(basis[i] < OpticsGlare::MOST ? basis[i] : OpticsGlare::MOST)];
+				row[i] = l[static_cast<size_t>(LINE / 2 + dx)] * l[static_cast<size_t>(LINE / 2 + dy)] / want;
+			}
+			for (size_t i = 0; i < n; ++i) {
+				atb[i] += row[i];
+				for (size_t j = 0; j < n; ++j) {
+					ata[i * n + j] += row[i] * row[j];
+				}
+			}
+		}
+	}
+	std::vector<double> wt(n, 0.0);
+	for (int sweep = 0; sweep < 20000; ++sweep) {
+		double moved = 0.0;
+		for (size_t i = 0; i < n; ++i) {
+			double g_i = atb[i];
+			for (size_t j = 0; j < n; ++j) {
+				g_i -= ata[i * n + j] * wt[j];
+			}
+			const double now = ata[i * n + i] > 0.0 ? std::max(0.0, wt[i] + g_i / ata[i * n + i]) : 0.0;
+			moved = std::max(moved, std::abs(now - wt[i]));
+			wt[i] = now;
+		}
+		if (moved < 1e-14) {
+			break;
+		}
+	}
+	for (size_t i = 0; i < n; ++i) {
+		g.weight[basis[i]] = static_cast<float>(wt[i]);
+	}
+	return g;
+}
+
+void optics_glare_head(const OpticsGlare &glare, int w, int h, float head[OpticsGlare::HEAD]) {
+	std::fill(head, head + OpticsGlare::HEAD, 0.0f);
+	std::copy(glare.weight, glare.weight + OpticsGlare::MOST + 1, head);
+	head[OpticsGlare::MOST + 1] = static_cast<float>(glare.levels);
+	head[OpticsGlare::MOST + 2] = static_cast<float>(w);
+	head[OpticsGlare::MOST + 3] = static_cast<float>(h);
+	const std::vector<double> wide = taps(OpticsGlare::SIGMA, OpticsGlare::REACH), fine = taps(OpticsGlare::FINE, OpticsGlare::FINE_REACH);
+	for (int d = 0; d <= OpticsGlare::REACH; ++d) {
+		head[OpticsGlare::MOST + 4 + d] = static_cast<float>(wide[static_cast<size_t>(d)]);
+	}
+	for (int d = 0; d <= OpticsGlare::FINE_REACH; ++d) {
+		head[OpticsGlare::MOST + 5 + OpticsGlare::REACH + d] = static_cast<float>(fine[static_cast<size_t>(d)]);
+	}
+}
 
 double optics_eye_deg_per_px(double px_per_cm) {
 	return px_per_cm > 0.0 ? 1.0 / px_per_cm / EYE_CM * 180.0 / PI : 0.0;
