@@ -2,6 +2,7 @@
 // player picks the beaker up, carries it across the bench and sets it down inside the hood, a frame at a time. What it
 // gives off stops reaching the room from the moment it is standing there, and begins again when it is carried out.
 // q1334's part C1 asks that the player know by where it stands, so the hood is on the screen to be found by name.
+#include "lab/lab.hpp"
 #include "lab/verify.hpp"
 #include "lab/ui.hpp"
 
@@ -133,7 +134,7 @@ TEST_CASE("the hood: carried in, what a beaker gives off stops reaching the room
 TEST_CASE("the hood: a burner carried into it sends its burnt gas up the duct, and out of it into the room (Stage 1329)") {
 	// a burner's zone reaches the air by its place, not through any vessel's mouth: it is the path q1334's part D
 	// names first, and carrying the burner is what proves the rule is asked again and not only at the bench's opening
-	const json burner = { { "id", "burner" }, { "kind", "burner" }, { "at", { 2, 10 } }, { "on", true } };
+	const json burner = { { "id", "burner" }, { "kind", "burner" }, { "at", { 2, 10 } }, { "on", true }, { "celsius", 20 } };
 	const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } },
 		{ "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", json::array({ burner }) } };
 	const json never = { { { "text", "never" }, { "when", { { "item", "burner" }, { "submitted", true } } } } };
@@ -169,4 +170,46 @@ TEST_CASE("the hood: a burner carried into it sends its burnt gas up the duct, a
 	MESSAGE("the room held ", room_before, " mol before, ", room_at_entry, " on entry, ", room_co2(), " after; the hood ", hood_co2());
 	CHECK(hood_co2() > hood_at_entry); // its burnt gas is in the hood now
 	CHECK(room_co2() <= room_at_entry * 1.02); // and the room gains no more of it
+}
+
+TEST_CASE("the hood: a vessel MOVED into it gives off into the hood, and moved out into the room again (Stage 1329)") {
+	// The same rule as the carry above, asked of the lab alone. A drag ends in this one command, so this case tests
+	// what the rule does and the carry above tests that a hand can reach it: when the screen's drag was leaving the
+	// beaker in the hand, this case is what said whether the fault was the screen's or the hood's.
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 120,
+		 "at": [2, 10], "contents": {"water": {"g": 200}, "ammonia_aq": {"mol": 2.0}}}]})",
+			why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE(l->view().hood_from >= 0);
+	const auto room = [&] {
+		const auto &air = l->view().air_mol;
+		return air.count("ammonia") != 0 ? air.at("ammonia") : 0.0;
+	};
+	const auto in_hood = [&] {
+		const auto &air = l->view().hood_mol;
+		return air.count("ammonia") != 0 ? air.at("ammonia") : 0.0;
+	};
+	const auto run = [&](double seconds) {
+		REQUIRE_MESSAGE(l->advance(static_cast<int64_t>(seconds * 60.0), why), why);
+	};
+
+	run(300.0); // in the room: the air fouls
+	const double fouled = room();
+	CHECK(fouled > 0.0);
+
+	// moved inside the hood, by the one command a drag ends in
+	REQUIRE_MESSAGE(l->command(json{ { "do", "place" }, { "item", "beaker" }, { "at", json::array({ 40, 10 }) } }.dump(), why), why);
+	const double room_at_entry = room(), hood_at_entry = in_hood();
+	run(300.0);
+	MESSAGE("in the room " << room_at_entry << " -> " << room() << " mol; in the hood " << hood_at_entry << " -> " << in_hood());
+	CHECK(in_hood() > hood_at_entry); // what it gives off now goes into the hood
+	CHECK(room() <= room_at_entry * 1.02); // and the room gains little or nothing (its own vent takes what it had)
+
+	// and out again: the room begins to gain once more
+	REQUIRE_MESSAGE(l->command(json{ { "do", "place" }, { "item", "beaker" }, { "at", json::array({ 2, 10 }) } }.dump(), why), why);
+	const double room_out = room();
+	run(300.0);
+	CHECK(room() > room_out);
 }

@@ -446,9 +446,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(impl->stack, air_mol);
 				b.set_temperature(impl->stack, room_kelvin);
 				b.add_edge(impl->stack, impl->room, PHASES_NONE, 1000.0);
-				// (their work edges are added with the bell jar's, once the mains reservoir is in the world)
-				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_NONE, 0.0);
+				// ONE fan and ONE opening, which is what a hood is. The duct is the fan: a pump, sweeping its volume one
+				// way up the stack, along an edge that is no gas path. The face is the open sash: a plain gas path, so
+				// the room's air flows in to replace whatever the fan takes and the hood can neither empty nor burst.
+				// Two pumps in series was the first shape and it was wrong -- nothing could balance them, and the hood's
+				// air was swept to absolute zero (T3 failed at step 28731).
+				// What keeps the fumes in is then not a one-way face but the Peclet number of a real hood: the fan
+				// carries the hood's air away far faster than anything diffuses back out of the sash.
+				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_GAS, 0.0);
 				impl->hood_duct = b.add_edge(impl->hood, impl->stack, PHASES_NONE, 0.0);
+				// the sash's own opening, as a diffusion: its area over one square's depth (GAME_SPEC §6, Stage 50)
+				impl->hood_sash = static_cast<double>(cells) * hood::face().h_m;
 				impl->hood_draw = drawn;
 			}
 		}
@@ -1114,10 +1122,9 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// the mains (Stage 32): what does the stirrers' work, along an edge to every vessel (no heat, no matter)
 		impl->mains = b.add_reservoir("mains", WORK_KELVIN);
 		if (impl->hood.index >= 0) {
-			// (Stage 1329) each of the hood's two pumps takes its work from the mains along an edge into the cell it
-			// pumps into, as a bell jar's pump does. They are added here and not with the hood itself because the mains
-			// is made here: an edge naming a cell the world does not yet have refuses the whole bench.
-			impl->hood_face_work = b.add_edge(impl->mains, impl->hood, PHASES_NONE, 0.0);
+			// (Stage 1329) the duct's fan takes its work from the mains along an edge into the cell it pumps into, as a
+			// bell jar's pump does. It is added here and not with the hood itself because the mains is made here: an
+			// edge naming a cell the world does not yet have refuses the whole bench.
 			impl->hood_duct_work = b.add_edge(impl->mains, impl->stack, PHASES_NONE, 0.0);
 		}
 		for (Item &item : impl->items) {
