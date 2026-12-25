@@ -3,7 +3,8 @@
 ## Unreleased (2026-12-25, Stage 1434; no error is told to a session that is gone)
 
 - **Errors with no owner go to Watch** (tooling; `docs/TDD_1434_NO_RETIRED_OWNER.md`): the alarms, the ledger and the efficiency
-  report named Dev, a session closed since; the ledger's self-test now fails where it names one that is not open.
+  report named Dev, a session closed since; the ledger's self-test now fails where it names one that is not open. A train
+  judged on its moved ref counts as its lane's, so a settled failure no longer comes back.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

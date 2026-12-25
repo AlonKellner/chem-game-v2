@@ -16,6 +16,12 @@ Inbox noticed and passed the alarm on by hand. The name stood in three tools:
 `TOOL_OWNER` also named Flow for the trains and the conductor. Since the user split the sessions into groups that day, Watch
 leads the landing tools and Flow has no work open in them, so those rows are Watch's too.
 
+**A false row, found on the way**: the row of the failed train 2cc83b55a came back at 19:22, "none on its lane passed since",
+after the next train had passed and landed at 19:11. That one's records were made again, so it was judged on
+`land/train-moved`, which the ledger took for another lane, and its early run on `land/train` is left out by rule (Stage 874).
+`lane_ref` reads both refs as one lane. Its cases: a pass on the moved ref closes the row, one on another lane's doesn't, and a
+failure on the moved ref still gives one.
+
 **Test**: `errors.py --self-test` holds every owner the ledger names by itself to `efficiency.EXPECTED`, the list of open
 sessions, so closing one there without giving its errors to another fails. `alarms.py`'s owners are words in its messages:
 its own case checks the one it had.

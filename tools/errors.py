@@ -167,6 +167,12 @@ def error(kind, at, what, owner="", url="", causes=()):
 
 # --- whose it is
 
+def lane_ref(ref):
+	"""(Stage 1434) A train's ref by its lane: one its records moved is judged on land/train-moved (train.py's moved_ref), the
+	same lane's. On 2026-12-25 a failed train's row came back after the next had passed there and landed."""
+	return re.sub(r"^land/train-moved", "land/train", ref or "")
+
+
 def branch_of(ref):
 	"""The stage's branch a run's ref is of (stage-N, gate/stage-N/SHA, run/stage-N/SHA), or ""."""
 	m = re.match(r"(?:(?:gate|run|land)/)?(stage-\d+)(?:/|$)", ref or "")
@@ -283,7 +289,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 		asked[0] += 1
 		return jobs_of(r["databaseId"]) if asked[0] <= JOBS_READ else []
 	for r in sorted(runs, key=lambda r: r["createdAt"], reverse=True):
-		by.setdefault((r["workflowName"], r["headBranch"]), []).append(r)
+		by.setdefault((r["workflowName"], lane_ref(r["headBranch"])), []).append(r)
 	done = lambda r: r.get("conclusion") in ("success", "failure", "timed_out", "startup_failure")
 	newest_gate = {}
 	for (wf, ref), rs in by.items():
@@ -1132,6 +1138,10 @@ def self_test():
 	fires("gate_loop", R(loop), R(loop[:3]), R(loop + [run("stage", "stage-7", "success", 70, 60)]))
 	tr = run("preland", "land/train", "failure", 60, 30)
 	fires("train_failed", R([tr]), R([tr, run("preland", "land/train", "success", 20, 5)]), R([run("preland", "land/stage-7", "success", 20, 5)]))
+	# (Stage 1434) 2026-12-25 19:08: the next train's early run left out, its final one passed as land/train-moved
+	assert R([tr, run("preland", "land/train-moved", "success", 20, 5)]) == {}, "a pass on the lane's moved ref unseen"
+	assert kinds(R([tr, run("preland", "land/train-moved-2", "success", 20, 5)])) == ["train_failed"], "another lane's pass"
+	assert kinds(R([run("preland", "land/train-moved", "failure", 60, 30)])) == ["train_failed"]
 	# (Stage 874) 2026-12-23 00:19: an early run failed, its train on another tip by then; one whose tip stood is the train's
 	log = ["12-23 00:00:19 train: the train's early run on " + "a" * 9 + ": its tip moved to bf3ff0666 by its records alone (4 files)",
 	       "12-23 00:19:31 train: the train's early run on " + "b" * 9 + ": failed"]
