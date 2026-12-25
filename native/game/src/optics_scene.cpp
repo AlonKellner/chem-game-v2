@@ -2732,10 +2732,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// seen through under its surface as its bed is, all but vanishing: each slab of it only over its waterline, white in
 				// air as the bed's top is. Drawn opaque under its surface too, ice rising from its bed turned white as it went
 				// (freezing_point 11)
+				// As its pores fill toward a block it goes white as its bed does (Stage 554: `heaps`, its haze shut by then): what of
+				// each slab under its surface is drawn grows with it, all of it once a block
 				if (bed > 0.0 && l.liquid) {
+					const double open = std::clamp(v.heaps(), 0.0, 1.0);
 					for (size_t k = 0; k < slabs.size() && k < static_cast<size_t>(SLABS_MOST); ++k) {
 						double &lo = lie[SLABS_LIE + 2 * static_cast<int>(k)], &hi = lie[SLABS_LIE + 2 * static_cast<int>(k) + 1];
-						lo = std::max(lo, lie[15]);
+						lo = lo < lie[15] ? lo + (std::min(lie[15], hi) - lo) * open : lo;
 						if (!(hi > lo)) {
 							lo = hi = 0.0;
 						}
