@@ -3819,15 +3819,53 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 								continue;
 							}
 						}
+						// (Stage 838, §18 T3) the last of a layer's liquid goes whole, with all the layer's energy (as a layer moved
+						// whole does: its vapour its enthalpy, the rest the gas's as heat), where what it would leave has less heat
+						// capacity than a nanojoule a kelvin: its energy in whole
+						// nanojoules is then no temperature (the pressure session's bottle dried to a quantum of water and one of
+						// steam, under 0 K)
+						bool whole = false;
+						if (e.column && layer_meta.layer && !shut_layer && on.amount[static_cast<size_t>(solid.index)] > q) {
+							bool alone = true;
+							for (size_t s2 = on.amount.first(); s2 < on.amount.size() && alone; s2 = on.amount.after(s2)) {
+								alone = on.amount[s2] == 0 || s2 == static_cast<size_t>(solid.index) || s2 == static_cast<size_t>(vapour.index);
+							}
+							if (alone) {
+								CellState trial = on;
+								trial.amount[static_cast<size_t>(solid.index)] -= q;
+								double m3 = 0.0;
+								trial.energy -= leaving(q, m3).quanta;
+								const Thermal t = thermal_state(table, trial, &layer_meta);
+								whole = !t.defined || t.heat_capacity < JOULE_PER_QUANTUM;
+							}
+						}
+						if (whole) {
+							q = on.amount[static_cast<size_t>(solid.index)];
+						}
 						left -= q;
 						const int64_t had = on.amount[static_cast<size_t>(solid.index)];
-						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						double lifted_m3 = 0.0;
-						const Energy carried = leaving(q, lifted_m3);
+						const Energy carried = whole ? enthalpy_carried(table, as_gas, cell_kelvin[i]) : leaving(q, lifted_m3);
 						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, carried);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+						if (whole && refused == Refusal::None) {
+							// (what was left of it, its vapour, with what its last quanta's energy was off their enthalpy by: the
+							// gas's, a column's own move, as a layer's boiled gas rising is)
+							const CellState &rest = world_.snapshot_cell(e.a);
+							std::vector<SpeciesAmount> left_over;
+							for (size_t s2 = rest.amount.first(); s2 < rest.amount.size(); s2 = rest.amount.after(s2)) {
+								if (rest.amount[s2] > 0) {
+									left_over.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s2) }, Amount{ rest.amount[s2] } });
+								}
+							}
+							if (!left_over.empty() || rest.energy != 0) {
+								refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, left_over, Energy{ rest.energy });
+								CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+							}
+						}
 						if (lifted_m3 > 0.0) {
 							lift_volume(e.a, gas, lifted_m3);
 						}
@@ -6542,6 +6580,14 @@ void Simulation::guide_after() {
 			}
 		}
 		const int64_t whole_gas = std::max(gas_was, gas_is);
+		// (Stage 838) its gas before and after, whatever its rates: what a boiling vapour is the fraction of
+		std::array<int64_t, 2> gas_in{ 0, 0 };
+		for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
+			if (bit_at(guide_gas_words_.data(), s)) {
+				gas_in[0] += sums[s * 2];
+				gas_in[1] += sums[s * 2 + 1];
+			}
+		}
 		const auto wet = [&] { // (Stage 1205) the group
 			for (size_t k = next_bit(of_group, species, 0); k < species; k = next_bit(of_group, species, k + 1)) {
 				if (sums[k * 2 + 1] > 0 && table.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Liquid) {
@@ -6559,7 +6605,15 @@ void Simulation::guide_after() {
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
 				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
-				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet), static_cast<double>(of)));
+				double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet), static_cast<double>(of)));
+				// (Stage 838; Stage 998's, a group's) a vapour of a liquid the group holds, most of its gas (a boil): its fraction
+				// is its saturation's, set again by the layers' equilibria every step, and what they boil as a step ends rises
+				// into the top the next: its fraction is measured, as a cell's own boil's is (a boiling flask's first layer's
+				// steam, its step's worth against its top's gas, held the pressure session's boil to a twentieth of a second)
+				if (is_gas && liquid_here && gas_in[0] > 0 && gas_in[1] > 0 && 2 * is >= gas_in[1]) {
+					const double f_was = static_cast<double>(was) / static_cast<double>(gas_in[0]), f_is = static_cast<double>(is) / static_cast<double>(gas_in[1]);
+					share = std::fabs(f_is - f_was) / (limit * std::max(f_was, f_is));
+				}
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}
