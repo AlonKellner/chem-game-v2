@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1251.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1251.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10341,7 +10341,7 @@ page (row d), and a list of all would tell what the player has not met.
   labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
-  A press on a row pins its substance's card (row d's page will open from it).
+  A press on a row pins its substance's card; its "›" at the row's right end opens its page (§13.28, Stage 1295).
 - **Labels** (`data/labels.json`, `lab::compendium::labels_of`): each a rule over the species table's own facts, never a
   label written against a substance; the rules are the file's, in its order, from the IUPAC Gold Book (acid, base by the
   conjugate pair; ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate; the collective names alkali
@@ -10352,6 +10352,53 @@ page (row d), and a list of all would tell what the player has not met.
   stop of Tab, the arrows between them, scrolling the list at its edge) are elements of the tree; a row's label is its
   name and its value the scientific name, formula, phase and labels in words; Enter on a row pins its card.
   `Ui::locate` finds each where it is wholly in the list.
+
+### 13.28 A substance's page and an element's page
+
+Each substance met and each element has a page in the compendium, opened in the list's place in the notebook's reference
+tab (Stage 1295, `docs/TDD_1295_COMPENDIUM_PAGES.md`; `docs/roadmap/COMPENDIUM.md` row d, its mock-ups D and F; the user,
+q1179: "It should have full details about it ... descriptions, properties, calculators, anything required to work with
+it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the list does (§13.27).
+
+- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a name's card, its quiet last line "open the page ›"
+  (`page:open:<species>`, `page:open:element:<symbol>`; a nested element card's too); from a list row's "›" at its right
+  end (`compendium:open:<species>`; a press elsewhere on the row still pins its card); from a substance met on an
+  element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
+  (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
+  page button pressed again goes to the list at once.
+- **A substance's page** (`lab::page::substance_page`, `lab/compendium_page.hpp`): its everyday and scientific names, its
+  formula in runs (§13.25), its phase and its labels as chips (a label's press: the list, filtered by it), "made of" each
+  element by name (a name of §13.26: its card, and from it the element's page), and a box where row e's structure will
+  go (the formula, large, until then). Then its properties, each row with its source's marker: the molar mass (from the
+  formula, standing on each element's standard atomic weight), the density of a solid or liquid, the standard enthalpy
+  of formation, entropy and heat capacity, a solid's or wall's heat conduction, a gas's own viscosity at 25 °C; and how it
+  dissolves, the model's own (`calc::crystallization_of`, `calc::solubility_of`): where its crystals neither grow nor
+  dissolve at 25 °C, in mol per kg of water, and, into ions, its solubility product from its terms' standard Gibbs
+  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K.
+  Melting and boiling, colour, hazards and a description are not in the rows the lab reads (left to rows d2 and f).
+- **Sources**: a fact is shown only where every value it stands on has a source: its entry in `data/sources.json` is a
+  claim (measured, calibrated or estimated; a design is no claim) and names its source, each work it cites
+  (`"refs"`) in `data/references.json`, or, for an entry not yet migrated to the registry (no `"refs"`, on
+  `data/references_todo.json`), its own words. Any other is left off, never filled in. A marker's press opens a box over
+  the page, faded in and out as a card is, with how the fact was worked out and each source in words: its class and its
+  works' short forms ("Wagman et al. (1982). The NBS tables ..."); the tree reads it unopened (the marker's value). Under
+  the page, its sources: the works its facts cite, each once, then the entries' own words. PG1. The sources are what the
+  game reads beside its catalogue (`sources.json`, `references.json`); a screen given none shows no fact.
+- **Calculators** (`lab/calculator.hpp`, the notebook's fields): grams and moles of this substance (either typed, the
+  other worked out); making a solution (mol/L × mL → g), warned where the concentration passes the model's solubility;
+  dilution (c1 V1 = c2 V2). Each writes its result to the notebook (`page:calc:note:<moles|solution|dilution>`), as the
+  notebook's calculator does.
+- **Reactions you have seen**: a titled hook only (`page:reactions`); its data (Stage 1165's reaction signs) is not on
+  this stage's base.
+- **An element's page** (`lab::page::element_page`): its name and symbol, its tile, its atomic number and standard atomic
+  weight (`data/elements.json`, IUPAC and CIAAW), and the substances met whose formula has it, each a name with its "›"
+  to its page. Its shells and configuration, and the periodic table, are row d2's.
+- **Scrolled** by the wheel, a drag and the arrows, 40 px a notch, eased over `FOCUS_FADE_S` from where it is (SM1); a
+  part out of the view fades over 14 px. `Ui::locate` finds a part only wholly in the view: `page:<species>` or
+  `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
+  box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
+  `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
+  scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
 ## 14. C API and hosts
 
@@ -10706,6 +10753,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
+| PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
