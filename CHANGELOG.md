@@ -3,6 +3,9 @@
 ## Unreleased (2026-12-25, Stage 1042; steam a real gas, from one second virial coefficient)
 
 - `docs/TDD_1042_STEAM_A_REAL_GAS.md` (GAME_SPEC §6 "A real gas"; `docs/DATA_SOURCES.md` "Steam as a real gas").
+- **The demo's third heating starts with a boiling chip** (the inbox's choice): boiled once and cooled, the flask would
+  bump when heated again (Stage 802), as it now counts its first boil; one 2 mg quartz grain goes in first, in the
+  session, the tutorial (two new steps opening Stage 3) and the lab's supplies.
 - Steam's residual enthalpy, entropy and Gibbs energy come from one B(T) (Harvey and Lemmon 2004), taken at 1 bar about
   100 C; a mixture's by the virial rule with unknown cross terms nought (`data/simplifications.json` `gas_residual`).
 - Water boils at 100.02 C at 1 atm (100.44 before) and 120.66 C at 2 bar (tables: 120.21); its heat of vaporisation at

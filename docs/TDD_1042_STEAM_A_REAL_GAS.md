@@ -152,6 +152,24 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
     commits 0.558 to 0.610), over its 0.6: the room's air wetter by its real gas, its vessels' dew. Its limit 0.62, asked
     of the inbox.
 
+## The demo's third heating: a boiling chip (the inbox, 2026-12-25, A)
+
+With steam a real gas and main's Stage 721, the demo played with the pointer (`lab_tests.ui.9`) bumped 18 times
+between 1438 s and 1511 s, the first 7.4 K over its boiling point. A probe of Stage 802's rule, on this branch and on
+main: in the demo's first boil (stirred, some 996 s) the kernel's bulk reaches 100.03 °C against the lab's bubble boil
+of 100.92 °C, within the rule's 1 K, so the flask counts as boiled: its water's air stripped, its solids spent. On main
+the bulk reached 99.30 °C against 101.26 °C and the rule never saw that boil. Reheated in the third stage, unstirred,
+nothing in it starting its bubbles, it superheats and bumps: Stage 802's model doing what it was built to. Main's own
+pass rested on a 2 K disagreement between the lab's boil and the kernel's.
+
+The inbox's choice (A): keep the physics; in the demo's third heating a boiling chip goes in first, as a real student
+would, the stirrer left as it was, the chip the lesson. One grain of quartz, 2 mg (some 1 mm across: the crystals
+handed in are held to 99.9 % pure, the chip among them), in a beaker of its own in the demo's bench and the lab's
+supplies (`data/benches/demo.json`, `lab.json`, `chips`); the session tips it in before the condenser; the tutorial's
+Stage 3 opens with two steps, "Bring the boiling chips" and "A boiling chip in the flask", saying why; the pointer's play
+(`test_ui.cpp`) does the same. **The demo's changed step**, for the user (who may override it): Stage 3 now starts by
+tipping one boiling chip into the flask.
+
 ## Records
 
 Made on the runners and this Mac (`make records`, `make sessions`) on the code with main merged (GAME_SPEC 0.1360.0 and
@@ -179,6 +197,9 @@ Stage 1192), each compared with main's record:
 
 ## Open
 
+- **One boiling point** (Stage 1410, claimed): the lab's bubble boil and the kernel's differ by some 0.9 K on the demo's
+  copper sulfate solution (100.92 °C against 100.03 °C), two models of one boiling point. The lab is to read the
+  kernel's.
 - **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
   boiling point can fail to rest. Not seen in a record; a candidate for the solve's rest test (a move under the
   quanta its energy's rounding can carry).
