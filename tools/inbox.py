@@ -734,7 +734,8 @@ def main(argv):
         if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import ask_complete
-            lacks = ask_complete.missing(os.getcwd())
+            by = []
+            lacks = ask_complete.missing(os.getcwd(), by)
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -743,6 +744,8 @@ def main(argv):
                 return 1
             if lacks:
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
+            if by:
+                args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

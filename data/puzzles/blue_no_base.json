@@ -1,0 +1,131 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 61 (Stage 1312; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, with no base. A cup of 30 g of water with 0.03 mol of acetic acid and 5 umol of bromothymol blue; 2 g of chalk, 5 g each of table salt, saltpetre and washing soda: chalk stops at a greenish yellow, the strong acids' salts change nothing, washing soda (0.047 mol, more than half the acid) turns it blue.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "vinegar with the dye: yellow below pH 6, green between, blue above 7.6",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"acetic_acid_aq": {
+					"mol": 0.03
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 5e-06
+				}
+			}
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 2,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 5,
+					"particles": 5000
+				}
+			}
+		},
+		{
+			"id": "saltpetre",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "saltpetre",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 5,
+					"particles": 5000
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"label": "washing soda",
+			"contents": {
+				"sodium_carbonate": {
+					"g": 5,
+					"particles": 5000
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "blue",
+			"name": "the cup blue",
+			"slot": 1,
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 4.5e-06
+				}
+			]
+		}
+	]
+}
