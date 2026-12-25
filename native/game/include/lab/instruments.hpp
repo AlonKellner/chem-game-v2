@@ -93,6 +93,9 @@ double air_index(const Refractometer &m, double kelvin, double pa);
 // past its foot its spout stands, and what its main holds
 struct WaterTap {
 	double full_ml_s = 100.0, bore_mm = 8.0, rim_mm = 5.0, reach_squares = 3.0, main_mol = 5.0e4;
+	// (Stage 1373) its sink, under its spout: as wide along the bench (squares, about the spout), as deep front to back,
+	// and its drain's bore; the film of water its floor keeps, which does not run to its drain but dries
+	double sink_squares = 6.0, sink_deep_cm = 30.0, drain_mm = 38.0, sink_film_mm = 0.05;
 };
 WaterTap water_tap();
 // (Stage 474, GAME_SPEC §13 density meter) a portable oscillating U-tube density meter (an Anton Paar DMA 35)

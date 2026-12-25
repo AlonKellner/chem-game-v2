@@ -523,6 +523,7 @@ void Ui::sound(float *lr, int frames, int rate) {
 	m.mixer.set_scene(m.sound_scene());
 	m.mixer.set_ears(m.sound_ears());
 	m.mixer.set_volume(m.pref_volume, m.pref_mute);
+	m.mixer.set_speed(m.clock_speed()); // (Stage 1359) heard at the clock's speed
 	m.mixer.render(lr, frames, rate);
 }
 
