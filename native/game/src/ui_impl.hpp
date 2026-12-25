@@ -2358,7 +2358,7 @@ struct Ui::Impl {
 		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
 		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
 			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
-			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" } };
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" }, { "tap", "+ tap" } };
 		for (const auto &[its, name] : NAMES) {
 			if (what == its) {
 				return name;
