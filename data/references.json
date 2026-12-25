@@ -6341,6 +6341,61 @@
 			"DOI": "10.1590/s0104-66322012000200014"
 		},
 		{
+			"id": "powell2013zinc",
+			"type": "article-journal",
+			"title": "Chemical speciation of environmentally significant metals with inorganic ligands. Part 5: The Zn2+ + OH-, Cl-, CO3 2-, SO4 2- and PO4 3- systems (IUPAC Technical Report)",
+			"author": [
+				{
+					"family": "Powell",
+					"given": "K. J."
+				},
+				{
+					"family": "Brown",
+					"given": "P. L."
+				},
+				{
+					"family": "Byrne",
+					"given": "R. H."
+				},
+				{
+					"family": "Gajda",
+					"given": "T."
+				},
+				{
+					"family": "Hefter",
+					"given": "G."
+				},
+				{
+					"family": "Leuz",
+					"given": "A.-K."
+				},
+				{
+					"family": "Sjöberg",
+					"given": "S."
+				},
+				{
+					"family": "Wanner",
+					"given": "H."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"container-title": "Pure and Applied Chemistry",
+			"volume": "85",
+			"issue": "12",
+			"page": "2249-2311",
+			"DOI": "10.1351/PAC-REP-13-06-03",
+			"custom": {
+				"access": "open copy (Murdoch University research portal)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "preece2003cupburner",
 			"type": "paper-conference",
 			"title": "The cup burner method: a parametric analysis of the factors influencing the reported extinguishing concentrations of inert gases",
@@ -6664,6 +6719,40 @@
 			"volume": "71",
 			"page": "738-745",
 			"issue": "3"
+		},
+		{
+			"id": "reichle1975zinc",
+			"type": "article-journal",
+			"title": "Zinc hydroxide: solubility product and hydroxy-complex stability constants from 12.5-75 °C",
+			"author": [
+				{
+					"family": "Reichle",
+					"given": "R. A."
+				},
+				{
+					"family": "McCurdy",
+					"given": "K. G."
+				},
+				{
+					"family": "Hepler",
+					"given": "L. G."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1975
+					]
+				]
+			},
+			"container-title": "Canadian Journal of Chemistry",
+			"volume": "53",
+			"page": "3841",
+			"DOI": "10.1139/v75-556",
+			"custom": {
+				"access": "second-hand: via Powell et al. 2013 (IUPAC), Tables A3-3, A3-4 and A3-13",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "reinders1947vle",

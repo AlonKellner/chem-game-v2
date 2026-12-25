@@ -132,6 +132,43 @@ TEST_CASE("complexes: ammonia turns copper deep blue and dissolves silver chlori
 	}
 }
 
+TEST_CASE("measured: zinc hydroxide's two hydroxo ions follow Reichle, McCurdy and Hepler's rows from 12.5 to 75 C (Stage 1467)") {
+	using namespace builtin;
+	// Reichle, McCurdy and Hepler 1975 (Can. J. Chem. 53, 3841): zinc hydroxide's solubility from 12.5 to 75 C, one
+	// solid in one study; read as the IUPAC review tabulates it at I = 0 (Powell et al. 2013, Pure Appl. Chem. 85,
+	// 2249: Tables A3-3, A3-4 and A3-13, each accepted value +/- 0.10): log *beta4 -42.15, -40.43, -37.59, -35.39;
+	// log *beta3 -29.42, -28.12, -25.80, -24.19; the solid's log *Ks0 12.03, 11.24, 9.93, 8.92 at 12.5, 25, 50, 75 C.
+	// A column and the solid's together are the solid's own step, Zn(OH)2(s) + n H2O = Zn(OH)n+2 + n H+ (n = 2, 1):
+	// -30.12, -29.19, -27.66, -26.47 and -17.39, -16.88, -15.87, -15.27. What is held is each row's log K less the
+	// 25 C row's: the level is MINTEQ's (the test above), the change with temperature is Reichle's.
+	// The limit, set before the model was run: 0.20 (a difference of two rows, each the sum of two accepted values
+	// of +/- 0.10: four of them, in quadrature). And the two heats in a base, Zn(OH)2(s) + n OH- = ion, as fitted to
+	// the four rows with the model's own water (docs/DATA_SOURCES.md): +6.95 and +13.66 kJ/mol, within 0.05
+	struct Row {
+		const char *name;
+		SpeciesId ion;
+		int n; // hydrogen ions given, hydroxides taken
+		double at[4]; // log K of the solid's step at 12.5, 25, 50, 75 C
+		double heat; // kJ/mol, the solid's step in a base
+	};
+	const Row rows[] = {
+		{ "Zn(OH)4 2-", zinc_tetrahydroxo, 2, { -30.12, -29.19, -27.66, -26.47 }, 6.95 },
+		{ "Zn(OH)3-", zinc_trihydroxo, 1, { -17.39, -16.88, -15.87, -15.27 }, 13.66 },
+	};
+	const double celsius[] = { 12.5, 25.0, 50.0, 75.0 };
+	for (const Row &row : rows) {
+		const std::vector<std::pair<SpeciesId, int>> acid = { { zinc_hydroxide, -1 }, { water, -row.n }, { row.ion, 1 }, { hydrogen_ion, row.n } };
+		const std::vector<std::pair<SpeciesId, int>> base = { { zinc_hydroxide, -1 }, { hydroxide_ion, -row.n }, { row.ion, 1 } };
+		for (int k = 0; k < 4; ++k) {
+			const double model = log_k(acid, celsius[k] + 273.15) - log_k(acid, T0), measured = row.at[k] - row.at[1];
+			MESSAGE(row.name << " at " << celsius[k] << " C: log K less its 25 C value " << model << " (Reichle, McCurdy and Hepler: " << measured << ")");
+			CHECK(std::abs(model - measured) < 0.20);
+		}
+		MESSAGE(row.name << ": zinc hydroxide takes in " << reaction_heat(base) << " kJ/mol as it dissolves in a base (fitted: " << row.heat << ")");
+		CHECK(std::abs(reaction_heat(base) - row.heat) < 0.05);
+	}
+}
+
 TEST_CASE("measured: zinc hydroxide dissolves in caustic soda a little more as it warms, by Dietrich and Johnston's rows on the solid itself (Stage 1467)") {
 	using namespace builtin;
 	// Dietrich and Johnston 1927 (J. Am. Chem. Soc. 49, 1419; IUPAC Solubility Data Series 23, p. 199; their average
@@ -143,10 +180,11 @@ TEST_CASE("measured: zinc hydroxide dissolves in caustic soda a little more as i
 	// between its two rows there (0.05689, 0.06508). So measured: K'(0 C) / K'(25 C) = 0.7904 in 1.204 M and
 	// K'(35 C) / K'(25 C) = 1.0755 in 1.383 M (by van 't Hoff +6.4 and +5.6 kJ/mol). (Their 35 C row in 0.962 M lies
 	// under the weakest 25 C row: reading R there past the rows moves it 2 %, so it is not held.)
-	// The limits, set before the model was run: the ion's heat is a convention (docs/DATA_SOURCES.md: zinc oxide's
-	// route at no heat), resting on zinc oxide's own heat of formation, CODATA's -350.46 against the NBS tables'
-	// -348.28 kJ/mol: 2.2 kJ/mol, which is 8.4 % on the ratio from 0 to 25 C and 2.9 % from 25 to 35 C; and the rows'
-	// 0.5 %: 8.9 % and 3.4 %
+	// The limits, set before the model was first run and not moved since: with the stage's first form, where the
+	// ion's heat was a convention (zinc oxide's route at no heat) resting on zinc oxide's own heat of formation,
+	// CODATA's -350.46 against the NBS tables' -348.28 kJ/mol: 2.2 kJ/mol, which is 8.4 % on the ratio from 0 to 25 C
+	// and 2.9 % from 25 to 35 C; and the rows' 0.5 %: 8.9 % and 3.4 %. The heat is measured now (the test above:
+	// +6.95 kJ/mol), and alone it meets both (0.774 and 1.095 by hand)
 	const auto litres = [](const CellState &e) { return fill_of(builtin_species(), e, T0).condensed * 1000.0; };
 	const auto k_of = [&](double molar, double celsius) {
 		double lo = 0.1, hi = 6.0, m = 0.0; // the soda's mol/kg that is `molar` at 25 C, by the model's own volume
@@ -162,8 +200,17 @@ TEST_CASE("measured: zinc hydroxide dissolves in caustic soda a little more as i
 	};
 	const double cold = k_of(1.204, 0.0) / k_of(1.204, 25.0), warm = k_of(1.383, 35.0) / k_of(1.383, 25.0);
 	MESSAGE("K'(0 C) / K'(25 C) in 1.204 M: " << cold << " (Dietrich and Johnston: 0.7904); K'(35 C) / K'(25 C) in 1.383 M: " << warm << " (1.0755)");
-	CHECK(cold == doctest::Approx(0.7904).epsilon(0.089));
-	CHECK(warm == doctest::Approx(1.0755).epsilon(0.034));
+	// KNOWN WRONG (zincate_activity_with_temperature; owner Critic; until ledger C-16's stage): the model misses both,
+	// and by none of the heat: the activity of a 2- ion in 1.2 to 1.4 M soda changes with temperature (Debye-Hueckel's
+	// slope on z^2 = 4 against two hydroxides' 2, and sodium hydroxide's own terms), and zincate has no measured term
+	// with sodium to set against it. The limits stand as written, as warnings. The user, 2026-12-25 23:30 UTC
+	// (question 1546): 'Recommendations approved' = declared known wrong, a WARN at 8.9 and 3.4 percent, nothing
+	// loosened
+	WARN(cold == doctest::Approx(0.7904).epsilon(0.089));
+	WARN(warm == doctest::Approx(1.0755).epsilon(0.034));
+	// what is still held: it dissolves more as it warms, on both sides of 25 C
+	CHECK(cold < 1.0);
+	CHECK(warm > 1.0);
 }
 
 TEST_CASE("measured: iron(III) thiocyanate at Below, Connick and Coppel's and Lister and Rivington's quotients; cobalt blue at Bjerrum's chloride, and warm; dichromate in acid (Stage 81)") {

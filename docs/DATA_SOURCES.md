@@ -1779,8 +1779,8 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | Cu(NH₃)₄²⁺ | 12.362 | −92.11 | NBS (−111.07, −348.5) |
 | AgNH₃⁺ | 3.310 | −28.14 (calibrated: half the diammine's) | MINTEQ v4 line 3424 (−5.934 from NH₄⁺; NH₄⁺ ⇌ NH₃ + H⁺ 9.244, line 3416). MINTEQ's heats for the silver and copper ammines (−72, −160 kJ written from NH₄⁺) are not those reactions' (from NH₃ they would be −124 and −264 kJ, where NBS's diammine is −56.3): not used |
 | Ag(NH₃)₂⁺ | 7.245 (MINTEQ 7.220) | −56.29 | NBS's row, p. 2-162 (ΔfH° −111.29, S° 245.2), on the model's Ag⁺ and NH₃ (both NBS's) |
-| Zn(OH)₃⁻ | −28.091 (with 3 H₂O, 3 H⁺) | 145.10 (a convention, Stage 1467; MINTEQ's 0: none measured) | MINTEQ v4 line 766 (NIST 46.3); the heat: Zincate's heat (Stage 1467) |
-| Zn(OH)₄²⁻ | −40.488 (4 H₂O, 4 H⁺) | 200.93 (a convention, Stage 1467) | MINTEQ v4 line 774; NBS's ΔfG° −858.52 would give −41.53; the heat: Zincate's heat (Stage 1467) |
+| Zn(OH)₃⁻ | −28.091 (with 3 H₂O, 3 H⁺) | 151.80 (measured, Stage 1467; MINTEQ's 0 a blank) | MINTEQ v4 line 766 (NIST 46.3); the heat: Reichle, McCurdy and Hepler 1975's rows, Zincate's heat (Stage 1467) |
+| Zn(OH)₄²⁻ | −40.488 (4 H₂O, 4 H⁺) | 200.92 (measured, Stage 1467) | MINTEQ v4 line 774; NBS's ΔfG° −858.52 would give −41.53; the heat: Reichle, McCurdy and Hepler 1975's rows, Zincate's heat (Stage 1467) |
 | Al(OH)₄⁻ | −22.688 (4 H₂O, 4 H⁺) | 173.24 | MINTEQ v4 line 710 (NIST 46.3); NBS's row (−1502.5, 102.9) beside the model's −1501.1, 104.8 |
 | FeSCN²⁺ | **3.1128, calibrated** (Stage 321, with the mixing terms; Stage 85's 2.8909; 2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, with Stage 321's mixing terms 0.118, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
 | Fe(SCN)₂⁺ | **5.0844, calibrated** (Stage 321, with the mixing terms; Stage 85's 4.5923; Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
@@ -1788,32 +1788,87 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | HCrO₄⁻ | 6.477 (MINTEQ 6.51) | 2.95 | NBS's rows, p. 2-197 (CrO₄²⁻ −881.15, 50.21; HCrO₄⁻ −878.2, 184.1); MINTEQ v4 line 4984 |
 | Cr₂O₇²⁻ (2 CrO₄²⁻ + 2 H⁺) | 14.51 (MINTEQ 14.56) | −13.83 | NBS's row (−1490.3, 261.9); MINTEQ v4 line 5000 |
 
-- **Zincate's heat (Stage 1467)** (`docs/TDD_1467_ZINCATE_HEAT.md`; the red team's C-3). Read 2026-12-25. No heat of
-  forming is measured for Zn(OH)₃⁻ or Zn(OH)₄²⁻: MINTEQ v4 writes 0 on Zn²⁺ + n H₂O ⇌ Zn(OH)ₙ + n H⁺ (lines 766,
-  774), llnl.dat gives no enthalpy, the NBS tables a ΔfG° alone. MINTEQ's 0 on that reaction, with water's own ionising
-  (55.8 kJ/mol each), made Zn(OH)₂ + 2 OH⁻ → Zn(OH)₄²⁻ give out 194 kJ/mol (Zn(OH)₃⁻: 138): ten times more zinc
-  dissolved at 0 °C than at 25 °C, and a beaker warmed by tens of kelvins. Aluminate, whose heat is measured, takes in
-  4.9 kJ/mol on the same step.
-  - **The convention, declared** (not a measurement): zinc oxide dissolving in a base, ZnO + H₂O + n OH⁻ →
-    Zn(OH)ₙ₊₂ (n = 1, 2), has no heat and no change of heat capacity. Its ground: Dirkse's evaluation (IUPAC Solubility
+- **Zincate's heat (Stage 1467)** (`docs/TDD_1467_ZINCATE_HEAT.md`; the red team's C-3). Read 2026-12-25. The tables
+  the game took its complexes from give no heat of forming for Zn(OH)₃⁻ or Zn(OH)₄²⁻: MINTEQ v4 writes 0 on
+  Zn²⁺ + n H₂O ⇌ Zn(OH)ₙ + n H⁺ (lines 766, 774), llnl.dat gives no enthalpy, the NBS tables a ΔfG° alone. MINTEQ's 0
+  on that reaction, with water's own ionising (55.8 kJ/mol each), made Zn(OH)₂ + 2 OH⁻ → Zn(OH)₄²⁻ give out
+  194 kJ/mol (Zn(OH)₃⁻: 138): ten times more zinc dissolved at 0 °C than at 25 °C, and a beaker warmed by tens of
+  kelvins. Aluminate, whose heat is measured, takes in 4.9 kJ/mol on the same step.
+  - **The source, a measurement**: Reichle, McCurdy and Hepler 1975 (Can. J. Chem. 53, 3841; doi:10.1139/v75-556)
+    [@reichle1975zinc]: the solubility of zinc hydroxide from 12.5 to 75 °C, one solid in one study. Read
+    **second-hand**, as the IUPAC review tabulates it: Powell, Brown, Byrne, Gajda, Hefter, Leuz, Sjöberg and Wanner
+    2013, "Chemical speciation of environmentally significant metals with inorganic ligands. Part 5: The Zn²⁺ + OH⁻,
+    Cl⁻, CO₃²⁻, SO₄²⁻ and PO₄³⁻ systems (IUPAC Technical Report)", Pure Appl. Chem. 85 (12), 2249–2311,
+    doi:10.1351/PAC-REP-13-06-03 [@powell2013zinc], from Murdoch University's repository copy
+    (researchportal.murdoch.edu.au). Its appendix tables are at I = 0, each accepted value given ± 0.10. Reichle's rows
+    at 12.5, 25, 50 and 75 °C: Table A3-4 (p. 2293), log₁₀ \*β₄ (Zn²⁺ + 4 H₂O ⇌ Zn(OH)₄²⁻ + 4 H⁺): −42.15, −40.43,
+    −37.59, −35.39. Table A3-3 (pp. 2291–2292), log₁₀ \*β₃ (Zn(OH)₃⁻): −29.42, −28.12, −25.80, −24.19. Table A3-13
+    (p. 2299), log₁₀ \*Ks0 of ε-Zn(OH)₂ (the solid + 2 H⁺ ⇌ Zn²⁺ + 2 H₂O): 12.03, 11.24, 9.93, 8.92.
+  - **The derivation** (`review/critic/t42.py`): two columns together are the solid's own step in acid's terms,
+    Zn(OH)₂(s) + n H₂O ⇌ Zn(OH)ₙ₊₂ + n H⁺, log K = log \*β + log \*Ks0: zincate −30.12, −29.19, −27.66, −26.47; the
+    trihydroxo ion −17.39, −16.88, −15.87, −15.27. With the game's own water (pKw 14.444, 14.005, 13.285, 12.734 at
+    the four temperatures, from `species.json`'s H₂O, H⁺ and OH⁻) that is Zn(OH)₂(s) + n OH⁻ ⇌ Zn(OH)ₙ₊₂: zincate
+    log K −1.232, −1.180, −1.090, −1.002; the trihydroxo ion −2.946, −2.875, −2.585, −2.536. A straight line against
+    1/T (van 't Hoff's; four rows resolve no change of heat capacity): zincate +6.955 kJ/mol taken in, the trihydroxo
+    ion +13.66; rounded to +6.95 and +13.66.
+  - **The uncertainties**: the four rows' scatter about the line is 0.13 kJ/mol for zincate and 2.5 for the trihydroxo
+    ion; by the rows' stated ± 0.10 in each column, ± 5.6 for either.
+  - **The numbers**: ΔfH°(ion) = ΔfH°(Zn(OH)₂, −643.25) + n ΔfH°(OH⁻, −229.994) + that heat; Cp°(ion) =
+    Cp°(Zn(OH)₂, 72.4) + n Cp°(OH⁻, 67.85) (the step's heat constant over Reichle's range, as his rows are fitted). So
+    Zn(OH)₄²⁻ ΔfH° −1096.288, Cp° 208.1; Zn(OH)₃⁻ −859.584, 140.25; each S° the one that keeps its MINTEQ log K at
+    25 °C (66.462, 69.081 J/(mol K); they were −607.4 and −440.0). In the constants' own terms (Zn²⁺ + n H₂O ⇌ ion +
+    n H⁺): the trihydroxo ion 151.80 kJ/mol (the review's own recommended 151 ± 3: they agree), zincate 200.92 (the
+    review recommends 188 ± 6; Brown and Ekberg 2016 178.3 ± 5.8, as PSI's TDB 2020 quotes it).
+  - **Why not the review's recommended 188 for zincate**: with its heat for the solid (−100 ± 11 kJ/mol; its Table 1
+    prints ± 4) the solid's step in a base would give out 23.6 ± 12.5 kJ/mol: zincate falling as it warms, against
+    every measurement on the solid in a base (Dietrich and Johnston's rows below: +6.4 and +5.6; Scholder: "very little
+    effect"; Dirkse's zinc oxide line, flat from 243 to 318 K). The two recommended heats are slopes fitted to
+    different sets of studies (Ziemniak's zinc oxide rows pull β₄'s slope to about 155, Reichle's are about 210). One
+    study on one solid gives the step directly.
+  - **A caution**: carried to hydroxide's terms with the review's water in place of the game's (the game's pKw is 0.013
+    above the measured one at 50 °C and 0.028 at 75 °C), Reichle's four rows give about +6.0 for zincate. The
+    difference is inside the stated ± 5.6.
+  - **The convention, withdrawn**: this stage's first form declared one, not a measurement: zinc oxide dissolving in a
+    base, ZnO + H₂O + n OH⁻ → Zn(OH)ₙ₊₂ (n = 1, 2), has no heat. Its ground: Dirkse's evaluation (IUPAC Solubility
     Data Series 23, 1986, p. 162; https://srdata.nist.gov/solubility/IUPAC/SDS-23/SDS-23-pages_156.pdf): "the
     solubility of ZnO in aqueous KOH solutions is characterized by being temperature-independent over a wide range of
-    temperatures", his eq. 5 (C_ZnO = −0.145 + 0.0941 C_KOH + 0.0036 C_KOH², mol/kg, 243 to 318 K, s = 0.1355).
-  - **The numbers**: ZnO ΔfH° −350.46 ± 0.27 kJ/mol (CODATA key values, Cox, Wagman and Medvedev 1989), Cp° 40.25
-    J/(mol K) (NBS tables, Wagman et al. 1982); water and OH⁻ the table's (−285.83, 75.375; −229.994, 67.85). So
-    Zn(OH)₄²⁻ ΔfH° −1096.278, Cp° 251.325; Zn(OH)₃⁻ −866.284, 183.475; each S° the one that keeps its MINTEQ
-    log K at 25 °C (66.496, 46.609 J/(mol K); they were −607.4 and −440.0). The game holds no zinc oxide: from its
-    own Zn(OH)₂ (NBS, −643.25) either step takes in 6.96 kJ/mol.
-  - **Gate, on the game's own solid**: Dietrich and Johnston 1927 (J. Am. Chem. Soc. 49, 1419; SDS-23 p. 199; average
-    deviation under 0.5 %) dissolved Zn(OH)₂ in NaOH; R = mol Zn per mol NaOH: 0 °C, 1.204 M: 0.0470; 25 °C, 1.167 M:
-    0.0552, 2.700 M: 0.1253, 3.364 M: 0.1504; 35 °C, 0.962 M: 0.0493, 1.383 M: 0.0688. Compared by K′ = R / (1 − 2R)²
-    at one strength of base (each zinc takes two hydroxides; R at 25 °C read between its rows): K′(0 °C)/K′(25 °C) =
-    0.7904 in 1.204 M (+6.4 kJ/mol), K′(35 °C)/K′(25 °C) = 1.0755 in 1.383 M (+5.6). Held to 8.9 % and 3.4 %: zinc
-    oxide's own heat, CODATA's against the NBS tables' −348.28 (2.2 kJ/mol: 8.4 % and 2.9 % on the two ratios), and
-    the rows' 0.5 %; set before the model was run (`measured: zinc hydroxide dissolves in caustic soda a little more as
-    it warms, by Dietrich and Johnston's rows on the solid itself`). The 35 °C row in 0.962 M lies under the weakest
-    25 °C row and is not held. **Not held: the level.** At 25 °C the model dissolves 3 to 5 times the measured zinc
-    (by K′ 19 to 43 times): the ion's missing interaction with Na⁺ and K⁺ (the red team's C-16, its own stage).
+    temperatures", his eq. 5 (C_ZnO = −0.145 + 0.0941 C_KOH + 0.0036 C_KOH², mol/kg, 243 to 318 K, s = 0.1355). With
+    CODATA's zinc oxide (−350.46 ± 0.27 kJ/mol; Cox, Wagman and Medvedev 1989 [@cox1989codata]) it gave +6.96 kJ/mol
+    for both ions. The measurement gives +6.95 for zincate, the same to a hundredth: a coincidence. For the trihydroxo
+    ion it gives +13.66, twice the convention's. Dirkse's line stays as a second witness for zincate.
+  - **The level, not touched**: the game's zinc hydroxide is a named form, NBS's ε-Zn(OH)₂ (ΔfH° −643.25), its
+    solubility constant MINTEQ v4's 11.534 (NIST 46; Schindler's ε row in the review's own Table A3-13 is
+    11.53 ± 0.10). The game's log \*β₄ −40.488 and \*β₃ −28.091 are MINTEQ's (NIST 46.3 and 46.4). All three lie inside
+    the review's recommended −40.41 ± 0.12, −28.05 ± 0.05 and (provisional) 11.38 ± 0.20. So K(Zn(OH)₂ + 2 OH⁻ ⇌
+    Zn(OH)₄²⁻) at I = 0 stays 0.109.
+  - **Gate, at the source's own conditions** (`measured: zinc hydroxide's two hydroxo ions follow Reichle, McCurdy and
+    Hepler's rows from 12.5 to 75 C`): the model's log K(T) − log K(25 °C) for Zn(OH)₂(s) + n H₂O ⇌ Zn(OH)ₙ₊₂ + n H⁺
+    against the review's rows (zincate −0.93, +1.53, +2.72; the trihydroxo ion −0.51, +1.01, +1.61), each within 0.20
+    (four accepted values of ± 0.10 in each difference), the limit written before the run; and each heat in a base
+    against the fitted +6.95 and +13.66, within 0.05 kJ/mol.
+  - **Gate, a second study on the game's own solid**: Dietrich and Johnston 1927 (J. Am. Chem. Soc. 49, 1419; SDS-23
+    p. 199; average deviation under 0.5 %) dissolved Zn(OH)₂ in NaOH; R = mol Zn per mol NaOH: 0 °C, 1.204 M: 0.0470;
+    25 °C, 1.167 M: 0.0552, 2.700 M: 0.1253, 3.364 M: 0.1504; 35 °C, 0.962 M: 0.0493, 1.383 M: 0.0688. Compared by
+    K′ = R / (1 − 2R)² at one strength of base (each zinc takes two hydroxides; R at 25 °C read between its rows):
+    K′(0 °C)/K′(25 °C) = 0.7904 in 1.204 M (+6.4 kJ/mol), K′(35 °C)/K′(25 °C) = 1.0755 in 1.383 M (+5.6). Limits 8.9 %
+    and 3.4 %, set with the stage's first form before the model was run and not moved since: zinc oxide's own heat,
+    CODATA's against the NBS tables' −348.28 (2.2 kJ/mol: 8.4 % and 2.9 % on the two ratios), and the rows' 0.5 %
+    (`measured: zinc hydroxide dissolves in caustic soda a little more as it warms, by Dietrich and Johnston's rows on
+    the solid itself`). The 35 °C row in 0.962 M lies under the weakest 25 °C row and is not held.
+  - **Known wrong, the two ratios** (declared by the user's answer to the Inbox's question 1546, 2026-12-25: a WARN at the
+    limits as written; id `zincate_activity_with_temperature`; owner Critic; until C-16's stage): the heat alone meets
+    both by hand (exp(−6950/R (1/273.15 − 1/298.15)) = 0.774 against 0.790, 2.1 %; exp(6950/R (1/298.15 − 1/308.15)) =
+    1.095 against 1.076, 1.8 %). The model misses both (about 0.71 and 1.157: 10 % and 7.5 %; (filled after the run)):
+    the activity of a 2− ion in 1.2 to 1.4 M soda changes with temperature (the Debye–Hückel slope's own change,
+    A_φ 0.3764, 0.3915, 0.3949 at 0, 25, 35 °C, on z² = 4 against two hydroxides' 2; and sodium hydroxide's own
+    dβ/dT), and nothing is measured for zincate with sodium to set against it.
+  - **Not held: the level** (the red team's C-16, its own stage after this one). At 25 °C in 1 to 3 M caustic soda the
+    model dissolves 3 to 5 times the measured zinc (by K′ 19 to 43 times): the 2− ion has no interaction term with Na⁺
+    (its activity is Debye and Hückel's alone), and evaluations of the solubility in a base put the constant itself at
+    0.02 to 0.064 (Fulton and Swinehart 0.022; Hagemann 2012's fit 0.030; Dirkse's evaluation 0.04, tentative; Reichle
+    0.064). Sources found for that stage: PSI/Nagra's TDB 2020 (Hummel and Thoenen, NTB 21-03, ch. 32) corrects the
+    review's printed Δε 0.46 to 0.30 ± 0.04 from the review's own data, and gives ε(Na⁺, Zn(OH)₄²⁻) = 0.13 ± 0.08;
+    Hagemann 2012 (GRS-219) fits Pitzer terms in sodium and potassium hydroxide with its own constants.
 - **Thiocyanate, SCN⁻**: NBS p. 2-92 (Table 23:C), ΔfH° 76.44, ΔfG° 92.71, S° 144.3, Cp° −40.2. **Chromium**: CIAAW's
   abridged 51.996.
 - **Heat capacities and volumes of the chromates and thiocyanate**: OBIGT (CHNOSZ `inorganic_aq.csv`, fetched

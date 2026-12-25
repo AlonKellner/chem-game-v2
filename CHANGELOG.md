@@ -1,21 +1,28 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1467; zincate's heat a convention from zinc oxide, held to measured rows)
+## Unreleased (2026-12-25, Stage 1467; the zinc hydroxo ions' heats measured, by Reichle, McCurdy and Hepler's rows)
 
 - **Zinc hydroxide redissolving in a base no longer gives out 194 kJ/mol** (the red team's finding C-3): it takes in
-  7. The two hydroxo ions' heats of formation, heat capacities and entropies are written again (`data/species.json`,
-  `zinc_trihydroxo`, `zinc_tetrahydroxo`); their constants at 25 °C are the same.
-  - **Why**: no heat is measured for either ion. MINTEQ writes nought on Zn²⁺ + n H₂O ⇌ Zn(OH)ₙ + n H⁺, which with
-    water's own ionising is −194 kJ/mol on Zn(OH)₂ + 2 OH⁻ → Zn(OH)₄²⁻. In 1.2 M caustic soda the model dissolved
-    ten times more zinc at 0 °C than at 25 °C and seven times less at 35 °C; Dietrich and Johnston (1927) measured
-    a rise of a fifth from 0 to 25 °C.
-  - **Now**: a declared convention, zinc oxide's dissolving in a base at no heat and no change of heat capacity
-    (Dirkse's evaluation: its solubility in potassium hydroxide is independent of temperature, 243 to 318 K), with
-    CODATA's zinc oxide. Held to Dietrich and Johnston's rows on zinc hydroxide itself, as K′ = R / (1 − 2R)² between
-    two temperatures at one strength of base, to limits set before the model was run (8.9 % from 0 to 25 °C, 3.4 %
-    from 25 to 35 °C).
-  - **Not mended here**: at 25 °C the model still dissolves 3 to 5 times the measured zinc (finding C-16: the ion's
-    interaction with sodium and potassium, its own stage).
+  7 to zincate and 14 to the trihydroxo ion. The two ions' heats of formation, heat capacities and entropies are
+  written again (`data/species.json`, `zinc_trihydroxo`, `zinc_tetrahydroxo`); their constants at 25 °C are the same.
+  - **Why**: MINTEQ writes nought, a blank, on Zn²⁺ + n H₂O ⇌ Zn(OH)ₙ + n H⁺, which with water's own ionising is
+    −194 kJ/mol on Zn(OH)₂ + 2 OH⁻ → Zn(OH)₄²⁻. In 1.2 M caustic soda the model dissolved ten times more zinc at
+    0 °C than at 25 °C and seven times less at 35 °C; Dietrich and Johnston (1927) measured a rise of a fifth from 0
+    to 25 °C.
+  - **Now**: measured heats. Reichle, McCurdy and Hepler (1975) dissolved zinc hydroxide from 12.5 to 75 °C; their
+    rows, read second-hand in the IUPAC review's tables (Powell et al. 2013), give the solid's own step in a base:
+    +6.95 kJ/mol to zincate, +13.66 to the trihydroxo ion. Held to those rows at their own conditions (each log K's
+    move from 25 °C within 0.20, the limit written before the run). The review's recommended heat for zincate is not
+    taken: with its heat for the solid, zincate would fall as it warms, against every measurement on the solid in a
+    base. The stage's first form, a convention from zinc oxide (+6.96 for both ions), is withdrawn.
+  - **Declared, a known wrong**: Dietrich and Johnston's two ratios on zinc hydroxide in caustic soda, as
+    K′ = R / (1 − 2R)² between two temperatures at one strength of base (limits 8.9 % from 0 to 25 °C and 3.4 % from
+    25 to 35 °C, set before the first run and not moved). The heat alone meets both by hand (2.1 % and 1.8 %). The
+    model misses both (about 10 % and 7.5 %): a 2− ion's activity in 1.2 to 1.4 M soda changes with temperature. A
+    WARN (`zincate_activity_with_temperature`; owner Critic; until C-16's stage), by the user's answer to the
+    Inbox's question 1546 (2026-12-25: nothing loosened).
+  - **Not mended here**: at 25 °C the model still dissolves 3 to 5 times the measured zinc (finding C-16: the level
+    and the ion's interaction with sodium, its own stage).
   - **What moves**: a beaker of zinc hydroxide in excess base no longer warms by tens of kelvins. The records it moved
     are in `docs/TDD_1467_ZINCATE_HEAT.md`.
 
