@@ -345,6 +345,8 @@ auto Ui::Impl::paint_report() -> void {
 	}
 }
 
+std::string Ui::record_button(const std::string &what) { return Impl::record_name(what); } // (Stage 1342)
+
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
@@ -361,10 +363,10 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
 	} else if (v.kind == "vessel") {
 		whats.emplace_back("celsius");
-		if (v.ph) {
+		if (v.ph && !(lab_view.secret && lab_view.limits.hides(v.id, "ph"))) { // (Stage 1362: nor its pH as told, unmeasured; Stage 1402: as its bench says)
 			whats.emplace_back("ph");
 		}
-		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
+		if (v.us_cm && !(lab_view.secret && lab_view.limits.hides(v.id, "conductivity"))) { // (Stage 1170: not of a secret vessel; Stage 1402: as its bench says)
 			whats.emplace_back("us_cm"); // (Stage 65)
 		}
 		if (v.thermometer) {
@@ -374,14 +376,14 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 			whats.emplace_back("plunger_ml"); // (Stage 79)
 		} else if (v.scale_ml) {
 			whats.emplace_back("scale_ml");
-		} else if (!view.instruments || v.read_ml) {
-			whats.emplace_back("liquid_ml");
+		} else if ((!view.instruments || v.read_ml) && !(lab_view.secret && lab_view.limits.hides(v.id, "volume"))) {
+			whats.emplace_back("liquid_ml"); // (Stage 1424: not where its room is kept: its weight beside it is a density)
 		}
 		// (Stage 522) where its settling cloud's top stands, in an open vessel (whose pressure is the room's: there is room
 		// for one of them)
 		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
 		const bool boundary = v.boundary_ml >= 0.0 && (!view.instruments || v.read_boundary_ml); // (Stage 560)
-		if (cloud || boundary || !lab_view.secret) { // (Stage 1170: no pressure of a secret vessel)
+		if (cloud || boundary || !(lab_view.secret && lab_view.limits.hides(v.id, "pressure"))) { // (Stage 1170: no pressure of a secret vessel; Stage 1402: as its bench says)
 			whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
 		}
 	}
@@ -477,7 +479,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 
 auto Ui::Impl::step_once() -> void {
 	if (held()) {
-		message = "The clock waits for you: " + tutorial->view().text;
+		message = "The clock waits for you: " + tutorial->view().left; // (Stage 1363) what is left of the step
 		return;
 	}
 	paused = true;

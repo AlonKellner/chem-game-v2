@@ -206,7 +206,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:experiments");
 	REQUIRE(p.drawn("puzzles (" + n + ")"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: Three liquids, three cups"));
+	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. Three liquids, three cups")); // (Stage 1365: its number)
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -244,7 +244,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	CHECK(all_met(p.ui->lab()));
 	CHECK(p.ui->puzzle_list()[0].solved);
 	click("menu:experiments"); // the list, on the puzzles' (a puzzle is shown)
-	CHECK(p.drawn("Puzzles: 1 of " + n + " solved; next: One cup short"));
+	CHECK(p.drawn("Puzzles: 1 of " + n + " solved; next: 2. One cup short")); // (Stage 1365: its number)
 	CHECK(p.drawn("solved"));
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
@@ -455,6 +455,7 @@ TEST_CASE("puzzles: 22, one burner and a little water: the water to the salt and
 		must(*l, pour("water", right ? "salt" : "saltpetre"));
 		must(*l, nlohmann::json{ { "do", "wait" }, { "seconds", 900 } });
 		const char *hot = right ? "saltpetre" : "salt";
+		must(*l, nlohmann::json{ { "do", "unheat" }, { "burner", "burner" } }); // (Stage 1471: it starts under the salt cup)
 		must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", hot } });
 		must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.2 } });
 		must(*l, nlohmann::json{ { "do", "wait_until" }, { "item", hot }, { "above_c", right ? 60 : 80 }, { "timeout", 2000 } });

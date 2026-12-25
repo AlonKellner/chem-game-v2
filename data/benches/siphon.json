@@ -5,7 +5,7 @@
 	"room": {"celsius": 20, "air_mol": 1000},
 	"items": [
 		{"id": "high", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [22, 21], "label": "copper sulfate solution", "contents": {"water": {"g": 150}, "copper_sulfate_aq": {"mol": 0.03}}},
-		{"id": "low", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [28, 23], "label": "empty"},
+		{"id": "low", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [28, 23], "label": "to fill"},
 		{"id": "s", "kind": "vessel", "glassware": "gas_syringe", "volume_ml": 100, "wall": "glass", "wall_g": 60, "plunger_ml": 5, "at": [34, 21], "label": "syringe"}
 	]
 }

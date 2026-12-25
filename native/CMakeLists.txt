@@ -1,7 +1,7 @@
 # chem-game-v2 native toolchain.
 #
 #   chem_core   static, engine-free (namespace chem): the simulation kernel   core/
-#   chem_lab    static, engine-free (namespace lab): the lab layer            game/
+#   chem_lab    its objects (no archive), engine-free (namespace lab): the lab layer            game/
 #   chem_capi   the C API (chem_api.h), static and shared                     capi/
 #   chem_gd     shared GDExtension: the Godot host on the C API               hosts/godot/ -> engines/godot/bin
 #   chem_tests / lab_tests   doctest executables, a ctest entry a source file   tests/, tests/game/
@@ -429,14 +429,15 @@ set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "g
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
 list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
-# (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
-string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
-string(REPLACE ";" "|" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
+# (Stage 1472, docs/TDD_1472_A_LONG_COMMAND.md) the lists read from a file, never the command's own words: Windows's cmd.exe
+# takes 8191 characters, and a new spectrum's two names passed them (ctest custom_command_length holds every such command)
+set(CHEM_RENDERER_LIST "${CHEM_GEN_DIR}/renderer_files.cmake")
+file(GENERATE OUTPUT "${CHEM_RENDERER_LIST}" CONTENT "set(NAMES [==[${CHEM_RENDERER_NAMES}]==])\nset(FILES [==[${CHEM_RENDERER_FILES}]==])\n")
 add_custom_command(
     OUTPUT "${CHEM_RENDERER_KEY}"
-    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DNAMES=${CHEM_RENDERER_NAMES_ARG}" "-DFILES=${CHEM_RENDERER_FILES_ARG}"
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DLISTS=${CHEM_RENDERER_LIST}"
             -P "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
-    DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
+    DEPENDS ${CHEM_RENDERER_FILES} "${CHEM_RENDERER_LIST}" "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     COMMENT "The renderer's key (the files a supply's picture is rendered by)"
     VERBATIM)
 # (Stage 242) the per-pixel source's per-thread globals set to their initialisers, as the GPU begins an invocation:
@@ -460,8 +461,11 @@ add_custom_command(
     DEPENDS "${CMAKE_SOURCE_DIR}/../GAME_SPEC.md" "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py"
     COMMENT "GAME_SPEC §18's names"
     VERBATIM)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
-target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
+# (Stage 1355, docs/TDD_1355_A_SMALLER_TREE.md) linked from its objects, never from an archive: libchem_lab.a was every object a
+# second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
+# whatever links it, itself or through chem_capi (whose own archive does not take them).
+add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
 # are not), so a sampler's call trees name the source's functions. A tree of its own (native/build-prof): never a
@@ -470,10 +474,14 @@ option(CHEM_PASS_PROFILE "The per-pixel source's functions not inlined in the si
 if(CHEM_PASS_PROFILE)
     set_source_files_properties(game/src/optics_single.cpp PROPERTIES COMPILE_OPTIONS "-finline-hint-functions;-fno-optimize-sibling-calls")
 endif()
-target_include_directories(chem_lab SYSTEM PUBLIC extern)
-target_link_libraries(chem_lab PUBLIC chem_core chem_tables)
-set_target_properties(chem_lab PROPERTIES POSITION_INDEPENDENT_CODE ON)
-chem_apply_flags(chem_lab)
+target_include_directories(chem_lab_objects SYSTEM PUBLIC extern)
+target_link_libraries(chem_lab_objects PUBLIC chem_core chem_tables)
+set_target_properties(chem_lab_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+chem_apply_flags(chem_lab_objects)
+add_library(chem_lab INTERFACE)
+target_include_directories(chem_lab INTERFACE game/include "${CHEM_GEN_DIR}/lab_include")
+target_include_directories(chem_lab SYSTEM INTERFACE extern)
+target_link_libraries(chem_lab INTERFACE $<TARGET_OBJECTS:chem_lab_objects> chem_core chem_tables)
 
 # -------------------------------------------------------------------- chem_capi
 # The game for any engine or host: static (chem_tool, the Godot adapter) and
@@ -996,6 +1004,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 158, Stage 160) and with its open cells settled by the step's own settling alone (LAB_SOLVE=0: the lab's
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
+    # (Stage 1446) a bench with a balance run to its closing report, not quiet: the results printed by each item, a kind
+    # reported by its components among them (it aborted on the balance's row, which has no "submitted")
+    add_test(NAME chem_tool_run_balance COMMAND chem_tool run ../../native/tests/data/sessions/balance.json)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
     # single build's frames; one asked, fewer rays
@@ -1239,6 +1250,13 @@ if(CHEM_BUILD_TESTS)
     foreach(t simplifications_drift simplifications_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
     endforeach()
+    # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
+    # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
+    add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
+    add_test(NAME doc_test_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py --self-test)
+    foreach(t doc_test_names doc_test_names_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_doc_tests.py" "reads:GAME_SPEC.md" "reads:docs" "reads:native/tests" "reads:native/core/include" "reads:native/game/include" "reads:native/tables/include" "reads:native/capi/include" "reads:native/hosts")
+    endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
     # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused
@@ -1361,6 +1379,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    # (Stage 1405) run_tests_parallel.sh: the Godot suite's home made and removed; not made, nothing run and nothing removed
+    add_test(NAME suite_home COMMAND bash ${CHEM_REPO_ROOT}/tools/test_suite_home.sh)
+    set_property(TEST suite_home APPEND PROPERTY LABELS "reads:run_tests_parallel.sh" "reads:tools/test_suite_home.sh")
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
     add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
     add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
@@ -1375,6 +1396,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 643) a CI job's partial checkout holds every script it runs and every one of tools/ those import
     add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
     set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")
+    # (Stage 1394) GitHub refusing every request: a workflow step's outputs still hold only name=value lines
+    add_test(NAME ci_outputs COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci/outputs_test.py)
+    set_tests_properties(ci_outputs PROPERTIES LABELS "reads:.github;reads:tools")
     add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
     add_test(NAME free_play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/free_play.py --self-test)  # (Stage 1068)
     set_property(TEST free_play_self_test APPEND PROPERTY LABELS "reads:data")
@@ -1383,6 +1407,13 @@ if(CHEM_BUILD_TESTS)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
+    # (Stage 1472) no generated command near the 8191 characters Windows's cmd.exe takes, its self-test first
+    if(CMAKE_GENERATOR MATCHES "Ninja")
+        add_test(NAME custom_command_length COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/command_length.py ${CMAKE_BINARY_DIR}/build.ninja)
+        set_property(TEST custom_command_length APPEND PROPERTY LABELS "reads:tools/command_length.py" "reads:native/CMakeLists.txt")
+    endif()
+    # (Stage 1385) tools/gh_direct.py: no script asks GitHub but through tools/ci.py, its self-test first
+    add_test(NAME gh_direct COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gh_direct.py check)
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
     add_test(NAME split_build_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/split_build.py --self-test)  # (Stage 1034)
     # (Stage 396) tools/train_shape.py: a self-test in a train's checkout (one commit, no main) and environment
@@ -1390,6 +1421,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 406) tools/ci/apt_install.sh: a Linux runner's packages, the index read again where its mirror left it empty
     add_test(NAME apt_install_self_test COMMAND bash ${CHEM_REPO_ROOT}/tools/ci/apt_install.sh --self-test)
     set_property(TEST apt_install_self_test APPEND PROPERTY LABELS "reads:tools/ci/apt_install.sh")
+    # (Stage 1389) tools/ci/kit_unpack.sh: a shard's kit that arrived cut short fetched once more, and once alone
+    add_test(NAME kit_unpack_self_test COMMAND bash ${CHEM_REPO_ROOT}/tools/ci/kit_unpack.sh --self-test)
+    set_property(TEST kit_unpack_self_test APPEND PROPERTY LABELS "reads:tools/ci/kit_unpack.sh")
     # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
     add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
     # (Stage 505) tools/flame_fields.py: the flame fields' rungs shared with GitHub's builds (its store, on a repository
