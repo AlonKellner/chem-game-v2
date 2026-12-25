@@ -976,16 +976,38 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
     stale = [i for i in doubt if i in counts and hold(scratch, i, counts[i], tool)]
     if not stale:
         return [], []
-    code, said = run([tool, "verify", *stale, "--record", "bench/verify"], scratch)
-    if code != 0 and not later(scratch, ", ".join(stale), said,
-                               lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
-        return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
-                       f"build: {said[-300:]}"]
+    moved = points_recorded(scratch, stale, run, tool, who)
+    if moved:
+        return stale, moved
     code, said = parts_run(run, scratch, tool, stale)  # (Stage 873, 984)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
     parts_said(scratch, said)
     return stale, []
+
+
+def points_recorded(scratch, ids, run, tool, who=None):
+    """(Stage 1447, docs/TDD_1447_POINTS_SIDE_BY_SIDE.md) IDS' records and points made again: [] or what moved, each named.
+    Each its own run, side by side, as recorded_fanned's (alum and solubility were made one after the other); one run of
+    them all where RECORDS_JOBS is 1 or one is asked. Each goes to its end whatever the other's says."""
+    def record(these, approved=False):
+        return run([tool, "verify", *these, "--record", "bench/verify"] + (["--approved"] if approved else []), scratch)
+    lock = threading.Lock()
+
+    def made(these):
+        code, said = record(these)
+        if code == 0:
+            return None
+        with lock:  # (the list for the user is one file)
+            if later(scratch, ", ".join(these), said, lambda: record(these, approved=True), who):
+                return None
+        return (f"{', '.join(these)}: the golden record moved beyond its readings' resolution on the merged "
+                f"build: {said[-300:]}")
+    if RECORDS_JOBS <= 1 or len(ids) < 2:
+        said = made(ids)
+        return [said] if said else []
+    done = fanned(ids, lambda i: made([i]), scratch=scratch)
+    return [done[i] for i in ids if done[i]]
 
 
 def committed(scratch, paths, subject):
@@ -2638,6 +2660,41 @@ def self_test_798():
     assert released_copies_dropped(text, 675)[0] == text, "Stage N's own entry is never dropped"
 
 
+def self_test_1447():
+    """(Stage 1447) Two experiments' points made again at once, a run each, the pace parts after both and alone; one that
+    fails is named, the other made to its end; RECORDS_JOBS 1: one run of both."""
+    import tempfile
+    names = ("parted", "RECORDS_JOBS")
+    saved = {k: globals()[k] for k in names}
+    try:
+        globals()["parted"] = lambda rev, scratch: {"a": 2, "b": 2, "c": 1}
+        for jobs, bad in ((3, None), (3, "a"), (3, "b"), (1, None), (1, "a")):
+            globals()["RECORDS_JOBS"] = jobs
+            asked, live, most, lock, both = [], [], [], threading.Lock(), threading.Barrier(2)
+
+            def run(argv, cwd):
+                verify = argv[1] == "verify"
+                ids = tuple(argv[2:argv.index("--record")]) if verify else ("parts",)
+                with lock:
+                    live.append(ids)
+                    asked.append(ids)
+                    most.append(tuple(live))
+                if verify and jobs > 1:
+                    both.wait(20)  # (each waits for the other: one after the other never passes here)
+                with lock:
+                    live.remove(ids)
+                return (1, f"{bad} failed") if verify and bad in ids else (0, "")
+            with tempfile.TemporaryDirectory() as d:
+                got = points_checked(d, ["a", "b"], run, hold=lambda *a: ["does not hold"], build=False)
+            records = asked if bad else asked[:-1]
+            assert sorted(records) == ([("a",), ("b",)] if jobs > 1 else [("a", "b")]), (jobs, bad, asked)
+            assert bad or (asked[-1] == ("parts",) and most[-1] == (("parts",),)), ("the parts after both, alone", most)
+            assert got[0] == ["a", "b"] and len(got[1]) == bool(bad), got
+            assert not bad or got[1][0].startswith(f"{bad}: " if jobs > 1 else "a, b: "), got
+    finally:
+        globals().update(saved)
+
+
 def self_test_1082():
     """(Stage 1082) A train's records side by side: each its own run; one moved held to a side's record written from
     its tree; the person runs each into its own copy of data/times.json, merged; one moved beyond every side listed."""
@@ -2924,6 +2981,7 @@ def self_test(args):
     self_test_1127()
     self_test_1023()
     self_test_1059()
+    self_test_1447()
     self_test_1082()
     self_test_1203()
     self_test_1214()

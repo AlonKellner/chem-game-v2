@@ -177,6 +177,16 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1447.0 (2026-12-25, Stage 1447; two experiments' points made again side by side)
+
+- **Two experiments' points made again side by side** (tooling; `docs/TDD_1447_POINTS_SIDE_BY_SIDE.md`): a train that makes both alum's and
+  solubility's again waits about 5 minutes less for them.
+
+## 0.1442.1 (2026-12-25, Stage 1441; a row a session in the main checkout)
+
+- **A row a session in the main checkout** (tooling; `docs/TDD_1441_ONE_ROW_A_SESSION.md`): `make status` there no longer writes over
+  another session's line, and `make sessions-status` hides landed stages' older rows (`ALL=1` shows them).
+
 ## 0.1442.0 (2026-12-25, Stage 1442; main's record of now, not an older one)
 
 - **A merge no longer keeps an old record of main's** (tooling; `docs/TDD_1442_MAINS_OLDER_RECORD.md`): where a branch's golden record

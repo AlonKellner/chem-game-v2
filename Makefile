@@ -838,7 +838,7 @@ ask-wait:
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
-	@python3 -I tools/status.py clear
+	@python3 -I tools/status.py clear --who $(call text,WHO)
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 # (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
