@@ -606,6 +606,13 @@
 			"tutorial": null
 		},
 		{
+			"id": "candle",
+			"title": "A flame put out by carbon dioxide",
+			"summary": "Carbon dioxide is heavier than air: it lies in its beaker and can be poured like a liquid. Stand the spirit burner in the empty beaker (carry it there with the right button: stand it in), light it, and pour the carbon dioxide over it: the gas falls into the beaker, rises to the flame and puts it out.",
+			"bench": "benches/candle.json",
+			"tutorial": null
+		},
+		{
 			"id": "sides",
 			"title": "Two liquids, side by side",
 			"summary": "A horizontal gradient: a beaker set out split, blue copper sulfate on its left and water on its right. The blue runs under the water at once, as a gravity current, and the water over it; then the two diffuse, across and down. Beside it the same liquids layered from the start.",

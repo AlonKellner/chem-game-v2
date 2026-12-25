@@ -36,7 +36,7 @@ jobs:
             # what the last walk that ended said of this very commit stands: nothing is walked again, and its verdict is
             # this run's (one that judged nothing and passed would clear a red)
             last=$(gh run list -R "${{ github.repository }}" --workflow smooth.yml --branch main --status completed --limit 10 \
-              --json headSha,conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] | select(. != null) | .headSha + " " + .conclusion')
+              --json headSha,conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] | select(. != null) | .headSha + " " + .conclusion' || true)  # (Stage 1397) refused: not known, so it walks
             if [ "$last" = "$GITHUB_SHA success" ]; then echo "walked already: passed"; go=false; fi
             if [ "$last" = "$GITHUB_SHA failure" ]; then echo "walked already: failed, as it stands"; exit 1; fi
           fi
