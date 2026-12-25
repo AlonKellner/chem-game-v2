@@ -12,7 +12,7 @@
    "owner": "Flow",
    "why": "a gentle pour leaves copper sulfate on top (printed, not held)",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "stirred_front_merge",
@@ -24,7 +24,7 @@
    "owner": "Flow",
    "why": "a stirred two-layer vessel not one layer by 15 s: the blend's tail",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "gentle_pour_copper_on_top",
@@ -36,7 +36,7 @@
    "owner": "Flow",
    "why": "the pour menu's gentle pour leaves copper sulfate on top (printed, not held)",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "gentle_pour_copper_on_top",
@@ -48,7 +48,7 @@
    "owner": "Flow",
    "why": "a gentle pour leaves copper sulfate on top, by hand (printed, not held)",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "flame_zone_step_split",
@@ -151,7 +151,8 @@
    "owner": "Torch",
    "why": "potassium's lilac 0.008 off the plain burner's blue, too faint to show; held as not showing",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"potassium's lilac too faint beside the burner's blue (Stage 1195)\"",
+   "follow_up": "Torch to reconcile with q1217, where the user chose \"K visible lilac\": this test holds that it does not show"
   },
   {
    "id": "flame_band_ratios",
@@ -164,7 +165,7 @@
    "owner": "Torch",
    "why": "CaOH's and CuOH's bands 0.023 and 0.021 off Meyerriecks' colours, the limit 0.02; held at those",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021\""
   },
   {
    "id": "flame_band_ratios",
@@ -177,7 +178,7 @@
    "owner": "Torch",
    "why": "the drawn copper flame 0.021 off its colour (CuOH's bands), the limit 0.02; held at it",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021\""
   },
   {
    "id": "potassium_flame_feed_depth",
@@ -241,7 +242,7 @@
    "owner": "Screen",
    "why": "the lying solve leaves a flat 0.1 um section under the cone, covering the floor beside it (printed)",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "front_two_cells",
@@ -266,7 +267,7 @@
    "owner": "Chem",
    "why": "the source's 550 C run loses less than its 535 C run: no rising law meets all four",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words (its source contradicts itself)"
   },
   {
    "id": "potassium_chlorate_decomposition_rate",
@@ -278,7 +279,7 @@
    "owner": "Chem",
    "why": "two of eight fitted runs' rates 0.48 and 1.96 of the measured, past 25 %",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "potassium_chlorate_alone_rate",
@@ -290,7 +291,7 @@
    "owner": "Chem",
    "why": "past three quarters of the first stage the oxygen comes too slowly, the perchlorate standing (nine rates printed)",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words (its source contradicts itself)"
   },
   {
    "id": "lead_and_tartrate_species",
@@ -302,7 +303,8 @@
    "owner": "Chem",
    "why": "lead chloride 16 % low at 95 C; in HCl past 1 N 1.5 to 12 times high",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words",
+   "follow_up": "Chem to size the HCl past 1 N (up to 12 times high): worth a stage or not"
   },
   {
    "id": "lead_and_tartrate_species",
@@ -314,7 +316,7 @@
    "owner": "Chem",
    "why": "lead tartrate 22 % low at 80 C",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   },
   {
    "id": "cream_of_tartar_nucleation",
@@ -326,7 +328,7 @@
    "owner": "Chem",
    "why": "cream of tartar's first crystal against Bajul 2017, past the factor of 3 set beforehand (printed)",
    "until": "",
-   "decided": "awaiting the user (QA's question, rows A-K, 2026-12-25)"
+   "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, in its GAME_SPEC §20 row's words"
   }
  ]
 }

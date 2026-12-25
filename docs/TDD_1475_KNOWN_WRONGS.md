@@ -56,10 +56,21 @@ The user, 2026-12-25 (via the Inbox): recommendations approved, for the 13 of St
 signals (Stage 191, "three monitors cost little") is no known wrong: held where work is counted in instructions; on a
 runner's virtual Mac it cannot be measured, and is now reported there by a MESSAGE, not a WARN (the user, the same).
 
-Awaiting the user (QA's question A-K to the Inbox, 2026-12-25), each recommended kept in its §20 words: flame_band_ratios
-(two), potassium_lilac_faint, potassium_chlorate_decomposition_rate, potassium_chlorate_alone_rate (two),
-lead_and_tartrate_species (two), cream_of_tartar_nucleation, gentle_pour_copper_on_top (three), stirred_front_merge,
-sediment_flat_residue. The lint is red on them until the user's word is written in.
+The user, 2026-12-25 (via the Inbox, ~23:40 UTC): recommendations approved, for the 11 more (A-K), all kept:
+
+| Id | Tests | Owner | Words |
+|---|---|---|---|
+| flame_band_ratios | flame_colours (bands, drawn copper) | Torch | "CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021" |
+| potassium_lilac_faint | flame_colours (lilac) | Torch | "potassium's lilac too faint beside the burner's blue (Stage 1195)"; follow-up: Torch reconciles it with q1217, where the user chose "K visible lilac" |
+| potassium_chlorate_decomposition_rate | potassium_chlorate | Chem | its §20 row's |
+| potassium_chlorate_alone_rate | potassium_chlorate (two) | Chem | its §20 row's (its source contradicts itself) |
+| lead_and_tartrate_species | salts_on_demand (two) | Chem | its §20 row's; follow-up: Chem sizes the HCl past 1 N (up to 12 times high) |
+| cream_of_tartar_nucleation | tartar | Chem | its §20 row's |
+| gentle_pour_copper_on_top | column_lab (three) | Flow | its §20 row's |
+| stirred_front_merge | column_lab | Flow | its §20 row's |
+| sediment_flat_residue | vortex | Screen | its §20 row's |
+
+A row's `follow_up` is shown by `make known-wrongs` and in its ledger row.
 
 ## Comments changed
 

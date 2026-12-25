@@ -615,7 +615,8 @@ def of_known_wrongs(rows, now):
 		files = sorted({f"{os.path.basename(r['file'])}:{(r.get('lines') or ['?'])[0]}" for r in rs})
 		until = rs[0].get("until") or "kept"
 		out[f"known_wrong:{i}"] = error("known_wrong", now, f"{i}: {len(rs)} test case{'s' if len(rs) > 1 else ''} known wrong "
-		    f"({', '.join(files)}); until: {until}; {rs[0].get('decided', '?')}", owner=rs[0].get("owner", ""), causes=files)
+		    f"({', '.join(files)}); until: {until}; {rs[0].get('decided', '?')}"
+		    + "".join(f"; follow-up: {f}" for f in sorted({r['follow_up'] for r in rs if r.get('follow_up')})), owner=rs[0].get("owner", ""), causes=files)
 	return out
 
 

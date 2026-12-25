@@ -160,6 +160,8 @@ def show(rows, found):
 			print(f"  {r['id']}  {r['file']}:{','.join(map(str, r['lines']))}  [{', '.join(r['kinds'])}]")
 			print(f"    {r['why']}")
 			print(f"    until: {r.get('until') or 'kept'}; {r['decided']}")
+			if r.get("follow_up"):
+				print(f"    follow-up: {r['follow_up']}")
 
 
 def self_test():
