@@ -843,7 +843,7 @@
 			"design": "(Stage 752) its steps' thresholds, read off the experiment played through (native/tests/game/test_first_year.cpp); its report's densities are the species table's (zinc 7.133, copper 8.96 g/cm3, data/species.json)"
 		},
 		{
-			"data": ["gestures.json/**"],
+			"data": ["gestures.json/rows/**"],
 			"design": "a gesture of the screen (Stage 1438, GAME_SPEC §13.21): the number of the stage that made or last changed it, and of the stage a beginner last played it at; a record of the work, nothing physical"
 		},
 		{
