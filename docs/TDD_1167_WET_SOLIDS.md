@@ -78,6 +78,8 @@ of water and its copper sulfate and acid. Its commands are left as they are: tha
   ceiling stays, the cost beside it, and Stage 1205 owes the mend (a crystal too small to read is measured by its cell).
   (**demo**'s steps go with its work: 6014 to 6436 in all, 2966 to 3264 at the 100x step, in 76 samples where there were 72.)
   Its steps are the same debt: 878 in all and 145 at the most (787 and 88), 548 and 141 at the 100x step (451 and 72). A step's record has no `owed` beside it, so these were raised, with `steps_why`; 1205 puts them back.
+  **Paid (2026-12-25)**: with Stage 1205 in, separate reads 3.90 G where the record is 4.23, and 1.90 G at the 100x step where it is 2.09; its steps are 751 in all and 88 at the
+  most, 377 and 67 at the 100x step. Its `owed` is out and its step ceilings are main's again (787, 88, 451 and 72). Nothing of separate is owed.
 - **Tests changed with it.** Two bounds made after their numbers were seen were refused by the inbox (request 1153) and written again before a run:
   - the recorded session `demo` was held to 0 g of water in its poured-off crystals; now to what the gaps of its bed keep by the law, worked out in the test from its crystals, within 5 %: 4.188 mL kept, 4.189 by the law;
   - the bench's vessels are held to a tenth over their mark; one with no mark, on a bench or not, to its name less the most `marks_error` of `data/glassware.json` (a tenth). Of the two benches' vessels only the new funnel has no mark.

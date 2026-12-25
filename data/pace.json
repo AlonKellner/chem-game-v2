@@ -1306,14 +1306,13 @@
 				"worst": 235.6,
 				"work_all": 1893107656,
 				"work_most": 400363808,
-				"all_steps": 548,
-				"most_steps": 141
+				"all_steps": 451,
+				"most_steps": 72
 			},
 			"work_all": 3887589517,
 			"work_most": 490660027,
-			"all_steps": 878,
-			"most_steps": 145,
-			"steps_why": "Stage 1167: the same debt as `owed` (question 1126): the last 0.08 mg of crystals dissolves in what the powder keeps, 787, 88, 451 and 72 until then; Stage 1205 owes them back"
+			"all_steps": 787,
+			"most_steps": 88
 		},
 		"separating_funnel": {
 			"all_steps": 2981,
