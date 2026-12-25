@@ -127,11 +127,19 @@ auto Ui::Impl::drawn_open(Drawer d) const -> Rect {
 	return r;
 }
 
+auto Ui::Impl::hit_open(Drawer d) const -> Rect {
+	return sliding(d) ? drawn_open(d) : drawer_shown(d) ? panel_open(d) : Rect{};
+}
+
+auto Ui::Impl::hit_shift(Drawer d) const -> float {
+	return sliding(d) ? drawn_shift(d) : space_of(d);
+}
+
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
-		if (drawer_shown(d) && panel_open(d).has(x, y) && !(through_right && under_details_by_right(d))) {
-			x += space_of(d);
+		if (hit_open(d).has(x, y) && !(through_right && under_details_by_right(d))) { // (Stage 1326: as drawn, sliding)
+			x += hit_shift(d);
 			return true;
 		}
 	}
@@ -144,10 +152,10 @@ auto Ui::Impl::from_panel(float &x, float &y) const -> bool {
 	if (d == Drawer::None) {
 		return true;
 	}
-	if (!drawer_shown(d)) {
+	if (!(hit_open(d).w > 0.0f)) {
 		return false;
 	}
-	x -= space_of(d);
+	x -= hit_shift(d); // (Stage 1326: as drawn, sliding)
 	return true;
 }
 
@@ -252,7 +260,7 @@ auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
-		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !under_details_by_right(d))) {
+		if (hit_open(d).has(x, y) && (held || !under_details_by_right(d))) { // (Stage 1326: as drawn, sliding)
 			return d;
 		}
 	}

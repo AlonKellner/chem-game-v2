@@ -288,6 +288,9 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			for (double rested = 0.0; rested < lab::BOOKNOTE_REST_S - 1e-9 && !ui->locate(name, x, y); rested += 1.0 / 60.0) {
 				frame(1.0 / 60.0);
 			}
+			for (double slid = 0.0; slid < lab::PANEL_SLIDE_S - 1e-9; slid += 1.0 / 60.0) {
+				frame(1.0 / 60.0); // (and watched while it slides in, to be pressed where it settles)
+			}
 			if (!ui->locate(name, x, y)) {
 				continue;
 			}

@@ -211,6 +211,100 @@ TEST_CASE("booknotes: a panel opened slides in from its edge over frames, what i
 	CHECK(back.size() >= 11);
 }
 
+// (Stage 1326, Screen's review) a press means what is drawn: while a panel slides in, where it has not come yet is the bench's
+TEST_CASE("booknotes: while a panel slides in, a press where it is not yet drawn is the bench's; where it settles, the panel's (Stage 1326)") {
+	float sx = 0.0f, sy = 0.0f;
+	{
+		std::unique_ptr<lab::Ui> settled = opened();
+		REQUIRE(reach::locate(*settled, "search:supplies", sx, sy)); // (where it is once open and settled)
+	}
+	std::unique_ptr<lab::Ui> ui = opened();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	for (int k = 0; k < 60 && !seen(*ui, "search:supplies"); ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(seen(*ui, "search:supplies"));
+	for (int k = 0; k < 6; ++k) { // (0.1 s into its slide of PANEL_SLIDE_S)
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->name_at(sx, sy) != "search:supplies");
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(ui->name_at(sx, sy) == "search:supplies");
+}
+
+// (Stage 1326, Screen's review) the keys are no brush: the focus on a booknote opens its panel at once, sliding in as it comes
+TEST_CASE("booknotes: the keys' focus on a booknote opens its panel within a frame, no rest, and it slides in (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	ui->focus("booknote:supplies");
+	ui->frame(1.0 / 60.0);
+	CHECK(seen(*ui, "search:supplies"));
+	const std::vector<float> &t = ui->optics().table;
+	const float edge = t[6 * 4 + 2] > 0.0f ? t[6 * 4] + t[6 * 4 + 2] : 0.0f;
+	CHECK(edge > 0.0f);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::vector<float> &u = ui->optics().table;
+	CHECK(u[6 * 4] + u[6 * 4 + 2] > edge);
+}
+
+// (Stage 1326, the inbox's control test of the look) a press on a booknote, at a person's pace, opens it at once (pinned:
+// no rest), and it slides in
+TEST_CASE("booknotes: a hand that comes to a booknote and presses it at once, at a person's pace, opens its panel within a frame, sliding in (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("booknote:storage", x, y));
+	for (int k = 0; k <= 10; ++k) { // (in from the bench, a sixth of a second)
+		ui->pointer(x + 400.0f * static_cast<float>(10 - k) / 10.0f, y, false);
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(seen(*ui, "search:storage"));
+	ui->pointer(x, y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	CHECK(seen(*ui, "search:storage"));
+}
+
+// (Stage 1326, Screen's review; Stage 1248's carry) a thing carried by a drag to a booknote and let go there before its rest
+// goes where it goes let go there after it
+TEST_CASE("booknotes: a beaker dragged onto the Storage booknote and let go at once ends as it does let go there after a rest (Stage 1326)") {
+	const auto dropped = [](int frames_on_note) {
+		std::unique_ptr<lab::Ui> ui = opened();
+		float bx = 0.0f, by = 0.0f, nx = 0.0f, ny = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", bx, by));
+		ui->pointer(bx, by, false);
+		ui->pointer(bx, by, true);
+		ui->frame(1.0 / 60.0);
+		REQUIRE(ui->locate("booknote:storage", nx, ny));
+		for (int k = 1; k <= 20; ++k) {
+			const float f = static_cast<float>(k) / 20.0f;
+			ui->pointer(bx + (nx - bx) * f, by + (ny - by) * f, true);
+			ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < frames_on_note; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(nx, ny, false);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "beaker") {
+				return v.place + " " + std::to_string(v.col) + "," + std::to_string(v.row);
+			}
+		}
+		return std::string("gone");
+	};
+	const std::string quick = dropped(2), rested = dropped(24);
+	CHECK(quick != "gone");
+	CHECK(quick == rested);
+}
+
 TEST_CASE("booknotes: a press on a booknote pins its panel open whatever the pointer does; a press again lets it go (Stage 679)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	press(*ui, "booknote:storage");

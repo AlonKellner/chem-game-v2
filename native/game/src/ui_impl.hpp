@@ -957,6 +957,10 @@ struct Ui::Impl {
 	bool drawn_shown(Drawer d) const; // any of it on the screen
 	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
 	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut
+	// (Stage 1326, Screen's review) where a press goes: where it is drawn while it slides, where the hand has it once settled
+	Rect hit_open(Drawer d) const;
+	float hit_shift(Drawer d) const;
+	bool sliding(Drawer d) const { return slides(d) && drawn_share[static_cast<size_t>(d)] > 0.0 && drawn_share[static_cast<size_t>(d)] < 1.0; }
 	void panels_slide(double seconds); // (Stage 1326) each toward where the hand has it, by seconds (1e300: there)
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
