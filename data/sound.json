@@ -18,6 +18,7 @@
 	"glide_s": 0.1,
 	"events_speed_most": 60,
 	"gain_glide_s": 0.03,
+	"speed": { "silent_x": 10, "glide_s": 0.4, "cue": { "pa": 0.003, "pink_hz": 600, "brown_hz": 400, "power": 0.5, "fall_db": 3 } },
 	"air_sound_m_s": 343,
 	"air_kg_m3": 1.204,
 	"column": { "end": 0.6133, "gain": 8.0, "least_q": 0.5, "most_q": 30 },
