@@ -52,6 +52,17 @@ void choose(lab::Ui &ui, const std::string &what) {
 	ui.pointer(x, y, false, lab::Ui::ModRight);
 }
 
+// (Stage 1416) a line with each of the bench's mystery labels' guesses taken out: a guess is the puzzle's question, written by its
+// author, the same on every cup; everything else on the line is still held to the answer words
+std::string without_guesses(std::string line, const std::set<std::string> &guesses) {
+	for (const std::string &g : guesses) {
+		for (size_t at = line.find(g); at != std::string::npos; at = line.find(g)) {
+			line.erase(at, g.size());
+		}
+	}
+	return line;
+}
+
 std::string lower(std::string s) {
 	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 	return s;
@@ -86,6 +97,14 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 		std::unique_ptr<lab::Ui> ui = open_puzzle(m.puzzle);
 		const std::set<std::string> before = said(*ui);
 		const lab::LabView view = ui->lab().view();
+		std::set<std::string> guesses; // (Stage 1416) the bench's mystery labels' words, as their author wrote them
+		for (const lab::ItemView &v : view.items) {
+			for (const lab::VesselLabel &l : v.labels) {
+				if (l.type == "mystery") {
+					guesses.insert(l.text);
+				}
+			}
+		}
 		for (const std::string &item : m.items) {
 			CAPTURE(item);
 			choose(*ui, "item:" + item);
@@ -93,8 +112,9 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 				if (before.count(line) > 0 || line.rfind("supplies", 0) == 0) {
 					continue; // (on the screen before: a jug's, a tray's or the goal's words; the cabinet's list of what it offers)
 				}
+				const std::string rest = without_guesses(line, guesses);
 				for (const std::string &w : m.words) {
-					CHECK_MESSAGE(lower(line).find(w) == std::string::npos, "\"" << w << "\" in: " << line);
+					CHECK_MESSAGE(lower(rest).find(w) == std::string::npos, "\"" << w << "\" in: " << line);
 				}
 				CHECK_MESSAGE(!std::regex_search(line, std::regex("pH -?[0-9]")), "a pH as told in: " << line); // (a meter's reads "pH meter")
 			}

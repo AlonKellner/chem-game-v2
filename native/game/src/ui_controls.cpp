@@ -317,6 +317,34 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			}
 			continue;
 		}
+		// (Stage 1386) a water tap's pillar, behind what stands in its sink: the tap's where nothing in front of it is there,
+		// and with nothing carried (what is carried over it is over the sink's squares, in front of it)
+		if (const ItemView &t = view.items[static_cast<size_t>(i)]; t.kind == "water_tap" && place == "bench" && !r.has(x, y)) {
+			if (except >= 0) {
+				continue;
+			}
+			Rect pillar = tap_pillar(rect(i)); // (its margin on every side, as the rects in front of it have theirs: those win)
+			pillar.x -= m;
+			pillar.y -= m;
+			pillar.w += 2 * m;
+			pillar.h += 2 * m;
+			bool covered = false;
+			for (int o = 0; o < static_cast<int>(view.items.size()) && !covered && pillar.has(x, y); ++o) {
+				const std::string &op = view.items[static_cast<size_t>(o)].place;
+				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && visible(o) && (op == "in") == in_front) {
+					Rect c = rect(o);
+					c.x -= m;
+					c.y -= m;
+					c.w += 2 * m;
+					c.h += 2 * m;
+					covered = c.has(x, y);
+				}
+			}
+			if (pillar.has(x, y) && !covered) {
+				return i;
+			}
+			continue;
+		}
 		if (r.has(x, y)) {
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner
@@ -1092,11 +1120,16 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 			}
 		}
 	}
+	if (!ok) {
+		said_back(); // (Stage 1409)
+	} else if (dropping == 0) {
+		put_down.reset(); // (a put-down the lab took: nothing to say of it; within the drop, a step of it, as the lab taking it off what it stood on)
+	}
 	if (faced) {
 		other_face.message = ideal_shown ? real_says : ideal_says;
 	}
 	if (cleared && ok && running()) { // (Stage 689) taken, and the step said again
-		message = "Out of the way, as the lab asked. The tutorial asks: " + tutorial->view().text;
+		message = "Out of the way, as the lab asked. " + asks_still();
 	}
 	return shown_ideal ? !ideal : ok;
 }

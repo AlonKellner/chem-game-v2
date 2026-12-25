@@ -197,22 +197,27 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 auto Lab::Impl::tally_signs() -> void {
 	// the step's own extents, kept only where a reaction turned: a few cells' few rows (nothing is solved again)
 	const StepFlows &f = sim->flows();
-	SignQuarter &q = sign_quarters[sign_now];
-	if (q.extent.size() < f.extent.size()) {
-		q.extent.resize(f.extent.size());
-	}
-	for (size_t c = 0; c < f.extent.size(); ++c) {
-		const SparseCounts &went = f.extent[c];
-		if (!went.any()) {
-			continue;
+	const auto add = [&](SignQuarter &q) {
+		if (q.extent.size() < f.extent.size()) {
+			q.extent.resize(f.extent.size());
 		}
-		SparseCounts &sum = q.extent[c];
-		if (sum.size() != went.size()) {
-			sum.assign(went.size()); // (a simulation of other reactions: what was summed of the last is no row of these)
+		for (size_t c = 0; c < f.extent.size(); ++c) {
+			const SparseCounts &went = f.extent[c];
+			if (!went.any()) {
+				continue;
+			}
+			SparseCounts &sum = q.extent[c];
+			if (sum.size() != went.size()) {
+				sum.assign(went.size()); // (a simulation of other reactions: what was summed of the last is no row of these)
+			}
+			went.each([&](size_t r, int64_t n) { sum[r] += n; });
 		}
-		went.each([&](size_t r, int64_t n) { sum[r] += n; });
+		q.seconds += sim->flows_seconds();
+	};
+	add(sign_quarters[sign_now]);
+	if (sign_total) {
+		add(*sign_total); // (Stage 1391, §13.32) the calculator's whole run
 	}
-	q.seconds += sim->flows_seconds();
 }
 
 auto Lab::Impl::next_sign_quarter() -> void {
@@ -227,22 +232,24 @@ auto Lab::Impl::next_sign_quarter() -> void {
 }
 
 auto Lab::Impl::signs_into(const Item &x, ItemView &v) const -> void {
+	signs_of(holding(x), sign_quarters, v); // what turned in its cells (its own, and its layers'), over the last lab second
+}
+
+auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const -> void {
 	if (!sim) {
 		return;
 	}
 	const SpeciesTable &table = this->table();
 	const size_t rated = sim->rated().size(), all = rated + sim->equilibria().size();
 	double seconds = 0.0;
-	for (const SignQuarter &q : sign_quarters) {
+	for (const SignQuarter &q : quarters) {
 		seconds += q.seconds;
 	}
 	if (!(seconds > 0.0)) {
 		return;
 	}
-	// what turned in its cells (its own, and its layers'), summed over the last lab second
-	const std::vector<CellId> cells = holding(x);
 	SparseCounts turned(all);
-	for (const SignQuarter &q : sign_quarters) {
+	for (const SignQuarter &q : quarters) {
 		for (const CellId c : cells) {
 			if (c.index >= 0 && static_cast<size_t>(c.index) < q.extent.size() && q.extent[static_cast<size_t>(c.index)].size() == all) {
 				q.extent[static_cast<size_t>(c.index)].each([&](size_t r, int64_t n) { turned[r] += n; });
@@ -477,6 +484,39 @@ auto Lab::Impl::signs_into(const Item &x, ItemView &v) const -> void {
 		sign.running = share >= 0.0 && turns >= std::max(ReactionSign::RUNNING_SHARE * has, ReactionSign::LEAST_MOL_MINUTE);
 		v.reactions.push_back(std::move(sign));
 	}
+}
+
+void Lab::keep_totals(bool on) {
+	impl_->sign_total.reset();
+	if (on) {
+		impl_->sign_total = Impl::SignQuarter{ {}, 0.0 }; // (not emplace(): clang with libstdc++ 15 finds a nested struct's
+		// default member initialisers not yet usable where Impl declares the optional, so no default construction)
+	}
+}
+
+Lab::Kept Lab::kept(std::span<const std::string> items) const {
+	Kept out;
+	if (!impl_->sign_total) {
+		return out;
+	}
+	std::vector<CellId> cells;
+	for (const std::string &id : items) {
+		const int k = impl_->find(id);
+		if (k >= 0) {
+			for (const CellId c : impl_->holding(impl_->items[static_cast<size_t>(k)])) {
+				if (std::find(cells.begin(), cells.end(), c) == cells.end()) {
+					cells.push_back(c);
+				}
+			}
+		}
+	}
+	ItemView v;
+	v.id = items.empty() ? std::string() : items.front();
+	impl_->signs_of(cells, std::span<const Impl::SignQuarter>(&*impl_->sign_total, 1), v);
+	out.processes = std::move(v.reactions);
+	out.reacted = std::move(v.reacted);
+	out.seconds = impl_->sign_total->seconds;
+	return out;
 }
 
 std::string check_RS1(const ItemView &v) {

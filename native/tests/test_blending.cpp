@@ -227,6 +227,29 @@ TEST_CASE("blending: the knob M12 off, stirred layers of one density are one as 
 	CHECK(wet(off).size() == 1);
 }
 
+TEST_CASE("blending: a stirred column's row of what gravity gave holds what was left unweighed, so Z1 reads the sum it was rounded from (Stage 1420)") {
+	// green over blue with M9 off: what diffuses between them weighs nothing in the ledger while the stirrer raises the rest
+	Bench b = beaker(0.064, 0.112);
+	REQUIRE(b.sim->world().set_ideal(b.top, ideal_bit(Ideal::Sedimentation)) == Refusal::None);
+	run(b, 2);
+	REQUIRE(b.sim->world().set_stirring(b.top, 0.01) == Refusal::None);
+	REQUIRE(b.sim->world().set_stirrer(b.top, BAR) == Refusal::None);
+	int rows = 0;
+	double most = 0.0;
+	for (int s = 0; s < 40; ++s) {
+		const StepTrace trace = run(b, 1); // (every invariant, Z1 among them)
+		for (const Weighed &w : trace.weighed) {
+			if (w.weight < 0 && w.cells.size() == 1 && w.cells.front() == b.sim->world().stirs_cell()) {
+				++rows;
+				most = std::max(most, std::fabs(w.unweighed) / JOULE_PER_QUANTUM);
+			}
+		}
+	}
+	MESSAGE(rows << " steps paid by the stirrer; left unweighed at most " << most << " quanta");
+	CHECK(rows > 10);
+	CHECK(most > 0.0); // (none in any row before: Z1 then fires where that part carries the sum over a half)
+}
+
 TEST_CASE("blending: a stirred column's potential energy rises by no more than Linden's 0.2 of the work, and by most of it where the work is what holds it back (Stage 697)") {
 	// green over blue, the blue the denser: the work, not the time, holds the blending back
 	Bench b = beaker(0.064, 0.112);
@@ -303,4 +326,27 @@ TEST_CASE("blending: BL1 holds a stirred column to its blend time, and fires on 
 	StepTrace unstirred = trace;
 	unstirred.blended.front().watts = 0.0; // blended with nothing stirring it
 	CHECK_FALSE(check_BL1(builtin_species(), unstirred).empty());
+}
+
+TEST_CASE("measured: a bubble column's liquid axial dispersion is Kato and Nishiwaki's (Stage 1380)") {
+	// Kato and Nishiwaki 1971 (Kagaku Kogaku 35, 912-916), their own 12.2 cm column, air and water (their Fig. 6, E_L
+	// against eps_G at u_G 2.0 to 7.0 cm/s, read from the figure: some 130, 150, 165, 190 and 215 cm^2/s). Their eq. 11 with
+	// its holdup factor (eps_G / eps_G*)^alpha taken as one (the lab holds no gas holdup's correlation); the limit, set
+	// before the run: within 25 % of each (their Fig. 7's scatter about eq. 11 is some 30 %; the factor dropped is under 20
+	// % at these speeds, their eqs. 8 to 10)
+	CHECK(builtin_flow().dispersion[0] == 13.0);
+	CHECK(builtin_flow().dispersion[1] == 6.5);
+	CHECK(builtin_flow().dispersion[2] == 0.8);
+	const double column = 0.122;
+	const double u_cm_s[] = { 2.0, 3.0, 4.0, 5.0, 7.0 }, read_cm2_s[] = { 130.0, 150.0, 165.0, 190.0, 215.0 };
+	for (size_t i = 0; i < std::size(u_cm_s); ++i) {
+		const double e = axial_dispersion(u_cm_s[i] * 1e-2, column) * 1e4;
+		MESSAGE("u_G " << u_cm_s[i] << " cm/s: E_L " << e << " cm^2/s, their figure's some " << read_cm2_s[i]);
+		CHECK(e == doctest::Approx(read_cm2_s[i]).epsilon(0.25));
+	}
+	// the law's own form: u_G D_T / E_L = 13 Fr / (1 + 6.5 Fr^0.8)
+	const double u = 0.04, fr = u / std::sqrt(STANDARD_GRAVITY * column);
+	CHECK(u * column / axial_dispersion(u, column) == doctest::Approx(13.0 * fr / (1.0 + 6.5 * std::pow(fr, 0.8))).epsilon(1e-12));
+	// no gas, no dispersion
+	CHECK(axial_dispersion(0.0, column) == 0.0);
 }
