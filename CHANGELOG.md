@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1376; a dissolved species judged by its components)
+
+- `docs/TDD_1376_GUIDE_BY_COMPONENTS.md`. The step guide holds a dissolved species with a basis of masters (a complex,
+  a hydrolysis product, an acid's conjugate), which no rated reaction names and no gas dissolves as, by 2 % of the least
+  of its masters' pools, not of itself: the fast equilibria set it again every step from them. Masters keep their own
+  share, and the hydrogen ion its own (the pH). Alum's dish over the burner, Stage 773's acid liquor, takes 837 steps,
+  not 1520, none held by its hydroxo ion: its worst sample 30.4 G, not 57.0 (main's 4.41); no titration's steps change
+  at its end point.
+
 ## Unreleased (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
 - `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and
