@@ -225,3 +225,32 @@ somewhere else, and C1 proves it.
 What this does **not** say: that a person at this bench is safe in the lungs. The lungs' bar is a dose over time, and
 2.8 ppm breathed all day is not nothing. It is under the long-term limit, which is what the REL is for, and that is
 the claim being made here -- no more.
+
+## What the vent cost, and why (found by Watch, 2026-12-25)
+
+Watch measured this stage against main and found it had made `spectra` **1.9 times main's cost** -- 1.28 to 1.30 of its
+own record against main's 0.675 -- in an experiment that holds nothing but lamps and has no vent in it worth the name.
+`sedimentation_velocity` was up too, 1.27 at 100x against main's 1.13. A room's air changing six times an hour has no
+business touching either, so the cost was not the physics: it was how the physics was written.
+
+**The fault.** `set_vent()` ran **in every step**, from `lab_step.cpp`. Each time it took a census of the air cell to
+work out the room's volume, and wrote `world().set_convection(vent, flow)` whenever the figure had drifted by more than
+a millionth. With the vent itself moving air in and out of the room, that figure drifted on nearly every step -- so
+nearly every step wrote to a world edge, and a world whose edges change cannot keep a cache of anything that rests on
+them. The experiments that paid most were the ones that cache most and vent least.
+
+**The mend, which is also the better model.** What a fan moves is a **volume**, and a room's volume does not change with
+what stands in it. So `room_m3` is taken once, at the bench's opening, from its air at its own temperature and pressure,
+and the vent's flow is set **once**:
+
+```cpp
+const double flow = air_changes_per_h <= 0.0 ? 0.0 : room_m3 * air_changes_per_h / 3600.0;
+```
+
+`room_air_m3()` is gone with the per-step census. This is not a cheaper approximation of what was there -- it is what
+OSHA's six air changes an hour actually means. The old code made the flow follow the air in the room, so a room that had
+breathed out some of its air would vent more slowly, which no fan does.
+
+**Nothing here was found by me.** Watch measured it, named the two experiments and gave the figures against main. A
+stage's own author sees its tests pass and calls it done; what this one cost elsewhere took somebody whose work is
+looking.
