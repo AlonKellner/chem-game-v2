@@ -10,6 +10,7 @@
 #include <array>
 #include <cctype>
 #include <map>
+#include <sstream>
 #include <cstdlib>
 #include <cstring>
 
@@ -578,11 +579,11 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 				}
 			}
 			static std::map<int32_t, chem::CellState> was;
-			if (const auto it = was.find(c); it != was.end() && it->second.amount.size() == st.amount.size()) {
+			if (const auto kept = was.find(c); kept != was.end() && kept->second.amount.size() == st.amount.size()) {
 				chem::CellState d = st;
 				std::ostringstream moved;
 				for (size_t s = 0; s < st.amount.size(); ++s) {
-					const int64_t by = st.amount[s] - it->second.amount[s];
+					const int64_t by = st.amount[s] - kept->second.amount[s];
 					d.amount[s] = by > 0 ? by : 0;
 					if (by != 0) {
 						moved << " " << table().species(SpeciesId{ static_cast<int32_t>(s) }).id << " " << by;
