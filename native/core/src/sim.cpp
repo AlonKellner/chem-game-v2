@@ -2624,6 +2624,18 @@ void Simulation::drain_liquids() {
 				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}
 		}
+		if (static const char *probe = std::getenv("CHEM_DEBUG_DRAIN_TO"); probe != nullptr && edge.b.index == std::atoi(probe) && !amounts.empty()) { // (debug, Stage 1381)
+			CellState carried_state = upper;
+			for (size_t s = 0; s < carried_state.amount.size(); ++s) {
+				carried_state.amount[s] = 0;
+			}
+			std::fprintf(stderr, "drain step %llu from %d fraction %.9g upper I %.6f:", static_cast<unsigned long long>(world_.step()), edge.a.index, fraction, ionic_strength(table, upper));
+			for (const SpeciesAmount &m : amounts) {
+				carried_state.amount[static_cast<size_t>(m.species.index)] = m.amount.quanta;
+				std::fprintf(stderr, " %s %lld/%lld", std::string(table.species(m.species).id).c_str(), static_cast<long long>(m.amount.quanta), static_cast<long long>(upper.amount[static_cast<size_t>(m.species.index)]));
+			}
+			std::fprintf(stderr, " | carried I %.6f\n", ionic_strength(table, carried_state));
+		}
 		if (!amounts.empty()) {
 			// (Stage 513: what its liquid carries, of the sizes it holds up; a sediment running by itself, every size alike)
 			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, edge.a, amounts, enthalpy_carried(table, amounts, thermal.temperature), own > 0.0 ? std::span<const SizeShare>{} : edge.carried_sizes);
