@@ -55,6 +55,12 @@
 			"title": "A little of a cup tells about all of it",
 			"summary": "Test a little of a cup, and keep the rest as it was.",
 			"explain": ""
+		},
+		{
+			"id": "dye",
+			"title": "pH and the dye",
+			"summary": "A dye shows the pH by its colour; each dye answers one question, where it changes.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -359,6 +365,28 @@
 			"kind": "R",
 			"section": "a_little",
 			"bench": "puzzles/salt_from_two.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_yellow_blue",
+			"title": "Blue, yellow, blue",
+			"summary": "Make this cup blue, then yellow, then blue again.",
+			"kind": "I",
+			"section": "dye",
+			"bench": "puzzles/blue_yellow_blue.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "two_dyes",
+			"title": "Two dyes, six cups",
+			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/two_dyes.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

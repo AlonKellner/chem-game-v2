@@ -92,6 +92,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1325.1 (2026-12-25, Stage 1305; puzzles 43 and 44, the dyes)
+
+- Two puzzles in a new section, "pH and the dye": blue, yellow, blue (the colour follows the pH) and two dyes, six cups
+  (bromothymol blue finds the bases, methyl red the acids). `docs/TDD_1305_THE_DYES.md`.
+
 ## 0.1325.0 (2026-12-25, Stage 1325; a gate nobody waits for counts no more)
 
 - `docs/TDD_1325_A_GATE_NOBODY_WAITS_FOR.md`. Tooling only. The conductor's cap of six branch gates counts only those
