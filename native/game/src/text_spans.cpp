@@ -39,7 +39,7 @@ double frags_width(std::span<const Run> runs, const std::vector<Frag> &frags, fl
 	double w = 0.0;
 	for (const Frag &f : frags) {
 		const Run &r = runs[f.run];
-		w += (f.first ? static_cast<double>(r.gap_em) * size : 0.0) + width(f.text, size_of(r, size), r.face);
+		w += (f.first ? static_cast<double>(r.gap_em) * size : 0.0) + (r.mark != Mark::None ? (f.first ? width_of(r, size) : 0.0) : width(f.text, size_of(r, size), r.face));
 	}
 	return w;
 }
@@ -83,6 +83,9 @@ float drop_of(const Run &r, float size) {
 }
 
 double width_of(const Run &r, float size) {
+	if (r.mark != Mark::None) { // (Stage 1173) a mark's fixed ems, on the advances' 64th of a pixel
+		return std::round(static_cast<double>(ARROW_EM) * static_cast<double>(size_of(r, size)) / ADVANCE_STEP) * ADVANCE_STEP;
+	}
 	return width(r.text, size_of(r, size), r.face);
 }
 
@@ -116,7 +119,7 @@ std::string check_TX1(std::span<const Run> line, std::span<const Placed> laid, f
 		const Run &r = line[k];
 		const Placed &p = laid[k];
 		at += static_cast<double>(r.gap_em) * size;
-		const double w = width(r.text, size_of(r, size), r.face);
+		const double w = width_of(r, size); // (its text's advances; a mark's ems)
 		// (a float's rounding of a place on the screen, well under the 64th of a pixel the advances are on)
 		const double within = 1e-6 * (1.0 + std::fabs(at) + w);
 		if (p.run != k || p.size != size_of(r, size)) {
@@ -138,6 +141,18 @@ Box box_of(const Run &r, const Placed &p) {
 	return Box{ p.x, p.y - up, p.w, up + down };
 }
 
+ArrowShape arrow_of(const Placed &p) {
+	ArrowShape a;
+	const float em = p.size;
+	a.x0 = p.x + ARROW_PAD_EM * em;
+	a.x1 = p.x + p.w - ARROW_PAD_EM * em;
+	a.y = p.y - ARROW_AXIS_EM * em;
+	a.hx = a.x1 - ARROW_HEAD_EM * em;
+	a.hh = 0.5f * ARROW_HEAD_EM * em;
+	a.stroke = std::max(1.0f, 0.08f * em);
+	return a;
+}
+
 std::vector<std::vector<Run>> wrap(std::span<const Run> runs, float size, float width) {
 	// the units: a hover run whole; any other broken at its spaces; a run's first word that follows no space, or a glued
 	// run's, joins the unit before (the spaces between kept within it)
@@ -157,8 +172,8 @@ std::vector<std::vector<Run>> wrap(std::span<const Run> runs, float size, float 
 			glue = false;
 			first = false;
 		};
-		if (!r.hover.empty() || r.text.empty()) {
-			word(r.text); // (an empty run keeps its place: its gap)
+		if (!r.hover.empty() || r.text.empty() || r.mark != Mark::None) {
+			word(r.text); // (an empty run keeps its place: its gap; a mark is one word)
 			continue;
 		}
 		for (size_t at = 0; at < r.text.size();) {
