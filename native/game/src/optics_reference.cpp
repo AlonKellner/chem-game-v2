@@ -2476,6 +2476,7 @@ static void displayed(const OpticsScene &scene, double rgb[3]) {
 		for (int k = 0; k < 3; ++k) {
 			rgb[k] *= scene.exposure; // (Stage 90) at the display's exposure, as the pass shows it
 		}
+		optics_display_light(rgb, scene.lights_level, scene.exposure); // (Stage 1275) the eye's hue shift past the display's reach, its shoulder
 		return;
 	}
 	const shader::Use use(scene);
@@ -2484,6 +2485,31 @@ static void displayed(const OpticsScene &scene, double rgb[3]) {
 	for (int k = 0; k < 3; ++k) {
 		rgb[k] = code[k] <= 0.04045 ? code[k] / 12.92 : std::pow((code[k] + 0.055) / 1.055, 2.4);
 	}
+}
+
+double optics_pupil_mm2(double adapting_cd_m2) {
+	return shader::to_double(shader::pupil_mm2(adapting_cd_m2));
+}
+
+void optics_bezold_bruecke(double rgb[3], double cd_m2, double adapting_cd_m2) {
+	const shader::vec3 c = shader::bezold_bruecke(shader::vec3(rgb[0], rgb[1], rgb[2]), cd_m2, adapting_cd_m2);
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
+void optics_shoulder(double rgb[3]) {
+	const shader::vec3 c = shader::shoulder(shader::vec3(rgb[0], rgb[1], rgb[2]));
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
+void optics_whiten(double rgb[3]) {
+	const shader::vec3 c = shader::whiten(shader::vec3(rgb[0], rgb[1], rgb[2]));
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
+void optics_display_light(double rgb[3], double level, double exposure) {
+	optics_bezold_bruecke(rgb, 100.0 * level / std::max(exposure, 1e-6), 100.0 * level);
+	optics_whiten(rgb);
+	optics_shoulder(rgb);
 }
 
 double optics_exposure_target(double level) {
