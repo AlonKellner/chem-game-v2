@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1311.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1317.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2994,7 +2994,11 @@ no cell is ever charged.
   left short is refused). Every interface's η Q is heat, a current under a quantum's this step too (its matter carried);
   an ion carries its enthalpy from the cell it leaves, the cell it enters taking the difference as heat; the electrons'
   enthalpy is taken at 25 C (nought on the hydrogen scale), for the electrons cancel over a circuit only at one
-  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at. (Stage
+  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at;
+  (Stage 1283) it moves no interface's or diode's voltage more than 4 R T / F a round (a node's own potential is not
+  held: a part of the network moves whole), and is halved while it passes the co-content's least along it (the
+  residual, its gradient, still against the step); a round with no such step ends the solve, and a circuit left
+  unsolved is an invariant's failure. (Stage
   155) Its tolerance is also 10⁻¹⁰ of the largest branch's current, and a solve that stalls is taken within 10⁻⁸ of
   it; a segment's remainders are placed a unit at a time, first to ions still within their share.
 
@@ -7927,9 +7931,11 @@ that, it goes back to pouring), and the right button opens the full
 menu. (Stage 691) One rule says what it pours into, for both buttons: any vessel but a condenser that stands in reach,
 on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a guided step the left button says that the
 step asks for the menu. Dragging is for wires, sensing,
-sliders and the selection's rectangle: a drag over an item moves nothing. (Stage 1228, Playtest) Let go away from its place, it says so and how
-an item is carried: "Nothing is dragged: click an item to pick it up, then click where it goes. Clicked onto a vessel, it
-asks what to pour into it." A drag is never silent.
+sliders and the selection's rectangle. (Stage 1248; the user, 2026-12-24, q1182: "a drag carries too", after
+Playtest found a beaker dragged onto a cup did nothing and said nothing, Stage 1228) An item pressed and moved past a
+hand's shake is carried as a click carries it, and let go it is put down there as a second click puts it: onto a
+vessel, what to pour is asked; onto a free square, it stands there. A drag with a modifier (the selection's) moves
+nothing.
 
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
@@ -9382,6 +9388,15 @@ be edited): a level edited is another challenge (T-COM-1).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
+- **Label types** (Stage 1245, `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2). A vessel may wear several typed labels,
+  in one table (`lab/label_types.hpp`): **given**, **mystery** (a guess to check, with its author's `"right"`, not
+  shown until a later stage) and **marker**, declared by its item as `"labels": [{"type", "text"}]` (1 to 40
+  characters, saved, not digested); **goal**, one for each bench goal that judges it where it stands, in the goal's
+  name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
+  vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
+  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
+  shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  then the text. A secret bench shows them: they are what their author wrote.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
@@ -9389,14 +9404,12 @@ be edited): a level edited is another challenge (T-COM-1).
   and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
   Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
   clamp that is not true or false, and the bench a clamp on a supply.
-=======
 - **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
   counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
   refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
   "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
   exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
   of copies, or on a thing on a square, is refused.
->>>>>>> theirs
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
