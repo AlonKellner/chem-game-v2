@@ -81,13 +81,47 @@ in `data/` from its source, not from a summary of its source, and not from a sea
 - a bench's rate outside the range is refused; 0 and the range's ends are taken.
 - a sealed room is still sealed when its lab is opened again. The rate is saved with the lab, as the room's pressure
   and its seed are: without that, a room that kept what it gave off would open again changing its air six times an
-  hour, and an experiment built on keeping it would quietly stop keeping it. A room at the lab's own rate saves as
-  before.
+  hour, and an experiment built on keeping it would quietly stop keeping it.
+- **a room at OSHA's own rate still changes its air when its lab is opened again**, held to the first lab's digests
+  step for step (§18: D2). This is the test the stage needed and did not have; what it caught is below.
 - conservation: the room's ammonia and the outdoors' together are what the bench began with, to a thousandth, while the
   room's own falls under a quarter of where it started.
 
+## What a loaded lab forgot, and how a passing test hid it
+
+A save holds a bench's rate only where it differs from the room's own, so the field is absent from every ordinary
+save. The member it fills was declared `double air_changes_per_h = 0.0`, so **absent meant a sealed room**: a lab
+loaded from a save stopped changing its air altogether. It now defaults to `hood::room().changes_per_h`, so what is
+absent and what is written say the same thing.
+
+Three gates that read no stored record said so plainly — `capi_c_smoke` ("a saved lab did not load as itself"),
+`chemsim_resume` ("run --from: another lab", "step: another lab") and `chem_tool_save_at` — and `lab_state_declared`
+added that `outdoors` and `vent` were declared in no record at all; both are now saved as the cells and edges they
+are. The fault reached beyond pace: **every saved game** would have reopened with the room sealed.
+
+The part worth keeping in mind is how it got past the stage's own tests. Two tests here cover save and load, and both
+called `lab::Lab::open` on a save. `open` takes a bench and refuses a save, so each failed at its first `REQUIRE` and
+neither had ever exercised the path it was written for — including the sealed-room one, written in this stage
+*because* the rate looked like something a save might drop. The worry was right, the test was written, and the test
+could not have passed for the right reason. Both now call `lab::Lab::load`, and the new one compares digests rather
+than a reading within a tolerance: at a tenth of an hour the difference a lost vent makes is far inside any tolerance
+a reading would have been given, which is why `alum`'s part 1 drifted from its point by thousandths of a resolution
+instead of failing outright.
+
+## A room's volume is its air's, each step
+
+The vent's flow is the room's air volume (`nRT/P` over the gases in the room cell) times its changes a second, taken
+afresh each step. A fan moves a fixed volume, so a room whose air thickens with steam should not have its fan speed
+up; the room's own size would be the truer figure. The two differ by about a thousandth — a room holds on the order
+of a thousand mol of air and a boiling beaker adds of the order of one — so this is recorded as a known simplification
+rather than mended at the cost of moving every digest again. If it is ever wanted exactly, the room's volume becomes a
+saved field (it cannot be re-derived at load, the air having changed since the bench was read) and the flow is set
+once instead of each step.
+
 ## Records
 
-(To be filled before the ask: the vent moves the air of every experiment that puts anything into the room, so digests
-are expected to move. They are made again on the runners and listed here, with the readings beyond their resolution
-sent to `make approvals`.)
+(To be filled from a build carrying the mend above: the points, the digests and the parts made on the buggy build are
+all void, including the 183 digests this branch committed before it was found. The vent moves the air of every
+experiment that puts anything into the room, so digests are expected to move; the readings beyond their resolution go
+to `make approvals`, and the pace figures Watch measured — `carbonate` 1.29 and `hydrate` 1.31 of their recorded work
+against a limit of 1.25 — go to the inbox with their reason once they are measured again here.)

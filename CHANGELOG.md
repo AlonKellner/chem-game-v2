@@ -12,6 +12,11 @@
   there, coming back only in the small, as a real building's does.
 - A bench may seal its room (`room.air_changes_per_h` 0) and keep all it gives off, set its own rate inside OSHA's
   range, or open with its air already fouled (`room.air`, mol by gas). The room's size stays the bench's own air.
+- A lab loaded from a save goes on changing its air. A save carries the rate only where it differs from the room's own,
+  and the member it fills defaulted to nothing, so for a while every loaded lab reopened with its room sealed — a saved
+  game as much as a pace point, which is a saved lab too. The cell outside and the vent's edge are now saved as what
+  they are (`outdoors`, `vent`), and a test holds a reopened lab to the first one digest for digest; the two tests that
+  covered this before called `Lab::open` on a save, which refuses one, so neither had ever run the path it named.
 - Not here: the hood over part of the bench, and the stop with its bench reset. They come together in the next stage,
   in that order on purpose -- a stop before there is a way to keep the air clean would make an experiment that works
   today impossible, which q1171's third condition forbids.
