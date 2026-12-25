@@ -47,3 +47,5 @@ coefficient's own slope on the diagonal, the rest as before.
   up, 7.2e-11 g where it now comes to rest, and its temperature at "Until it is dry" by 0.36 K. Those are 1364's
   records, not yet main's: when both are on main, made again and listed for the user (make approvals).
 - The branch's gate compares every golden on main.
+- The sessions' records made again (`make sessions`): pressure (133 readings moved, the most by 0.125 of its
+  resolution) and demo, each within resolution.
