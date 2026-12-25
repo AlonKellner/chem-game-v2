@@ -158,6 +158,36 @@ TEST_CASE("flocs: zone settling: crowded flocs are hindered as Richardson and Za
 	CHECK(F::packed_share(0.4, 1e9, solids, s) == doctest::Approx(c.packing));
 }
 
+TEST_CASE("measured: a drained bed keeps the film Haugen and others measured in six sands, and holds its water as high as Hernandez-Perez and others' two sands do (Stage 1167)") {
+	const double tension = 0.0728, weight = WATER_20C * 9.80665; // water at 20 C, wetting
+	// Haugen and others (arXiv 2301.07347), tables 2 and 3: quartz sands' mean widths, porosities, and the
+	// water left in them once gas has run through (the film: a bed far higher than its pores hold)
+	const struct {
+		double mm, porosity, left;
+	} sands[] = { { 0.16, 0.44, 0.32 }, { 0.67, 0.44, 0.14 }, { 1.05, 0.44, 0.12 }, { 1.44, 0.45, 0.12 }, { 1.78, 0.44, 0.12 }, { 2.56, 0.45, 0.10 } };
+	for (const auto &s : sands) {
+		const double film = F::drained_share(s.mm * 1e-3, 1.0 - s.porosity, 1e6, tension, weight);
+		MESSAGE(s.mm << " mm: film " << film << ", measured " << s.left);
+		CHECK(std::fabs(film - s.left) < 0.05);
+	}
+	// Hernandez-Perez and others (C. R. Geoscience), figure 5: the pull at which each sand is half drained, read off its
+	// curve: some 4.0 kPa (0.21 mm, porosity 0.368) and 1.25 kPa (0.65 mm, 0.366)
+	const struct {
+		double mm, porosity, kpa;
+	} rises[] = { { 0.21, 0.368, 4.0 }, { 0.65, 0.366, 1.25 } };
+	for (const auto &r : rises) {
+		// the highest bed that stays full
+		double lo = 1e-3, hi = 10.0;
+		for (int i = 0; i < 60; ++i) {
+			const double mid = 0.5 * (lo + hi);
+			(F::drained_share(r.mm * 1e-3, 1.0 - r.porosity, mid, tension, weight) >= 1.0 ? lo : hi) = mid;
+		}
+		MESSAGE(r.mm << " mm: full to " << lo * 100.0 << " cm, measured " << r.kpa * 1e3 / weight * 100.0);
+		CHECK(lo * weight == doctest::Approx(r.kpa * 1e3).epsilon(0.2));
+	}
+	CHECK(F::drained_share(1e-3, 0.5, 0.02, -0.4, 1.3e5) == 0.0); // (mercury wets no sand)
+}
+
 TEST_CASE("flocs: a solid whose surfaces hold its grains apart never clumps: polystyrene's 7 um beads fall as beads, a precipitate's grains as fine stick (Stage 522)") {
 	CHECK(lab::flocs::sticks("polystyrene", 7e-6) == 0.0);
 	CHECK(lab::flocs::sticks("pmma", 1e-6) == 0.0);
