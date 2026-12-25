@@ -283,3 +283,10 @@ when its colour changed by 3 %; against a plain backdrop a displaced pixel keeps
 The user: count by displacement, as this section's measure does (a pixel whose ray lands at least 1 px from where it would
 without the crater, or meets another surface), over every pixel of the crater's outline; the third is kept. Read: 93 %
 still, 96 % stirred.
+
+## The user's answer on a too-faint plume (q1557, 2026-12-25 ~23:40 UTC: "Drops smoothness: Recommendations approved")
+
+(a), with the Inbox's condition, which the approval included. A frame in which no pixel of the plume is dark enough to
+measure a width is held by its colour step alone (under 0.1); every limit unchanged. The check must still fail when
+the plume flickers between measurable and not: a fail-first self-test feeds a corrupted trace that toggles
+measurable/unmeasurable from frame to frame and shows the check fires.
