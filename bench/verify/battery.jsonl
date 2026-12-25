@@ -1,8 +1,8 @@
-{"digest":"ecde535c6c2bbd5fa88b8b16ef521516c711ebbadf7af483155bd8e9d7a2ce34","do":"step 1: Weigh the first zinc","i":0,"step":0}
-{"digest":"30ec771be8b96d24366f0c74c321388317b50a22ed8fd0d5d8bdb22d5e217eb8","do":"step 2: The rods into their pots","i":1,"step":0}
-{"digest":"b27084848024cc028327ceaa89f3e3a6e07abcf33955a233fd2ef631615a63a4","do":"step 3: The LED on one cell","i":2,"step":302}
-{"digest":"3917e26b6e0a579bae08ad37820840de140e160fe54b988f0823e08bd30b0d8a","do":"step 4: A second cell in series","i":3,"step":303}
-{"digest":"b74bff794305b4cfb3d5607071924e229d3771f13e70332e72a6b62c1004730c","do":"step 5: Through a resistor","i":4,"step":304}
-{"digest":"6ec0af1c1041a253cd8a7b4d3a285e8f7b991b8cdc6f6670c6030541fccf1997","do":"step 6: Ten minutes","i":5,"step":36304}
-{"digest":"fe4e695d315ec4e299899755702b9317cfb4f0465fc48c2b4b7df06cba72e571","do":"step 7: Weigh the zinc again","i":6,"step":36304}
-{"digest":"fe4e695d315ec4e299899755702b9317cfb4f0465fc48c2b4b7df06cba72e571","do":"the report","i":7,"step":36304}
+{"digest":"e2f84499f8910764bbaa34e18c65f1af78943d93e231c4749e8e08e76644209e","do":"step 1: Weigh the first zinc","i":0,"step":0}
+{"digest":"e3d85e8d75c9b5b4dd560054ebf525d85d290814370fd03a8a6b91c0d4fa7023","do":"step 2: The rods into their pots","i":1,"step":0}
+{"digest":"913ea94842a5899d29e6d155d25348d0368a507dec0b7b2ebf433f433b283ca3","do":"step 3: The LED on one cell","i":2,"step":302}
+{"digest":"b260a8e4330dea85f130d5ac476003c46f89f5524c92de4c10673fa7979c074e","do":"step 4: A second cell in series","i":3,"step":303}
+{"digest":"c8dd514c1a30726b7cbac45b589157e7d53ebf234b459e80c1095391a6d005a9","do":"step 5: Through a resistor","i":4,"step":304}
+{"digest":"0a26b9f0319d8334694902c63b834bffb4ac19dd08160f2015a895e64db0a44a","do":"step 6: Ten minutes","i":5,"step":36304}
+{"digest":"92ecd16f1cde169cd1231283f9d99ae2ab4ebb8a986bbafc899cd26905be4b00","do":"step 7: Weigh the zinc again","i":6,"step":36304}
+{"digest":"92ecd16f1cde169cd1231283f9d99ae2ab4ebb8a986bbafc899cd26905be4b00","do":"the report","i":7,"step":36304}

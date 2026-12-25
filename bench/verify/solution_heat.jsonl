@@ -1,14 +1,14 @@
-{"digest":"8a4d47d608a6a57a5160d71e042fcf3ec201ac82bb38df5faf2abbcc68fc66d1","do":"step 1: A monitor on the left beaker","i":0,"step":0}
-{"digest":"e9ab9cd8a1cab481413aa2e20c7d12aac726dcb6aa3f21c39738fafbc9cd2c91","do":"step 2: Above 25 C","i":1,"step":0}
-{"digest":"d428d5d1b72ef520f3901599ea979280df204bd19d89e8c87a86637ed8ad6091","do":"step 3: A monitor on the right beaker","i":2,"step":0}
-{"digest":"aec4eb2ceff967e75746d2c0a34c869561266c7063960fb2f957a856d799afb9","do":"step 4: Below 19 C","i":3,"step":0}
-{"digest":"aec4eb2ceff967e75746d2c0a34c869561266c7063960fb2f957a856d799afb9","do":"step 5: Log both temperatures","i":4,"step":0}
-{"digest":"af88e6132dab477d61d1d83f51191e9d14b280b1caeffc43ded2eeca7a964022","do":"step 6: The white salt into the left beaker","i":5,"step":0}
-{"digest":"96395e4af736f7a131e55d022913913c75a2cb209cbcde650b0adb5749d30015","do":"step 7: Stir it","i":6,"step":1}
-{"digest":"2e3219b11eebf442f814d8b8e71256766404e05828e8d5609fbd58321945c2bd","do":"step 8: The blue salt into the right beaker","i":7,"step":1}
-{"digest":"4fba60a5147b1746ef14d176ecfe872621c1ff7139f6740d4951a6aaf4b495bf","do":"step 9: Stir it too","i":8,"step":2}
-{"digest":"4fba60a5147b1746ef14d176ecfe872621c1ff7139f6740d4951a6aaf4b495bf","do":"step 10: Speed up time","i":9,"step":2}
-{"digest":"022f4cabdf4eb2648e63e5532863f189e9339747e791912798d682066567028b","do":"step 11: The white salt gives out heat","i":10,"step":81}
-{"digest":"7139c1425bc733f12bc95a014f0790a7352437f0c0d26f1cab7257d69294e107","do":"step 12: The blue salt takes heat in","i":11,"step":106}
-{"digest":"d3bb2a439b8c9ba605e324fcb0ba5b2251f7caa1a7eb594369fe142f17b32082","do":"step 13: Both dissolved","i":12,"step":316}
-{"digest":"d3bb2a439b8c9ba605e324fcb0ba5b2251f7caa1a7eb594369fe142f17b32082","do":"the report","i":13,"step":316}
+{"digest":"f8ea7dc9ddd3878afd9d97ac75978d03d93dbcdf9551543279cf4868eb26b4a9","do":"step 1: A monitor on the left beaker","i":0,"step":0}
+{"digest":"4cf95d3aeae5192282e7b4bb06c1b33df651584cf77c30f47d9acff2793f46e4","do":"step 2: Above 25 C","i":1,"step":0}
+{"digest":"1953c41bfd45e9688c00259e035d48561de973b655bb53f547d123609fdb5618","do":"step 3: A monitor on the right beaker","i":2,"step":0}
+{"digest":"ad478f56d7c7cddd614dc46f774802c62bf70a28f3499b25f81c92eb583c9453","do":"step 4: Below 19 C","i":3,"step":0}
+{"digest":"ad478f56d7c7cddd614dc46f774802c62bf70a28f3499b25f81c92eb583c9453","do":"step 5: Log both temperatures","i":4,"step":0}
+{"digest":"e4cbb1fa11d2fef70358b8775397dd098cfeec9e418f3806d63715f2905af6de","do":"step 6: The white salt into the left beaker","i":5,"step":0}
+{"digest":"fddf9b63e38b2d408045672cc32ac03d4a973e948a388a9d72f74aaea408602e","do":"step 7: Stir it","i":6,"step":1}
+{"digest":"c677ba7c3a350ee74ecff1e352e344f8c7b0b988fc44f0b2ba03c5bd34ed3a3f","do":"step 8: The blue salt into the right beaker","i":7,"step":1}
+{"digest":"d338b82584c44a8407162164e43f6b83439d537359418bdb0692c3e88e76c25a","do":"step 9: Stir it too","i":8,"step":2}
+{"digest":"d338b82584c44a8407162164e43f6b83439d537359418bdb0692c3e88e76c25a","do":"step 10: Speed up time","i":9,"step":2}
+{"digest":"539535c3acd54dd3f6da550a6949516de2c72ab7499a2472393bce28a00d0563","do":"step 11: The white salt gives out heat","i":10,"step":81}
+{"digest":"82dff18d4de538ac2e25df28efc4f5fe2e005ecec9fe9c7e0bd35d4c8031d3fd","do":"step 12: The blue salt takes heat in","i":11,"step":106}
+{"digest":"63b31b17ee5373294d4da5a464a1be184ab7e41508568cbd25c5c07e187c01da","do":"step 13: Both dissolved","i":12,"step":316}
+{"digest":"63b31b17ee5373294d4da5a464a1be184ab7e41508568cbd25c5c07e187c01da","do":"the report","i":13,"step":316}
