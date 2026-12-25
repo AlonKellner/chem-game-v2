@@ -1,4 +1,4 @@
-measured after 13885 s of simulated time (7423 steps)
+measured after 13885 s of simulated time (7424 steps)
   warnings and dangers:
     1796.5 s  warning flask's glass is strained: 51 % of what cracks it (the heat through its glass)
   submitted: flask, at 20.30 C, 347.2 mL of gas, 4.19 mL of solids and liquids
@@ -6,7 +6,7 @@ measured after 13885 s of simulated time (7423 steps)
     H2O(g)             0.005851 g    2.25% of the gas
     N2(g)              0.311822 g   77.20% of the gas
     O2(g)              0.094575 g   20.50% of the gas
-    CuSO4.5H2O(s)      9.569971 g  100.000% of the solids and liquids, in 1861 particles of 1625.7 um
+    CuSO4.5H2O(s)      9.569980 g  100.000% of the solids and liquids, in 1860 particles of 1626.0 um
   submitted: balloon, at 20.00 C, 792.0 mL of gas, 0.10 mL of solids and liquids
     CO2(g)             0.785961 g   54.25% of the gas
     H2O(l)             0.094999 g   99.905% of the solids and liquids
@@ -18,7 +18,7 @@ measured after 13885 s of simulated time (7423 steps)
     CO2(aq)            0.000090 g    0.095% of the solids and liquids
   submitted: beaker, at 19.77 C, 294.3 mL of gas, 36.07 mL of solids and liquids
     CO2(g)             0.000223 g    0.04% of the gas
-    H2O(l)            36.005420 g  100.000% of the solids and liquids
+    H2O(l)            36.005432 g  100.000% of the solids and liquids
     H2O(g)             0.005017 g    2.27% of the gas
     N2(g)              0.264723 g   77.17% of the gas
     O2(g)              0.080373 g   20.51% of the gas

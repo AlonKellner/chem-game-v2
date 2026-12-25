@@ -254,3 +254,29 @@ breathed out some of its air would vent more slowly, which no fan does.
 **Nothing here was found by me.** Watch measured it, named the two experiments and gave the figures against main. A
 stage's own author sees its tests pass and calls it done; what this one cost elsewhere took somebody whose work is
 looking.
+
+## The sessions' records, and what the vent did NOT move
+
+The gate failed three entries -- `chemsim_run`, `chem_tool_tables_in_play` and `pressure_session` -- which are one
+record wearing three names: `bench/sessions/pressure.jsonl` was not this build's.
+
+**Two causes, and the smaller one was mine.** Watch found it: the file on the branch was made with the vent at 09:56,
+main was merged at 10:16, and the records pass of 11:21 left that file out -- so the file was simply older than the
+merge, and that alone fails the gate. The sequencing was the fault, not the physics.
+
+**What the digest difference actually is.** I first wrote that the pressure session's trace changes from its first
+command because the room's air is replaced every step. Watch corrected that and the correction is right: command 0's
+digest is taken at step 0, before the air has changed even once. What is there at step 0 is the vent's `outdoors` cell
+and its edge, both in the world, and the two new fields `outdoors` and `vent`, which the digest reads. The moving air
+can only show in later commands. (`room_m3` is not in it: at that commit it was declared nowhere, so it was in no table
+and the digest never read it; it is declared `Derived` now, which the digest does not read either.)
+
+**And the readings -- the part worth knowing.** The record was made again on a tip holding Stage 1357's boil, and
+**every reading stayed within its instrument's resolution**: 306 moved in the pressure session, the most by **0.133 of
+one resolution**, and 1026 in the demo session, the most by 0.00916. Nothing anywhere in the pass went beyond its
+resolution, so **nothing here needs the user's approval**.
+
+That is the honest shape of this stage's effect on the pressure experiment: the stopper still pops where it popped and
+the bottle still bursts where it burst, to well within what the instruments can read. The room's vent changes what the
+room's air holds; it does not move this experiment's thresholds. The digest moved because the world has a new cell, an
+edge and two fields in it -- not because the experiment came out differently.
