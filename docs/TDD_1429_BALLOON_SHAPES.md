@@ -285,13 +285,31 @@ live one, with no re-trace and no restart, they do not (9,897, 8,892, 8,041, 5,8
 screen's squares they share with the flask, whose content changes every frame (a tile at rest is looked at again when its
 squares change, Stage 550), and the frames' rays' budget shared with it.
 
-**Stopped here for the user's choice** (Torch), as with the glare's 2 ms.
+**The cost, for the user's choice** (with the sign-off, as the glare's 2 ms was): against the ball, the fizz at 1x +0.52 ms,
+the balloon still +0.11, filling at 600x +3.17 ms (`pass-times`, three turns, 6.2x). The shape's hold lets go about once in
+40 frames while the gas shrinks at 600x (once a step before its measure was mended), 55 of 298 frames held while the fizz
+fills it at 1x. Ruled out as the 600x driver: the balloon's own scene (table, rows, shape block), its pixels' content keys,
+the bubbles' phase, and (since the mended hold) its re-traces. **Follow-up renderer stage**: what keeps a traced body's
+pixels stepping in the full pass while the scene runs, first the screen's squares they share with the fizzing flask (a tile
+at rest is looked at again when its squares change, Stage 550).
 
 ## Pictures
 
-`~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` and `after_shape/`, each at the play's shots (empty,
-small, filling 1 to 3, full), the fizz experiment at twice the fit.
+`~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` (the ball, through the knob kept out of the commits) and
+`after_shape/`, the fizz experiment on its flask at 6.2x, at four of the play's shots (`pass-times`, the final shader):
+
+- **empty** (slack on the mouth): the shape is a thin red cap on the flask's lip, the latex's tint where the rubber is
+  thick; no grid seen through it at that size.
+- **small** (some 20 mL, the fizz at 1x, the shot as 600x begins): a red balloon whose grid is bent outward toward its rim,
+  the rim darker where the path in the rubber is longest; inside it a smaller balloon's picture with a white arc, a shape
+  of some frames before not yet traced again (the GPU's turns spread a moving body's re-traces; the 600x mark's shot is
+  taken 3 frames into its step). Present before the hold too (the first traced pictures). An SM1 lag for the follow-up.
+- **filling** (some 450 mL, 600x): salmon red, paler than the small balloon's as its rubber is thinner, the grid's cells
+  bent outward and shrunk at the rim (the meniscus lens), the rim a thin darker ring.
+- **full** (still): as filling, held; against the ball's flat disc with its uniform tint and dark painted rim, the shape
+  shows the grid through it bent, and its rim darkens by the path, not by a drawn ring.
 
 ## Records
 
-No record is moved by this stage but the pictures a balloon is in: RECORDS
+No record is moved by this stage but the pictures a balloon is in (the fizz experiment's screenshots and walks, made on
+main after the land); `KEPT_VECS` 69 to 71 is a record's layout, not what it shows (the gate holds the digests).

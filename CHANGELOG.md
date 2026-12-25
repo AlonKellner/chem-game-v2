@@ -9,6 +9,10 @@
 - **It is drawn as a vessel's wall** (GAME_SPEC §12.3), upside down: it refracts with latex's index (Wood and Tilton 1949)
   and reflects by Fresnel's law, and absorbs over its own thickness, `h0 / (l1 l2)`, clearer the further it is stretched,
   in place of a ball thinned by its size on the screen. Its box on the screen is its shape's.
+- **Its lens and its cost**: the rubber's concentric faces turn rays outward (3.9 degrees at 0.9 of a slack balloon's
+  radius), the bench's grid bent through it. Traced as a complex of its own, its drawn shape held to a quarter of the
+  screen's pixel; a wall's visible absorption read at each wavelength from the path carried in its glass (`KEPT_VECS` 71),
+  so the latex's colour holds at the GPU's one spectral node. Against the ball: +0.52 ms at 1x, +3.17 ms filling at 600x.
 
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 

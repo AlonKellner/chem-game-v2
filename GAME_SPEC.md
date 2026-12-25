@@ -4868,7 +4868,10 @@ glowing body is measured against.
   upside down, its base its top and its brim its neck, traced as any vessel's wall: its rubber refracts with latex's
   index (Wood and Tilton) and reflects by Fresnel's law at each face, and absorbs by its latex curve over its own
   thickness there, `h0 / (l1 l2)`, so it is clearer the further it is stretched. What condensed inside lies at the
-  bottom.
+  bottom. Its two faces curve together, a weak negative (meniscus) lens: what is seen through it bends outward toward
+  its rim. It is traced as a complex of its own, never with the vessel it is on, and its drawn shape is held while its
+  outline moves by no more than a quarter of the screen's pixel. A wall's absorption in the visible is read at each
+  wavelength from the path carried in its glass, as a liquid's from its chord (a later branch's light without it).
 - **An edge covers a pixel by degrees:** depths are multiplied by the coverage (`T^coverage`), a
   solid is mixed in by it.
 
