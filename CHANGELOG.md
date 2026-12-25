@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1334; puzzles 23, 26 and 27, filter it hot and boil it down)
+
+- Puzzle 23, filter it hot; and in a new section, "Cold gives back, fire gives back", puzzle 26, salt back by the fire,
+  and 27, which ones hold salt (a few drops of each cup boiled dry). 24 is held with 25 and 28 (Chem's Stage 1294).
+  `docs/TDD_1334_FILTER_HOT_AND_BOIL_DOWN.md`.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out

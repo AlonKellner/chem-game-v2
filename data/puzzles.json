@@ -45,6 +45,12 @@
 			"explain": ""
 		},
 		{
+			"id": "back",
+			"title": "Cold gives back, fire gives back",
+			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
+			"explain": ""
+		},
+		{
 			"id": "room",
 			"title": "How much room",
 			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
@@ -283,6 +289,17 @@
 			"explain": ""
 		},
 		{
+			"id": "filter_hot",
+			"title": "Filter it hot",
+			"summary": "The sand, clean, with no saltpetre on it.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/filter_hot.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "no_cold_bath",
 			"title": "Freeze it without the cold bath",
 			"summary": "Freeze the water in the tube.",
@@ -300,6 +317,28 @@
 			"kind": "R",
 			"section": "cold",
 			"bench": "puzzles/cold_without_ice.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "salt_fire",
+			"title": "Salt back, by the fire",
+			"summary": "At least 5 g of table salt, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/salt_fire.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "hold_salt",
+			"title": "Which ones hold salt?",
+			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/hold_salt.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
