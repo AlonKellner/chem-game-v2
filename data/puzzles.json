@@ -6,30 +6,54 @@
 			"id": "pour",
 			"title": "Pour it all, or a little at a time",
 			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
-			"explain": ""
+			"explain": "Water and hydrochloric acid are both watery liquids: their molecules attract each other, so poured together they mix into one liquid, and no pour can part them again. Oil (cyclohexane) is made of molecules that water does not hold on to, so the two stay apart, and the lighter one, the oil, lies on top. A cup tips its top layer out first, which is why layers can be poured apart: hold the pour, and stop when the line between them reaches the lip. That is also why oil can wait in another liquid's cup and be poured off again later, while water and acid can never share one."
 		},
 		{
 			"id": "water_takes",
 			"title": "What water takes, and what it leaves",
 			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.",
-			"explain": ""
+			"explain": "Water pulls apart a salt's crystal into its ions and holds them among its molecules, until it holds as much as it can. Each solid has its own limit, and two solids in one cup each use only their own room, so both can go at once when neither is past its limit. Pulling a crystal apart can take heat from the water: saltpetre cools it as it goes in. Chalk does not dissolve in water; acid changes it into calcium chloride, which water does take, and the change gives off carbon dioxide, the bubbles. Sand is quartz, a single giant network of silicon and oxygen: neither water nor the bench's acid can take it apart."
 		},
 		{
 			"id": "wait",
 			"title": "Wait, or stop it on the paper",
 			"summary": "What sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
-			"explain": ""
+			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt."
 		},
 		{
 			"id": "full",
 			"title": "A liquid gets full",
 			"summary": "A liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.",
+			"explain": "A liquid can hold only so much of a solid, and then it is called saturated. At 20 °C, 100 g of water takes about 36 g of table salt; any more lies at the bottom, with crystals still dissolving and forming at the same rate. A full liquid is full of that one substance, so it can often still take another, as salt water still takes saltpetre. It cannot tell one crystal of sodium chloride from another, so water full of white salt leaves pink salt alone. That is why chemists wash crystals in a liquid already full of the same substance."
+		},
+		{
+			"id": "ice",
+			"title": "Ice, water and steam",
+			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
 			"explain": ""
 		},
 		{
 			"id": "heat",
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
+			"explain": "How much a solid can dissolve depends on the temperature, and by very different amounts. Warming 100 g of water from 20 to 60 °C lets it take more than three times as much saltpetre (about 32 g to 110 g), but hardly any more table salt (36 g to 37 g). So heat is the cure for a saltpetre that will not all go, and more water is the cure for salt. What heat dissolved is held only while it stays hot: cooled, the water has less room again, and the extra comes back out as crystals."
+		},
+		{
+			"id": "cold",
+			"title": "Cold from salt",
+			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
+			"explain": ""
+		},
+		{
+			"id": "base",
+			"title": "A base undoes acid",
+			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
+			"explain": ""
+		},
+		{
+			"id": "a_little",
+			"title": "A little of a cup tells about all of it",
+			"summary": "Test a little of a cup, and keep the rest as it was.",
 			"explain": ""
 		}
 	],
@@ -41,9 +65,13 @@
 			"kind": "I",
 			"section": "pour",
 			"bench": "puzzles/pour_apart.json",
-			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"tutorial": "tutorials/pour_apart.json",
+			"hints": [
+				"Pick a cup up, hold it over another and pour: tip it all at once, or hold the pour to let it out a little at a time.",
+				"In the cup of oil and water, the oil lies on top. What reaches the lip first when that cup is tipped?",
+				"Hold the pour on the oil-and-water cup over cup C, and stop when the line between the layers reaches the lip. The water left behind goes into B."
+			],
+			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Hold the pour on the oil-and-water cup over C, watching the pour bars, and stop when the line between the layers reaches the lip: the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first."
 		},
 		{
 			"id": "one_cup_short",
@@ -53,8 +81,12 @@
 			"section": "pour",
 			"bench": "puzzles/one_cup_short.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try it: pour a little acid into the water's cup. Is there a line between them? Could they ever be poured apart again?",
+				"Water and acid must never touch. One liquid can share a cup with either of them and still be poured off again later. Which?",
+				"Oil floats on water and on acid alike. Let it wait on top of another liquid while the other two move; five pours are enough."
+			],
+			"explain": "First: the acid is wanted in A, so it goes onto the water there, and the two become one liquid that cannot be parted. Then: water and acid must never touch, but oil lay on water in the last puzzle and came off again: it is the only liquid that can wait in someone else's cup. Solved: 1. the oil (B) onto the acid in C, where it floats; B is empty. 2. The water (A) into B. 3. Pour the oil off C, by a held pour, onto the water in B. 4. The acid (C) into A. 5. Pour the oil off B into C. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while."
 		},
 		{
 			"id": "two_in_one",
@@ -63,6 +95,21 @@
 			"kind": "I",
 			"section": "water_takes",
 			"bench": "puzzles/two_in_one.json",
+			"tutorial": null,
+			"hints": [
+				"Try one solid at a time, and watch the cup's temperature as each goes in.",
+				"Each solid needs room in the water, but each has its own room. Is there enough water for both?",
+				"Put both in the cup and stir. They go together; the cup turns cold as the saltpetre dissolves."
+			],
+			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold, a blue glow and a falling arrow. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
+		},
+		{
+			"id": "no_room",
+			"title": "No room for water",
+			"summary": "Make the chalk disappear, and keep all of the water clean.",
+			"kind": "R",
+			"section": "water_takes",
+			"bench": "puzzles/no_room.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
@@ -75,8 +122,12 @@
 			"section": "water_takes",
 			"bench": "puzzles/nothing_takes.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try each solid in each liquid, a pinch at a time. What does each one do?",
+				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
+				"Salt into the water, chalk into the acid, and hand in all of the sand: it dissolves in neither."
+			],
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",
@@ -86,8 +137,12 @@
 			"section": "wait",
 			"bench": "puzzles/wait_pour.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Put the water on the pile and stir until the salt is gone. Pour off at once, and watch what goes over with the water.",
+				"The salt needed stirring to dissolve. The chalk never dissolved: left alone, where does it go?",
+				"Stir until the salt is gone, then stop. Wait a minute or two while the chalk sinks, then pour gently into the empty cup, stopping before the last drops."
+			],
+			"explain": "First: water in, stir until the salt is gone, and pour off at once. The chalk is still stirred up, and 0.98 g of it goes over with the water. Then: pouring is the only tool, so what can change is when you pour, and how far. Solved: water from the jug onto the pile, stir until the salt is gone, then stop. Wait while the chalk sinks. Pour gently into the empty cup and stop before the last drops: nearly all the water leaves, and the chalk stays. Water can part two solids. What dissolves leaves with the water. What sinks stays, if you wait."
 		},
 		{
 			"id": "cloud",
@@ -97,8 +152,12 @@
 			"section": "wait",
 			"bench": "puzzles/cloud.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try waiting, then pouring gently into the empty cup. Does the cloud ever sink?",
+				"These grains are so fine that they hang all through the water, so no pour can leave them behind. Something has to catch them on the way.",
+				"Put the funnel with paper over the flask and pour the cloudy water through it."
+			],
+			"explain": "First: wait, then pour gently. However long you wait, the cloud hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and hardly sinks, so it has to be caught on the way. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs."
 		},
 		{
 			"id": "swap",
@@ -108,8 +167,12 @@
 			"section": "wait",
 			"bench": "puzzles/swap.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try stirring each cup and watch. Does either solid get any smaller?",
+				"Each solid lies in the liquid that will not take it, and the other cup holds the one that would. You have learnt what paper stops and what it lets through.",
+				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir."
+			],
+			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
 		},
 		{
 			"id": "wrong_kept",
@@ -119,8 +182,12 @@
 			"section": "wait",
 			"bench": "puzzles/wrong_kept.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try one jar with water, and filter. Look at what stays on the paper and what has gone through.",
+				"Filtering worked, but the liquid was wrong. You need one that takes the iodine and leaves the salt. Is there a liquid you have not asked?",
+				"Tip the second jar into the oil and stir until the iodine is gone, then pour it all through the funnel. The salt stays on the paper."
+			],
+			"explain": "First: water and paper. The salt dissolves and goes through, and the dark iodine stays: the wrong one was kept. Then: what dissolves goes through the paper, so the liquid must take the iodine and leave the salt. Solved: put the funnel over the flask. Tip the second jar into the oil and stir: the oil turns purple, and the salt lies white under it. Pour it through the funnel and tip any salt left in the cup onto the paper. All the salt is there, dry of water and free of iodine. Choose the liquid that takes away what you do not want."
 		},
 		{
 			"id": "too_much_salt",
@@ -130,8 +197,12 @@
 			"section": "full",
 			"bench": "puzzles/too_much_salt.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Tip all of the salt into one cup of water and stir. Watch how much goes, and whether it ever finishes.",
+				"The water took the salt well at first and then stopped, and the salt has not changed. What has changed is the water.",
+				"Pour the second cup of water into the salt's cup and stir. The rest goes."
+			],
+			"explain": "First: all the salt into one cup, and stir. Most goes, then it stops, and nearly 3 g lie there however long you stir. Then: a moment ago the water was good at this, and the salt is the same. The water has had enough: 100 g of water takes only about 36 g of salt. Solved: pour the second cup of water into the first and stir. The rest goes. A liquid gets full."
 		},
 		{
 			"id": "two_small_cups",
@@ -141,8 +212,12 @@
 			"section": "full",
 			"bench": "puzzles/two_small_cups.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try a cup for each solid, and stir. Does everything go?",
+				"Both cups are full and there is no more water. But full of what? You have seen salt and saltpetre share one small cup before.",
+				"Put half of the salt and half of the saltpetre into each cup, then stir both."
+			],
+			"explain": "First: a cup for each solid. Both cups keep a rest: nearly 5 g of salt in one, and some saltpetre in the other. Then: each cup is full, but only of its own solid. Water that will take no more salt still has room for saltpetre. Solved: tip about half of the salt and half of the saltpetre into each cup, and the rest of both into the other, holding and letting go to share them out. Stir both. Everything goes. A liquid full of one thing still has room for another."
 		},
 		{
 			"id": "pink_washed",
@@ -152,8 +227,12 @@
 			"section": "full",
 			"bench": "puzzles/pink_washed.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try washing the mixture in the plain water, and watch the pink crystals as well as the white ones.",
+				"You want water that takes saltpetre and refuses salt. A full liquid takes no more of its own kind, and still has room for another. What is the jar of white salt for?",
+				"Stir white salt into the water until some is left over, and filter that off. Stir the pink mixture into the full water, then filter again."
+			],
+			"explain": "First: wash it in plain water. The saltpetre goes, and so do the pink crystals, leaving only faint red specks. Then: a full liquid takes no more of its own kind, so fill the water with salt first. Solved: stir white salt into the water until some stays, and pour it through the funnel into the flask. Tip the pink mixture into the flask and stir. Move the funnel over the empty water cup, pour the flask through it and tip the pink crystals onto the paper. The saltpetre goes through, and the pink salt stays. Fill a liquid with what you want to keep, and it leaves it alone."
 		},
 		{
 			"id": "pink_saved",
@@ -162,6 +241,32 @@
 			"kind": "T",
 			"section": "full",
 			"bench": "puzzles/pink_saved.json",
+			"tutorial": null,
+			"hints": [
+				"Try the thin acid on the whole powder, and watch which of the three survive.",
+				"Think of what you have learnt: what takes chalk, how to stop a liquid taking salt, and how to keep what stays solid.",
+				"Stir white salt into the acid until some is left over, and filter that off. Stir the powder into the full acid, then filter again."
+			],
+			"explain": "First: the thin acid on the powder, for the chalk. It takes all three, the pink salt too. Solved: stir white salt into the acid until some stays, and pour it through the funnel into the flask. Tip the powder into the flask and stir: the full acid takes the chalk, fizzing, and the saltpetre, but refuses the salt. Move the funnel over the empty acid cup, pour the flask through it and tip the pink crystals onto the paper. Fill the liquid with what you want to keep, and let it take the rest."
+		},
+		{
+			"id": "water_three_ways",
+			"title": "Water three ways",
+			"summary": "Boil one cup empty, and freeze the water in the tube.",
+			"kind": "I",
+			"section": "ice",
+			"bench": "puzzles/water_three_ways.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "too_little_water",
+			"title": "Too little water",
+			"summary": "Dissolve all of the saltpetre.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/too_little_water.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
@@ -173,6 +278,65 @@
 			"kind": "R",
 			"section": "heat",
 			"bench": "puzzles/one_burner.json",
+			"tutorial": null,
+			"hints": [
+				"Each cup keeps some solid. You have two cures, the extra water and the burner. Try one on each, either way round.",
+				"Watch which cup the heat helped. The salt hardly cares how hot it is; the saltpetre cares a great deal.",
+				"Pour the extra 10 mL of water into the salt's cup, and put the burner under the saltpetre's cup until it reaches about 60 °C."
+			],
+			"explain": "First: each solid into its own cup; both keep a rest. Since the choice of cure looks free, many heat the salt and give the water to the saltpetre: the hot salt still keeps 1.6 g, and the saltpetre keeps grams too. Then: the water and the fire are each good for one cup, and the salt did not care about the fire, so the fire is not for the salt. Solved: the 10 mL of water into the salt's cup, the burner under the saltpetre's cup, to 60 °C. Both clear. Heat makes room for some solids, and hardly any for others."
+		},
+		{
+			"id": "no_cold_bath",
+			"title": "Freeze it without the cold bath",
+			"summary": "Freeze the water in the tube.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/no_cold_bath.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "cold_without_ice",
+			"title": "Cold without ice",
+			"summary": "Cool this water below 12 °C.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/cold_without_ice.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "chalk_with_acid",
+			"title": "The chalk out of the salt, with only acid",
+			"summary": "All of the chalk, with no salt left in it.",
+			"kind": "I",
+			"section": "base",
+			"bench": "puzzles/chalk_with_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "acid_or_water",
+			"title": "Acid or water?",
+			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
+			"kind": "I",
+			"section": "a_little",
+			"bench": "puzzles/acid_or_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "acid_water_base",
+			"title": "Acid, water or base",
+			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/acid_water_base.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
