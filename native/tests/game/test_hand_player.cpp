@@ -162,3 +162,23 @@ TEST_CASE("hand player: a thing with nothing to call it is told as one, and the 
 	CHECK(leaked(b.t->look(), tree) == "");
 	CHECK(has(b.t->look(), "button \"pause\"")); // (one word is a label, drawn as it is)
 }
+
+// (Stage 1349, Playtest round 2 on bff954172) with something in the hand, the hand on a vessel tells what it is over, as
+// with an empty hand: job's player took up the iron's pipette and pointed at the cuvettes, and was told "Nothing that can
+// be told changed" over both (an empty hand: "empty cuvette, for x = 0.5"); holding something is when one chooses where
+// to pour
+TEST_CASE("hand player: at a person's pace: with a pipette in hand, pointing at each cuvette tells which it is, its label as with an empty hand (Stage 1349)") {
+	Blind b("job");
+	const std::string m5 = b.place("for x = 0.5"), m1 = b.place("x = 0.1");
+	const std::string empty = b.say("move " + m5);
+	INFO("an empty hand on m5: " << empty);
+	REQUIRE(has(empty, "x = 0.5"));
+	b.say("move " + m1);
+	b.click("5 mL pipette for iron");
+	for (const auto &[at, words] : { std::pair{ m5, "x = 0.5" }, std::pair{ m1, "x = 0.1" } }) {
+		const std::string told = b.say("move " + at);
+		INFO("with the pipette, on " << words << ": " << told);
+		CHECK(has(told, words));
+		CHECK_FALSE(has(told, "Nothing that can be told changed"));
+	}
+}
