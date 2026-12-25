@@ -40,7 +40,7 @@ bool has(const std::vector<std::string> &lines, const std::string &part) {
 
 } // namespace
 
-// (the scripts' own entries, a share each: test_gestures_1.cpp ... play them)
+// (the scripts are played in test_gestures_1.cpp to _4.cpp, a share each)
 TEST_CASE("gestures: every row has its script, and every script its row (Stage 1438)") {
 	std::set<std::string> ids;
 	for (const gestures::Row &row : listed().rows) {
