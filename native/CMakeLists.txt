@@ -1494,6 +1494,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1118) tools/pace_arm.py: a branch's pace held in its gate, main's own counted beside it
     add_test(NAME pace_arm_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pace_arm.py --self-test)
     add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
+    # (Stage 1477) the gate's checks that need no build, before a session asks for it: each ctest's own command
+    add_test(NAME quick_checks_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quick_checks.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace
