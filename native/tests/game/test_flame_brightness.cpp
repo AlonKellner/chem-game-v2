@@ -169,8 +169,8 @@ TEST_CASE("brightness: a flame's lines are Planck's law at its temperature times
 	MESSAGE("sodium's drop: " << radiance_of(g) << " W/m2/sr from the glow, " << by_hand << " by hand (its D lines; the rest " << weak << " of it); " << luminance_of(g) << " room whites");
 	CHECK(weak < 0.01);
 	CHECK(radiance_of(g) * (1.0 - weak) == doctest::Approx(by_hand).epsilon(0.01));
-	// a thermal line no brighter than a black body over its own width's few Doppler widths; KNOWN WRONG, awaiting the user
-	// (docs/TDD_1222_FLAME_SHAPE.md): at the feed's depth its Voigt wings make it 40 room whites; the limit kept, warned
+	// a thermal line no brighter than a black body over its own width's few Doppler widths; KNOWN WRONG (flame_salt_brightness;
+	// docs/TDD_1222_FLAME_SHAPE.md): at the feed's depth its Voigt wings make it 40 room whites; the limit kept, warned
 	CHECK(luminance_of(g) > 0.3);
 	WARN(luminance_of(g) < 10.0);
 }

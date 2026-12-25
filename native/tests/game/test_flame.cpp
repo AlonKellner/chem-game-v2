@@ -99,7 +99,7 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, i
 	for (const lab::flame::Part &p : lab::flame::parts("Sr", T)) {
 		banded += p.fwhm > 0.0 ? p.share : 0.0;
 	}
-	// (Stage 1449) held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.976 with the feed's depth
+	// (Stage 1449) held again: printed and not held since Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.976 with the feed's depth
 	// and Voigt wings), its limit kept; it holds on main at 2d4ae6d7e
 	MESSAGE("strontium's bands' share " << banded);
 	CHECK(banded == doctest::Approx(0.99).epsilon(0.005));
@@ -223,7 +223,7 @@ TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees i
 	// the display's brightest, green a fraction of it, no blue
 	lab::gamut_map(with);
 	MESSAGE("shown: " << with[0] << " " << with[1] << " " << with[2]);
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, the pixel
+	// KNOWN WRONG (flame_salt_brightness; Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, the pixel
 	// 2700 times the display's white (blue -125), shown 0.965; the limit kept, warned
 	WARN(with[0] == doctest::Approx(1.0).epsilon(0.01));
 	CHECK(with[1] > 0.15);
@@ -451,7 +451,7 @@ TEST_CASE("measured: potassium's violet line beside its red gives Meyerriecks an
 	const std::vector<lab::flame::Part> k = lab::flame::parts("K", T);
 	const auto both = xy(k, [](const lab::flame::Part &p) { return p.nm > 760.0 || p.nm < 410.0; });
 	MESSAGE("potassium " << both[0] << ", " << both[1]);
-	// KNOWN WRONG (Stage 1222, inbox request 1217, the user's (1)): the depth a photometer's feed, no fit: (0.581, 0.194);
+	// KNOWN WRONG (potassium_flame_feed_depth; Stage 1222, inbox request 1217, the user's (1)): the depth a photometer's feed, no fit: (0.581, 0.194);
 	// the limits kept
 	WARN(both[0] == doctest::Approx(0.676).epsilon(0.015));
 	WARN(both[1] == doctest::Approx(0.238).epsilon(0.015));

@@ -1817,6 +1817,8 @@ header. The clauses stage by stage follow, a section a layer.
   player's game folder
 - (Stage 1415, `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`) `tools/train.py` `MERGE`: a stage merged into the train without git's `rerere`
 - (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
+- (Stage 1475, `docs/TDD_1475_KNOWN_WRONGS.md`) `tools/known_wrongs.py`, `native/tests/known_wrongs.json`: every known wrong
+  in the tests with its id, owner and the user's word (ctest `known_wrongs`); `tools/errors.py` kind `known_wrong`
 - (Stage 1434, `docs/TDD_1434_NO_RETIRED_OWNER.md`) `tools/errors.py` `TOOL_OWNER`, `tools/alarms.py`: owners are sessions that are open
 - (Stage 1422, `docs/TDD_1422_STARTED_AGAIN.md`) `tools/train.py` `started_again`: a make starts the conductor of a queue nobody works
 - (Stage 1395, `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`) `tools/ci.py` `MAY_FAIL`: gate.yml's jobs that may fail, no failure of a run nor of a

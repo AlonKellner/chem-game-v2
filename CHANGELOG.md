@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1475; every known wrong in one registry)
+
+- **Every known wrong has the user's word and an owner** (QA, Q-3; the Inbox's ask; `docs/TDD_1475_KNOWN_WRONGS.md`):
+  `make known-wrongs` lists the 26 test cases that print a limit and do not hold it (WARN, may_fail, said, a
+  known_wrong list), from `native/tests/known_wrongs.json`; ctest `known_wrongs` refuses one with no row, no id named,
+  no owner or no word of the user's, and a row whose test holds again; `tools/errors.py` keeps a `known_wrong` row
+  (a wait) for each id. signals' monitors' cost is reported, not warned, where work cannot be counted.
+  - **No limit or record moves**: comments, one WARN made a MESSAGE, tooling.
+
 ## Unreleased (2026-12-25, Stage 1449; known-wrong limits that hold again are held)
 
 - **Three warned limits are held again** (QA, the findings ledger's Q-3; the Inbox's word;

@@ -58,6 +58,8 @@ and now keeps a drop, or the other way. What a player notices: a beaker poured o
 | heating_curve | the jar the cubes came from, step 4 | 4.21 °C | 5.57 °C; its last 0.2 mg of melt goes with the ice |
 | gravimetric | water in the crucible, step 12 | 20.69 g | 20.62 g; 0.070 g stays in the beaker |
 
+(Stage 1475, 2026-12-25: copper_cycle's 55.0 °C did not land; main's record reads the emptied beaker at 42.30 °C at steps 15 and 16, `bench/verify/copper_cycle.readings.jsonl`.)
+
 `ammine` moves by 0.8 of a resolution at most, `sulfate` by 0.04; `iodine_clock`, `quota` and `yield` not at all.
 
 **copper_cycle's warmer beaker** is an older rule's doing (Stages 111 and 548): a vessel that holds a liquid trades its air by diffusion alone, and by buoyancy only once its liquid is
@@ -99,6 +101,6 @@ Stage 773 (Pack) builds on `bed_keeps_m3`: filter papers, strata's own packing, 
 On the runners: 12.634 mL left, 12.598 mL of pores.
 
 **The records on the main that has 693 and 1205 (2026-12-25)**: 74 of 112,454 readings are past their resolution, none of them a report's (the most any of those moves is
-0.011 of its resolution); 54 traces are gone. copper_cycle 26 (the emptied beaker beside the dish, 44.3 to 54.9 °C), ammine 30 (its ice bath, 1.3 of its resolution, 0.01 g of
+0.011 of its resolution); 54 traces are gone. copper_cycle 26 (the emptied beaker beside the dish, 44.3 to 54.9 °C as measured then; it did not land so: main's record reads 42.30 °C at steps 15 and 16, Stage 1475's correction), ammine 30 (its ice bath, 1.3 of its resolution, 0.01 g of
 170), heating_curve 8 (the jar the cubes came from, 4.21 to 5.57 °C), gravimetric 4 (59.17 to 59.10 g of water), separate 4 (37.75 to 37.55 g), alum 2 (18.14 to 18.10 g). demo has
 four steps more and is not compared. ammine's nine resolutions of the day before went with Stage 1205.

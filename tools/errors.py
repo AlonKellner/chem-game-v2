@@ -26,6 +26,8 @@ nothing). Kinds:
   main_entry      (Stage 1271) a test that fails on main now (land/main_known.json), its shards one row, since the commit it
                   first failed on: a run's row (main_red) says one fails, and a new one hid behind a known one's note
   out_of_queue    a branch the train left out, not queued again
+  known_wrong     (Stage 1475) a known wrong on main: native/tests/known_wrongs.json's rows of one id (its tests, the user's
+                  word, its owner and what ends it), a wait while the user's word stands; gone when its rows are
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   queued_behind   (Stage 1197) a branch queued at a commit its owner has pushed past, by BEHIND_S: the train takes the older
   hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
@@ -122,7 +124,7 @@ DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 
 SOURCE_S = 30 * MIN
 RATE_S = 6 * HOUR            # (Stage 1017; the inbox) what was opened and closed in so long is said with the count
 FAILURE_OLD_S = 12 * HOUR
-WAITS = ("held_in_queue", "signed_idle", "land_held")   # and out_of_queue once acknowledged: it waits for a train
+WAITS = ("held_in_queue", "signed_idle", "land_held", "known_wrong")   # and out_of_queue once acknowledged: it waits for a train
 ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
 PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
 READ_EVERY_S = 150.0
@@ -604,6 +606,31 @@ def of_known(got, now):
 	return out
 
 
+def of_known_wrongs(rows, now):
+	"""(Stage 1475) A row for each id of main's known wrongs (tools/known_wrongs.py's registry, ROWS), with its owner."""
+	by, out = {}, {}
+	for r in rows:
+		by.setdefault(r["id"], []).append(r)
+	for i, rs in by.items():
+		files = sorted({f"{os.path.basename(r['file'])}:{(r.get('lines') or ['?'])[0]}" for r in rs})
+		until = rs[0].get("until") or "kept"
+		out[f"known_wrong:{i}"] = error("known_wrong", now, f"{i}: {len(rs)} test case{'s' if len(rs) > 1 else ''} known wrong "
+		    f"({', '.join(files)}); until: {until}; {rs[0].get('decided', '?')}", owner=rs[0].get("owner", ""), causes=files)
+	return out
+
+
+def known_wrongs_now(now):
+	"""main's registry (none before Stage 1475 is on main: no rows)."""
+	here = os.path.dirname(os.path.abspath(__file__))
+	got = subprocess.run(["git", "show", "origin/main:native/tests/known_wrongs.json"], cwd=here, capture_output=True, text=True)
+	if got.returncode != 0:
+		if "does not exist" in got.stderr or "exists on disk, but not in" in got.stderr:
+			return {}
+		raise OSError(got.stderr.strip()[:200])
+	rows = json.loads(got.stdout)["rows"]
+	return of_known_wrongs(rows, now)
+
+
 def land_refused(text):
 	"""(Stage 1083) Why a sign-off's own land did not queue its stage (TEXT: inbox/queued/ID.log), or '': its last line."""
 	last = (text.strip().splitlines() or [""])[-1]
@@ -844,13 +871,14 @@ def gather(now):
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
 	       overruns(local_holders(), now)))
 	source("repo", None, lambda: upkeep_now(now))
+	source("known_wrongs", None, lambda: known_wrongs_now(now))
 	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "known_wrong": "known_wrongs", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1481,6 +1509,12 @@ def self_test():
 	assert reported(led, "another", "Watch", False, now) != k and len(led["open"]) == 2
 	led["open"].pop(k)
 	assert reported(led, "main: alum's parts", "Watch", False, now + 9) and len(led["open"]) == 2
+	# (Stage 1475) main's known wrongs: one row an id, its owner the row's, a wait
+	kw = of_known_wrongs([{"id": "a_b", "file": "native/tests/t.cpp", "lines": [7], "owner": "Torch", "until": "T-X-1", "decided": "the user"},
+	                      {"id": "a_b", "file": "native/tests/u.cpp", "lines": [9], "owner": "Torch", "decided": "the user"}], now)
+	fires("known_wrong", kw, of_known_wrongs([], now))
+	assert list(kw) == ["known_wrong:a_b"] and kw["known_wrong:a_b"]["owner"] == "Torch" and "2 test cases" in kw["known_wrong:a_b"]["what"]
+	assert is_wait(dict(kw["known_wrong:a_b"], state="new")), "a known wrong the user kept is a wait, not a failure"
 	listed = set(re.findall(r"^  ([a-z]+(?:_[a-z]+)+|reported) +\S", __doc__, re.M))
 	assert fired == listed and set(SOURCE_OF) == fired - {"source_unread", "reported"}, (fired ^ listed, set(SOURCE_OF) ^ fired)
 	print("errors: self-test ok")

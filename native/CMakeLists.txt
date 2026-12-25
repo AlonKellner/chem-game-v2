@@ -1246,6 +1246,13 @@ if(CHEM_BUILD_TESTS)
     foreach(t simplifications_drift simplifications_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
     endforeach()
+    # (Stage 1475) every known wrong in the tests (a WARN, may_fail, one said, a known_wrong list) has its row in
+    # native/tests/known_wrongs.json, with its id named in the test, an owner and the user's word; and its self-test
+    add_test(NAME known_wrongs COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/known_wrongs.py --check)
+    add_test(NAME known_wrongs_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/known_wrongs.py --self-test)
+    foreach(t known_wrongs known_wrongs_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests")
+    endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
     # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused

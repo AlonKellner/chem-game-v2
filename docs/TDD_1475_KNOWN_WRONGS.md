@@ -1,0 +1,68 @@
+# TDD 1475: every known wrong in one registry, with the user's word and an owner
+
+QA, the findings ledger's Q-3 (the Inbox, 2026-12-25: "Build `make known-wrongs` and the lint: every WARN or may_fail
+names an inbox request or a ledger id ... each known-wrong is also an open ledger row with an owner"). Tooling, test
+comments and one report's wording; no limit moves, no test is loosened, no record moves. Stacked on Stage 1449, which
+holds three of them again first.
+
+## What a known wrong is
+
+A test case that prints a limit and does not hold it, or holds a looser one than written. Four forms, all found by
+`tools/known_wrongs.py`:
+
+| Form | Kind |
+|---|---|
+| a doctest `WARN`, `WARN_MESSAGE`, ... | warn |
+| a test case marked `doctest::may_fail` | may_fail |
+| "known wrong" said in its comments or messages (a point skipped, a figure printed, a reversed check) | said |
+| a `known_wrong` list of looser limits | list |
+
+Measured on stage-1449's tree: 26 test cases, 15 ids. Before this stage nothing listed them: the Inbox's list of 13
+WARNs and may_fails missed 13 more test cases that say their known wrong in prose.
+
+## The registry and the lint
+
+`native/tests/known_wrongs.json`: a row for each test case that holds one, with its id (a GAME_SPEC §20 id where the
+simplification is declared), owner, why, until (what ends it; none: kept) and `decided`, the user's word.
+
+ctest `known_wrongs` (`known_wrongs.py --check`) fails when:
+- a test case holds a known wrong and has no row (a new WARN needs the user's word and an owner first);
+- a row has no known wrong left in its test case (held again: drop the row);
+- the row's kinds are not the test's;
+- the test case does not name its id (a reader of the test finds the row);
+- `decided` is not the user's word ("the user, YYYY-MM-DD ..."): marking a test known wrong is the user's alone;
+- a field is empty, or two rows name one test case.
+
+Its self-test (`known_wrongs_self_test`) fires each of these on a made-up source.
+
+## The ledger
+
+`tools/errors.py` kind `known_wrong`: a row per id of main's registry, with its owner, its tests and what ends it. It is
+a wait (it counts with the waits, not the failures) while the user's word stands; it closes when the id's rows are gone.
+
+## The user's word
+
+The user, 2026-12-25 (via the Inbox): recommendations approved, for the 13 of Stage 1449's list:
+
+| Id | Tests | Owner | Until |
+|---|---|---|---|
+| flame_salt_brightness | exposure, flame (sodium drawn), flame_brightness (two) | Torch | the display's highlight roll-off (request 1193 C) |
+| potassium_flame_feed_depth | flame (violet beside red), flame_colours (pairs), flame_names | Torch | kept: "potassium reads purplish: the feed's depth unfitted, by choice (request 1217)" |
+| flame_zone_step_split | converge | Torch | T-BURN-14 |
+| front_two_cells | front | Chem | kept, in its §20 row's words |
+| drop_streak_time_average | drop_body | Screen | a streak drawn as its time average |
+| prism_band_temporal_accumulation | footprint, refraction (may_fail, Stage 35) | Screen | Screen sizes the temporal accumulation; one stage for both |
+
+signals (Stage 191, "three monitors cost little") is no known wrong: held where work is counted in instructions; on a
+runner's virtual Mac it cannot be measured, and is now reported there by a MESSAGE, not a WARN (the user, the same).
+
+Awaiting the user (QA's question A-K to the Inbox, 2026-12-25), each recommended kept in its §20 words: flame_band_ratios
+(two), potassium_lilac_faint, potassium_chlorate_decomposition_rate, potassium_chlorate_alone_rate (two),
+lead_and_tartrate_species (two), cream_of_tartar_nucleation, gentle_pour_copper_on_top (three), stirred_front_merge,
+sediment_flat_residue. The lint is red on them until the user's word is written in.
+
+## Comments changed
+
+Ids named where the test did not say them; "awaiting the user" said no more where the user has answered; Stage 1449's
+"held again" notes reworded so they are not taken for a known wrong; flame_colours' copper list's comment no longer
+names calcium (off the list since Stage 1449).
