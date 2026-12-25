@@ -7,7 +7,7 @@ them, and a pace-hold of 8 minutes took over 50. The automatic one is off (gc.au
 config: the Inbox, that morning); a land's refresh (tools/land.py) starts this instead.
 
   git_upkeep.py run [--now]    where due: LOOSE_MOST loose objects or PACKS_MOST packs (git's own bounds), EVERY_S after the
-                               last at the least; one on the machine; under tools/slots.py. --now: due whatever is counted
+                               last at the least ((Stage 1289) VERY_EVERY_S past VERY_LOOSE loose objects); one on the machine; under tools/slots.py. --now: due whatever is counted
   git_upkeep.py --self-test
 """
 import fcntl
@@ -20,6 +20,8 @@ import time
 LOOSE_MOST = 6700   # gc.auto's own default
 PACKS_MOST = 50     # gc.autoPackLimit's own default
 EVERY_S = 3 * 3600
+VERY_LOOSE = 2 * LOOSE_MOST  # (Stage 1289) due before EVERY_S: 20373 on 2026-12-24 at 23:06, 2.4 h after the last on a busy evening
+VERY_EVERY_S = 1800         # (and not oftener than this, where a run leaves many)
 OFF = (("gc.auto", "0"), ("maintenance.auto", "false"))
 
 
@@ -32,6 +34,10 @@ def untidy(repo):
 	n = dict(l.split(": ", 1) for l in git(repo, "count-objects", "-v").splitlines() if ": " in l)
 	loose, packs = int(n["count"]), int(n["packs"])
 	return f"{loose} loose objects, {packs} packs" if loose >= LOOSE_MOST or packs >= PACKS_MOST else ""
+
+
+def loose_of(repo):
+	return int(git(repo, "count-objects").split()[0])
 
 
 def kept_off(repo):
@@ -65,7 +71,8 @@ def upkeep(repo, kept, start=in_slots, force=False, now=None, out=print):
 			fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 		except BlockingIOError:
 			return 0  # (one is at it)
-		if not force and os.path.exists(last) and now - os.path.getmtime(last) < EVERY_S:
+		since = now - os.path.getmtime(last) if os.path.exists(last) else EVERY_S
+		if not force and since < EVERY_S and not (since >= VERY_EVERY_S and loose_of(repo) >= VERY_LOOSE):
 			return 0
 		why = untidy(repo) or ("asked" if force else "")
 		if not why:
@@ -80,7 +87,7 @@ def upkeep(repo, kept, start=in_slots, force=False, now=None, out=print):
 
 
 def self_test():
-	global LOOSE_MOST
+	global LOOSE_MOST, VERY_LOOSE
 	with tempfile.TemporaryDirectory() as d:
 		repo, kept, said = os.path.join(d, "r"), os.path.join(d, "kept"), []
 		subprocess.run(["git", "init", "-q", repo], check=True)
@@ -107,6 +114,14 @@ def self_test():
 			subprocess.run(["git", "-C", repo, "hash-object", "-w", "--stdin"], input=f"y{i}", text=True, capture_output=True, check=True)
 		assert upkeep(repo, kept, start, out=said.append) == 0 and len(ran) == 1, "again at once"
 		assert upkeep(repo, kept, start, out=said.append, now=time.time() + EVERY_S + 60) == 0 and len(ran) == 2, "never again"
+		saved, soon = VERY_LOOSE, time.time() + VERY_EVERY_S + 60  # (Stage 1289)
+		try:
+			assert upkeep(repo, kept, start, out=said.append, now=soon) == 0 and len(ran) == 2, "untidy, not very: waits"
+			VERY_LOOSE = 5
+			assert upkeep(repo, kept, start, out=said.append) == 0 and len(ran) == 2, "at once after the last"
+			assert upkeep(repo, kept, start, out=said.append, now=soon) == 0 and len(ran) == 3, "very untidy: before its time"
+		finally:
+			VERY_LOOSE = saved
 		# (Stage 1131) as slots.py is given it: LOCAL=only with its reason, or a busy Mac refuses it (code 75)
 		class Ran:
 			returncode = 0

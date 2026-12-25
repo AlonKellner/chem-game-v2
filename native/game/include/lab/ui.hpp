@@ -8,6 +8,7 @@
 #include "lab/procedure.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
+#include "lab/text_spans.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/view.hpp"
 
@@ -393,6 +394,15 @@ public:
 	// setting says ("ask": asleep, and asked once it is shown again whether it should pause when minimised)
 	void minimised(bool on);
 	bool asking_minimised() const;
+	// (Stage 1193) the host's window as it is: minimised (its mode), and whether it can be drawn (on macOS, Cmd+H hides it
+	// and a window covered whole is not drawn, its mode as it was). Out of sight, either way, is minimised; in sight behind
+	// another app (only its focus gone), it runs on
+	void window(bool minimised_mode, bool drawn);
+	// (Stage 1240, GAME_SPEC §13.25 Text in runs) text in runs shown over the screen, its first baseline at (x, y), wrapped
+	// to `width` at `size` (lab/text_spans.hpp's lay_block), each run one Text command (its w 1 + its face), until
+	// shown again with none; a run's hover name is a name Ui::locate and Ui::name_at find its box by. No screen shows any
+	// yet: the compendium's names and cards will (docs/roadmap/COMPENDIUM.md, stage b)
+	void show_text(std::vector<typeset::Run> runs, float x, float y, float size, float width);
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
@@ -592,6 +602,7 @@ public:
 	//   nm:<spectrophotometer>@<nm> (its slider)   nm:<spectrophotometer>:<+|->   blank:<spectrophotometer>
 	//   predict:<n> (the n-th prediction's field)   predict:make (Stage 55)
 	//   cell:<spectrophotometer> (its cell holder's switch)   cell:<spectrophotometer>:<+|-> (Stage 56)
+	//   supply:<id> (Stage 1206: a supply in the cabinet, where a copy on the bench bears its id, as item:<id> names it)
 	//   menu:author:new (the list's "author a new bench")   menu:author:<id> (a row's "author", in sight)
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
