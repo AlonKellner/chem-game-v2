@@ -1177,11 +1177,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
-			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold
+			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold; (Stage 1327) or a
+			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag)) {
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel or a balloon of the bench";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();

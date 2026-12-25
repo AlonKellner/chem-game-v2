@@ -487,7 +487,7 @@ void view_analytical(const Lab::Impl &m, const Item &x, ItemView &v) {
 	view_ultracentrifuge(m, x, v);
 	v.nm = x.nm;
 	v.scan.mm = x.scan_mm;
-	v.scan.a = m.scan_of(x, &v.scan.seen);
+	v.scan.a = m.scan_of(x, m.unlit ? nullptr : &v.scan.seen); // (Stage 1287: its colours drawn, never read)
 	if (v.scan.a.empty()) {
 		return;
 	}
