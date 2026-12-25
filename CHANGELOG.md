@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1514; the reactions tab keeps a bench's secret)
+
+- `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29 (R-LESSON-2), version 0.1459.9. The notebook's reactions tab (Stage
+  1173's log) wrote the equation of every reaction run on any bench. So on a secret puzzle it named the substances as
+  soon as they ran: chalk in a cup of acid named the acid in puzzles 37, 38, 41 and 52. Stage 1367 hid only the sign.
+  Each log row now keeps what its bench kept from view when it was seen ("hidden" in progress, written only where it
+  applies, so an older file is written back as it was). Until that bench is in progress's "done", the tab shows a
+  secret bench's row as "a process runs here: to find out" and its heat, and a row from a bench hiding its products
+  with "?" for what it makes. The free lab is never done. The same reaction seen later on a bench that hides less
+  un-hides the row. Tests: `test_secret_log.cpp`. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
 
 - `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;
