@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1362; the which-is-which puzzles keep their answers)
+
+- `docs/TDD_1362_PUZZLE_MYSTERIES.md`. Puzzles 18, 27, 37, 38, 41, 44, 45 and 52 are secret (Stage 1170's limit), the
+  six told apart by acid, base or salt withholding pH too: a mystery cup or lump, chosen, names nothing it holds in
+  Details, the element tree or its actions.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out

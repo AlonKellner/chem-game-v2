@@ -9396,6 +9396,9 @@ be edited): a level edited is another challenge (T-COM-1).
   chip, a notice or the lab report, and no debug panel. A goal of the player's own names no substance. Once every game
   goal is met at once, the bench is **solved**: a latch saved with the lab (`secret_solved`, not digested), and from
   then on every vessel tells all, as the lesson's first page. Not a rule the rules panel turns off.
+  (Stage 1362, Playtest's finding) Every puzzle that asks the player to tell things apart is secret: 18, 27, 37, 38,
+  41, 44, 45 and 52 (`data/puzzles/`); where a reading of pH would give the answer (acid, water or base; salt water,
+  which reads a little lower than water), its bench withholds pH as well (`"instruments": {"ph": false}`).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
