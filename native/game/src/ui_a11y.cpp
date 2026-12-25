@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <cmath>
 #include <set>
 
@@ -920,6 +921,25 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 // one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
 // click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
 
+// (Stage 779: effusion's keys, the bench seen closer: a syringe's plunger over its body's middle and its square's, so the
+// press was the plunger's, which the tutorial refused) the point of a thing's body nearest a square's middle that the screen
+// names it at; none, the point as it was
+auto Ui::Impl::nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const -> void {
+	const std::string named = "item:" + id(item);
+	float best = std::numeric_limits<float>::infinity();
+	for (int j = 0; j <= 8; ++j) {
+		for (int k = 0; k <= 8; ++k) {
+			const float qx = body.x + body.w * static_cast<float>(j) / 8.0f, qy = body.y + body.h * static_cast<float>(k) / 8.0f;
+			const float d = (qx - square.cx()) * (qx - square.cx()) + (qy - square.cy()) * (qy - square.cy());
+			if (d < best && name_at(qx, qy, "") == named) {
+				best = d;
+				x = qx;
+				y = qy;
+			}
+		}
+	}
+}
+
 auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item) const -> bool {
 	Rect r;
 	item = -1;
@@ -960,6 +980,7 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 				return true;
 			}
 		}
+		nearest_own(item, r, b, x, y);
 		return true;
 	}
 	const int c = std::atoi(square.c_str() + 7), row = std::atoi(square.c_str() + square.find(',') + 1);
@@ -973,6 +994,8 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 			if (item < 0) {
 				x = r.cx();
 				y = r.cy();
+			} else if (name_at(x, y, "") != "item:" + id(item)) {
+				nearest_own(item, r, b, x, y);
 			}
 			return true;
 		}
@@ -1217,6 +1240,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
 			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
 		}
+	}
+	float tx = 0.0f, ty = 0.0f;
+	if (int it = -1; square && kb_square_point(name, tx, ty, it) && it >= 0 && (!in_view(tx, ty) || under_panel(tx, ty))) {
+		// (Stage 779: effusion's keys, the bench seen closer: a syringe's square clear of the storage's booknote, the body its
+		// press takes it by under it, so Enter opened the panel) the point a press takes the thing by brought clear too
+		to_layout(tx, ty);
+		set_view(view_within(view_centred_on(VIEW_ROOM, tx, ty, vw.scale), VIEW_ROOM));
 	}
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
@@ -1813,3 +1843,4 @@ auto Ui::Impl::plunger_graduation(int index) const -> double {
 }
 
 } // namespace lab
+

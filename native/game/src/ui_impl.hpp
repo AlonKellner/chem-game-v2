@@ -2283,6 +2283,7 @@ struct Ui::Impl {
 	// (Stage 288) the point a square stands for: its middle, or, where nothing is drawn there and the hand is empty, the
 	// body of the item whose footprint holds it (a burette 3 px wide at its square's edge); -1 its item, if any
 	bool kb_square_point(const std::string &square, float &x, float &y, int &item) const;
+	void nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const; // (Stage 779) a body's own point
 	std::string kb_took; // (Stage 288) the square a key took up what is in hand from, and where: Enter there puts it back
 	// (Stage 288) glass tubing laid by keys: on the bench, the arrows move a point a quarter of a square at a time (the
 	// room's layout, px), the focus the square it is in, and Enter lays the tubing's next point there
