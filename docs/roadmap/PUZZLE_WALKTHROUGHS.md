@@ -1011,7 +1011,8 @@ back.
 
 The blue is lost here as flakes, where 64 lost it as copper metal: two ways to the same end.
 
-**Run:** both.
+**Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): paper alone lets 0.32 g of copper through; caustic soda and then the
+filter give 0.49 g of blue flakes, and the flask is clear (pH 12.4).
 
 ### 66. Make your own helper (R) (the user's 46)
 **Asked:** the copper still dissolved, all of it, with none of the iron, and no new salt in the water. *Bench: 50 mL of a brownish water with
@@ -1035,7 +1036,10 @@ funnel, a flask.*
 **Solved:** a little acid, slowly, and stop when the white is thickest. Filter.
 *For some metals too much base is as bad as acid: their solid lives only in between.*
 
-**Run:** both.
+On this bench the white is still growing when the acid cup runs out, so "stop at the thickest" is all of the acid.
+
+**Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): all of the caustic soda leaves 0.03 g; the acid given back 2 mL at a
+time, 0.40 g, and the 30 mL cup runs out there.
 
 ### 68. Too much, on purpose (R)
 **Asked:** the rust alone, then the white alone, each on its own paper. *Bench: one water with iron and zinc in it; plenty of caustic soda; acid;
@@ -1044,10 +1048,11 @@ two funnels, two flasks; the first dye.*
 **Then:** the paper can only part a solid from something dissolved. One of the two dissolves again in too much base. What was the mistake in 67
 is the tool here.
 **Solved:** all of the base. The rust stays and the white goes. Filter: 0.32 g of rust. Acid into the clear water, a little at a time, until
-the white is thickest (0.37 of 0.40 g). Filter.
+the white is thickest (about 27 mL, 0.40 g). Filter: 0.36 g of white.
 *Overdo it on purpose: too much base keeps one and takes the other.*
 
-**Run:** both.
+**Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): with care (20 mL), 0.32 g of rust and 0.38 g of white together; all of the
+caustic soda, 0.32 g of rust alone; the acid back, 0.36 g of white alone (thickest at about 27 mL, 0.40 g; at 30 mL it is down to 0.25 g).
 
 ### 69. The base that cannot go too far (R) (simpler than iteration 2's 49)
 **Asked:** the white solid, at least 0.25 g, out of this water. *Bench: a water with aluminium in it, made brown by a little iron; a cup of
@@ -1058,7 +1063,8 @@ aluminium row says its white dissolves only above pH 10.
 **Solved:** all of the ammonia. It smells, and it never goes above about pH 10: rust and white lie there, 0.27 g of the white.
 *Ammonia is a weak base: strong enough to bring metals out, too weak to take the white back.*
 
-**Run:** both.
+**Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): caustic soda, pH 13.2 and no white; ammonia, pH 9.6 and 0.27 g of the
+white.
 
 **Section summary:** a base brings metals out of water and acid puts them back. Some solids live only in between, so too much base can be a
 tool. A weak base cannot overshoot.
@@ -1084,11 +1090,13 @@ caustic soda; a burner; a funnel; the cold bath; the hood and the gear of 70.*
 **First:** everything that parted two salts before. Both dissolve. Neither comes out in the cold. Boiled dry, both are back.
 **Then:** sal ammoniac, NH₄Cl, is half ammonia (58), and ammonia boils off (70). A strong base should push the weak one out of its salt, as
 strong acid did with vinegar (54).
-**Solved:** gear on, into the hood. Dissolve, add the caustic soda, and boil. The sharp smell goes up the hood, then stops. Boil dry: 4 g of
-salt, more than there was, for the caustic soda's half and the sal ammoniac's half made salt too.
+**Solved:** gear on, into the hood (the hood is the safety track's, not yet built). Dissolve, add the caustic soda, and boil. The sharp
+smell goes up the hood, then stops. Boil dry: 3.9 g of salt, more than there was, for the caustic soda's half and the sal ammoniac's half
+made salt too.
 *A strong base pushes a weak one out, and a weak base that is a gas can be boiled away.*
 
-**Run:** both. Only written: that neither comes out in the cold.
+**Run:** both. Only written: that neither comes out in the cold. Built and run (Flow's Stage 1320, 2026-12-25): boiled as it is, 0.80 g of
+sal ammoniac stays; caustic soda first, 3.93 g of salt and no sal ammoniac. No hood or gear: the lab has none yet.
 
 ### 72. Ammonia keeps the copper (R) (the user's 51)
 **Asked:** all of the iron on the paper as rust; all of the copper still dissolved, in the flask. *Bench: one water with iron and copper in it;
@@ -1096,11 +1104,15 @@ caustic soda; ammonia; a funnel, a flask; the hood and gear.*
 **First:** all of the caustic soda, as in 68. Mud: this base takes the white back, but not the blue.
 **Then:** the other base. In 69 it left the white alone. The chart's copper row has a second line that the player has not seen yet: "in much
 ammonia, dissolved, deep blue".
-**Solved:** ammonia, plenty of it, in the hood. Blue flakes come, then go, and the water turns a far deeper blue than it ever was. Filter: only
-rust stays.
+**Solved:** ammonia, plenty of it, in the hood (the hood is the safety track's, not yet built). Blue flakes come, then go, and the water
+turns a far deeper blue than it ever was. Filter: only rust stays.
 *Ammonia holds on to copper, and copper held this way stays in the water.*
 
-**Run:** both.
+On this bench all of the caustic soda does not leave the flakes blue: within 15 minutes they turn black, copper oxide.
+
+**Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): all of the caustic soda turns the blue flakes black within 15 minutes (with
+20 to 30 mL of it they stay blue, 0.29 g); ammonia leaves 0.32 g of rust alone on the paper and 0.39 g of the copper's ammine, deep blue,
+in the flask. No hood or gear: the lab has none yet.
 
 ### 73. Blue water with no acid in it (R)
 **Asked:** blue water, as deep as this acid can make it, with no acid left. *Bench: 60 mL of acid, 2 g of black copper powder, a burner, caustic
@@ -1109,10 +1121,11 @@ soda, a funnel, a flask.*
 and the blue is lost.
 **Then:** how to use up all of the acid and add nothing else? As in 33, but this time what stops by itself is the thing they want dissolved.
 **Solved:** all of the black powder into the hot acid, far too much. Wait until no more goes. Filter: 1.2 g of black stay on the paper, and the
-water is deep blue, pH near 4.
+water is deep blue, pH 3.7.
 *To be rid of the last acid, give it more than it can eat of what you want in the water.*
 
-**Run:** both.
+**Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): 0.8 g of the black leaves pH 2.0; 2 g leaves 1.21 g over, pH 3.7, with
+9.95 mmol of copper in the water.
 
 ### 74. Red out of black (T)
 **Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, 1 M acid, a burner, fine iron dust, a funnel,
@@ -1134,9 +1147,12 @@ does not. Would the metal go too?
 **Solved:** the second portion into the caustic soda, and heat it. The aluminium fizzes away and the magnesium stays. Filter.
 *A base eats metal too, and not the same ones.*
 
+On this bench 14 mg of the aluminium is still with the magnesium after 15 minutes at 80 °C.
+
 The idea is read off the chart, not guessed. The puzzle is in seeing that what is true of the white solid may be true of the metal.
 
-**Run:** both.
+**Run:** both. Built and run (Flow's Stage 1320, 2026-12-25): acid leaves 0.30 g of aluminium; hot caustic soda (80 °C, 15 minutes)
+leaves 0.30 g of magnesium and 14 mg of aluminium.
 
 ### 76. Three metals in one water (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
