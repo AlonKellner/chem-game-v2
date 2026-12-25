@@ -1,0 +1,102 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. A goal is a state, not a sequence: the cup blue again with acid in it (the dye nearly all in its blue form, and at least 1 mmol of chloride), which the walkthrough's base, acid, base meets.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				8,
+				23
+			],
+			"label": "water with the dye: yellow below pH 6, green between, blue above 7.6",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 5e-06
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				16,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.02
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "blue_again",
+			"name": "blue again, after the acid",
+			"slot": 1,
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 4.5e-06
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.001
+				}
+			]
+		}
+	]
+}

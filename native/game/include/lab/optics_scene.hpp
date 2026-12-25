@@ -139,7 +139,7 @@ inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // before had it, four to a vec4 (-1: none that a kept beam may stand on); and so its SET's z (-1 too where any of what it
 // signs looks otherwise than it did: then a pixel is coloured again).
 inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
-inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
+inline constexpr int STOOD_VECS = 4, MOVED_COLS = 12, MOVED_ROWS = 8;
 inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
 // (Stage 550, GAME_SPEC §12.3 "A tile at rest") Last, what the squares say of themselves: two numbers a square, two
 // squares a vec4, that change whenever anything a pixel there reads of the scene to find what it looks through does
@@ -1398,11 +1398,12 @@ struct OpticsParity {
 };
 inline constexpr double OPTICS_PARITY_COVER = 0.02;
 OpticsParity optics_compare(const OpticsScene &scene, const uint8_t *rgba, int w, int h);
-// (Stage 90) The display's exposure, the per-pixel source's own: what the brightest of the 16 x 9 blocks' mean light (in
-// shares of the room's white at its lights' level) and that level ask of it, min(1 / brightest, 1) between level / 64
-// and 8 level, and one frame's step toward it (closing in 0.1 s, opening in 0.7 s). `optics_meter`: the blocks' mean light of a picture in
-// linear light (a 1920 x 1080 rgb array, row by row), the brightest.
-double optics_exposure_target(double brightest, double level);
+// (Stage 90) The display's exposure, the per-pixel source's own: what the room's lights' level asks of it (Stage 1222: the
+// eye adapts to the room's light alone, not to a flame in its view: level t(100) / t(100 level), t Ferwerda et al.'s cone
+// threshold at the room's white's cd/m2), and one frame's step toward it
+// (closing in 0.1 s, opening in 0.7 s). `optics_meter`: the blocks' mean light of a picture in linear light (a 1920 x 1080
+// rgb array, row by row), the brightest (Stage 90's meter; Stage 1222: no longer what the exposure follows).
+double optics_exposure_target(double level);
 double optics_exposure_step(double exposure, double target, double dt);
 double optics_meter(const std::vector<double> &linear_rgb, int w, int h);
 

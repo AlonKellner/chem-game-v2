@@ -59,7 +59,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:room" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -119,6 +119,16 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			for (const char *n : { "plan:prev:", "plan:next:", "plan:yield:" }) {
 				add(std::string("notebook:") + n + std::to_string(k));
 			}
+		}
+	}
+	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
+	if (compendium_shown()) {
+		add("compendium:search");
+		for (const auto &[name, r] : comp_chips()) {
+			add(name);
+		}
+		for (const compendium::Row &r : comp().rows) {
+			add("compendium:" + r.species);
 		}
 	}
 	// a tutorial's report and predictions
@@ -214,7 +224,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		const std::string &id = it.id;
 		add("item:" + id);
 		for (const char *f : { "stir:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "button:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
-				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:" }) {
+				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:", "relabel:" }) {
 			add(f + id);
 		}
 		if (ScanControls scan; scan_rects(i, scan)) { // (Stage 546) an analytical ultracentrifuge's plot: its cursor
@@ -249,6 +259,16 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add("readout:camera:" + b.name);
 		}
 	}
+	for (const typeset::Laid &l : shown_text.laid) {
+		if (!l.run.hover.empty()) {
+			add(l.run.hover); // (Stage 1240, §13.25) Ui::show_text's hover runs
+		}
+	}
+	for (const NameSpot &s : names_shown()) {
+		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
+			add(s.name); // (Stage 1254, §13.26) the names painted, a panel's and an open card's
+		}
+	}
 	return out;
 }
 
@@ -270,6 +290,9 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 		if (booknote_rect(d).has(x, y)) {
 			return std::string("booknote:") + booknote_name(d);
 		}
+	}
+	if (std::string card; begun.empty() && name_card_at(x, y, card)) {
+		return card; // (Stage 1254, §13.26) a name's card, over everything: a name in it, or the card
 	}
 	to_panel(x, y, through_right);
 	const bool point = starts(begun, "probe:");

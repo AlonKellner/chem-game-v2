@@ -411,7 +411,7 @@ std::string TextPlayer::act(std::string_view line) {
 		done = drag(trimmed(rest.substr(0, to)), trimmed(rest.substr(to + 4)), why);
 	} else if (verb == "hover") {
 		float x = 0.0f, y = 0.0f;
-		done = point(rest, x, y, why);
+		done = point(rest, x, y, why) || (reach(rest, false) && point(rest, x, y, why)); // (Stage 1230: off a panel a hover opened, as a click goes)
 		if (done) {
 			move(x, y, false);
 			frames(20);
@@ -427,7 +427,7 @@ std::string TextPlayer::act(std::string_view line) {
 			return "Say it as: wheel NAME up, or down, and how many notches.\n";
 		}
 		float x = 0.0f, y = 0.0f;
-		done = point(name, x, y, why);
+		done = point(name, x, y, why) || (reach(name, false) && point(name, x, y, why));
 		if (done) {
 			move(x, y, false);
 			for (int i = 0; i < n; ++i) {
