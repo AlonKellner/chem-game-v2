@@ -24,6 +24,8 @@ water", "right": ...}`, right on cups 1, 3 and 5 (the salt cups). Data only.
 - at a person's pace: the hand glides to cup 2's tag and presses it: "a guess, to check", no value; solved (each cup into
   its jug), the salt cups' tags read `guess, right: "salt water"`, the others `guess, wrong: "salt water"; it held H2O`;
   cup 2's chip then reads "wrong: it held ...".
-- `test_puzzle_mysteries.cpp` (Stage 1362) skips a line that is a mystery label's guess: it is the question, by design.
+- `test_puzzle_mysteries.cpp` (Stage 1362) takes the bench's own mystery guesses (the author's words, read from its labels) out of each
+  line before looking for answer words: the rest of the line, and every other line, is held as before (the inbox's q1478: skipping whole
+  lines was looser than needed).
 
 **Records**: none moves.
