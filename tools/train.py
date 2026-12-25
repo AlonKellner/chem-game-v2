@@ -2922,6 +2922,7 @@ def main_known(main_tip=None, known=None):
     """(Stage 337) Main's known failures (ci.known_failures) on main's tip: {entry: info}, each with "expired" where
     main first failed it over KNOWN_MOST_H hours ago; None when GitHub cannot be asked."""
     try:
+        main_tip = main_tip or (None if known else L.out("rev-parse", L.MAIN))  # (Stage 1289: the tip read is the tip noted)
         got = (known or ci.known_failures)(main_tip or L.out("rev-parse", L.MAIN))
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"main's known failures not had ({e})")

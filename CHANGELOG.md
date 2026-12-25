@@ -86,6 +86,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1289.0 (2026-12-25, Stage 1289; main's known failures are not written back from an older main)
+
+- `docs/TDD_1289_NOT_WRITTEN_BACK.md`. Tooling only: no behaviour of the lab and no record moves. A train's reading of an older main's failures no
+  longer replaces a newer main's, so an alarm for a mended test stays closed; the shared repository is tidied before its 3 hours where very untidy.
+
 ## 0.1284.0 (2026-12-24, Stage 1284; TDD_1278 corrected: dumas measured again)
 
 - `docs/TDD_1278_SCREEN_PASS_OPEN.md` corrected. Docs only: no behaviour of the lab and no record moves. Dumas's
