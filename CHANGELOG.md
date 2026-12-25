@@ -86,6 +86,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1291.4 (2026-12-24, Stage 1147; a residue that goes whole is drawn going)
+
+- Separate's last residue, tipped onto the filter's cake, no longer goes in one frame: a residue too thin to see by its
+  height goes over a tip, paired by the same solid's move, its grains on the layer they began on. A tip's grains now
+  take the time a fall takes: the fall's time was a tenth of it since Stage 720 (centimetres divided by 100 a second
+  time). `docs/TDD_1147_RESIDUE_GOES.md`.
+
 ## 0.1291.3 (2026-12-24, Stage 1196; nickel sulfate loses its water when it is heated)
 
 - `docs/TDD_1196_HYDRATES_LOSE_WATER.md`. Green nickel sulfate heated dry gives up its water in three steps, to the tetrahydrate, the monohydrate and the yellow anhydrous

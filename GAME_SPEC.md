@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1291.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1291.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5441,6 +5441,11 @@ of every ray through its area, and its colour is their average (a box filter).
       the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
       it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
       packing, the liquid in its pores and its wetting of the glass, less what has gone.
+      (Stage 1147, `SM1`; `docs/TDD_1147_RESIDUE_GOES.md`) A residue too thin to see by its height, gone whole or come
+      from none, goes over a tip too, its grains seen by their colour; a tip is paired by what the other vessel moved of
+      the same solid, and seen if either vessel's move is (a residue onto a filter's cake). Its grains fall from the lip
+      of the vessel held over (or a lip's gap over the vessel gaining it) to where they land, in the time that fall takes
+      under gravity (in cm/s², not a tenth of it), on the layer the vessel was on as the tip began.
       (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
