@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
+
+- `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
+  pores full), on Stage 1167's rule for any other bed; a wash takes its share out; the pump's air dries it. The demo's
+  crystals are filtered on a suction flask's crucible, washed three times with ice-cold water and dried before they are
+  handed in; separate and copper_cycle dry their residue in an oven to constant mass; yield weighs copper oxide.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped

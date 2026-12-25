@@ -13,12 +13,12 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1783.2,
+			"screen_s": 1448.2,
 			"reading_s": 395.5,
-			"minutes": 36
+			"minutes": 31
 		},
 		"ammine": {
-			"screen_s": 654.5,
+			"screen_s": 645.7,
 			"reading_s": 588.0,
 			"minutes": 21
 		},
@@ -108,9 +108,9 @@
 			"minutes": 6
 		},
 		"copper_cycle": {
-			"screen_s": 99.6,
-			"reading_s": 245.0,
-			"minutes": 6
+			"screen_s": 147.1,
+			"reading_s": 334.0,
+			"minutes": 8
 		},
 		"crystal_violet": {
 			"screen_s": 703.7,
@@ -118,9 +118,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 180.3,
-			"reading_s": 770.0,
-			"minutes": 15
+			"screen_s": 241.8,
+			"reading_s": 912.5,
+			"minutes": 19
 		},
 		"density_column": {
 			"screen_s": 59.7,
@@ -373,9 +373,9 @@
 			"minutes": 4
 		},
 		"separate": {
-			"screen_s": 62.4,
-			"reading_s": 149.5,
-			"minutes": 4
+			"screen_s": 111.8,
+			"reading_s": 242.5,
+			"minutes": 6
 		},
 		"separating_funnel": {
 			"screen_s": 151.3,
@@ -503,9 +503,9 @@
 			"minutes": 6
 		},
 		"yield": {
-			"screen_s": 111.6,
-			"reading_s": 221.0,
-			"minutes": 6
+			"screen_s": 179.2,
+			"reading_s": 396.5,
+			"minutes": 10
 		}
 	}
 }
