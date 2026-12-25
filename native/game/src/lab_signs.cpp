@@ -489,7 +489,8 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 void Lab::keep_totals(bool on) {
 	impl_->sign_total.reset();
 	if (on) {
-		impl_->sign_total.emplace();
+		impl_->sign_total = Impl::SignQuarter{ {}, 0.0 }; // (not emplace(): clang with libstdc++ 15 finds a nested struct's
+		// default member initialisers not yet usable where Impl declares the optional, so no default construction)
 	}
 }
 
