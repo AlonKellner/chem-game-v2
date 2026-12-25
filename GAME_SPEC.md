@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.15 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.16 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10410,6 +10410,39 @@ hiding what forms come after it.
   change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
   the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
   screen's view (shaped), never for a reading's.
+
+### 13.29 The reaction log and the metal chart
+Two tabs of the notebook for planning before trying (puzzle system 12; the user's answers, inbox question 1089,
+2026-12-24; Stage 1173, `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`): "reactions", every process the player has seen,
+and "metals", a row for each metal met so far.
+- **The reaction log** (`lab/reaction_log.hpp`): a process is logged the first time it is seen running, a reaction sign
+  (§13.24) running and in whole numbers for a vessel on the bench (a sign in shares changes its numbers as its rates
+  do: it is no one process yet). Each net process once, by its equation as the sign writes it (in formula units where it
+  gives them): its heat per mole of that equation (or "not known", as the sign says), the vessel it was first seen in
+  and the lab's clock then, and the experiment. Kept with progress: `chem-progress/1`'s "reactions", written only
+  where it holds a row, so an old file is read and written back as it was.
+- **Its rows** are text in runs (§13.25), the newest on top: each formula's counts lowered and its charge raised, a
+  coefficient glued to its formula, its phase after it, and the arrow, which the bundled face has not, a mark drawn as a
+  line and a head (`typeset::Mark::Arrow`), `ARROW_EM` (1.25) of its run's size wide, part of the run's measured width
+  (TX1). Under each, its heat and where and when it was seen.
+- **The metal chart** (`lab/metal_chart.hpp`): a row for each metal ion an equilibrium of the tables joins to a solid of
+  that metal, oxygen and hydrogen alone (its hydroxide or oxide, whichever the engine's equilibria hold), shown once the
+  player has met the metal: handled (chosen, carried, or named by a command) a vessel holding it or a compound of it.
+  What was met (each element and species) is a small memory of its own (`lab::MetMemory`), kept with progress as "met", for
+  the compendium's fuller one to take over. Each row draws a pH bar from 0 to 14 with the solid's range shaded and the
+  pH at each edge: where 0.1 % of the metal is first in the solid as base is added, and, for a metal whose solid
+  dissolves again in strong base (aluminium's, zinc's), where 0.1 % is left in it. A row whose solid the engine dissolves
+  in ammonia (an ammine equilibrium: copper's, silver's) says "dissolves in much ammonia" once the player has met
+  ammonia. A precipitation pH measured, where `data/` holds one, is shown beside its row with its source; `data/` holds
+  none yet.
+- **Made at build, never in play**: the engine's own speciation (`chem::equilibrium_open`, the simulation's equilibria),
+  a kilogram of water holding 0.01 mol of the metal's nitrate at 25 °C, sodium hydroxide or nitric acid added, each
+  mixture held at 25 °C, each edge bisected on the base added. `chem_tool metal-chart --write` writes
+  `data/metal_chart.json`, embedded; MC1 holds it to a fresh making (ctest `metal_chart_drift`, and lab_tests), and the
+  lab's own vessels are held to its edges.
+- **Scrolled** by the wheel over the list, a notch 60 px, eased by the screen's clock (a time constant of 0.12 s): no
+  row moves at once. A row logged while the tab is open comes on top and what was shown eases down to make room; a row
+  leaving the list fades as it goes, gone with half of it out.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -10761,8 +10794,9 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | RS1 | A vessel's signs add up to what its reactions did (Stage 1165; §13.24; `lab::check_RS1`, `lab/lab.hpp`): over the last lab second, the net changes of a vessel's reaction signs, summed species by species, are the net change its cells' reaction extents made (Σ ν × extent, `ItemView::reacted`); checked as each screen's view is made, the self-test corrupts a sign's change, drops a sign, and moves the kernel's change | a billionth of the largest | 1165 |
+| MC1 | The metal chart is the engine's (Stage 1173; §13.29; `lab::check_MC1`, `lab/metal_chart.hpp`): `data/metal_chart.json`, made again from the tables' equilibria, has the same rows, ions and solids in the same order, each edge's pH within 0.01 of the file's (both there or neither) and the same ammonia note (ctest `metal_chart_drift`, lab_tests); the self-test moves a row's edge by 0.05, an amphoteric metal's by 0.2 and drops it, drops a row, and turns a note | 0.01 pH | 1173 |
 | S1 | No NaN or infinity in any output | exact | 2 |
-| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
+| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

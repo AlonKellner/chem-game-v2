@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1173; the notebook's reaction log and metal chart)
+
+- `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`, GAME_SPEC §13.29, §18 MC1 (0.1297.16). The notebook's two new tabs.
+  "reactions": each net process the player has seen running (a reaction sign of Stage 1165, running and whole, for a
+  vessel on the bench), once, by its equation: its heat, the vessel and the lab's clock where first seen; kept with
+  progress (`chem-progress/1`'s "reactions", written only where it holds a row: an old file is written back as it was);
+  rows of text runs, newest on top, the arrow a drawn mark (`typeset::Mark::Arrow`, 1.25 em, in the measured width:
+  TX1), scrolled by the wheel and eased (no frame's jump). "metals": a row for each metal met (a vessel holding it
+  handled; `lab::MetMemory`, kept with progress as "met"), its solid's pH range on a 0 to 14 bar with the edges' numbers,
+  amphoteric aluminium and zinc dissolving again in strong base, copper's "dissolves in much ammonia" once ammonia was
+  met. The rows are the engine's own speciation at 0.01 mol/kg and 25 C, made at build by `chem_tool metal-chart`
+  (`data/metal_chart.json`, embedded), held to a fresh making by MC1 (ctest `metal_chart_drift`) and to the lab's live
+  vessels. `data/` holds no measured precipitation pH, so none is shown. The notebook's first four tabs stand where they
+  were; "close" is narrowed to the panel's edge. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
