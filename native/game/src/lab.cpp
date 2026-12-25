@@ -9,6 +9,7 @@
 #include "chem/grades.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace lab {
 
@@ -455,8 +456,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// carries the hood's air away far faster than anything diffuses back out of the sash.
 				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_GAS, 0.0);
 				impl->hood_duct = b.add_edge(impl->hood, impl->stack, PHASES_NONE, 0.0);
-				// the sash's own opening, as a diffusion: its area over one square's depth (GAME_SPEC §6, Stage 50)
-				impl->hood_sash = static_cast<double>(cells) * hood::face().h_m;
+				// (Stage 1329, GAME_SPEC §6) The sash's opening as a diffusion -- but a diffusion the face's own inflow
+				// holds back. A gas crossing a face against air coming the other way at m_s decays over a length D/m_s,
+				// so what diffuses out is the plain opening times exp(-Peclet), Pe = m_s * depth / D. ONE formula, not a
+				// special case: a face of no speed draws nothing and its sash is a plain hole (Pe 0, exp 1), a face at
+				// its rated speed passes nothing back (Pe in the hundreds), and a weak fan sits honestly in between.
+				// D is a gas in air at room temperature, about 2e-5 m^2/s; the factor underflows for any face above
+				// roughly a centimetre a second, so a factor of two either way in D changes nothing (TDD 1329).
+				const double sash_m2 = static_cast<double>(cells) * square_m * hood::face().h_m;
+				const double sash_deep = square_m; // the face is one square deep: the sash stop to the hood's own air
+				const double peclet = hood::face().m_s * sash_deep / 2.0e-5;
+				impl->hood_sash = sash_m2 / sash_deep * std::exp(-peclet);
 				impl->hood_draw = drawn;
 			}
 		}
