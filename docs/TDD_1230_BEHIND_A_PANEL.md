@@ -14,5 +14,7 @@ them), and were missed. `Ui::covered` now names them too, by `Impl::panel_over`,
 `hover` and `wheel` also stopped short where `click` did not: with a panel only looked at (hovered, not pinned), the pointer was never taken off it, and
 the thing under it was refused. They go as a click goes now (`TextPlayer::reach`): off the panel first.
 
+The puzzles' help card (Stage 1171) hides what is behind it from `Ui::locate` in the same way: it is named too ("puzzle help").
+
 Not changed: a panel opened by hovering shuts as the pointer leaves for the thing; the tree still has what a pinned panel covers, since the keyboard's
 focus on it brings it out. Test: `test_text_player.cpp`, that player's own gestures.
