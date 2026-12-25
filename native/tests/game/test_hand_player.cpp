@@ -182,3 +182,27 @@ TEST_CASE("hand player: at a person's pace: with a pipette in hand, pointing at 
 		CHECK_FALSE(has(told, "Nothing that can be told changed"));
 	}
 }
+
+// (Stage 1349, Playtest round 2 on bff954172) a side panel pinned is told: an open panel and a pinned one both read
+// "selected", and the press that pins or unpins said nothing changed; job's player pinned the supplies unknowing, and
+// they covered step 5's beaker
+TEST_CASE("hand player: at a person's pace: the press on a booknote that pins its panel says it is pinned, and the press that unpins says so (Stage 1349)") {
+	Blind b("job");
+	std::string at;
+	for (const lab::a11y::Element &e : b.t->ui().elements()) {
+		if (e.name == "booknote:supplies") {
+			at = std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+		}
+	}
+	REQUIRE_FALSE(at.empty());
+	const std::string over = b.say("move " + at);
+	INFO("the hand on it: " << over);
+	CHECK_FALSE(has(over, "pinned"));
+	const std::string pinned = b.say("click");
+	INFO("pressed: " << pinned);
+	CHECK(has(pinned, "pinned"));
+	const std::string unpinned = b.say("click");
+	INFO("pressed again: " << unpinned);
+	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
+	CHECK(has(unpinned, "not pinned"));
+}

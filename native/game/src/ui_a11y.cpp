@@ -651,6 +651,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
+		if (starts(name, "booknote:")) { // (Stage 1349, Playtest round 2) its panel pinned open or not, told: a pin is a press's own
+			for (const bool left : { true, false }) {
+				for (const Drawer d : booknotes(left)) {
+					if (name.substr(9) == booknote_name(d)) {
+						e.value = side_of(d).pinned == d ? "pinned open: a press unpins it" : drawer_shown(d) ? "open, not pinned" : "shut, not pinned";
+					}
+				}
+			}
+		}
 		e.actions = { "press" };
 		if (e.role == a11y::Role::Label) {
 			e.actions.clear(); // (Stage 1245: its ring of actions is Stage 1246's; no stop of Tab's)
