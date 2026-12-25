@@ -34,6 +34,16 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		const float shift = drawer_shown(in) ? space_of(in) : 0.0f;
 		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x - shift); };
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
+		// (Stage 721) its shimmer's own box (a tipped vessel's lip) as its body is; where its gas lands, on the bench's
+		// own view (what it falls onto is not in hand)
+		if (b.shimmer_box[2] > 0.0f) {
+			const float bx = b.shimmer_box[0], by = b.shimmer_box[1];
+			b.shimmer_box = { qx(bx), qy(by), b.shimmer_box[2] * scale, b.shimmer_box[3] * scale };
+		}
+		if (b.shimmer_ground[0] > 0.0) {
+			const float gy = static_cast<float>(b.shimmer_ground[0]);
+			b.shimmer_ground[0] = s * (in_view(b.x + b.w / 2.0f, gy) ? sy(gy) : gy);
+		}
 		b.x = qx(b.x);
 		b.y = qy(b.y);
 		b.axis_off *= scale;
@@ -396,6 +406,30 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 // (Stage 679, GAME_SPEC §13.1) What may be told of a vessel: the readout's lines under its controls, in their order; the
 // one door the readout draws through and the element tree reads its value from (no longer the drawn text read back).
 // false for an item whose readout its kind writes (an instrument's entry, a burner's, a stopper's)
+// a vessel's substances, a line each: its formula, phase and mass
+std::vector<std::string> Ui::Impl::held_lines(const std::vector<SubstanceView> &contents) {
+	std::vector<std::string> out;
+	for (const SubstanceView &s : contents) {
+		if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
+			continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
+		}
+		for (std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
+			out.push_back(std::move(line));
+		}
+	}
+	return out;
+}
+
+// (Stage 1246) the same in one line, for a solved mystery's answer: with the masses, or the formulas alone
+std::string Ui::Impl::held_words(const std::vector<SubstanceView> &contents, bool grams) const {
+	std::string out;
+	for (const std::string &line : held_lines(contents)) {
+		const std::string one = grams ? line : line.substr(0, line.find("  "));
+		out += (out.empty() ? "" : ", ") + one;
+	}
+	return out.empty() ? std::string("nothing") : out;
+}
+
 bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 	out.clear();
 	if (i < 0 || i >= static_cast<int>(view.items.size())) {
@@ -459,8 +493,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		} else {
 			told(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
 					v.kind == "vessel" && !secret && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
-					v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
-					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
+					v.ph && !secret && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
+					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() })); // (Stage 1362: a secret vessel's pH as told, unmeasured, is its answer told; a meter's reading stays)
 		}
 		if (v.kind == "vessel") {
 			told("colour: " + (colour_said(i).empty() ? std::string("reading") : colour_said(i)), DIM, 15); // (Stage 273, §13.18)
@@ -533,16 +567,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		} else {
 		told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
 							   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
-		for (const SubstanceView &s : v.contents) {
-			if (secret) {
-				break; // (Stage 1170) what it holds is not told
-			}
-			if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
-				continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
-			}
-			for (const std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
-				told(line, DIM, 15);
-			}
+		for (const std::string &line : secret ? std::vector<std::string>() : held_lines(v.contents)) { // (Stage 1170: not told)
+			told(line, DIM, 15);
 		}
 		}
 	}
@@ -702,7 +728,7 @@ auto Ui::Impl::paint_readout() -> void {
 	} else if (showing >= 0) {
 		const ItemView &v = view.items[static_cast<size_t>(showing)];
 		row(v.id + " (" + v.kind + (v.condenser ? ", condenser" : "") + ", " + v.place + ")", INK, 20);
-		if (Rect r; relabel_rect(showing, r)) { // (Stage 1170) the player's own label: its button, or its field
+		if (Rect r; (relabel_of != v.id || relabel_at.empty()) && relabel_rect(showing, r)) { // (Stage 1170) the player's own label: its button, or its field
 			if (relabel_of == v.id) {
 				rect_fill(r, rgba(30, 30, 30));
 				outline(r, GUIDE, 2);
@@ -1097,11 +1123,11 @@ auto Ui::Impl::paint_panel() -> void {
 	}
 	rect_fill(p, PANEL_FILL);
 	outline(p, GLASS, 1);
-	text(p.x + 10, p.y + 26, source.id + " into " + id(b_at), INK, 17);
+	text(p.x + 10, p.y + 26, source.id + (source.kind == "burner" ? " and " : " into ") + id(b_at), INK, 17);
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	if (source.liquid_ml > 0.0) {
+	if (source.liquid_ml > 0.0 && source.kind != "burner") { // (Stage 783: a burner's fuel is not poured)
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);
@@ -1114,7 +1140,7 @@ auto Ui::Impl::paint_panel() -> void {
 			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
 	}
-	if (panel) { // (hovered: an amount is typed once they are pinned)
+	if (panel && source.kind != "burner") { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none)
 		rect_fill(field, rgba(24, 24, 24));
 		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
 		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);

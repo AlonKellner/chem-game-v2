@@ -42,6 +42,12 @@ struct Data {
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double events_speed_most = 60.0; // (Stage 1182) the clock's speed its events are heard at, at the most (q1104 B, Stage 1189)
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
+	// (Stage 1359; the user, 2026-12-25) the clock's speed heard: the lab's sound a tape played at the speed (its pitch and
+	// its pace the speed's), its gain 1 - |log speed| / log silent_x (none at silent_x and at its inverse); the speed
+	// moving over speed_glide_s, by its logarithm. A cue of it, of no event, in its place: soft pink noise in a band of
+	// cue_hz times the speed to cue_power above 1x, deep brown noise under a corner of brown_hz times it below; cue_pa
+	// times one less the lab's gain, cue_fall_db a decade softer past silent_x and its inverse
+	double speed_silent_x = 10.0, speed_glide_s = 0.4, cue_pa = 0.003, cue_hz = 600.0, cue_power = 0.5, cue_fall_db = 3.0, brown_hz = 400.0;
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
 	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
 	double air_kg_m3 = 1.204; // (Stage 725) air at 20 C
@@ -291,6 +297,8 @@ public:
 	void set_ears(const Ears &ears);
 	// the player's volume (0 to 1; the gain its square) and mute; the gain moves over gain_glide_s
 	void set_volume(double volume, bool mute);
+	// (Stage 1359) the clock's speed it is heard at (1: as the lab makes it; the scene's events_x as often as before)
+	void set_speed(double speed);
 	// `frames` stereo frames (left, right) at `rate` Hz, in [-1, 1]; exactly 0 where nothing sounds
 	void render(float *lr, int frames, int rate);
 	// nothing sounds and nothing will until a scene says so: every sample it writes is 0
@@ -394,6 +402,18 @@ private:
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
 	std::vector<Click> clicks_;
 	double gain_ = 0.0, gain_to_ = 0.25;
+	// (Stage 1359) the speed it is heard at: the lab's sound made on its own clock (render_lab) into a tape, read at the
+	// speed (Catmull and Rom's cubic), what a faster reading would fold back held under its Nyquist first (Butterworth's
+	// fourth order); and the speed's cue
+	void render_lab(float *lr, int frames, int rate);
+	double speed_to_ = 1.0, speed_mid_ = 0.0, speed_log_ = 0.0, events_scale_ = 1.0;
+	std::vector<float> tape_;
+	double tape_at_ = 0.0;
+	std::array<double, 16> fold_{}; // (two sections, two channels: x1, x2, y1, y2)
+	uint64_t cue_noise_ = 0x2545F4914F6CDD1DULL;
+	std::array<double, 3> pink_{};
+	double brown_ = 0.0, brown_lp_ = 0.0;
+	std::array<double, 4> cue_bp_{}; // (x1, x2, y1, y2)
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
 };
 

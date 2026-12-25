@@ -4,6 +4,9 @@
 
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
+#include "lab/shimmer.hpp"
+#include "lab/gas_share.hpp"
+#include "lab/smell.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "lab/drop_plume.hpp"
@@ -593,6 +596,17 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake met: its card, the mistake named and its hint, and
+	// "start again" (the bench fresh, as the clock's reset opens it) or "go on" (the card away, the bench as it is); the
+	// spoils told (gone on from), the press that answered it
+	std::set<std::string> spoils_told;
+	bool spoil_release = false;
+	static Rect spoil_card() { return Rect{ 560, 340, 800, 330 }; }
+	static Rect spoil_button(bool again) { return Rect{ spoil_card().x + (again ? 140.0f : 420.0f), spoil_card().y + 250, 240, 50 }; }
+	const Goal *spoil_shown() const;
+	bool spoil_press(float x, float y, bool pressed);
+	void paint_spoilt();
+	void reset_bench(); // (the clock's reset, Stage 148; Stage 1209: a spoilt bench's fresh start)
 	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
 	struct ShownText {
 		std::vector<typeset::Run> runs;
@@ -1348,8 +1362,16 @@ struct Ui::Impl {
 		bool moving = false;
 		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
 		int64_t at = -1;
+		cloud::Source shown; // (Stage 706) that source, as this frame draws it (its vessel's shimmer reads its gases)
+		shimmer::Pool pool; // (Stage 721) its heavy gas's layer over the bench, and the view's ticks it was last stepped at
+		int64_t pool_at = -1;
+		std::vector<std::pair<int32_t, double>> pool_excess; // (Stage 813) what its pool holds over the room's, as it landed
 	};
 	std::map<std::string, CloudField> cloud_fields;
+	// (Stage 813, T-SMELL-6) each open mouth as the plumes' reader takes it (lab/gas_share.hpp), as the last frame placed
+	// it, and the screen's pixels a metre there
+	std::vector<gas_share::Emitter> gas_emitters;
+	float gas_px_m = 0.0f;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
 	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
 	// before), and whether it has looked yet
@@ -1560,6 +1582,12 @@ struct Ui::Impl {
 	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
+	// (Stage 1232; the user, 2026-12-24: "pouring exactly to the line should be trivial, not a precision job") what would be
+	// left in the vessel in hand with each of its layers over a boundary poured out, from the top down
+	std::vector<double> bar_layers() const;
+	// how near a layer's boundary the pointer locks onto it: a band of its own, wider than a mark's, so a hand pointed at
+	// the line between two layers stops there (Stage 1232)
+	static constexpr float LAYER_SNAP_PX = 24;
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
 	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
@@ -2155,12 +2183,20 @@ struct Ui::Impl {
 	double focus_changed_at = -1.0e9;
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
 	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
+	struct ChipRing {
+		Rect target, head, zone;
+		std::vector<std::pair<std::string, Rect>> chips;
+	};
+	ChipRing ring_about(const Rect &target, const std::vector<std::pair<std::string, float>> &chips, float head_w, float head_h) const;
 	struct HudLabel {
 		std::string name, item, text; // name: "label:<item>:<type>", with ":2" for a second of its type
 		int type = 0; // lab::labels::TYPES'
 		bool met = false, gone = false; // gone: no longer worn, fading where it was
 		float w = 0.0f, h = 0.0f, dx = 0.0f, dy = 0.0f, ax = 0.0f, ay = 0.0f, alpha = 0.0f, tick = 0.0f;
 		bool ringed = false; // the pair's ring of chips lies over it
+		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
+		std::string goal, held;
+		bool answered = false, right = false;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};
 	std::vector<HudLabel> hud_labels;
@@ -2170,6 +2206,29 @@ struct Ui::Impl {
 	void paint_labels();
 	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
 	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
+	// (Stage 1246) a focused label's ring of actions: the label's name, the chip pressed to be read ("counts",
+	// "progress"), how far it has faded in; a closed one fades out where it was
+	struct LabelRing {
+		std::string label, read;
+		float alpha = 0.0f;
+		bool open = true;
+		ChipRing last; // as last laid out, what a closed one fades as
+	};
+	std::vector<LabelRing> label_rings;
+	std::string relabel_at; // the own label edited from its ring: the field stands there
+	const LabelRing *open_ring() const;
+	void close_ring();
+	ChipRing label_chip_ring(const HudLabel &l) const;
+	std::vector<std::string> ring_names(const HudLabel &l) const; // "label:...:<action>"
+	std::string ring_words(const HudLabel &l, const std::string &action) const, ring_value(const HudLabel &l, const std::string &action) const;
+	std::vector<std::string> ring_lines(const HudLabel &l, const std::string &read) const; // the box over the ring
+	std::optional<Rect> ring_chip(std::string_view name) const; // one of the open ring's
+	bool label_at(float x, float y) const; // on the open ring
+	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
+	void label_leave(float x, float y); // the pointer out of both: closed
+	void paint_label_ring();
+	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
+	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();
@@ -3082,10 +3141,6 @@ struct Ui::Impl {
 	// rects below are the chips' (w 0: none of that name)
 	// (the user's look, inbox request 354) held in space in a ring about it, the header over it; `zone` what keeps them
 	// (the element, its ring, its header, the ways between, a margin): panel_rect is the zone
-	struct ChipRing {
-		Rect target, head, zone;
-		std::vector<std::pair<std::string, Rect>> chips;
-	};
 	ChipRing chip_ring() const;
 	std::vector<std::string> chip_names() const;
 	std::string chip_words(const std::string &name) const;
@@ -3115,6 +3170,9 @@ struct Ui::Impl {
 	bool could_join() const;
 	// a vessel that could stand in the other: glassware both, the other the larger
 	bool could_stand() const;
+	// (Stage 738) whether the pair has a chip at all (lab::actions)
+	bool offers_chips(int carried, int target) const;
+	bool taken_off(int index); // (Stage 783)
 	// the solids of the vessel being emptied, each with its button; by instruments (Stage 50) one button for them all,
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;

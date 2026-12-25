@@ -207,6 +207,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		relabel_of.clear();
 	}
+	if (label_press(screen_px, screen_py)) {
+		return; // (Stage 1246) a HUD label, or a chip of its ring
+	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
@@ -297,7 +300,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (panel) {
-		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
 				not_now();
 				return;
@@ -387,8 +390,15 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
+		if (has_chip("heat") && chip_rect("heat").has(x, y)) { // (Stage 783) a spirit burner's: under it
+			if (allowed_click("panel:heat") && taken_off(from) && act({ { "do", "heat" }, { "burner", id(from) }, { "vessel", id(to) } })) {
+				panel = false;
+				put_back();
+			}
+			return;
+		}
 		if (could_stand() && stand_button().has(x, y)) {
-			if (allowed_click("panel:stand") && act({ { "do", "stand" }, { "item", id(from) }, { "in", id(to) } })) {
+			if (allowed_click("panel:stand") && taken_off(from) && act({ { "do", "stand" }, { "item", id(from) }, { "in", id(to) } })) {
 				panel = false;
 				put_back(); // it stands in the other now
 			}
@@ -457,8 +467,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (reset_rect().has(x, y)) {
-		std::string why;
-		open_again(lab->tables(), "reset", why); // (Stage 148)
+		reset_bench();
 		return;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -636,6 +645,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (Rect r; !carrying && relabel_rect(selected, r) && r.has(x, y)) { // (Stage 1170) its own label, to type
 		if (allowed_click("relabel:" + id(selected))) {
 			relabel_of = id(selected);
+			relabel_at.clear();
 			relabel_text = view.items[static_cast<size_t>(selected)].second_label;
 		}
 		return;
@@ -662,7 +672,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 			pour_next = target != pour_over && !own && !(mods & Ui::ModRight) && !guided() && pours_into(drag, target) ? target : -1;
 			return;
 		}
-		if (!own && pours_into(drag, target)) {
+		// (Stage 783) a spirit burner over a vessel has chips and pours nothing: the right button pins them, its plain drop heats
+		const bool asks = (mods & Ui::ModRight) != 0 && offers_chips(drag, target);
+		if (!own && (asks || pours_into(drag, target))) {
 			if (mods & Ui::ModRight) {
 				if (guided() && !guided_drop(drag, target, x, y)) {
 					return;
@@ -795,6 +807,30 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 	} else if (d >= 0) {
 		drop_draining(d, x, y);
 	}
+}
+
+// (Stage 148) the bench opened again as it was opened, on its lab's own tables (open_again); (Stage 1209) a spoilt
+// bench's fresh start, its spoils untold
+auto Ui::Impl::reset_bench() -> void {
+	std::string why;
+	if (!open_again(lab->tables(), "reset", why)) {
+		message = why;
+		return;
+	}
+	spoils_told.clear();
+	carrying = false; // (Stage 1209: a card's fresh start may come with a vessel in hand, as a choice from the list does)
+	drag = -1;
+	pouring = false;
+}
+
+// (Stage 783) a spirit burner chosen from the chips is taken off what it was on or under first, as its plain drop does;
+// true for anything else
+auto Ui::Impl::taken_off(int index) -> bool {
+	const ItemView v = view.items[static_cast<size_t>(index)];
+	if (v.kind != "burner") {
+		return true;
+	}
+	return !(v.place == "on" && !act({ { "do", "detach" }, { "item", v.id } })) && !(v.place == "under" && !act({ { "do", "unheat" }, { "burner", v.id } }));
 }
 
 // The bench opened again, fresh, on `tables` (Stage 148: the reset's, on its lab's own; Stage 1207: a model chosen, on

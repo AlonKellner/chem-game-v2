@@ -149,7 +149,7 @@
 	"goals": [
 		{
 			"id": "nacl",
-			"name": "NaCl: its salt, with no acid or base left",
+			"name": "NaCl: its salt, the acid and the base spent on each other",
 			"slot": 1,
 			"item": "cup_nacl",
 			"terms": [
@@ -190,20 +190,20 @@
 						"what": "ph"
 					},
 					"compare": "at_least",
-					"value": 4
+					"value": 2
 				},
 				{
 					"quantity": {
 						"what": "ph"
 					},
 					"compare": "at_most",
-					"value": 10
+					"value": 12
 				}
 			]
 		},
 		{
 			"id": "kcl",
-			"name": "KCl: its salt, with no acid or base left",
+			"name": "KCl: its salt, the acid and the base spent on each other",
 			"slot": 2,
 			"item": "cup_kcl",
 			"terms": [
@@ -244,20 +244,20 @@
 						"what": "ph"
 					},
 					"compare": "at_least",
-					"value": 4
+					"value": 2
 				},
 				{
 					"quantity": {
 						"what": "ph"
 					},
 					"compare": "at_most",
-					"value": 10
+					"value": 12
 				}
 			]
 		},
 		{
 			"id": "nano3",
-			"name": "NaNO3: its salt, with no acid or base left",
+			"name": "NaNO3: its salt, the acid and the base spent on each other",
 			"slot": 3,
 			"item": "cup_nano3",
 			"terms": [
@@ -298,20 +298,20 @@
 						"what": "ph"
 					},
 					"compare": "at_least",
-					"value": 4
+					"value": 2
 				},
 				{
 					"quantity": {
 						"what": "ph"
 					},
 					"compare": "at_most",
-					"value": 10
+					"value": 12
 				}
 			]
 		},
 		{
 			"id": "kno3",
-			"name": "KNO3: its salt, with no acid or base left",
+			"name": "KNO3: its salt, the acid and the base spent on each other",
 			"slot": 4,
 			"item": "cup_kno3",
 			"terms": [
@@ -352,14 +352,14 @@
 						"what": "ph"
 					},
 					"compare": "at_least",
-					"value": 4
+					"value": 2
 				},
 				{
 					"quantity": {
 						"what": "ph"
 					},
 					"compare": "at_most",
-					"value": 10
+					"value": 12
 				}
 			]
 		}
