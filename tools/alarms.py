@@ -4,12 +4,12 @@ has waited too long, told to its owner and to the Inbox: no session has to notic
 
   - **Main's known failures** (the entries main's newest gate or sanitizers run failed, tools/ci.py known_failures)
     open past ALARM_KNOWN_H hours. The owner: the stage landed between the run that last passed it and the first that
-    failed it (one: that stage; several: one of them, to bisect; none: Dev, a runner's or the tooling's).
+    failed it (one: that stage; several: one of them, to bisect; none: Watch, a runner's or the tooling's).
   - **A branch left out of the queue** (its train failed, conflicted, its records or version refused, the conductor
     stopped on it) past ALARM_OUT_H hours and not queued again. The owner: that branch's session.
   - (Stage 657) **SM1 rows a red daily walk found** (smooth.yml), attributed by smooth-blame.yml (tools/smooth_blame.py)
     to the land that made each: one alarm an owner, while main's newest walk is red. The owner: that stage; a train's
-    own commit, or a row no bisect placed: Dev.
+    own commit, or a row no bisect placed: Watch.
 
 Each is put to the Inbox once (`make ask KIND=question`: the alarm, its owner, the claim's session and worktree), and
 said at every make in the owner's worktree (`!! alarm:`) while it holds. One the Inbox answered is put again after
@@ -276,9 +276,9 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 		if stages:
 			pass
 		elif info.get("passed"):
-			owner, owners = "Dev (no stage landed between its last pass and its failure: a runner's or the tooling's)", []
+			owner, owners = "Watch (no stage landed between its last pass and its failure: a runner's or the tooling's)", []
 		else:
-			owner, owners = (f"Dev (no run read passed it, the last {15} of main's: which stage broke it is to be found)", [])
+			owner, owners = (f"Watch (no run read passed it, the last {15} of main's: which stage broke it is to be found)", [])
 		what = (f"ALARM: main fails {', '.join(names[:6])}{f' and {len(names) - 6} more' if len(names) > 6 else ''} "
 		        f"({info.get('workflow')}, {info.get('tree')}) for {hours:.1f} h, since {str(info.get('since', ''))[:9]}"
 		        + (f" ({lands} lands since)" if lands is not None else "") + f"; last passed at "
@@ -411,10 +411,10 @@ def smooth_alarms(state, claims):
 			owner, owners = owner_said(int(first["stage"]), claims), [who]
 			where = f"first at Stage {first['stage']}'s land ({first['first'][:9]})"
 		elif who.startswith("commit-"):
-			owner, owners = "Dev (a train's own commit: its records or shares; which stage's, to be found)", []
+			owner, owners = "Watch (a train's own commit: its records or shares; which stage's, to be found)", []
 			where = f"first at {first['first'][:9]} ({first.get('subject', '')[:80]})"
 		else:
-			owner, owners = "Dev (no land placed: older than the walks read, or its bisect skipped)", []
+			owner, owners = "Watch (no land placed: older than the walks read, or its bisect skipped)", []
 			where = f"not placed ({first['why']})" if first.get("why") else "not placed"
 		rows_said = "; ".join(f"{r['id']} {r['kind']} {r['said']}" for r in rows[:4]) + (
 			f"; and {len(rows) - 4} more" if len(rows) > 4 else "")
@@ -746,7 +746,7 @@ def self_test():
 	assert rest[1] == ["stage-616"] and "rest.9" in rest[2] and "Torch" in rest[2] and "7 lands" in rest[2], rest
 	two = next(a for a in got if "y.two" in a[2])
 	assert two[1] == ["stage-601", "stage-602"] and "one of" in two[2] and "bisect" in two[2], two
-	assert next(a for a in got if "z.none" in a[2])[1] == [] and "Dev" in next(a for a in got if "z.none" in a[2])[2]
+	assert next(a for a in got if "z.none" in a[2])[1] == [] and "Watch" in next(a for a in got if "z.none" in a[2])[2]
 	# a newer run of the workflow under way: waited for while it is younger than PENDING_MOST_H
 	waits = known_alarms(known, t0, claims, pending=lambda wf, sha: t0 - 3600 if wf == "main.yml" else None)
 	assert not any("rest.8" in w for _, _, w, _ in waits) and len(waits) == 2, waits
