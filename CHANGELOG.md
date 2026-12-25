@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1447; two experiments' points made again side by side)
+
+- **Two experiments' points made again side by side** (tooling; `docs/TDD_1447_POINTS_SIDE_BY_SIDE.md`): a train that makes both alum's and
+  solubility's again waits about 5 minutes less for them.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
