@@ -257,6 +257,9 @@ READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over
 READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
 # (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
 # is 3,600 an hour, the rest the conductor's)
+# (Stage 1383, docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md; Watch, 2026-12-25 11:47) A wait doubles where GitHub still refuses once it is
+# over, not where the conductor, which asks on in it, meets the same limit again: it met one five times in 73 s, and every session
+# waited 15 min while GitHub had 4,200 questions left for the hour. An answer in a wait leaves the first wait of it at most.
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -419,8 +422,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
         if code != 0:
             if d and rate_limited(err):
                 was = _backoff(d)
-                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
-                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                if was.get("until", 0) > t:  # (Stage 1383) the same limit, met again by the conductor in its wait
+                    step = was.get("step", BACKOFF_FIRST_S)
+                else:
+                    step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                               if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
                 if cached and not fresh:
@@ -430,8 +436,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
             raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
         if d:
             _reads_log(d, "asked", args, t)
-            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+            was = _backoff(d)
+            if was.get("until", 0) and was["until"] <= t:
                 _set_backoff(d, {})
+            elif was.get("until", 0) > t + BACKOFF_FIRST_S:  # (Stage 1383) GitHub answers again: the first wait at most is left
+                _set_backoff(d, {**was, "until": t + BACKOFF_FIRST_S})
         if key:
             try:
                 with open(key + f".{os.getpid()}", "w") as f:
@@ -1266,6 +1275,8 @@ def self_test():
     self_test_996()
     self_test_626()
     self_test_1010()
+    self_test_1397()
+    self_test_1397_scheduled()
     print("ci: self-test ok")
     return 0
 
@@ -1346,9 +1357,24 @@ def self_test_626():
                 assert False
             except Offline:
                 pass
-            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            assert _backoff(d)["step"] == BACKOFF_FIRST_S                  # (Stage 1383) the same limit within it: not doubled
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S      # ... and waited out from here
+            for _ in range(3):
+                clock[0] += BACKOFF_FIRST_S + 1                            # refused once a wait was over: each doubled
+                answers.append((1, "", "HTTP 429: too many requests"))
+                try:
+                    gh("api", "repos/o/r/limited-again", now=now)
+                    assert False
+                except Offline:
+                    pass
+                step = _backoff(d)["step"]
+                clock[0] += step - BACKOFF_FIRST_S
+            assert step == 8 * BACKOFF_FIRST_S, step
+            clock[0] -= step - 2 * BACKOFF_FIRST_S                         # well inside the last: an answer, and a minute is left
+            assert gh("api", "repos/o/r/conductor2", now=now) == "a"
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S and _backoff(d)["step"] == step, _backoff(d)
             PRIORITY = False
-            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            clock[0] += BACKOFF_FIRST_S + 1
             assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
             assert _backoff(d) == {}
             # another failure is no backoff
@@ -1492,6 +1518,19 @@ def self_test_337():
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
         assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+    # (Stage 1395) 5757f3040's run, 2026-12-25 14:07: three compile jobs refused by GitHub's rate limit, which the run goes on
+    # without: nothing failed; and beside a shard's failed entries they are no failure of their own
+    refused = [job(f"g / compile ({k})", "failure", ["Run python3 -I tools/split_build.py due"]) for k in (1, 2, 3)]
+    for more, entries in (([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "success")], {}),
+                          ([job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "success")], {"core": ["b"]})):
+        api = {"runs/9/jobs": {"jobs": refused + more}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                           fetcher(shard_results if entries else [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}] * 2), cache=False)
+        assert got["why"] == [] and {t: v for t, v in got["entries"].items() if v} == entries and not got["infra"], got
+    gate = os.path.join(ROOT, ".github", "workflows", "gate.yml")
+    if os.path.exists(gate):  # (a checkout of tools/ alone has none)
+        jobs_ = re.split(r"(?m)^  (?=[a-z][a-z-]*:$)", open(gate).read().split("\njobs:\n", 1)[1])
+        assert {j.split(":", 1)[0] for j in jobs_ if re.search(r"(?m)^    continue-on-error: true$", j)} == MAY_FAIL
     # (Stage 415) a shard that failed making its runner ready (12-10: apt's mirror, exit 100) is the runner's; a build's
     # failure, a failed entry or a shard lost after its setup is not
     ok_results = [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}]
@@ -1624,6 +1663,108 @@ TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools
               "land/train-22", "land/train-tools-22") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
+# (Stage 1397, docs/TDD_1397_FEWER_REQUESTS.md) GitHub answers the runners' token 1,000 requests an hour, the repository's
+# whole; on 2026-12-25 at 14:05 they were used up and every gate failed. A train's plan asked for each train ref's newest
+# runs twice, by status, and for each stage's: some 30 questions, a branch's gate 16. One page of a workflow's newest runs
+# answers them; what it does not is asked as before. CI_ONE_PAGE=0: each asked alone
+ONE_PAGE = 100
+
+
+def newest_runs(lookup, r, workflow, query=""):
+    """(Stage 1397) WORKFLOW's ONE_PAGE newest runs in one question; None where it is not had (each is then asked alone)."""
+    if os.environ.get("CI_ONE_PAGE") == "0":
+        return None
+    try:
+        got = lookup(f"repos/{r}/actions/workflows/{workflow}/runs?{query}per_page={ONE_PAGE}").get("workflow_runs")
+    except Exception:
+        return None
+    return got or None
+
+
+def trains_ran(page, refs, n):
+    """(Stage 1397) PAGE's N newest runs of REFS that passed or were cancelled, newest first, or None where it holds fewer: a
+    ref's older runs may be past it. What N each of every ref and status, joined and cut to N, are."""
+    if page is None:
+        return None
+    runs = [w for w in page if w.get("id") and w.get("head_branch") in refs and w.get("conclusion") in ("success", "cancelled")]
+    runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+    return runs[:n] if len(runs) >= n else None
+
+
+def self_test_1397():
+    """(Stage 1397) One page gives the runs the questions a ref and a status gave, over pages drawn at random; too few of them,
+    or no page: None. A train's plan then asks two pages and what a stage not on them needs."""
+    import random
+    draw = random.Random(1397)
+    refs, others = ("land/train", "land/train2"), ("land/train-tools", "land/stage-4")
+    for _ in range(200):
+        runs = [{"id": i, "head_branch": draw.choice(refs + others), "conclusion": draw.choice(["success", "failure", "cancelled", None]),
+                 "created_at": f"2026-12-25T{i // 60:02d}:{i % 60:02d}:00Z"} for i in range(1, draw.randint(2, 40))][::-1]
+        n = draw.randint(1, 6)
+        alone = [w for ref in refs for c in ("success", "cancelled")
+                 for w in [x for x in runs if x["head_branch"] == ref and x["conclusion"] == c][:n]]
+        alone = sorted(alone, key=lambda w: w["created_at"], reverse=True)[:n]
+        assert trains_ran(runs, refs, n) == (alone if len(alone) == n else None), (runs, n)
+    assert trains_ran(None, refs, 1) is None
+
+    def refuse(path):
+        raise Offline("rate limit")
+    assert newest_runs(refuse, "o/r", "x.yml") is None and newest_runs(lambda p: {}, "o/r", "x.yml") is None
+    asked, had = [], []
+    trains = [{"id": 50 - i, "head_branch": "land/train", "conclusion": "success", "created_at": f"2026-12-25T0{9 - i}:00:00Z"} for i in range(4)]
+
+    def look(path):
+        asked.append(path.split("/", 3)[3])
+        if "compare/main" in path:
+            return {"commits": [{"commit": {"message": f"Merge Stage {n}: x"}} for n in (7, 8, 9)]}
+        if "commits?sha=main" in path:
+            return []
+        if "stage.yml/runs?status=completed&per_page=100" in path:
+            return {"workflow_runs": [{"id": 70 + n, "head_branch": f"stage-{n}", "conclusion": "success"} for n in (7, 8)]}
+        if "stage.yml/runs?branch=stage-9&" in path:
+            return {"workflow_runs": [{"id": 79, "conclusion": "success"}]}
+        if "preland.yml/runs?per_page=100" in path:
+            return {"workflow_runs": trains}
+        raise AssertionError(path)
+
+    def fetch(run, name, d):
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "gate_cache.json"), "w") as f:
+            f.write("{}")
+        had.append(run)
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        got = train_states("t", "core", d, look, fetch, lambda files: None, recent=2, timed=lambda files: None, own_ref="")
+        assert got == ([7, 8, 9], [("train", 50), ("train", 49)]) and had == [77, 78, 79, 50, 49] and len(asked) == 5, (got, had, asked)
+        asked.clear()
+        got = branch_states("stage-7", "core", "commit", d, lambda p: {} if "/runs?branch=stage-7&" in p else look(p), fetch, lambda files: None)
+        assert got == [("a train", 50), ("a train", 49), ("a train", 48), ("a train", 47)] and len(asked) == 1, (got, asked)
+
+
+def self_test_1397_scheduled():
+    """(Stage 1397) GitHub refusing every request (gh prints the error's JSON, exit 1): the first step of each scheduled run,
+    as its workflow has it, ends well, says go=true and writes only name=value lines."""
+    import tempfile
+    values = {"github.event_name": "schedule", "github.event.schedule": "0 0 * * *", "github.repository": "o/r", "github.sha": "a" * 40}
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "gh"), "w") as f:
+            f.write("""#!/bin/sh
+printf '{\n  "message": "API rate limit exceeded for installation."\n}\n'
+exit 1
+""")
+        os.chmod(os.path.join(d, "gh"), 0o755)
+        for name in ("platforms", "samples", "smooth", "impact"):
+            text = open(os.path.join(ROOT, ".github", "workflows", name + ".yml")).read()
+            step = re.search(r"      - id: d\n(?:        (?!run:).*\n)*        run: \|\n((?:          .*\n|\n)+)", text)
+            assert step, f"{name}.yml: its first step not found"
+            script = re.sub(r"\$\{\{ (.*?) \}\}", lambda m: values.get(m[1], "false"), step[1])
+            out = os.path.join(d, name)
+            got = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, cwd=d, timeout=60, env={
+                **os.environ, "PATH": d + os.pathsep + os.environ["PATH"], "GITHUB_OUTPUT": out, "GITHUB_SHA": "a" * 40})
+            lines = open(out).read().splitlines() if os.path.exists(out) else []
+            assert got.returncode == 0 and "go=true" in lines and all(re.match(r"\w+=", x) for x in lines), (name, lines, got)
+
+
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
                  here=None):
     """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
@@ -1649,8 +1790,10 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
     stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
     found, files = [], []
+    page = newest_runs(lookup, r, "preland.yml")  # (Stage 1397)
     for n in stages:
-        runs = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch=land/stage-{n}&status=success&per_page=1")
+        runs = {"workflow_runs": [w for w in page if w.get("head_branch") == f"land/stage-{n}" and w.get("conclusion") == "success"]
+                } if page else lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch=land/stage-{n}&status=success&per_page=1")
         run = (runs.get("workflow_runs") or [{}])[0].get("id")
         if not run:
             print(f"ci: train-states: Stage {n}: no passed pre-land run", flush=True)
@@ -1676,9 +1819,11 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         print(f"ci: train-states: main's newest stages not read ({e})", flush=True)
     landed = [n for n in on_main if n not in stages][:LANDED_MOST]
     times = []
+    gates = newest_runs(lookup, r, "stage.yml", "status=completed&") if stages or landed else None  # (Stage 1397)
     for n in stages + landed:
+        own_gates = [w for w in gates or [] if w.get("head_branch") == f"stage-{n}" and w.get("conclusion") in ("success", "failure")]
         try:
-            runs = lookup(f"repos/{r}/actions/workflows/stage.yml/runs?branch=stage-{n}&status=completed&per_page=3")
+            runs = {"workflow_runs": own_gates} if own_gates else lookup(f"repos/{r}/actions/workflows/stage.yml/runs?branch=stage-{n}&status=completed&per_page=3")
         except Offline as e:
             print(f"ci: train-states: Stage {n}: its commit gates not read ({e})", flush=True)
             continue
@@ -1702,8 +1847,8 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     files += times
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
     # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
-    runs = []
-    for ref in TRAIN_REFS:
+    runs = trains_ran(page, TRAIN_REFS, recent) or []
+    for ref in TRAIN_REFS if not runs else ():
         for status in ("success", "cancelled"):
             got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status={status}&per_page={recent}")
             runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
@@ -1870,8 +2015,9 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
     # (Stage 903) what landed since main's gate last saved its state was run again by every branch gated on it: the trains
     # that carried it passed it at the same inputs. A pass is of its key: a train that never landed gives none wrong
     if level == "commit":
-        runs = {}
-        for train in GAME_REFS:
+        ran = trains_ran(newest_runs(lookup, r, "preland.yml"), GAME_REFS, BRANCH_TRAINS)  # (Stage 1397)
+        runs = {w["id"]: w.get("created_at", "") for w in ran or []}
+        for train in GAME_REFS if not ran else ():
             for status in ("success", "cancelled"):
                 try:
                     got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={train}&status={status}&per_page={BRANCH_TRAINS}")
@@ -1901,6 +2047,9 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # unchanged, a shard's own set-up) is not an entry's
 QUICK_STEP = "the quick checks first"  # (Stage 938, gate.yml)
 ENTRY_STEPS = {"build-linux": {QUICK_STEP}, "shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+# (Stage 1395, docs/TDD_1395_JOBS_THAT_MAY_FAIL.md; Watch, 2026-12-25 14:08) gate.yml's jobs that may fail (continue-on-error on the
+# job: the run and its verdict go on without them): no failure of a run. The self-test holds them to gate.yml
+MAY_FAIL = {"compile"}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
 # (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
@@ -2739,7 +2888,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
             shards += 1
-        if j.get("conclusion") not in ("failure", "timed_out", "cancelled"):
+        if j.get("conclusion") not in ("failure", "timed_out", "cancelled") or kind in MAY_FAIL:
             continue
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:

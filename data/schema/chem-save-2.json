@@ -300,6 +300,17 @@
         },
         "grades": {
           "type": "array"
+        },
+        "gas_layer_at": {
+          "type": "array"
+        },
+        "gas_layer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -393,6 +404,12 @@
           "type": "string"
         },
         "convection": {
+          "type": "string"
+        },
+        "buoyant": {
+          "type": "array"
+        },
+        "damped_share": {
           "type": "string"
         },
         "deposit": {
@@ -646,6 +663,9 @@
         },
         "goals": {
           "type": "object"
+        },
+        "spoils": {
+          "type": "array"
         },
         "supplies": {
           "type": "array"
@@ -1366,6 +1386,12 @@
             "$ref": "#/$defs/vessel_s_label"
           }
         },
+        "started": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/what_a_vessel_held_as_its_bench_was_opened"
+          }
+        },
         "second_label": {
           "type": "string"
         },
@@ -1667,6 +1693,23 @@
       "required": [
         "type",
         "text"
+      ],
+      "additionalProperties": false
+    },
+    "what_a_vessel_held_as_its_bench_was_opened": {
+      "type": "object",
+      "description": "what a vessel held as its bench was opened",
+      "properties": {
+        "species": {
+          "type": "string"
+        },
+        "mol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "species",
+        "mol"
       ],
       "additionalProperties": false
     },

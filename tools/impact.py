@@ -575,6 +575,7 @@ class Deps:
         self.build = os.path.abspath(build)
         self.root = os.path.realpath(ROOT)
         self.lines = {}
+        self.closures = {}
         self.of = {}
         self.command = {}
         r = subprocess.run(["ninja", "-C", self.build, "-t", "deps"], capture_output=True, text=True)
@@ -616,7 +617,14 @@ class Deps:
         return dep if os.path.isabs(dep) else os.path.normpath(os.path.join(self.build, dep))
 
     def closure(self, src, itself=True):
-        """A source's content (not where ITSELF is False: Stage 919) and its headers', and its compile command."""
+        """A source's content (not where ITSELF is False: Stage 919) and its headers', and its compile command. (Stage 1385,
+        docs/TDD_1385_ONCE_A_SOURCE.md) Worked out once a source: every entry's key holds each source it reaches, and a plan
+        asked for the same few hundred half a million times."""
+        if (src, itself) not in self.closures:
+            self.closures[(src, itself)] = self.closure_read(src, itself)
+        return self.closures[(src, itself)]
+
+    def closure_read(self, src, itself):
         h = hashlib.sha256()
         deps = self.of.get(src)
         if deps is None:
@@ -807,7 +815,7 @@ def fetch(force=False, cover=False, now=None, gh=None, run=None):
         return 0
 
     def run_gh(*args, timeout=FETCH_LIST_S):
-        return subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), "gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
     gh = gh or run_gh
 
     def failed(why):

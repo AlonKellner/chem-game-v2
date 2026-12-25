@@ -363,13 +363,27 @@ const Object &goal() {
 	return o;
 }
 
+// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a mistake the bench declares
+const Object &spoil() {
+	static const Object o{ .name = "a spoil",
+		.keys = {
+			K("id", STRING).req().d("its name, unique among goals, spoils and items"),
+			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
+			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
+			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
+			K("item", STRING).d("a vessel of the bench judged where it stands"),
+			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
+		} };
+	return o;
+}
+
 const Object &room() {
 	static const Object o{ .name = "the bench's room",
 		.keys = {
 			K("celsius", NUMBER).req().u("C").d("its temperature"),
 			K("kpa", NUMBER).in(1, 1000).u("kPa").d("(Stage 101) its pressure, fixed (one atmosphere unless given)"),
 			K("air_mol", NUMBER).u("mol").d("its air"),
-			K("co2_ppm", NUMBER).in(0, 100000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
+			K("co2_ppm", NUMBER).in(0, 500000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
 			K("humidity_pct", NUMBER).in(0, 100).u("%").d("(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry)"),
 		} };
 	return o;
@@ -406,6 +420,7 @@ const Object &bench() {
 			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
+			K("spoils", ARRAY).el(OBJECT).of_(spoil()).d("(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint"),
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
@@ -1151,6 +1166,7 @@ const Object &check_() {
 			K("text", STRING).req().d("what the player reads (a fail's: what went wrong)"),
 			K("when", OBJECT).req().of_(condition()).d("what holds"),
 			K("wait", BOOL).d("it waits on the lab, not on a gesture"),
+			K("kept", BOOL).d("it must hold to the end: lost once its step has passed, that step is followed again (Stage 1339)"),
 		} };
 	return o;
 }
@@ -1276,6 +1292,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
+			K("number", INTEGER).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {
