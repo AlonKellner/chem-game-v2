@@ -339,7 +339,8 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock()));
+	const bool cap = (v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock())))
+			|| (v.kind == "water_tap" && v.place == "bench"); // (Stage 1164)
 	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
@@ -1029,7 +1030,6 @@ auto Ui::Impl::act(const json &command) -> bool {
 	if (clearing && !clears(text)) { // (Stage 689) not asked for, and it clears nothing: refused, nothing changed
 		return not_now();
 	}
-	meet_named(command); // (Stage 1173, §13.29) what the vessels it names held, met
 	const bool ok = lab->command(text, why);
 	if (ok) {
 		cleared = cleared || tried;
@@ -1040,11 +1040,7 @@ auto Ui::Impl::act(const json &command) -> bool {
 	} else {
 		keep_refusal(command);
 	}
-	const bool out = acted(ok, why);
-	if (ok) {
-		meet_named(command); // (and what they hold now)
-	}
-	return out;
+	return acted(ok, why);
 }
 
 auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
@@ -1610,6 +1606,31 @@ auto Ui::Impl::bar_step(int way) -> void {
 	}
 }
 
+auto Ui::Impl::plain_name(int index) const -> std::string {
+	std::string name = index >= 0 && index < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(index)].id : std::string();
+	std::replace(name.begin(), name.end(), '_', ' ');
+	return name;
+}
+
+// (Stage 1231, GAME_SPEC §13.18) a pour by hand stops: at its target, all of it out but what its lip keeps, or let go and
+// what ran died away. Who sees the bar sees it stand still; said once, to who does not
+auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
+	constexpr double STILL_ML_S = 0.05; // (its lip's last drops: not a pour)
+	if (segment_ml < 0.0) {
+		segment_ml = hand == Hand::Pours && runs_ml_s > STILL_ML_S ? pour_ml : -1.0;
+		return;
+	}
+	const bool stopped = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
+	if (!stopped) {
+		return;
+	}
+	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
+	segment_ml = -1.0;
+	if (gone > BAR_NEAR_ML && drag >= 0 && pour_over >= 0) {
+		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + plain_name(pour_over) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
+	}
+}
+
 auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
@@ -1762,6 +1783,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 		}
 	}
+	say_poured(held, runs_ml_s);
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
@@ -1912,7 +1934,7 @@ auto Ui::Impl::stop_pouring() -> void {
 	pouring = false;
 	pour_over = -1;
 	tilt = eased = 0.0;
-	pour_since = back_since = wait_since = -1.0;
+	pour_since = back_since = wait_since = segment_ml = -1.0;
 	pour_to = 0.0;
 	bar_on = false; // (Stage 345)
 	hand = Hand::Approach;

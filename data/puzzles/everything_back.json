@@ -1,0 +1,312 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 57 (Stage 1312; PUZZLE_WALKTHROUGHS.md, iteration 3): everything back. 3 g of table salt, 1 g of chalk and 0.5 g of rust as one powder; 30 mL each of water, 1 M vinegar (0.03 mol) and 2 M hydrochloric acid; washing soda water (0.03 mol: the chalk's calcium and the vinegar left over); a burner; three funnels with paper over three flasks. Its goals are handed in: each solid alone.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				3,
+				22
+			],
+			"label": "salt, chalk and rust",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 3000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				},
+				"iron_iii_hydroxide": {
+					"g": 0.5,
+					"particles": 100000
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				8,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			}
+		},
+		{
+			"id": "vinegar",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				11,
+				23
+			],
+			"label": "vinegar",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"acetic_acid_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "strong hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.06
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "washing soda water",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"sodium_carbonate_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "funnel_1",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_1",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				22,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_3",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_3",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				34,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				44,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "salt",
+			"name": "the table salt, dry and alone",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 2.5
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "chalk",
+			"name": "the chalk, alone",
+			"slot": 2,
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.9
+				},
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "rust",
+			"name": "the rust, alone",
+			"slot": 3,
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.45
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

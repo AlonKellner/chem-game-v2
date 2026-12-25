@@ -144,8 +144,6 @@ auto Ui::Impl::refresh() -> void {
 	note_flows(); // (Stage 265: the shown lab's, as each view is taken, not as often as the screen is composed)
 	if (!ideal_shown) {
 		see_reactions(); // (Stage 1173, §13.29) the real lab's processes seen running, logged once
-		meet_item(selected); // and what the player handles, met
-		meet_item(drag);
 	}
 	if (faced) {
 		swap_face();
@@ -587,11 +585,13 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 			notebook_tab = k; // (Stage 58)
 			note_focus = 0;
 			calc_focus = -1;
+			comp_focus = false; // (Stage 1277)
 			return true;
 		}
 	}
 	if (notebook_rect("close").has(x, y)) {
 		notebook_open = false;
+		comp_focus = false;
 		return true;
 	}
 	if (notebook_tab == 1) {
@@ -609,7 +609,12 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		for (int k = 0; k < 4; ++k) {
 			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
 				reference_page = k;
+				comp_focus = false;
+				return true;
 			}
+		}
+		if (compendium_shown()) {
+			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
 		}
 		return NOTEBOOK.has(x, y);
 	}

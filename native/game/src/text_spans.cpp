@@ -1,6 +1,8 @@
 // A line of text in runs (Stage 1240, GAME_SPEC §13.25 Text in runs; lab/text_spans.hpp).
 #include "lab/text_spans.hpp"
 
+#include "lab/name_cards.hpp"
+
 #include "chem/species.hpp"
 
 #include <algorithm>
@@ -276,16 +278,35 @@ std::vector<Run> markup(std::string_view text, const chem::SpeciesTable &table, 
 		}
 		out.back().text += s;
 	};
-	static constexpr std::string_view OPEN = "{name:";
+	static constexpr std::string_view OPEN = "{name:", ELEMENT = "{element:";
 	size_t at = 0;
 	while (at < text.size()) {
-		const size_t open = text.find(OPEN, at);
+		const size_t open = std::min(text.find(OPEN, at), text.find(ELEMENT, at));
 		const size_t close = open == std::string_view::npos ? std::string_view::npos : text.find('}', open);
 		if (close == std::string_view::npos) {
 			words(text.substr(at));
 			break;
 		}
 		words(text.substr(at, open - at));
+		if (text.compare(open, ELEMENT.size(), ELEMENT) == 0) { // (Stage 1254, §13.26) an element: its name, bold in the accent
+			const std::string_view inside = text.substr(open + ELEMENT.size(), close - open - ELEMENT.size());
+			const size_t bar = inside.find('|');
+			const std::string symbol(inside.substr(0, bar));
+			const ElementFacts *e = element_of(symbol);
+			const std::string shown = bar != std::string_view::npos ? std::string(inside.substr(bar + 1)) : e != nullptr ? e->name : symbol;
+			if (e == nullptr) {
+				words(shown);
+			} else {
+				Run name;
+				name.text = shown;
+				name.face = Face::Bold;
+				name.color = inks.name;
+				name.hover = "element:" + symbol;
+				out.push_back(name);
+			}
+			at = close + 1;
+			continue;
+		}
 		const std::string_view inside = text.substr(open + OPEN.size(), close - open - OPEN.size());
 		const size_t bar = inside.find('|');
 		const std::string id(inside.substr(0, bar));

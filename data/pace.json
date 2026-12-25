@@ -40,95 +40,95 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19922,
+			"all_steps": 19923,
 			"most_steps": 233,
 			"samples": 320,
-			"worst": 24.3,
-			"work_all": 378135969011,
-			"work_most": 4444188730,
+			"worst": 20.5,
+			"work_all": 365203832671,
+			"work_most": 4407702855,
 			"x100": {
-				"all_steps": 4407,
+				"all_steps": 4412,
 				"most_steps": 215,
 				"samples": 320,
-				"worst": 25.6,
-				"work_all": 86123790476,
-				"work_most": 4327852787
+				"worst": 17.7,
+				"work_all": 83360326170,
+				"work_most": 4289982471
 			},
 			"parts": [
 				{
-					"all_steps": 6104,
+					"all_steps": 5864,
 					"most_steps": 233,
-					"samples": 95,
-					"work_all": 107144961312,
-					"work_most": 4154075327,
+					"samples": 91,
+					"work_all": 98131921605,
+					"work_most": 4159117536,
 					"x100": {
-						"all_steps": 1655,
+						"all_steps": 1601,
 						"most_steps": 215,
-						"samples": 95,
-						"work_all": 26688376137,
-						"work_most": 3562811719
+						"samples": 91,
+						"work_all": 24968340781,
+						"work_most": 3601954831
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				},
 				{
-					"all_steps": 4200,
-					"most_steps": 60,
-					"samples": 70,
-					"work_all": 78149000220,
-					"work_most": 1289608505,
+					"all_steps": 4142,
+					"most_steps": 62,
+					"samples": 69,
+					"work_all": 71886981473,
+					"work_most": 1181478520,
 					"x100": {
-						"all_steps": 743,
-						"most_steps": 15,
-						"samples": 70,
-						"work_all": 13869949160,
-						"work_most": 277449400
+						"all_steps": 760,
+						"most_steps": 22,
+						"samples": 69,
+						"work_all": 13100999651,
+						"work_most": 351491938
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 4080,
 					"most_steps": 60,
-					"samples": 65,
-					"work_all": 66479105647,
-					"work_most": 1043618679,
+					"samples": 68,
+					"work_all": 64867034730,
+					"work_most": 967885047,
 					"x100": {
-						"all_steps": 652,
-						"most_steps": 11,
-						"samples": 65,
-						"work_all": 11931363826,
-						"work_most": 197125304
+						"all_steps": 670,
+						"most_steps": 10,
+						"samples": 68,
+						"work_all": 11394779953,
+						"work_most": 174505273
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				},
 				{
-					"all_steps": 5718,
+					"all_steps": 5779,
 					"most_steps": 159,
-					"samples": 90,
-					"work_all": 134252317949,
-					"work_most": 4584431278,
+					"samples": 91,
+					"work_all": 128756189427,
+					"work_most": 4404879844,
 					"x100": {
-						"all_steps": 1358,
+						"all_steps": 1382,
 						"most_steps": 155,
-						"samples": 90,
-						"work_all": 35022085921,
-						"work_most": 4466893637
+						"samples": 91,
+						"work_all": 33780375651,
+						"work_most": 4285154889
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				}
 			]
 		},
 		"ammine": {
-			"all_steps": 6572,
+			"all_steps": 6538,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 9.4,
+			"worst": 9.0,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
-				"all_steps": 3757,
+				"all_steps": 3677,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 10.6,
+				"worst": 9.4,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -169,14 +169,14 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 79.4,
+			"worst": 113.5,
 			"work_all": 16350649116,
 			"work_most": 1030922035,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 196.0,
+				"worst": 230.6,
 				"work_all": 4011730693,
 				"work_most": 426015010
 			},
@@ -458,14 +458,14 @@
 			"all_steps": 704,
 			"most_steps": 66,
 			"samples": 11,
-			"worst": 106.8,
+			"worst": 83.8,
 			"work_all": 8993472781,
 			"work_most": 902150825,
 			"x100": {
 				"all_steps": 267,
 				"most_steps": 29,
 				"samples": 11,
-				"worst": 315.5,
+				"worst": 222.2,
 				"work_all": 2628334855,
 				"work_most": 294807765
 			}
@@ -538,14 +538,14 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 170.8,
+			"worst": 150.7,
 			"work_all": 6770186708,
 			"work_most": 453176818,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 1003.4,
+				"worst": 993.8,
 				"work_all": 1112611938,
 				"work_most": 75461385
 			}
@@ -599,19 +599,19 @@
 			}
 		},
 		"extraction": {
-			"all_steps": 7048,
+			"all_steps": 7049,
 			"most_steps": 655,
 			"samples": 53,
-			"worst": 4.7,
+			"worst": 4.2,
 			"work_all": 202891371961,
-			"work_most": 23563982420,
+			"work_most": 22747970995,
 			"x100": {
-				"all_steps": 5202,
+				"all_steps": 5203,
 				"most_steps": 655,
 				"samples": 53,
-				"worst": 4.9,
+				"worst": 4.3,
 				"work_all": 127238315259,
-				"work_most": 22843480673
+				"work_most": 22070808769
 			}
 		},
 		"fizz": {
@@ -634,14 +634,14 @@
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 95.2,
+			"worst": 113.3,
 			"work_all": 26059490352,
 			"work_most": 823931355,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 569.9,
+				"worst": 531.4,
 				"work_all": 4073062275,
 				"work_most": 132971902
 			}
@@ -682,16 +682,16 @@
 			"all_steps": 452,
 			"most_steps": 109,
 			"samples": 5,
-			"worst": 129.8,
-			"work_all": 2892336314,
-			"work_most": 808845225,
+			"worst": 132.7,
+			"work_all": 2874374448,
+			"work_most": 803418471,
 			"x100": {
 				"all_steps": 323,
 				"most_steps": 100,
 				"samples": 5,
-				"worst": 179.9,
-				"work_all": 1815738119,
-				"work_most": 581808208
+				"worst": 172.7,
+				"work_all": 1797895647,
+				"work_most": 576344815
 			}
 		},
 		"glassware": {
@@ -743,18 +743,18 @@
 			}
 		},
 		"heating_curve": {
-			"all_steps": 2712,
+			"all_steps": 2486,
 			"most_steps": 586,
 			"samples": 20,
-			"worst": 40.1,
+			"worst": 34.2,
 			"work_all": 12137420687,
 			"work_most": 2232597695,
 			"x100": {
-				"all_steps": 2058,
+				"all_steps": 1810,
 				"most_steps": 586,
 				"samples": 20,
-				"worst": 37.5,
-				"work_all": 8337080543,
+				"worst": 36.0,
+				"work_all": 8013523674,
 				"work_most": 2149698841
 			}
 		},
@@ -810,14 +810,14 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 98.8,
+			"worst": 142.9,
 			"work_all": 2920782677,
 			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 127.8,
+				"worst": 143.4,
 				"work_all": 1653106729,
 				"work_most": 704153722
 			}
@@ -1028,14 +1028,14 @@
 			"all_steps": 1068,
 			"most_steps": 118,
 			"samples": 14,
-			"worst": 62.5,
+			"worst": 53.5,
 			"work_all": 16587517002,
 			"work_most": 1830332009,
 			"x100": {
 				"all_steps": 764,
 				"most_steps": 110,
 				"samples": 14,
-				"worst": 88.5,
+				"worst": 78.8,
 				"work_all": 8382533374,
 				"work_most": 1266545746
 			}
@@ -1317,14 +1317,14 @@
 			"all_steps": 2981,
 			"most_steps": 670,
 			"samples": 16,
-			"worst": 21.1,
+			"worst": 19.2,
 			"work_all": 26223391829,
 			"work_most": 5109503811,
 			"x100": {
 				"all_steps": 2409,
 				"most_steps": 670,
 				"samples": 16,
-				"worst": 22.6,
+				"worst": 19.7,
 				"work_all": 20053304409,
 				"work_most": 4948847786
 			}
@@ -1474,21 +1474,31 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1183,
-			"most_steps": 63,
+			"all_steps": 1327,
+			"most_steps": 104,
 			"samples": 19,
 			"worst": 126.0,
 			"work_all": 11231322594,
 			"work_most": 712968360,
 			"x100": {
-				"all_steps": 293,
-				"most_steps": 22,
+				"all_steps": 557,
+				"most_steps": 93,
 				"samples": 19,
 				"worst": 450.9,
 				"work_all": 2460668569,
 				"work_most": 197585099
 			},
-			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them"
+			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
+			"owed": {
+				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record",
+				"work_all": 11231322594,
+				"work_most": 712968360,
+				"x100": {
+					"work_all": 4146511890,
+					"work_most": 623186584
+				}
+			},
+			"steps_why": "Stage 693: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back."
 		},
 		"spectra": {
 			"all_steps": 567,

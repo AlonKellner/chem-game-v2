@@ -72,21 +72,11 @@ const MetalChart &builtin_metal_chart();
 // there or neither), the ammonia note the same. "" when it holds, else what fails (starting "MC1")
 std::string check_MC1(const MetalChart &file, const MetalChart &fresh, double ph_within = 0.01);
 
-// (§13.29) what the player has met: the elements and species of what each vessel they handled held. Small and in one
-// place: the compendium's fuller memory (Stage 1277) may take it over
-struct MetMemory {
-	std::set<std::string> elements; // symbols
-	std::set<std::string> species; // ids
-	// a vessel handled: its contents met; true where something was new
-	bool meet(const ItemView &v, const chem::SpeciesTable &table);
-	// whether a species of this formula was met (ammonia: "NH3", in water or as gas)
-	bool met_formula(std::string_view formula, const chem::SpeciesTable &table) const;
-	bool empty() const { return elements.empty() && species.empty(); }
-	bool operator==(const MetMemory &) const = default;
-};
-
-// the chart's rows for a metal met, in its order
-std::vector<const MetalRow *> rows_met(const MetalChart &chart, const MetMemory &met);
+// (§13.29) the chart's rows for a metal met, in its order: one whose element a met species holds (`met`, the compendium's
+// memory: lab::compendium::Memory::met, Stage 1277, the species of each vessel the player handled or card they read)
+std::vector<const MetalRow *> rows_met(const MetalChart &chart, const std::set<std::string> &met, const chem::SpeciesTable &table);
+// whether a met species has this formula (ammonia: "NH3", in water or as gas)
+bool met_formula(const std::set<std::string> &met, std::string_view formula, const chem::SpeciesTable &table);
 // a row as a sentence (the tree's value of its element; what the puzzles read off it): "copper(II): its solid,
 // copper hydroxide, forms at pH 5.2 and stands to 14", "... dissolves again at pH 12.3 in strong base"; the ammonia note
 // where `ammonia_seen`; a measured pH beside it

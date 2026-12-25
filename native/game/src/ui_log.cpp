@@ -47,25 +47,6 @@ auto Ui::Impl::see_reactions() -> void {
 	}
 }
 
-auto Ui::Impl::meet_item(int index) -> void {
-	if (index < 0 || index >= static_cast<int>(view.items.size())) {
-		return;
-	}
-	const ItemView &v = view.items[static_cast<size_t>(index)];
-	metals_met.meet(v, table_of(v.table));
-}
-
-auto Ui::Impl::meet_named(const json &command) -> void {
-	if (!command.is_object()) {
-		return;
-	}
-	for (const auto &item : command.items()) {
-		if (const json &value = item.value(); value.is_string()) {
-			meet_item(item_index(value.get<std::string>()));
-		}
-	}
-}
-
 auto Ui::Impl::ease_lists(double seconds) -> void {
 	if (!(seconds > 0.0)) {
 		return;
@@ -96,7 +77,7 @@ auto Ui::Impl::list_height(int tab) const -> double {
 			h += static_cast<double>(log_row_height(r));
 		}
 	} else if (tab == CHART_TAB) {
-		h = static_cast<double>(rows_met(builtin_metal_chart(), metals_met).size()) * CHART_ROW_H;
+		h = static_cast<double>(rows_met(builtin_metal_chart(), memory.met, table_of(lab_view.table)).size()) * CHART_ROW_H;
 	}
 	return h;
 }
@@ -131,9 +112,9 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 		}
 		return out;
 	}
-	const bool ammonia = metals_met.met_formula("NH3", table);
+	const bool ammonia = met_formula(memory.met, "NH3", table);
 	float top = area.y - static_cast<float>(chart_scroll.at);
-	for (const MetalRow *m : rows_met(builtin_metal_chart(), metals_met)) {
+	for (const MetalRow *m : rows_met(builtin_metal_chart(), memory.met, table_of(lab_view.table))) {
 		ListRow row;
 		row.name = "metal:" + m->id;
 		row.metal = m;
@@ -217,7 +198,7 @@ auto Ui::Impl::paint_lists() -> void {
 			text(x1 - 10, by - 4, text_of("%.1f", *m.dissolves_ph), faded(INK), 13);
 		}
 		std::string note = m.dissolves_ph ? "dissolves again in strong base" : "";
-		if (m.ammonia && metals_met.met_formula("NH3", table_of(lab_view.table))) {
+		if (m.ammonia && met_formula(memory.met, "NH3", table_of(lab_view.table))) {
 			note += std::string(note.empty() ? "" : "; ") + "dissolves in much ammonia (as its ammine)";
 		}
 		if (m.measured) {

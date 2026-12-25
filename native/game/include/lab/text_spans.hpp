@@ -97,7 +97,9 @@ std::vector<Run> formula_runs(std::string_view formula, uint32_t color, int leve
 // text with names marked as `{name:<species>}` or `{name:<species>|<shown words>}` as runs: the line's words in
 // `inks.text`; each name bold in `inks.name` (its words the shown ones, else the species' id with spaces), hovered as
 // "name:<species>", then glued to it its formula (the species table's) at level 1 in `inks.formula`. A species the table
-// does not have is its words alone; a brace not a name's is text.
+// does not have is its words alone; a brace not a name's is text. (Stage 1254) `{element:<symbol>}` or
+// `{element:<symbol>|<words>}`: the element's name (data/elements.json) or the words, bold in `inks.name`, hovered as
+// "element:<symbol>", no formula after it.
 std::vector<Run> markup(std::string_view text, const chem::SpeciesTable &table, const Inks &inks = {});
 
 } // namespace lab::typeset

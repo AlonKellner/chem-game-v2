@@ -978,17 +978,30 @@ GATES_AHEAD = int(os.environ.get("LAND_GATES_AHEAD", "12"))
 CAPPED = "capped"
 
 
-def gates_in_flight(gate=None, now=None):
-    """(Stage 807) The tips whose own gate this conductor asked, within OWN_GATE_WAIT_S, not yet judged."""
+def queued_tips():
+    """(Stage 1325) The tips the queue holds now."""
+    with Queue() as q:
+        return {e.get("tip") for e in q.items}
+
+
+def gates_in_flight(gate=None, now=None, tips=None):
+    """(Stage 807) The tips whose own gate this conductor asked, within OWN_GATE_WAIT_S, not yet judged. (Stage 1325)
+    Of those the queue holds still (TIPS): a branch out of it, or queued at a newer tip, waits for that gate no more."""
     gate = gate or own_gate
     now = time.time() if now is None else now
-    return [t for t, at in list(OWN_GATE_ASKED.items())
-            if now - at < OWN_GATE_WAIT_S and gate(t)[0] in (None, "running")]
+    asked = [t for t, at in list(OWN_GATE_ASKED.items()) if now - at < OWN_GATE_WAIT_S]
+    tips = (queued_tips() if tips is None else tips) if asked else ()
+    return [t for t in asked if t in tips and gate(t)[0] in (None, "running")]
 
 
-def capped_ask(b, tip, gate=None, ask=None, now=None):
+CAPPED_NOW = set()  # (Stage 1325) the tips held for the cap, their gates not asked: said so, not as running
+
+
+def capped_ask(b, tip, gate=None, ask=None, now=None, tips=None):
     """(Stage 807) ask_gate, unless GATES_MOST gates run already: then CAPPED (true: its entry held for it)."""
-    if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now)) >= GATES_MOST:
+    CAPPED_NOW.discard(tip)
+    if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now, tips)) >= GATES_MOST:
+        CAPPED_NOW.add(tip)
         return CAPPED
     return (ask or ask_gate)(b, tip)
 
@@ -1164,7 +1177,26 @@ def self_test_1198():
                 os.environ["LAND_STATE_DIR"] = was
 
 
-def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
+CANCEL_REPLACED = os.environ.get("LAND_CANCEL_REPLACED", "1")  # 0: a replaced tip's gate runs to its end
+
+
+def replaced_cancelled(b, tip, asked, cancel=None):
+    """(Stage 1330; the inbox's follow-up to 1325) B's gate was dispatched on TIP, as no earlier one judges it: those the
+    conductors ASKED on B's earlier tips and still unfinished are cancelled. GitHub runs one gate a branch at a time, so
+    TIP's would wait for them too. A gate a session asked itself is left. The tips whose gates were cancelled."""
+    if CANCEL_REPLACED != "1" or not asked:
+        return []
+    try:
+        gone = (cancel or ci.cancel_replaced)(b, tip, set(asked) - {tip})
+    except Exception as e:  # (it runs to its end, as before)
+        log(f"{b}: its replaced gates not cancelled ({type(e).__name__}: {str(e)[:80]})")
+        return []
+    for t in gone:
+        log(f"{b}: its gate on {t[:9]} cancelled: the branch is queued at {tip[:9]}")
+    return gone
+
+
+def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
     """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was.
     (Stage 852, docs/TDD_852_ASKED_ONCE.md; Watch, 2026-12-22 23:55) once a tip across conductors too: OWN_GATE_ASKED
     lived in memory alone, and each new conductor asked stage-703's gate on 740662c15 again (13 times from 21:05), each
@@ -1172,7 +1204,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
     now = time.time() if now is None else now
     if LAND_OWN_GATE == "0" or DRY or tip in OWN_GATE_ASKED:
         return tip in OWN_GATE_ASKED
-    if ask is None or path:
+    kept = ask is None or bool(path)  # (Stage 1330: asked again below, where `ask` was set by then: nothing was ever kept)
+    if kept:
         at = asked_on_disk(path, now).get(tip)
         if at is not None:  # (Stage 852) another conductor, or this one before its re-exec, asked it
             OWN_GATE_ASKED[tip] = at
@@ -1187,9 +1220,11 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None):
     log(f"{b}: {got[3]}")
     if got[0] is None:
         on = signed_on(b, tip, got[3])  # (Stage 1116)
-        return ask_gate(b, on, api, ask, now, path) if on else False
+        return ask_gate(b, on, api, ask, now, path, cancel) if on else False
     OWN_GATE_ASKED[tip] = now
-    if ask is None or path:
+    if kept:
+        if got[0] == "asked":
+            replaced_cancelled(b, tip, asked_on_disk(path, now), cancel)
         try:
             asked_kept(tip, now, path)
         except OSError as e:
@@ -1663,6 +1698,8 @@ def boarded(entries, aboard=(), idle=False):
             HELD_SAID[e["branch"]] = e["tip"]
             log(f"{e['branch']}: " + (f"GitHub does not answer for its own gate on {e['tip'][:9]}: held until it does "
                                       f"(at most {OWN_GATE_SILENT_S / 60:.0f} min)" if e["tip"] in OWN_GATE_SILENT else
+                                      f"its own gate on {e['tip'][:9]} not asked yet, {GATES_MOST} run already: held till one ends"
+                                      if e["tip"] in CAPPED_NOW else
                                       f"its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)"))
     return board
 
@@ -3265,9 +3302,17 @@ def ci_gate(tip, entries, stop=None, ref=None):
     start = time.time()
     end, said, misses, looked = start + WAIT_S, "", 0, 0.0
     unread, done_seen, done_at, jobs_looked, past = 0, None, start, 0.0, False
+    asked_again = None
     while True:
         state, url = L.ci_state(tip)
         misses = misses + 1 if state == "offline" else 0
+        if state == "cancelled" and run_of(url):  # (Stage 1311) no verdict: the same run once more, here and now
+            if asked_again is None and not (stop and stop()) and cancelled_again(
+                    tip, url, EARLY.get(tip) or ref, [e["branch"] for e in entries]):
+                asked_again = time.time()
+            if asked_again is not None and time.time() - asked_again < RERUN_LEAVE_S:  # (cancelled still, until GitHub shows it)
+                time.sleep(L.CI_POLL_S)
+                continue
         if state == "failed" and run_of(url):
             note = ci_forgiven(tip, url)
             if note:
@@ -3310,7 +3355,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
             log(f"CI's full gate on {tip[:9]}: {state} {url}")
             said = state
         # (Stage 499) its build failed while its shards run: its verdict is known, they are not waited for
-        if state == "running" and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
+        # (Stage 1311) or "queued": GitHub says so of a run whose jobs run while another of them waits for a runner
+        if state in ("running", "queued") and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
             looked = time.time()
             early_ended(tip, url)  # (Stage 1012)
             job = build_failed(run_of(url))
@@ -3725,6 +3771,8 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     local, logf = box["local"]
     if local != "ok":
         if state not in ("ok", "failed", "cancelled"):
+            # (Stage 1311) said: a stacked train is settled only after the train below it, and its log told nothing till then
+            log(f"the train {tip[:9]}: failed here ({logf}): its CI run cancelled {url}")
             cancel(url)
         return local, "failed", logf
     return local, state, url
@@ -3741,6 +3789,29 @@ def rerun_failed(url):
     if not run:
         return False
     return subprocess.run(["gh", "run", "rerun", str(run), "--failed"], cwd=ROOT, capture_output=True).returncode == 0
+
+
+def run_again(url):
+    """(Stage 1311) URL's run once more, whole: True where GitHub took it."""
+    return subprocess.run(["gh", "run", "rerun", str(run_of(url))], cwd=ROOT, capture_output=True).returncode == 0
+
+
+CANCELLED_AGAIN = set()  # (Stage 1311) the tips whose cancelled run was run once more: never twice
+
+
+def cancelled_again(tip, url, ref, names, again=None, heads=None, out_of=None):
+    """(Stage 1311, docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md) TIP's run, cancelled from outside, run once more: True where
+    asked. Not twice; not where a branch of the train was taken out (Stage 1035: made again without it); not where REF has
+    another tip (that push cancelled it, preland.yml's concurrency, and a re-run would cancel the newer run in turn)."""
+    if tip in CANCELLED_AGAIN or (out_of or carried_out)(names):
+        return False
+    if (heads or remote_heads)([ref]).get(ref) != tip:
+        return False
+    CANCELLED_AGAIN.add(tip)
+    if not (again or run_again)(url):
+        return False
+    log(f"the train {tip[:9]}: its run was cancelled, not by the conductor: no verdict, run once more {url}")
+    return True
 
 
 def infra_failed(url):
@@ -5024,8 +5095,9 @@ def unstacked(tip, carried, gating, why):
 
 def newer_entries(names, which="game", lane_of=None):
     """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made; (Stage 375) of lane
-    WHICH alone."""
+    WHICH alone; (Stage 1318) nor another conductor's, one that ends with its trains (its lanes' locks)."""
     taken = claimed_elsewhere(which)  # (Stage 743) a second lane's branch rides no stacked train of the first's
+    taken |= {b for w in LANES if w != which for b in lane_elsewhere(w) or []}  # (read before the queue: Stage 855)
     with Queue() as q:
         items = [e for e in q.items if e["branch"] not in names and e["branch"] not in taken]
     return lane(in_lane(items, which, lane_of))  # (Stage 371) the highest priority's alone
@@ -5725,6 +5797,12 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                     "queued again as it was")
         log(f"the train {tip[:9]}: no verdict from CI: {', '.join(names)} queued again as they were")
         timed_out(tip, names, url)
+        return []
+    if local == "ok" and state == "cancelled":  # (Stage 1311) nothing in it failed: never halved, no branch out
+        for e, _ in carried:
+            outcome(e["branch"], "queued", train_with=None, train_hint=f"its train's CI run was cancelled ({url}): "
+                    "queued again as it was")
+        log(f"the train {tip[:9]}: cancelled, no verdict: {', '.join(names)} queued again as they were")
         return []
     try:
         note_flakes(tip, url, names, flakes_of(tip, local, url))
@@ -7911,6 +7989,24 @@ def self_test_852():
             OWN_GATE_ASKED.clear()  # (past OWN_GATE_WAIT_S: asked again)
             assert ask_gate("stage-1", "t1", api=object(), ask=fake, now=1000.0 + OWN_GATE_WAIT_S + 1, path=path)
             assert asked == ["t1", "t1"], asked
+            # (Stage 1330) as the conductor calls it, no path and no ask given: kept on disk; and B queued at t2, its gate
+            # asked: t1's, asked by a conductor, is cancelled; none where t2 is judged already, or LAND_CANCEL_REPLACED=0
+            import commit_gate
+            real, gone = (commit_gate.ask, globals()["asked_path"], globals()["CANCEL_REPLACED"]), []
+            cancel = lambda b, tip, tips: (gone.append((b, tip, tips)), sorted(tips))[1]
+            OWN_GATE_ASKED.clear()
+            try:
+                commit_gate.ask, globals()["asked_path"] = fake, lambda: os.path.join(d, "real.json")
+                assert ask_gate("stage-1", "t1", api=object(), now=1000.0, cancel=cancel) and not gone
+                assert asked_on_disk(None, 1001.0) == {"t1": 1000.0}, asked_on_disk(None, 1001.0)
+                assert ask_gate("stage-1", "t2", api=object(), now=1010.0, cancel=cancel)
+                assert gone == [("stage-1", "t2", {"t1"})], gone
+                commit_gate.ask = lambda api, b, tip, wait=False: ("running", tip, None, "its gate runs")
+                assert ask_gate("stage-1", "t3", api=object(), now=1020.0, cancel=cancel) and len(gone) == 1, gone
+                globals()["CANCEL_REPLACED"] = "0"
+                assert replaced_cancelled("stage-1", "t4", {"t1": 1.0}, cancel) == [] and len(gone) == 1, gone
+            finally:
+                commit_gate.ask, globals()["asked_path"], globals()["CANCEL_REPLACED"] = real
     finally:
         OWN_GATE_ASKED.clear()
         OWN_GATE_ASKED.update(saved[0])
@@ -9287,11 +9383,15 @@ def self_test_807():
         asked = []
         running = lambda t: ("running", None, None, None) if t in OWN_GATE_ASKED else (None, None, None, None)
         fake_ask = lambda b, tip: (asked.append(b), OWN_GATE_ASKED.__setitem__(tip, time.time()), True)[2]
-        assert capped_ask("a", "A", running, fake_ask) is True and capped_ask("b", "B", running, fake_ask) is True
-        assert capped_ask("c", "C", running, fake_ask) == CAPPED and asked == ["a", "b"], asked
+        tips = {"A", "B", "C", "T1", "T2", "T3"}
+        assert capped_ask("a", "A", running, fake_ask, tips=tips) is True and capped_ask("b", "B", running, fake_ask, tips=tips) is True
+        assert capped_ask("c", "C", running, fake_ask, tips=tips) == CAPPED and asked == ["a", "b"], asked
         q = [{"branch": f"stage-{n}", "stage": n, "tip": f"T{n}", "at": time.time() + n} for n in (1, 2, 3)]
-        board, held, out = boarding(q, gate=running, asker=lambda b, tip: capped_ask(b, tip, running, fake_ask))
+        board, held, out = boarding(q, gate=running, asker=lambda b, tip: capped_ask(b, tip, running, fake_ask, tips=tips))
         assert not board and len(held) == 3 and asked == ["a", "b"], (board, held, asked)
+        # (Stage 1325) a's branch is out of the queue, or queued at a newer tip: its gate, running still, counts no more
+        assert "C" in CAPPED_NOW and capped_ask("c", "C", running, fake_ask, tips=tips - {"A"}) is True, asked
+        assert asked == ["a", "b", "c"] and "C" not in CAPPED_NOW and gates_in_flight(running, tips={"B"}) == ["B"], asked
         OWN_GATE_ASKED.clear()
         asked.clear()
         q[2]["priority"] = 1
@@ -9856,6 +9956,99 @@ def self_test_493():
                 os.environ.pop("LAND_STATE_DIR", None)
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+@beside
+def self_test_1318():
+    """(Stage 1318) A stacked train takes no branch of a train another conductor holds: written in its lane's lock."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": f"stage-{n}", "tip": "x"} for n in (1, 2, 3)]
+            names = lambda: [e["branch"] for e in newer_entries({"stage-1"}, "game", lambda e: "game")]
+            held = lane_taken("game-2", ["stage-2"])
+            assert not CLAIMED and names() == ["stage-3"], names()
+            held.close()  # (its train over: what the lock says still is nobody's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own = lane_taken("game", ["stage-1", "stage-2"])  # (its own lane's lock says nothing of another's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own.close()
+        finally:
+            if saved is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved
+
+
+@beside
+def self_test_1311():
+    """(Stage 1311) A train's run cancelled from outside is run once more on the same tip and its verdict taken; not twice,
+    not for a branch taken out, not where its ref has moved on; settled cancelled, its branches are queued as they were.
+    Its early run ends, and its failed build is seen, while GitHub calls the run queued."""
+    url, ref = "https://x/actions/runs/9/job/1", "land/train2"
+    names = ("log", "note_cost", "passed_before", "early_on", "early_ended", "build_failed", "end_run", "remote_heads",
+             "run_again", "carried_out", "outcome", "note_flakes", "RERUN_LEAVE_S")
+    saved = {n: globals()[n] for n in names}
+    saved_l, saved_time = (L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S), time.time
+    clock, reruns, outs, ended, said = [1000.0], [], [], [], []
+    a, b, c, d = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
+    entries = [{"branch": "stage-1", "tip": "x"}, {"branch": "stage-2", "tip": "y"}]
+    try:
+        time.time = lambda: clock[0]
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "origin\n", "")
+        L.LAND_CI, L.CI_POLL_S = "1", 0
+
+        def states(*seq):
+            it = iter(seq)
+
+            def state(t):
+                clock[0] += 60.0
+                return next(it), url
+            return state
+        globals().update(log=said.append, note_cost=lambda *a: None, passed_before=lambda *a: None, early_on=lambda *a: True,
+                         early_ended=lambda tip, url: ended.append(tip), build_failed=lambda run: None,
+                         remote_heads=lambda refs: {moved: a, ref: d}, run_again=lambda u: reruns.append(u) or True,
+                         carried_out=lambda names: [], outcome=lambda b, o, **k: outs.append((b, o)),
+                         note_flakes=lambda *a: 1 / 0, RERUN_LEAVE_S=100.0)
+        moved = moved_ref(ref)  # (as a tip its records moved: land/train-moved2)
+        EARLY.update({t: moved for t in (a, b, c, d)})
+        # cancelled, read so once more until GitHub shows the re-run, then its own verdict; the look is made while queued
+        L.ci_state = states("queued", "cancelled", "cancelled", "queued", "ok")
+        assert ci_gate(a, entries, ref=ref) == ("ok", url) and reruns == [url] and ended == [a, a], (reruns, ended, said)
+        # cancelled again: given back so, never a third run
+        L.ci_state = states("cancelled")
+        assert ci_gate(a, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # stopped by the conductor itself (it failed here, as 43432bbe0 at 03:29:38): never run once more
+        CANCELLED_AGAIN.discard(a)
+        L.ci_state = states("cancelled")
+        assert ci_gate(a, entries, stop=lambda: True, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        said.clear()
+        got = gates("s", a, entries, lambda s, t: ("fail", "its log"), lambda t, e, stop, ref: ("stopped", url), ended.append, ref=ref)
+        assert got == ("fail", "failed", "its log") and ended[-1] == url and "failed here (its log)" in said[-1], (got, said)
+        # its ref holds a newer tip: that push cancelled it
+        L.ci_state = states("cancelled")
+        assert ci_gate(b, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # a branch taken out: made again without it, this tip not run
+        globals().update(remote_heads=lambda refs: {moved: c}, carried_out=lambda names: ["stage-2"])
+        L.ci_state = states("cancelled")
+        assert ci_gate(c, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # GitHub calls it queued, its build has failed: ended now
+        globals().update(carried_out=lambda names: [], build_failed=lambda run: "build-linux", end_run=lambda u: True)
+        L.ci_state = states("queued")
+        assert ci_gate(d, entries, ref=ref) == ("failed", url)
+        # settled cancelled: every branch queued as it was, nothing halved
+        assert settle(a, "M", [(entries[0], "x"), (entries[1], "y")], ["stage-1", "stage-2"], "ok", "cancelled", url, ref) == []
+        assert outs == [("stage-1", "queued"), ("stage-2", "queued")], outs
+    finally:
+        time.time = saved_time
+        globals().update(saved)
+        L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S = saved_l
+        for t in (a, b, c, d):
+            EARLY.pop(t, None)
+            CANCELLED_AGAIN.discard(t)
 
 
 def self_test_632():

@@ -1,6 +1,7 @@
 // The notebook's metal chart (GAME_SPEC §13.29, §18 MC1, docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md): a row a metal
 // ion the engine brings out of water as a solid, its pH edges from the engine's own speciation at 0.01 mol/kg and 25 C,
 // made at build (data/metal_chart.json); rows shown only for metals met.
+#include "lab/compendium.hpp"
 #include "lab/lab.hpp"
 #include "lab/metal_chart.hpp"
 #include "lab/tables.hpp"
@@ -24,13 +25,6 @@ namespace {
 const lab::MetalRow *row_of(const lab::MetalChart &c, const std::string &ion) {
 	const auto at = std::find_if(c.rows.begin(), c.rows.end(), [&](const lab::MetalRow &r) { return r.id == ion; });
 	return at != c.rows.end() ? &*at : nullptr;
-}
-
-lab::SubstanceView holding(const std::string &species, bool wall = false) {
-	lab::SubstanceView s;
-	s.species = species;
-	s.wall = wall;
-	return s;
 }
 
 const lab::MetalChart &fresh() {
@@ -181,16 +175,12 @@ TEST_CASE("the metal chart: copper's and aluminium's edges are the lab's own liv
 TEST_CASE("the metal chart: a row only for a metal met, copper's ammonia note once ammonia was, a measured pH shown with its source (Stage 1173)") {
 	const lab::MetalChart &file = lab::builtin_metal_chart();
 	const chem::SpeciesTable &t = lab::builtin_table();
-	lab::MetMemory met;
-	CHECK(lab::rows_met(file, met).empty());
-	lab::ItemView beaker;
-	beaker.contents.push_back(holding("copper_sulfate_aq"));
-	beaker.contents.push_back(holding("glass", true)); // (its wall: nothing met)
-	CHECK(met.meet(beaker, t));
-	CHECK_FALSE(met.meet(beaker, t)); // (nothing new)
-	CHECK(met.elements.count("Cu") == 1);
-	CHECK(met.elements.count("Si") == 0);
-	std::vector<const lab::MetalRow *> rows = lab::rows_met(file, met);
+	// what was met is the compendium's memory (Stage 1277): a metal met where a met species holds its element
+	lab::compendium::Memory memory;
+	CHECK(lab::rows_met(file, memory.met, t).empty());
+	CHECK(memory.meet(t, "copper_sulfate_aq"));
+	memory.met.insert("no_such_species"); // (an id kept from another table: no row)
+	std::vector<const lab::MetalRow *> rows = lab::rows_met(file, memory.met, t);
 	REQUIRE(rows.size() == 1);
 	CHECK(rows[0]->id == "copper_ion");
 	CHECK(lab::row_said(*rows[0], false).find("ammonia") == std::string::npos);
@@ -198,18 +188,13 @@ TEST_CASE("the metal chart: a row only for a metal met, copper's ammonia note on
 	char edge[32];
 	std::snprintf(edge, sizeof edge, "pH %.1f", rows[0]->forms_ph);
 	CHECK(lab::row_said(*rows[0], false).find(edge) != std::string::npos);
-	lab::ItemView water;
-	water.contents.push_back(holding("ammonia_aq"));
-	lab::ItemView alum;
-	alum.contents.push_back(holding("aluminium_chloride_aq"));
-	CHECK_FALSE(met.met_formula("NH3", t));
-	met.meet(alum, t);
-	if (t.has(t.find("ammonia_aq"))) {
-		met.meet(water, t);
-		CHECK(met.met_formula("NH3", t));
-	}
-	rows = lab::rows_met(file, met);
-	CHECK(rows.size() == 2);
+	CHECK_FALSE(lab::met_formula(memory.met, "NH3", t));
+	CHECK(memory.meet(t, "aluminium_chloride_aq"));
+	REQUIRE(t.has(t.find("ammonia_aq")));
+	CHECK(memory.meet(t, "ammonia_aq"));
+	CHECK(lab::met_formula(memory.met, "NH3", t)); // (the ammonia note's condition)
+	rows = lab::rows_met(file, memory.met, t);
+	CHECK(rows.size() == 2); // (ammonia's nitrogen and hydrogen are no metal's)
 	const auto al = std::find_if(rows.begin(), rows.end(), [](const lab::MetalRow *r) { return r->id == "aluminium_ion"; });
 	REQUIRE(al != rows.end());
 	CHECK((*al)->forms_ph < rows[0]->forms_ph + 10.0);
@@ -232,9 +217,9 @@ TEST_CASE("the metal chart: a row only for a metal met, copper's ammonia note on
 
 TEST_CASE("the metal chart: at a person's pace: the metals tab shows a row once a vessel holding copper is handled, its pH bar and edges, kept with progress (Stage 1173)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
-		{"id": "blue", "at": [4, 4], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 100}, "copper_sulfate_aq": {"mol": 0.01}}}]})",
-			why);
+	const char *const bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "blue", "at": [4, 4], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 100}, "copper_sulfate_aq": {"mol": 0.01}}}]})";
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(1.0 / 60.0);
 	float hx = 960.0f, hy = 540.0f;
@@ -281,6 +266,24 @@ TEST_CASE("the metal chart: at a person's pace: the metals tab shows a row once 
 	CHECK(number);
 	CHECK(fourteen);
 	const nlohmann::json p = nlohmann::json::parse(ui->progress());
-	REQUIRE(p.contains("met"));
-	CHECK(std::find(p.at("met").at("elements").begin(), p.at("met").at("elements").end(), "Cu") != p.at("met").at("elements").end());
+	REQUIRE(p.contains("met")); // (the compendium's memory: the species met)
+	CHECK(std::find(p.at("met").begin(), p.at("met").end(), "copper_sulfate_aq") != p.at("met").end());
+	// kept with progress: another screen given it shows copper's row with nothing handled; one given an older file
+	// (no "met") shows none
+	for (const bool kept : { true, false }) {
+		std::unique_ptr<lab::Ui> other = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(other != nullptr, why);
+		nlohmann::json given = p;
+		if (!kept) {
+			given.erase("met");
+		}
+		REQUIRE_MESSAGE(other->set_progress(given.dump(), why), why);
+		CHECK(nlohmann::json::parse(other->progress()) == given); // (written back as it was)
+		ui.swap(other);
+		hx = 960.0f;
+		hy = 540.0f;
+		click("notebook");
+		click("notebook:tab:metals");
+		CHECK(element(*ui, "notebook:metal:copper_ion").has_value() == kept);
+	}
 }

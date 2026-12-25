@@ -11,7 +11,7 @@ so far, read off by the puzzles of "Bases bring metals out, acids take them back
 | 2 | The reaction log: `lab/reaction_log.hpp` (`ReactionLog::see`, `equation_runs`, `log_json`), kept with progress (`chem-progress/1`'s "reactions") | `the reaction log: kept with progress ...`, `... at a person's pace: chalk tipped into acid ...` |
 | 3 | The metal chart made at build: `lab/metal_chart.hpp` (`make_metal_chart`), `chem_tool metal-chart`, `data/metal_chart.json` embedded, MC1 | `the metal chart: data/metal_chart.json is the engine's speciation made again (MC1) ...`, ctest `metal_chart_drift` |
 | 4 | Held to the lab's live speciation | `the metal chart: copper's and aluminium's edges are the lab's own live speciation ...` |
-| 5 | What was met (`lab::MetMemory`), the rows shown, the metals tab | `the metal chart: a row only for a metal met ...`, `... at a person's pace: the metals tab ...` |
+| 5 | What was met (the compendium's memory, Stage 1277), the rows shown, the metals tab | `the metal chart: a row only for a metal met ...`, `... at a person's pace: the metals tab ...` |
 | N | Sign-off | |
 
 ## The reaction log
@@ -116,12 +116,13 @@ pH, and none is compared here. The chart reads one where a row of the file carri
 pH x (ref)" beside the bar; the test gives a row one); a stage that cites measured precipitation pHs adds them, and its
 TDD says where the engine and the measurement differ. The engine is never fitted to them.
 
-**What was met** (`lab::MetMemory`, small and in one place so Stage 1277's compendium memory can take it over): the elements and
-species of each vessel the player handles: chosen (`selected`) or carried (`drag`), as each view is taken, and each item
-a command through `Ui::Impl::act` names (as it was, and as it is after). A vessel's wall is not met. Kept with progress as
-"met": `{"elements": [symbols], "species": [ids]}`, written only where it holds something. (Stage 1277's compendium
-keeps its own "met", the substances met; the coordinator joins the two keys after 1277 lands, so the format is left as
-it is here.) A row is shown once its
+**What was met** is the compendium's memory (Stage 1277, `lab::compendium::Memory::met`, GAME_SPEC §13.27): the species
+of each vessel the player handles (chosen, carried, grouped or paired, as each frame is taken; no wall, no trace) and of
+each card they read, kept with progress as "met" (`[ids]`). The chart keeps no memory of its own (`rows_met` reads the
+met species' elements, `met_formula` whether NH3 was met), so there is one "met" in chem-progress/1, as 1277 wrote it:
+an older file (no "met") loads and shows no row, and is written back as it was. (Until main brought 1277, this stage
+kept its own elements and species under the same key; that was dropped at the merge, and with it the meeting of what a
+command names: the compendium's rule is the one.) A row is shown once its
 element is met.
 
 **The ammonia note** is shown only once the player has met ammonia (a species of formula NH3, in water or as gas): puzzle

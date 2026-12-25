@@ -378,38 +378,30 @@ std::string check_MC1(const MetalChart &file, const MetalChart &fresh, double ph
 	return {};
 }
 
-bool MetMemory::meet(const ItemView &v, const SpeciesTable &table) {
-	bool fresh = false;
-	for (const SubstanceView &c : v.contents) {
-		if (c.wall) {
-			continue;
-		}
-		const SpeciesId s = table.find(c.species);
-		if (!table.has(s)) {
-			continue;
-		}
-		fresh = species.insert(c.species).second || fresh;
-		const SpeciesDef &d = table.species(s);
-		for (int e = 0; e < table.element_count(); ++e) {
-			if (d.atoms[static_cast<size_t>(e)] > 0) {
-				fresh = elements.insert(std::string(table.element(e).symbol)).second || fresh;
-			}
-		}
-	}
-	return fresh;
-}
-
-bool MetMemory::met_formula(std::string_view formula, const SpeciesTable &table) const {
-	return std::any_of(species.begin(), species.end(), [&](const std::string &id) {
+bool met_formula(const std::set<std::string> &met, std::string_view formula, const SpeciesTable &table) {
+	return std::any_of(met.begin(), met.end(), [&](const std::string &id) {
 		const SpeciesId s = table.find(id);
 		return table.has(s) && table.species(s).formula == formula;
 	});
 }
 
-std::vector<const MetalRow *> rows_met(const MetalChart &chart, const MetMemory &met) {
+std::vector<const MetalRow *> rows_met(const MetalChart &chart, const std::set<std::string> &met, const SpeciesTable &table) {
+	std::set<std::string, std::less<>> elements; // what the met species hold
+	for (const std::string &id : met) {
+		const SpeciesId s = table.find(id);
+		if (!table.has(s)) {
+			continue; // (an id kept from another table)
+		}
+		const SpeciesDef &d = table.species(s);
+		for (int e = 0; e < table.element_count(); ++e) {
+			if (d.atoms[static_cast<size_t>(e)] > 0) {
+				elements.insert(std::string(table.element(e).symbol));
+			}
+		}
+	}
 	std::vector<const MetalRow *> out;
 	for (const MetalRow &r : chart.rows) {
-		if (met.elements.count(r.element) > 0) {
+		if (elements.count(r.element) > 0) {
 			out.push_back(&r);
 		}
 	}
