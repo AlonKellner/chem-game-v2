@@ -2942,7 +2942,10 @@ void Simulation::stratify(const Column &col) {
 			break;
 		}
 	}
-	for (size_t i = floor_layer; i < n && area_m2 > 0.0; i = n) {
+	// (the law's own range: a tank in a uniform field. A spun tube's field grows along it, and there its mixing is not held
+	// to any measurement: there the plumes stir nothing, as a centrifuge's gradients stand unstirred)
+	const bool uniform = world_.meta(col.top).field_gradient == 0.0;
+	for (size_t i = floor_layer; i < n && area_m2 > 0.0 && uniform; i = n) {
 		if (!liquid(i) || !liquid(i - 1)) {
 			continue;
 		}

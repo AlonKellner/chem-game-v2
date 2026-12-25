@@ -34,7 +34,12 @@ height), read between its foot and its top (`saturation_at`). Not the kernel, no
   (k nu kappa)` over 1707.8, Chandrasekhar 1961; the solvent's conduction and diffusivities) its plumes entrain across the
   density step at Deardorff, Willis and Stockton's `w_e / w* = A / Ri*`, A = 0.25: the column's potential energy rises by
   `A / 2 g alpha Q h / c_p` a second (`penetrative_power`), Q the heat into the layer through its links other than the
-  column's, spent by `mix`. A layer over another is warmed through its sides, not from below, and takes none.
+  column's, spent by `mix`. A layer over another is warmed through its sides, not from below, and takes none. Two bounds:
+  the plumes raise no more than the heat's own flow can pay for (Carnot: each link's heat `q (1 - T / T_other)`, the
+  layer's temperature times the entropy the link makes), and they act only in a uniform field, the law's own tank. In a
+  spun tube (a field that grows along it) `mix` priced the work at one field and lowered the column's potential where it
+  meant to raise it: the isopycnic and ultracentrifuge spins' entropy fell by 2.6e-9 J/K a step (T2, found by the full
+  lab suite). A centrifuge's gradient stands unstirred, as it does in one.
 - (d) **Diffusion follows temperature already:** `ion_diffusion`, D as T over the solvent's viscosity to Walden's power
   (Stage 65), some 3.4 times at 100 °C what it is at 25 °C. Nothing added.
 - **Their energy.** What the bubbles and the plumes raise of the column's potential energy is taken from no cell's heat
@@ -82,6 +87,7 @@ Every experiment with gas through a layered column, or a layered column on a fla
   Ri* the law was fit over is not known here (the abstract read). Boiling's bubbles, some 1e5 times stronger in the user's
   beaker, mix it first.
 - Grenville's blend time is an impeller's; bubbles are taken as one as wide as the column.
+- A spun tube's heated layer entrains nothing (the law is a tank's, in a uniform field).
 - A layer warmed through its sides drives no entrainment (no wall plume across the interface); the condensing heat in the
   upper layer drives none either.
 
