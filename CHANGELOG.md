@@ -18,6 +18,12 @@
   `tools/shader_budget.json` written: one line of code, `corner_step` one more line written out.
   `docs/TDD_1213_CORNER_BESIDE.md`.
 
+## Unreleased (2026-12-24, Stage 1223; a goal by a colour's name)
+
+- `docs/TDD_1223_COLOUR_BY_NAME.md`. A quantity `"colour"` measured by an ISCC-NBS name ("blue"): 1 where daylight
+  through a vessel's liquid is named so (as the readout names it), 0 where not. Goals ask it ("is purplish blue", "is not
+  yellowish pink" on the slot), and so may monitors and conditions (puzzle system 2). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
@@ -85,6 +91,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1297.11 (2026-12-24, Stage 1249; a goal by the player's own label)
+
+- `docs/TDD_1249_LABELLED.md`. A quantity `"labelled"` measured by the words a label may be ("acid|hydrochloric acid"):
+  1 where the player's own label (Stage 1170) is one of them, case and spaces aside. A secret bench's goal can ask the
+  player to name a vessel for what it holds. No record and no schema moves.
 
 ## 0.1297.10 (2026-12-24, Stage 1170; a secret bench's vessels tell their labels, not what they hold, until it is solved)
 

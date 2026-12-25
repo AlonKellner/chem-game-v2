@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8580,6 +8580,16 @@ does not judge the player: it says what is wanted, and whether what is there mee
   with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
   term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
   never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
+- **A label of the player's** (Stage 1249, `docs/TDD_1249_LABELLED.md`; puzzle systems 2 and 3, q1088's answer: the goal
+  term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
+  be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
+  them, their case and the spaces round them aside, 0 where not or where there is none. A goal's slot says `is labelled
+  "acid"` (the first word), and with a vessel in it, the label it has now.
+- **A colour by name** (Stage 1223, `docs/TDD_1223_COLOUR_BY_NAME.md`; puzzle system 2, the puzzles' "colour by
+  name"). A quantity `"colour"` whose measure is one of ISCC-NBS's 29 names, as the readout spells them (Stage 273:
+  "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
+  liquid. A goal's term asks it with `at_least 1` (is) or `below 1` (is not); its slot says "is purplish blue" or "is not
+  yellowish pink", and with a vessel in it, the colour it is now. Another name is refused, naming the 29.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9371,12 +9381,14 @@ be edited): a level edited is another challenge (T-COM-1).
   and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
   Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
   clamp that is not true or false, and the bench a clamp on a supply.
+=======
 - **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
   counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
   refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
   "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
   exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
   of copies, or on a thing on a square, is refused.
+>>>>>>> theirs
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
