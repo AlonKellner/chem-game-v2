@@ -1,0 +1,67 @@
+// The user's play (2026-12-25, Stage 1358; their look at Stage 1196's nickel crystals): a beaker of a nickel salt's
+// solution boiled down on a burner: "many flickering specks near the water's depletion and while crystals form". Their
+// save (native/tests/data/nickel_crystals_specks.json) played on at a person's pace, frames of 1/60 s, walked for SM1
+// (GAME_SPEC §18: nothing on the bench changes at once; lab/smooth.hpp).
+#include "lab/lab.hpp"
+#include "lab/smooth.hpp"
+#include "lab/smooth_screen.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+
+namespace {
+
+std::string read_save(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+std::unique_ptr<lab::Ui> opened() {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/nickel_crystals_specks.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	return ui;
+}
+
+} // namespace
+
+TEST_CASE("nickel specks: explore (Stage 1358)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	lab::SmoothScreen screen(*ui, [] { return opened(); });
+	lab::SmoothWalk walk(screen, lab::SmoothMeasure{});
+	const int MOST = 60 * 60 * 3;
+	for (int f = 0; f < MOST; ++f) {
+		walk.frame(1.0 / 60.0);
+		if (f % 600 == 0) {
+			const lab::LabView v = ui->lab().view();
+			for (const lab::ItemView &i : v.items) {
+				if (i.id == "beaker") {
+					double water = 0.0, solid = 0.0;
+					for (const lab::SubstanceView &x : i.contents) {
+						water += x.species == "water" && x.phase == 'l' ? x.g : 0.0;
+						solid += x.phase == 's' ? x.g : 0.0;
+					}
+					MESSAGE("frame " << f << " ticks " << v.ticks << ": water " << water << " g, solids " << solid << " g, " << i.celsius << " C, found " << walk.report().found.size());
+				}
+			}
+		}
+	}
+	walk.finish();
+	const lab::SmoothReport &r = walk.report();
+	MESSAGE("frames " << r.frames << " found " << r.found.size() << " unresolved " << r.unresolved);
+	for (const lab::SmoothFound &f : r.found) {
+		std::ostringstream c;
+		for (const std::string &s : f.causes) {
+			c << s << "; ";
+		}
+		MESSAGE(f.screen_s << " s (lab " << f.lab_s << "): tile " << f.move.x << "," << f.move.y << " eye " << f.move.eye << " samples " << f.move.samples << " tiles " << f.move.tiles << " body " << f.move.body << " excl '" << f.excluded << "' causes " << c.str());
+	}
+}
