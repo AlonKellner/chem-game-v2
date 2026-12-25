@@ -24,7 +24,7 @@ std::string middle(lab::Ui &ui, const std::string &name) {
 
 TEST_CASE("notebook: at a person's pace, opened with a reading recorded, every button of it is told by its painted words (Stage 1462)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "record", "item": "flask", "what": "celsius"})", why), why);
 	for (int i = 0; i < 30; ++i) {
