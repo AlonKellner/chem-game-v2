@@ -109,6 +109,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1360.2 (2026-12-25, Stage 1338; a pour goes where the hand is)
+
+- `docs/TDD_1338_POUR_WHERE_THE_HAND_IS.md`. Playtest's faults on bff954172: a press over another cup while a pour by
+  hand comes back no longer tilts it again over the cup it left; it comes back and pours from the hand into the cup under
+  it. Reset empties the hand. The cabinet's parts and its glass tubing are named in the tree as painted under their
+  boxes. No record moves.
+
 ## 0.1360.1 (2026-12-24, Stage 1225; the engine's version, and the model named in a save, a journal and a level)
 
 - `docs/TDD_1225_MODEL_IDENTITY.md` (T-MODEL-2, `docs/roadmap/MODELS.md` §3.2-§6). On the official model no record and

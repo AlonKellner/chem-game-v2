@@ -545,6 +545,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (e.role != a11y::Role::Region && e.role != a11y::Role::Label) {
 			e.label = drawn_in(r);
+			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {
+				e.label = drawn_in(Rect{ r.x, r.y + r.h, r.w, 20.0f }); // (Stage 1338, Playtest) a cabinet's part: named under its box, as painted
+			}
 		}
 		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
 			e.role = a11y::Role::TextField;
