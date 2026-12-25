@@ -442,14 +442,17 @@ in.
 cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of saltpetre (a pinch, not one grain: see the run).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with a pinch each.
-**Solved:** the salt's pinch: nothing. The saltpetre's pinch: crystals run out from it, and grams lie there a few minutes later. Take the cup out
-of the bath, and filter.
+**Solved:** the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and grams of them lie in the cup.
+Take the cup out of the bath, and filter.
 *A crystal needs one of its own kind to start on.*
 
 **Run:** Flow, 2026-12-24 (puzzle system 1): unseeded, the cold full water stays clear (0.00003 g in 40 min in ice), and the salt's grain
 starts nothing: the riddle holds. But the saltpetre's seed grows far too slowly at 0 °C: one grain 2 mg in 20 min, a pinch (0.1 g in 1000
 grains) 0.18 g in 20 min, against the grams a real seeded cup gives in minutes. Asked of Chem: whether crystal growth near 0 °C is too slow.
-25 waits on that, and so does 28 (a seeded crop of 9.5 g). The cup must come out of the bath before it is poured.
+Chem's answer: two faults, both to be fixed in its Stage 1294 (no date): saltpetre borrows copper sulfate's growth rate (8.6 times slower from
+25 to 0 °C, where saltpetre's own is 2.4 to 3.1 times), and the shared law breeds no new crystals in a stirred cup, the only source of a fast
+crop. So 25 and 28 stir after the seed, and give no minutes (a still cup that crashes would be a further law, with a source). They wait on
+1294. The cup comes out of the bath before it is poured.
 
 ### 26. Salt back, by the fire (R) (the user's 20)
 **Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
@@ -479,14 +482,14 @@ A second road is just as deliberate: each cup's weight for its size (18, 19). Sa
 40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
 **First:** dissolve it and boil it dry. Both come back, mixed.
 **Solved:**
-1. Heat until all of it is dissolved (65 °C). Cool, put in the grain, wait. Filter: 9.5 g of saltpetre, no salt in it.
+1. Heat until all of it is dissolved (65 °C). Cool, put in the grain and stir. Filter: 9.5 g of saltpetre, no salt in it.
 2. Boil the water that came through until only about 10 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
    the salt falls out while the cup boils.
 3. Filter it hot (23): 6.9 g of salt, no saltpetre in it.
 
 *Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
 
-**Run:** both.
+**Run:** both, as iteration 2 ran them. The seeded crop waits on Chem's Stage 1294, as 25 does; the grain is stirred in.
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
 crystal needs a first crystal of its own kind. A few drops tell about a whole cup.
