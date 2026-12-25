@@ -1,0 +1,120 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 67 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): the white that vanishes. 50 g of water with 5 mmol of zinc nitrate; 50 mL of 0.8 M caustic soda; a cup of acid (40 mmol in 60 g, more than it takes to bring the white back: Stage 1321, Puzzle's ask); a funnel with paper over a flask: zinc's white lives only between too little base and too much (R12 a2: all of the soda 0.03 g; 13 mL 0.497 g; acid after too much 0.438 g); all of this acid takes the white away again.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "zinc",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "clear water with zinc in it",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"zinc_nitrate_aq": {
+					"mol": 0.005
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				9,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "white",
+			"name": "the white solid",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "zinc_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.38
+				}
+			]
+		}
+	]
+}

@@ -12266,21 +12266,35 @@ vec3 relay_light(Path q) {
 // picture at the screen's pixels (GAME_SPEC §12.3), which a host scales as one, so the wall seen through glass
 // and beside it cannot part
 
-// The display's exposure (Stage 90, GAME_SPEC §12.2): the eye adapting as a pupil does, metered from the picture itself
-// (16 x 9 blocks, the brightest block's mean light), what the screen multiplies the pass's light by before it is brought
-// into the display's gamut. The pass's light is in shares of the room's white at its lights' level (what emits light of
-// its own the brighter against them as they are dimmed), so its picture of the room is the same at any level: 1 with
-// nothing brighter than the room's white, under 1 where something outshines it; the eye opens no wider than 8 times the
-// room's full light allows, nor closes past a 64th of it (between level / 64 and 8 level). The host keeps it
+// The display's exposure (Stage 90, GAME_SPEC §12.2): the eye adapting as a pupil does, what the screen multiplies the
+// pass's light by before it is brought into the display's gamut. The pass's light is in shares of the room's white at
+// its lights' level (what emits light of its own the brighter against them as they are dimmed), so its picture of the
+// room is the same at any level. (Stage 1222) The eye adapts to the room's light alone, not to a small light in its view
+// (a flame, a lamp): the room's white shown at 1 at its full light (100 cd/m2, ROOM_WHITE_CD_M2), and as it is dimmed the
+// cones open as Ferwerda et al. (1996, eq. 4; [@ferwerda1996adaptation]) give their threshold: the room shown at level t(100) / t(100 level) of
+// its full light (1, 0.78, 0.52, 0.28 and 0.14 at 100, 30, 10, 3 and 1 %); the rods are not modelled. The host keeps it
 // (`display_exposure`).
 const int METER_X = 16;
 const int METER_Y = 9;
 float meter_luminance(vec3 c) {
 	return 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z;
 }
-// what the brightest block's mean light (shares of the room's white at its lights' level) and that level ask of it
-float exposure_target(float brightest, float level) {
-	return clamp(min(1.0 / max(brightest, 1.0e-6), 1.0), level / 64.0, 8.0 * level);
+// the cones' threshold (cd/m2) at an adaptation luminance, its logarithm: Ferwerda et al.'s eq. 4, of its logarithm
+float cone_threshold_log(float log_l) {
+	if (log_l <= -2.6) {
+		return -0.72;
+	}
+	if (log_l >= 1.9) {
+		return log_l - 1.255;
+	}
+	return pow(0.249 * log_l + 0.65, 2.7) - 0.72;
+}
+// what the room's lights' level asks of it
+float exposure_target(float level) {
+	float l = clamp(level, 1.0e-4, 1.0);
+	float log_full = 2.0; // (the room's white at its full light, 100 cd/m2)
+	float log_l = log_full + log(l) / log(10.0);
+	return l * exp((cone_threshold_log(log_full) - cone_threshold_log(log_l)) * log(10.0));
 }
 // a frame's step toward it, in its logarithm: closing in 0.1 s, opening in 0.7 s (most of the way in 0.3 s and 2 s)
 float exposure_step(float e, float target, float dt) {

@@ -193,7 +193,8 @@ public:
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);
 	bool infrared() const;
-	// (Stage 90) the room's lights, a share of their full light (the top bar's "lights")
+	// (Stage 90) the room's lights, a share of their full light (the top bar's "lights"; Stage 1222: a dimmer, where it is
+	// set, 0.01 to 1; the room drawn follows it over some 0.25 s)
 	double room_level() const;
 	// The supplies' pictures (GAME_SPEC §13.1, Stage 61): each supply's box is a picture captured once, by the
 	// renderer's own source on the CPU, of it alone in its box as the room lights it, kept by what is drawn of it.

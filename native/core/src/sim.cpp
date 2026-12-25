@@ -8,6 +8,7 @@
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
+#include "excess.hpp"
 #include "rates.hpp"
 
 #include <algorithm>
@@ -2496,6 +2497,48 @@ void Simulation::held_up(CellId layer, std::span<const SpeciesAmount> amounts, d
 	fell_.push_back(row);
 }
 
+namespace {
+
+// (GAME_SPEC §6 Drains, X2, X3; Stage 1252) whether what stays of a cell's liquid is still a solution where the share
+// `share` of it goes. Each species that runs is rounded down for itself and its ions to what is neutral (`neutral_part`,
+// as `transfer` has it), so some quanta of ions too many stay: nothing beside a film, but beside the last few quanta of
+// its water an ionic strength of hundreds. Held to MOST_IONIC_STRENGTH itself, or to what it was with X3's allowance
+// where it was past that already
+bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double share) {
+	std::vector<SpeciesAmount> runs;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table.species(id);
+		if (cell.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+			runs.push_back(SpeciesAmount{ id, Amount{ static_cast<int64_t>(static_cast<double>(cell.amount[s]) * share) } });
+		}
+	}
+	neutral_part(table, runs);
+	double liquid = 0.0, was_liquid = 0.0, charged = 0.0, was_charged = 0.0; // quanta; sum z^2 n
+	bool dissolved = false;
+	for (const SpeciesAmount &m : runs) {
+		const SpeciesDef &def = table.species(m.species);
+		const int64_t was = cell.amount[static_cast<size_t>(m.species.index)], stays = was - m.amount.quanta;
+		if (def.phase == Phase::Liquid) {
+			liquid += static_cast<double>(stays);
+			was_liquid += static_cast<double>(was);
+		} else {
+			const double z2 = static_cast<double>(def.charge) * static_cast<double>(def.charge);
+			charged += z2 * static_cast<double>(stays);
+			was_charged += z2 * static_cast<double>(was);
+			dissolved = dissolved || stays > 0;
+		}
+	}
+	if (!(liquid > 0.0)) {
+		return !dissolved;
+	}
+	const double per_kg = 0.5 * excess::SOLVENT_MOL_PER_UNIT;
+	const double ionic = per_kg * charged / liquid;
+	return ionic <= MOST_IONIC_STRENGTH || ionic <= per_kg * was_charged / was_liquid * (1.0 + std::max(1e-6, 1.0 / liquid));
+}
+
+} // namespace
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2549,6 +2592,9 @@ void Simulation::drain_liquids() {
 				const double left = room - fraction * runs;
 				own = std::min(own, left >= rests ? 1.0 : left > 0.0 ? left / rests : 0.0);
 			}
+		}
+		if (fraction > 0.0 && fraction < 1.0 && !stays_a_solution(table, upper, fraction)) {
+			fraction = 1.0; // (Stage 1252) its last few quanta go with the rest
 		}
 		// of each solid: the liquid's share of what it carries, and what runs by itself (Stage 482: of what runs by itself
 		// as given, the top of a sediment)
@@ -5677,10 +5723,35 @@ void Simulation::guide_after() {
 	// its own share it took the steps of the whole). A dissolved species keeps its own (a solution's probes read it by
 	// concentration), and a solid its own: its first grains are what a salt grows on, where without them it must
 	// nucleate again
-	const auto trace_floor = [&](size_t s, double floor, int64_t total) {
+	// (Stage 712, the user, 2026-12-22: inbox requests 198, 216) A liquid's trace by the larger of its cell's matter and the
+	// liquid its room would hold (the vessel's volume, a column's whole, at the liquid's own molar volume): a cell that is
+	// mostly gas held micrograms of dew in an empty cylinder (its 0.08 g of air) to a fiftieth of a hundredth of itself, the
+	// whole lab's step with it. A full vessel's is as before, near enough; a cell with no room said, its matter alone
+	const auto room_holds = [&](int32_t cell, size_t s) {
+		const CellMeta &m = world_.meta(CellId{ cell });
+		const double room = m.column_volume > 0.0 ? m.column_volume : m.rigid ? m.volume : 0.0, molar = table.species(SpeciesId{ static_cast<int32_t>(s) }).molar_volume;
+		return room > 0.0 && molar > 0.0 ? room / molar / MOL_PER_QUANTUM : 0.0;
+	};
+	// (Stage 1205) a solid that shrinks is on its way to none, and nothing grows on it: held by GUIDE_SOLID_TRACE of its cell,
+	// where there is a liquid for it to go into (`wet`, asked only for one). With none, by itself as before: a metal burning
+	// away heats what it lies in, 5 K of a crucible's 1,460 C
+	const auto trace_floor = [&](size_t s, double floor, int64_t total, int32_t cell, bool shrinks, const auto &wet) {
 		const Phase phase = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase;
-		const bool by_cell = phase == Phase::Liquid || (phase == Phase::Solid && s < guide_grains_.size() && guide_grains_[s] == 0);
-		return by_cell ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+		if (phase == Phase::Liquid) {
+			return std::max(floor, guide_limits_.trace * std::max(static_cast<double>(total), room_holds(cell, s)));
+		}
+		const bool by_cell = phase == Phase::Solid && s < guide_grains_.size() && guide_grains_[s] == 0;
+		if (by_cell) {
+			return std::max(floor, guide_limits_.trace * static_cast<double>(total));
+		}
+		return phase == Phase::Solid && shrinks && wet() ? std::max(floor, std::min(guide_limits_.trace, GUIDE_SOLID_TRACE) * static_cast<double>(total)) : floor;
+	};
+	// (Stage 1205) whether a cell holds a liquid, for a solid to dissolve in
+	const auto wetted = [&](CellId of, const SparseCounts &held) {
+		const auto &here = present(of).species;
+		return std::any_of(here.begin(), here.end(), [&](int32_t k) {
+			return table.species(SpeciesId{ k }).phase == Phase::Liquid && static_cast<size_t>(k) < held.size() && held[static_cast<size_t>(k)] > 0;
+		});
 	};
 	const auto burned_here = [&](int32_t c, int32_t s) {
 		return std::any_of(guide_burned_.begin(), guide_burned_.end(), [&](const MouthBurned &b) { return b.cell == c && b.species == s; });
@@ -5798,7 +5869,12 @@ void Simulation::guide_after() {
 				// came to a hundredth of the crucible (docs/TDD_479_SOLID_BY_ITS_CELL.md)
 				const bool grains = laws_[r]->surface && term.species.index == in;
 				const bool solid = !grains && world_.species().species(term.species).phase == Phase::Solid;
-				const double least = solid ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+				// (Stage 1205: grains worn away in a liquid, by GUIDE_SOLID_TRACE of their cell: the last of them goes ever faster as it shrinks)
+				const bool shrinks = grains && term.nu * extent < 0;
+				const double part = solid ? guide_limits_.trace
+						: shrinks && wetted(CellId{ began.cell }, now_held) ? std::min(guide_limits_.trace, GUIDE_SOLID_TRACE)
+																			: 0.0;
+				const double least = part > 0.0 ? std::max(floor, part * static_cast<double>(total)) : floor;
 				moved = std::max(moved, std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent)) / std::max(least, static_cast<double>(most_held)));
 			}
 			const double weight = std::min(1.0, moved / SHARE);
@@ -6156,7 +6232,7 @@ void Simulation::guide_after() {
 					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
 					// (Stage 441: a wall's ring's condensate, frost as dew, by its trace: what grows on the glass from nothing)
 					const double least = is_gas ? std::max(floor, gas_trace * static_cast<double>(cell_gas))
-												: face ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : trace_floor(s, floor, total);
+												: face ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : trace_floor(s, floor, total, static_cast<int32_t>(c), now[s] < g.amount[s], [&] { return wetted(CellId{ static_cast<int32_t>(c) }, now); });
 					note(d / (limit * std::max(least, static_cast<double>(std::max<int64_t>(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
@@ -6208,6 +6284,14 @@ void Simulation::guide_after() {
 			}
 		}
 		const int64_t whole_gas = std::max(gas_was, gas_is);
+		const auto wet = [&] { // (Stage 1205) the group
+			for (size_t k = next_bit(of_group, species, 0); k < species; k = next_bit(of_group, species, k + 1)) {
+				if (sums[k * 2 + 1] > 0 && table.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Liquid) {
+					return true;
+				}
+			}
+			return false;
+		};
 		for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
 			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
 			if (was != is) {
@@ -6217,7 +6301,7 @@ void Simulation::guide_after() {
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
 				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
-				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total), static_cast<double>(of)));
+				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet), static_cast<double>(of)));
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}
