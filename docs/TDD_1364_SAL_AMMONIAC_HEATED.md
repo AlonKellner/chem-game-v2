@@ -6,8 +6,8 @@ gone by some 340 °C. The game has no hydrogen chloride gas.
 ## 1. The law (written before it is built)
 
 NH4Cl(s) = NH3(g) + HCl(g), one equilibrium from the heats, entropies and heat capacities of the three, no pressure of its own in `data/` and no special path.
-Hydrogen chloride comes with its whole set, by the laws ammonia has: it dissolves, spreads, smells and harms. The white solid that comes back on cool surfaces is
-the same law run backwards. Fuming hydrochloric acid: not included before the Inbox is told which records it moves.
+Hydrogen chloride comes with its whole set, by the laws ammonia has: it dissolves, spreads, smells and harms. The white solid that comes back on cool surfaces would be
+the same law run backwards; it is not built here (GAME_SPEC §20, `sal_ammoniac_no_white_crust`): a stage of its own. Fuming hydrochloric acid: not included before the Inbox is told which records it moves.
 
 ## 2. What it is held to (limits written 2026-12-25, before the sourced sum is made)
 
@@ -63,7 +63,7 @@ chloride, holds the faster back; ammonia already in the air holds the salt back.
 as a number, and none is made up from an abstract. So the game's salt leaves at the fastest the air lets it, and a real one may be slower. It goes in `data/simplifications.json`.
 Kuzmin's pan is not used to set it: that would be fitting to one case.
 
-**To settle in the kernel, not yet decided:** a wall takes a deposit from one gas only (`Kinetics::walls`, "one solid to one gas, each once"). The white solid on cool glass needs a wall that takes two
+**Left to a stage of its own:** a wall takes a deposit from one gas only (`Kinetics::walls`, "one solid to one gas, each once"). The white solid on cool glass needs a wall that takes two
 gases together, in the salt's proportion. Until it is built, no text may say the white solid comes back on cool surfaces.
 
 **Built (the sum alone).** `spreading_rate`, `test_spreading.cpp`: one gas against its closed form, two against their quadratic, to 1e-10. Iodine keeps its closed form in the code, so its numbers

@@ -2036,6 +2036,15 @@
 			"error": "Heated sal ammoniac may leave faster than the real salt does; by how much is not known"
 		},
 		{
+			"id": "sal_ammoniac_no_white_crust",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) The ammonia and hydrogen chloride of heated sal ammoniac stay gases as they cool in the air: no white smoke forms, and no white crust on cool glass",
+			"error": "All of the salt driven off leaves as gas; really it comes back as a white solid on what is cool nearby; how much of it was not looked up"
+		},
+		{
 			"id": "strong_acid_vapour_high",
 			"about": "model",
 			"touches": [
