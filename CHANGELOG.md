@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1417; the ARM pace ratios made again)
+
+- **The ARM pace ratios made again** (tooling; `docs/TDD_1417_ARM_RATIOS_AGAIN.md`): spectra's was 0.777 where the machines read 0.627 since
+  Stage 1287; the rest by 1 to 3 %.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
