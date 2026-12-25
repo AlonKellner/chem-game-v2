@@ -98,4 +98,12 @@ one test), so it is put on main alone; 1167 takes it from there, and its debt in
 on 1167. Merged by hand with Stage 712: a liquid's trace is 712's, by its cell or its room; a shrinking crystal's is this stage's. Its
 records are made again on main; what they move is said here.
 
-RECORDS
+Eighteen experiments' digests move. Of 113,967 readings, 34 pass their resolution, all of ammine's, and none is a report's:
+
+- The ice bath under the suction flask, from "Dry on the suction" (index 21) on: 313.555 to 313.527 g of ice, then 290.568 to 290.461 g
+  after "Back to the room's temperature", 10.7 of a balance's 0.01 g; its water the other way. 32 readings. The crystals drying there
+  shrink, so those minutes are cut into other steps; the bath's melting follows the cut by 0.107 g in 290. Stage 1167 moved the same bath
+  as much (290.477). The salt collected goes from 2.36586 to 2.36576 g.
+- Two traces under 1e-10 g are gone (ethanol's vapour over the sample, hydroxide in the crucible).
+
+On 1167 this rule moved no reading past its resolution (section 7).
