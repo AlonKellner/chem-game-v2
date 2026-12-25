@@ -37,6 +37,12 @@
 			"title": "Heat makes room",
 			"summary": "Warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.",
 			"explain": "How much a solid can dissolve depends on the temperature, and by very different amounts. Warming 100 g of water from 20 to 60 °C lets it take more than three times as much saltpetre (about 32 g to 110 g), but hardly any more table salt (36 g to 37 g). So heat is the cure for a saltpetre that will not all go, and more water is the cure for salt. What heat dissolved is held only while it stays hot: cooled, the water has less room again, and the extra comes back out as crystals."
+		},
+		{
+			"id": "cold",
+			"title": "Cold from salt",
+			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -200,6 +206,17 @@
 			"explain": ""
 		},
 		{
+			"id": "too_little_water",
+			"title": "Too little water",
+			"summary": "Dissolve all of the saltpetre.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/too_little_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "one_burner",
 			"title": "One burner, a little water",
 			"summary": "Dissolve each solid in its own cup.",
@@ -213,6 +230,28 @@
 				"Pour the extra 10 mL of water into the salt's cup, and put the burner under the saltpetre's cup until it reaches about 60 °C."
 			],
 			"explain": "First: each solid into its own cup; both keep a rest. Since the choice of cure looks free, many heat the salt and give the water to the saltpetre: the hot salt still keeps 1.6 g, and the saltpetre keeps grams too. Then: the water and the fire are each good for one cup, and the salt did not care about the fire, so the fire is not for the salt. Solved: the 10 mL of water into the salt's cup, the burner under the saltpetre's cup, to 60 °C. Both clear. Heat makes room for some solids, and hardly any for others."
+		},
+		{
+			"id": "no_cold_bath",
+			"title": "Freeze it without the cold bath",
+			"summary": "Freeze the water in the tube.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/no_cold_bath.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "cold_without_ice",
+			"title": "Cold without ice",
+			"summary": "Cool this water below 12 °C.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/cold_without_ice.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		}
 	]
 }
