@@ -48,7 +48,10 @@ what forms. Screen saw a mock-up first and asked for six changes (below), all bu
 ## The badges
 
 `Ui::Impl::follow_signs` (each frame, before `names_follow`): each vessel's `ItemView::reactions` (the screen's shaped
-view) matched to its badges by `signs::key_of` (the kernel's reactions a sign is made of, in order). A new sign that runs
+view) matched to its badges, those running first, each to the badge not yet taken whose last sign shares the most of its
+reactions (the same `signs::key_of` first). A net process gains or loses an equilibrium as its rates shift: the chalk's
+sign in the first run on the runners was given a new badge whenever it did, so it moved along its row and its panel
+named another sign's species. Matched by what it shares, it keeps its badge. A new sign that runs
 takes its vessel's least free slot. A slot is freed only once its badge has faded out, so a badge never moves along its
 row. A sign that stopped, or left the view's signs, keeps its last words while it fades over 2 s. Its name is
 `sign:<vessel>:<slot>`. `paint_signs` (after the HUD labels, under the panels) draws it in the screen's own pixels.
