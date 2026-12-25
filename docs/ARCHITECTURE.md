@@ -1957,6 +1957,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
 - (Stage 1443, `docs/TDD_1443_DOCS_CITE_TESTS.md`) `tools/check_doc_tests.py` (ctest `doc_test_names` and its self-test): the living docs' backticked test names each start a TEST_CASE's name, and "The map" names every public header.
 - (Stage 1453, `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`) `tools/remote.py`: a filtered check (TC, LTC, LSF, RE) whose shards together ran no test case or entry fails, naming its filter; TC= with LTC=/LSF= refused.
+- (Stage 1479, `docs/TDD_1479_A_MERGE_TRIED_LEAVES_NO_MARK.md`) `tools/land.py`: `git()` gives every `merge-tree` it runs a
+  marks' file thrown away, unless the caller names its own; `conflicts` is `make conflicts`.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.

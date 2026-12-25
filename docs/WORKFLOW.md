@@ -45,6 +45,7 @@ make claim TOPIC='...'          # (Stage 448) the next free stage number, claime
 make news                       # (Stage 448) the lands of the last day and what to do after merging main (every make says those since its last)
 make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding the GPU once (MOST=7200 its limit, slots.py renew; QUIET=90); slots.py holder: who holds it
 make land-check                 # what merging main would leave (every gate prints it as a line)
+make conflicts B=stage-N ONTO='stage-M'  # any branch's conflicts with main and with others, leaving no mark (Stage 1479)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
 make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
@@ -575,6 +576,9 @@ nor is replaced by it.
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
   in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
+- **`make conflicts B=stage-N [ONTO='stage-M ...']`** (Stage 1479): the files a merge of that branch would leave in
+  conflict, with main and with each named branch merged into main before it; tried in no worktree, no mark left. Never a
+  bare `git merge-tree`: the merge drivers write "make again" marks into the git directory it runs in.
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
   (Stage 357) It also merges the branch with each queued branch as the train would (onto main and the ones before it)
