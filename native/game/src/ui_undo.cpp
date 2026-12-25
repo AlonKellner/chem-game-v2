@@ -109,6 +109,31 @@ auto Ui::Impl::undo_words(const json &command) const -> std::string {
 	return words;
 }
 
+namespace {
+
+// (Stage 1436, SM1) the screen's eases of a vessel, rebased by the lab's clock going back `back_by` ticks: an undo places
+// the same bench (the same ids), so what each vessel gains or loses at once is drawn by the eases it already has (liquid
+// by Stage 764's arrival, solids by Stage 720's tip, colour by Stage 764's tint), not a run begun again (note_flows)
+template <class Flows> void rebase_flows(Flows &flows, int64_t back_by) {
+	const double back_s = seconds_of_ticks(back_by);
+	for (auto &[name, f] : flows) {
+		f.ticks = f.ticks >= 0 ? f.ticks - back_by : f.ticks;
+		for (auto &c : f.changes) {
+			c.at.ticks -= back_by;
+		}
+		f.tint.at.ticks -= back_by;
+		for (auto &h : f.heaped) {
+			h.at.ticks -= back_by;
+		}
+		for (auto &p : f.plumes) {
+			p.at -= back_s;
+		}
+		f.across_since = f.across_since >= 0.0 ? f.across_since - back_s : f.across_since;
+	}
+}
+
+} // namespace
+
 auto Ui::Impl::undo_step(bool back) -> void {
 	gesture_logged = gesture_n; // (what the frames after it command is no action of the player's)
 	entry_gesture = 0;
@@ -135,6 +160,9 @@ auto Ui::Impl::undo_step(bool back) -> void {
 	if (onto.size() > UNDO_MOST) {
 		onto.erase(onto.begin());
 	}
+	const int64_t back_by = lab->ticks() - e.lab->ticks(); // (a redo's goes forward: under nought)
+	rebase_flows(flowing, back_by);
+	rebase_flows(other_face.flowing, back_by);
 	lab.place(std::move(e.lab), back ? "undo" : "redo"); // (the journal writes its save: the lab's replay loads it)
 	if (journal) {
 		journal->set_procedure(std::move(e.procedure)); // (the report's procedure leaves out what was undone)
