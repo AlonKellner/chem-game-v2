@@ -86,6 +86,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1278.10 (2026-12-24, Stage 1271; each test that fails on main has a row of its own)
+
+- `docs/TDD_1271_A_ROW_FOR_EACH_TEST.md`. No behaviour of the lab and no record moves. `make errors` names each test that fails on main, not the
+  failed run alone; Stage 1151's test of the text player no longer reads a list it has just made again.
+
 ## 0.1278.9 (2026-12-24, Stage 1262; puzzles 13 and 14, the pink salt)
 
 - `docs/TDD_1262_THE_PINK_SALT.md`. "The pink salt, washed" and "Save the pink salt": water or acid filled with white
