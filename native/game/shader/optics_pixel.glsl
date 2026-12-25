@@ -11456,11 +11456,21 @@ vec3 shoulder(vec3 c) {
 // The whitening (BT.2446-1 6.1.8; request 1267, the user's C): past the room's white (CIELAB L* 100), a light's CIELAB
 // chroma lowered by (L* - 100) / (L* at the shoulder's peak - 100), its L* and hue kept, so the brightest light the
 // display shows is a grey, as a bright light looks; at or under the room's white nothing changes (D65, sRGB's primaries)
-float cielab_f(float t) {
+// (Stage 1275, after reading) CIELAB's f is defined for t >= 0; a light the Bezold-Bruecke turn has taken past the
+// spectral locus has a negative X or Z, where f's straight part, carried on, grew as t and not as its cube root (589 nm at
+// 984 room whites: Z/Zn -14.5 read as f -113, a chroma of 24 500 for some 2 500). Past 0, f is f's own turned about its
+// value at 0 (f(-t) = 2 f(0) - f(t)): a signed cube root, continuous and smooth through 0, and so its inverse
+float cielab_f1(float t) {
 	return t > 0.008856451679035631 ? pow(t, 1.0 / 3.0) : t * 7.787037037037037 + 0.13793103448275862;
 }
-float cielab_back(float f) {
+float cielab_f(float t) {
+	return t >= 0.0 ? cielab_f1(t) : 0.27586206896551724 - cielab_f1(-t);
+}
+float cielab_back1(float f) {
 	return f > 0.20689655172413793 ? f * f * f : (f - 0.13793103448275862) / 7.787037037037037;
+}
+float cielab_back(float f) {
+	return f >= 0.13793103448275862 ? cielab_back1(f) : -cielab_back1(0.27586206896551724 - f);
 }
 vec3 whiten(vec3 c) {
 	float y = 0.2126729 * c.x + 0.7151522 * c.y + 0.0721750 * c.z;

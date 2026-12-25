@@ -202,6 +202,36 @@ TEST_CASE("display: the whitening (BT.2446-1 6.1.8, the user's C in request 1267
 	CHECK(lch[1] < 1e-6 * lch[0]);
 }
 
+TEST_CASE("display: the whitening of a light the Bezold-Bruecke turn has taken past the spectral locus (its Z negative) keeps as much of its chroma, for its share, as the light before the turn on the locus: CIELAB's f carried past 0 as a signed cube root (Stage 1275)") {
+	// (Stage 1275, after reading the merged gate: Stage 82's sodium pixel shown 1, 0.915, 0.765, for 1, 0.985, 0.970)
+	// 589 nm at 984 room whites (Stage 82's pixel's light), and the same turned by Bezold-Bruecke as the screen turns it in
+	// a lit room (its 1 at 100 cd/m2, the room's white 100 cd/m2)
+	double on[3], turned[3];
+	spectral(589.0, 984.0, on);
+	std::copy(on, on + 3, turned);
+	lab::optics_bezold_bruecke(turned, 100.0, 100.0);
+	const auto z_of = [](const double *c) { return 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2]; };
+	MESSAGE("Z: on the locus " << z_of(on) << ", turned " << z_of(turned));
+	REQUIRE(z_of(on) > 0.0);
+	REQUIRE(z_of(turned) < 0.0);
+	// each one's OKLab chroma kept by the whitening, over its own share (1 - (L* - 100) / (L* at the peak - 100))
+	const double peak = display()["shoulder"]["peak"].get<double>(), lmax = 116.0 * std::cbrt(peak) - 16.0;
+	const auto kept = [&](const double *c) {
+		double w[3] = { c[0], c[1], c[2] }, before[3], after[3];
+		lch_of(c, before);
+		lab::optics_whiten(w);
+		lch_of(w, after);
+		const double y = 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2];
+		return after[1] / before[1] / (1.0 - (116.0 * std::cbrt(y) - 16.0 - 100.0) / (lmax - 100.0));
+	};
+	const double k_on = kept(on), k_turned = kept(turned);
+	MESSAGE("OKLab chroma kept over the share: on the locus " << k_on << ", turned " << k_turned);
+	// (the limit written before any number was read: within a factor 1.5 either way; CIELAB's straight part carried past
+	// 0, as built first, kept some 12 times as much)
+	CHECK(k_turned < 1.5 * k_on);
+	CHECK(k_turned > k_on / 1.5);
+}
+
 TEST_CASE("display: the pupil is Watson and Yellott's unified formula's, open to the room's white (Stage 1275)") {
 	for (const double adapting : { 0.01, 1.0, 10.0, 100.0, 1000.0 }) {
 		MESSAGE("a room of " << adapting << " cd/m2: the pupil " << lab::optics_pupil_mm2(adapting) << " mm2");
