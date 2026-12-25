@@ -660,9 +660,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
 	if (m.menu_chosen && !down && !m.down) {
 		// (Stage 779) the clock's menu, a panel of its own chosen there: shut as the hand moves on (not at the click's
-		// release, which is the choice's own), until the hand is back on the clock's pill
-		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y)) {
-			m.menu_chosen = false;
+		// release, which is the choice's own), until the hand is back on the clock's pill or
+		// gone from the menu's space
+		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y) || Impl::drawer_in(x) != Impl::Drawer::Menu) {
+			m.menu_chosen = false; // (on the pill again, or gone from the menu's space: as before)
 		} else if (m.right_notes.pinned != Impl::Drawer::Menu && m.right_notes.hover == Impl::Drawer::Menu) {
 			m.right_notes.hover = Impl::Drawer::None;
 		}
@@ -788,11 +789,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		if (pressed) {
 			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;
-			const std::array<bool, 4> was{ m.notices_open, m.notebook_open, m.debug_open, m.menu };
+			const std::array<bool, 3> was{ m.notices_open, m.notebook_open, m.debug_open }; // (the experiments' list: the menu's own)
 			m.press(x, y);
-			if (in_menu && was != std::array<bool, 4>{ m.notices_open, m.notebook_open, m.debug_open, m.menu }) {
-				// (Stage 779) a choice in the clock's menu that opens a panel of its own (the notices, the notebook, debug,
-				// the experiments' list) shuts the menu once the hand moves on from the click (booknotes_hover's caller), as
+			if (in_menu && was != std::array<bool, 3>{ m.notices_open, m.notebook_open, m.debug_open }) {
+				// (Stage 779) a choice in the clock's menu that opens a panel of its own (the notices, the notebook, debug)
+				// shuts the menu once the hand moves on from the click (booknotes_hover's caller), as
 				// a menu's choice does: it would lie over what it opened
 				m.menu_chosen = true;
 			}
@@ -2298,11 +2299,11 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
 		const bool held_over = impl_->right_holds(x, y);
-		if (held_over || impl_->name_at(x, y, {}) != what) {
+		if (held_over || impl_->name_at(x, y, {}).rfind("booknote:", 0) == 0) {
 			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
 			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen. (Stage 779) The same
-			// where something else is named at its middle (a booknote's tab at the screen's edge over a part of it): a
-			// part named it; none such, its middle as before
+			// where a booknote is named at its middle (its tab at the screen's edge over a part of it): a part named it;
+			// none such, its middle as before
 			const float mx = x, my = y;
 			bool seen = false;
 			float best = std::numeric_limits<float>::infinity();
