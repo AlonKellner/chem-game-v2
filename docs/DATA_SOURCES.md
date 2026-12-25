@@ -552,9 +552,9 @@ Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every ste
 
 ## Every landing drawn (Stage 1087)
 
-`data/drops.json` `fall_absorbance_times` (design, not measured): a falling drop's mask is drawn at 3 times its liquid's
-own absorbance over its width. A 4.6 mm drop is on screen for a few frames; at its own absorbance a dilute solution's is
-not seen. The inbox's answer to question 980 on the user's behalf; the user judges it at the look.
+`data/drops.json` `fall_absorbance_times` (design, not measured) was a falling drop's mask drawn at 3 times its
+liquid's own absorbance over its width. (Stage 1190: removed. The drop is the pass's own body, at its liquid's own
+absorbance through its own thickness, as it hung; the user found the darker mask "flat and cartoonish".)
 
 ## Nickel sulfate (Stage 47)
 
@@ -2971,6 +2971,41 @@ NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as th
 **Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
 as ethanol's (methane's, Stage 535). Not scored.
 
+## A burner stood in a vessel (Stage 783)
+
+**Designed, not measured.** A spirit burner's outside as it stands in a vessel (`data/flame.json` spirit.outside_mm): a
+cylinder 34 mm across and 29 mm tall, its bottle and collar as the screen draws them (Stage 124's 40 by 34 pixels at
+11.75 pixels a centimetre, glassware's scale). Its flame stands over it by its wick. A real lamp's 60 mL bottle is
+larger (some 50 to 60 mm across): the lab keeps the drawn size, so what it displaces and where its flame reads the gas
+it stands in are where the screen shows them (GAME_SPEC §20).
+
+## A flame put out (Stage 770)
+
+**Takahashi, Linteris and Katta (2005).** Physical and chemical aspects of cup-burner flame extinguishment (NIST, the
+Halon Options Technical Working Conference 2005; read in NIST's open copy, nist.gov R0501586): carbon dioxide's
+minimum extinguishing concentration for a methane cup-burner flame, 15.7 % +- 0.6 % by volume (k = 2), the fuel at
+0.92 cm/s, the air in the plateau region.
+
+**Heptane's limit.** Carbon dioxide's cup-burner concentration for n-heptane in three open primary reports: Senecal
+(Kidde-Fenwal), Flame extinguishing concentration by the cup burner method, Table 3, 20.7 and 20.9 % (ISO 14520 / NFPA
+2001 burner, 40 L/min of air); Preece, Mackay and Chattaway (Kidde Research), The cup burner method - a parametric
+analysis, Table 2, 22.2 % +- 0.5 %; Takahashi, Linteris and Katta (2006), Further studies of cup-burner flame
+extinguishment, 19.2 % +- 0.8 % (25 L/min of air, which they say reads low). The game's: their mean, 20.7 % (the three
+reports' own values: 20.8, 22.2, 19.2).
+
+**Heptane's enthalpy of formation.** The NIST Chemistry WebBook, n-heptane, gas phase: -187.8 +- 0.79 kJ/mol (Prosen
+and Rossini, 1945, combustion calorimetry; listed first).
+
+**Ethanol's limit, the gate.** Carbon dioxide's cup-burner concentration for ethanol, 20.8 % (unheated fuel; 23.0 %
+heated), VdS's data as Lee (Worcester Polytechnic Institute MSc thesis, 2004, Table 2) quotes DiNenno's SFPE Handbook
+(3rd ed., 2002): secondary, its conditions and uncertainty not given. Not taken into the law: the gate it is held to,
+within 0.04 either way, a band stated before the law was computed (one critical temperature scatters some 100 K over
+fuels; at the table's constant heat capacities that is some 0.04 of carbon dioxide's share).
+
+The game's: the critical flame temperature is the mean of methane's and heptane's adiabatic temperatures, each burnt
+with as much of air holding its limit's carbon dioxide as brings its oxygen, from 25 C, at the table's heat capacities
+(2333 K); ethanol's limit by the same law is 0.190 (methane's own 0.167).
+
 ## The Meker burner (Stage 595)
 
 **Meker's catalogue.** G. Meker's own catalogue of his burners (Paris, 1933; read 2026-12-19 in the Conservatoire
@@ -3236,6 +3271,12 @@ temperature and pressure (Gladstone and Dale's), so one number a gas serves ever
   Eckert's air speed across it, u_x = 5.17 nu (0.952 + Pr)^(-1/2) Gr_x^(1/2) / x (Holman), which with that thickness
   carries up exactly the heat its wall gives (the gate's test, within 1 %).
 - A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
+- (Stage 721) A heavy gas that lands on the bench spreads over it as a gravity current: Britter (1979), Atmos. Environ. 13,
+  1241: a steady source's front at r = (0.84 +- 0.06) (g' Q)^(1/4) t^(3/4), Q its volume flux. **Abstract only**: read
+  from the abstract as a search's snippet gives it (scilit's listing); the full text is not read (its publisher's pages
+  refuse automated readers). To confirm from the paper or a second source: roadmap T-PLUME-4. The layer's front moves at Fr (g' h)^(1/2), h its depth, Fr = (3/4) 0.84^2 pi^(1/2) = 0.94 so that a steady
+  source gives Britter's radius (the gate's test, within 3 %). Once its front is slower than the room's draughts, they
+  mix it into the room's air at their speed over its radius (design, with the draughts' 5 cm/s).
 
 ## A flame under a floor (Stage 320)
 
@@ -5970,12 +6011,27 @@ rolling boil 8 dB under its song, 125 Hz–1 kHz within 4 dB, 4 kHz 13 dB under,
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).
 
-## Gases' own viscosities (Stage 780)
+## A mouth's gas at a point (Stage 813)
 
+What the plumes' reader (`lab/gas_share.hpp`, T-SMELL-6) spreads a weak mouth's gas by, in `data/shimmer.json`
+`reader`. A source too weak to rise or sink on its own leaves the mouth into the room's eddies: its steady near field is
+c = Q / (4 pi K r) (a point source in a turbulent diffusion coefficient K), giving way to the room's well-mixed mean
+over L = (K / ACH)^(1/2).
+
+| Value | Data | Source | Conditions |
+|---|---|---|---|
+| K = 0.0019 m²/s | `reader.eddy_m2_s` | Cheng et al. 2011 (Environ. Sci. Technol. 45, 4016), Table 1: the least of eleven fits | a naturally ventilated house's room, 0.17 air changes an hour, a continuous point source, monitors 0.25 to 5 m away |
+| 0.17 /h | `reader.air_changes_h` | the same row | the same |
+| 4 L | `reader.reach` | design | its share brought to nought smoothly there: exactly the room's air beyond |
+
+The paper's range: K from 0.001 to 0.013 m²/s, growing with the air changes (K / L² = 0.52 ACH + 0.31 /h, L the
+room's cube root). A still teaching laboratory with no forced draught is taken as their stillest room. The gate: the
+reader's own test holds Q / (4 pi K r) at the paper's distances (`test_gas_share.cpp`).
+
+## Gases' own viscosities (Stage 780)
 Each gas's own dynamic viscosity (`data/species.json`, a gas's `viscosity`: `kelvin` and `upa_s`, every 50 K), in
 place of air's for every gas (GAME_SPEC §6, Flow between vessels: a conduit's Reynolds number). Read between points
 linearly in ln µ against ln T, and on along the end points' slope beyond them (a power of T). Retrieved 2026-12-22.
-
 | Gas | Rows | µ at 300 K (µPa s) | Isobar | Source |
 |---|---|---|---|---|
 | H₂ | 200–600 K | 8.9385 | 1 atm | NIST Chemistry WebBook, *Thermophysical Properties of Fluid Systems* (Lemmon, McLinden and Friend), normal hydrogen |
@@ -5991,20 +6047,16 @@ linearly in ln µ against ln T, and on along the end points' slope beyond them (
 | methanol | 300–600 K | 9.7142 | 1 kPa | the same |
 | cyclohexane | 300–600 K | 7.0574 | 1 kPa | the same |
 | dodecane | 300–600 K | 4.4122 | 10 Pa | the same |
-
 A condensable gas's isobar is one on which it is a vapour at its first row: the dilute gas's viscosity, which differs
 from 1 atm's by 0.07 % for N₂ and 0.06 % for CO₂ at 300 K (1 kPa against 1 atm) and 0.6 % for steam at 400 K (0.1 kPa
 against 1 atm). Held by `measured: each gas's viscosity is the NIST WebBook's (Stage 780)`: every gas at 300 K within
 1 %, and between rows at 325 and 475 K (the WebBook's own values there) within 1 %. Confidence: high (the reference
 correlations, 0.5–3 % by their authors).
-
 **None read** (`data/simplifications.json`, `gas_viscosity_air`): ethanol's, acetone's, propan-2-ol's, mercury's and
 iodine's vapours (the WebBook's fluids hold none of them), and a vapour a pack makes: air's (`solutions.json`,
 `gas_viscosity`).
-
 **Helium** (Stage 780): its atomic weight CIAAW's abridged 4.0026; its gas NIST-JANAF's (Chase 1998, He-001: Cp
 20.786, S 126.153 J/mol K at 298.15 K, its formation nought). Held by `measured: helium is NIST-JANAF's (Stage 780)`.
-
 **A mixture's** (code, `chem::wilke_viscosity`): Wilke's rule (Wilke 1950, *J. Chem. Phys.* 18, 517), µ = Σ x_i µ_i /
 Σ_j x_j Φ_ij, Φ_ij = [1 + (µ_i/µ_j)^½ (M_j/M_i)^¼]² / [8 (1 + M_i/M_j)]^½. Held to measured mixtures as Brokaw 1968
 (NASA TN D-4496, *Viscosity of gas mixtures*, Table I) tabulates them, each against the source's own pure gases:
@@ -6012,15 +6064,12 @@ helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–n
 1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
 mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
 18.54 µPa s at 300 K.
-
 ## Effusion through a pinhole (Stage 780)
-
 Buckingham and Edwards, *Efflux of gases through small orifices*, Scientific Papers of the Bureau of Standards 15
 (1920), No. 359 (NBS Sci. Paper 359): a test of Bunsen's method of a gas's density by its time of effusion. The gas in
 a bell over mercury, pushed out through the orifice into the room's air as the mercury rose past contact points; t, the
 seconds a cubic centimetre took over the interval between two points, at the geometric mean of the interval's
 pressure ratios; t'/t the test gas's over air's.
-
 - **The pinholes** (`data/glassware.json`, `pinholes`; measured): their orifices No. 28 (a hole of 0.069 mm through a
   platinum-iridium plate 0.10 mm thick) and No. 31 (0.087 mm, 0.10 mm), Table 5.
 - **Their gases** (section 5, Table 6): the hydrogen a commercial electrolytic gas, specific gravity 0.08587 in 1917
@@ -6036,7 +6085,6 @@ pressure ratios; t'/t the test gas's over air's.
 - **Not gated** (an open question, docs/TDD_780_EFFUSION.md): Graham's plate E (Graham 1846), into a sustained
   vacuum: the conduit law's choked rate, with each gas's own heat capacities' ratio, puts carbon dioxide 4.4 % and
   methane 5.8 % off his times.
-
 **A vessel's column** (Stage 725, measured): the open air over a vessel's liquid rings as a quarter-wave resonator,
 f = c / 4 (L + 0.6133 a), c = 343 m/s (air at 20 °C), 0.6133 a the end correction of an unflanged pipe's open end of
 radius a (Levine and Schwinger 1948); its Q by what its mouth radiates, π / (ka)², held within 0.5 and 30. Held by the
