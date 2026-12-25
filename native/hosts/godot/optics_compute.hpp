@@ -246,10 +246,13 @@ private:
 	godot::RID shown_;
 	godot::RID seen_; // (Stage 1332) what the screen shows: what the passes showed, with the eye's glare
 	godot::RID glare_; // (its head, then its pyramid)
+	godot::RID glare_args_; // (whether anything is past the white, and the steps' groups: indirect)
 	float glare_deg_ = 0.0f, glare_made_ = -1.0f; // (the eye's angle a pixel, and the head's)
 	int glare_levels_ = 0;
 	std::string probe_mark_;
 	bool metered_ = false; // (the frame's meter wrote the glare's light past the white)
+	std::vector<std::array<int32_t, 4>> glare_seen_; // (the parts of the screen seen when the glare's light was last written)
+	bool glare_seen_moved_ = true;
 	bool glare_on() const;
 	static constexpr int GLARE_MOST = CG_OPTICS_GLARE_MOST;
 	godot::Ref<godot::Texture2DRD> shown_texture_;
