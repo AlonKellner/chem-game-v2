@@ -32,13 +32,20 @@ One tree on the Mac, `native/build-core`, built from nothing three times at 09:2
 | (a) | 1,577 |
 | (a) and (b) | 868 |
 
-KIT
+The kit each gate packs for its shards on GitHub (`kit-core-commit`), as uploaded: 437 MB before (run 51756223702), 220 MB
+after (run 51769002343).
 
 ## What a crash shows
 
 `bash tools/lines_shown.sh` after `make core`: a crash, an abort and an ASan report, by the platform's own tools.
 
-LINES
+| | the Mac | Linux (run 51769053339) |
+|---|---|---|
+| a run ended by SIGSEGV | the system's report: `chem::check_P3 ... invariants.cpp 2186` | gdb: `volume_of_kept () at ./../core/src/excess_pitzer.cpp:723` |
+| a run ended by SIGABRT | `chem::Simulation::react(bool) sim.cpp 903` | `activities () at ./../core/src/thermo.cpp:1065` |
+| ASan, a planted overflow | `planted.cpp:3`, the same with either flag | `planted.cpp:3:9`, the same with either flag |
+
+What is lost without `DEBUG_INFO=full`: variables' values, arguments and types in a debugger.
 
 ## Cost
 
