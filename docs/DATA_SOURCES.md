@@ -4355,6 +4355,26 @@ or as their network drains, onto a sludge as bulky as they are, which packs ever
 thesis's ferric flocs' fractal dimensions were sought and could not be read (scans; a 403): the fractal dimension is
 design, and the cap is calibrated to the measured fall with it.
 
+## A wet solid (Stage 1167)
+
+`data/flocs.json` `drained`: what a bed's pores keep when the liquid over it has run off (GAME_SPEC §11 A wet solid;
+`docs/TDD_1167_WET_SOLIDS.md`). Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| The height the pores stay full to | 0.275 σ cos θ / (ρ g √K) | Brownell and Katz, as Gala and Chiang's review gives them, DOE/ET/14291-1 (osti.gov 6995919), eq 25, p. 24 | measured |
+| The film past it, a share of the pores | (K ρ g / σ cos θ)^−0.264 / 86.3 | the same, eqs 24 and 26 | measured |
+| The two joined | by the bed's height, full under and film over | the same, eqs 22 and 23 | measured |
+| The bed's permeability K | ε³ d² / (180 (1 − ε)²) | Kozeny and Carman ("Flocs (Stage 316)") | measured |
+
+Held to: six quartz sands' water left after gas has run through, 0.32, 0.14, 0.12, 0.12, 0.12, 0.10 of their pores at 0.16
+to 2.56 mm (Haugen and others, arXiv 2301.07347, tables 2 and 3): the law gives 0.29, 0.14, 0.11, 0.09, 0.08, 0.06, low in
+the coarse ones; and two sands' pull at half drained, some 4.0 and 1.25 kPa at 0.21 and 0.65 mm (Hernandez-Perez and
+others 2025, C. R. Geoscience 357, 475, figure 5, read off the graph). Haugen's own pressure at which gas first enters is
+half the law's or less (15 mbar against 30 at 0.16 mm; 3.3 against 9 at 0.67 mm): a bed begins to empty before the height
+the law calls full. A bed's own porosity is the lab's heap's, 0.5 (their sands: 0.37
+packed to 0.44 poured into water).
+
 ## Beads that stay apart (Stage 522)
 
 `data/flocs.json` `floc.cohesive_um_of`: the size under which a solid's own grains clump, where it is not `cohesive_um`; 0: at

@@ -924,6 +924,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			const bool boiled_out = j.value("boiled_out", false);
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)
+			std::map<int32_t, int64_t> all; // (Stage 1292) what it holds in all its cells, as declared: no air
 			for (const auto &[into, what] : holds) {
 				std::map<int32_t, int64_t> taken; // (Stage 63) each species' quanta, a retired formula unit's as its ions (exact)
 				CellState sized; // (Stage 522, GAME_SPEC §9 Sizes) its solids set in several sizes: their classes, as the kernel keeps them
@@ -972,6 +973,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				for (const auto &[index, quanta] : taken) {
 					b.set_amount(into, SpeciesId{ index }, Amount{ quanta });
+					all[index] += quanta;
 				}
 				if (!sized.grades.empty()) {
 					b.set_grades(into, sized.grades);
@@ -981,6 +983,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				if (into != item.cell) {
 					b.set_temperature(into, item_kelvin);
+				}
+			}
+			// (Stage 1292, GAME_SPEC §13.10) a mystery's answer tells what its vessel held as the bench was opened
+			if (std::any_of(item.labels.begin(), item.labels.end(), [](const VesselLabel &l) { return labels::TYPES[static_cast<size_t>(labels::index_of(l.type))].asks; })) {
+				for (const auto &[index, quanta] : all) {
+					item.started.push_back({ std::string(table.species(SpeciesId{ index }).id), static_cast<double>(quanta) * MOL_PER_QUANTUM });
 				}
 			}
 			if (item.kind == Kind::Vessel) {
@@ -1181,7 +1189,61 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			impl->goals.push_back(g);
 		}
 	}
+	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") the mistakes the bench declares: a goal's terms, item and time, no slot,
+	// and the hint it offers when it spoils the bench
+	if (bench.contains("spoils")) {
+		if (!bench.at("spoils").is_array()) {
+			why = "the bench's \"spoils\" are a list";
+			return nullptr;
+		}
+		for (const json &j : bench.at("spoils")) {
+			Goal g;
+			g.game = true;
+			g.slot = 0;
+			if (!j.is_object() || !j.contains("id") || !j.at("id").is_string() || j.at("id").get<std::string>().empty() || !j.contains("name") || !j.at("name").is_string() ||
+				!j.contains("hint") || !j.at("hint").is_string() || j.at("hint").get<std::string>().empty()) {
+				why = "a spoil of the bench has an \"id\", a \"name\" and a \"hint\"";
+				return nullptr;
+			}
+			g.id = j.at("id").get<std::string>();
+			g.name = j.at("name").get<std::string>();
+			g.hint = j.at("hint").get<std::string>();
+			if (!impl->terms_from(j.value("terms", json()), g.terms, why)) {
+				why = "the bench's spoil \"" + g.id + "\": " + why;
+				return nullptr;
+			}
+			if (j.contains("item")) {
+				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
+				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
+					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench";
+					return nullptr;
+				}
+				g.item = j.at("item").get<std::string>();
+			}
+			if (j.contains("for_s")) {
+				if (!j.at("for_s").is_number() || !(j.at("for_s").get<double>() >= 0.0) || j.at("for_s").get<double>() > 1.0e7) {
+					why = "the bench's spoil \"" + g.id + "\": its \"for_s\" is a time in seconds, 0 or more";
+					return nullptr;
+				}
+				g.for_s = j.at("for_s").get<double>();
+			}
+			const bool taken = std::any_of(impl->spoils.begin(), impl->spoils.end(), [&](const Goal &x) { return x.id == g.id; });
+			if (taken || impl->find_goal(g.id) >= 0 || impl->find(g.id) >= 0) {
+				why = "the bench's spoil \"" + g.id + "\" shares its id";
+				return nullptr;
+			}
+			impl->spoils.push_back(g);
+		}
+	}
 	impl->detect(true); // what is there from the start is not news
+	// (Stage 1292, GAME_SPEC §13.10) a mystery label on a bench that is not secret never resolves, its vessel's contents
+	// being told anyway: warned of, the bench opened all the same
+	for (const Item &x : impl->items) {
+		const bool asks = std::any_of(x.labels.begin(), x.labels.end(), [](const VesselLabel &l) { return labels::TYPES[static_cast<size_t>(labels::index_of(l.type))].asks; });
+		if (asks && !impl->limits.secret) {
+			impl->note(Notice::Warning, x.id, x.id + ": its mystery label will never be checked, as this bench is not secret");
+		}
+	}
 	std::unique_ptr<Lab> made(new Lab(std::move(impl)));
 	// (Stage 79) how the bench is set out before anyone acts: commands, as a player's, between no steps (two syringes
 	// tubed, one on a flask)
@@ -1511,6 +1573,7 @@ LabView Lab::view() const {
 	out.controls = m.controls;
 	out.notices = m.notices;
 	out.goals = m.goals;
+	out.spoils = m.spoils; // (Stage 1209)
 	for (Goal &g : out.goals) {
 		g.met = m.goal_met(g); // live
 	}
