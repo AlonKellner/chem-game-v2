@@ -236,3 +236,61 @@ TEST_CASE("puzzle help: at a person's pace: puzzle 1 opened from the list, two h
 	ui->frame(1.0 / 60.0);
 	CHECK(said(*ui, "walkthrough:text") == ui->puzzle_list()[0].explain);
 }
+
+// (Stage 1338, Playtest on bff954172) a pour by hand goes where the hand is: puzzle 1, the oil and water carried to cup C
+// and poured there three seconds, let go, the pointer at cup B half a second later and pressed four seconds. All of it
+// went into C, the pointer over B (a press while it came back from C tilted it again over C); with 0.8 s it went into B
+TEST_CASE("puzzle help: at a person's pace: a second press over another cup as the first pour comes back pours into the cup under the hand, never the one it left (Stage 1338)") {
+	for (const double move_s : { 0.5, 0.8, 0.2 }) {
+		CAPTURE(move_s);
+		std::unique_ptr<lab::Ui> ui = screen();
+		open_puzzle(*ui, "pour_apart");
+		const auto ml = [&](const char *id) {
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == id) {
+					return v.liquid_ml;
+				}
+			}
+			return -1.0;
+		};
+		const auto frames = [&](double s) {
+			for (int i = 0; i < static_cast<int>(s * 60.0 + 0.5); ++i) {
+				ui->frame(1.0 / 60.0);
+			}
+		};
+		float x = 0.0f, y = 0.0f; // (where the hand is)
+		const auto glide = [&](const char *to, double s, bool down) { // the pointer moved there over s seconds, a frame a step
+			float tx = 0.0f, ty = 0.0f;
+			REQUIRE_MESSAGE(reach::locate(*ui, to, tx, ty), to);
+			const int n = std::max(1, static_cast<int>(s * 60.0 + 0.5));
+			const float x0 = x, y0 = y;
+			for (int i = 1; i <= n; ++i) {
+				x = x0 + (tx - x0) * static_cast<float>(i) / static_cast<float>(n);
+				y = y0 + (ty - y0) * static_cast<float>(i) / static_cast<float>(n);
+				ui->pointer(x, y, down);
+				ui->frame(1.0 / 60.0);
+			}
+		};
+		REQUIRE(reach::locate(*ui, "item:layers", x, y));
+		ui->pointer(x, y, false);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+		frames(0.2);
+		glide("item:cup_c", 0.6, false);
+		REQUIRE(ml("cup_c") == doctest::Approx(0.0));
+		ui->pointer(x, y, true); // poured into C three seconds
+		frames(3.0);
+		ui->pointer(x, y, false);
+		const double c_let_go = ml("cup_c");
+		INFO("C had " << c_let_go << " mL as it was let go");
+		REQUIRE(c_let_go > 1.0);
+		glide("item:cup_b", move_s, false);
+		ui->pointer(x, y, true); // pressed over B four seconds
+		frames(4.0);
+		ui->pointer(x, y, false);
+		frames(3.0);
+		INFO("then C " << ml("cup_c") << " mL, B " << ml("cup_b") << " mL");
+		CHECK(ml("cup_c") < c_let_go + 3.0); // (what was running as it was let go dies away into C: no more)
+		CHECK(ml("cup_b") > 1.0);           // and the second press poured into B
+	}
+}
