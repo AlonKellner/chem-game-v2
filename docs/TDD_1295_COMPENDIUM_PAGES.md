@@ -57,7 +57,9 @@ case counts 1269 facts shown and 588 left off for want of a source (run 51710370
 table's molar mass), making a solution (`calc::solution_grams`), warned "only about X mol per kg of water dissolves: this
 will not all go in" where the molarity passes the model's solubility at 25 °C (a molality: for a dilute solution the two
 are within a few per cent, and the warning says "about"), and dilution (`calc::dilution_ml`). Each writes its result to the
-notebook (`n <formula>` mol, `m <formula>` g, `V1 stock` mL), as the notebook's calculator does.
+notebook (`n <formula>` mol, `m <formula>` g, `V1 stock` mL), as the notebook's calculator does. The page is open only while the
+notebook is open on its reference tab, so the note lands out of sight (on the notes tab): once written it is told once
+to the reader (`take_spoken`: "written to the notebook: n CaCO3, 0.5 mol"), by a press or by Enter on its button.
 
 **Reactions you have seen.** A titled hook only (`page:reactions`): Stage 1165's reaction signs, which would say which
 reactions the player has seen, are not on this branch's base (stage-1277 on stage-1254 on main).
@@ -72,7 +74,11 @@ its scroll as it was left (the list's scroll is not touched while a page is open
 **SM1.** The page scrolls 40 px a notch, eased over `FOCUS_FADE_S` (longer for a longer way, up to three times) from where
 it is; a part out of the view fades over 14 px (no clip in the draw list), and `Ui::locate` finds only whole parts. A
 source's box fades in and out as a card does (`cards::share`). Opening a page, or going back, replaces the list at once,
-as a notebook tab does.
+as a notebook tab does. Turns of the wheel inside one ease add to it: each moves the target by
+a notch and eases on from where the page is, over a time grown with the way left (one notch's pace while up to three are
+left, faster past that), so a fast turn never slows or stops the page (the SM1 case turns four notches three frames
+apart and holds every frame's step to no less than the one before). A name's card near the screen's foot is moved up
+whole, its "open the page ›" line with it (a substance's card and an element's, checked at 1050 px).
 
 **Records.** None should move: no experiment's bench or tutorial changed; the list's rows gain a "›" and their formula
 moves 24 px left, a card a line ("open the page ›") under its facts, neither on any golden. No `bench/`,

@@ -455,16 +455,22 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 				const double v = std::strtod(t.c_str(), &end);
 				return !t.empty() && end != nullptr && *end == '\0' && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
 			};
+			// (§13.28) written, and told once to the tree's reader: the notebook's notes are not in sight on its reference tab
+			const auto note = [&](const std::string &label, double value, const char *unit) {
+				if (act({ { "do", "note" }, { "label", label }, { "value", value }, { "unit", unit } })) {
+					spoken = "written to the notebook: " + label + ", " + number_text(value) + " " + unit;
+				}
+			};
 			if (p.text == "moles") {
 				if (const std::optional<double> n = number("moles")) {
-					act({ { "do", "note" }, { "label", "n " + formula }, { "value", *n }, { "unit", "mol" } });
+					note("n " + formula, *n, "mol");
 				}
 			} else if (p.text == "solution") {
 				if (const std::optional<double> c = number("molarity"), v = number("volume"); c && v) {
-					act({ { "do", "note" }, { "label", "m " + formula }, { "value", calc::solution_grams(*c, *v, k.sub.g_per_mol) }, { "unit", "g" } });
+					note("m " + formula, calc::solution_grams(*c, *v, k.sub.g_per_mol), "g");
 				}
 			} else if (const std::optional<double> c1 = number("stock"), c2 = number("wanted"), v2 = number("made"); c1 && c2 && v2 && *c1 > 0.0) {
-				act({ { "do", "note" }, { "label", "V1 stock" }, { "value", calc::dilution_ml(*c1, *c2, *v2) }, { "unit", "mL" } });
+				note("V1 stock", calc::dilution_ml(*c1, *c2, *v2), "mL");
 			}
 			return true;
 		}

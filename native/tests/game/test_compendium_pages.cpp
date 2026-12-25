@@ -331,6 +331,34 @@ TEST_CASE("pages: at a person's pace, a name's card says \"open the page\", and 
 	CHECK(hand.drawn("Prohaska et al. (2022)"));
 }
 
+TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is moved up whole, a line taller, and its \"open the page\" is reached and pressed (Stage 1295)") {
+	for (const std::string &which : { std::string("name:calcium_carbonate"), std::string("element:Cu") }) {
+		CAPTURE(which);
+		Hand hand;
+		const chem::SpeciesTable &table = lab::builtin_table();
+		const std::string words = which == "element:Cu" ? "A {element:Cu} wire." : "Some {name:calcium_carbonate|chalk} fizzes.";
+		hand.ui->show_text(lab::typeset::markup(words, table), 600.0f, 1050.0f, 18.0f, 400.0f);
+		hand.pause(0.1);
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE(hand.seen(which, nx, ny));
+		hand.glide(nx, ny, 0.4);
+		hand.pause(0.6);
+		const lab::Ui::NameCardView *c = hand.card(which);
+		REQUIRE(c != nullptr);
+		CHECK(c->share == doctest::Approx(1.0f));
+		CHECK(c->y >= 0.0f);
+		CHECK(c->y + c->h <= 1080.0f); // (whole on the screen, its last line too)
+		CHECK(c->y < ny); // (moved up from its word, not cut at the foot)
+		const std::string page = which == "element:Cu" ? "element:Cu" : "calcium_carbonate";
+		float ox = 0.0f, oy = 0.0f;
+		REQUIRE(hand.seen("page:open:" + page, ox, oy));
+		CHECK(oy < c->y + c->h);
+		CHECK(oy > c->y);
+		hand.open_by_card(which, page);
+		CHECK(hand.ui->compendium_page() == page);
+	}
+}
+
 TEST_CASE("pages: at a person's pace, grams typed into a page's calculator give the substance's moles, as lab/calculator.hpp works them out, written to the notebook (Stage 1295)") {
 	Hand hand;
 	hand.remember(many());
@@ -355,8 +383,22 @@ TEST_CASE("pages: at a person's pace, grams typed into a page's calculator give 
 	hand.type("0.5");
 	std::snprintf(want, sizeof want, "%.4g", lab::calc::grams(0.5, M));
 	CHECK(hand.drawn(want));
+	hand.ui->take_spoken(); // (what the moves said before)
 	hand.press("page:calc:note:moles");
 	CHECK(hand.notebook_csv().find("n CaCO3") != std::string::npos);
+	// told once to the reader, the notes being out of sight on the reference tab; then nothing more
+	const std::string told = hand.ui->take_spoken();
+	CHECK(told == "written to the notebook: n CaCO3, 0.5 mol");
+	hand.pause(0.3);
+	CHECK(hand.ui->take_spoken().empty());
+	// and by the keys: its button focused, Enter, told the same
+	hand.ui->focus("page:calc:note:moles");
+	hand.pause(0.1);
+	REQUIRE(hand.ui->focused() == "page:calc:note:moles");
+	hand.ui->take_spoken();
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.1);
+	CHECK(hand.ui->take_spoken() == "written to the notebook: n CaCO3, 0.5 mol");
 	// the tree has its fields, their values typed
 	bool field = false;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -512,6 +554,43 @@ TEST_CASE("pages: at a person's pace, back returns to the list where it was scro
 	for (size_t k = 1; k < ys.size(); ++k) {
 		CHECK_MESSAGE(std::fabs(ys[k] - ys[k - 1]) <= 10.0f, "a frame's jump of " << std::fabs(ys[k] - ys[k - 1]) << " px at frame " << k);
 		CHECK(ys[k] <= ys[k - 1] + 0.01f);
+	}
+	// fast turns of the wheel, four notches three frames apart, all inside one ease: they add to it, never restart it, so
+	// the part goes the four notches' way without a stop or a slowing as each comes (no stutter), a little a frame
+	hand.pause(0.6);
+	float at_x = 0.0f, at_y = 0.0f;
+	REQUIRE(hand.ui->locate(part, at_x, at_y));
+	std::vector<float> fast{ at_y };
+	for (int k = 0; k < 90; ++k) {
+		if (k % 3 == 0 && k < 12) {
+			hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		}
+		hand.frame();
+		float qx = 0.0f, qy = 0.0f;
+		if (!hand.ui->locate(part, qx, qy)) {
+			break;
+		}
+		fast.push_back(qy);
+	}
+	REQUIRE(fast.size() > 40);
+	CHECK(fast.front() - fast.back() == doctest::Approx(4.0f * 40.0f).epsilon(0.02)); // (all four: added, not the last alone)
+	std::vector<float> steps;
+	for (size_t k = 1; k < fast.size(); ++k) {
+		steps.push_back(fast[k - 1] - fast[k]);
+	}
+	for (size_t k = 0; k < steps.size(); ++k) {
+		CHECK_MESSAGE(steps[k] <= 10.0f, "a frame's jump of " << steps[k] << " px at frame " << k);
+		CHECK(steps[k] >= -0.01f);
+	}
+	// while it moves (the first frame to the last within a pixel of the end): every frame on, none slower than the one
+	// before it by more than a hair (each notch while it eases adds its way at the ease's own pace or faster)
+	size_t last = steps.size();
+	while (last > 0 && fast[last] - fast.back() < 1.0f) {
+		--last;
+	}
+	for (size_t k = 1; k < last; ++k) {
+		CHECK_MESSAGE(steps[k] > 0.5f, "stopped at frame " << k);
+		CHECK_MESSAGE(steps[k] >= steps[k - 1] - 0.05f, "slowed at frame " << k << ": " << steps[k - 1] << " then " << steps[k]);
 	}
 	hand.pause(0.3);
 	hand.press("page:back");
