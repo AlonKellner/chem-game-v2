@@ -194,7 +194,7 @@ pass-times: native
 #   make check                      # every entry
 #   make check AREA=core|lab        # chem_tests | lab_tests and the C API
 #   make check TC="conservation*"   # chem_tests -tc=<filter> (--no-skip with SKIP=0)
-#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp": its -sf=*<file>
+#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp[,test_b.cpp]": its -sf=*<file>, each
 # (Stage 190) a filter builds its binary alone (chem-tests, lab-tests), not the whole tree
 AREA ?= all
 TC ?=
@@ -212,8 +212,9 @@ ifneq ($(TC),)
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
+	$(if $(LSF),@python3 -I tools/remote.py lsf "$(LSF)",)
 	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" --away "$(check_hint)" -- \
-		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(subst $(comma),$(comma)*,$(LSF))",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
 		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
