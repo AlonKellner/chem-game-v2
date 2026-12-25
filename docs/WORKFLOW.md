@@ -35,6 +35,7 @@ make lab-tests                  # one binary built (chem-tests, chem-tool, chems
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
+python3 -I tools/ci.py left RUN # (Stage 1458) the tests a branch's gate (its run on GitHub) left out: over the limit, or by the cover; left out is not passed
 make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
@@ -46,6 +47,7 @@ make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding t
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
+make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
 make local-waits                # every local run's wait and length (tools/slots.py report)
 make native                     # the Godot extension, data copy, import
@@ -593,6 +595,8 @@ nor is replaced by it.
   (Stage 736) **A lane with no train boards the oldest branch held for its own gate alone**, where every queued one is held.
   (Stage 743) **While a lane's train runs, a second lane of its kind takes the oldest boarding branch alone** (`land/train-2`,
   `land/train-tools-2`, 12 shards), gated beside it; `LAND_LANES=1`: one lane of each kind, as before.
+  (Stage 1392, `docs/TDD_1392_ONE_GAME_LANE.md`) The tooling's alone: the game has one lane, its next train stacked on the
+  one under way. `LAND_GAME_LANES=2`: a second game lane too.
   (Stage 687, `docs/TDD_687_STACKED_STAGES_WAIT.md`) **A stage made on another that has not landed waits for it**, or rides
   behind it in the same train: queue both and do nothing more. `LAND_BELOW=0`: never held so.
   (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
@@ -767,7 +771,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 |---|---|
 | `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named; Stage 477: asked where none judges the tip): CI's gate runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
 | `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third; (Stage 1113) over 1000 entries, every third too: `SPARSE=1` or `THOROUGH=1` takes all) |
-| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed |
+| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests. (Stage 789) Named entries or a filter on a clean, pushed tip run on its branch gate's tree (merged with the main it merged). They take its kit and do not build. An entries check runs at its sampling (3; `SPARSE=1` every sample) and only what the gate did not pass at the same key. Not with `THOROUGH=1`, `ASAN=1`, edits, or a tip not pushed. (Stage 1453) TC= with LTC= or LSF= is refused (one binary is run: two checks, or RE=); a filtered check whose shards together ran no case or entry fails, naming its filter |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `native/build-core/chem_tool skips [ID...] [--steps A-B] [--all]` | (Stage 689) an experiment played with each gesture that sets a thing aside, opens, shuts or lets go left out: the steps that pass without it, and where the play is then stuck. Run it on a tutorial you write or change (2 to 100 s each) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
@@ -956,7 +960,8 @@ which the train does (main's verification runs it as ever).
     but the conductor (`CI_PRIORITY=1`) is answered from the cache or waits.
   - **How old an answer** (Stage 676): ten minutes at most near the limit (`CI_READS_OLD_S`), any age in a backoff; a
     read asked `fresh=True` is never answered from the cache. What a branch's head is, is asked of git (`ls-remote`).
-  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
+  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop. (Stage 1385: ctest `gh_direct` holds the
+    repository's scripts to it; a script of your own: `python3 -I tools/gh_direct.py check FILE...` before it runs.)
     `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.

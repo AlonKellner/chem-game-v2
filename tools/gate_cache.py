@@ -103,6 +103,11 @@ REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
 # (Stage 1299) GATE_UNTOLD_MOST_S=S: of those over a limit whose reach nobody can tell, the cheapest run within S seconds of
 # their cost, and the rest are named. Counted alone, chem_tool_play_puzzle reached main failing and unseen (2026-12-25)
 UNTOLD_MOST_S = float(os.environ.get("GATE_UNTOLD_MOST_S", "300") or 0)
+# (Stage 1458, docs/TDD_1458_WHAT_THE_GATE_LEFT.md) a branch that changes what the bench can hold or do runs these whatever
+# they cost: headless sessions that ask for every species (chemsim_folder, 26 s, was over the limit of 11, and failed on a
+# train of seven, 2026-12-25)
+SPECIES = ("data/species.json", "data/reactions.json")
+SPECIES_ENTRIES = re.compile(r"chemsim_")
 MUST_LINE = "Gate-Must:"
 MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
 
@@ -121,6 +126,24 @@ def must_of(message):
         pass
     print(f"gate_cache: !! {MUST_LINE} not understood ({said!r}): no entry is left out by a limit", flush=True)
     return re.compile("")
+
+
+def species_must(listing, changed):
+    """(Stage 1458) The entries of LISTING (ctest's) no limit leaves out where CHANGED (changed_since's) has the species or
+    the reactions."""
+    if not set(changed or ()) & set(SPECIES):
+        return set()
+    return must_names(listing, SPECIES_ENTRIES)
+
+
+def left_said(left, run=None):
+    """(Stage 1458) What a gate left out of what the change reaches, in one line; "" where nothing. LEFT: {"limit": names,
+    "cover": names}; RUN: its workflow run, to list them by."""
+    limit, cover = len(left.get("limit") or ()), len(left.get("cover") or ())
+    if not limit + cover:
+        return ""
+    return (f"{limit + cover} tests the change reaches were NOT run ({limit} over the time limit, {cover} left out by the cover): "
+            f"left out is not passed, a train or main runs them. Their names: python3 -I tools/ci.py left {run or 'RUN'}")
 
 
 def must_names(listing, must):
@@ -229,8 +252,23 @@ def rc_env():
     return sorted((k, v) for k, v in os.environ.items() if k.startswith(("CHEM_", "LAB_")))
 
 
+_libs = {}
+
+
 def linked_libs(binary, build):
-    """The shared libraries of BUILD_DIR the binary links (the C API's)."""
+    """The shared libraries of BUILD_DIR the binary links (the C API's). (Stage 1385) Asked once a binary as it stands: a plan
+    asked for each entry that runs it."""
+    try:
+        st = os.stat(binary)
+        key = (binary, build, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return linked_libs_read(binary, build)
+    if key not in _libs:
+        _libs[key] = linked_libs_read(binary, build)
+    return list(_libs[key])
+
+
+def linked_libs_read(binary, build):
     try:
         out = subprocess.run(["otool", "-L", binary], capture_output=True, text=True).stdout
     except FileNotFoundError:
@@ -605,6 +643,7 @@ class Selection:
     def __init__(self, build, listing, ident, keys, run, skipped, costs_for):
         self.build, self.listing, self.ident, self.keys = build, listing, ident, keys
         self.run, self.skipped, self.costs_for = run, skipped, costs_for
+        self.left = {"limit": [], "cover": []}  # (Stage 1458) reached and not run: by a limit, by the cover
 
 
 def reached_chosen(reached, cost_of, most):
@@ -778,6 +817,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     if must:
         print(f"gate_cache: {len(must)} entries no limit leaves out ({MUST_LINE[:-1]}): " + ", ".join(sorted(must)[:8])
               + (", ..." if len(must) > 8 else ""), flush=True)
+    species = species_must(listing, changed_since(os.environ.get("GATE_BASE"))) if measured else set()
+    if species:
+        print(f"gate_cache: the species or the reactions changed: {len(species)} headless sessions no limit leaves out", flush=True)
+        must |= species
+    left_out = {"limit": [], "cover": []}  # (Stage 1458)
     too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
@@ -864,6 +908,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         chosen, over = untold_chosen(untold, changed_since(os.environ.get("GATE_BASE")), cost_of, UNTOLD_MOST_S)
         run += chosen
         left += over
+        left_out["limit"] += over
         print(f"gate_cache: {len(untold)} entries over the limit that nothing tells the reach of (no reads: label, or no row in "
               f"the impact map): {len(chosen)} run" + (f" ({', '.join(chosen)})" if chosen else "")
               + (f"; left to main's gate: {', '.join(over)}" if over else ""), flush=True)
@@ -879,6 +924,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
         keys.update({n: k for n, k in reached if n in chosen})
         left += over
+        left_out["limit"] += over
         run += chosen
         print(f"gate_cache: {len(chosen)} of the {len(reached)} entries over the limit the change reaches run all the same "
               f"({took:.0f} s of their measured cost, at most {REACHED_MOST_S:g} s)"
@@ -920,8 +966,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
-            left_out = set(spared)
-            run = [n for n in run if n not in left_out]
+            left_out["cover"] = spared
+            run = [n for n in run if n not in set(spared)]
             heavy = sorted(spared, key=lambda n: -cost_of(n))[:6]
             longest = max(chosen, key=cost_of) if chosen else None
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
@@ -991,7 +1037,9 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             if os.environ.get("LOCAL_REST") == "remote":
                 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), "check", "--entries",
                                 rest_file, "--no-wait"])
-    return Selection(build, listing, ident, keys, run, skipped, costs_for)
+    out = Selection(build, listing, ident, keys, run, skipped, costs_for)
+    out.left = left_out
+    return out
 
 
 # (Stage 668) A path of the tree in a script's command: an argument of its own, or named inside one (`sh -c
@@ -1589,7 +1637,7 @@ def write_plan(path, chosen, shards, cores, quick=False):
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "left": {k: sorted(v) for k, v in chosen.left.items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
@@ -1660,7 +1708,13 @@ def run_plan(build, path, index, jobs, results_out):
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
+    rc = execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
+    if index == 0 and results_out and os.path.isfile(results_out) and any((plan.get("left") or {}).values()):
+        with open(results_out) as f:  # (Stage 1458) one shard's results say what the plan left: ci.py keeps them by run
+            got = json.load(f)
+        with open(results_out, "w") as f:
+            json.dump(dict(got, left=plan["left"]), f, indent=0, sort_keys=True)
+    return rc
 
 
 def union_history(files):
@@ -1779,10 +1833,13 @@ def merge_state(files, plan_path=None, summary=None):
             if n not in ok:
                 failed.append(n)
         times.update(r["times"])
-    missing = []
+    missing, left = [], {"limit": [], "cover": []}
     for path in ([plan_path] if isinstance(plan_path, str) else plan_path or []):
         plan = json.load(open(path))
         missing += [n for shard in plan["shards"] + [plan.get("first", [])] for n in shard if n not in ran]
+        for k in left:
+            left[k] += (plan.get("left") or {}).get(k, [])
+    said = left_said(left, os.environ.get("GITHUB_RUN_ID"))
     slowest = sorted(times.items(), key=lambda kv: -kv[1])[:10]
     print(f"gate_cache: merged {len(results)} results: {len(ran)} entries ran, {len(failed)} failed"
           + (f", {len(missing)} of the plan's never ran" if missing else "") + f"; {sum(times.values()):.0f} s summed",
@@ -1805,6 +1862,10 @@ def merge_state(files, plan_path=None, summary=None):
                 f.write(f"- never ran: `{n}`\n")
             if slowest:
                 f.write("\nThe slowest: " + ", ".join(f"`{n}` {t:.0f} s" for n, t in slowest) + "\n")
+            if said:
+                f.write(f"\n**{said}**\n")
+    if said:
+        print(f"gate_cache: {said}", flush=True)  # (its last line)
     return 1 if failed or missing or not results else 0
 
 

@@ -86,7 +86,7 @@
 		{
 			"part": "Boiling without the heat",
 			"title": "A gentle flame",
-			"text": "Choose the burner and set its valve to about a fifth open.",
+			"text": "Right-click the burner and set its valve to about a fifth open.",
 			"checks": [
 				{"text": "the valve at least 10% open", "when": {"item": "burner", "valve_at_least": 0.1}},
 				{"text": "and at most 40%", "when": {"item": "burner", "valve_at_most": 0.4}}
@@ -104,7 +104,7 @@
 		},
 		{
 			"title": "The full flame",
-			"text": "Open the burner's valve all the way.",
+			"text": "Right-click the burner and open its valve all the way.",
 			"checks": [{"text": "the valve fully open", "when": {"item": "burner", "valve_at_least": 0.95}}],
 			"play": [{"click": "item:burner"}, {"click": "valve:burner@1"}]
 		},

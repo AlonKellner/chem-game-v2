@@ -2,10 +2,12 @@
 // each step, so a liquor that gains while it runs out goes with the rest.
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <string>
 
 #include <nlohmann/json.hpp>
 
+#include "lab/contents.hpp"
 #include "lab/lab.hpp"
 
 namespace {
@@ -42,6 +44,16 @@ double liquid_g(const lab::Lab &l, const std::string &id) {
 	return g;
 }
 
+double liquid_ml(const lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &v : l.view().items) {
+		if (v.id == id) {
+			return v.liquid_ml;
+		}
+	}
+	FAIL("no item " << id);
+	return 0.0;
+}
+
 } // namespace
 
 TEST_CASE("a pour of all takes all there is, though its liquor gains on the way (Stage 693)") {
@@ -58,13 +70,13 @@ TEST_CASE("a pour of all takes all there is, though its liquor gains on the way 
 	const double after = grams(*l, "from", "copper_sulfate_pentahydrate");
 	MESSAGE("crystals " << before << " g, then " << after << " g; water left " << grams(*l, "from", "water") << " g");
 	CHECK(before - after > 0.1); // (the liquor did gain)
-	// what the liquor gained on its way went with it (the old pour left 0.58 g): what is left is under what the bench's
-	// top-loading balance shows at all, half its readability of 0.01 g (data/instruments.json), so a student weighing the
-	// emptied beaker reads 0.00 g. (Dissolving in the pour's own last step leaves some 0.19 mg; the pour does not run
-	// after its last.)
-	CHECK(grams(*l, "from", "water") < 0.5 * 0.01);
-	MESSAGE("liquid left " << liquid_g(*l, "from") << " g");
-	CHECK(liquid_g(*l, "from") == 0.0); // (none, not a trace: Watch's limit, set before any figure)
+	// what the liquor gained on its way went with it (the old pour left 0.58 g too much), and what is left is what the
+	// crystals' bed holds in its pores (Stage 1167, GAME_SPEC §11 A wet solid): the crystals left, of
+	// 2.286 g/cm^3 (data/species.json), are half of their bulk (contents::PACKING) and their liquor fills the other half. Within a drop,
+	// 0.05 mL: a hand is done at the last one (the user's choice, 2026-12-24, question 1249; 0.005 g and none before it)
+	const double pores = after / 2.286 * (1.0 - lab::contents::PACKING) / lab::contents::PACKING, left = liquid_ml(*l, "from");
+	MESSAGE("liquid left " << left << " mL, " << liquid_g(*l, "from") << " g; its bed's pores " << pores << " mL");
+	CHECK(std::fabs(left - pores) <= 0.05);
 }
 
 TEST_CASE("a pour of all leaves no liquid at all where it came from: none, not a trace (Stage 693)") {

@@ -1823,7 +1823,7 @@
               "type": "string"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
               "type": "string"
             },
             "from": {
@@ -1833,12 +1833,22 @@
             "at_mm": {
               "description": "(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height [mm]",
               "type": "number"
+            },
+            "tap": {
+              "description": "(Stage 1378) a water tap: the vessel under its spout filled from it to `to_ml`, the tap shut as it is reached",
+              "type": "string"
+            },
+            "to_ml": {
+              "description": "(Stage 1378) the volume the vessel under the tap is filled to [mL]",
+              "type": "number"
+            },
+            "rate": {
+              "description": "(Stage 1378) how far the tap opens at most, a share of full (1, 100 mL a second)",
+              "type": "number"
             }
           },
           "required": [
-            "do",
-            "item",
-            "from"
+            "do"
           ],
           "additionalProperties": false
         },
@@ -3025,8 +3035,21 @@
           }
         },
         "secret": {
-          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile",
-          "type": "boolean"
+          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile. (Stage 1402) Or a rule, or a list of rules: what each covers and keeps",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/secret_rule"
+            },
+            {
+              "type": [
+                "boolean",
+                "array"
+              ],
+              "items": {
+                "$ref": "#/$defs/secret_rule"
+              }
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -3038,6 +3061,35 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "secret_rule": {
+      "type": "object",
+      "description": "a secret rule",
+      "properties": {
+        "items": {
+          "description": "(Stage 1402) the vessels it covers, by id; none named: all",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hides": {
+          "description": "(Stage 1402) what each keeps from its details; none named: contents, volume, ph, pressure and conductivity (Stage 1424)",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "contents",
+              "mass",
+              "volume",
+              "ph",
+              "pressure",
+              "conductivity"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "knobs": {
       "type": "object",

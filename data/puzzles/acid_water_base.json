@@ -8,6 +8,10 @@
 	"room": {
 		"celsius": 20
 	},
+	"limits": {
+		"secret": true,
+		"readings": "instruments"
+	},
 	"items": [
 		{
 			"id": "c1",

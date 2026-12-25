@@ -774,6 +774,41 @@ TEST_CASE("lab: a drain comes off when either of its vessels is moved away, stow
 	}
 }
 
+// The least a vessel holds to its brim, mL. One with a mark, a tenth over it. One with none (Stage 1167) is named by about
+// what it holds: its name less what marked ware's marks may be off, the most of data/glassware.json's `marks_error` (a tenth)
+static bool unmarked(const lab::glass::Vessel &g) { return !(g.marks_ml > 0.0) && !(g.graduation_ml > 0.0) && !g.mark; }
+static double least_ml(const lab::glass::Vessel &g) {
+	static const double off = [] {
+		double most = 0.0;
+		const json ware = json::parse(read("data/glassware.json")); // (named: a loop does not keep a temporary's own parts alive)
+		for (const json &k : ware.at("kinds")) {
+			most = std::max(most, k.value("marks_error", 0.0));
+		}
+		return most;
+	}();
+	return (unmarked(g) ? 1.0 - off : 1.10) * g.nominal_ml;
+}
+
+TEST_CASE("lab: every vessel with no mark holds what it is named by, to within what a mark may be off (Stage 1167)") {
+	int met = 0;
+	const json ware = json::parse(read("data/glassware.json"));
+	for (const json &k : ware.at("kinds")) {
+		for (const json &size : k.at("sizes")) {
+			const std::string kind = k.at("name").get<std::string>();
+			const lab::glass::Vessel *g = lab::glass::find(kind, size.at("ml").get<double>());
+			REQUIRE(g != nullptr);
+			if (!unmarked(*g)) {
+				continue;
+			}
+			CAPTURE(kind);
+			MESSAGE(kind << " " << g->nominal_ml << " mL holds " << g->capacity());
+			CHECK(g->capacity() > least_ml(*g));
+			++met;
+		}
+	}
+	CHECK(met >= 11);
+}
+
 TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its capacity, its wall and floor are its standard's (Stage 24)") {
 	// GAME_SPEC §12.3: the flask a conical flask (ISO 1773), the beakers and the jar low-form beakers (ISO 3819),
 	// the acid's a screw-neck bottle (ISO 4796-1); the condenser is made to no standard yet
@@ -792,7 +827,9 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 		// (Stage 82) the flame tests' solutions
 		{ "sodium_chloride", "beaker" }, { "potassium_chloride", "beaker" }, { "lithium_chloride", "beaker" }, { "strontium_chloride", "beaker" }, { "copper_sulfate", "beaker" },
 		// (Stage 1033) the free lab's water
-		{ "water_bottle", "bottle" } };
+		{ "water_bottle", "bottle" },
+		// (Stage 1167) and its filter funnel: crystals poured off are wet
+		{ "funnel", "filter_funnel" } };
 	int vessels = 0;
 	std::set<std::string> met;
 	for (const char *bench : { "data/benches/demo.json", "data/benches/lab.json" }) {
@@ -813,7 +850,7 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 			const lab::glass::Vessel *g = lab::glass::find(v.glassware, v.nominal_ml);
 			REQUIRE(g != nullptr);
 			CHECK(v.volume_ml == doctest::Approx(g->capacity()).epsilon(1e-9));
-			CHECK(v.volume_ml > 1.10 * v.nominal_ml);
+			CHECK(v.volume_ml > least_ml(*g));
 			CHECK(v.wall_mm == doctest::Approx(10.0 * g->wall).epsilon(1e-12));
 			CHECK(v.floor_mm == doctest::Approx(10.0 * g->floor).epsilon(1e-12));
 			++vessels;
