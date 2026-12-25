@@ -1763,6 +1763,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1347, `docs/TDD_1347_BEHIND_THE_SECOND_LANE.md`) `tools/train.py`'s `second_stacks`: the second lane stacks a train on its
   remade set while the first lane of its kind has none
 - (Stage 1343, `docs/TDD_1343_A_ROW_EACH.md`) `tools/errors.py`: a row for each request the Inbox has not looked at
+- (Stage 1385, `docs/TDD_1385_ONCE_A_SOURCE.md`) `impact.py` `Deps.closure` and `gate_cache.py` `linked_libs` are worked out once a source
+  and once a binary in a plan. `tools/gh_direct.py` (ctest `gh_direct`): GitHub is asked through `tools/ci.py` alone; its `ALLOWED` only shrinks.
 - (Stage 1388, `docs/TDD_1388_GATED_WHILE_HELD.md`) `train.py` `Early`, `held_settled`: a held train made again on the set it waits for and
   gated meanwhile, settled only where every branch of that set is in main; `running_noted`: what each lane gates (`train.running.json`).
 - (Stage 1360, `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`) `land/main_known.json` keeps what main mended for a day (`mended`): a gate that
