@@ -162,19 +162,38 @@ TEST_CASE("magnesium in air: its oxygen taken, not its nitrogen; its nitride whe
 			return r.kinetics().prefactor * std::exp(-r.kinetics().activation / (GAS_CONSTANT * surface_kelvin)) * 0.21 * P_ATMOSPHERE / P_STANDARD * drive;
 		};
 		const double grain = particle_diameter(builtin_species(), state, builtin::magnesium);
-		const double k_air = 0.05014; // W/m K at 773 K, data/walls.json's air rows (0.0444 at 600 K, 0.0573 at 800 K)
-		const double emit = 0.3843; // magnesium oxide at 773 K, data/species.json's rows (Transmetra, a maker's table)
+		// the emittance from the table, interpolated here rather than taken from the kernel
+		const auto &rows = builtin_species().species(builtin::magnesium).emittance;
+		REQUIRE(rows[1].kelvin > rows[0].kelvin);
+		const double emit = rows[0].e + (rows[1].e - rows[0].e) * (773.15 - rows[0].kelvin) / (rows[1].kelvin - rows[0].kelvin);
+		// air's conductivity at 773.15 K, read between data/walls.json's 750 and 800 K rows. It is a literal because the
+		// air table is the lab's and this test is the kernel's; taking it by the kernel's own Lewis route instead would
+		// let a wrong balance agree with itself, which is the one thing this case is here to prevent.
+		const double k_air = 0.05574; // W/m K
 		const double heat = 1.2032e6; // J per unit extent: 2 MgO at 601.6 kJ each
-		double lo = 773.15, hi = 1773.15;
-		for (int i = 0; i < 80; ++i) { // bisection: the highest surface temperature whose loss still answers its heat
+		const auto loss_at = [&](double surface_kelvin) { // W/m^2 carried and radiated away
+			return 2.0 * k_air / grain * (surface_kelvin - 773.15)
+					+ emit * 5.670374419e-8 * (std::pow(surface_kelvin, 4.0) - std::pow(773.15, 4.0));
+		};
+		// The steady surface is the LOWEST crossing of heat made against heat lost, not the highest: above the fold the
+		// upper crossing is unstable and a bracket from 773 K to some high bound climbs to it. So walk up from the cell's
+		// own temperature in hundredths of a kelvin until the loss first overtakes the heat, then bisect in that step.
+		double lo = 773.15, hi = 0.0;
+		for (double t = 773.15 + 0.01; t < 1273.15; t += 0.01) {
+			if (loss_at(t) >= law_at(t) * heat) {
+				lo = t - 0.01;
+				hi = t;
+				break;
+			}
+		}
+		REQUIRE_MESSAGE(hi > 0.0, "no steady surface under 1000 C: the balance folded, which this case does not expect");
+		for (int i = 0; i < 40; ++i) {
 			const double mid = 0.5 * (lo + hi);
-			const double made = law_at(mid) * heat;
-			const double away = 2.0 * k_air / grain * (mid - 773.15)
-					+ emit * 5.670374419e-8 * (std::pow(mid, 4.0) - std::pow(773.15, 4.0));
-			(made > away ? lo : hi) = mid;
+			(law_at(mid) * heat > loss_at(mid) ? lo : hi) = mid;
 		}
 		const double solved = 0.5 * (lo + hi);
-		MESSAGE("500 C: the surface stands at " << solved - 273.15 << " C, " << solved - 773.15 << " K over its gas");
+		MESSAGE("500 C: the surface stands " << solved - 773.15 << " K over its gas, its rate "
+											  << 100.0 * (law_at(solved) / law_at(773.15) - 1.0) << " per cent up");
 		CHECK(steps.surface == doctest::Approx(law_at(solved)).epsilon(1e-3));
 		CHECK(steps.surface > law_at(773.15)); // and it is hotter than the cell, not equal to it
 		CHECK(steps.transported);
@@ -265,7 +284,8 @@ TEST_CASE("measured: aluminium and lead reflect their measured n + k by Fresnel:
 TEST_CASE("measured: magnesium and its oxide radiate as Transmetra's table has the oxide, 0.55 at 227 C to 0.20 at 826 C (Stage 1356)") {
 	for (const SpeciesId id : { builtin::magnesium, builtin::magnesium_oxide }) {
 		const auto &rows = builtin_species().species(id).emittance;
-		REQUIRE(rows.size() == 2);
+		REQUIRE(rows.size() >= 2);
+		CHECK(rows[2].kelvin == 0.0); // (the rows are a fixed four, ending at the first of kelvin 0: two are given)
 		CHECK(rows[0].kelvin == doctest::Approx(227.0 + 273.15));
 		CHECK(rows[0].e == doctest::Approx(0.55));
 		CHECK(rows[1].kelvin == doctest::Approx(826.0 + 273.15));

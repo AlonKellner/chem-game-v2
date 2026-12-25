@@ -3,8 +3,8 @@
 // its rate is reckoned where it happens. The rise is a balance and not a state -- the heat its reaction makes against
 // the heat the gas carries away at Nusselt 2 -- so nothing is stored there and the cell's energy is untouched. Where the
 // balance has no solution the surface runs away, which is ignition, and the burning is then the gas's arrival alone.
-#include "tables.hpp"
 #include "chem/builtin_ids.hpp"
+#include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
@@ -18,16 +18,16 @@ using namespace chem;
 
 namespace {
 
-// a lump of magnesium in air at one atmosphere, nothing else: the simplest surface reaction in a gas the game has
-World::Builder air_with_magnesium(double kelvin, double mol_metal, int64_t particles, double oxygen_share) {
-	World::Builder b;
-	const CellId cell = b.add_cell("crucible");
-	b.set_amount(cell, builtin::oxygen, amount(0.05 * oxygen_share));
-	b.set_amount(cell, builtin::nitrogen, amount(0.05 * (1.0 - oxygen_share)));
-	b.set_amount(cell, builtin::magnesium, amount(mol_metal));
-	b.set_particles(cell, builtin::magnesium, particles);
-	b.set_temperature(cell, kelvin);
-	return b;
+Amount mol(double n) {
+	return Amount{ static_cast<int64_t>(std::llround(n / MOL_PER_QUANTUM)) };
+}
+
+const Reaction &shipped(int r) {
+	return builtin_reactions()[static_cast<size_t>(r)];
+}
+
+double mol_of(const World &w, CellId c, SpeciesId sp) {
+	return static_cast<double>(w.snapshot_cell(c).amount[static_cast<size_t>(sp.index)]) * MOL_PER_QUANTUM;
 }
 
 struct Surface {
@@ -35,9 +35,24 @@ struct Surface {
 	bool ran_away = false;
 };
 
+// a rigid cell of 30 mL holding a lump of magnesium in air at one atmosphere, held at `kelvin`: the simplest surface
+// reaction in a gas the game has, and the one Stage 111 holds to Wu's mass gain
 Surface look(double kelvin, int64_t particles = 1, double oxygen_share = 0.21, double mol_metal = 0.01) {
-	World w = air_with_magnesium(kelvin, mol_metal, particles, oxygen_share).build();
-	const CellState &state = w.snapshot_cell(CellId{ 0 });
+	World::Builder b(builtin_species());
+	const CellId hot = b.add_reservoir("furnace", kelvin);
+	const CellId cell = b.add_rigid_cell("crucible", 30.0e-6);
+	const double n = P_ATMOSPHERE * 30.0e-6 / (GAS_CONSTANT * kelvin);
+	b.set_amount(cell, builtin::oxygen, mol(oxygen_share * n));
+	b.set_amount(cell, builtin::nitrogen, mol((1.0 - oxygen_share) * n));
+	b.set_amount(cell, builtin::magnesium, mol(mol_metal));
+	b.set_particles(cell, builtin::magnesium, particles);
+	b.set_temperature(cell, kelvin);
+	b.add_edge(cell, hot, PHASES_NONE, 50.0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	const World &w = *built;
+	const CellState &state = w.snapshot_cell(cell);
 	const Reaction &r = shipped(builtin::reaction::magnesium_oxidation);
 	bool defined = false;
 	const double a = affinity(builtin_species(), state, r.terms(), kelvin, defined);
@@ -86,7 +101,7 @@ TEST_CASE("the hotter the gas, the more the surface runs ahead of it: the rise g
 			continue; // (a runaway at these temperatures would be a finding; the case below holds it to that)
 		}
 		const double lead = s.surface / plain(kelvin);
-		MESSAGE(kelvin - 273.15 << " C: the surface's rate " << lead << " of its gas's");
+		MESSAGE("" << kelvin - 273.15 << " C: the surface's rate " << lead << " of its gas's");
 		CHECK(lead > led);
 		led = lead;
 	}
@@ -116,16 +131,28 @@ TEST_CASE("a surface that runs away burns as fast as the gas reaches it and no f
 TEST_CASE("the surface's heat is a balance and not a store: no energy is made or lost by it (Stage 1356)") {
 	// The profile changes a rate, never an account. A lump of magnesium burning in air for a minute, checked at every
 	// step: every element and the energy kept. If the surface's temperature were a store, this is what would fail.
-	World w = air_with_magnesium(1073.15, 0.01, 1, 0.21).build();
-	Simulation sim(std::move(w), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	World::Builder b(builtin_species());
+	const CellId hot = b.add_reservoir("furnace", 1073.15);
+	const CellId cell = b.add_rigid_cell("crucible", 30.0e-6);
+	const double n = P_ATMOSPHERE * 30.0e-6 / (GAS_CONSTANT * 1073.15);
+	b.set_amount(cell, builtin::oxygen, mol(0.21 * n));
+	b.set_amount(cell, builtin::nitrogen, mol(0.79 * n));
+	b.set_amount(cell, builtin::magnesium, mol(0.01));
+	b.set_particles(cell, builtin::magnesium, 1);
+	b.set_temperature(cell, 1073.15);
+	b.add_edge(cell, hot, PHASES_NONE, 50.0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
 	sim.set_checking(true);
 	sim.set_step_seconds(0.25);
 	for (int i = 0; i < 240; ++i) {
 		const StepTrace trace = sim.step();
 		REQUIRE(check_all(builtin_species(), trace, sim.equilibria()).empty());
 	}
-	MESSAGE("800 C, a minute: " << mol_of(sim.world(), CellId{ 0 }, builtin::magnesium_oxide) << " mol of oxide, "
-								<< mol_of(sim.world(), CellId{ 0 }, builtin::magnesium) << " of magnesium left");
+	MESSAGE("800 C, a minute: " << mol_of(sim.world(), cell, builtin::magnesium_oxide) << " mol of oxide, "
+								<< mol_of(sim.world(), cell, builtin::magnesium) << " of magnesium left");
 }
 
 TEST_CASE("a surface never stands colder than its gas in this stage, and that is a limit and not a law (Stage 1356)") {
