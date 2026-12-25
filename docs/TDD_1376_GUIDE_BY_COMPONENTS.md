@@ -1,13 +1,22 @@
-# TDD 1376: a dissolved species judged by its components' share (design)
+# TDD 1376: a dissolved species judged by its components' share
 
-A design, measured on a local prototype; no code of the stage is written yet. Stage 1345 found the step guide holding
-alum's burner step ("Until its water is gone", step 26) on a species the fast solve sets again every step: the dish's
-aluminium hydroxo ion, a few quanta of its aluminium, held 962 of its 1520 steps, and the play's worst sample cost 12.9x
-main's (`docs/TDD_1345_TRACE_FILM_SETTLE.md`, "What is left"). This stage judges such a species by the pool of the
-masters it is made of, not by itself, and keeps every reading a probe makes at its resolution.
+Stage 1345 found the step guide holding alum's burner step ("Until its water is gone", step 26) on a species the fast
+solve sets again every step: the dish's aluminium hydroxo ion, a minor form of its aluminium, held 962 of its 1520
+steps, and the play's worst sample cost 12.9x main's (`docs/TDD_1345_TRACE_FILM_SETTLE.md`, "What is left"). This
+stage judges such a species by the pool of the masters it is made of, not by itself, and keeps every reading a probe
+makes at its resolution. The design was measured first on a prototype (a switch in one build, so base and candidate
+were the same binary); the stage builds it as designed, and its figures are the stage's own build's (below, "Figures").
 
-Base: `stage-1345`'s tip (8ba3d73d7b, Stage 773's alum film on main's merge). The prototype is a switch in one build
-(`CHEM_GUIDE_POOLS`, unset: the base, digest for digest), so base and candidate are the same binary.
+Base: `stage-1345`'s tip (8ba3d73d7b, Stage 773's alum film on main's merge).
+
+## What it does
+
+| Behaviour | Where |
+|---|---|
+| A dissolved species with a basis, no rated reaction naming it and no gas dissolving as it, is measured by the larger of itself and the least of its masters' pools over its count | `sim.cpp` `guide_after` (`sum_pools`, `pool`; the cell loop and the vessel loop) |
+| A master counted below nought in any basis (the proton) is no pool; a master is its own pool | `guide_before` (`guide_masters_`, `guide_pooled_`) |
+| What the guide judges a species by, for the tests | `Simulation::guide_pools_of` |
+| The rule off, for the tests' comparisons; the lab never sets it, no journal or save holds it | `GuideLimits::components` (true) |
 
 ## Where the guide judges a species' share (question 1)
 
@@ -105,10 +114,11 @@ digest, and buffer moves no reading. standardise (sodium hydroxide against potas
 salt dissolves ("Water, stirred"), not at its end point, its readings moved by 0.000179 of a resolution at most. The
 pH holds by the hydrogen ion, which stays its own.
 
-## Measured (question 4)
+## Figures (question 4)
 
-`chem_tool pace ID -v`, the 10x step's cap, in instructions; the base the same binary unswitched. Prototype: the
-rule above (`CHEM_GUIDE_POOLS=4`).
+`chem_tool pace ID -v`, the 10x step's cap, in instructions. The base is `stage-1345`'s tip; the stage's own build
+(alum, separate, standardise, titration) takes the prototype's steps exactly, its work within 0.2 % of the prototype's
+(alum 359.8 G, its worst sample 30.34 G); the rest are the prototype's.
 
 | Experiment | steps | work, G | worst sample, G | steps at 100x's cap | what held its steps (candidate) |
 |---|---|---|---|---|---|
@@ -138,7 +148,7 @@ drying acid liquor they become bisulfate, and the sulfate is the minor form of i
 1.8e5). Both are masters, the hydrogen ion is the pH's and alum's growth reads the sulfate: they keep their own share,
 and what is left of alum's 6.9x is theirs and the burnt alum's, real changes of a drying solution, not the solve's.
 
-### Readings moved (`chem_tool verify ID --modes strict`, the base recorded, the candidate checked against it)
+### Readings moved (`chem_tool verify ID --modes strict`, the base recorded, the stage's build checked against it: the prototype's moves, reading for reading)
 
 | Experiment | Digests | Readings moved | The largest |
 |---|---|---|---|
@@ -184,34 +194,33 @@ sign-off.
   guide's own 1-2 % of a sample (`cost: guide`).
 - **Determinism.** Integer amounts summed in double of whole numbers below 2^53, the same everywhere.
 
-## Test plan
+## Tests
 
-Tests (`native/tests/test_guide_components.cpp`, chem_tests, each `(Stage 1376)`):
+`native/tests/test_guide_components.cpp` (chem_tests, each `(Stage 1376)`). Each case is a vessel of water and solutes,
+its glass with it, warmed by an oven; `fixed_steps` plays it at 0.25 s a step with the heat's measures out of reach
+(`species_alone`: what a step changed is its species' alone), with `GuideLimits::components` off and on (the guide
+reads the step and does not choose it, so both runs are the same run); `guided` follows the guide as the lab's
+`follow_guide` does. `held_alike` holds every case to: on, no step's measure more than off's; where off's holder is a
+species judged by itself, on's the same, to 1e-12.
 
-1. **A hydrolysis product is judged by its metal's pool.** A dish of alum's liquor (a few mg of water, aluminium sulfate,
-   a trace of sulfuric acid) heated as the burner heats it, guided as `test_guide_dry_grains.cpp`'s `guided` takes it:
-   no step's `changed()` names the hydroxo ion, and its steps are fewer than with the rule off (a `GuideLimits` switch,
-   `components`, default on, so the test and M4's self-test can turn it off).
-2. **The proton keeps its own.** A titration flask (sulfuric acid, sodium hydroxide from a burette) through its end
-   point: the steps there and the hydrogen ion's holds are the same with the rule on and off, and the pH read between
-   steps moves by no more than its resolution a step.
-3. **A species a rate reads keeps its own.** A cell where a rated law names a non-master (bicarbonate crystallizing):
-   the bicarbonate's measure is its own.
-4. **A master keeps its own.** Copper ion under ammonia (tetraammine its bulk): the copper ion's measure is its own,
-   the ammines' the copper's pool.
-5. **The pool is the masters'.** A unit check of the pool's sum over a cell with several families (aluminium, sulfate
-   with bisulfate, an indicator), the least over a species' masters, a master counted negatively in a basis excluded.
+| Test | Case | Found (here and on the Linux runner, the same) |
+|---|---|---|
+| a hydrolysis product judged by the solution's aluminium | 1 g of water, 0.2 mol/kg aluminium sulfate, 0.02 sulfuric acid, toward 90 C | the hydroxo ion held 239 of 240 fixed steps off, none on (bisulfate 194, the hydrogen ion 46); a guided minute 492 steps off (453 by the hydroxo ion), 395 on |
+| the proton keeps its own | 20 g of water, sodium sulfate, a micromole of sulfuric acid (pH about 4.5), toward 60 C | the hydrogen ion 190 steps, bisulfate 50, the same on and off; a guided minute 366 steps either way, the pH's most in a step 0.0006 |
+| a rated species and a gas's form keep their own | sodium carbonate in sodium hydroxide, toward 80 C; the classification of bicarbonate, bisulfate, the tetraammine, the aluminate, ammonia, CO2(aq) | bicarbonate held all 240 steps, the same on and off; none of them pooled |
+| a master keeps its own, a complex by the scarcer master | iron(III) in nitric acid under a little thiocyanate; copper's ammines' pools | off: the complex 175, the iron ion 65; on: the iron ion 240; Fe(SCN)2+ by iron 1 and thiocyanate 2, the ammines by copper 1 and ammonium k, the proton none |
+| every step's measure made again by hand | iron(III) under a hundredfold of thiocyanate (its two complexes trading places) | each of 240 steps off and 240 on: the holder and its share as GAME_SPEC §3 says them, to 1e-9; 87 steps on held by a pooled species |
+
+Runs: locally (macOS) 5 of 5. On the runners (Linux, `make remote-check`): the kernel's, `TC` alone (this file,
+test_invariants, test_equilibrium, test_guide_dry_grains, test_film_settle, test_corpus, test_alum by their names),
+279 test cases, all passed; the lab's, `LSF` alone (test_tutorial, test_guided, test_filter_cake, test_puddles), 52,
+all passed.
 
 Invariants: no new catalogue entry. M4 (converged) is the guard: GAME_SPEC §3 asks a stage that changes the guide to
-show the convergence survey before and after (`tools/converge_survey.py --remote linux`, every experiment; locally
-`chem_tool pace ID --no-samples --converge 1`). M4's self-test (limits a hundredfold) stands as it is.
+show the convergence survey before and after (above, and alum's on the runners below). M4's self-test (limits a
+hundredfold) stands as it is.
 
-Records: alum's, separate's and standardise's digests move; alum and separate beyond a resolution (approvals); pace
-rows: alum's worst sample down to 30.4 G (its owed row, q1310), the rest unchanged within the hold's quarter.
+Records (none made by this stage): alum's, separate's and standardise's digests move; alum and separate beyond a
+resolution (approvals); pace: alum's worst sample down to 30.3 G (its owed row, q1310), the rest unchanged within the
+hold's quarter.
 
-## Prototype (not committed)
-
-`sim.hpp`: `guide_pools_` (per dissolved species, its pool masters and counts), `guide_pooled_` (judged by them),
-scratch per master. `guide_before`: both built beside `guide_dissolved_gas_`. `guide_after`: `pools_of(list, was,
-is)` summing a cell's (or a group's) pools, `pool(s)` the least over its masters, one more term in each loop's `max`.
-About 90 lines.
