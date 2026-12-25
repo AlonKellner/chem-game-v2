@@ -90,8 +90,9 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 			CAPTURE(item);
 			choose(*ui, "item:" + item);
 			for (const std::string &line : said(*ui)) {
-				if (before.count(line) > 0 || line.rfind("supplies", 0) == 0) {
-					continue; // (on the screen before: a jug's, a tray's or the goal's words; the cabinet's list of what it offers)
+				if (before.count(line) > 0 || line.rfind("supplies", 0) == 0 || line.rfind("label:", 0) == 0 || line.find("guess") != std::string::npos) {
+					continue; // (on the screen before: a jug's, a tray's or the goal's words; the cabinet's list of what it offers;
+							  // Stage 1416: a mystery label's guess, the same on every cup, which the puzzle asks the player to check)
 				}
 				for (const std::string &w : m.words) {
 					CHECK_MESSAGE(lower(line).find(w) == std::string::npos, "\"" << w << "\" in: " << line);
