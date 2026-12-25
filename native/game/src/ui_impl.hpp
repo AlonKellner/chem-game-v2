@@ -1448,6 +1448,18 @@ struct Ui::Impl {
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
+	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
+	// pour by hand stops, what went over and what is left, said
+	struct BarSaid {
+		double held = 0.0; // as its marks read, mL
+		std::vector<double> bounds; // its liquids' boundaries from the bottom, its surface left out
+		std::string target; // "to be left: 51 mL", "after the pour: 28 mL"
+	};
+	BarSaid pour_said, into_said;
+	void bars_told(std::vector<a11y::Element> &out) const;
+	std::string plain_name(int index) const; // an item's id as it is said: "cup c"
+	double segment_ml = -1.0; // what was in it as it began to run; under nought: nothing has run since the last was said
+	void say_poured(double held, double runs_ml_s);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed);
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
@@ -2881,6 +2893,21 @@ struct Ui::Impl {
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
+	// health and what the room's air is worth, each full at 1 and empty at 0
+	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is
+	// where (Ui::locate) and the names it tells all follow it, so a stage that lays the screen out again moves them by
+	// changing it alone. Today the top bar's one free place: the recorder's buttons end at 1432 and the lights' begin at
+	// 1550 (the clock's text and "keeping" stand at 1120 and 1220, the notebook's button to 1110). Interim, by the
+	// inbox's q1260 and Screen's word: their labelled pair goes in a pill left of the clock once Stage 779 takes the top
+	// bar away, by giving this rect the pill's place (220 px wide and the words fit beside the bars).
+	static Rect safety_rect() { return Rect{ 1436, 6, 110, 52 }; }
+	static Rect safety_bar(bool room) {
+		const Rect r = safety_rect();
+		return Rect{ r.x, r.y + (room ? 26.0f : 4.0f), r.w, 18 };
+	}
+	static bool safety_wide() { return safety_rect().w >= 200.0f; } // room for the words beside the bars, not in them
+	void paint_safety();
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
 	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70, VIEWED.y + 6, 64, 28 }; }
