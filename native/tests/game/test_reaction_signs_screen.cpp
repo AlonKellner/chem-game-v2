@@ -133,7 +133,7 @@ TEST_CASE("reaction signs: RS2 holds a sign's fade and fires on a sign come at o
 	CHECK(hand.back() == 0.0f);
 	CHECK(lab::signs::check_RS2(std::vector<float>{ 0.0f, 0.06f, 0.12f }, 1.0 / 60.0).empty());
 	CHECK(lab::signs::check_RS2(std::vector<float>{ 1.0f }, 1.0 / 60.0).rfind("RS2", 0) == 0); // (come at once)
-	CHECK(lab::signs::check_RS2(std::vector<float>{ 0.0f, 0.06f, 0.0f, 1.0f }, 1.0 / 60.0).rfind("RS2", 0) == 0);
+	CHECK(lab::signs::check_RS2(std::vector<float>{ 0.0f, 0.07f, 0.14f, 0.0f }, 1.0 / 60.0).rfind("RS2", 0) == 0); // (gone at once)
 	CHECK(lab::signs::check_RS2(std::vector<float>{ 0.0f, 0.06f, 0.6f }, 1.0 / 60.0).rfind("RS2", 0) == 0); // (a jump)
 	CHECK(lab::signs::check_RS2(std::vector<float>{ 0.0f, 0.04f, 1.03f }, 1.0 / 60.0).rfind("RS2", 0) == 0); // (past 1)
 }

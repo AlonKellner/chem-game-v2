@@ -10418,8 +10418,8 @@ with, its advances precomputed at build, a gate holding the native widths to the
 Every process that gives or takes heat shows on its vessel as a sign (the user, inbox questions 1085 and 1115,
 2026-12-24): a reaction, a salt dissolving or crystallizing, a change of phase, each a reaction of the tables (§4.1). The
 sign opens to its equation, its heat and, later, its atoms coloured by where they came from. Stage 1165 builds the
-lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); the screen's sign and panel, the atoms' colours and a bench's flag
-hiding what forms come after it.
+lab's side (`docs/TDD_1165_REACTION_SIGNS.md`); Stage 1367 the screen's sign and panel and a bench's flag hiding what
+forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after it.
 - **What turned** comes from the kernel's own extents (`StepFlows::extent`, §13.6: each cell's rated reactions and
   equilibria, in quanta, forward positive), nothing solved again: each step's are added to a quarter of a lab-second's
   sum, the lab keeps the last four quarters and the one filling, and a view reads them summed over the item's cells
@@ -10451,6 +10451,28 @@ hiding what forms come after it.
   change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
   the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
   screen's view (shaped), never for a reading's.
+- **On the screen** (Stage 1367, `lab/sign_cards.hpp`, `ui_signs.cpp`; Screen's review of the mock-up): each running
+  sign of a vessel on the bench is a badge, 24 px across at every zoom, beside the vessel's top-right corner and outside
+  its glass (the mouth takes a pour's stream and the bar's foot), a row of three, then "+n". Its ring is coloured by
+  its heat, and colour is never alone: a small flame in it where it gives heat, a tick down where it takes it, "?" where
+  not known. It fades in and out over 2 s as its process starts and stops, and over a quarter second as its vessel is
+  taken up and set down or leaves the view (SM1, RS2). A badge keeps its slot while it is lit or fading, so none moves
+  along its row.
+- **Its panel** is a card (§13.26): a rest of 0.3 s on the badge opens it, a press pins it, and the pointer leaving the
+  badge, the panel and the gap between unpins it (the name cards' fold). It sits over its badge and is flipped beside the
+  row, or under the vessel, at the screen's top edge, and never covers its vessel. It says where the sign is and whether
+  it runs; its equation in runs (formulas with lowered counts and raised charges, phases after them, "->" until Stage
+  1173's drawn arrow is on main); "from" and what it takes, and "makes" and what it makes, each a name whose card opens
+  over it (the species over a fiftieth of its largest change); and its heat, "−17.8 kJ/mol, gives heat, 105 W now" or
+  "not known".
+- **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
+  up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
+- **A puzzle's bench** (`"products_hidden": true`, chem-bench/2; saved, not digested) has the panel name what each sign
+  takes and show "?" for what it makes, "to find out"; the tree says "products to find out" and never names them.
+- **Accessible**: each badge is an element, `sign:<vessel>:<n>` (n its slot): a button in the group `bench`, reached by
+  Tab after its vessel's own controls. Its label is the equation as written (hidden products not named), and its value
+  "gives heat, 105 W now", "takes heat, 3.2 W now" or "not known". Enter pins its panel. `Ui::locate` and `Ui::name_at`
+  find it, its open panel as `card:sign:<vessel>:<n>`; `Ui::signs` lists the badges with their shares.
 ### 13.24 Safety: what the air does to the person
 The person at the bench breathes the room (Stage 1220, `docs/TDD_1220_WHAT_IS_BREATHED.md`; the user's item 50, the
 Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person", and a room's own "because
@@ -10896,6 +10918,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | RS1 | A vessel's signs add up to what its reactions did (Stage 1165; §13.24; `lab::check_RS1`, `lab/lab.hpp`): over the last lab second, the net changes of a vessel's reaction signs, summed species by species, are the net change its cells' reaction extents made (Σ ν × extent, `ItemView::reacted`); checked as each screen's view is made, the self-test corrupts a sign's change, drops a sign, and moves the kernel's change | a billionth of the largest | 1165 |
+| RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |

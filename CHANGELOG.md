@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
+
+- `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;
+  Screen's review of the mock-up). Each running net process of a vessel on the bench is a badge beside the vessel's
+  top-right corner. Its ring is coloured by its heat, with a mark in it (a flame, a tick down, "?"), in a row of three
+  and a "+n". It fades over 2 s as the process starts and stops, and over a quarter second as its vessel is carried.
+  A rest opens its panel, a press pins it, and leaving unpins it. The panel gives the equation in runs, what it takes
+  and makes as names whose cards open, and the heat, never over its vessel. A press on the badge is the sign's, and a
+  pixel off it the vessel's. In the tree it is `sign:<vessel>:<n>`, a button after its vessel's controls. A bench's
+  `"products_hidden": true` shows "?" for what forms and never names it. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out
