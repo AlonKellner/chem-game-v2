@@ -25,7 +25,7 @@ size_t characters(const std::string &s) {
 	return static_cast<size_t>(std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xc0) != 0x80; }));
 }
 
-std::string shown_text(const labels::Type &t, const std::string &s) {
+std::string label_text(const labels::Type &t, const std::string &s) {
 	std::string out = s;
 	if (characters(out) > SHOWN_MOST) {
 		size_t n = 0, k = 0;
@@ -40,7 +40,7 @@ std::string shown_text(const labels::Type &t, const std::string &s) {
 }
 
 float width_of(const labels::Type &t, const std::string &s) {
-	const float text = CHAR * static_cast<float>(characters(shown_text(t, s)));
+	const float text = CHAR * static_cast<float>(characters(label_text(t, s)));
 	if (t.shape == labels::Shape::Disc) {
 		return std::max(H + 2.0f, text + 2.0f * PAD);
 	}
@@ -376,7 +376,7 @@ auto Ui::Impl::paint_labels() -> void {
 			break;
 		}
 		// its sign and its text
-		const std::string words = shown_text(t, l.text);
+		const std::string words = label_text(t, l.text);
 		float tx = x + SIGN;
 		switch (t.sign) {
 		case labels::Sign::Flask:
