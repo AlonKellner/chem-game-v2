@@ -9,10 +9,12 @@
 
 #include <doctest/doctest.h>
 
+#include <cstdlib>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -55,7 +57,25 @@ TEST_CASE("nickel specks: timeline (Stage 1358)" * doctest::skip()) {
 	}
 }
 
-TEST_CASE("nickel specks: explore (Stage 1358)") {
+TEST_CASE("nickel specks: points (Stage 1358)" * doctest::skip()) {
+	// resume points of the user's play: before its crystals' first (lab 1177.5 s), before its 215 s jump, before X3 stopped it
+	std::unique_ptr<lab::Ui> ui = opened();
+	const char *out = std::getenv("OUT");
+	REQUIRE(out != nullptr);
+	const std::vector<std::pair<int64_t, const char *>> at = { { 70900000000, "crystals" }, { 79300000000, "late" }, { 79840000000, "x3" } };
+	size_t next = 0;
+	for (int f = 0; f < 60 * 60 * 18 && next < at.size(); ++f) {
+		ui->frame(1.0 / 60.0);
+		if (ui->lab().view().ticks >= at[next].first) {
+			std::ofstream(std::string(out) + "/" + at[next].second + ".json") << ui->resume_point();
+			MESSAGE(at[next].second << " at ticks " << ui->lab().view().ticks);
+			++next;
+		}
+	}
+	CHECK(next == at.size());
+}
+
+TEST_CASE("nickel specks: explore (Stage 1358)" * doctest::skip()) {
 	std::unique_ptr<lab::Ui> ui = opened();
 	const int LEAD = 60 * 60 * 13 + 1800; // 13.5 min: the green bottle's last 47 g of water, its crystals to come
 	for (int f = 0; f < LEAD; ++f) {
