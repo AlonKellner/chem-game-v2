@@ -687,6 +687,26 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
     return gone
 
 
+def cancel_replaced(branch, tip, asked, runs=None, cancel=None):
+    """(Stage 1330) BRANCH's unfinished gates (stage.yml) on the commits ASKED, the conductor's own asking, but TIP's:
+    cancelled. RUNS() the branch's newest runs; CANCEL(id). The commits whose gates were."""
+    runs = runs or (lambda: json.loads(gh(
+        "api", f"repos/{repo()}/actions/workflows/stage.yml/runs?branch={branch}&per_page=20")).get("workflow_runs", []))
+    cancel = cancel or (lambda id_: gh("run", "cancel", str(id_), "-R", repo()))
+    gone = []
+    for r in runs():
+        head = r.get("head_sha") or ""
+        if r.get("status") == "completed" or r.get("head_branch") != branch or head == tip or head not in asked:
+            continue
+        try:
+            cancel(r["id"])
+        except Exception as e:  # ended meanwhile
+            print(f"ci: {branch}'s gate {r['id']} not cancelled ({str(e)[:120]})", file=sys.stderr)
+            continue
+        gone.append(head)
+    return gone
+
+
 CACHE_KEPT_S = 3600  # (Stage 1007) an older cache stays this long beside its successor: a job may be reading it
 
 
@@ -2503,6 +2523,12 @@ def self_test_857():
         asked.append(id_)
     assert cancel_landed("m", runs=lambda: runs, inside=lambda c: c == "in", cancel=cancel) == ["stage-7", "stage-8"]
     assert asked == [1, 3]
+    # (Stage 1330) a branch queued at a newer tip: its unfinished gates the conductor asked on older ones, and no others
+    row = lambda i, head, status="queued", b="stage-7": {"id": i, "head_branch": b, "head_sha": head, "status": status}
+    runs, asked[:] = [row(1, "old"), row(2, "new", "in_progress"), row(3, "older", "in_progress"), row(4, "sessions"),
+                      row(6, "old", "completed"), row(7, "old", b="stage-8"), row(5, "ended")], []
+    assert cancel_replaced("stage-7", "new", {"old", "older", "new", "ended"}, runs=lambda: runs, cancel=cancel) == ["old", "older"]
+    assert asked == [1, 3], asked
 
 
 def self_test_642():

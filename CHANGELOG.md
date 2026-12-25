@@ -98,6 +98,115 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1330.10 (2026-12-25, Stage 1321; puzzle 76, three metals in one water)
+
+- Puzzle 76, three metals in one water: brown, blue and white handed in each alone, by too much caustic soda, acid
+  back, ammonia and strong caustic soda. Puzzle 67's acid cup holds enough to pass the white's thickest, so all of it
+  loses the white. `docs/TDD_1321_THREE_METALS.md`.
+
+## 0.1330.9 (2026-12-25, Stage 1303; a supply asked for too much runs at its voltage)
+
+- **A supply set to more current than its electrodes can pass runs at its voltage**, and passes what they take: 1 A at
+  30 V through graphite in potassium iodide ended unsolved, an assertion. The circuit solve's hold on a step doubles
+  while it is what holds the step (`docs/TDD_1303_SUPPLY_AT_ITS_VOLTAGE.md`). No tolerance or limit moves.
+
+## 0.1330.8 (2026-12-25, Stage 1312; puzzles 57, 58, 60 and 61, a salt is two halves)
+
+- Four puzzles: everything back (each solid by a different door), four salts from four bottles, without a bubble (the
+  acid into the soda, a little at a time) and blue with no base (washing soda is a base), in a new section "A salt is
+  two halves". `docs/TDD_1312_A_SALT_IS_TWO_HALVES.md`.
+
+## 0.1330.7 (2026-12-25, Stage 1298; the puzzle play's test counts any number of puzzles)
+
+- `docs/TDD_1298_ANY_NUMBER_OF_PUZZLES.md`. Tooling only: no behaviour of the lab and no record moves. ctest
+  `chem_tool_play_puzzle` (Stage 1218) wanted "1 of 2 solved" and failed on main once more puzzles landed: it wants one
+  solved of however many there are. It names what it reads, so a gate that leaves long entries out can see that new
+  puzzles reach it.
+
+## 0.1330.6 (2026-12-24, Stage 1230; the text player says which side panel lies over a thing)
+
+- `docs/TDD_1230_BEHIND_A_PANEL.md`. The text player alone: no behaviour of the lab and no record moves.
+- A thing under a pinned side panel was "not on the screen" to the player by name, while `look` listed it.
+
+## 0.1330.5 (2026-12-25, Stage 1205; the last specks of a crystal dissolve in fewer steps)
+
+- `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`. A crystal that dissolves is measured by a ten-thousandth of its cell where it
+  is less than that; one that grows, or a metal that burns, by itself as before. The last of it is gone when it was, within a step.
+- Two merge markers left in GAME_SPEC.md on main (between "A clamped vessel" and "A supply's stock") are taken out.
+
+## 0.1330.4 (2026-12-25, Stage 1320; puzzles 71, 72, 73 and 75, gases that hurt)
+
+- Four puzzles in a new section, "Gases that hurt, and the hood": the base that leaves (caustic soda pushes ammonia out
+  of sal ammoniac), ammonia keeps the copper, blue water with no acid in it (too much black uses up the acid) and not
+  that one (hot caustic soda takes aluminium and leaves magnesium). `docs/TDD_1320_GASES_THAT_HURT.md`.
+
+## 0.1330.3 (2026-12-25, Stage 1316; puzzles 65, 67, 68 and 69, bases bring metals out)
+
+- Four puzzles in a new section, "Bases bring metals out, acids take them back": the blue out of the water, the white
+  that vanishes, too much on purpose (all of the soda parts rust from zinc's white) and the base that cannot go too far
+  (ammonia). `docs/TDD_1316_BASES_BRING_METALS_OUT.md`.
+
+## 0.1330.2 (2026-12-25, Stage 1313; puzzles 62 and 64, which metals acid takes)
+
+- Two puzzles in a new section, "Which metals acid takes": the copper out of a grey dust (hot acid takes the iron and
+  leaves the copper) and red copper out of blue crystals (iron dust puts the copper out). `docs/TDD_1313_WHICH_METALS_ACID_TAKES.md`.
+
+## 0.1330.1 (2026-12-25, Stage 1323; a branch's pace counted once)
+
+- `docs/TDD_1323_PACE_COUNTED_ONCE.md`. Tooling only: no behaviour of the lab, no record and no limit moves.
+- `make ask` takes the ARM pace job of the asked commit's own gate for the Mac's `make pace-hold`, and says which held it; a count within
+  2 % of its ceiling is the Mac's, and until 2027-01-02 three stages a day are held on both.
+- `make land` leaves the count to the branch's gate where that runs, or will be asked.
+
+## 0.1330.0 (2026-12-25, Stage 1330; a replaced tip's gate is cancelled)
+
+- `docs/TDD_1330_A_REPLACED_GATE_ENDS.md`. Tooling only. A branch queued at a newer tip no longer keeps its older gate
+  running, nor waits for it. The conductor's list of gates asked is kept on disk now, as Stage 852 meant.
+
+## 0.1325.8 (2026-12-25, Stage 1309; puzzles 54, 55 and 56, two clear waters make a solid)
+
+- Three puzzles: the chalk off the rust with only a strong acid (vinegar's salt turns it into vinegar), clean chalk out
+  of dirty chalk (the soda water brings the dissolved chalk back) and pure water (baryta leaves a salt that does not
+  dissolve); puzzle 52 gets a fresh portion of chalk. `docs/TDD_1309_TWO_CLEAR_WATERS.md`.
+
+## 0.1325.7 (2026-12-24, Stage 1192; two layers boil to their surface, and boiling mixes them)
+
+- `docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`. The user's Two layers: its bubbles no longer stop at a hard line under the
+  surface (each layer boils at its own boiling point), and a boil mixes its layers: bubbles stir them as a stirrer does,
+  the layer on a flame entrains the one over it past convection's onset (Deardorff, Willis and Stockton), and steam
+  condenses in the first layer under its boiling point. A dry floor draws no bubbles.
+
+## 0.1325.6 (2026-12-25, Stage 1306; a copied simulation's memos start empty)
+
+- `chem::Memo<T>`: Stage 1041's six memos (places, shapes, densities, tables, factors, ideals) start empty in a copy of the simulation. A lab rolled back to its copy after a refused command built them from its freed original's columns: a use after free in `Simulation::placed`, caught by main's sanitizers. A test plays a refused command mid-spin against a twin. docs/TDD_1306_MEMOS_START_EMPTY.md.
+
+## 0.1325.5 (2026-12-24, Stage 1234; the water tap says what its main holds)
+
+- `docs/TDD_1234_THE_MAINS_WATER.md`. The tap's card says that its main holds 90 L, and its readout how much is left.
+
+## 0.1325.4 (2026-12-24, Stage 1164; a water tap)
+
+- `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's
+  (90 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
+  bench there is has one: no record moves.
+
+## 0.1325.3 (2026-12-25, Stage 1308; puzzles 51 and 52, strong acids and weak ones)
+
+- Two puzzles in a new section, "Strong acids and weak ones": rust, whole and clean (vinegar takes the chalk and leaves
+  the rust) and sharp, or deep? (rust says the strong acid bites harder, but the vinegar has more behind it).
+  `docs/TDD_1308_STRONG_AND_WEAK_ACIDS.md`.
+
+## 0.1325.2 (2026-12-25, Stage 1302; hints and walk-throughs for puzzles 15, 21, 29 and 30)
+
+- Puzzles 15 (water three ways), 21 (too little water), 29 (freeze it without the cold bath) and 30 (cold without ice)
+  have three hints and a walk-through each, and the sections "Ice, water and steam" and "Cold from salt" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1302_PUZZLE_HINTS.md`.
+
+## 0.1325.1 (2026-12-25, Stage 1305; puzzles 43 and 44, the dyes)
+
+- Two puzzles in a new section, "pH and the dye": blue, yellow, blue (the colour follows the pH) and two dyes, six cups
+  (bromothymol blue finds the bases, methyl red the acids). `docs/TDD_1305_THE_DYES.md`.
+
 ## 0.1325.0 (2026-12-25, Stage 1325; a gate nobody waits for counts no more)
 
 - `docs/TDD_1325_A_GATE_NOBODY_WAITS_FOR.md`. Tooling only. The conductor's cap of six branch gates counts only those

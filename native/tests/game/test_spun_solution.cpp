@@ -221,3 +221,37 @@ TEST_CASE("by instruments alone, a refractometer's index, a density meter's dens
 	CHECK(notes[2].unit == "rpm");
 	CHECK(lab::shown(notes[0].quantity, 1.35) == "nD 1.3500");
 }
+
+// (Stage 1306) a refused command rolls the lab back to its copy, and the original is freed: what the copy's simulation
+// keeps as memos (its layers' places, shapes, densities and tables) starts empty in it and is made again from its own
+// world, never read from the original's (main's sanitizers: a use after free in Simulation::placed, a lab shown after it
+// was copied). Mid-spin, a lab refused a command and its twin that was not go on alike, view for view
+TEST_CASE("spun solution: a command refused mid-spin rolls the lab back to its copy, whose profiles are made from its own world: it goes on as its twin does (Stage 1306)") {
+	auto a = opened("spin_a_solution"), b = opened("spin_a_solution");
+	for (lab::Lab *l : { a.get(), b.get() }) {
+		for (const char *t : { "tube_a", "tube_b" }) {
+			ok(*l, { { "do", "load" }, { "ultracentrifuge", "ultra" }, { "item", t } });
+		}
+		ok(*l, { { "do", "lid" }, { "ultracentrifuge", "ultra" }, { "open", false } });
+		ok(*l, { { "do", "spin" }, { "ultracentrifuge", "ultra" }, { "rpm", 50000 } });
+		ok(*l, { { "do", "wait" }, { "seconds", 6.0 * 3600.0 } });
+		(void)l->view(); // (its memos made: the layers' places, shapes and densities)
+	}
+	std::string why;
+	CHECK_FALSE(a->command(R"({"do": "unload", "ultracentrifuge": "ultra", "item": "no_such_tube"})", why)); // refused: rolled back
+	const auto same = [&](const char *when) {
+		const lab::ItemView x = item(*a, "tube_b"), y = item(*b, "tube_b");
+		INFO(when);
+		REQUIRE(x.layers.size() == y.layers.size());
+		for (size_t k = 0; k < x.layers.size(); ++k) {
+			CHECK(x.layers[k].liquid_ml == y.layers[k].liquid_ml);
+			CHECK(x.layers[k].celsius == y.layers[k].celsius);
+			CHECK(x.layers[k].front_mm == y.layers[k].front_mm);
+		}
+	};
+	same("shown at once after the refusal");
+	for (lab::Lab *l : { a.get(), b.get() }) {
+		ok(*l, { { "do", "wait" }, { "seconds", 3600.0 } });
+	}
+	same("an hour on");
+}

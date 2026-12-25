@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <sstream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -253,6 +254,46 @@ TEST_CASE("text player: a gesture whose change is only drawn is not said to chan
 	CHECK(!has(clipped, "Nothing on the screen changed"));
 	took(*t, "click jack:meter.v");
 	CHECK(has(took(*t, "click clip:copper"), "Step 3 of 5")); // (the first lead was on)
+}
+
+TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to be under it, not gone; its booknote pressed again, the cup is there (Stage 1230)") {
+	// (puzzle 2's beginner, 2026-12-24: "There is no item:cup_b on the screen", while look listed it, and gave up)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/one_cup_short.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::TextPlayer t(std::move(ui), {}, "test");
+	took(t, "click booknote:storage");
+	const std::string covered = t.act("hover item:cup_b");
+	CHECK_MESSAGE(has(covered, "\"item:cup_b\" is under the open storage panel"), covered);
+	CHECK(!has(covered, "There is no"));
+	CHECK(has(t.act("click item:cup_b"), "is under the open storage panel"));
+	CHECK(has(t.act("hover item:nothing"), "There is no \"item:nothing\""));
+	took(t, "click booknote:storage"); // (let go; the pointer still on it, so it stays open until the pointer leaves)
+	CHECK(has(took(t, "hover item:cup_b"), "B: holds oil, wants the water"));
+	took(t, "hover booknote:storage"); // (looked at alone, never pinned)
+	took(t, "hover item:cup_a");
+	CHECK(has(t.look(), "A: holds water, wants the acid")); // (its reading told already, the pointer over it on its way to the booknote)
+	CHECK(!has(t.look(), "slot:1")); // (off the panel, which shut)
+	took(t, "hover booknote:storage");
+	took(t, "wheel item:cup_b up 1");
+}
+
+TEST_CASE("text player: a square under a puzzle's help card is said to be under it (Stage 1230)") {
+	std::string why;
+	const auto beside = [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); };
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, beside), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, beside), why);
+	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
+	lab::TextPlayer t(std::move(ui), {}, "test");
+	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
+	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
+	for (int r = 0; r < 12; ++r) {
+		under += has(t.act("hover square:23," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
+	}
+	CHECK(under >= 1);
+	CHECK(under <= 6);
 }
 
 TEST_CASE("text player: hold keeps the button down: what is in hand pours by hand while it is held, the longer the more, and a click pours none so; a hold with no time is refused (Stage 1201)") {

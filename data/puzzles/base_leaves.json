@@ -1,0 +1,168 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 71 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): the base that leaves. 3 g of table salt and 1 g of sal ammoniac as one white powder; 30 g of water in a cup; a small cup of caustic soda (18.7 mmol, as much as the sal ammoniac); a burner; a funnel over a flask; an ice bath: boiled dry as it is, most of the sal ammoniac stays; with the caustic soda the ammonia goes off as gas and all is salt (R12 a7: 0.89 of 1 g left; with it none, 3.95 g of salt). The hood and gear of the walkthrough are not in the lab yet.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "a white powder",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 1000000
+				},
+				"ammonium_chloride": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				8,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				13,
+				23
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0187
+				}
+			}
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				17,
+				22
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 100,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				32,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "salt",
+			"name": "table salt, dry, with no sal ammoniac in it",
+			"slot": 1,
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 3.5
+				},
+				{
+					"quantity": {
+						"what": "ammonium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 1
+				}
+			]
+		}
+	]
+}
