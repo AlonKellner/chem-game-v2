@@ -138,7 +138,25 @@ none of the splash's). The passes' budget: some 430 instructions a pass more (0.
 
 ## 5. Evidence
 
-(filled from the runners' frames)
+The screen's own pass (DROP_SHOTS_PASS), each 60 Hz frame from the drop at the tip to its plume, on the runners (run
+de43baf46, at 4x zoom). Judged against what each bench's law says (§4), not against a high-We splash:
+
+- **Over stirred water** (We 86, a jet by the law): the drop falls to the cone's foot. In the next frame a round
+  hollow opens there, seen as the ring its surface bends light into, with the drop's liquid as a lens under its floor.
+  The frame after, the hollow is twice as wide and the lens a thin bar under it. Then the hollow is gone, a column of
+  the drop's blue liquid stands out of the foot of the cone, rises for two frames, falls back, and is gone, while the
+  plume sinks under it. This matches Worthington's description in order (hollow, the hollow flattening, a column of
+  the drop's own liquid, gone). It falls short of it in look: the hollow reads as an outline more than as a
+  hollow, and the lining is a flat bar under the hollow, not a film on its wall.
+- **Into still water** (We 45: no column by the law): a hollow for two frames, the lining under it, then the plume. No
+  column, as Michon et al. saw under We 60.
+- **Ethanol into water** (We 86): its crater is some 4 px across at this zoom. It changes few pixels where little lies
+  behind it; its jet is 3 to 5 px.
+
+Hand-overs (1190's limits, unchanged): into still water the colour step from the drop to what is under the surface is
+0.035, and the shut-burette case passes too. Over stirred water it is 0.153, with the width 5 px off (limit 3.5): by the
+first frame (4.5 ms) the crater, its front at half the drop's speed, is already 5.6 mm wide against a 4.1 mm drop, so
+a lining of it is wider than the drop, and seen across its width, darker. Without the lining the step was 0.18.
 
 ## 6. Not done
 
