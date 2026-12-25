@@ -48,5 +48,8 @@ std::vector<Stored> stored();
 // Its rubber as a vessel's glass: upside down (its base its top, its brim its neck), each piece as thick as its rubber is
 // there. Made once for each (ml, mouth, wall) and kept a while.
 std::shared_ptr<const glass::Vessel> vessel(double ml, double mouth_cm, double wall_g);
+// what a balloon's glass was made of (a scene written to a file names it so, and is read back by `vessel`); false for any
+// glass `vessel` did not make (its kind not "balloon")
+bool made_of(const glass::Vessel &v, double &ml, double &mouth_cm, double &wall_g);
 
 } // namespace lab::balloon

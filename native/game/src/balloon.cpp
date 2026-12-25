@@ -123,6 +123,11 @@ Profile profile(double ml, double mouth_cm) {
 
 namespace {
 
+// its glass, with what it was made of (a scene written to a file names it by these: `made_of`)
+struct Made : glass::Vessel {
+	double ml = 0.0, mouth_cm = 0.0, wall_g = 0.0;
+};
+
 // a polyline's corners each rounded by the arc that reaches halfway along the shorter of its two pieces: a curve whose
 // direction turns smoothly (its arcs meeting its pieces' middles), its first and last points kept
 std::vector<glass::Corner> smooth(const std::vector<glass::Point> &at) {
@@ -148,7 +153,7 @@ std::vector<glass::Corner> smooth(const std::vector<glass::Point> &at) {
 
 // its rubber as glass from a profile whose heights are drawn out by `stretch`
 // (no paths' table: a balloon's gas leaves by no path of its own, and the table is the most of a vessel's making)
-std::shared_ptr<glass::Vessel> made(const Profile &p, double stretch, double ml, double h0) {
+std::shared_ptr<Made> made(const Profile &p, double stretch, double ml, double h0) {
 	const size_t n = p.points.size();
 	std::vector<glass::Point> in(n), out(n);
 	std::vector<double> thick(n);
@@ -167,7 +172,7 @@ std::shared_ptr<glass::Vessel> made(const Profile &p, double stretch, double ml,
 		out[i] = { i == 0 ? 0.0 : in[i].r + thick[i] * dy / len, i + 1 == n ? in[i].y : in[i].y - thick[i] * dr / len };
 	}
 	out[0].y = 0.0;
-	auto v = std::make_shared<glass::Vessel>();
+	auto v = std::make_shared<Made>();
 	v->kind = "balloon";
 	v->nominal_ml = ml;
 	v->height = in.back().y;
@@ -200,16 +205,30 @@ std::shared_ptr<const glass::Vessel> vessel(double ml, double mouth_cm, double w
 	// its glass's inside made to hold what the gas does: its heights drawn out by what the drawn inside (its corners rounded
 	// and its rubber's thickness taken in) lacks, twice (drawing out the heights draws out the volume nearly alike)
 	double stretch = 1.0;
-	std::shared_ptr<glass::Vessel> v = made(p, stretch, stepped, h0);
+	std::shared_ptr<Made> v = made(p, stretch, stepped, h0);
 	for (int round = 0; round < 2; ++round) {
 		stretch *= stepped / std::max(v->capacity(), 1e-12);
 		v = made(p, stretch, stepped, h0);
 	}
+	v->ml = ml;
+	v->mouth_cm = mouth_cm;
+	v->wall_g = wall_g;
 	if (kept.size() > 256) {
 		kept.clear();
 	}
 	kept[key] = v;
 	return v;
+}
+
+bool made_of(const glass::Vessel &v, double &ml, double &mouth_cm, double &wall_g) {
+	if (v.kind != "balloon") {
+		return false;
+	}
+	const Made &m = static_cast<const Made &>(v); // (a balloon's glass is made here alone)
+	ml = m.ml;
+	mouth_cm = m.mouth_cm;
+	wall_g = m.wall_g;
+	return true;
 }
 
 } // namespace lab::balloon
