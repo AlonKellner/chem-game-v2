@@ -5,6 +5,7 @@
 #include "lab/compendium.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "reach.hpp"
 
@@ -22,6 +23,8 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -330,6 +333,35 @@ TEST_CASE("the acid chart: at a person's pace: the acids tab shows a row once vi
 	REQUIRE(tab);
 	REQUIRE(metals);
 	CHECK(tab->x >= metals->x + metals->w);
+	// (Screen) the close where 1173 put it, at the tabs' row's top right; the three new tabs short words at 16 px, each
+	// drawn wholly within its tab, the row ending before the close; the tree says each tab whole
+	{
+		const std::optional<lab::a11y::Element> close = element(*ui, "notebook:close"), planner = element(*ui, "notebook:tab:planner");
+		REQUIRE(close);
+		REQUIRE(planner);
+		CHECK(close->y == doctest::Approx(tab->y));
+		CHECK(tab->x + tab->w <= close->x);
+		const lab::DrawList &d = ui->draw();
+		float after = planner->x + planner->w;
+		for (const auto &[name, word] : std::vector<std::pair<std::string, std::string>>{ { "reactions", "log" }, { "metals", "metal" }, { "acids", "pH" } }) {
+			const std::optional<lab::a11y::Element> t = element(*ui, "notebook:tab:" + name);
+			REQUIRE(t);
+			INFO(name << " at " << t->x << " (" << t->w << " wide)");
+			CHECK(t->label == name);
+			CHECK(t->x >= after);
+			after = t->x + t->w;
+			int drawn = 0;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text && c.x >= t->x && c.x < t->x + t->w && c.y >= t->y && c.y <= t->y + t->h && std::string(d.text.c_str() + c.first) == word) {
+					++drawn;
+					CHECK(c.h == doctest::Approx(16.0));
+					CHECK(c.x + static_cast<float>(lab::typeset::width(word, 16.0f)) <= t->x + t->w);
+				}
+			}
+			CHECK(drawn == 1);
+		}
+		CHECK(after <= close->x);
+	}
 	for (const char *t : { "notebook:tab:notebook", "notebook:tab:calculator", "notebook:tab:reference", "notebook:tab:planner", "notebook:tab:reactions", "notebook:tab:metals", "notebook:tab:acids" }) {
 		click(t);
 		const std::optional<lab::a11y::Element> close = element(*ui, "notebook:close");

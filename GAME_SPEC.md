@@ -10703,7 +10703,7 @@ and "metals", a row for each metal met so far.
   leaving the list fades as it goes, gone with half of it out.
 ### 13.30 The acid chart
 A tab of the notebook for how an acid or a base answers its surroundings (the user's item 53, the inbox's answer to
-question 1384; Stage 1368, `docs/TDD_1368_ACID_CHART.md`): "acids", after "metals", a row for each acid or base met so
+question 1384; Stage 1368, `docs/TDD_1368_ACID_CHART.md`): "pH" (named "acids"), after the metal chart's, a row for each acid or base met so
 far, the share of each of its forms against pH from 0 to 14, each pKa marked, and where an indicator the player has met
 changes colour.
 - **Its rows are the engine's** (`lab/acid_chart.hpp`): each equilibrium of the simulation (`Kinetics::Law::Equilibrium`)
@@ -10729,7 +10729,9 @@ changes colour.
   stacked (the most acid at the bottom, warm to cool), each form's formula where it is half or more; each pKa a tick
   with its number over it; the axis's 0, 7 and 14; a line a colour change met, its range a bar with its indicator's name.
   Scrolled by the wheel, eased, as §13.29's lists. The tabs' row is full (the first four stand where the records' hands
-  find them): the notebook's close, its "×" in 40 by 30, stands at the panel's bottom right corner, under the lists.
+  find them, the close at its top right where the player learned it): the three new tabs, the log's, the metal chart's
+  and this one, are short words at 16 px, each as wide as its word and 9 px ("log", "metal", "pH"), the tree saying
+  each whole ("reactions", "metals", "acids").
 - **Accessible**: each row wholly in sight is an element of the tree (`notebook:acid:<its most acid form>`, a row),
   its label its name, its value its forms and pKa in words ("acetic acid: CH3COOH below pH 4.77, CH3COO- above; pKa
   4.77, measured 4.76 (nist2026srd46)") and the colour changes marked on it.

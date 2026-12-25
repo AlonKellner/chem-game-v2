@@ -2560,7 +2560,7 @@ struct Ui::Impl {
 	float acid_row_height(size_t changes) const {
 		return ACID_HEAD_H + ACID_PLOT_H + ACID_AXIS_H + static_cast<float>(changes) * ACID_CHANGE_H + LIST_GAP;
 	}
-	static Rect list_area() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 56, NOTEBOOK.w - 40, NOTEBOOK.h - 106 }; } // (Stage 1368: over the close)
+	static Rect list_area() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 56, NOTEBOOK.w - 40, NOTEBOOK.h - 76 }; }
 	// a row as laid: the log's (its index in the log, newest first on the screen) or the chart's (its row), its box at the
 	// scroll drawn, its runs, its words for who reads the screen
 	struct ListRow {

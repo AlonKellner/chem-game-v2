@@ -617,9 +617,9 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	rect_fill(NOTEBOOK, PANEL_FILL);
 	outline(NOTEBOOK, GLASS, 1);
-	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "reactions", "metals", "acids" };
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner", "log", "metal", "pH" }; // (Stage 1368, Screen: the new three short; the tree says them whole)
 	for (int k = 0; k < TAB_COUNT; ++k) {
-		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, list_tab(k) ? 13.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart; Stage 1368: the acids)
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, list_tab(k) ? 16.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart; Stage 1368: the acids, the three at 16 px)
 	}
 	{ // (Stage 1173) "×" in the middle of its 40 by 30, which a press takes whole; read aloud "close" (ui_a11y.cpp)
 		const Rect r = notebook_rect("close");

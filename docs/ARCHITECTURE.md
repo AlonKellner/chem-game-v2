@@ -1147,8 +1147,8 @@ header. The clauses stage by stage follow, a section a layer.
   `acid_chart_json`, `parse_acid_chart`, `builtin_acid_chart` (`data/acid_chart.json`; both embedded as
   `lab/acid_chart_data.hpp`), `check_AB1`, `acid_rows_met`, `ColourChange`, `colour_changes_met`, `acid_row_said`),
   `src/acid_chart.cpp`; `ui_impl.hpp`: `TABS` (seven: `tab:acids`), `ACID_TAB`, `list_tab`, `acid_scroll`,
-  `ACID_HEAD_H` and its like, `acid_row_height`, `ListRow::acid`, `paint_acid_row` (`src/ui_log.cpp`); `list_area` ends
-  30 px higher, over the close, which `notebook_rect` puts at the panel's bottom right corner; the name
+  `ACID_HEAD_H` and its like, `acid_row_height`, `ListRow::acid`, `paint_acid_row` (`src/ui_log.cpp`); `notebook_rect`'s
+  three new tabs narrowed (`TAB_NAMES` "log", "metal", "pH"; the tree's labels the tabs' names); the name
   `notebook:acid:<form>`. Tests: `test_acid_chart.cpp`.
 - (Stage 1207, `docs/TDD_1207_MODEL_SWITCH.md`, GAME_SPEC §13.7 "A model") `ui.hpp`: `Ui::model`; `Ui::experiments` reads the
   catalogue's `"models"` and keeps its reader; `ui_impl.hpp`: `tables_kept`, `InstalledModel`, `models`, `model_k`,

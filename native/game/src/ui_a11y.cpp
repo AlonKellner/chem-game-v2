@@ -577,6 +577,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
+		} else if (starts(name, "notebook:tab:")) {
+			e.label = std::string(name.substr(13)); // (Stage 1368) a tab by its whole word, as its short one is drawn ("log": reactions)
 		} else if (e.role != a11y::Role::Region && !starts(name, "label:")) {
 			e.label = drawn_in(r);
 			if (e.label.empty() && (starts(name, "drawer:") || name == "tubing:new")) {

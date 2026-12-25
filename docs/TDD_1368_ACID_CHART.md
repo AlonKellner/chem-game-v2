@@ -12,7 +12,7 @@ its metal chart's way of being made at build); the substance's own compendium pa
 | 2 | Made at build: `chem_tool acid-chart`, `data/acid_chart.json` embedded, AB1 and its self-test | `the acid chart: data/acid_chart.json is the engine's equilibria made again (AB1); AB1 fires on a corrupted chart`, ctest `acid_chart_drift` |
 | 3 | Held to the lab's live speciation at 0.01 mol/kg | `the acid chart: its shares are the lab's own live speciation at 0.01 mol/kg, within what the activities move them` |
 | 4 | What was met; an indicator's colour change marked once met | `the acid chart: a row only for what was met, an indicator's colour change marked once the indicator was` |
-| 5 | The "acids" tab, its rows drawn, the tree's words; the close moved (tests written first, failing) | `the acid chart: at a person's pace: the acids tab shows a row once vinegar is handled, ...` |
+| 5 | The acid chart's tab, its rows drawn, the tree's words; the three new tabs narrowed (tests written first, failing) | `the acid chart: at a person's pace: the acids tab shows a row once vinegar is handled, ...` |
 | N | Sign-off | |
 
 ## Which rows
@@ -116,12 +116,18 @@ keeps no memory of its own. An older progress file (no "met") shows none.
 
 ## On the screen
 
-**The tab.** "acids", the seventh, 42 px after "metals" (13 px label, as 1173's). The tabs' row was full: the first four
-stand where the records' hands find them (the hand's way is Fitts's, its time by its distance: moving them would move
-the verify records), and 1173's close, at least 40 by 30 (Screen's conditions), took the rest. So the close, unchanged
-in size, look ("×") and name, moves to the panel's bottom right corner (`notebook_rect("close")`, 46 px in from its right
-edge, 36 up from its bottom, just under Stage 1295's page view and the compendium's list); the lists' area ends 30 px higher to leave it clear. The person-paced test holds, on each of
-the seven tabs, that no other element of the notebook is under it. No tutorial, play or record presses the close.
+**The tab.** The seventh, after the metal chart's. The tabs' row was full: the first four stand where the records' hands
+find them (the hand's way is Fitts's, its time by its distance: moving them would move the verify records), and 1173's
+close, at least 40 by 30, stands at the row's top right, where the player has learned it. Between the planner's tab
+(ending 352 px into the panel) and the close (from 484) are 124 px for three tabs. Screen's verdict (via the coordinator,
+2026-12-25): keep the close; narrow the three new tabs, at 16 px text; a second row only if they cannot fit, the bottom
+corner last. Measured in the bundled font (`data/font_metrics.json`, Open Sans SemiBold at 16 px): "reactions" 71.9 px,
+"metals" 52.3, "acids" 39.4: 164 px of words alone, so the whole words cannot fit; "log" 23.1, "metal" 44.6, "pH" 22.0 can.
+So the three tabs are "log" (33 px wide), "metal" (54) and "pH" (31), each its word and 6 px before it (the buttons'
+inset) and 3 to 4 after, 3 px apart, the last ending 4 px before the close. ("acid", 31.6 px, would need 128 px with the
+others: over by 4; "pH" is what the chart is drawn against.) The tree says each tab whole, its name's word ("reactions",
+"metals", "acids"), not its short one. The person-paced test holds, on each of the seven tabs, that no other element of
+the notebook is under the close; 1173's own close flow (`test_reaction_log.cpp`) ran with it.
 
 **A row** (`paint_acid_row`): its name bold in the accent and its forms' formulas in runs (§13.25); a plot 0 to 14, 60 px
 high, the forms' shares stacked from the bottom (the most acid first, warm to cool colours), drawn as a fifth of a pH
@@ -138,6 +144,5 @@ and the colour changes marked.
 
 ## Records
 
-No save, digest or export holds the chart; the lab is only read. No verify digest moves. The notebook's close moved from
-the top right to the bottom right corner of the panel: a screenshot with the notebook open would show it; none of the
-O4 set opens the notebook. Checked: nothing in `bench/`, `data/times.json` or `data/pace.json` changed.
+No save, digest or export holds the chart; the lab is only read. No verify digest moves. The log's and the metal chart's tabs (1173's) are
+narrower, their words shorter: a screenshot with the notebook open would show it; none of the O4 set opens the notebook. Checked: nothing in `bench/`, `data/times.json` or `data/pace.json` changed.

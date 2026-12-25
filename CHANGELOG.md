@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
 
 - `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
-  chart of how an acid or a base answers its surroundings. The notebook's seventh tab, "acids", after "metals": a row
+  chart of how an acid or a base answers its surroundings. The notebook's seventh tab, "pH" (the tree's "acids"), after the metal chart's: a row
   for each acid or base met (Stage 1277's compendium memory: one of its forms met, or a formula unit holding one), the
   share of each of its forms stacked against pH from 0 to 14, each pKa a tick with its number, and, once an indicator
   is met, its colour change (its step's pKa plus or minus one) marked under every row with its name. The rows are the
@@ -13,8 +13,9 @@
   25 C, made at build by `chem_tool acid-chart` (`data/acid_chart.json`, embedded), held to a fresh making by AB1 (ctest
   `acid_chart_drift`). A measured pKa beside it where `data/acid_constants.json` (new, every number cited) holds one;
   never fitted. The shares are the ideal dilute solution's, held to the lab's live vessels within what the activities
-  move them. Each row is an element of the tree, its pKa in words. The tabs' row is full, so the notebook's "×" close
-  (40 by 30, as before) moves to the panel's bottom right corner. No record moves.
+  move them. Each row is an element of the tree, its pKa in words. The tabs' row is full, so the three new tabs (the log's,
+  the metal chart's and this one) are short words at 16 px, "log", "metal" and "pH", the tree saying them whole; the
+  close stays at the row's top right. No record moves.
 
 ## Unreleased (2026-12-25, Stage 1173; the notebook's reaction log and metal chart)
 
