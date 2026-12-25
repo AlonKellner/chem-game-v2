@@ -1,5 +1,70 @@
 # Stage 1293: a salt's glow follows the flame's heat
 
+## 0. The revival (2026-12-25, in progress)
+
+The user's decision (2026-12-25, through the Inbox): "revive Stage 1293, the salt flame's edges at the measured 0.8
+decades per mm", built on main now that Stage 1275 (the display's roll-off, Bezold-Brücke, whitening) and Stage 1332 (the
+eye's glare on the GPU, on by default) have landed. Stage 1332 measured real salt flames on linear light
+(`docs/TDD_1332_GLARE.md` §5): about 0.8 decades a millimetre at their side (0.5 to 1.3), against the game's 1.45; the
+camera makes at most about a quarter of that softness; flicker adds about 1 mm at the tip only; glare makes the halo but
+leaves the edge crisp. §1 to §2 below are the parked stage's (2026-12-25 morning), kept as they were.
+
+### 0.1 What changed
+
+- **Main merged** (Stages 1275, 1332, 1346, 1296 and on): only `GAME_SPEC.md` (written again from the merged
+  simplifications) and `docs/DATA_SOURCES.md` met by hand; the flame and optics code merged by itself (1296's free
+  atoms now beside the glow column in the salt's light entry).
+- **The rate is data**: `data/flame.json` "field" "salt_edge" (`decades_mm` 0.8, `least_decades_mm` 0.5,
+  `most_decades_mm` 1.3), its `data/sources.json` entry citing the photographs (`skyr2024sodium`, `skyr2024lithium`:
+  Wikimedia Commons, CC BY 4.0) and the measurement's method (Stage 1332 §5). The declared "about a decade a millimetre"
+  is gone.
+- **In the solver** (`glow_side`, `src/flame_solve.cpp`): each row's glow column past where it falls to 60 % of the row's
+  most, outward, falls at the measured rate from there (a profile of three numbers: its most, that place, its rate); its
+  cycle's harmonics there taken down with it where it is the less, never raised. The box's 1e-5 rule then reaches as far
+  as the softer side needs. `SOLVER_REVISION` changed: every rung solved again.
+- **The same method on both**: the gate measures the drawn truth's linear image as `photo_fall.py` measured the
+  photographs: each row's luminance less its background (its 5th percentile), the log10's least-squares slope where the
+  light stands between 3 % and 60 % of the row's peak, walking out from the peak until under 3 %.
+
+### 0.2 Tests (limits written before any number was read)
+
+- `test_salt_glow.cpp`: the drawn side's fall, sodium and barium, lit and at 1 %, the median over the flame's middle
+  rows and both sides: 0.8 decades a mm within a fifth (0.64 to 0.96; the photographs' tone curve alone puts a fifth on
+  their slope). SM1: as the load fades and as the lights are dragged, no pixel of a row across the edge moves by more
+  than SM1's `moved` in a frame, its 3 % place by no more than half a pixel. At a person's pace: the sodium dipped by the
+  hand (four pixels a frame) and the lights dragged to 1 %, the same, from the frame the salt is in.
+- `test_flame_glow.cpp`: the field's own side, the same slope, the same limit.
+- One rung solved here before the runners (the Bunsen wide open, free): its grid's side at five heights 0.67 to 0.86
+  decades a mm over two or three of its 16 cells (0.75 mm each).
+
+### 0.3 Found, before records: the salt's light rises too far
+
+That rung's glow column is 0.9 of its most up to 120 mm over the burner and a tenth of it at 257 mm; its box is the
+domain's whole 312 mm (main's mantle at 1 %: about 210 mm). The photographs: Skyr's sodium's colour falls from 58 % of
+its peak to 5 % in some 100 px over its top and is the background's by 150 px (Na: rows 450, 350, 300); lithium's the
+same (rows 650, 550, 500): 13 to 25 mm at 6 to 12 px a mm, its coloured length 450 to 600 px (40 to 100 mm) over the
+rod. So the game's salt light reaches some 2.5 to 6 times as far up as a photographed one. A lead, not yet proved: the
+solver's burnt gas does not cool up its plume (its hot channel, 1 - rho, is 0.99 of its most at 260 mm; its temperature
+is its mixture's alone, no heat lost), and its stoichiometric sheet (the mantle) still stands at 4 % at 180 mm. To be
+found (the axis's mixture fraction and temperature by height, a solve with a diagnostic) before any record is made.
+
+### 0.4 Owed (stopped 2026-12-25 23:35 UTC by Torch: one solve tomorrow, with QA's and Chem's data)
+
+- The rungs: solved ONCE, with (Torch, from QA and Chem's audit) ethanol's diffusivity 1.29e-5 m2/s (species.json's
+  ethanol vapour, which its sources entry already claims); the fuels' boiling points worked out where the data is built
+  from species thermo (dG = 0 between liquid and vapour: 351.16, 337.38, 355.07 K), not typed; walls.json's air
+  viscosity and diffusivity taken into the solve the same way (QA's ledger Q-19); the fuels' molar masses derived at
+  build from elements.json and each fuel's formula (CH4 16.043, C2H6O 46.069), `model/mass` and the code near
+  flame.cpp:251 left to QA. Each a sources entry or a derived note; what moves: the alcohol flames' columns, what a
+  spirit lamp heats.
+- The dip ramps in (the user's word, through Torch): by the bead's own physics, the salt's feed rising as the loaded
+  wire heats in the flame, its time constant cited or declared in sources.json; a test shows the flames walk's dip rows
+  gone, frame by frame (today a salt arrives at once: the flames SM1 record's dip rows).
+- The plume (0.3): found and mended or declared before records.
+- The pictures (eight flames by position, lit and at 1 %, glare on, before and after, edge crops), the records moved,
+  the GPU cost, one remote check on the final tip.
+
+
 The second half of inbox question 1259's plan (`docs/TDD_1275_FLAME_EDGES.md` §1.5, fix 1). The user's look at Stage
 1222: "their edges look too sharp, especially in dim lights and with the salts". Stage 1275 built the display's half
 (the shoulder, Bezold-Brücke) and found the edges as sharp as before: the salt's light itself fell some three decades a
