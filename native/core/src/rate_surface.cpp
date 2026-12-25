@@ -192,10 +192,69 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 			return steps;
 		}
 		const double c = gas_share * pressure / rt; // mol/m^3
+		// (Stage 1356, GAME_SPEC §13.25) A REACTING SURFACE HAS A TEMPERATURE OF ITS OWN. What a surface gives off is
+		// given off at the surface, not spread through the cell that holds it, so a grain burning in a gas stands hotter
+		// than the gas around it and its own rate is reckoned there. The rise is a balance, not a state: the heat its
+		// reaction makes against the heat the gas carries away, so nothing is stored at the surface and the cell's
+		// energy is untouched (C2, T2). Away from a runaway the rise is small and this is the first-order answer; near
+		// one the balance has no solution, and that is ignition, emergent rather than declared (the inbox's q1369, A1).
+		//
+		// The gas carries it away at Nusselt 2 over the grain -- the same sphere in still gas as the Sherwood 2 above,
+		// so no new geometry -- and its conductivity is had from the diffusivity already in hand: for a gas the thermal
+		// and the mass diffusivity are nearly one number (Lewis near 1, the footing of the flame-sheet account this
+		// comes from; checked at 1.03 against the game's own air table at 800 K, docs/TDD_1356_THE_FLARE.md), so
+		// k = (P / R T) cp_gas D. Radiation is LEFT OUT until an emittance is sourced for a solid: leaving it out makes
+		// the surface hotter than it should be, by some 20 K where it matters, which is said rather than hidden.
+		double cp_gas = 0.0, gas_mol = 0.0;
+		for (size_t sp = cell.amount.first(); sp < cell.amount.size(); sp = cell.amount.after(sp)) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(sp) });
+			if (def.phase == Phase::Gas && cell.amount[sp] > 0) {
+				const double mol = static_cast<double>(cell.amount[sp]) * MOL_PER_QUANTUM;
+				cp_gas += mol * def.cp;
+				gas_mol += mol;
+			}
+		}
+		double heat = 0.0; // J per unit extent, the way the affinity goes: over nought, it warms its surface
+		for (const Term &t : reaction.terms()) {
+			const SpeciesDef &def = table.species(t.species);
+			heat -= static_cast<double>(t.nu) * (def.hf + def.cp * (temperature - T0));
+		}
+		heat = forward ? heat : -heat;
+		double surface_kelvin = temperature;
+		if (gas_mol > 0.0 && steps.surface > 0.0 && heat != 0.0) {
+			const double k_gas = pressure / rt * (cp_gas / gas_mol) * dg; // W/m K, by Lewis 1
+			const double h = 2.0 * k_gas / d; // W/m^2 K, Nusselt 2 on the grain
+			// Newton on gen(Ts) = h (Ts - T), the rate's own Arrhenius differentiated: four steps, a fixed count so that
+			// every machine walks it the same way (R-CORE-3), and enough while the rise is small
+			const double rate_t = steps.surface; // mol/m^2/s at the cell's own temperature
+			if (h > 0.0) {
+				for (int step = 0; step < 4; ++step) {
+					const double at = rate_t * exp(kinetics.activation / rt - kinetics.activation / (GAS_CONSTANT * surface_kelvin));
+					const double gen = at * heat, slope = gen * kinetics.activation / (GAS_CONSTANT * surface_kelvin * surface_kelvin);
+					const double f = gen - h * (surface_kelvin - temperature), df = slope - h;
+					if (!(df < 0.0)) { // the heat it makes outruns what leaves: no balance stands, and it runs away
+						surface_kelvin = HUGE_VAL;
+						break;
+					}
+					const double next = surface_kelvin - f / df;
+					surface_kelvin = next > temperature ? next : temperature;
+				}
+			}
+		}
+		if (surface_kelvin > temperature) {
+			// its rate again, at the surface's own temperature (the drive stays the cell's: affinity is of the cell)
+			const double hotter = surface_kelvin == HUGE_VAL ? 0.0 : exp(kinetics.activation / rt - kinetics.activation / (GAS_CONSTANT * surface_kelvin));
+			steps.surface = surface_kelvin == HUGE_VAL ? HUGE_VAL : steps.surface * hotter;
+		}
 		steps.transport = 2.0 * dg / d * c / static_cast<double>(nu_driver < 0 ? -nu_driver : nu_driver);
 		steps.still = steps.transport * d;
 		steps.transported = true;
-		steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
+		// (Stage 1356) a surface that has run away burns as fast as the gas reaches it and no faster: the series of the
+		// two steps is the transport's alone there, which is the oxygen limit falling out of the arithmetic rather than
+		// being written beside it (a shut vessel's gas runs down and the burning stops with it)
+		steps.both = steps.surface == HUGE_VAL ? steps.transport
+				: steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport)
+															   : 0.0;
 		return steps;
 	}
 	if (!table.has(carried)) {
