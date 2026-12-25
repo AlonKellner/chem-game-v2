@@ -638,6 +638,11 @@ def record(survey_paths, update=False, beside=None, again=None, why=None, owed=N
 	own = {i for i, row in experiments.items() if i in mains and main_own(row, mains[i], pace.get('experiments', {}).get(i) or {}, margin)}
 	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), why, owed)
 		for i, row in experiments.items()}  # (Stage 676)
+	for i, row in experiments.items() if owed else ():  # (Stage 1459) the CPU's floor stays with the ceilings
+		old = pace.get('experiments', {}).get(i) or {}
+		for a, b in ((row, old), (row.get('x100') or {}, old.get('x100') or {})):
+			if 'worst' in a and 'worst' in b:
+				a['worst'] = max(a['worst'], b['worst'])
 	for i in sorted(own):  # (Stage 974) the figures first, then why it is let through
 		if over[i]:
 			print(f"check_pace: main's own: {i}: {'; '.join(over[i])} (main's tip as dear, within the margin): its ceiling kept")
@@ -1036,7 +1041,7 @@ def self_test_whole():
 	row = lambda steps, work, samples: {**fig(steps, work, samples), 'worst': 20.0, 'x100': {**fig(steps // 2, work // 2, samples), 'worst': 20.0}}
 	part = lambda steps, work, samples, points: {**fig(steps, work, samples), 'x100': fig(steps // 2, work // 2, samples), 'points': points}
 	old = {**row(1000, 10000, 320), 'parts': [part(500, 5000, 160, 'then'), part(500, 5000, 160, 'then')]}
-	run = {'alum': {**row(1000, 30000, 261), 'most_steps': 700, 'ended': 'complete', 'at': 'x'}}
+	run = {'alum': {**row(1000, 30000, 261), 'worst': 2.0, 'most_steps': 700, 'ended': 'complete', 'at': 'x'}}
 	saved, seen = PACE, []
 
 	def parts(new):
@@ -1064,6 +1069,7 @@ def self_test_whole():
 				return code, open(PACE).read() == before, json.load(open(PACE))['experiments']['alum']
 			code, _, got = go(['alum'], None, 'since 773; 1376 owes it', parts(new))
 			assert code == 0 and seen == [261] and got['samples'] == 261 and (got['work_all'], got['most_steps']) == (10000, 100), got
+			assert (got['worst'], got['x100']['worst']) == (20.0, 20.0), 'a debt lowers no floor'
 			assert got['owed'] == {'why': 'since 773; 1376 owes it', 'most_steps': 700, 'work_all': 30000, 'work_most': 3000,
 				'x100': {'work_all': 15000, 'work_most': 1500}}, got['owed']
 			assert 'owed' not in got['parts'][0] and got['parts'][1]['work_all'] == 5000 and got['parts'][1]['owed']['work_all'] == 25000, got['parts']
