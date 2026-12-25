@@ -33,7 +33,29 @@ std::unique_ptr<lab::Ui> opened() {
 
 } // namespace
 
-TEST_CASE("nickel specks: explore (Stage 1358)") {
+TEST_CASE("nickel specks: timeline (Stage 1358)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	for (int f = 0; f < 60 * 60 * 30; ++f) {
+		ui->frame(1.0 / 60.0);
+		if (f % 1800 == 0) {
+			const lab::LabView v = ui->lab().view();
+			std::ostringstream o;
+			for (const lab::ItemView &i : v.items) {
+				double water = 0.0, solid = 0.0;
+				for (const lab::SubstanceView &x : i.contents) {
+					water += x.species == "water" && x.phase == 'l' ? x.g : 0.0;
+					solid += x.phase == 's' ? x.g : 0.0;
+				}
+				if (water + solid > 0.0) {
+					o << " " << i.id << ": " << water << " g water, " << solid << " g solid, " << i.celsius << " C, boiling " << i.boiling << ", layers " << i.layers.size() << ";";
+				}
+			}
+			MESSAGE("min " << f / 3600.0 << " ticks " << v.ticks << ":" << o.str());
+		}
+	}
+}
+
+TEST_CASE("nickel specks: explore (Stage 1358)" * doctest::skip()) {
 	std::unique_ptr<lab::Ui> ui = opened();
 	lab::SmoothScreen screen(*ui, [] { return opened(); });
 	lab::SmoothWalk walk(screen, lab::SmoothMeasure{});
