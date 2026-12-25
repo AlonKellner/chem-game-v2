@@ -370,7 +370,7 @@
 		},
 		{
 			"id": "filter_hot",
-			"title": "Filter it hot",
+			"title": "While it is warm",
 			"number": 23,
 			"summary": "The sand, clean, with no saltpetre on it.",
 			"kind": "R",
@@ -838,7 +838,7 @@
 		},
 		{
 			"id": "without_a_bubble",
-			"title": "Without a bubble",
+			"title": "Which into which",
 			"number": 60,
 			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
 			"kind": "R",
@@ -854,7 +854,7 @@
 		},
 		{
 			"id": "blue_no_base",
-			"title": "Blue, with no base",
+			"title": "The stronger half",
 			"number": 61,
 			"summary": "Make this yellow cup blue.",
 			"kind": "R",
@@ -1014,7 +1014,7 @@
 		},
 		{
 			"id": "blue_no_acid",
-			"title": "Blue water with no acid in it",
+			"title": "More than it can eat",
 			"number": 73,
 			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
 			"kind": "R",
