@@ -8,6 +8,7 @@
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
 
+#include "chem/optics.hpp"
 #include "chem/species.hpp"
 
 #include <doctest/doctest.h>
@@ -37,7 +38,44 @@ std::string text_of(const std::string &path) {
 struct Own {
 	chem::SpeciesTable species = chem::builtin_species();
 	std::vector<chem::Reaction> reactions;
-	Own() {
+	Own() { remake(); }
+	// (Stage 1215) the tables with a substance more at their end, or their last reaction not there
+	Own(bool substance_more, bool reaction_less) {
+		if (substance_more) {
+			std::vector<chem::ElementDef> elements;
+			for (int e = 0; e < species.element_count(); ++e) {
+				elements.push_back(species.element(e));
+			}
+			std::vector<chem::SpeciesDef> all(species.all_species().begin(), species.all_species().end());
+			chem::SpeciesDef more = all[static_cast<size_t>(species.find("kaolinite").index)];
+			more.id = "one_more_clay";
+			all.push_back(std::move(more));
+			std::string why;
+			std::optional<chem::SpeciesTable> made = chem::SpeciesTable::make(std::move(elements), std::move(all), &why, species.solution());
+			REQUIRE_MESSAGE(made.has_value(), why);
+			// what goes with a table (Stage 478): its colours, the new one's a copy as the rest of it is, and its electrodes
+			chem::optics::MediaDef media = species.media().def();
+			media.species.resize(static_cast<size_t>(species.species_count()));
+			media.species.push_back(media.species[static_cast<size_t>(species.find("kaolinite").index)]);
+			made->attach(std::make_shared<const chem::optics::Media>(std::move(media)));
+			std::vector<chem::HalfReaction> halves(species.electrodes().halves().begin(), species.electrodes().halves().end());
+			std::vector<chem::Electrodes::Material> materials;
+			for (const chem::ElectrodeMaterial &m : species.electrodes().materials()) {
+				chem::Electrodes::Material row{ std::string(m.id), m.metal, {} };
+				for (const chem::CoupleKinetics &c : m.couples) {
+					row.couples.push_back(chem::Electrodes::Couple{ c.half, c.alpha_c, c.alpha_a, std::vector<chem::CouplePath>(c.paths.begin(), c.paths.end()) });
+				}
+				materials.push_back(std::move(row));
+			}
+			made->attach(std::make_shared<const chem::Electrodes>(std::move(halves), std::move(materials), species.electrodes().convection()));
+			species = std::move(*made);
+		}
+		remake();
+		if (reaction_less) {
+			reactions.pop_back();
+		}
+	}
+	void remake() {
 		for (const chem::Reaction &r : chem::builtin_reactions()) {
 			std::string why;
 			std::optional<chem::Reaction> made = chem::Reaction::make(species, r.id(), r.terms(), &why, r.kinetics());
@@ -312,4 +350,26 @@ TEST_CASE("tables: nothing a lab on tables of its own does falls back to the bui
 	}
 
 	CHECK(lab::table_fallbacks() == before);
+}
+
+TEST_CASE("tables: a substance or a reaction added to the tables, which nothing on the bench holds or runs, moves no digest, before a step and after (Stage 1215)") {
+	const Own now, substance(true, false), reaction(false, true);
+	for (const char *bench : { "boyle", "ammine", "kc", "electroplating" }) {
+		CAPTURE(bench);
+		const std::string text = text_of(std::string("data/benches/") + bench + ".json");
+		std::vector<std::string> digests;
+		for (const Own *own : { &now, &substance, &reaction }) {
+			std::string why;
+			std::unique_ptr<lab::Lab> l = lab::Lab::open(text, why, own->tables());
+			REQUIRE_MESSAGE(l != nullptr, why);
+			l->set_checking(false);
+			std::string said = l->digest();
+			REQUIRE_MESSAGE(l->advance(90, why), why);
+			digests.push_back(said + " " + l->digest());
+		}
+		for (size_t k = 1; k < digests.size(); ++k) {
+			CAPTURE(k);
+			CHECK(digests[k] == digests[0]);
+		}
+	}
 }

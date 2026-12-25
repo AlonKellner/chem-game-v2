@@ -578,7 +578,8 @@ auto Ui::Impl::follow() -> void {
 			left_state = static_cast<int>(tutorial->view().state);
 			left_screen = screen_work().dump();
 		}
-		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0) {
+		// (Stage 1171: a puzzle's solving is its goals', below, not its steps')
+		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0 && !puzzle_shown()) {
 			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
 		}
 	}
@@ -587,14 +588,18 @@ auto Ui::Impl::follow() -> void {
 		const std::vector<Goal> &goals = view.goals;
 		const bool any = std::any_of(goals.begin(), goals.end(), [](const Goal &g) { return g.game; });
 		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
-			done.insert(catalogue[static_cast<size_t>(shown_k)].id);
+			const Experiment &e = catalogue[static_cast<size_t>(shown_k)];
+			if (done.insert(e.id).second && section_solved(e.section)) {
+				summary_of = e.section; // (Stage 1171) its section finished: its summary's card
+				summary_more = false;
+			}
 		}
 	}
 }
 
 auto Ui::Impl::next_lesson() const -> int {
 	for (size_t k = 0; k < catalogue.size(); ++k) {
-		if (!catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) {
+		if (!catalogue[k].puzzle && !catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) { // (Stage 1171: the puzzles apart)
 			return static_cast<int>(k);
 		}
 	}

@@ -139,6 +139,7 @@ struct ItemView {
 	std::string place; // cabinet, bench, on, under, outbox, trash, in (Stage 71: standing in a vessel); a signal part: bench, circuit, trash
 	int col = -1, row = -1; // on the bench: its footprint's top-left square; in the trash: the square it goes back to (none: the cabinet)
 	int w = 1, h = 1; // its footprint, in squares
+	int left = -1; // (Stage 1206) a supply: the copies the bench still gives (-1: no end)
 	int on = -1; // index of the vessel whose mouth it is on
 	int under = -1; // a burner, a balance (Stage 50): index of the vessel over it
 	// (Stage 423, GAME_SPEC §13 rack) what holds it (index; -1: nothing) and at which of its places (from 1); a holder's

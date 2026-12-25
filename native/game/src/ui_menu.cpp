@@ -170,6 +170,10 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 	clear_report(); // (Stage 54: a new tutorial's report)
 	tutorial_json = e.tutorial;
 	shown_k = k;
+	summary_of.clear(); // (Stage 1171) another bench: the card let go, a question not answered forgotten
+	for (auto &[puzzle, walk] : walk_seen) {
+		walk = walk == Walk::Asked ? Walk::Shut : walk;
+	}
 	set_menu(false);
 	shown_scene.reset();
 	follow();
@@ -242,6 +246,12 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 			return true;
 		}
 		const Experiment &e = catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(j)])];
+		if (const std::optional<Rect> b = summary_row_button(j); b && b->has(x, y)) {
+			summary_of = e.section; // (Stage 1171) its section's summary again
+			summary_more = false;
+			set_menu(false);
+			return true;
+		}
 		if (row && e.scene.empty() && author_row_button(*row).has(x, y)) {
 			// (Stage 220) its bench authored: the file as the catalogue gives it (an authored one's, kept under its name)
 			std::string why;
@@ -335,8 +345,9 @@ auto Ui::Impl::paint_menu() -> void {
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;
 	for (const Experiment &e : catalogue) {
-		lessons += e.tutorial.empty() ? 0 : 1;
-		finished += !e.tutorial.empty() && done.count(e.id) != 0 ? 1 : 0;
+		const bool lesson = !e.puzzle && !e.tutorial.empty(); // (Stage 1171: the puzzles are counted apart)
+		lessons += lesson ? 1 : 0;
+		finished += lesson && done.count(e.id) != 0 ? 1 : 0;
 	}
 	const int next = menu_puzzles ? next_puzzle() : next_lesson();
 	if (menu_puzzles) { // (Stage 1180) the puzzles solved, and the next
@@ -400,6 +411,9 @@ auto Ui::Impl::paint_menu() -> void {
 		} else if (k == next) {
 			outline(row, GUIDE, 2);
 			text(row.x + row.w - 64, row.y + 26, "next", GUIDE, 16);
+		}
+		if (const std::optional<Rect> b = summary_row_button(j)) {
+			button(*b, "summary", false, 14); // (Stage 1171)
 		}
 		float y = row.y + 48;
 		for (const std::string &l : wrapped(e.summary, 112)) {

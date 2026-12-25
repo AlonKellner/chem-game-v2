@@ -1,0 +1,101 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 6 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): wait before you pour. 3 g of table salt and 1 g of chalk as one pile in a cup, a jug of 40 mL of water, an empty cup, no paper: stir the salt away, then wait for the chalk to sink and pour off gently (R11 a23, B).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "pile",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "salt and chalk",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 1000000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "jug",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				26,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 40
+				}
+			}
+		},
+		{
+			"id": "empty",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				34,
+				22
+			],
+			"label": "empty"
+		}
+	],
+	"goals": [
+		{
+			"id": "chalk_clean",
+			"name": "all the chalk, with no salt left in it",
+			"slot": 1,
+			"item": "pile",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.002
+				}
+			]
+		}
+	]
+}
