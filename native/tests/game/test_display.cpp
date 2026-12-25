@@ -182,10 +182,12 @@ TEST_CASE("display: the whitening (BT.2446-1 6.1.8, the user's C in request 1267
 			lab::optics_whiten(c);
 			cielab_of(c, after);
 			const double share = 1.0 - (before[0] - 100.0) / (lmax - 100.0);
-			CHECK(after[0] == doctest::Approx(before[0]).epsilon(1e-9));
-			CHECK(after[1] == doctest::Approx(before[1] * share).epsilon(1e-6));
+			// (the rule runs in single precision, as the GPU's: the limits first written, 1e-9 of L*, 1e-6 of chroma and of a
+			// degree of hue, were a double's; read 6e-8, 5e-5 and 0.011 degrees at 999 whites, its chroma 3e-4 of the light's)
+			CHECK(after[0] == doctest::Approx(before[0]).epsilon(1e-6));
+			CHECK(after[1] == doctest::Approx(before[1] * share).epsilon(1e-4));
 			if (after[1] > 1e-3) {
-				CHECK(std::abs(after[2] - before[2]) < 1e-6);
+				CHECK(std::abs(after[2] - before[2]) < 0.05);
 			}
 		}
 	}
