@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1179; Stage 783 on main without 693)
-
-- No behaviour of its own: Stage 783 (a burner stood in a vessel) and its stack carried to a branch without Stage 693's merge (`docs/TDD_1179_783_ON_MAIN_WITHOUT_693.md`).
-- (2026-12-25) Today's main and Stage 1283 merged: the supply lab's split at 0.3 A, unsolved at step 23 on two trains, solves; copper_cycle's and alum's records made again past their resolution as Stage 721's (listed for the user).
-- (2026-12-25) Its sources' entries cite their works (`data/references.json`): Britter 1979, Cheng et al. 2011, Takahashi, Linteris and Katta 2005 and 2006, Senecal 2003, Preece, Mackay and Chattaway 2003, Prosen and Rossini 1945; its design entries none. No number moved.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -170,6 +164,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1388.1 (2026-12-24, Stage 1179; Stage 783 on main without 693)
+
+- No behaviour of its own: Stage 783 (a burner stood in a vessel) and its stack carried to a branch without Stage 693's merge (`docs/TDD_1179_783_ON_MAIN_WITHOUT_693.md`).
+- (2026-12-25) Today's main and Stage 1283 merged: the supply lab's split at 0.3 A, unsolved at step 23 on two trains, solves; copper_cycle's and alum's records made again past their resolution as Stage 721's (listed for the user).
+- (2026-12-25) Its sources' entries cite their works (`data/references.json`): Britter 1979, Cheng et al. 2011, Takahashi, Linteris and Katta 2005 and 2006, Senecal 2003, Preece, Mackay and Chattaway 2003, Prosen and Rossini 1945; its design entries none. No number moved.
 
 ## 0.1388.0 (2026-12-25, Stage 1388; a held train is gated again while it waits)
 
