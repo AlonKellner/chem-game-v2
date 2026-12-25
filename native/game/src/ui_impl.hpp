@@ -153,6 +153,24 @@ inline double speed_key_stop(double speed, int way) {
 	}
 	return std::clamp(next, SPEED_LEAST, SPEED_MOST);
 }
+// (Stage 174) the slider's own next stop above `speed` (`way` 1) or below it (-1): its arrow's, the slider's stops as
+// a pointer has them (Stage 1421: the keys' are speed_key_stop's)
+inline double speed_slider_stop(double speed, int way) {
+	double next = speed;
+	if (way > 0) {
+		for (const double stop : SPEED_STOPS) {
+			if (stop > speed * (1.0 + 1.0e-9)) {
+				next = stop;
+				break;
+			}
+		}
+	} else {
+		for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
+			next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
+		}
+	}
+	return next;
+}
 inline double speed_place(double speed) {
 	return (chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
 }

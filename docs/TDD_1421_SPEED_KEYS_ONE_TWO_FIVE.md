@@ -14,8 +14,13 @@ below it (-1), within the slider's ends (1e-6 to 1e6). `Ui::Impl::step_speed` ta
 `speed_most` as before (Stage 214).
 - The slider's own stops (each power of ten, 60x and 600x) are unchanged: a click at 60x is 60x. From there the keys
   go to the 1-2-5 stop beside it, 100x up or 50x down.
-- The keys stay `]`, `+`, `=` (up) and `[`, `-` (down), while nothing is typed. The pointer's own speed gesture
-  (`ui_a11y.cpp`, recorded as those keys) steps the same way.
+- The keys stay `]`, `+`, `=` (up) and `[`, `-` (down), while nothing is typed.
+- The speed slider's own arrow (`ui_a11y.cpp`: Tab to the clock, the right arrow) keeps the slider's stops. They are
+  `speed_slider_stop`'s, Stage 174's as they were, and pressed as a pointer would press the track there, as every
+  other slider's arrow is. Before, it typed `=` and took the keys' stops. The first gate (41d306506) found it:
+  - `data/plays/keyboard.json` hurries the fizz "ten times as fast" by that arrow;
+  - `verify_keys.ethanol_rises` plays its experiment by the keyboard.
+  Each went 2x, not 10x. A slider's arrow steps the slider; the keys are the clock's own.
 
 ## Tests
 
@@ -28,6 +33,7 @@ below it (-1), within the slider's ends (1e-6 to 1e6). `Ui::Impl::step_speed` ta
   - A key a second, 1x → 2x → 5x → 10x. Each is heard and each is softer than the one before: 2x 3.3 dB under 1x,
     5x 10.3, 10x 13.6. 2x is still the lab's own sound (over a quarter of 1x's power).
   - Back to 1x and to 1/10x by three keys a sixth of a second apart.
+- `test_a11y.cpp`'s keyboard play (Stage 262) and `verify ethanol_rises --modes keys`: as they were (10x by the arrow).
 - `test_limits.cpp`'s Stage 214 (speed_most 10: `]` holds at 10x, `[` goes under it) passes as it was.
 
 ## Records

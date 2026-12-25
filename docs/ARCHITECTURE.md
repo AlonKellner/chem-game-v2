@@ -755,7 +755,7 @@ header. The clauses stage by stage follow, a section a layer.
   speed to the mixer; `chem_tool sound`'s `"speeds"`. Tests: `test_sound.cpp` (Stage 1182's and 1189's speed tests
   replaced).
 - (Stage 1421, `docs/TDD_1421_SPEED_KEYS_ONE_TWO_FIVE.md`, GAME_SPEC §13.1) `ui_impl.hpp`: `speed_key_stop`, the clock's
-  keys 1, 2, 5 a decade; `step_speed` by it (the slider's stops unchanged). Tests: `test_ui.cpp` (Stage 1421's, Stage
+  keys 1, 2, 5 a decade; `step_speed` by it; `speed_slider_stop`, the slider's (its arrow, `ui_a11y.cpp`, pressed as a pointer). Tests: `test_ui.cpp` (Stage 1421's, Stage
   174's), `test_sound.cpp` (Stage 1359's person-paced keys through 2x and 5x).
 - (Stage 894, GAME_SPEC §13.22) `sound.hpp`: `Data`'s crack (`crack_click_pa`, `crack_click_s`, `crack_ticks`, `crack_tick`); `ui_sound.cpp`: a crack's blow where it cracked, its click, its ticks on the screen's clock.
 - (Stage 684) `smells.hpp`, `src/smells.cpp`: the table of smells (`docs/roadmap/SMELL.md` step 4): `Smell` (words, look, threshold as a share of the air, pleasantness, irritant, `said`, `guessed`), `Smells::read` (a text to a table, or null and why: the library reads no file), `of_species`, `named`, `odourless`, `without`. `data/smell/` is a part a copy may leave out, under its own licence, never compiled in; `chem_tool smell` (`native/hosts/headless/smell.cpp`) reads it beside the program. `tools/smell_rows.py` holds it, `tools/check_sources.py` `PARTS` lets it be absent.
