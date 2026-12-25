@@ -92,6 +92,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1299.4 (2026-12-25, Stage 1285; hints and walk-throughs for puzzles 6, 7, 8 and 10 to 14)
+
+- Puzzles 6 (wait before you pour), 7 (the cloud that never settles), 8 (the swap), 10 (the wrong one kept), 11 (too
+  much salt), 12 (two solids, two small cups), 13 (the pink salt, washed) and 14 (save the pink salt) have three hints
+  and a walk-through each, and the sections "Wait, or stop it on the paper" and "A liquid gets full" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1285_PUZZLE_HINTS.md`.
+
 ## 0.1299.3 (2026-12-24, Stage 1220; what the air does to the person at the bench)
 
 - `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design

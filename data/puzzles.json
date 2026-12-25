@@ -18,13 +18,13 @@
 			"id": "wait",
 			"title": "Wait, or stop it on the paper",
 			"summary": "What sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
-			"explain": ""
+			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt."
 		},
 		{
 			"id": "full",
 			"title": "A liquid gets full",
 			"summary": "A liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.",
-			"explain": ""
+			"explain": "A liquid can hold only so much of a solid, and then it is called saturated. At 20 °C, 100 g of water takes about 36 g of table salt; any more lies at the bottom, with crystals still dissolving and forming at the same rate. A full liquid is full of that one substance, so it can often still take another, as salt water still takes saltpetre. It cannot tell one crystal of sodium chloride from another, so water full of white salt leaves pink salt alone. That is why chemists wash crystals in a liquid already full of the same substance."
 		},
 		{
 			"id": "ice",
@@ -125,8 +125,12 @@
 			"section": "wait",
 			"bench": "puzzles/wait_pour.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Put the water on the pile and stir until the salt is gone. Pour off at once, and watch what goes over with the water.",
+				"The salt needed stirring to dissolve. The chalk never dissolved: left alone, where does it go?",
+				"Stir until the salt is gone, then stop. Wait a minute or two while the chalk sinks, then pour gently into the empty cup, stopping before the last drops."
+			],
+			"explain": "First: water in, stir until the salt is gone, and pour off at once. The chalk is still stirred up, and 0.98 g of it goes over with the water. Then: pouring is the only tool, so what can change is when you pour, and how far. Solved: water from the jug onto the pile, stir until the salt is gone, then stop. Wait while the chalk sinks. Pour gently into the empty cup and stop before the last drops: nearly all the water leaves, and the chalk stays. Water can part two solids. What dissolves leaves with the water. What sinks stays, if you wait."
 		},
 		{
 			"id": "cloud",
@@ -136,8 +140,12 @@
 			"section": "wait",
 			"bench": "puzzles/cloud.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try waiting, then pouring gently into the empty cup. Does the cloud ever sink?",
+				"These grains are so fine that they hang all through the water, so no pour can leave them behind. Something has to catch them on the way.",
+				"Put the funnel with paper over the flask and pour the cloudy water through it."
+			],
+			"explain": "First: wait, then pour gently. However long you wait, the cloud hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and hardly sinks, so it has to be caught on the way. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs."
 		},
 		{
 			"id": "swap",
@@ -147,8 +155,12 @@
 			"section": "wait",
 			"bench": "puzzles/swap.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try stirring each cup and watch. Does either solid get any smaller?",
+				"Each solid lies in the liquid that will not take it, and the other cup holds the one that would. You have learnt what paper stops and what it lets through.",
+				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir."
+			],
+			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
 		},
 		{
 			"id": "wrong_kept",
@@ -158,8 +170,12 @@
 			"section": "wait",
 			"bench": "puzzles/wrong_kept.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try one jar with water, and filter. Look at what stays on the paper and what has gone through.",
+				"Filtering worked, but the liquid was wrong. You need one that takes the iodine and leaves the salt. Is there a liquid you have not asked?",
+				"Tip the second jar into the oil and stir until the iodine is gone, then pour it all through the funnel. The salt stays on the paper."
+			],
+			"explain": "First: water and paper. The salt dissolves and goes through, and the dark iodine stays: the wrong one was kept. Then: what dissolves goes through the paper, so the liquid must take the iodine and leave the salt. Solved: put the funnel over the flask. Tip the second jar into the oil and stir: the oil turns purple, and the salt lies white under it. Pour it through the funnel and tip any salt left in the cup onto the paper. All the salt is there, dry of water and free of iodine. Choose the liquid that takes away what you do not want."
 		},
 		{
 			"id": "too_much_salt",
@@ -169,8 +185,12 @@
 			"section": "full",
 			"bench": "puzzles/too_much_salt.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Tip all of the salt into one cup of water and stir. Watch how much goes, and whether it ever finishes.",
+				"The water took the salt well at first and then stopped, and the salt has not changed. What has changed is the water.",
+				"Pour the second cup of water into the salt's cup and stir. The rest goes."
+			],
+			"explain": "First: all the salt into one cup, and stir. Most goes, then it stops, and nearly 3 g lie there however long you stir. Then: a moment ago the water was good at this, and the salt is the same. The water has had enough: 100 g of water takes only about 36 g of salt. Solved: pour the second cup of water into the first and stir. The rest goes. A liquid gets full."
 		},
 		{
 			"id": "two_small_cups",
@@ -180,8 +200,12 @@
 			"section": "full",
 			"bench": "puzzles/two_small_cups.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try a cup for each solid, and stir. Does everything go?",
+				"Both cups are full and there is no more water. But full of what? You have seen salt and saltpetre share one small cup before.",
+				"Put half of the salt and half of the saltpetre into each cup, then stir both."
+			],
+			"explain": "First: a cup for each solid. Both cups keep a rest: nearly 5 g of salt in one, and some saltpetre in the other. Then: each cup is full, but only of its own solid. Water that will take no more salt still has room for saltpetre. Solved: tip about half of the salt and half of the saltpetre into each cup, and the rest of both into the other, holding and letting go to share them out. Stir both. Everything goes. A liquid full of one thing still has room for another."
 		},
 		{
 			"id": "pink_washed",
@@ -191,8 +215,12 @@
 			"section": "full",
 			"bench": "puzzles/pink_washed.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try washing the mixture in the plain water, and watch the pink crystals as well as the white ones.",
+				"You want water that takes saltpetre and refuses salt. A full liquid takes no more of its own kind, and still has room for another. What is the jar of white salt for?",
+				"Stir white salt into the water until some is left over, and filter that off. Stir the pink mixture into the full water, then filter again."
+			],
+			"explain": "First: wash it in plain water. The saltpetre goes, and so do the pink crystals, leaving only faint red specks. Then: a full liquid takes no more of its own kind, so fill the water with salt first. Solved: stir white salt into the water until some stays, and pour it through the funnel into the flask. Tip the pink mixture into the flask and stir. Move the funnel over the empty water cup, pour the flask through it and tip the pink crystals onto the paper. The saltpetre goes through, and the pink salt stays. Fill a liquid with what you want to keep, and it leaves it alone."
 		},
 		{
 			"id": "pink_saved",
@@ -202,8 +230,12 @@
 			"section": "full",
 			"bench": "puzzles/pink_saved.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try the thin acid on the whole powder, and watch which of the three survive.",
+				"Think of what you have learnt: what takes chalk, how to stop a liquid taking salt, and how to keep what stays solid.",
+				"Stir white salt into the acid until some is left over, and filter that off. Stir the powder into the full acid, then filter again."
+			],
+			"explain": "First: the thin acid on the powder, for the chalk. It takes all three, the pink salt too. Solved: stir white salt into the acid until some stays, and pour it through the funnel into the flask. Tip the powder into the flask and stir: the full acid takes the chalk, fizzing, and the saltpetre, but refuses the salt. Move the funnel over the empty acid cup, pour the flask through it and tip the pink crystals onto the paper. Fill the liquid with what you want to keep, and let it take the rest."
 		},
 		{
 			"id": "water_three_ways",
