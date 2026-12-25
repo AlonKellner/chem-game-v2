@@ -73,6 +73,18 @@
 			"title": "Two clear waters make a solid",
 			"summary": "What acid has changed comes back only by a second change. Two clear waters can make a solid, and an acid and a base can leave nothing behind.",
 			"explain": ""
+		},
+		{
+			"id": "halves",
+			"title": "A salt is two halves",
+			"summary": "A salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A salt takes the side of its stronger parent.",
+			"explain": ""
+		},
+		{
+			"id": "metals",
+			"title": "Which metals acid takes",
+			"summary": "Acid takes iron and not copper, and heat makes it quicker. A metal that goes into water more willingly puts a less willing one back out.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -470,6 +482,72 @@
 			"kind": "R",
 			"section": "two_waters",
 			"bench": "puzzles/pure_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "everything_back",
+			"title": "Everything back",
+			"summary": "Hand in the table salt, the chalk and the rust, each solid and alone.",
+			"kind": "T",
+			"section": "two_waters",
+			"bench": "puzzles/everything_back.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "four_salts",
+			"title": "Four salts, four bottles",
+			"summary": "Fill each cup with its salt in water, with no acid or base left in any.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/four_salts.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "without_a_bubble",
+			"title": "Without a bubble",
+			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/without_a_bubble.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_no_base",
+			"title": "Blue, with no base",
+			"summary": "Make this yellow cup blue.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/blue_no_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "copper_from_dust",
+			"title": "The copper out of a grey dust",
+			"summary": "The copper, clean.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/copper_from_dust.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "copper_from_blue",
+			"title": "Red copper out of blue crystals",
+			"summary": "At least 0.5 g of red copper metal, handed in.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/copper_from_blue.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

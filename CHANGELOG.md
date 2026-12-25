@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1312; puzzles 57, 58, 60 and 61, a salt is two halves)
+
+- Four puzzles: everything back (each solid by a different door), four salts from four bottles, without a bubble (the
+  acid into the soda, a little at a time) and blue with no base (washing soda is a base), in a new section "A salt is
+  two halves". `docs/TDD_1312_A_SALT_IS_TWO_HALVES.md`.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -91,6 +97,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1330.2 (2026-12-25, Stage 1313; puzzles 62 and 64, which metals acid takes)
+
+- Two puzzles in a new section, "Which metals acid takes": the copper out of a grey dust (hot acid takes the iron and
+  leaves the copper) and red copper out of blue crystals (iron dust puts the copper out). `docs/TDD_1313_WHICH_METALS_ACID_TAKES.md`.
 
 ## 0.1330.1 (2026-12-25, Stage 1323; a branch's pace counted once)
 
