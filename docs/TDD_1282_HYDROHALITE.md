@@ -15,8 +15,8 @@ strong salt solution grows below about 0 C. (GAME_SPEC §20's row on ice said so
 
 | Where | Measured | First run | Now |
 |---|---|---|---|
-| ice, hydrohalite, brine | 251.55 to 252.34 K, 5.08 to 5.26 mol/kg | 251.97 K, 5.127 | |
-| salt, hydrohalite, brine | 273.20 to 273.35 K, 5.89 to 6.103 mol/kg | **272.56 K**, 6.057 | |
+| ice, hydrohalite, brine | 251.55 to 252.34 K, 5.08 to 5.26 mol/kg | 251.97 K, 5.127 | 252.12 K, 5.099 |
+| salt, hydrohalite, brine | 273.20 to 273.35 K, 5.89 to 6.103 mol/kg | **272.56 K**, 6.057 | 273.31 K, 6.058 |
 
 **The first run missed the second point, and the data was changed after it; no limit was.** The heat of formation had been set from hydrohalite's own energy of
 solution. This table's salt is NBS's, 38 J/mol from Archer's, and the change between the two solids has an entropy of only 50 J/(mol K), so those 38 J/mol moved

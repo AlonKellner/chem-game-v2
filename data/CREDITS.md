@@ -514,7 +514,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
 - `species.json`: (Stage 1282) Archer 1992's fit of its solubilities and of the steam over it, 298.15 K: S 162.51 +- 1.1 J/(mol K) (Table 2), and the 137 J/(mol K) his equation 28 takes for its heat capacity
-- `species.json`: (Stage 1282) so that dissolving it into this table's own ions and water has Archer 1992's fitted Gibbs energy, -8.953775 +- 0.041 kJ/mol at 298.15 K (Table 2): -997.68. His Table 6 prints -997.24, which does not follow from its own Gibbs energy and entropy (0.7 kJ/mol apart)
+- `species.json`: (Stage 1282) so that this table's own salt and two waters make it with Archer 1992's fitted Gibbs energy, -0.0869 kJ/mol at 298.15 K: his salt's energy of solution, -9.040721, less its, -8.953775 +- 0.041 (Table 2): -997.718. Its own energy of solution here is -8.916, within his uncertainty. His Table 6 prints -997.24, which does not follow from its own Gibbs energy and entropy (0.7 kJ/mol apart)
 - `species.json`: (Stage 1282) 1.629 g/cm3 at 273 K: Archer 1992's (section 5), adjusted there to Adams and Gibson's line of pressure against temperature where salt, hydrohalite and brine meet; Adams and Gibson's own is 1.628
 - `reactions.json`: (Stage 1282) no rate read: every soluble salt's, as the estimators' `soluble_salt` has them
 
