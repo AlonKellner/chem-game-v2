@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1326; a booknote rested on, a panel slid in)
+
+- `docs/TDD_1326_BOOKNOTE_REST.md`, GAME_SPEC §13.1 "A booknote rested on, a panel slid in" (SM1). Main's smooth walk
+  (run 51756889526): 49 rows of the screen's own at a step's start (Watch's group A), the Supplies or Storage opened at
+  once as the tutorial's hand crossed or went to its booknote. A booknote opens once the pointer rests on it 0.15 s; the
+  keys and a press open at once; the three edge panels slide in and out over 0.2 s, a press where they are drawn while
+  they slide. `Ui::hand_rests` for plays and tests that jump, journaled as an input (`in.r`) and replayed. No digest
+  moves; the person-paced plays' times do (`data/times.json`, made again).
+
 ## Unreleased (2026-12-22, Stage 779; the screen as the approved mockup)
 
 - (inbox request 673) A card, its bar and a burner's knobs read the pointer where they are drawn, on the screen, in a zoomed view too; a vessel's card is one size; the card shown changes once the pointer has stayed 0.2 s; the Godot host frees its card styles at exit. Person-paced hand tests (`test_card_hand.cpp`) hold each frame.

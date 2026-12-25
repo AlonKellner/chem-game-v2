@@ -1,0 +1,77 @@
+# TDD 1326: A booknote rested on, a panel slid in (Stage 1326)
+
+GAME_SPEC §13.1 "A booknote rested on, a panel slid in"; invariant `SM1` (nothing on the bench changes at once).
+Built on Stage 779 (`origin/stage-779`), which reworks the booknotes.
+
+## The request
+
+Main's smooth walk (run 51756889526, main 7317ed816) had 49 rows of the screen's own at a step's start, in a few sizes
+(131.6, 106.2, 155.3, 78, 89.2, 72.4), in 23 experiments (Watch's group A: antacid, battery, buffer, calorimeter,
+carbonate, carbonate_curve, conductivity, copper_cycle, demo, gravimetric, hydrate, hydrogen_volume, molar_volume,
+quota, redox_titration, separate, separating_funnel, standardise, sulfate, titration, titration_curve, vinegar, yield).
+Screen's pictures of the 131.6, 155.3 and 106.2 kind showed the cabinet:
+
+- **A brush** (carbonate_curve, demo, quota): the Supplies opened at once as the tutorial's hand crossed its booknote
+  on its way elsewhere, and shut about 70 ms later.
+- **A reach** (oxygen_chlorate steps 4 and 7): Storage opened at once over the balance as the hand went to a solid in
+  it, and stayed open: one frame, no pair.
+
+The inbox (2026-12-25): "The mend is the panel itself: a brushed tab should not snap open. Use a fade in and out, or a
+short rest before opening, as the booknotes' hover intent wants. Changing the hand's path so it avoids tabs may come too,
+but never instead: a real person's pointer brushes tabs. Keep at least one person-paced test whose path does brush a tab
+and shows no jump."
+
+## The rules
+
+1. **A rest opens a booknote.** The pointer over a booknote opens its panel once it has rested there
+   `lab::BOOKNOTE_REST_S` (0.15 s). The rest is timed by the screen's own clock (`notes_clock`), stepped at the top of
+   every frame, a frame kept for the lab's batch or run beside it too. While the pointer rests on another side's
+   booknote, the panel open on that side stays. The keys' focus on a booknote or a name in its panel, and a press on a
+   booknote, open at once: they are no brush.
+2. **A panel slides.** Supplies, Storage and the details slide in from their edge of the screen over
+   `lab::PANEL_SLIDE_S` (0.2 s, eased by smoothstep) and slide back as they shut. What they cover of the bench moves with
+   them: the pass's panels (`room.panels`), their ruled glass, the details' cover of the pass (`covers`), the panels'
+   own bodies and drawing (`onto_screen`). As the walker halves its frame, the change of a tile at the panel's edge
+   halves too: no row.
+3. **A press means what is drawn** (Screen's review). While a panel slides, a press, the panel's names and what lies
+   under it go by where it is drawn (`hit_open`, `hit_shift`); once it settles, by where the hand has it.
+4. **A jump rests without time.** A play or a test that jumps (no frames between its moves: `lab::bring_into_sight`,
+   `way_by_note`'s glide, `scroll_to`, the tests' `reach::locate`) rests by `Ui::hand_rests(seconds)`: the rest passes
+   with the lab's time standing, and the panels are drawn where they settle. It is journaled as an input (`in.r`) and a
+   screen replay rests there too. A person-paced hand (`verify`'s person, the text player) rests through frames, then
+   waits out the slide before it goes on into the panel.
+5. **What does not slide.** The clock's menu (Stage 779: a card under its pill, the screen's own, outside SM1's bench)
+   and an opened circuit (opened by a press, beside the cabinet) open and shut as before.
+
+The hand's path is unchanged: a person's pointer brushes tabs, and the screen does not open for it.
+
+## Tests
+
+`native/tests/game/test_booknotes.cpp`, all at a person's pace, frame by frame:
+
+| Test | Holds |
+|---|---|
+| a hand that brushes a booknote ... opens no panel at any frame; one that rests there opens it | a 67 ms crossing of the Supplies' tab, four frames over it, opens nothing; a rest opens it at 0.15 s, within a frame. Failed first on 779 (a frame over the tab: open) |
+| a panel opened slides in from its edge over frames ... and slides back as it shuts | the pass's own rectangle of the Supplies: no step past a fifth of its travel, at least 10 frames each way |
+| while a panel slides in, a press where it is not yet drawn is the bench's | 0.1 s into the slide the search box's settled place is not the search box; settled, it is |
+| the keys' focus on a booknote opens its panel within a frame | no rest for the keys; it slides in |
+| a hand that comes to a booknote and presses it at once ... opens its panel within a frame | the control of the look: open by a press, no rest |
+| a beaker dragged onto the Storage booknote and let go at once ends as it does let go there after a rest | Stage 1248's carry: a drop before the rest goes where one after it does |
+
+The host's own (`engines/godot/tests/test_host_smoke.gd`): the wheel over Supplies rests on its booknote first; the
+friend's replay plays a recorded take from the Supplies as recorded (its rest journaled).
+
+## Records
+
+- **No digest moves.** The person-paced plays' screen time does (`data/times.json`: a rest and a slide at each panel a
+  person reaches): made again, listed below.
+- **Smooth walk**: group A's experiments walked on the branch; no row recorded (made smooth, never recorded).
+
+| Record | Moved |
+|---|---|
+| `data/times.json` | (made again; listed at the ask) |
+
+## Open
+
+- The user's look: the rest changes how the tabs feel (Screen's review). A person-paced control test opens by rest and
+  by press (above).
