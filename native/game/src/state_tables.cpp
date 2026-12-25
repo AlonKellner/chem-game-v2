@@ -1730,8 +1730,8 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(ref<M>("hood", LAB(hood)).since(1329));
 	f.push_back(ref<M>("hood_face", LAB(hood_face)).since(1329));
 	f.push_back(ref<M>("hood_duct", LAB(hood_duct)).since(1329));
-	f.push_back(num<M>("hood_from", LAB(hood_from)).when([](const M &m) { return m.hood_from >= 0; }).since(1329));
-	f.push_back(num<M>("hood_to", LAB(hood_to)).when([](const M &m) { return m.hood_to >= 0; }).since(1329));
+	f.push_back(whole<M>("hood_from", LAB(hood_from)).when([](const M &m) { return m.hood_from >= 0; }).since(1329));
+	f.push_back(whole<M>("hood_to", LAB(hood_to)).when([](const M &m) { return m.hood_to >= 0; }).since(1329));
 	f.push_back(ref<M>("room", LAB(room)).always().req());
 	f.push_back(custom<M>(
 		"room_pa", { "world.room_pressure" }, schema::STRING, [](const M &m) { return m.world().room_pressure() != P_ATMOSPHERE; },
