@@ -239,6 +239,14 @@ def known_now(got, now):
 	return {n: i.get("tree") for n, i in got["known"].items() if not i.get("expired")}
 
 
+def known_then(got, now):
+	"""(Stage 1360) {entry: (its tree, until when)} of what main mended in the last day (GOT's "mended", tools/alarms.py): a
+	run begun before that may have failed by main's own fault, as the conductor judges it too."""
+	if now - got.get("at", 0) > KNOWN_OLD_S:
+		return {}
+	return {n: (i.get("tree"), i.get("until", 0)) for n, i in (got.get("mended") or {}).items()}
+
+
 def owed_alone(found, ids, known=()):
 	"""(Stage 1237) Whether a run FOUND to have failed (ci.py run_failures) did so by golden records of IDS alone, which its
 	train makes again (IDS None: a branch's gate, or a train that owes none), or (Stage 1251) by main's KNOWN failures, each in
@@ -255,13 +263,14 @@ def owed_alone(found, ids, known=()):
 KNOWN_ALONE = "main's known failures alone"
 
 
-def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=None, known=None):
+def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=None, known=None, mended=None):
 	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`. OWED:
 	`owed_records`; FAILS_OF(id, its failed jobs) what a run failed on, asked only where something could excuse it: a train that
 	has records owed, or any branch or train while main has KNOWN failures (`known_now`). Main's own runs are never excused."""
 	def excused(r, red):
 		ids = (owed or {}).get(r["headSha"][:9]) or None
-		return bool((ids or known) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, known or {})
+		then = {n: t for n, (t, until) in (mended or {}).items() if iso_s(r["createdAt"]) < until}  # (Stage 1360)
+		return bool((ids or known or then) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, {**then, **(known or {})})
 	def causes(r, red, else_):
 		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
 		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
@@ -814,7 +823,7 @@ def gather(now):
 		early = early_runs(open(log, errors="replace"))
 		held = held_trains(open(log, errors="replace"), now)
 		owed = owed_records(open(log, errors="replace"))
-	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early, owed, gh_fails, known_now(load(os.path.join(d, "main_known.json"), {}), now)))
+	source("github", None, lambda: of_runs(gh_runs(), gh_jobs, now, own, landed, early, owed, gh_fails, *(f(load(os.path.join(d, "main_known.json"), {}), now) for f in (known_now, known_then))))
 	source("land", None, lambda: of_land(queue, {b: s for b, s in states.items() if b not in landed}, news, os.path.getmtime(log), now, own, held, conductor_alive(d)))
 	source("lanes", None, lambda: lanes_now(d, queue, states, now))
 	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
@@ -1167,6 +1176,11 @@ def self_test():
 	early_ = went("lab_tests.recorder.1.2", "lab_tests.times.2", "verify_golden.alum.1")
 	assert R(going, red, owed=owed, known=known, fails_of=early_) == {} and kinds(R(going, red, known=known, fails_of=early_)) == ["train_failed"]
 	assert R([tr], known=known, fails_of=went("lab_tests.recorder.1.2")) == {}
+	# (Stage 1360) what main mended excuses a run begun before, and none begun after
+	for ago_s, want in ((-HOUR, []), (3 * HOUR, ["train_failed"])):
+		kf_ = {"at": now, "mended": {"lab_tests.kept.1": {"tree": None, "until": iso_s(tr["createdAt"]) - ago_s}}}
+		assert kinds(R([tr], known={}, mended=known_then(kf_, now), fails_of=went("lab_tests.kept.1"))) == want, (ago_s, want)
+	assert known_then({"at": now - 7 * HOUR, "mended": {"x": {}}}, now) == {}
 	assert kinds(R([run("main", "main", "failure", 60, 20)], known=known, fails_of=went("lab_tests.kept.1"))) == ["main_red"], "main's own is never excused"
 	with tempfile.TemporaryDirectory() as d_:
 		asked_ = []

@@ -57,8 +57,10 @@ bool note_celsius(const std::vector<NoteEntry> &notebook, const std::string &lab
 // (from 1), least(q), most(q), count(q); a curve's, as the notebook's plot pairs it (each y entry with the x recorded at
 // its moment, or else the last before it), in x's order: endpoint(x, y[, lo, hi]) (the middle of the neighbouring points with the steepest
 // change of y over x, those with x in [lo, hi] only), x_at_least(x, y), x_at_most(x, y), at(y, x, x0) (y straight
-// between its neighbours at x0). False, with the reason, when it does not parse, a quantity is not there, or nothing of
-// a quantity is in the notebook ("none_recorded"). `entries_read`: the notebook's entries it read, by index.
+// between its neighbours at x0). (Stage 1207) A species' constant from the lab's own tables, so a truth reads the model the
+// lab runs on: cp(id), its heat capacity (J/mol K), and molar_mass(id) (g/mol). False, with the reason, when it does
+// not parse, a quantity is not there, or nothing of a quantity is in the notebook ("none_recorded"). `entries_read`: the
+// notebook's entries it read, by index.
 bool evaluate(std::string_view expression, const LabView &view, double &value, std::string &why, std::vector<size_t> *entries_read = nullptr);
 
 } // namespace lab
