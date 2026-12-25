@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1455; GAME_SPEC §20's iodine and metals rows say what the model holds)
+
+- **Two declared simplifications no longer deny what the model has** (Critic's find, QA's mend;
+  `docs/TDD_1455_SIMPLIFICATIONS_SINCE.md`): iodine's row said there was no liquid iodine and no iodine in water
+  (species since Stage 572), the metals' row that there were no zincate, aluminate or ammine complexes (since Stage 81).
+  - **No record moves**: the text of §20 and the trust pages alone.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
