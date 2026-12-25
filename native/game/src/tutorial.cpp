@@ -171,7 +171,109 @@ struct Step {
 	std::vector<Check> checks;
 	std::vector<TutorialGesture> gestures;
 	std::vector<Watch> watches; // (Stage 404)
+	// (Stage 1363) its text's parts, and the checks each asks for (parts_asked)
+	std::vector<std::string> parts;
+	std::vector<std::vector<size_t>> asks;
 };
+
+// ---- what is left of a step (Stage 1363, GAME_SPEC §13.2 "What is left of a step")
+
+// a text's parts, in order: its sentences, and the clauses a ";" ends ("0.5 g" ends none: a stop is one a space follows)
+std::vector<std::string> parts_of(const std::string &text) {
+	std::vector<std::string> out;
+	size_t from = 0;
+	for (size_t i = 0; i < text.size(); ++i) {
+		const char c = text[i];
+		if ((c == '.' || c == ';' || c == '?' || c == '!') && (i + 1 == text.size() || text[i + 1] == ' ')) {
+			out.push_back(text.substr(from, i + 1 - from));
+			for (from = i + 1; from < text.size() && text[from] == ' '; ++from) {
+			}
+			i = from - 1;
+		}
+	}
+	if (from < text.size()) {
+		out.push_back(text.substr(from));
+	}
+	return out;
+}
+
+// the words that tell what a part or a check is of: none of fewer than three letters, nor a gesture's ("click", "pick"),
+// nor a plural's "s" ("burners" is "burner"s)
+std::vector<std::string> told_words(std::string_view s) {
+	static const std::set<std::string> PLAIN{ "its", "then", "click", "right", "pick", "into", "from", "for", "this", "that", "all", "not", "are", "has", "was", "each", "one" };
+	std::vector<std::string> out;
+	for (std::string w : words_of(s)) {
+		while (!w.empty() && w.back() == '.') {
+			w.pop_back();
+		}
+		if (w.size() > 3 && w.back() == 's' && w[w.size() - 2] != 's') {
+			w.pop_back();
+		}
+		if (w.size() >= 3 && !PLAIN.contains(w)) {
+			out.push_back(w);
+		}
+	}
+	std::sort(out.begin(), out.end());
+	out.erase(std::unique(out.begin(), out.end()), out.end());
+	return out;
+}
+
+// Each check asked for by the parts of the text that share the most of its words (each of them where two share as
+// many); a check that shares none, by no part
+void parts_asked(Step &s) {
+	s.parts = parts_of(s.text);
+	s.asks.assign(s.parts.size(), {});
+	std::vector<std::vector<std::string>> said;
+	for (const std::string &p : s.parts) {
+		said.push_back(told_words(p));
+	}
+	for (size_t c = 0; c < s.checks.size(); ++c) {
+		const std::vector<std::string> mine = told_words(s.checks[c].text);
+		int best = 0;
+		std::vector<size_t> at;
+		for (size_t k = 0; k < said.size(); ++k) {
+			const int n = shared(mine, said[k]);
+			if (n > best) {
+				best = n;
+				at = { k };
+			} else if (n == best && n > 0) {
+				at.push_back(k);
+			}
+		}
+		for (const size_t k : at) {
+			s.asks[k].push_back(c);
+		}
+	}
+}
+
+// The step's text without its parts done: a part is done where it asks for a check and every check it asks for holds.
+// Each part a sentence's that follows a stop or begins it, its last clause ended by a stop; the whole text where none is
+// done, or all are.
+std::string left_of(const Step &s, const std::vector<TutorialCheck> &checks) {
+	std::vector<const std::string *> kept;
+	for (size_t k = 0; k < s.parts.size(); ++k) {
+		const std::vector<size_t> &asks = s.asks[k];
+		const bool done = !asks.empty() && std::all_of(asks.begin(), asks.end(), [&](size_t c) { return c < checks.size() && checks[c].done; });
+		if (!done) {
+			kept.push_back(&s.parts[k]);
+		}
+	}
+	if (kept.size() == s.parts.size() || kept.empty()) {
+		return s.text;
+	}
+	std::string out;
+	for (const std::string *p : kept) {
+		const bool begins = out.empty() || out.back() == '.' || out.back() == '?' || out.back() == '!';
+		out += (out.empty() ? "" : " ") + *p;
+		if (char &first = out[out.size() - p->size()]; begins && first >= 'a' && first <= 'z') {
+			first = static_cast<char>(first - 'a' + 'A');
+		}
+	}
+	if (out.back() == ';') {
+		out.back() = '.';
+	}
+	return out;
+}
 
 // (Stage 404) a condition as what a run can watch each step: true, with its watches added, where it is an item's
 // species' mass, its temperature or a quantity of it compared with a value (one or two of these), or all of such;
@@ -600,10 +702,12 @@ struct Tutorial::Impl {
 			view.text_marked = s.text_marked;
 			view.why_marked = s.why_marked;
 			show_checks(s.checks, x);
+			view.left = left_of(s, view.checks); // (Stage 1363)
 		} else {
 			view.part = title;
 			view.title = "The goal";
 			view.text.clear();
+			view.left.clear();
 			view.why.clear();
 			view.text_marked.clear();
 			view.why_marked.clear();
@@ -705,6 +809,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 				c.wait = true; // a step that asks for no gesture waits on the lab
 			}
 		}
+		parts_asked(s); // (Stage 1363)
 		s.watches = watches_of(s);
 		impl->steps.push_back(std::move(s));
 	}
