@@ -568,6 +568,15 @@ auto Ui::Impl::relabel_rect(int index, Rect &r) const -> bool {
 			draft.edit != Draft::None || report_active() || predict_shown() || rec.ending || author.on) {
 		return false;
 	}
+	if (relabel_of == id(index) && !relabel_at.empty()) { // (Stage 1246) typed where its label stands
+		for (const HudLabel &l : hud_labels) {
+			if (l.name == relabel_at) {
+				const float w = std::max(l.w, 230.0f);
+				r = Rect{ l.ax + l.dx - w / 2, l.ay + l.dy - 30.0f, w, 30.0f };
+				return true;
+			}
+		}
+	}
 	r = relabel_of == id(index) ? Rect{ READOUT.x + 12, readout_top() + 38, READOUT.w - 24, 28 } : Rect{ READOUT.x + READOUT.w - 86, readout_top() + 40, 70, 24 };
 	return true;
 }
@@ -790,23 +799,34 @@ auto Ui::Impl::chip_ring() const -> ChipRing {
 	const float l = std::min({ body.x - m, seen.x - m, least.x }), t = std::min({ body.y - m, seen.y - m, least.y });
 	const float rr = std::max({ body.x + body.w + m, seen.x + seen.w + m, least.x + least.w }), bb = std::max({ body.y + body.h + m, seen.y + seen.h + m, least.y + least.h });
 	const Rect r = on_screen(Rect{ l, t, rr - l, bb - t });
+	std::vector<std::pair<std::string, float>> chips;
+	for (const std::string &name : names) {
+		chips.emplace_back(name, std::clamp(8.4f * static_cast<float>(chip_words(name).size()) + 28.0f, 96.0f, 300.0f));
+	}
+	return ring_about(r, chips, HEAD_W, HEAD_H);
+}
+
+// (Stage 1246) the ring about anything on the screen: its chips by name and width, its header where head_h is over 0
+auto Ui::Impl::ring_about(const Rect &r, const std::vector<std::pair<std::string, float>> &chips, float head_w, float head_h) const -> ChipRing {
+	ChipRing ring;
 	ring.target = r;
+	const bool headed = head_h > 0.0f;
 	const float cx = r.cx(), cy = r.cy();
 	// the header over it (under it where the screen's top is near), the ring's open side; the chips about the rest of
 	// it. Where the screen's foot is near (an element on the bench, the view whole) none goes under it: the header at
 	// the top of an arc over it, the chips down its two sides
 	const bool low = VIEWED.y + VIEWED.h - (r.y + r.h) < CHIP_CLEAR + CHIP_H + 16.0f;
-	const bool above = low || r.y - CHIP_CLEAR - HEAD_H >= VIEWED.y + 8;
+	const bool above = low || r.y - CHIP_CLEAR - head_h >= VIEWED.y + 8;
 	constexpr double HALF_TURN = 3.14159265358979323846;
-	const size_t n = names.size(), head_k = low ? (n + 1) / 2 : n; // (the header's place among them, low; else apart)
+	const size_t n = chips.size(), head_k = low && headed ? (n + 1) / 2 : n; // (the header's place among them, low; else apart)
 	struct Item { float w, h; double a; };
 	std::vector<Item> items;
 	for (size_t k = 0; k < n; ++k) {
-		const float w = std::clamp(8.4f * static_cast<float>(chip_words(names[k]).size()) + 28.0f, 96.0f, 300.0f);
+		const float w = chips[k].second;
 		double a = 0.0;
 		if (low) { // (from its left round over it to its right, the header's turn the middle one)
 			const size_t j = k < head_k ? k : k + 1;
-			a = HALF_TURN + HALF_TURN * (static_cast<double>(j) + 0.5) / static_cast<double>(n + 1);
+			a = HALF_TURN + HALF_TURN * (static_cast<double>(j) + 0.5) / static_cast<double>(n + (headed ? 1 : 0));
 		} else { // (from the arc's one end to its other, clockwise on the screen, over 300 degrees about its foot, or its top)
 			constexpr double ARC = 300.0 * HALF_TURN / 180.0;
 			const double middle = above ? HALF_TURN / 2 : -HALF_TURN / 2;
@@ -819,21 +839,22 @@ auto Ui::Impl::chip_ring() const -> ChipRing {
 		const float x = cx + (rx + it.w / 2) * ca - it.w / 2, y = cy + (ry + it.h / 2) * sa - it.h / 2;
 		return Rect{ std::clamp(x, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - it.w), std::clamp(y, VIEWED.y + 8, VIEWED.y + VIEWED.h - 8 - it.h), it.w, it.h };
 	};
-	const Item head_item{ HEAD_W, HEAD_H, HALF_TURN + HALF_TURN * (static_cast<double>(head_k) + 0.5) / static_cast<double>(n + 1) };
+	const Item head_item{ head_w, head_h, HALF_TURN + HALF_TURN * (static_cast<double>(head_k) + 0.5) / static_cast<double>(n + 1) };
 	for (float grow = 0.0f; grow <= 400.0f; grow += 12.0f) {
 		ring.chips.clear();
 		const float rx = r.w / 2 + CHIP_CLEAR + grow, ry = r.h / 2 + CHIP_CLEAR + grow;
 		for (size_t k = 0; k < n; ++k) {
-			ring.chips.emplace_back(names[k], place(items[k], rx, ry));
+			ring.chips.emplace_back(chips[k].first, place(items[k], rx, ry));
 		}
-		ring.head = low ? place(head_item, rx, ry)
-				: Rect{ std::clamp(cx - HEAD_W / 2, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - HEAD_W), above ? r.y - CHIP_CLEAR - HEAD_H : std::min(r.y + r.h + CHIP_CLEAR, VIEWED.y + VIEWED.h - 8 - HEAD_H), HEAD_W, HEAD_H };
+		ring.head = !headed ? Rect{ cx, cy, 0.0f, 0.0f }
+				: low ? place(head_item, rx, ry)
+				: Rect{ std::clamp(cx - head_w / 2, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - head_w), above ? r.y - CHIP_CLEAR - head_h : std::min(r.y + r.h + CHIP_CLEAR, VIEWED.y + VIEWED.h - 8 - head_h), head_w, head_h };
 		const auto meet = [](const Rect &p, const Rect &q) {
 			return p.x < q.x + q.w + CHIP_GAP && q.x < p.x + p.w + CHIP_GAP && p.y < q.y + q.h + CHIP_GAP && q.y < p.y + p.h + CHIP_GAP;
 		};
-		bool clear = !meet(ring.head, r);
+		bool clear = !headed || !meet(ring.head, r);
 		for (size_t p = 0; p < n && clear; ++p) {
-			clear = !meet(ring.chips[p].second, ring.head) && !(r.x < ring.chips[p].second.x + ring.chips[p].second.w && ring.chips[p].second.x < r.x + r.w && r.y < ring.chips[p].second.y + ring.chips[p].second.h && ring.chips[p].second.y < r.y + r.h);
+			clear = (!headed || !meet(ring.chips[p].second, ring.head)) && !(r.x < ring.chips[p].second.x + ring.chips[p].second.w && ring.chips[p].second.x < r.x + r.w && r.y < ring.chips[p].second.y + ring.chips[p].second.h && ring.chips[p].second.y < r.y + r.h);
 			for (size_t q = p + 1; q < n && clear; ++q) {
 				clear = !meet(ring.chips[p].second, ring.chips[q].second);
 			}
@@ -1508,9 +1529,30 @@ auto Ui::Impl::bar_stops() const -> std::vector<double> {
 			stops.push_back(at);
 		}
 	}
+	for (const double at : bar_layers()) {
+		if (at > 0.0 && at < most) {
+			stops.push_back(at); // (Stage 1232) each boundary between its layers
+		}
+	}
 	stops.push_back(most);
 	std::sort(stops.begin(), stops.end());
 	return stops;
+}
+
+auto Ui::Impl::bar_layers() const -> std::vector<double> {
+	std::vector<double> at;
+	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return at;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	double left = v.held_ml();
+	for (size_t k = 0; k + 1 < v.layers.size(); ++k) { // (from the top down: the lowest has no boundary under it)
+		left -= v.layers[k].solution_ml() + v.layers[k].solid_ml;
+		if (left > 0.0) {
+			at.push_back(left);
+		}
+	}
+	return at;
 }
 
 auto Ui::Impl::bar_target(float y) const -> double {
@@ -1542,12 +1584,49 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	for (const double at : stops) {
 		ys.push_back(y_on(at));
 	}
+	// (Stage 1232) a mark within a mark's lock of a boundary between layers is one with the boundary: it gives way to it
+	const std::vector<double> layers = bar_layers();
+	const auto beside_boundary = [&](double at, float at_y) {
+		for (const double b : layers) {
+			if (b > 0.0 && b < most && std::fabs(b - at) > 1e-9 && std::fabs(y_on(b) - at_y) <= SNAP_PX) {
+				return true;
+			}
+		}
+		return false;
+	};
 	float nearest = SNAP_PX + 1.0f;
 	for (size_t k = 0; k < stops.size(); ++k) {
 		const float off = std::fabs(y - ys[k]);
+		if (beside_boundary(stops[k], ys[k])) {
+			continue;
+		}
 		if (off <= lock_px(ys, k) && off < nearest) {
 			nearest = off;
 			ml = stops[k];
+		}
+	}
+	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, within half the way to the
+	// next boundary (a thin layer's two boundaries each keep their side of it), and up to either end (all of it, or none,
+	// is chosen past the bar's end); a mark the pointer is nearer to keeps it
+	std::vector<float> ends{ y_on(0.0), y_on(most) };
+	for (const double at : layers) {
+		ends.push_back(y_on(at));
+	}
+	float closest = nearest <= SNAP_PX ? nearest : LAYER_SNAP_PX + 1.0f; // (a mark locked onto: only nearer)
+	for (size_t k = 0; k < layers.size(); ++k) {
+		if (!(layers[k] > 0.0 && layers[k] < most)) {
+			continue;
+		}
+		const float at = ends[k + 2], off = std::fabs(y - at);
+		float reach = LAYER_SNAP_PX;
+		for (size_t j = 0; j < ends.size(); ++j) {
+			if (j != k + 2 && std::fabs(ends[j] - at) >= 1.0f) {
+				reach = std::min(reach, std::fabs(ends[j] - at) / (j < 2 ? 1.0f : 2.0f));
+			}
+		}
+		if (off <= reach && off < closest) {
+			closest = off;
+			ml = layers[k];
 		}
 	}
 	return ml;
@@ -1638,7 +1717,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double held = v != nullptr ? v->held_ml() : 0.0;
 	const bool liquid = held > 0.0;
 	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
-	if (down && pour_since < 0.0) {
+	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
+	if (held_here && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
@@ -1676,7 +1756,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 			begin_move(Hand::Approach, rate);
 		}
-	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
+	} else if (!held_here && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
@@ -1927,7 +2007,21 @@ auto Ui::Impl::put_back() -> void {
 	drag = -1;
 }
 
-auto Ui::Impl::stop_pouring() -> void {
+auto Ui::Impl::begin_pour(int target) -> bool {
+	const float mine = drawn(drag).cx(), its = rect(target).cx();
+	if (!act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
+		return false;
+	}
+	pouring = true;
+	pour_over = target;
+	pour_next = -1;
+	pour_side = its < mine ? -1 : 1;
+	tilt = eased = 0.0;
+	return true;
+}
+
+auto Ui::Impl::stop_pouring(bool tell) -> void {
+	pour_next = -1;
 	if (!pouring) {
 		return;
 	}
@@ -1940,7 +2034,9 @@ auto Ui::Impl::stop_pouring() -> void {
 	hand = Hand::Approach;
 	tilt_v = move_v = move_ev = 0.0;
 	reach_cm = reach_v = 0.0;
-	act({ { "do", "unpour" }, { "item", id(drag) } });
+	if (tell) {
+		act({ { "do", "unpour" }, { "item", id(drag) } });
+	}
 }
 
 } // namespace lab
