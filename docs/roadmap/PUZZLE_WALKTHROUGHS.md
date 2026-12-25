@@ -867,7 +867,8 @@ water of the same strength; a funnel, a flask.*
 **Then:** acid and base always leave a salt (40), and a dissolved salt cannot be filtered. Unless their salt is one that does not dissolve
 (55).
 **Solved:** the baryta water into fresh acid. The cup goes thick and white. Filter: 99.99 % and better (6 µmol of sulfate in 100 g).
-It reads pH 4.0, not 7: a trace of acid over, too little to spoil the purity.
+It reads pH 4.0, not 7: a trace of acid over, too little to spoil the purity. That is the knife edge of a strong acid against a strong
+base: 0.4 % more baryta reads pH 9.0 but leaves 11 µmol of barium, over the goal (Flow's Stage 1312).
 *Some salts dissolve in nothing. An acid and a base can wipe each other out completely.*
 
 **Run:** both (Flow's Stage 1309, 2026-12-25).
@@ -875,12 +876,15 @@ It reads pH 4.0, not 7: a trace of acid over, too little to spoil the purity.
 ### 57. Everything back (T)
 **Asked:** 3 g of table salt, 1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar,
 strong acid, washing soda in water, a burner, three funnels, three flasks.*
-**First:** strong acid early: it takes chalk and rust together, and the soda then brings both down as one mud.
+**First:** strong acid early: it takes chalk and rust together, and the soda then brings both down as one mud: 0.95 g of chalk and 0.50 g
+of rust on one paper.
 **Solved:** water and filter (the salt goes through; keep it). The rest into vinegar: the chalk goes, the rust stays. Filter: 0.50 g of rust.
-Washing soda into the vinegar water: white. Filter: 1.00 g of chalk. Boil the first flask dry: 2.75 g of salt.
+Washing soda into the vinegar water, enough of it: white. Filter: 1.00 g of chalk. Boil the first flask dry: 3.00 g of salt.
 *Uses 6, 7, 26, 51 and 55. Each solid leaves by a different door.*
 
-**Run:** both.
+Enough soda is 0.03 mol: less brings down only 0.69 g, as the vinegar left over takes some back.
+
+**Run:** both (Flow's Stage 1312, 2026-12-25; three goals, each handed in).
 
 **Section summary:** what acid has changed comes back only by a second change. Two clear waters can make a solid, and an acid and a base can
 leave nothing behind.
@@ -896,7 +900,8 @@ has one half that only one bottle holds. K is only in KOH, NO₃ only in HNO₃.
 exactly twice, so all of it is used and nothing is wasted.
 *A salt is half its acid and half its base, and its formula says which.*
 
-**Run:** iteration 2's 39 ran all four pairs.
+**Run:** iteration 2's 39 ran all four pairs; built and run (Flow's Stage 1312, 2026-12-25): 20 mL of each pair, pH 5.2 to 5.9 in every
+cup, against the goal's 4 to 10.
 
 ### 59. Saltpetre from what is not saltpetre (R) (the user's 42)
 **Asked:** 8 g of solid saltpetre, with no table salt on it. *Bench: 17 g of Chile saltpetre (NaNO₃), 15 g of potash salt (KCl), 30 mL of water, a
@@ -911,28 +916,32 @@ Rinse them with the saltpetre water (13: it is full of saltpetre, and takes the 
 **Run:** both, without the rinse (iteration 2's 42). Only written: the rinse.
 
 ### 60. Without a bubble (R) (the user's 41)
-**Asked:** beaker A must hold 140 g at the end, with the acid and the soda water mixed in it. *Bench: beaker A, big enough for both, holding
-70 g of acid; beaker B holding 72 g of washing soda water; beaker C, empty. B and C each hold only one of the liquids. Weights are shown.*
-**First:** the soda into the acid in A, as one pours. It fizzes, like chalk: washing soda is a salt that eats acid. The weight falls (36).
+**Asked:** the acid and the soda water mixed in beaker A, with nothing lost as gas. *Bench: beaker A, big enough for both, holding
+70 g of acid; beaker B holding 72 g of washing soda water; beaker C, empty. B and C each hold only one of the liquids.*
+**First:** the soda into the acid in A, as one pours. It fizzes, like chalk: washing soda is a salt that eats acid, and the gas leaves (36).
 **Then:** the gas took weight with it. How can the two meet without a bubble? A drop of soda falling into acid meets far more acid than it can
 take. A drop of acid falling into soda meets far more soda.
-**Solved:** the acid out of A into the empty C. The soda into A. The acid back into A, slowly. Not one bubble: 140 g. The sign shows why. Each
+**Solved:** the acid out of A into the empty C. The soda into A. The acid back into A, slowly, in short bursts. Not one bubble. The sign shows why. Each
 drop only takes Na₂CO₃ halfway, to baking soda, NaHCO₃, and there is a little less acid than soda.
 *What is poured into what matters. Washing soda takes acid in two steps, and only the second one fizzes.*
 
-**Run:** both, as iteration 2's 41. Only written: the three beakers and the weights.
+The goal reads the baking soda kept, at least 0.04 mol, not the weight: a pour leaves about 0.4 g of film in its beaker, near the 0.94 g a
+fizz loses, so a scale cannot tell them apart (Flow's Stage 1312). The weights may be shown, but no figure is promised.
+
+**Run:** both (Flow's Stage 1312, 2026-12-25): soda into acid keeps 0.021 mol of baking soda; acid back into the soda in short bursts,
+0.044 mol, and nothing fizzes.
 
 ### 61. Blue, with no base (R) (the user's 40)
 **Asked:** make this yellow cup blue. *Bench: a cup of vinegar with the first dye in it; chalk, table salt, saltpetre, washing soda. No base.*
-**First:** chalk, for it takes away acid. Yellow turns greenish and stops. Table salt and saltpetre: still yellow.
+**First:** chalk, for it takes away acid. The vinegar's pH 2.4 climbs to 6.6, yellow turns green, and it stops with 0.5 g lying. Table salt and saltpetre: still yellow.
 **Then:** a salt has two halves (58). When both parents are strong, the halves cancel. Washing soda, Na₂CO₃, ate acid in 60: its acid half is
 only that weak gas. In water, its base half should win.
-**Solved:** washing soda in. It fizzes, and when the fizz ends the cup is blue, pH 10.
+**Solved:** washing soda in. It fizzes, and when the fizz ends the cup is blue, pH 9.2.
 *A salt takes the side of its stronger parent. Washing soda is a salt and a base.*
 
 That a salt can react is not new here. Chalk is a salt and ate acid in 4, and washing soda did in 60. What is new is that a salt can be a base.
 
-**Run:** both.
+**Run:** both (Flow's Stage 1312, 2026-12-25: the chalk's green is 63 % blue).
 
 **Section summary:** a salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A
 salt takes the side of its stronger parent.
