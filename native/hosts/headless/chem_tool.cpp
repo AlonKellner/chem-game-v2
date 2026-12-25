@@ -32,6 +32,7 @@ int smell(int argc, char **argv); // smell.cpp (Stage 684)
 int sound(int argc, char **argv); // sound.cpp (Stage 715)
 int glass_modes(int argc, char **argv); // glass_modes.cpp (Stage 745)
 int metal_chart(int argc, char **argv); // metal_chart.cpp (Stage 1173)
+int acid_chart(int argc, char **argv); // acid_chart.cpp (Stage 1368)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
 
@@ -46,6 +47,7 @@ int usage() {
 						 "  sound SCENES.json OUT.wav [--rate HZ]  the lab's sound of scenes given as key frames, through the game's mixer, as a WAV (Stage 715)\n"
 						 "  glass-modes --write PATH | --check PATH  every glassware size's shell modes, the table data/glass_modes.json (Stage 745)\n"
 						 "  metal-chart --write PATH | --check PATH | --print  the notebook's metal chart by the engine's speciation, data/metal_chart.json (Stage 1173)\n"
+						 "  acid-chart --write PATH | --check PATH | --print  the notebook's acid chart from the engine's equilibria, data/acid_chart.json (Stage 1368)\n"
 						 "  smell [SPECIES|NAME...] [--table FILE]  how a compound smells, from data/smell/table.json, a file beside the game; every species that can be in the air has a row (Stage 684)\n"
 						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR] [--bench FILE [--items]] [--save-at N FILE]\n"
 						 "             a session script played through the C API, every invariant checked;\n"
@@ -185,6 +187,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "metal-chart") == 0) {
 		return metal_chart(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "acid-chart") == 0) {
+		return acid_chart(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "smell") == 0) {
 		return smell(argc - 2, argv + 2);

@@ -322,6 +322,12 @@ configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/fo
 file(READ "${CHEM_DATA_DIR}/metal_chart.json" CHEM_METAL_CHART_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/metal_chart.json")
 configure_file(game/metal_chart_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/metal_chart_data.hpp" @ONLY)
+# (Stage 1368) The acid chart (data/acid_chart.json, GAME_SPEC §13.30; made by chem_tool acid-chart from the engine's own
+# equilibria) and the measured constants it shows beside its own (data/acid_constants.json), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/acid_chart.json" CHEM_ACID_CHART_JSON)
+file(READ "${CHEM_DATA_DIR}/acid_constants.json" CHEM_ACID_CONSTANTS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/acid_chart.json" "${CHEM_DATA_DIR}/acid_constants.json")
+configure_file(game/acid_chart_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/acid_chart_data.hpp" @ONLY)
 # The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
@@ -807,6 +813,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME glass_modes_drift COMMAND chem_tool glass-modes --check ${CHEM_REPO_ROOT}/data/glass_modes.json)
     # (Stage 1173, GAME_SPEC §13.29, §18 MC1) data/metal_chart.json, the notebook's metal chart, is the engine's speciation made again
     add_test(NAME metal_chart_drift COMMAND chem_tool metal-chart --check ${CHEM_REPO_ROOT}/data/metal_chart.json)
+    # (Stage 1368, GAME_SPEC §13.30, §18 AB1) data/acid_chart.json, the notebook's acid chart, is the engine's equilibria made again
+    add_test(NAME acid_chart_drift COMMAND chem_tool acid-chart --check ${CHEM_REPO_ROOT}/data/acid_chart.json)
     # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
     # none without (1); one substance's; a name of nothing refused
     add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
