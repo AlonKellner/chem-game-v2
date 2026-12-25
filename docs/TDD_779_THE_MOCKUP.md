@@ -207,3 +207,10 @@ The branch gate on f4b6c6bbe failed on six entries, each 779's own (all pass on 
 - Three person runs' screen times made again (each within its minute): combustion_ideal 31.7 -> 35.4 s, freezing_ideal
   36.9 -> 43.5 s, sedimentation_velocity 55.5 -> 62.5 s; before them beer, divider, kc and solution_heat (138 -> 152.6,
   12.1 -> 14.1, 119.2 -> 135.5, 93.4 -> 106.4 s).
+
+Then the gate on d94f02d03 found six of main's newer tests pressing the bar's "notebook" or "experiments", which 779
+puts in the clock's menu: `lab_tests.compendium_pages.6`-`.9` (Stage 1295's press helper: the hand by the clock's pill
+first, as test_compendium's), `lab_tests.hand_player.6` (Stage 1341: the blind player rests on the pill before it looks
+for the notebook's button, and again to shut it) and `chem_tool_play_puzzle` (Stage 1218's script: `hover
+booknote:clock` before `click menu:experiments`; the text player opens no menu by itself, so that a name not on the screen
+still costs no frame, D35). Every check kept.

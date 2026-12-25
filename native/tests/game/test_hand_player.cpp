@@ -210,15 +210,17 @@ TEST_CASE("hand player: a thing behind an open side panel is told to be under it
 
 TEST_CASE("hand player: over the open notebook the pointer is told to be over it, never over the bench's square behind it (Stage 1341)") {
 	Blind p("standard_addition");
-	const std::string book = p.place("button \"notebook");
 	CHECK(has(p.say("move 1100,650"), "over the bench's square"));
+	p.menu(); // (Stage 779: the notebook's button in the clock's menu, which a hand opens first)
+	const std::string book = p.place("button \"notebook");
 	p.say("move " + book);
 	p.say("click");
 	const std::string over = p.say("move 1100,650");
 	CHECK_MESSAGE(has(over, "over the open notebook"), over);
 	CHECK(!has(over, "bench's square"));
 	CHECK(has(p.say("move 400,600"), "over the bench's square")); // (beside it the bench is pressed)
-	p.say("move " + book);
+	p.menu(); // (Stage 779: by the clock's pill again)
+	p.say("move " + p.place("button \"notebook"));
 	p.say("click"); // (shut)
 	CHECK(has(p.say("move 1100,650"), "over the bench's square"));
 }
