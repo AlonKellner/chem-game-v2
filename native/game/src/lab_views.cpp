@@ -1141,6 +1141,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}
+	if (shaped && item.kind == Kind::Vessel) {
+		m.going_into(item, v); // (Stage 701)
+	}
 	if (shaped && holds_matter(item)) { // (Stage 1165, GAME_SPEC §13.24) what turned in it over the last lab second: the screen's view
 		signs_into(item, v);
 		const std::string rs1 = check_RS1(v); // (§18 RS1)
