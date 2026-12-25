@@ -648,6 +648,18 @@ struct Item : Air {
 		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
 		bool running() const { return rose() < 1.0; }
 	} lift;
+	// (Stage 701, GAME_SPEC §11 A heap that goes) its floor's heap as the picture before drew it (`was_ml`, cm^3 of its own;
+	// `last_ml` this picture's, `stamp` its), its solids and its strata as last drawn with any of it real: the picture's
+	// alone (ItemView::going_ml), a cache neither saved nor digested (a loaded lab's next picture draws what is)
+	struct Going {
+		uint64_t stamp = 0;
+		double was_ml = 0.0, last_ml = 0.0, solids_ml = 0.0;
+		double mass_g = 0.0, solid_g = 0.0, was_mass_g = 0.0, was_solid_g = 0.0; // (its contents' and its solids' mass: what went stayed in it)
+		double solid_ml = 0.0, was_solid_ml = 0.0, rest_ml = 0.0, was_rest_ml = 0.0; // (its solids' volume; what was drawn going)
+		std::vector<SubstanceView> solids;
+		std::vector<ItemView::Stratum> strata;
+	};
+	mutable Going going;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
@@ -1512,6 +1524,10 @@ struct Lab::Impl {
 	// does where the depth under it is the same. Stage 36: a turning liquid's energy changes at every step, and a
 	// share is a dozen searches of how the contents lie)
 	double vortex(const Item &x) const;
+	// (Stage 701) and with EXTRA_CM3 more of its solids on its floor, the picture's (not cached)
+	double vortex(const Item &x, double extra_cm3) const;
+	// (Stage 701) its floor's heap that goes, drawn going: V's going_ml and going (and its strata where none is left)
+	void going_into(const Item &x, ItemView &v) const;
 	// A stirred liquid's turning, each step (GAME_SPEC §11, Stage 32). The stirrer does work on the liquid, which
 	// the mains give (the ledger's entry: it is heat in the liquid once the turning has died down, and the liquid
 	// is taken to have it at once). The turning's energy: dE/dt = P - E / tau, never more than the liquid can
