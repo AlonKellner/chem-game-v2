@@ -97,6 +97,61 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1311.3 (2026-12-25, Stage 1283; the circuit's Newton solve damped)
+
+- **The circuit's nodal solve no longer stalls** where a rod's metal and terminal are tied to the rest only by
+  interfaces at their limits: its step is held to 4 R T / F across each interface and diode (not each node), and its
+  line search keeps to the co-content's fall (the residual against the step), not the squares' (`docs/TDD_1283_CIRCUIT_SOLVE.md`).
+  Stage 1179's step 23 of the supply lab's split ended unsolved; a circuit left unsolved is now an invariant's failure.
+
+## 0.1311.2 (2026-12-25, Stage 1290; puzzles 32, 37 and 38, a base undoes acid)
+
+- Three puzzles of part two, in two new sections: the chalk out of the salt with only acid (the caustic soda into the acid
+  first), acid or water (a little of each cup in a tube, a crumb of chalk), and acid, water or base (a second tube with
+  the jar's acid finds the base). `docs/TDD_1290_ACID_AND_BASE_PUZZLES.md`.
+
+## 0.1311.1 (2026-12-25, Stage 1310; the smoothness walk leaves five runners to the lands)
+
+- `docs/TDD_1310_WALK_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `smooth.yml`: four of its nine shards at once, the long one first.
+
+## 0.1311.0 (2026-12-25, Stage 1311; a train's cancelled run is no verdict)
+
+- `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`. Tooling only: no behaviour of the lab and no record moves. A train's CI run
+  cancelled from outside is run once more on the same tip; cancelled again, its branches are queued as they were (they were
+  halved as if they had failed). A train's early run is ended, and its failed build seen, while GitHub calls the run queued.
+
+## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
+
+- `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.
+- While a hand pours, its two bars are regions of the tree: what is in each, its liquids' boundaries, the target, the scale.
+- A pour by hand that stops is said once: how much went over, how much is left.
+
+## 0.1299.4 (2026-12-25, Stage 1285; hints and walk-throughs for puzzles 6, 7, 8 and 10 to 14)
+
+- Puzzles 6 (wait before you pour), 7 (the cloud that never settles), 8 (the swap), 10 (the wrong one kept), 11 (too
+  much salt), 12 (two solids, two small cups), 13 (the pink salt, washed) and 14 (save the pink salt) have three hints
+  and a walk-through each, and the sections "Wait, or stop it on the paper" and "A liquid gets full" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1285_PUZZLE_HINTS.md`.
+
+## 0.1299.3 (2026-12-24, Stage 1220; what the air does to the person at the bench)
+
+- `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design
+  q1149, its order q1171). The person at the bench breathes the room: two bars on the screen, their lungs' health and
+  what the room's air is worth. Each gas NIOSH gives limits for carries them (`data/breath.json`: ammonia, chlorine,
+  sulfur dioxide, bromine); a gas with none harms nothing. Over a gas's short-term limit the lungs fall by how far over
+  the air is, of the way to what is immediately dangerous, emptying in thirty seconds at it; under the long-term limits
+  they fill again over ten minutes. The room's bar is its air now, each gas's share of its own long-term limit, summed.
+  The bench says so as each bar passes half of itself and a fifth. The knob `safety.air` (W5) off: nobody breathes.
+  Nothing stops yet: the stop, its bench reset, the fume hood and the room's vent are the next stage (q1171).
+- The room's bar is read from the air itself whenever it is shown, never kept, so a bench saved while its air is foul
+  opens with it where it was; only the lungs' own worth is a person's history and saved. The knob reaches both bars.
+
+## 0.1299.2 (2026-12-24, Stage 1281; puzzle 4, no room for water)
+
+- `docs/TDD_1281_NO_ROOM_FOR_WATER.md`. Chalk under a brim-full cup of water, and a little acid: pour the water off into
+  the empty cup, then the acid onto the chalk. The chalk gone and all of the water kept clean. No record moves.
+
 ## 0.1299.1 (2026-12-24, Stage 1222; a salt flame by its real brightness, its salt load, a room dimmer)
 
 - `docs/TDD_1222_FLAME_SHAPE.md`. A salt flame's light is Planck's law at its temperature times each line's equivalent

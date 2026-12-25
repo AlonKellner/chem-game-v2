@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1299.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1311.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2994,7 +2994,11 @@ no cell is ever charged.
   left short is refused). Every interface's η Q is heat, a current under a quantum's this step too (its matter carried);
   an ion carries its enthalpy from the cell it leaves, the cell it enters taking the difference as heat; the electrons'
   enthalpy is taken at 25 C (nought on the hydrogen scale), for the electrons cancel over a circuit only at one
-  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at. (Stage
+  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at;
+  (Stage 1283) it moves no interface's or diode's voltage more than 4 R T / F a round (a node's own potential is not
+  held: a part of the network moves whole), and is halved while it passes the co-content's least along it (the
+  residual, its gradient, still against the step); a round with no such step ends the solve, and a circuit left
+  unsolved is an invariant's failure. (Stage
   155) Its tolerance is also 10⁻¹⁰ of the largest branch's current, and a solve that stalls is taken within 10⁻⁸ of
   it; a segment's remainders are placed a unit at a time, first to ions still within their share.
 
@@ -10156,6 +10160,10 @@ takes one line for what a hand does and answers with what the screen then shows.
 
 - **A puzzle is played as one** (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`): `chem_tool play` and `replay --screen` read `puzzles.json`
   beside the experiments' catalogue (§13.7), by name and by hand; the play's report has `solved`.
+- **A pour by hand is told** (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`; D28): while its bars are painted (§13, To a mark) the tree has
+  `bar:pour` and `bar:into`, each a region where its bar stands: the mL in it, its liquids' boundaries, the target ("to be left: 51 mL", "after
+  the pour: 28 mL", "the pour would spill 4 mL"), and its scale: what the foot and the top of its part on the screen read. Once a pour stops (at its target, emptied, or let
+  go), it is said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers".
 - **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
   as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
@@ -10410,6 +10418,27 @@ hiding what forms come after it.
   change of each species, the reactions it is made of, both equations, its rate, heat, watts and whether running; with
   the vessel's total watts and what its reactions did (`ItemView::reacted`), RS1's two sides. Made only for the
   screen's view (shaped), never for a reading's.
+### 13.24 Safety: what the air does to the person
+The person at the bench breathes the room (Stage 1220, `docs/TDD_1220_WHAT_IS_BREATHED.md`; the user's item 50, the
+Inbox's q1149: "a health bar ... it should act as if it's the lungs of a person", and a room's own "because
+contaminating the air in the room is usually a failure as well"). No scripted hazard: a gas harms by its own measured
+limits and by how much of it is in the air.
+- **The limits** (`data/breath.json`, `lab::breath`): each gas NIOSH gives limits for carries its long-term limit
+  (REL TWA), its short-term limit (REL STEL; a ceiling's gas, that ceiling as both) and what is immediately dangerous
+  to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
+  it.
+- **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
+  air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
+  thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten
+  minutes, however many gases are under them: they are one person's lungs. Between the two it stands. The gases' harms
+  add, as a mixture's exposures do.
+- **The room's bar** (`LabView::room_air`): not a dose but what its air is now, each gas's share of its own long-term
+  limit, summed, the bar one less it. It fills only as the room's air is changed.
+- **What is breathed** is the room's own air (Stage 1220). The plume at the person's face is T-SMELL-6's point read,
+  and comes with it.
+- **The bench says so** as each bar passes half of itself, a fifth, and all of it (`Notice::Warning`, `Danger`), once
+  at each, and again where a bar has filled back over one.
+- **The knob** `safety.air` (W5, the lab's own) off: nobody at the bench breathes, and neither bar moves.
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
