@@ -2355,16 +2355,31 @@ auto Lab::Impl::set_exchanges() -> void {
 			}
 		}
 		const bool wet = liquid > 0.0;
+		const CellState &room_gas = world().snapshot_cell(air);
+		const auto gas_of = [&](const CellState &st) {
+			double n = 0.0;
+			for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
+				n += table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(st.amount[k]) : 0.0;
+			}
+			return n;
+		};
+		const double n_in = gas_of(over), n_room = gas_of(room_gas);
+		// a gas there is more of than the room's air holds: more than twice its share of it
+		const auto beyond_room = [&](size_t k) {
+			return n_in > 0.0 && n_room > 0.0 && static_cast<double>(over.amount[k]) / n_in > 2.0 * (static_cast<double>(room_gas.amount[k]) / n_room) + 1e-6;
+		};
 		std::array<int32_t, 4> vapours{ -1, -1, -1, -1 };
 		size_t vapours_n = 0;
 		bool many = false; // (more of them than an edge names: all held to diffusion, as before)
 		for (size_t k = over.amount.first(); wet && k < over.amount.size(); k = over.amount.after(k)) {
 			// (Stage 721) its liquids' own vapours: a gas whose liquid lies there, or its dissolved form (ammonia over its
-			// solution: held at the solution's equilibrium as water's vapour is at its liquid's)
+			// solution: held at the solution's equilibrium as water's vapour is at its liquid's). (Stage 890) By its dissolved form
+			// only where there is more of it than the room's air holds: the air's own oxygen, a little of it in any water, is the
+			// air's and not the water's, and is weighed with the air
 			const bool gas = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas;
 			const SpeciesId of = gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{}, solute = gas ? table().dissolved_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
 			const auto there = [&](SpeciesId in) { return in.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(in.index)] > 0; }); };
-			const bool lies = there(of) || (wet && there(solute));
+			const bool lies = there(of) || (wet && beyond_room(k) && there(solute));
 			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
 			if (lies && over.amount[k] > 0) { // (Stage 721) its liquids' own vapours
 				many = many || vapours_n == vapours.size();
@@ -2380,22 +2395,13 @@ auto Lab::Impl::set_exchanges() -> void {
 		std::array<int32_t, 4> own{ -1, -1, -1, -1 };
 		if (!many) {
 			std::array<double, 4> beyond{};
-			const CellState &room_gas = world().snapshot_cell(air);
-			const auto gas_of = [&](const CellState &st) {
-				double n = 0.0;
-				for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
-					n += table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(st.amount[k]) : 0.0;
-				}
-				return n;
-			};
-			const double n_in = gas_of(over), n_room = gas_of(room_gas);
 			for (size_t k = over.amount.first(); n_in > 0.0 && n_room > 0.0 && k < over.amount.size(); k = over.amount.after(k)) {
 				const SpeciesId id{ static_cast<int32_t>(k) };
 				if (table().species(id).phase != Phase::Gas || std::find(vapours.begin(), vapours.end(), id.index) != vapours.end()) {
 					continue;
 				}
 				const double x_in = static_cast<double>(over.amount[k]) / n_in, x_room = static_cast<double>(room_gas.amount[k]) / n_room;
-				if (!(x_in > 2.0 * x_room + 1e-6)) {
+				if (!beyond_room(k)) {
 					continue;
 				}
 				size_t at = own.size();
