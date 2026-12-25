@@ -27,7 +27,7 @@
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
   ci.py trains-first N
       (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
-      most; a gate's and a remote run's plan hold so by themselves (commit_gate.trains_first)
+      most; main's gate holds so by itself (commit_gate.trains_first); a session's asks wait on its Mac (Stage 1331)
   ci.py early-results SHA TREE DIR
       (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
       its early run's finished shards' results (results-TREE-full-linux-K) into DIR, merged into this run's state
@@ -158,8 +158,10 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
     main_gate = tree == "core" and ref == "refs/heads/main"
-    if api is not None:
+    if api is not None and ref == "refs/heads/main":
         commit_gate.trains_first(api, n)  # (Stage 1013)
+    elif api is not None:  # (Stage 1331) a branch's gate never sleeps on a runner: a session's ask waited on its Mac
+        print("ci: not held here for the trains: a session's ask waits on the Mac first, the conductor's does not wait (Stage 1331)", file=sys.stderr)
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
@@ -682,6 +684,26 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
             continue
         print(f"ci: {branch} landed: its gate {r['id']} cancelled (main's own runs the same tests)", file=sys.stderr)
         gone.append(branch)
+    return gone
+
+
+def cancel_replaced(branch, tip, asked, runs=None, cancel=None):
+    """(Stage 1330) BRANCH's unfinished gates (stage.yml) on the commits ASKED, the conductor's own asking, but TIP's:
+    cancelled. RUNS() the branch's newest runs; CANCEL(id). The commits whose gates were."""
+    runs = runs or (lambda: json.loads(gh(
+        "api", f"repos/{repo()}/actions/workflows/stage.yml/runs?branch={branch}&per_page=20")).get("workflow_runs", []))
+    cancel = cancel or (lambda id_: gh("run", "cancel", str(id_), "-R", repo()))
+    gone = []
+    for r in runs():
+        head = r.get("head_sha") or ""
+        if r.get("status") == "completed" or r.get("head_branch") != branch or head == tip or head not in asked:
+            continue
+        try:
+            cancel(r["id"])
+        except Exception as e:  # ended meanwhile
+            print(f"ci: {branch}'s gate {r['id']} not cancelled ({str(e)[:120]})", file=sys.stderr)
+            continue
+        gone.append(head)
     return gone
 
 
@@ -2501,6 +2523,12 @@ def self_test_857():
         asked.append(id_)
     assert cancel_landed("m", runs=lambda: runs, inside=lambda c: c == "in", cancel=cancel) == ["stage-7", "stage-8"]
     assert asked == [1, 3]
+    # (Stage 1330) a branch queued at a newer tip: its unfinished gates the conductor asked on older ones, and no others
+    row = lambda i, head, status="queued", b="stage-7": {"id": i, "head_branch": b, "head_sha": head, "status": status}
+    runs, asked[:] = [row(1, "old"), row(2, "new", "in_progress"), row(3, "older", "in_progress"), row(4, "sessions"),
+                      row(6, "old", "completed"), row(7, "old", b="stage-8"), row(5, "ended")], []
+    assert cancel_replaced("stage-7", "new", {"old", "older", "new", "ended"}, runs=lambda: runs, cancel=cancel) == ["old", "older"]
+    assert asked == [1, 3], asked
 
 
 def self_test_642():

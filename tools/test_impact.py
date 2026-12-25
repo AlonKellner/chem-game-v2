@@ -56,7 +56,7 @@ try:
     args = ["--source-file=*test_t.cpp", "--first=1", "--last=1"]
 
     def key(deps=None):
-        impact._sha.clear()
+        impact._sha.clear(), impact._walks.clear(), impact._under.clear()
         return impact.key_of(entry, mapped, deps or FakeDeps(), args, ["LAB_THREADS=1"], [])
 
     def edit(f, text):
@@ -80,6 +80,20 @@ try:
         edit(f, text)
         say(key() != before, f"changed by {what}")
     say(key(FakeDeps("c++ -O2 a.cpp")) != key(), "changed by a source's compile command")
+    # (Stage 1340) a file added to data/: another key where the test walks a directory, and only there
+    k = key()
+    edit("data/new.json", "{}")
+    say(key() == k, "unchanged by a file added to data/ no test of its file walks")
+    walker = "for (f : std::filesystem::directory_iterator(d)) {}"
+    edit("native/tests/test_t.cpp", walker)
+    mapped[entry]["test_sha"] = hashlib.sha256(walker.encode()).hexdigest()
+    k = key()
+    edit("data/newer.json", "{}")
+    say(k is not None and key() not in (k, None), "changed by a file added to data/ where its test walks it")
+    k = key()
+    edit("data/newer.json", "{\"n\": 1}")
+    say(key() != k, "and by that file's content, the map not made again yet")
+    os.remove(os.path.join(root, "data/newer.json")), os.remove(os.path.join(root, "data/new.json"))
     edit("native/tests/test_t.cpp", "TEST_CASE(\"new\") {}\nTEST_CASE(\"t\") {}")
     say(key() is None, "none once its test file changed (an entry is its case's place in the file)")
     mapped[entry]["version"] = "old"
@@ -148,7 +162,7 @@ try:
             self.of[T] = [os.path.join(root, T), os.path.join(root, "native/core/include/a.hpp")]
 
     def cased(first, m, part=None, entry="lab_tests.two.9"):
-        impact._sha.clear(), impact._cases.clear(), impact._by_case.clear()
+        impact._sha.clear(), impact._cases.clear(), impact._by_case.clear(), impact._walks.clear(), impact._under.clear()
         return impact.case_key_of(entry, m, CaseDeps(), ["--source-file=*test_two.cpp", f"--first={first}", f"--last={first}"], part, [])
 
     def two_map():
@@ -167,6 +181,10 @@ try:
     say(cased(2, mapped2) == k and cased(1, mapped2) is None and cased(3, mapped2, ["LAB_PART=1/2"]) is None,
         "a case moved by one added above it: its key as it was; the new and the changed have none")
     say(impact.key_of("lab_tests.two.1", mapped2, CaseDeps(), [], [], []) is None, "(its file's change took every case's key by its file)")
+    os.makedirs(os.path.join(root, "data/models"))
+    edit("data/models/m.json", "{}")
+    say(cased(2, mapped2) == k, "a file added to data/ no case of its file walks: its key as it was (Stage 1340)")
+    os.remove(os.path.join(root, "data/models/m.json"))
     edit("native/core/src/a.cpp", "int a = 9;")
     say(cased(2, mapped2) not in (k, None), "a source it reached changed: another key")
     edit(T, top.replace("2; }", "3; }") + one)

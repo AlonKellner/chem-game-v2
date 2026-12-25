@@ -100,6 +100,9 @@ LEVEL = os.environ.get("GATE_LEVEL", "commit")
 # has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
 # their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
 REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
+# (Stage 1299) GATE_UNTOLD_MOST_S=S: of those over a limit whose reach nobody can tell, the cheapest run within S seconds of
+# their cost, and the rest are named. Counted alone, chem_tool_play_puzzle reached main failing and unseen (2026-12-25)
+UNTOLD_MOST_S = float(os.environ.get("GATE_UNTOLD_MOST_S", "300") or 0)
 MUST_LINE = "Gate-Must:"
 MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
 
@@ -528,6 +531,7 @@ def tooling_changed(root=None, only=TOOLING):
     return sorted(n for n in names if not only or n.startswith(only) or n in only)
 
 
+COVER_OWN_S = float(os.environ.get("GATE_COVER_OWN_S", "300") or 0)  # (Stage 1340) of a branch's gate, over its shards
 OWN_MOST = 150  # (Stage 678) a data file more entries read than this is no entry's own (data/benches/lab.json: 352)
 
 
@@ -540,17 +544,22 @@ def own_first(run, impact_map, cost_of, changed, most_s):
     """(Stage 678) Of RUN, the entries the budget leaves alone because the branch CHANGED their own test file, or a data
     file of theirs (the impact map's: one at most OWN_MOST entries read), the cheapest first within MOST_S seconds: (those,
     the rest, how many of theirs did not fit). A stage that adds a number to data/sources.json runs the test that reads it
-    (Stage 674's lab_tests.provenance.3 was left out, and failed on its train)."""
+    (Stage 674's lab_tests.provenance.3 was left out, and failed on its train). (Stage 1340) And those whose test walks
+    a directory, where a file of data/ changed: one added is in no row of the map."""
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path:  # (python3 -I holds no script's directory)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import impact
     changed, readers = set(changed), {}
     for e in impact_map.values():
         for f in e.get("data") or []:
             if f in changed:
                 readers[f] = readers.get(f, 0) + 1
-    data = {f for f, n in readers.items() if n <= OWN_MOST}
+    data, of_data = {f for f, n in readers.items() if n <= OWN_MOST}, any(f.startswith("data/") for f in changed)
 
     def owns(n):
         e = impact_map.get(n) or {}
-        return (e.get("test_file") or test_file_of(n)) in changed or any(f in data for f in e.get("data") or [])
+        test_file = e.get("test_file") or test_file_of(n)
+        return test_file in changed or any(f in data for f in e.get("data") or []) or (of_data and impact.walks(test_file))
     mine, took, own = [n for n in run if owns(n)], 0.0, set()
     for n in sorted(mine, key=lambda n: (cost_of(n), n)):
         if took + cost_of(n) <= most_s:
@@ -638,7 +647,8 @@ def reached_by(reached, changed, reads):
 
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
-    map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
+    map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None; (Stage 1299) "" where it runs a binary
+    of the tree and nothing tells what it reaches: a script with no reads: label, or no row of the map's."""
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
@@ -646,15 +656,26 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
         # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
         also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
-        if not cmd or not also or not tree_binaries(cmd[1:], build):
+        if not cmd or not tree_binaries(cmd[1:], build):
             return None
+        if not also:
+            return ""
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
     reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
     case = None if also else impact.case_key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)  # (Stage 919)
     key = (["reach:" + reach] if reach else []) + (["case:" + case] if case else [])
     if not key:
-        return None
+        return ""
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
+
+
+def untold_chosen(untold, changed, cost_of, most):
+    """(Stage 1299) Of UNTOLD, the long entries nothing tells the reach of: (those that run, the cheapest within MOST
+    seconds; the rest). None where the change is no file of GAME's (CHANGED; None: not known, taken for one)."""
+    if changed is not None and not any(f.startswith(GAME) for f in changed):
+        return [], list(untold)
+    chosen, over, _ = reached_chosen([(n, "") for n in untold], cost_of, most)
+    return chosen, over
 
 
 _outside = {}
@@ -782,6 +803,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         if impact_map:
             deps = impact.Deps(build)
     reached = []  # (Stage 372) over a limit, reached by the change: (name, key)
+    untold = []  # (Stage 1299) over a limit, and nothing tells what it reaches
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
@@ -795,6 +817,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 if REACHED_MOST_S > 0 and too_long(name) and deps is not None else None
             if key:
                 reached.append((name, key))
+            elif key == "":
+                untold.append(name)
             else:
                 left.append(name)
             continue
@@ -835,8 +859,15 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 skipped.append(name)
                 continue
         run.append(name)
+    cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+    if untold:  # (Stage 1299)
+        chosen, over = untold_chosen(untold, changed_since(os.environ.get("GATE_BASE")), cost_of, UNTOLD_MOST_S)
+        run += chosen
+        left += over
+        print(f"gate_cache: {len(untold)} entries over the limit that nothing tells the reach of (no reads: label, or no row in "
+              f"the impact map): {len(chosen)} run" + (f" ({', '.join(chosen)})" if chosen else "")
+              + (f"; left to main's gate: {', '.join(over)}" if over else ""), flush=True)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
-        cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
         labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
                   for t in listing["tests"]}
         reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
@@ -877,6 +908,15 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: {len(failing)} failed when last run, and run whatever the cover holds: {', '.join(sorted(failing)[:6])}"
                   + (", ..." if len(failing) > 6 else ""), flush=True)
         pool = cover_pool(run, held, build, failing)
+        # (Stage 1340) the cover chooses by the lines run; a test of the data judges what the data says: those that read
+        # what the branch changed there run beside it (the sanitizers' tree looks for faults of the lines: as before)
+        if COVER_OWN_S > 0 and os.path.basename(build) != "build-asan":
+            told = [f for f in changed_since(os.environ.get("GATE_BASE")) or [] if f.startswith("data/")]
+            mine, pool, over = own_first(pool, impact_map, cost_of, told, COVER_OWN_S)
+            if mine or over:
+                print(f"gate_cache: {len(mine)} entries that read the data the branch changed run whatever the cover holds "
+                      f"({sum(map(cost_of, mine)):.0f} s of their quiet cost)"
+                      + (f"; {over} more of them past {COVER_OWN_S:g} s" if over else ""), flush=True)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:

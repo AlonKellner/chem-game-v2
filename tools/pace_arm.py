@@ -7,6 +7,8 @@ GitHub's ARM runner (gate.yml's `pace` job; Stage 997's counts and ratios).
   pace_arm.py hold MAIN [ID...]  the branch's experiments held; where some are dearer than their record, main itself is built
                               on this same runner, those alone counted, and the branch's held again beside them (Stage
                               1074): as dear as main is main's own. Exits 1 where the branch is dearer than that
+  pace_arm.py ratios [--write]  (Stage 1317) the table of ratios (tools/ci/pace_arm.json) made again on the Mac: the median, over
+                              main's newest tips counted on both machines, of ARM's count over the Mac's own
   pace_arm.py --self-test
 """
 import json
@@ -71,11 +73,31 @@ def figures_of(text):
     return json.loads(m[1]) if m else {}
 
 
-def hold(main, only=(), run=run, keep=None):
+def uncounted(said, only=(), pace=None, ratios=None):
+    """(Stage 1272) Those that SAID, a hold's words, should have counted and did not: of ONLY (none named: every short
+    experiment) the ones the record and the ratios have a count of. check_pace passes over what it cannot count, and says so;
+    on the Mac main's own hold stands behind it, here a runner whose counter did not open would have been a green gate."""
+    if pace is None or ratios is None:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import check_pace
+        with open(os.path.join(ROOT, "data", "pace.json")) as f:
+            pace = check_pace.shorts(json.load(f)["experiments"])
+        with open(os.path.join(ROOT, check_pace.ARM)) as f:
+            ratios = json.load(f)["ratios"]
+    got = figures_of(said)
+    return [i for i in pace if i in ratios and (not only or i in only) and i not in got]
+
+
+def hold(main, only=(), run=run, keep=None, missing=uncounted):
     """0 where the branch's experiments (ONLY those; none named: every one) hold, or are no dearer than main's own (KEEP: this build's tool put aside)."""
     check = [sys.executable, "-I", "tools/check_pace.py", "--hold"]
     tool = f"{BUILD}/chem_tool"
     rc, said = run([*check, tool, *only, "--arm"])
+    lost = missing(said, only)
+    if lost:
+        print(f"pace_arm: {len(lost)} not counted on this runner, so nothing holds them: {', '.join(lost[:12])}"
+              + (", ..." if len(lost) > 12 else ""))
+        return 1
     ids = dearer_of(said)
     if rc == 0 or not ids:
         return rc  # (it held; or what failed is no count: a record to be made again, which main cannot excuse)
@@ -103,6 +125,65 @@ def hold(main, only=(), run=run, keep=None):
     if re.search(r"!! pace: .*: not compared:", said):
         return 1
     return run([*check, os.path.relpath(mine, ROOT), *ids, "--arm"], env=dict(os.environ, PACE_BESIDE=beside))[0]
+
+
+WORK = ("work_all", "work_most", "x100_work_all", "x100_work_most")
+RATIO_TIPS = 5  # one count in some tens reads 3 to 5 % off (boiling_point, either machine): the median of five passes over it
+MOVED = 0.01
+
+
+def ratios_of(pairs, had):
+    """(Stage 1317) The table made of PAIRS, a tip's (ARM's figures, the Mac's) each: every figure's median ratio; one that
+    fewer than three tips have on both keeps what HAD says."""
+    out = {i: dict(q) for i, q in had.items()}
+    for i in sorted({i for arm, mac in pairs for i in arm if i in mac}):
+        for q in WORK:
+            got = sorted(arm[i][q] / mac[i][q] for arm, mac in pairs if arm.get(i, {}).get(q) and mac.get(i, {}).get(q))
+            if len(got) >= 3:
+                out.setdefault(i, {})[q] = round((got[(len(got) - 1) // 2] + got[len(got) // 2]) / 2, 4)
+    return dict(sorted(out.items()))
+
+
+def pairs_of_main():
+    """Main's newest RATIO_TIPS tips that this Mac's hold and pace-arm.yml have both counted: [(sha, ARM's, the Mac's)]."""
+    import tempfile
+    with open(os.path.expanduser("~/Library/Caches/chem-game-v2/verify/holds.json")) as f:
+        macs = {p["sha"]: p["figures"] for p in json.load(f)["paces"]}
+    gh = [sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), "gh"]
+    runs = json.loads(subprocess.run([*gh, "run", "list", "--workflow", "pace-arm.yml", "--branch", "main", "--limit", "30", "--json",
+                                      "databaseId,headSha,conclusion"], capture_output=True, text=True, check=True).stdout)
+    pairs = []
+    for r in runs:
+        if len(pairs) < RATIO_TIPS and r["conclusion"] == "success" and r["headSha"] in macs and r["headSha"] not in [p[0] for p in pairs]:
+            with tempfile.TemporaryDirectory() as d:
+                subprocess.run(["gh", "run", "download", str(r["databaseId"]), "-n", "pace-arm", "-D", d], check=False)
+                short = os.path.join(d, "short.txt")
+                arm = figures_of(open(short).read()) if os.path.exists(short) else {}
+            if arm:
+                pairs.append((r["headSha"], arm, macs[r["headSha"]]))
+    return pairs
+
+
+def ratios(write=False):
+    path = os.path.join(ROOT, "tools", "ci", "pace_arm.json")
+    with open(path) as f:
+        table = json.load(f)
+    pairs = pairs_of_main()
+    if len(pairs) < RATIO_TIPS:
+        print(f"pace_arm: {len(pairs)} tips counted on both machines, {RATIO_TIPS} needed: the table is left as it is")
+        return 1
+    had, new = table["ratios"], ratios_of([p[1:] for p in pairs], table["ratios"])
+    print(f"pace_arm: of {', '.join(p[0][:9] for p in pairs)}")
+    for i in new:
+        said = [f"{q} {had.get(i, {}).get(q, 'none')} -> {v}" for q, v in new[i].items()
+                if not had.get(i, {}).get(q) or abs(v / had[i][q] - 1) > MOVED]
+        if said:
+            print(f"  {i}: {', '.join(said)}")
+    if write:
+        table["ratios"] = new
+        with open(path, "w") as f:
+            f.write(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    return 0
 
 
 def self_test():
@@ -139,7 +220,7 @@ def self_test():
                     ("another beside it was not compared", (1, dear[1] + "  !! pace: b: not compared: x\n"), {}, 1, 1),
                     ("nothing dearer: a record to make again", (1, "  !! pace: b: not compared: x\n"), {}, 1, 0)):
                 r, asked = fake(first, **kw)
-                got = hold("main", run=r, keep=lambda: None)
+                got = hold("main", run=r, keep=lambda: None, missing=lambda *a: [])
                 assert got == want, (what, got)
                 assert sum(a[0] == "cmake" for a, _ in asked) == builds, (what, asked)
                 if builds:  # (the branch's tree is put back)
@@ -148,9 +229,26 @@ def self_test():
             ROOT = kept_root
     with contextlib.redirect_stdout(io.StringIO()):  # (Stage 1161) the first count is of those named alone
         r, asked = fake((0, "ok"))
-        assert hold("main", ["alum"], run=r, keep=lambda: None) == 0 and asked[0][0][-2:] == ["alum", "--arm"], asked
-        hold("main", run=(got := fake((0, "ok")))[0], keep=lambda: None)
+        assert hold("main", ["alum"], run=r, keep=lambda: None, missing=lambda *a: []) == 0 and asked[0][0][-2:] == ["alum", "--arm"], asked
+        hold("main", run=(got := fake((0, "ok")))[0], keep=lambda: None, missing=lambda *a: [])
         assert got[1][0][0][-2:] == [f"{BUILD}/chem_tool", "--arm"], got[1]
+
+    # (Stage 1272) nothing counted, or one missing, is no pass, whatever the hold returned; one with no ratio is the Mac's
+    ok = 'check_pace: figures {"alum": {"work_all": 1}, "ksp": {"work_all": 1}}\n'
+    short, rated = ["alum", "ksp", "new"], {"alum": 1, "ksp": 1}
+    assert uncounted(ok, (), short, rated) == [] and uncounted("Traceback", (), short, rated) == ["alum", "ksp"]
+    assert uncounted('check_pace: figures {"alum": {}}\n', (), short, rated) == ["ksp"]
+    assert uncounted('check_pace: figures {"alum": {}}\n', ["alum"], short, rated) == []
+    with contextlib.redirect_stdout(io.StringIO()):
+        for said, want in ((ok, 0), ("check_pace: figures {}\ncheck_pace: 0 of 2 held: ok\n", 1)):
+            assert hold("main", run=fake((0, said))[0], keep=lambda: None, missing=lambda s, o: uncounted(s, o, short, rated)) == want, said
+
+    # (Stage 1317) the median passes over one count that reads off; a figure too few tips have keeps the table's
+    def tip(x, y=None):
+        return {"alum": {"work_all": x}, **({"new": {"work_all": y}} if y else {})}
+    five = [(tip(90), tip(100)), (tip(91), tip(100)), (tip(99, 8), tip(100, 10)), (tip(90, 8), tip(100, 10)), (tip(92), tip(100))]
+    assert ratios_of(five, {"alum": {"work_all": 0.5}, "ksp": {"work_all": 0.7}}) == {"alum": {"work_all": 0.91}, "ksp": {"work_all": 0.7}}
+    assert ratios_of([five[2]] * 3, {})["new"] == {"work_all": 0.8}
 
     class Land:  # (tools/land.py's rule is its own self-test's; here what is made of its answer)
         git_json = staticmethod(lambda rev: rev)
@@ -173,5 +271,7 @@ if __name__ == "__main__":
         sys.exit(due(a[1]))
     if len(a) >= 2 and a[0] == "hold":
         sys.exit(hold(a[1], a[2:]))
+    if a in (["ratios"], ["ratios", "--write"]):
+        sys.exit(ratios("--write" in a))
     print(__doc__)
     sys.exit(2)

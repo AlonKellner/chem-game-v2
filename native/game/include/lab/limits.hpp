@@ -24,6 +24,9 @@ struct Limits {
 	bool report_truth = true; // false ("never"): a checked report says right or wrong, not the truth
 	double speed_most = 1e6; // the clock no faster than this
 	std::optional<std::vector<std::string>> supplies; // the cabinet only these, by id
+	// (Stage 1170, R-LESSON-2) true: a vessel tells its label and what an eye sees, not what it holds, until the bench's
+	// goals are met
+	bool secret = false;
 
 	bool operator==(const Limits &) const = default;
 	bool none() const { return *this == Limits{}; }
