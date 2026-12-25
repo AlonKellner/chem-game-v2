@@ -1,6 +1,6 @@
 // Stage 1275: the display's rules at a person's pace (GAME_SPEC §12.5 "A light past the display's white", §18 SM1;
 // docs/TDD_1275_FLAME_EDGES.md). The room's lights dragged from 100 % to 1 %, two pixels a frame, over a lit salt's
-// flame (sodium; barium, a green), the view at twice its first; frame by frame, what the screen shows of a row of
+// flame (sodium; barium and copper, greens), the view at twice its first; frame by frame, what the screen shows of a row of
 // pixels across the flame (the light as the eye takes it, at the exposure the screen's meter has stepped to, through
 // optics_display_light and the gamut, in 8 bits). These limits were written before any of its numbers were read:
 // - no pixel's shown colour moves by more than SM1's `moved` (lab/smooth.hpp SmoothMeasure: 4, half of what is visible
@@ -41,7 +41,8 @@ double y_of(const double *c) {
 	return 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2];
 }
 
-void paced(const char *salt) {
+// `edges`: the drag must carry some pixel across each edge (the test's premise); without it, only its moves and its wall
+void paced(const char *salt, bool edges = true) {
 	std::string why;
 	auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -121,9 +122,11 @@ void paced(const char *salt) {
 				 << across_white << ", 100 td " << across_100 << ", 1000 td " << across_1000 << " of " << w << "; the wall's pixel-frames " << wall << ", moved by the rules "
 				 << wall_moved);
 	CHECK(ui->room_level() == doctest::Approx(0.01));
-	CHECK(across_white > 0);
-	CHECK(across_100 > 0);
-	CHECK(across_1000 > 0);
+	if (edges) {
+		CHECK(across_white > 0);
+		CHECK(across_100 > 0);
+		CHECK(across_1000 > 0);
+	}
 	CHECK(wall > 0);
 	CHECK(wall_moved == 0);
 	CHECK(worst <= MOVED);
@@ -135,6 +138,14 @@ TEST_CASE("display paced: the lights dragged at a person's pace from 100 % to 1 
 	paced("sodium");
 }
 
-TEST_CASE("display paced: the same over a lit barium flame, a green (Stage 1275)") {
-	paced("barium");
+// (Stage 1275, after reading the merged gate) barium's flame under Stage 1296's free atoms (0.0035 of its atoms free) is a
+// quarter dimmer at its middle (150 room whites at 1 %, 195 before): the drag no longer carries an edge pixel across the
+// room's white or 1000 td (its edge pixels 0.60 to 0.87 white and 696 to 971 td, before 0.77 to 1.09 and 848 to 1159), so
+// its premise is dropped for it and carried by copper's flame, a green under 1296's physics; its moves and wall kept
+TEST_CASE("display paced: the same over a lit barium flame, a green, its moves and its wall (Stage 1275)") {
+	paced("barium", false);
+}
+
+TEST_CASE("display paced: the same over a lit copper flame, a green, the drag carrying it across each edge (Stage 1275)") {
+	paced("copper");
 }
