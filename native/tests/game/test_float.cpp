@@ -376,7 +376,7 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 		most = std::max(most, shown[k] - shown[k - 1]);
 	}
 	CHECK(most < 0.1 * up.off_ml);
-	// (Stage 891) what it leaves on its floor and what it heaps where it floats are each drawn as high as the cube root of their
+	// (Stage 1208) what it leaves on its floor and what it heaps where it floats are each drawn as high as the cube root of their
 	// bulk: neither moves at once at its end, no more than a tenth of its whole height a picture (by the clock's share, the
 	// last of it on its floor, a 27th, went in one picture: a third of the floor's heap; freezing_point 11)
 	std::vector<double> floor_ml{ all - shown.front() };
@@ -397,7 +397,7 @@ TEST_CASE("float: what comes off its floor rises to where it floats over its ris
 	ok(*m, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
 	ok(*m, json{ { "do", "wait" }, { "seconds", 30 } });
 	CHECK(item(*m, "beaker").off_ml < 0.1 * up.off_ml);
-	// (Stage 891) a look that is no picture draws nothing on: a guided wait's checks, one a lab's second at a frame's many
+	// (Stage 1208) a look that is no picture draws nothing on: a guided wait's checks, one a lab's second at a frame's many
 	// (freezing_point 11: 37 of them a frame showed half the rise in one)
 	auto g = bench();
 	ok(*g, json{ { "do", "wait" }, { "seconds", 1 } });

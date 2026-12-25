@@ -490,8 +490,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
 	// (Stage 650, GAME_SPEC §11 What floats) rising from its floor: its floor's strata as they lay when it came off them, each
 	// solid in them less the share of it that left the floor as far as it has risen
-	shown_on(item); // (Stage 891: the drawn lift on, a picture at a time)
-	const bool lifting = item.afloat.m3 > 0.0 && item.shown.running(); // (Stage 891: as it is drawn)
+	shown_on(item); // (Stage 1208: the drawn lift on, a picture at a time)
+	const bool lifting = item.afloat.m3 > 0.0 && item.shown.running(); // (Stage 1208: as it is drawn)
 	const std::vector<Item::Stratum> &lies = lifting ? item.shown.strata : item.strata;
 	std::vector<std::pair<std::string, double>> stays; // (each solid's share of it its floor keeps, drawn)
 	if (lifting) {

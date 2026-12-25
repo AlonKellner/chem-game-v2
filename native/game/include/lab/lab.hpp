@@ -1011,7 +1011,7 @@ public:
 	bool rang() const;
 	// What is where, measured, as plain data.
 	LabView view() const;
-	// (Stage 891) The same, a look that is no picture (a guided wait's check whether it has settled, many a frame): what is
+	// (Stage 1208) The same, a look that is no picture (a guided wait's check whether it has settled, many a frame): what is
 	// drawn by the picture (a floating heap's rise, Item::shown) is not drawn on by it.
 	LabView glance() const;
 	// (Stage 716, GAME_SPEC §11 What comes in) What the liquid a stream from `from` brings and the liquid of `into` it lands
