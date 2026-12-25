@@ -1162,7 +1162,7 @@ struct Ui::Impl {
 		uint32_t color = 0;
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
-		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases)
+		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
 	};
 	struct PageKept {
 		std::string key;
@@ -1187,7 +1187,16 @@ struct Ui::Impl {
 	float page_scroll() const;
 	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - PAGE_VIEW.h); }
 	void page_scroll_by(float by);
-	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer == 2 ? pred_shift() : 0.0f), p.r.w, p.r.h }; }
+	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer >= 2 ? pred_shift() : 0.0f) + seen_dy(p), p.r.w, p.r.h }; }
+	// (Stage 1488, §13.28) the reactions seen, as the log grows with the page open (SM1): a part's layer 3 a seen row's (its
+	// index the row's), 4 a row new since the page was last laid (faded in), 5 what is under the rows. Each row's top and the
+	// rows' foot as last laid; what each row and what is under them still has to move, eased to nought from `seen_since`
+	mutable std::string seen_page;
+	mutable std::map<size_t, float> seen_row_y, seen_from_dy;
+	mutable float seen_end = 0.0f, seen_below_dy = 0.0f, seen_dur = 0.0f;
+	mutable double seen_since = -1.0e9;
+	float seen_t() const; // 0 as the rows began to move, 1 once they are where they were laid
+	float seen_dy(const PagePart &p) const;
 	float page_part_shown(const Rect &r) const; // 1 within the view, fading to 0 COMP_FADE_PX past its edge
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;

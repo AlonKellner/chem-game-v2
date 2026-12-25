@@ -239,6 +239,8 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const std::vector<compendium::Row> rows = compendium::rows(table, { id });
 		return rows.empty() ? id : rows[0].first;
 	};
+	std::map<size_t, float> now_y; // (SM1) each row's top as laid now, from the section's (what the prediction moves is its own)
+	const float section = y;
 	for (const size_t n : k.seen) {
 		const LoggedReaction &r = reaction_log.rows[n];
 		const bool hides = lab::shown_as(r, done) == Hidden::Products; // (R-LESSON-2: what it makes, "?" until its bench is solved)
@@ -264,28 +266,62 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const float h = 10.0f + static_cast<float>(eq_lines.size()) * 22.0f + static_cast<float>(name_lines.size()) * 19.0f + 19.0f + 8.0f;
 		const std::string left = r.equation.substr(0, r.equation.find(" -> "));
 		const std::string said = (hides ? left + " -> ?" : r.equation) + "; from " + from_said + "; makes " + (hides ? std::string("? to find out") : makes_said) + "; " + note;
+		// (SM1) a row new since the page was last laid fades in; the others ease from where they stood
+		const bool newly = seen_page == page_open && seen_row_y.count(n) == 0;
+		const int8_t layer = newly ? int8_t{ 4 } : int8_t{ 3 };
+		now_y[n] = y - section;
 		add(PagePart::Seen, "page:reaction:" + std::to_string(n), Rect{ x0, y, W, h }, said, n);
+		k.parts.back().layer = layer;
 		float at = y + 6.0f;
 		for (const std::vector<typeset::Run> &l : eq_lines) {
-			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 22.0f }, {}, n, INK, 15.0f, l, 0 };
+			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 22.0f }, {}, n, INK, 15.0f, l, layer };
 			k.parts.push_back(std::move(part));
 			at += 22.0f;
 		}
 		for (const std::vector<typeset::Run> &l : name_lines) {
-			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, {}, n, INK, 13.0f, l, 0 };
+			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, {}, n, INK, 13.0f, l, layer };
 			k.parts.push_back(std::move(part));
 			at += 19.0f;
 		}
 		add(PagePart::Words, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, note, n, DIM, 12.0f);
+		k.parts.back().layer = layer;
 		y += h + 8.0f;
 	}
 	if (k.seen.empty()) {
 		words("none seen yet: each reaction you see it in is listed here", DIM, 13.0f, 60);
 	}
+	const float rows_end = y - section;
+	const size_t under = k.parts.size();
 	sources_list();
 	for (size_t i = below; i < k.parts.size(); ++i) {
-		k.parts[i].layer = 2;
+		k.parts[i].layer = k.parts[i].layer != 0 ? k.parts[i].layer : i >= under ? int8_t{ 5 } : int8_t{ 2 };
 	}
+	// (Stage 1488, SM1) laid again with the same page open (a reaction seen, a row's products told): each row that stood
+	// before, and what is under them, eases from where it was shown to where it is laid now
+	if (seen_page == page_open && (now_y != seen_row_y || rows_end != seen_end)) {
+		const float left = 1.0f - seen_t(); // (what an ease under way had still to go, kept)
+		std::map<size_t, float> dy;
+		float most = 0.0f;
+		for (const auto &[n, at] : now_y) {
+			if (const auto was = seen_row_y.find(n); was != seen_row_y.end()) {
+				const auto going = seen_from_dy.find(n);
+				dy[n] = was->second - at + (going != seen_from_dy.end() ? going->second * left : 0.0f);
+				most = std::max(most, std::fabs(dy[n]));
+			}
+		}
+		seen_below_dy = seen_end - rows_end + seen_below_dy * left;
+		most = std::max(most, std::fabs(seen_below_dy));
+		seen_from_dy = std::move(dy);
+		seen_dur = FOCUS_FADE_S * std::clamp(most / PAGE_STEP, 1.0f, 3.0f);
+		seen_since = a11y_clock;
+	} else if (seen_page != page_open) {
+		seen_from_dy.clear();
+		seen_below_dy = 0.0f;
+		seen_since = -1.0e9;
+	}
+	seen_page = page_open;
+	seen_row_y = std::move(now_y);
+	seen_end = rows_end;
 	k.height = y;
 	return k;
 }
@@ -308,6 +344,25 @@ auto Ui::Impl::seen_key() const -> std::string {
 		key += static_cast<char>('0' + static_cast<int>(r.hidden));
 	}
 	return key + "#d" + std::to_string(done.size());
+}
+
+auto Ui::Impl::seen_t() const -> float {
+	return seen_dur > 0.0f ? static_cast<float>(std::clamp((a11y_clock - seen_since) / static_cast<double>(seen_dur), 0.0, 1.0)) : 1.0f;
+}
+
+auto Ui::Impl::seen_dy(const PagePart &p) const -> float {
+	if (p.layer != 3 && p.layer != 5) {
+		return 0.0f;
+	}
+	const float left = 1.0f - seen_t();
+	if (left <= 0.0f) {
+		return 0.0f;
+	}
+	if (p.layer == 5) {
+		return seen_below_dy * left;
+	}
+	const auto dy = seen_from_dy.find(p.index);
+	return dy != seen_from_dy.end() ? dy->second * left : 0.0f;
 }
 
 auto Ui::Impl::page_scroll() const -> float {
@@ -369,6 +424,9 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 			if (p.layer == 1 && !pred_whole(r)) {
 				return false; // (Stage 1404) a part of the answer, found only once it is shown whole
 			}
+			if (p.layer == 4 && seen_t() < 1.0f) {
+				return false; // (Stage 1488) a reaction newly seen, found once it is faded in
+			}
 			return r.y >= PAGE_VIEW.y - 0.5f && r.y + r.h <= PAGE_VIEW.y + PAGE_VIEW.h + 0.5f; // (all of it in the view)
 		}
 	}
@@ -426,6 +484,7 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	} else {
 		meet(which); // (a page read is a card read: §13.27)
 	}
+	seen_page.clear(); // (Stage 1488) a page opened shows its reactions where they lie: only what comes while it is open eases
 	if (page_shown() && page_open != which) {
 		page_trail.push_back(page_open); // (from a page: back comes to it)
 	} else if (!page_shown()) {
@@ -704,6 +763,9 @@ auto Ui::Impl::paint_page() -> void {
 			r.h += pred_shift(); // (Stage 1404) its answer's height as shown (SM1)
 		}
 		float a = page_part_shown(r);
+		if (p.layer == 4) { // (Stage 1488, SM1) a reaction newly seen, faded in as the rows under it make room
+			a *= seen_t();
+		}
 		if (p.layer == 1) { // (Stage 1404) the answer faded in, and shown above its area's foot as that eases down
 			a *= p.kind == PagePart::Working ? 1.0f : pred_share();
 			a *= std::clamp(1.0f - (r.y + r.h - foot) / COMP_FADE_PX, 0.0f, 1.0f);

@@ -1176,7 +1176,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`:
   `Hidden`, `LoggedReaction::takes`, `makes`, `hidden` (filled by `ReactionLog::see` from `signs::species_of` and the
   view's `secret`, `products_hidden`; kept with progress only where a row has them), `shown_as`, `species_in`,
-  `seen_with`, `check_PG2`. `ui_impl.hpp`: `PagePart::Seen`, `PageKept::seen`, `seen_key` (in `page_now`'s key);
+  `seen_with`, `check_PG2`. `ui_impl.hpp`: `PagePart::Seen`, `PageKept::seen`, `seen_key` (in `page_now`'s key), the rows' easing (`seen_page`,
+  `seen_row_y`, `seen_from_dy`, `seen_t`, `seen_dy`, in `page_rect`: layers 3 to 5);
   `page_now` lays the reactions seen (`src/ui_compendium_page.cpp`; a Runs part draws an arrow mark), `log_row_runs` and
   `log_row_words` follow `shown_as` (`src/ui_log.cpp`); the rows in the tree (`ui_a11y.cpp`: `page:reaction:<k>`, a
   row, its value its words). Tests: `test_reactions_seen.cpp`.

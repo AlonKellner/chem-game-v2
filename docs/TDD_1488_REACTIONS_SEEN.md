@@ -50,14 +50,17 @@ with may be another. A row of an older file has none: `species_in` reads its ter
 
 **The page's key.** The page is laid once and kept by a key (`page_now`); the key gains the log's length and the
 number of `done` experiments, and each row's `hidden` (`seen_key`), so a reaction logged while the page is open, a row
-lowered, or a puzzle solved, lays it again. A row added while the page is open is to come in at the section's top,
-faded in, what is below it eased down by its height over `FOCUS_FADE_S` (as Stage 1404's result moves what follows it),
-never at once (SM1). **Owed**: the build so far lays the page again at once (the rows below and the sources step down
-in a frame); the easing is the first of tomorrow's work. Its case is written and fails on the build as it stands: `reactions seen: at
-a person's pace, a reaction seen while its substance's page is open comes in at the section's top and the rows under it
-ease down, no frame's jump (SM1)` (an older chalk row from progress, chalk's page open at its section, the chalk then
-tipped into the acid: the new row listed, the older one watched each frame while wholly shown, never more than 10 px a
-frame, only down, 20 px or more in all).
+lowered, or a puzzle solved, lays it again. Laid again with the same page open, each row that stood before, and what
+is under the rows (the sources), eases from where it was shown to where it is laid now (`seen_dy`: a row's parts layer
+3, by its index; what is under them layer 5), linearly over `FOCUS_FADE_S` × (its largest move / 40 px, held to 1 to 3),
+as the page's own scroll eases; a row new since the page was last laid (layer 4) fades in over the same time, and is
+found only once it has (SM1). Positions are kept from the section's top, so what the prediction's result moves
+(`pred_shift`) is not moved twice. Opening a page shows its rows where they lie: only what comes while it is open eases.
+Its case: `reactions seen: at a person's pace, a reaction seen while its substance's page is open comes in at the
+section's top and the rows under it ease down, no frame's jump (SM1)` (an older chalk row from progress, chalk's page
+open at its section, the chalk then tipped into the acid: the new row listed, the older one watched each frame while
+wholly shown, never more than 10 px a frame, only down, 20 px or more in all). For Screen's look: while the new row
+fades in, the row it displaces is still easing out from under it (an overlap of up to a quarter second).
 
 ## The secret rule (R-LESSON-2, Stage 1367)
 
@@ -150,7 +153,7 @@ lines (no new header: `lab/reaction_log.hpp` grows).
 
 ## State (2026-12-25, end of the night)
 
-- Phases 1, 2 and 4 written; phase 3 written but for the easing above (owed). Every changed file passes a syntax check
+- Phases 1 to 4 written, the easing too. Every changed file passes a syntax check
   with the lab's flags (`-Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion`; the tests' without `-Wconversion`).
 - The worktree has no build tree, and a full `lab_tests` build here passes the five-minute rule, so no case has run in
   `lab_tests` yet. The three table-free unit cases (secret rule, progress round trip, PG2's self-test) pass in a
@@ -158,4 +161,5 @@ lines (no new header: `lab/reaction_log.hpp` grows).
   assertions); the first unit case reads the table and the older library's table is laid out differently, so it waits
   for the real build. Against the stubs (`eee7c7c478`) every case fails.
 - Next: `make check LSF=test_reactions_seen.cpp` (remote if refused), then 1295's, 1404's
-  (`test_calculator_screen.cpp`), 1173's and 1367's files; the easing; the records check above.
+  (`test_calculator_screen.cpp`), 1173's and 1367's files; the records check above; Screen's look at the section and
+  its fade.
