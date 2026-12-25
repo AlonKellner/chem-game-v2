@@ -2849,6 +2849,43 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 	return joule;
 }
 
+double heat_unread(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
+	if (is_sealed(meta) || is_pressed(meta)) {
+		return 0.0;
+	}
+	double sum = 0.0, lost = 0.0; // the sum, and what its rounding left out (Neumaier)
+	const auto add = [&](double x) {
+		const double next = sum + x;
+		lost += std::fabs(sum) >= std::fabs(x) ? (sum - next) + x : (x - next) + sum;
+		sum = next;
+	};
+	const auto add_product = [&](double a, double b) { // whole: the product and its own rounding
+		const double p = a * b;
+		add(p);
+		add(std::fma(a, b, -p));
+	};
+	// in pJ (an amount's quantum times J/mol), so that every amount and the energy are whole numbers
+	constexpr double PJ_PER_QUANTUM = 1000.0;
+	const auto high = static_cast<double>(cell.energy / 1048576 * 1048576), low = static_cast<double>(cell.energy % 1048576);
+	add_product(high, PJ_PER_QUANTUM);
+	add_product(low, PJ_PER_QUANTUM);
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		if (cell.amount[s] == 0) {
+			continue;
+		}
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (!def.has_thermo) {
+			return 0.0;
+		}
+		const auto n = static_cast<double>(cell.amount[s]);
+		add_product(-n, def.hf);
+		add_product(-n, def.cp * (temperature - T0));
+	}
+	const ExcessHeat excess = excess_heat(table, cell.amount);
+	add(-(excess.enthalpy + excess.capacity * (temperature - T0)) / MOL_PER_QUANTUM);
+	return (sum + lost) * MOL_PER_QUANTUM;
+}
+
 double entropy(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
 	const double ln_t = log(temperature / T0);
 	Mix mix = mix_of(table, cell, temperature);

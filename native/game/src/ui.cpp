@@ -150,7 +150,8 @@ bool Ui::Impl::batch_done() {
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame)
-		(comp_from != comp_to && a11y_clock - comp_since < 0.5)); // (Stage 1277: the compendium's rows scrolling)
+		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || // (Stage 1277: the compendium's rows scrolling)
+		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
 
 void Ui::Impl::collect() {
@@ -679,6 +680,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (m.mini_press(x, y, down)) {
 			return; // (Stage 1124: the question of the window minimised takes every press while it stands, and records none)
 		}
+		if (m.spoil_press(x, y, down)) {
+			return; // (Stage 1209: a spoilt bench's card takes every press while it stands, and records none)
+		}
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
@@ -1162,6 +1166,7 @@ void Ui::frame(double seconds) {
 	}
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
 	m.names_follow(); // (Stage 1254) a name rested on opens its card; left, it goes
+	m.pred_follow(); // (Stage 1404) the calculator's answer taken as it comes, its height eased
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
@@ -1392,6 +1397,7 @@ void Ui::Impl::draw_lab() {
 	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
 		m.paint_flat(true);
 	}
+	m.paint_spoilt(); // (Stage 1209)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
 	m.paint_minimised(); // (Stage 1124)
@@ -1652,6 +1658,10 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.kind = e.value("kind", "");
 		x.section = e.value("section", "");
 		x.explain = e.value("explain", "");
+		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
+		if (e.contains("number")) {
+			x.title = std::to_string(e.at("number").get<int64_t>()) + ". " + x.title;
+		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
 		}
@@ -2697,6 +2707,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
+		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
 	}
 	if (what == "minimised:yes" || what == "minimised:no" || what == "minimised:never") { // (Stage 1124)
 		return m.mini_asking && centre(what == "minimised:never" ? Impl::mini_box() : Impl::mini_button(what == "minimised:yes"));

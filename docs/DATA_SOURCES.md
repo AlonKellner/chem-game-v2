@@ -1592,6 +1592,18 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
   KHP reads pH 3.987 against IUPAC's primary standard 4.005 (`measured: phthalic acid's constants`), K⁺ with hydrogen
   phthalate given no Pitzer pair.
 
+## Methyl orange (Stage 1307)
+
+- **Its constant**: Goto 2026, Mendeley Data 10.17632/jp2j9hz6v9, version 2 (CC BY 4.0), spectra in water at twelve pH from 2 to 7, 25.0 ± 0.1 °C, 0.10 mol/L of NaCl, 10 mm cells.
+  Two forms and one constant through every nanometre from 350 to 650 give pK' 3.298 (3.289 to 3.320 by halves of the range); how it is read was written before it was computed
+  (`docs/TDD_1307_METHYL_ORANGE.md`). At zero ionic strength 3.431, by the game's own activities; the gate holds the game to 3.289 to 3.320 at the dataset's salt.
+- **Its colours**: the shapes are the same dataset's (red's peak 508 nm, yellow's 464, crossing at 471). The scale is **an estimate**: the yellow form 19,652 L/mol/cm at 464 nm, the
+  median of three measured calibrations in water, 15,877 (Monteil et al. 2016, pH 14), 19,652 (Ibrahim et al. 2023) and 25,320 (Sabatini et al. 2021, pH 5.5); the red form is then
+  34,300 at 508. Some −20 to +30 %. Refused by terms written before: 5,680 and about 7,700 (too weak for the band), and Inagawa et al. 2020's stated 1.0 × 10⁻⁵ mol/L and a
+  126,161 at 505 nm (too strong); the median of all seven is the same.
+- **No heat of ionisation is read**: its colour does not move with temperature, as the other indicators' does not.
+- **Diffusion** 4.3 × 10⁻¹⁰ m²/s, both forms, estimated: the mean of the Wilke–Chang and Hayduk–Minhas correlations (5.23 and 3.30), Le Bas's volume 330 cm³/mol.
+
 ## Ice (Stage 71)
 
 `docs/TDD_71_ICE.md`; GAME_SPEC §8, §9. Fetched 2026-11-27.
@@ -4377,6 +4389,26 @@ or as their network drains, onto a sludge as bulky as they are, which packs ever
 thesis's ferric flocs' fractal dimensions were sought and could not be read (scans; a 403): the fractal dimension is
 design, and the cap is calibrated to the measured fall with it.
 
+## A wet solid (Stage 1167)
+
+`data/flocs.json` `drained`: what a bed's pores keep when the liquid over it has run off (GAME_SPEC §11 A wet solid;
+`docs/TDD_1167_WET_SOLIDS.md`). Read 2026-12-24.
+
+| Quantity | Value | Source | Class |
+|---|---|---|---|
+| The height the pores stay full to | 0.275 σ cos θ / (ρ g √K) | Brownell and Katz, as Gala and Chiang's review gives them, DOE/ET/14291-1 (osti.gov 6995919), eq 25, p. 24 | measured |
+| The film past it, a share of the pores | (K ρ g / σ cos θ)^−0.264 / 86.3 | the same, eqs 24 and 26 | measured |
+| The two joined | by the bed's height, full under and film over | the same, eqs 22 and 23 | measured |
+| The bed's permeability K | ε³ d² / (180 (1 − ε)²) | Kozeny and Carman ("Flocs (Stage 316)") | measured |
+
+Held to: six quartz sands' water left after gas has run through, 0.32, 0.14, 0.12, 0.12, 0.12, 0.10 of their pores at 0.16
+to 2.56 mm (Haugen and others, arXiv 2301.07347, tables 2 and 3): the law gives 0.29, 0.14, 0.11, 0.09, 0.08, 0.06, low in
+the coarse ones; and two sands' pull at half drained, some 4.0 and 1.25 kPa at 0.21 and 0.65 mm (Hernandez-Perez and
+others 2025, C. R. Geoscience 357, 475, figure 5, read off the graph). Haugen's own pressure at which gas first enters is
+half the law's or less (15 mbar against 30 at 0.16 mm; 3.3 against 9 at 0.67 mm): a bed begins to empty before the height
+the law calls full. A bed's own porosity is the lab's heap's, 0.5 (their sands: 0.37
+packed to 0.44 poured into water).
+
 ## Beads that stay apart (Stage 522)
 
 `data/flocs.json` `floc.cohesive_um_of`: the size under which a solid's own grains clump, where it is not `cohesive_um`; 0: at
@@ -5949,6 +5981,40 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
 - **Counted by concentration** the four beakers of ICT's curve (Stage 563) give 41.3 kJ/mol and 158 J/(mol K); the
   model's, full up to 2.8 °C sooner at 8 g in 10 g (9 % more held, inside Stage 563's 15 %), 46.6 and 176.
 
+## Saltpetre's crystals grow and breed (Stage 1294)
+
+Saltpetre, KNO₃, has a crystallisation of its own (`reactions.json` `potassium_nitrate_crystallization`), in place of the
+soluble salts' shared stand-in (copper sulfate pentahydrate's, Stage 563), which is unchanged for every other salt.
+- **Its growth** (measured): Miller and Rawlings 1994, AIChE J. 40(8), 1312–1327, Table 4 (four seeded batch cooling
+  runs, a 3 L jacketed vessel, about 32 to 28 °C, 180–212 µm seeds): G = exp(8.849) S^1.32, S = (C − Csat)/Csat, C in g
+  of KNO₃ a g of water. **The paper prints no unit**; G in µm/min, held twice: its own Table 5 (seeds grown from 212 µm
+  to 895–1042 µm over its 80-minute runs; G integrated over its supersaturation curves in µm/min gives 930–1125 µm, any
+  other unit sizes from centimetres to kilometres), and Nagy and Braatz 2003, AIChE J. 49(7), 1776, Table 1, "Nominal
+  Kinetic Parameters of the KNO₃ System (Miller and Rawlings, 1994)", which prints µm/min and particles/(cm³ min). G is
+  a size's growth: each face moves at G/2. The surface step's prefactor **calibrated** to 3.573e5 mol/(m² s) with its
+  own growth order 1.32 (Stage 1294's `growth_order`), so the model at 0.5, 1, 2 and 4 % over its own saturation at
+  30 °C is Miller and Rawlings' within 2.3 %, their S applied literally (the engine's S_a − 1 is 0.81 S there, the
+  activity coefficients'). Their G was measured stirred and so holds some transport; the model adds its own in series
+  (as alum's, Stage 130), and the join of a 1.32 order with a linear transport is approximate: a 0.2 mm grain at 1 %
+  and 30 °C grows at 0.26 of their G at rest (the exact join 0.23, 11 % under it) and 0.77 at 0.3 W/kg (0.73, 6 %). Medium confidence.
+- **Its temperature** (estimated, second-hand): 31 kJ/mol, Helt and Larson 1977, AIChE J. 23(6), 826 (KNO₃ in an MSMPR
+  crystalliser, 10 to 25 °C), the original not read: as Taboada, Graber and Bastías 1999 (SciELO, open) and Linnikov et
+  al. 2013 (Crystal Structure Theory and Applications 2, 16) quote it. The sources span 24.5 to 63.5 kJ/mol; KNO₃'s own
+  in the puzzles' range, chosen over copper sulfate's 58.79, which left Rolfs's faces 2 to 3 times faster. Check:
+  Rolfs, Lacmann and Kipp 1997 (J. Cryst. Growth 171, 174; as Centurier-Harris's UCT MSc thesis, 2000, Table 5,
+  reprints them), single faces at 15 °C about 70 to 120 nm/s at 1 %: the model 75.6 nm/s; at 0 °C 46.4 nm/s.
+- **Its breeding** (measured law, two numbers declared): Miller and Rawlings' B = exp(17.142) S^1.78 µ3, particles a
+  minute a cm³ (a g) of water, µ3 the crystals' L³ a g of water. Mapped on the game's secondary × (stirring W per kg) ×
+  (kg of crystals) × (S_a − 1)^order: secondary 1.069e9, order 1.78, with **two declared numbers that set the rate
+  within about ×10**: the shape factor kv = 1 (L³ the crystal's volume; none for KNO₃ read: a prism's is 0.5 to 1) and
+  their vessel's stirring 0.3 W/kg (not stated in the paper; a 3 L laboratory crystalliser's, between 0.1 and 1).
+  Their law has no stirring term; the game's proportion to the stirring's power is its own (`simplifications.json`
+  `kno3_breeding_stirring`). Two more: their B per cm³ joined to µ3 per g of water as per g of water (per cm³ of their
+  solution, about 1.2 more); and a new crystal born at one quantum, not at their unstated L0 (the count the same). The
+  breeding gate holds the row to their law through these numbers; it is not a measurement of its own. The fallback named: copper sulfate pentahydrate's 1.2e11, order 1.7 (alum's), some 170
+  times this at 1 % and 0.3 W/kg.
+- **Its first crystals** (design): the shared row's primary nucleation, 0.3269 and 3.109, so a clear cup is as before.
+
 ## Copper's cells, diluted (Stage 673)
 
 - **Nernst's slope** for two electrons at 25 °C: R T ln 10 / 2F = 29.58 mV a decade (the constants CODATA's). The model, in
@@ -5970,6 +6036,19 @@ stir bar turning in an unbaffled beaker swirls more than it blends; no measured 
 the law is taken for it as for an impeller of the bar's length, so a beaker's blending here is likely faster than a
 real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
 jet mixes by its own law (Stage 51), not by this one.
+
+## A boiling front widens (Stage 1380)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| A bubble column's liquid axial dispersion (`data/flow.json`, `kato`: 13, 6.5, 0.8) | u_G D_T / E_L = 13 Fr / (1 + 6.5 Fr^0.8), Fr = u_G / √(g D_T), the holdup factor (ε_G / ε_G*)^α taken as one (`axial_dispersion`, `native/core/src/strata.cpp`): the eddy diffusivity of a front the gas crosses | Kato and Nishiwaki 1971, "Longitudinal dispersion coefficient of liquid in bubble columns", *Kagaku Kogaku* 35, 912–916 (doi 10.1252/kakoronbunshu1953.35.912; J-STAGE's open scan, eq. 11 read from p. 915): their 6.6, 12.2 and 21.4 cm columns and others' to 90 cm, Fr 0.004 to 0.4, air and water | `measured: a bubble column's liquid axial dispersion is Kato and Nishiwaki's (Stage 1380)`: their Fig. 6 (12.2 cm, u_G 2 to 7 cm/s, E_L some 130 to 215 cm²/s) within 25 % | measured |
+
+Kato and Nishiwaki 1971 (cited above) is in its source's own range only in part: a beaker is some 6 to 10 cm across, within their
+columns', but a boil's gas crosses a front at a few cm/s for seconds, not a column's steady flow, and the front is a
+density step, which no bubble column has. The work bound (GAME_SPEC §6 A front between two layers) holds it to what
+the bubbles pay for at the blend's MIXING_EFFICIENCY (Linden's 0.2). Declared (GAME_SPEC §20
+`front_widened_by_bubbles_alone`): no source gives the thickness of a front a heated layer's convection erodes, so
+none is modelled.
 
 ## The lab's sounds (Stage 715)
 

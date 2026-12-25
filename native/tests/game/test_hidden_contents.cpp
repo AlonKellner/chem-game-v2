@@ -105,7 +105,8 @@ TEST_CASE("secret: a vessel tells its label, colour and temperature, not what it
 	CHECK(says(some, "\"unknown A\""));
 	CHECK(says(some, " C"));
 	CHECK(says(some, "colour: "));
-	CHECK(says(some, "mL solids and liquids"));
+	CHECK_FALSE(says(some, "mL solids and liquids")); // (Stage 1424, q1472: its room kept, so no density is read off)
+	CHECK(says(some, "g in it")); // (Stage 1424: its weight told, R-LESSON-2)
 	CHECK_FALSE(says(some, "NaCl"));
 	CHECK_FALSE(says(some, "H2O(l)  ")); // (a substance's line: the goal's term, "H2O(l) (g)", is the puzzle's to say)
 	CHECK_FALSE(says(some, "Na+"));

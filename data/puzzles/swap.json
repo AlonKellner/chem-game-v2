@@ -32,7 +32,17 @@
 					"g": 3,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "A"
+				},
+				{
+					"type": "given",
+					"text": "salt in acid"
+				}
+			]
 		},
 		{
 			"id": "chalk_in_water",
@@ -54,7 +64,17 @@
 					"g": 1,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "B"
+				},
+				{
+					"type": "given",
+					"text": "chalk in water"
+				}
+			]
 		},
 		{
 			"id": "funnel_a",
@@ -67,7 +87,13 @@
 				16,
 				15
 			],
-			"label": "funnel A"
+			"label": "funnel A",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "A"
+				}
+			]
 		},
 		{
 			"id": "flask_a",
@@ -80,7 +106,13 @@
 				18,
 				22
 			],
-			"label": "flask A"
+			"label": "flask A",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "A"
+				}
+			]
 		},
 		{
 			"id": "funnel_b",
@@ -93,7 +125,13 @@
 				24,
 				15
 			],
-			"label": "funnel B"
+			"label": "funnel B",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "B"
+				}
+			]
 		},
 		{
 			"id": "flask_b",
@@ -106,7 +144,13 @@
 				26,
 				22
 			],
-			"label": "flask B"
+			"label": "flask B",
+			"labels": [
+				{
+					"type": "marker",
+					"text": "B"
+				}
+			]
 		}
 	],
 	"goals": [

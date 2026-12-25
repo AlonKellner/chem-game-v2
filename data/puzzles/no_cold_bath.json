@@ -30,7 +30,13 @@
 				"water": {
 					"g": 15
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "crushed ice"
+				}
+			]
 		},
 		{
 			"id": "tube",
@@ -48,7 +54,13 @@
 				"water": {
 					"g": 10
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "salt",
@@ -67,7 +79,13 @@
 					"g": 40,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "table salt"
+				}
+			]
 		}
 	],
 	"goals": [

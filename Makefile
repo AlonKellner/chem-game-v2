@@ -53,6 +53,8 @@ _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/t
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
+# (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
+DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
 .PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
@@ -65,7 +67,7 @@ BUILD_ASAN := native/build-asan
 core: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name core --build $(BUILD_CORE) -- $(CMAKE) --build $(BUILD_CORE) -j $(JOBS)
 core-config:
-	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON > /dev/null
 # (Stage 190) one binary of the tree, not every one: the inner loop's build (`make lab-tests`, then a filter)
 lab-tests chem-tests chem-tool chemsim: core-config
@@ -131,7 +133,7 @@ pass-ab:
 #   make pass-cpu-profile [ONLY=viewer] [TOP=25]
 BUILD_PROF := native/build-prof
 pass-cpu-profile: chem-tool
-	@$(CMAKE) -S native -B $(BUILD_PROF) $(call gen,$(BUILD_PROF)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	@$(CMAKE) -S native -B $(BUILD_PROF) $(call gen,$(BUILD_PROF)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF -DCHEM_PASS_PROFILE=ON > /dev/null
 	$(SLOT) --slots $(JOBS) --kind build --name pass-cpu-profile --build $(BUILD_PROF) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_PROF) -j $(JOBS) --target chem_tool
@@ -142,7 +144,7 @@ pass-cpu-profile: chem-tool
 # blind to; TRY=data/plays/a.json,data/plays/b.json says what each further play would add
 #   make pass-coverage [TRY=data/plays/tubing.json] [TOP=30]
 pass-coverage:
-	@$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	@$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON > /dev/null
 	$(SLOT) --slots $(JOBS) --kind build --name pass-coverage --build $(BUILD_COV) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_COV) -j $(JOBS) --target chem_tool
@@ -295,7 +297,7 @@ gate-clear-cache:
 # capture; Stage 84).
 PICTURES ?= 1
 native:
-	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
 	@touch $(BUILD_EXT)/.asked
 	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
@@ -315,7 +317,7 @@ native:
 PICTURES_FILE ?= $(GODOT_PROJECT)/pictures/supplies.json
 PICTURE_BENCHES := $(wildcard data/benches/*.json)
 pictures:
-	$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind build --name chem_tool --build $(BUILD_CORE) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
@@ -410,7 +412,7 @@ gates-full:
 # entry by the files it reached; main's verification maps again after its full run
 BUILD_COV := native/build-cov
 cov-build:
-	$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON
 	$(SLOT) --slots $(JOBS) --kind build --name cov-build --build $(BUILD_COV) -- $(CMAKE) --build $(BUILD_COV) -j $(JOBS)
 # (Stage 189) the map in the utility class (tools/qos.sh): below every run a person waits on. (Stage 210) Made nightly
@@ -831,7 +833,7 @@ ask-wait:
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
-	@python3 -I tools/status.py clear
+	@python3 -I tools/status.py clear --who $(call text,WHO)
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 # (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises

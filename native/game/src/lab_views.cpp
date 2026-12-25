@@ -979,6 +979,20 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.label = item.label;
 			v.second_label = item.second_label; // (Stage 1170)
 			v.labels = item.labels; // (Stage 1245)
+			for (const StartedSubstance &s : item.started) { // (Stage 1292)
+				const SpeciesId id = table.find(s.species);
+				if (!table.has(id)) {
+					continue;
+				}
+				const SpeciesDef &def = table.species(id);
+				SubstanceView row;
+				row.species = s.species;
+				row.formula = chem::written(def.formula);
+				row.phase = PHASE[static_cast<int>(def.phase)];
+				row.mol = s.mol;
+				row.g = s.mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+				v.started.push_back(std::move(row));
+			}
 			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
 			const bool lags = m.knob_on(item, Knob::ReadingLag);

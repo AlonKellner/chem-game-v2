@@ -322,11 +322,33 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 		return levels;
 	};
 	std::vector<double> bath = bath_of(scene);
+	// (Stage 1350) which bodies' contents changed at a frame (their content tag now, lie 30, not the one before, lie 31): the
+	// bath's own (a body bath_of reads a level of), or a tube's (any other)
+	const auto changed_of = [](const lab::OpticsScene &of, bool &in_bath, bool &in_tube) {
+		namespace L = lab::optics_layout;
+		for (int b = 0; b < static_cast<int>(of.table[0]); ++b) {
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+			const double *lie = &of.lies[static_cast<size_t>(b * L::SHAPE_BLOCK) * 4];
+			if (lie[30] == lie[31]) {
+				continue;
+			}
+			const bool bath_body = of.table[at + static_cast<size_t>(L::FORM) * 4] == 0.0f && lie[14] > 0.5 && of.table[at + 3] < 3.0f * of.table[at + 2];
+			(bath_body ? in_bath : in_tube) = true;
+		}
+	};
 	int changes = 0, of_coats = 0, of_bath = 0, watched = 0;
+	bool met_bath = false, met_tube = false;
 	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0, guarded = 0;
 	// (Stage 496: what drifts is drawn anew once it has moved visibly, not at every step: 40 frames met none here, where they
-	// met a change every third; so as many frames as two changes take, 1,200 at most, the play left at its close view)
-	for (int f = 0; f < 1200 && changes < 2; ++f) {
+	// met a change every third; 1,200 frames at most, the play left at its close view.) (Stage 1350, the user 2026-12-25: "fix
+	// the span now") the frames watched are decided by what happens in them, never by what they cost: until a change of what
+	// lies in a tube and a change of the bath's own contents have both been met, each at least once, as on main before Stage
+	// 946's walls (there the first two changes were those two). Before, the first two changes of any kind: a timeline moved a
+	// little (a wall's heat) brought two tubes' changes instead, and the share judged which changes came, not the rekey.
+	// OWED (backlog, TDD 1350 "B"): a tube's change alone is dearer than this case's ceiling: 801 of some 9,000 read, about
+	// 8.9 %, on main at e609e6874; it passes 8 % only by the average with the bath's (232 traced). B: a tube's change alone
+	// under 8 %.
+	for (int f = 0; f < 1200 && !(met_bath && met_tube); ++f) {
 		frame();
 		scene = ui->optics();
 		frames.frame(scene);
@@ -358,10 +380,13 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 			++changes;
 			read_at_changes += frames.read();
 			traced_at_changes += traced;
+			changed_of(scene, met_bath, met_tube);
 		}
 	}
-	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read (", guarded, " by their guard); ", of_coats, " of ", watched, " frames drew a coat anew, ", of_bath, " the bath's level");
+	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read (", guarded, " by their guard); ", of_coats, " of ", watched, " frames drew a coat anew, ", of_bath, " the bath's level; a tube's change met: ", met_tube, ", the bath's: ", met_bath);
 	REQUIRE(changes >= 2);
+	REQUIRE_MESSAGE(met_tube, "no change of what lies in a tube in 1,200 frames");
+	REQUIRE_MESSAGE(met_bath, "no change of the bath's own contents in 1,200 frames");
 	CHECK(of_coats * 10 <= watched + 10);
 	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%)
 	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);
