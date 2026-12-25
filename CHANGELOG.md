@@ -86,6 +86,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.5 (2026-12-24, Stage 1265; puzzle 15, water three ways)
+
+- `docs/TDD_1265_WATER_THREE_WAYS.md`. A new section, "Ice, water and steam": a cup boiled empty and a tube frozen in ice
+  and salt, each waiting at its change, 100 °C and 0 °C. No record moves.
+
 ## 0.1297.4 (2026-12-24, Stage 1252; the last of a drained film leaves whole)
 
 - `docs/TDD_1252_LAST_OF_A_FILM.md`. A beaker of chalk and water filled over its brim with acid no longer stops the lab:
