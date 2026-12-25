@@ -1508,9 +1508,30 @@ auto Ui::Impl::bar_stops() const -> std::vector<double> {
 			stops.push_back(at);
 		}
 	}
+	for (const double at : bar_layers()) {
+		if (at > 0.0 && at < most) {
+			stops.push_back(at); // (Stage 1232) each boundary between its layers
+		}
+	}
 	stops.push_back(most);
 	std::sort(stops.begin(), stops.end());
 	return stops;
+}
+
+auto Ui::Impl::bar_layers() const -> std::vector<double> {
+	std::vector<double> at;
+	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return at;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	double left = v.held_ml();
+	for (size_t k = 0; k + 1 < v.layers.size(); ++k) { // (from the top down: the lowest has no boundary under it)
+		left -= v.layers[k].solution_ml() + v.layers[k].solid_ml;
+		if (left > 0.0) {
+			at.push_back(left);
+		}
+	}
+	return at;
 }
 
 auto Ui::Impl::bar_target(float y) const -> double {
@@ -1542,12 +1563,49 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	for (const double at : stops) {
 		ys.push_back(y_on(at));
 	}
+	// (Stage 1232) a mark within a mark's lock of a boundary between layers is one with the boundary: it gives way to it
+	const std::vector<double> layers = bar_layers();
+	const auto beside_boundary = [&](double at, float at_y) {
+		for (const double b : layers) {
+			if (b > 0.0 && b < most && std::fabs(b - at) > 1e-9 && std::fabs(y_on(b) - at_y) <= SNAP_PX) {
+				return true;
+			}
+		}
+		return false;
+	};
 	float nearest = SNAP_PX + 1.0f;
 	for (size_t k = 0; k < stops.size(); ++k) {
 		const float off = std::fabs(y - ys[k]);
+		if (beside_boundary(stops[k], ys[k])) {
+			continue;
+		}
 		if (off <= lock_px(ys, k) && off < nearest) {
 			nearest = off;
 			ml = stops[k];
+		}
+	}
+	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, within half the way to the
+	// next boundary (a thin layer's two boundaries each keep their side of it), and up to either end (all of it, or none,
+	// is chosen past the bar's end); a mark the pointer is nearer to keeps it
+	std::vector<float> ends{ y_on(0.0), y_on(most) };
+	for (const double at : layers) {
+		ends.push_back(y_on(at));
+	}
+	float closest = nearest <= SNAP_PX ? nearest : LAYER_SNAP_PX + 1.0f; // (a mark locked onto: only nearer)
+	for (size_t k = 0; k < layers.size(); ++k) {
+		if (!(layers[k] > 0.0 && layers[k] < most)) {
+			continue;
+		}
+		const float at = ends[k + 2], off = std::fabs(y - at);
+		float reach = LAYER_SNAP_PX;
+		for (size_t j = 0; j < ends.size(); ++j) {
+			if (j != k + 2 && std::fabs(ends[j] - at) >= 1.0f) {
+				reach = std::min(reach, std::fabs(ends[j] - at) / (j < 2 ? 1.0f : 2.0f));
+			}
+		}
+		if (off <= reach && off < closest) {
+			closest = off;
+			ml = layers[k];
 		}
 	}
 	return ml;

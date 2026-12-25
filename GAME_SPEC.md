@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1361.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1361.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7438,7 +7438,14 @@ input to them, and a session script is a list of them.
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
-      for a target of one's own. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      for a target of one's own. (Stage 1232; the user, 2026-12-24: "the hand gestures should be good enough to
+      point the hand at the layer between the layers and the pouring logic should round it automatically") A vessel
+      in hand that stands in layers stops as well at each **boundary between its layers** (what is left with the
+      layers over it poured out), and that stop locks from further: within `LAYER_SNAP_PX` (24), within half
+      the way to the next boundary, and up to either end (all of it or none is chosen past the bar's end), unless
+      the pointer is nearer a mark it locks onto; a mark within `SNAP_PX` of a boundary is one with it and gives way.
+      The pour itself runs as ever, to the target.
+      The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
       the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs

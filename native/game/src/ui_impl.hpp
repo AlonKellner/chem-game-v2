@@ -1560,6 +1560,12 @@ struct Ui::Impl {
 	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
+	// (Stage 1232; the user, 2026-12-24: "pouring exactly to the line should be trivial, not a precision job") what would be
+	// left in the vessel in hand with each of its layers over a boundary poured out, from the top down
+	std::vector<double> bar_layers() const;
+	// how near a layer's boundary the pointer locks onto it: a band of its own, wider than a mark's, so a hand pointed at
+	// the line between two layers stops there (Stage 1232)
+	static constexpr float LAYER_SNAP_PX = 24;
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
 	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
