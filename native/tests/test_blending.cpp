@@ -350,3 +350,54 @@ TEST_CASE("measured: a bubble column's liquid axial dispersion is Kato and Nishi
 	// no gas, no dispersion
 	CHECK(axial_dispersion(0.0, column) == 0.0);
 }
+
+// ---- (Stage 1505, GAME_SPEC §6 Blending) a weak stir: Grenville's transitional law (his 1992 thesis, as Yu 2023,
+// Loughborough, §3.1.4.3 sets it out): Po^(1/3) Re = 183 / sqrt(Fo), Fo = mu theta / (rho T^2), +- 17.4 %, H = T. In the
+// power that goes into the liquid, Po leaves it: theta = 183^2 T^2 nu (rho / (P D))^(2/3). Limits set before any number.
+namespace {
+constexpr double WATER_NU = 1.0034e-6; // m2/s: water at 20 C (mu 1.0016 mPa s over rho 998.2)
+// Po^(1/3) Re by the power: (P D / rho)^(1/3) / nu
+double group(double watts, double d, double rho, double nu) { return std::cbrt(watts * d / rho) / nu; }
+} // namespace
+
+TEST_CASE("measured: a weak stir's blend time is Grenville's transitional law, which meets the turbulent one at its own switch (Stage 1505)") {
+	CHECK(builtin_flow().blend_transitional == 183.0);
+	const double t = 0.3, d = t / 3.0, rho = 998.2;
+	// the switch, where (P D / rho)^(1/3) / nu = 183^2 / 5.2: the two laws equal to rounding, the time continuous across it
+	const double at = 183.0 * 183.0 / 5.2;
+	const double watts = std::pow(at * WATER_NU, 3.0) * rho / d;
+	CHECK(group(watts, d, rho, WATER_NU) == doctest::Approx(at).epsilon(1e-12));
+	const double turbulent = 5.2 * t * t * std::cbrt(rho / (watts * d));
+	CHECK(blend_seconds(watts, d, t, rho, WATER_NU) == doctest::Approx(turbulent).epsilon(1e-12));
+	CHECK(blend_seconds(watts * (1.0 - 1e-9), d, t, rho, WATER_NU) == doctest::Approx(blend_seconds(watts * (1.0 + 1e-9), d, t, rho, WATER_NU)).epsilon(1e-8));
+	// under it, at the source's constants: N theta Po^(2/3) Re (D/T)^2 = 183^2, whatever Po (1.65 and 0.3 alike)
+	for (const double po : { 1.65, 0.3 }) {
+		const double n = 0.5; // rev/s: Re = n D^2 / nu, some 5,000; Po^(1/3) Re under 6440 for both
+		const double p = po * rho * n * n * n * std::pow(d, 5.0);
+		REQUIRE(group(p, d, rho, WATER_NU) < at);
+		const double theta = blend_seconds(p, d, t, rho, WATER_NU);
+		const double re = n * d * d / WATER_NU;
+		MESSAGE("Po " << po << ", Re " << re << ": theta_95 " << theta << " s");
+		CHECK(n * theta * std::pow(po, 2.0 / 3.0) * re * (d / t) * (d / t) == doctest::Approx(183.0 * 183.0).epsilon(1e-9));
+	}
+	// above it, the turbulent law as Stage 697 has it, the viscosity not entering
+	const double strong = watts * 100.0;
+	CHECK(blend_seconds(strong, d, t, rho, WATER_NU) == doctest::Approx(blend_seconds(strong, d, t, rho, 0.5 * WATER_NU)).epsilon(1e-12));
+	// nothing stirs it: no time to blend in, no division by nothing
+	CHECK(std::isinf(blend_seconds(0.0, d, t, rho, WATER_NU)));
+	CHECK(blend_share(1.0 / 60.0, blend_seconds(0.0, d, t, rho, WATER_NU)) == 0.0);
+	CHECK_FALSE(std::isinf(blend_seconds(1e-300, d, t, rho, WATER_NU)));
+	CHECK(blend_share(1.0 / 60.0, blend_seconds(1e-300, d, t, rho, WATER_NU)) >= 0.0);
+}
+
+TEST_CASE("measured: puzzle 4's brim-full cup at the stir's floor blends in the transitional law's half minute (Stage 1505)") {
+	// a 50 mL beaker 40.4 mm inside, a 24 mm bar, its floor's power (Stage 1464: some 1.4 % of 10 mW), water at 20 C:
+	// the group near 1,500, the law's some 24 s (H = T's; 33 s by the thesis's T^1.5 H^0.5 at its depth), not the turbulent law's 7
+	const double watts = 1.4e-4, d = 0.024, t = 0.0404, rho = 998.2;
+	const double g = group(watts, d, rho, WATER_NU);
+	const double theta = blend_seconds(watts, d, t, rho, WATER_NU);
+	MESSAGE("the group " << g << ", theta_95 " << theta << " s (turbulent " << 5.2 * t * t * std::cbrt(rho / (watts * d)) << " s)");
+	CHECK(g < 183.0 * 183.0 / 5.2);
+	CHECK(theta > 20.0);
+	CHECK(theta < 50.0);
+}
