@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1205; the last specks of a crystal dissolve in fewer steps)
+
+- `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`. A crystal that dissolves is measured by a ten-thousandth of its cell where it
+  is less than that; one that grows, or a metal that burns, by itself as before. The last of it is gone when it was, within a step.
+- Two merge markers left in GAME_SPEC.md on main (between "A clamped vessel" and "A supply's stock") are taken out.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
