@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1303; a supply asked for too much runs at its voltage)
+
+- **A supply set to more current than its electrodes can pass runs at its voltage**, and passes what they take: 1 A at
+  30 V through graphite in potassium iodide ended unsolved, an assertion. The circuit solve's hold on a step doubles
+  while it is what holds the step (`docs/TDD_1303_SUPPLY_AT_ITS_VOLTAGE.md`). No tolerance or limit moves.
+
 ## Unreleased (2026-12-25, Stage 1283; the circuit's Newton solve damped)
 
 - **The circuit's nodal solve no longer stalls** where a rod's metal and terminal are tied to the rest only by

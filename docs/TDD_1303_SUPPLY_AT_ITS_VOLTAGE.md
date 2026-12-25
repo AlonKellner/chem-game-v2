@@ -1,0 +1,47 @@
+# TDD 1303: a supply asked for more than its circuit passes runs at its voltage (Stage 1303)
+
+Asked by the inbox (2026-12-25), after Stage 1283 left it open: potassium iodide split between graphite rods with the supply
+set to 1 A at 30 V ended unsolved, which since 1283 is an assertion (debug and sanitizer builds stop). A player can set it.
+
+## 1. What was wrong
+
+The law was right, and it has a solution. A supply is a constant voltage with its current held under its limit (Stage 139), so
+where its electrodes cannot pass the current it runs at its voltage. Graphite's anode has one couple that oxidizes, iodine's, at
+its limit: 0.846 A in Stage 1179's step 23. At 30 V the rest of the voltage, some 25 V, stands over that interface.
+
+The solve did not get there. It moves an interface at most 4RT/F, 0.1 V, a round, and has a hundred rounds. With 1283's step and
+2000 rounds the same network is solved in 259.
+
+## 2. The mend
+
+The hold on a step is a first caution, not the law: it doubles after each round it held whole, and halves with a step the
+co-content's search halved, never under its first 0.1 V. The search on the convex co-content (Stage 1283) keeps a long step safe.
+No limit moves: the tolerances and the hundred rounds are as they were.
+
+| The step-23 network, rounds | 1283 | with the hold doubled |
+|---|---|---|
+| 0.3 A, 6 V | 30 | 23 |
+| 1 A, 6 V | 25 | 56 |
+| 1 A, 12 V | 81 | 25 |
+| 1 A, 30 V | not in 100 (259) | 24 |
+| 3 A, 30 V | not in 100 (253) | 23 |
+
+At most 56 of the twenty settings tried (0.05 to 3 A, 2 to 30 V).
+
+## 3. The tests
+
+- `test_circuit_solve.cpp` (Stage 1303): 1, 3 and 10 A asked at 12, 30 and 60 V: the current is the anode's couples' limit
+  within a thousandth, the supply within 0.01 V of its setting, every node balanced. The limits were set before the run, after the
+  probe above had been read.
+- `game/test_supply_lab.cpp` (Stage 1303): the lab's bench at 1 and 3 A and 30 V for 20 s: no assertion, constant voltage said,
+  less current than asked, everything conserved.
+
+## 4. Records
+
+RECORDS
+
+## 5. Open
+
+- **Graphite's anode past iodine's limit.** In a real cell water is oxidized there, and the carbon itself: oxygen comes, and the
+  25 V over one interface does not stand. The table has no oxygen couple for graphite. It needs a measured exchange current and
+  slope for oxygen on graphite, a data stage of its own: until then the current stops at iodine's limit, too low past it.
