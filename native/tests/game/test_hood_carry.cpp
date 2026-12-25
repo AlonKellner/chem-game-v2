@@ -2,7 +2,7 @@
 // player picks the beaker up, carries it across the bench and sets it down inside the hood, a frame at a time. What it
 // gives off stops reaching the room from the moment it is standing there, and begins again when it is carried out.
 // q1334's part C1 asks that the player know by where it stands, so the hood is on the screen to be found by name.
-#include "lab/pupil.hpp"
+#include "lab/verify.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
