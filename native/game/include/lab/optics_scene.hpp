@@ -91,8 +91,11 @@ inline constexpr int MAX_BODIES = 256;
 // vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
 // (Stage 706) S_TINT the aid's (a mouth's gas, GAME_SPEC §12.5): its colour, and its opacity a unit of its column of
 // index (none: 0)
-inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 6, SOURCES_MOST = 8;
-inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5;
+// (Stage 721) S_GROUND where a sinking plume lands (pixels: the bench's row under it, or a vessel's mouth it falls
+// into; 0: none), and the layer it spreads into over the bench there: its radius and depth (half widths) and its
+// density's deficit (as drawn: negative)
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 7, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4, S_TINT = 5, S_GROUND = 6;
 inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 13; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs; Stage 648: 12, a flame's parts)
@@ -139,7 +142,7 @@ inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // before had it, four to a vec4 (-1: none that a kept beam may stand on); and so its SET's z (-1 too where any of what it
 // signs looks otherwise than it did: then a pixel is coloured again).
 inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
-inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
+inline constexpr int STOOD_VECS = 4, MOVED_COLS = 12, MOVED_ROWS = 8;
 inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
 // (Stage 550, GAME_SPEC §12.3 "A tile at rest") Last, what the squares say of themselves: two numbers a square, two
 // squares a vec4, that change whenever anything a pixel there reads of the scene to find what it looks through does
@@ -521,6 +524,10 @@ struct OpticsBody {
 	float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
 	int side = 1;
 	float vortex = 0.0f;
+	// (Stage 1190, GAME_SPEC §20 falling_drop) the share of its liquid's refraction it bends by (its index n drawn 1 + (n - 1)
+	// times it): a falling drop's, drawn long by what it fell in the frame, the share of the frame its ball is over a place
+	// it crosses (the rest of the frame that place is seen straight)
+	float bends = 1.0f;
 	bool flipped = false; // set upside down (Stage 27: a placed pour): its glass's rows from the other end
 	// A thing of the lab that is no vessel (GAME_SPEC §12.3, Stage 22): with no item, a shape made of what it
 	// reflects and what it emits, which bends nothing.
@@ -608,6 +615,10 @@ struct OpticsBody {
 	// z; all 0: none): on a flame's first body, or a vessel's
 	std::array<double, 15> shimmer{};
 	std::array<double, 4> shimmer_tint{}; // (Stage 706) the aid's (S_TINT: lab/shimmer.hpp's Shape::tint; none: 0)
+	// (Stage 721) S_GROUND's (its row in pixels, its layer's radius, depth and deficit), and its shimmer's box where not
+	// its own (pixels: a tipped vessel's lip, its gas falling from it; w 0: its own)
+	std::array<double, 4> shimmer_ground{};
+	std::array<float, 4> shimmer_box{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)
@@ -1394,11 +1405,12 @@ struct OpticsParity {
 };
 inline constexpr double OPTICS_PARITY_COVER = 0.02;
 OpticsParity optics_compare(const OpticsScene &scene, const uint8_t *rgba, int w, int h);
-// (Stage 90) The display's exposure, the per-pixel source's own: what the brightest of the 16 x 9 blocks' mean light (in
-// shares of the room's white at its lights' level) and that level ask of it, min(1 / brightest, 1) between level / 64
-// and 8 level, and one frame's step toward it (closing in 0.1 s, opening in 0.7 s). `optics_meter`: the blocks' mean light of a picture in
-// linear light (a 1920 x 1080 rgb array, row by row), the brightest.
-double optics_exposure_target(double brightest, double level);
+// (Stage 90) The display's exposure, the per-pixel source's own: what the room's lights' level asks of it (Stage 1222: the
+// eye adapts to the room's light alone, not to a flame in its view: level t(100) / t(100 level), t Ferwerda et al.'s cone
+// threshold at the room's white's cd/m2), and one frame's step toward it
+// (closing in 0.1 s, opening in 0.7 s). `optics_meter`: the blocks' mean light of a picture in linear light (a 1920 x 1080
+// rgb array, row by row), the brightest (Stage 90's meter; Stage 1222: no longer what the exposure follows).
+double optics_exposure_target(double level);
 double optics_exposure_step(double exposure, double target, double dt);
 double optics_meter(const std::vector<double> &linear_rgb, int w, int h);
 

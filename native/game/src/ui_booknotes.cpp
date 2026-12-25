@@ -209,17 +209,18 @@ auto Ui::Impl::right_holds(float x, float y) const -> bool {
 }
 
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
-	if (booknote_at(x, y)) {
-		return true;
-	}
+	return booknote_at(x, y) || help_at(x, y) || panel_over(x, y, held) != Drawer::None; // (Stage 1171: and the help's card)
+}
+
+auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
 	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
 		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !under_details_by_right(d))) {
-			return true;
+			return d;
 		}
 	}
-	return false;
+	return Drawer::None;
 }
 
 auto Ui::Impl::booknotes_hover(float x, float y) -> void {
@@ -256,10 +257,22 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 			details_by_right = !reach.has(x, y) || at_right_press(x, y) || !right_holds(x, y);
 			continue;
 		}
-		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y)) {
-			side.hover = Drawer::None;
+		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y) && !name_holds(side.hover, x, y)) {
+			side.hover = Drawer::None; // (Stage 1254: kept while a card of a name in it holds the pointer, or is pinned)
 		}
 	}
+}
+
+std::array<int, 4> Ui::booknotes_open() const {
+	const Impl &m = *impl_;
+	return { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
+}
+
+void Ui::set_booknotes_open(const std::array<int, 4> &open) {
+	Impl &m = *impl_;
+	m.collect();
+	m.left_notes = { static_cast<Impl::Drawer>(open[0]), static_cast<Impl::Drawer>(open[1]) };
+	m.right_notes = { static_cast<Impl::Drawer>(open[2]), static_cast<Impl::Drawer>(open[3]) };
 }
 
 auto Ui::Impl::booknote_press(float x, float y) -> bool {
@@ -564,6 +577,16 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 	for (const int i : group) {
 		if (i != drag && !(alongside.on && i == alongside.drag) && visible(i)) {
 			now.push_back(i);
+		}
+	}
+	if (const LabelRing *ring = open_ring()) { // (Stage 1246) a focused label's vessel
+		for (const HudLabel &l : hud_labels) {
+			if (l.name == ring->label) {
+				const int i = item_index(l.item);
+				if (i >= 0 && i != drag && std::find(now.begin(), now.end(), i) == now.end()) {
+					now.push_back(i);
+				}
+			}
 		}
 	}
 	return now;

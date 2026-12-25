@@ -2,6 +2,8 @@
 // the foam cup's constant by warm and cold water, then an unknown metal lump heated in a boiling bath and dropped into
 // the cup; played through the screen with its own gestures, strict and free and at a person's pace, its report held to
 // what was measured.
+#include "lab/converge.hpp"
+#include "lab/instruments.hpp"
 #include "lab/notebook.hpp"
 #include "lab/ui.hpp"
 
@@ -9,7 +11,9 @@
 
 #include "pupil.hpp"
 
+#include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -91,4 +95,44 @@ TEST_CASE("experiment specific_heat: followed with its own gestures, free, it co
 	Pupil p("data/benches/specific_heat.json", "data/tutorials/specific_heat.json", false);
 	pupil::follow_through(p, 1800);
 	completed(p);
+}
+
+// (Stage 712) The guide holds a liquid trace against the larger of its cell's matter and the liquid its room would hold:
+// at "Speed up time" dew forming in the empty cylinder cut every step under 0.1 s at 100x. Ten lab seconds from there, at
+// the 10x and the 100x step's cap: the 100x run takes fewer steps than the 10x run's cap allows, and the cylinder's water
+// agrees within the balance's readability (0.01 g; 10x 0.75 mg, 100x 0.47 mg, as before Stage 692).
+TEST_CASE("experiment specific_heat: at Speed up time, dew in the empty cylinder no longer cuts 100x's steps, and its water agrees with 10x's (Stage 712)") {
+	Pupil p("data/benches/specific_heat.json", "data/tutorials/specific_heat.json");
+	p.last_step = 10; // follow_through ends once step 11 (from 1) has passed: the current step is then "Speed up time"
+	std::string why;
+	REQUIRE_MESSAGE(lab::follow_through(p, 1800, why), why);
+	REQUIRE(p.tutorial().step == 11);
+	REQUIRE(p.tutorial().title == "Speed up time");
+	int64_t steps[2] = {0, 0};
+	double grams[2] = {0.0, 0.0};
+	const double speeds[2] = {10.0, 100.0};
+	for (int k = 0; k < 2; ++k) {
+		std::unique_ptr<lab::Lab> copy = p.ui->lab().copy();
+		REQUIRE_MESSAGE(copy != nullptr, "the copy did not load");
+		const int64_t want = 10 * lab::TICKS_PER_SECOND, cap = static_cast<int64_t>(speeds[k] * static_cast<double>(lab::STEP_TICKS));
+		lab::Lab::RunOptions o;
+		o.longest = cap;
+		o.whole = false;
+		o.most_steps = 1;
+		int64_t done = 0;
+		while (done < want) {
+			int64_t ran = 0;
+			REQUIRE_MESSAGE(copy->run(want - done, why, o, &ran), why);
+			REQUIRE(ran > 0);
+			done += ran;
+			++steps[k];
+		}
+		const lab::ConvergeReadings read = lab::converge_readings(copy->view());
+		const auto it = read.find("cylinder water l g");
+		REQUIRE(it != read.end());
+		grams[k] = it->second.value;
+	}
+	MESSAGE("10x: " << steps[0] << " steps, the cylinder's liquid water " << grams[0] << " g; 100x: " << steps[1] << " steps, " << grams[1] << " g");
+	CHECK(std::abs(grams[0] - grams[1]) < lab::instruments::Balance{}.readability_g);
+	CHECK(steps[1] < steps[0]);
 }

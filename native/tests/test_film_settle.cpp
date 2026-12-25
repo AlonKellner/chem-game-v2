@@ -100,7 +100,8 @@ struct Speck {
 
 // separate's dish at "Out, to cool" (Stage 773's pace corpus): copper oxide and its sulfate's hydrates dried in the oven,
 // a dozen quanta of water left on them at the range's edge, its ions a quantum each; and a speck of saturated brine
-// (6.1 mol/kg) on salt crystals
+// (6.1 mol/kg) on salt crystals; water on salt and acetone with its carbon dioxide, no ions in them, are solved (an
+// acetone puddle's last quanta, a reaction at a time, stood 57 K under the room: test_puddles)
 const std::vector<Speck> &specks() {
 	static const std::vector<Speck> all = {
 		{ "separate's dried dish",
@@ -115,6 +116,7 @@ const std::vector<Speck> &specks() {
 		{ "a speck of water on salt, in dry air",
 				{ { "sodium_chloride", 1000000000 }, { "water", 900 }, { "nitrogen", 1000000000 } },
 				{ { "sodium_chloride", 1000 } }, 298.15, 7.455385670078638e-05 },
+		{ "a speck of acetone holding carbon dioxide, in dry air", { { "acetone", 900 }, { "carbon_dioxide_aq", 500 }, { "nitrogen", 1000000000 } }, {}, 293.15, 7.455385670078638e-05 },
 		{ "a speck of copper sulfate's solution on its crystals",
 				{ { "copper_sulfate_pentahydrate", 100000000 }, { "water", 900 }, { "copper_ion", 20 }, { "sulfate_ion", 20 }, { "nitrogen", 1000000000 }, { "steam", 30000000 } },
 				{ { "copper_sulfate_pentahydrate", 1000 } }, 298.15, 7.455385670078638e-05 },
@@ -179,7 +181,13 @@ TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
 	for (const Speck &k : specks()) {
 		const Made m = made(k);
 		REQUIRE_MESSAGE(m.built, k.name);
-		CHECK_MESSAGE(m.solves == 0, k.name << ": the speck's solve was taken"); // (the rule: no solve)
+		// (the rule: a speck with ions in it, no solve; one of a liquid and neutral solutes alone, its solve)
+		bool ions = false;
+		for (const auto &[id, q] : k.amounts) {
+			const SpeciesDef &d = table.species(table.find(id));
+			ions = ions || (d.phase == Phase::Aqueous && d.charge != 0 && q > 0);
+		}
+		CHECK_MESSAGE((m.solves == 0) == ions, k.name << ": " << m.solves << " solves taken, ions " << ions);
 		CHECK(m.settled.energy == m.met.energy); // (a settling keeps the cell's energy)
 		if (m.solve.rfind("no answer: no activity", 0) == 0) {
 			// (the activity model has none for it: the full solve gives no answer, and the step's own settling took it before
@@ -193,7 +201,7 @@ TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
 		for (size_t q = 0; q < m.met.amount.size(); ++q) {
 			settled += m.settled.amount[q] != m.met.amount[q] ? 1 : 0;
 		}
-		MESSAGE(std::string(k.name) << ": the step's own settling moved " << settled << " species; the full solve " << m.solve << "; the most a reading tells them apart, "
+		MESSAGE(std::string(k.name) << ": its settling moved " << settled << " species; the full solve " << m.solve << "; the most a reading tells them apart, "
 										<< worst << " of its resolution");
 		CHECK_MESSAGE(m.solve.rfind("no answer", 0) != 0, std::string(k.name) << ": the full solve " << m.solve);
 		int64_t most = 0; // the most quanta of a species the two differ by
@@ -205,6 +213,9 @@ TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
 		CHECK(worst < 1e-2); // (two powers of ten under every resolution)
 
 		// over GUIDE_QUANTA the solve is taken (the threshold is the rule's, not the cell's)
+		if (!ions) {
+			continue;
+		}
 		const Made over = made(k, 2000);
 		REQUIRE(over.built);
 		CHECK_MESSAGE(over.solves > 0, k.name << " with 2000 more quanta of water: no solve taken");

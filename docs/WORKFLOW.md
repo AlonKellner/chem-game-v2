@@ -30,7 +30,7 @@ Every make target with what it does, the stage that made it and its knobs. CLAUD
 make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
-make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
+make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp,test_a11y.cpp": those files); a filter builds its binary alone (Stage 190)
 make lab-tests                  # one binary built (chem-tests, chem-tool, chemsim too), not the whole tree
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
@@ -46,6 +46,7 @@ make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding t
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
+make core DEBUG_INFO=full       # (Stage 1355) this tree with every variable for a debugger (-g); without it functions, files and lines, a third of the bytes. Give it at each make: the next one without it builds the tree back
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
 make local-waits                # every local run's wait and length (tools/slots.py report)
 make native                     # the Godot extension, data copy, import
@@ -473,7 +474,9 @@ nor is replaced by it.
   (what a land before 292 left), and a pre-land tree whose stage landed (its state, else its tree's branch, else its
   name). It never touches the train's tree, the verifier's, one outside `.claude/worktrees/` (a session's scratch:
   "elsewhere"), or one made or moved in the last three hours that is not a landed stage's ("fresh": a session's new
-  tree from main, a comparison's base); `list` says each. **A worktree on old shared tools is told**: at every make on
+  tree from main, a comparison's base); `list` says each. (Stage 1297) **`tools/worktrees.py clear`** says, and with `--yes`
+  clears, the build output (`native/build*`, what git ignores there) of trees not landed that nobody has touched for a day; the
+  tree, its branch and its work stay. **A worktree on old shared tools is told**: at every make on
   a branch, main's changes to the tools every worktree shares a state with (`slots.py`, `land.py`, `train.py`,
   `gate_queue.sh`, `gate_cache.py`, `verify_main.py`, `gpu_snapshot.py`, `worktrees.py`), an hour after the first:
   `!! the shared tools on main changed since this branch's (...): merge main`.
@@ -591,6 +594,8 @@ nor is replaced by it.
   (Stage 736) **A lane with no train boards the oldest branch held for its own gate alone**, where every queued one is held.
   (Stage 743) **While a lane's train runs, a second lane of its kind takes the oldest boarding branch alone** (`land/train-2`,
   `land/train-tools-2`, 12 shards), gated beside it; `LAND_LANES=1`: one lane of each kind, as before.
+  (Stage 1392, `docs/TDD_1392_ONE_GAME_LANE.md`) The tooling's alone: the game has one lane, its next train stacked on the
+  one under way. `LAND_GAME_LANES=2`: a second game lane too.
   (Stage 687, `docs/TDD_687_STACKED_STAGES_WAIT.md`) **A stage made on another that has not landed waits for it**, or rides
   behind it in the same train: queue both and do nothing more. `LAND_BELOW=0`: never held so.
   (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
@@ -817,7 +822,7 @@ which the train does (main's verification runs it as ever).
 | (Stage 469, the user) every 6 h where main is unverified, no wait for quiet (before: main quiet 30 min, checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, (Stage 472) `long (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours (Stage 469: six) keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | (Stage 997) a land on main that can move a count | `pace-arm.yml` | none (it reports only, green whatever it finds) | the short experiments' instructions on GitHub's ARM runner, over `tools/ci/pace_arm.json`'s ratios, held to `data/pace.json` |
-| (Stage 1118) a branch's gate where it can move a count, once the variable `CI_PACE_ARM` is 1 | `gate.yml`'s `pace` job | in `gate (commit) / verdict` | the same held to the record on ARM, main's own counted beside what is dearer (`tools/pace_arm.py`); then `LAND_PACE_BRANCH=0` |
+| (Stages 1118, 1272) a branch's gate where it can move a count, the variable `CI_PACE_ARM` being 1 | `gate.yml`'s `pace` job | in `gate (commit) / verdict` | the same held to the record on ARM, main's own counted beside what is dearer (`tools/pace_arm.py`); then `LAND_PACE_BRANCH=0` |
 | (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 995) daily at 05:52 UTC where main moved | `samples.yml` | `every sample` (in main's verification) | the entries of the test files that sample their comparisons (`sparse()`), every sample held (`LAB_SPARSE=1`), what main's lands reached since they last passed so; some 100 runner-minutes for all; no land waits for it. (Stage 1068) Then `free play`: every experiment with a bench and a tutorial played in free mode, its answer held (`tools/free_play.py`) |
@@ -954,7 +959,8 @@ which the train does (main's verification runs it as ever).
     but the conductor (`CI_PRIORITY=1`) is answered from the cache or waits.
   - **How old an answer** (Stage 676): ten minutes at most near the limit (`CI_READS_OLD_S`), any age in a backoff; a
     read asked `fresh=True` is never answered from the cache. What a branch's head is, is asked of git (`ls-remote`).
-  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
+  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop. (Stage 1385: ctest `gh_direct` holds the
+    repository's scripts to it; a script of your own: `python3 -I tools/gh_direct.py check FILE...` before it runs.)
     `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.
@@ -1345,7 +1351,9 @@ estimators' records still wait for `APPROVED=1`.
   a side from before Stage 147 is held line by line, as below.
 
 - (Stage 118) **The state is digested by what each cell holds**: each species a cell holds by its name, its amount
-  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record.
+  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record. (Stage 1215)
+  What each reaction did is digested by its cell and the reaction's id, so a reaction added, which no bench runs, moves none
+  either (lab_tests `tables: a substance or a reaction added ...`).
 - (Stage 118) **Each record's measured results beside it**, `bench/sessions/<name>.results.txt` (what
   `chem_tool run` prints from "measured after" on, without the rows of elements nought throughout; `make sessions`
   writes them). **After a merge of main** that changed a record on both sides (`tools/merge_golden.sh` marks it),

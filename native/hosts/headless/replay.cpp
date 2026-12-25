@@ -62,7 +62,7 @@ int record(int argc, char **argv) {
 			const std::filesystem::path file = argv[++i];
 			const std::optional<std::string> catalogue = read(file);
 			const std::filesystem::path dir = file.parent_path();
-			if (!catalogue || !ui->experiments(*catalogue, why, [&](const std::string &path) { return read(dir / path); })) {
+			if (!catalogue || !ui->experiments(*catalogue, why, [dir](const std::string &path) { return read(dir / path); })) { // (Stage 1207: kept by the screen)
 				std::fprintf(stderr, "chem_tool record: the catalogue %s: %s\n", file.string().c_str(), why.c_str());
 				return 2;
 			}
@@ -96,11 +96,12 @@ int record(int argc, char **argv) {
 // a screen from its inputs and frames, each lab record held to the recorded one (D9); then sought back to each
 // checkpoint and on from it
 static int replay_screen(const std::string &text, const char *catalogue_file) {
-	std::optional<std::string> catalogue;
+	std::optional<std::string> catalogue, puzzles;
 	std::filesystem::path dir;
 	if (catalogue_file != nullptr) {
 		catalogue = read(catalogue_file);
 		dir = std::filesystem::path(catalogue_file).parent_path();
+		puzzles = read(dir / "puzzles.json"); // (Stage 1218) beside it, as a host reads it
 		if (!catalogue) {
 			std::fprintf(stderr, "chem_tool replay: %s cannot be read\n", catalogue_file);
 			return 2;
@@ -109,7 +110,8 @@ static int replay_screen(const std::string &text, const char *catalogue_file) {
 	std::string why;
 	std::unique_ptr<lab::ScreenReplay> r = lab::ScreenReplay::open(text, why, [&](lab::Ui &ui) {
 		std::string refused;
-		if (catalogue && !ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); })) {
+		const auto beside = [&](const std::string &path) { return read(dir / path); };
+		if (catalogue && (!ui.experiments(*catalogue, refused, beside) || (puzzles && !ui.puzzles(*puzzles, refused, beside)))) { // (Stage 1207: kept by the screen)
 			std::fprintf(stderr, "chem_tool replay: the catalogue: %s\n", refused.c_str());
 		}
 	});
@@ -176,18 +178,22 @@ int replay(int argc, char **argv) {
 	if (r->build() != cg_build_name()) {
 		std::printf("recorded by %s, replayed by %s: advisory (another build's steps may differ)\n", r->build().c_str(), cg_build_name());
 	}
+	if (!r->warning().empty()) {
+		std::printf("%s\n", r->warning().c_str()); // (Stage 1225: another model is warned of, played and not compared)
+	}
 	r->set_checking(checking);
 	const bool ok = r->step_to(std::min(to, r->size()));
 	if (!ok) {
 		std::printf("record %zu (line %zu) differs: %s\n  the last that agreed: line %zu; the checkpoint before it: line %zu\n", r->differs_at(), r->line_of(r->differs_at()), r->difference().c_str(),
 				r->line_of(r->last_agreed()), r->line_of(r->checkpoint_before()));
 	} else {
-		std::printf("%zu of %zu records reproduced%s; the lab at %.3f s, step %lld\n", r->at(), r->size(), checking ? ", every step checked" : "",
+		std::printf("%zu of %zu records %s%s; the lab at %.3f s, step %lld\n", r->at(), r->size(), r->compares() ? "reproduced" : "played (not compared)", checking ? ", every step checked" : "",
 				r->lab() != nullptr ? static_cast<double>(r->lab()->ticks()) / 6.0e7 : 0.0, r->lab() != nullptr ? static_cast<long long>(r->lab()->step()) : 0LL);
 	}
 	if (save != nullptr && r->lab() != nullptr && !write(save, r->lab()->save())) {
 		std::fprintf(stderr, "chem_tool replay: %s cannot be written\n", save);
 		return 2;
 	}
-	return ok ? 0 : 1;
+	// (Stage 1225) a journal played and not compared (another model, other tables) is no pass for a gate: 3
+	return !ok ? 1 : r->compares() ? 0 : 3;
 }

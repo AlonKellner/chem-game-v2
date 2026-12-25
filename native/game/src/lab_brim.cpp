@@ -157,6 +157,12 @@ auto Lab::Impl::set_brims() -> void {
 		double due = 0.0;
 		const bool had = !x.coat_runs.empty() || !x.coat_way.dry();
 		CoatEnd end = coat_end(k);
+		if (end.floor_cm >= 0.0) {
+			end.into = puddle_at(end.floor_cm); // (Stage 265) onto the floor: into the puddle there
+			if (end.into.index < 0) {
+				continue; // (Stage 1319) its puddle is made at the next step's boundary: its run waits on its wall
+			}
+		}
 		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt);
 		for (size_t i = 0; i < x.coat_runs.size();) {
 			Air::Aloft &a = x.coat_runs[i];
@@ -169,9 +175,6 @@ auto Lab::Impl::set_brims() -> void {
 			} else {
 				++i;
 			}
-		}
-		if (end.floor_cm >= 0.0) {
-			end.into = puddle_at(end.floor_cm); // (Stage 265) onto the floor: into the puddle there
 		}
 		const auto off = [&](EdgeId &e) {
 			if (e.index >= 0 && world().edges()[static_cast<size_t>(e.index)].open) {

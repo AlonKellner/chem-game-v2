@@ -115,7 +115,7 @@ auto Ui::Impl::composed(LabView made, const std::string &query, const std::strin
 		if (only.empty() && tab != themes::All && !themes::in(themes::of(s, !made.limits.withholds("ph")), tab)) {
 			continue; // (Stage 241) of another tab's theme
 		}
-		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only)) {
+		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s, {}, made.secret)) : s.id == only)) {
 			made.items.push_back(s);
 			made.items.back().place = "cabinet";
 		}
@@ -151,7 +151,7 @@ auto Ui::Impl::refresh() -> void {
 	if (!tab_shown(cabinet_tab)) {
 		cabinet_tab = themes::All; // (a bench with none of its theme)
 	}
-	debug_open = debug_open && lab_view.limits.debug; // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
+	debug_open = debug_open && lab_view.debug_allowed(); // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
 	if (!opened.empty() && item_index(opened) < 0) {
 		opened.clear(); // the open circuit was given back, or scrapped
 	}
@@ -573,11 +573,13 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 			notebook_tab = k; // (Stage 58)
 			note_focus = 0;
 			calc_focus = -1;
+			comp_focus = false; // (Stage 1277)
 			return true;
 		}
 	}
 	if (notebook_rect("close").has(x, y)) {
 		notebook_open = false;
+		comp_focus = false;
 		return true;
 	}
 	if (notebook_tab == 1) {
@@ -591,8 +593,19 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_tab == 2) {
 		for (int k = 0; k < 4; ++k) {
 			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
+				if (k == 1 && reference_page == 1 && !page_open.empty()) { // (Stage 1295) the compendium again: its list
+					page_trail.clear();
+					page_back_to();
+				}
 				reference_page = k;
+				comp_focus = false;
+				return true;
 			}
+		}
+		if (page_shown()) {
+			page_press(x, y); // (Stage 1295, §13.28) a page's parts
+		} else if (compendium_shown()) {
+			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
 		}
 		return NOTEBOOK.has(x, y);
 	}

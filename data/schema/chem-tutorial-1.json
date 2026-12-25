@@ -132,6 +132,10 @@
         "wait": {
           "description": "it waits on the lab, not on a gesture",
           "type": "boolean"
+        },
+        "kept": {
+          "description": "it must hold to the end: lost once its step has passed, that step is followed again (Stage 1339)",
+          "type": "boolean"
         }
       },
       "required": [
@@ -877,6 +881,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "secret": {
+          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile",
+          "type": "boolean"
         }
       },
       "additionalProperties": false

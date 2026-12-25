@@ -70,7 +70,24 @@ auto Lab::Impl::set_puddle_heat() -> void {
 
 auto Lab::Impl::set_puddles() -> void {
 	set_puddle_heat();
-	if (air.index < 0 || puddles.empty()) {
+	// (Stage 1373) and each tap's sink: its water a film over its floor, as wide as a round of the floor's area
+	struct Pool {
+		CellId cell;
+		EdgeId *vapour = nullptr;
+		bool sink = false;
+	};
+	std::vector<Pool> pools;
+	for (Puddle &p : puddles) {
+		if (p.used) {
+			pools.push_back(Pool{ p.cell, &p.vapour, false });
+		}
+	}
+	for (Item &x : items) {
+		if (x.kind == Kind::WaterTap && x.sink.index >= 0) {
+			pools.push_back(Pool{ x.sink, &x.sink_vapour, true });
+		}
+	}
+	if (air.index < 0 || pools.empty()) {
 		return;
 	}
 	const CellState &around = world().snapshot_cell(air);
@@ -86,12 +103,15 @@ auto Lab::Impl::set_puddles() -> void {
 	};
 	std::vector<Change> changes;
 	std::vector<double> rates;
-	for (Puddle &p : puddles) {
-		if (!p.used) {
-			continue;
-		}
+	for (Pool &p : pools) {
 		double radius_cm = 0.0, thick_cm = 0.0;
-		puddle_shape(p.cell, radius_cm, thick_cm);
+		if (p.sink) {
+			const double floor_cm2 = sink_floor_cm2(), ml = liquid_m3(p.cell) * 1e6;
+			radius_cm = ml > 0.0 ? std::sqrt(floor_cm2 / PUDDLE_PI) : 0.0;
+			thick_cm = ml / floor_cm2;
+		} else {
+			puddle_shape(p.cell, radius_cm, thick_cm);
+		}
 		if (!(radius_cm > 0.0)) {
 			continue;
 		}
@@ -153,11 +173,11 @@ auto Lab::Impl::set_puddles() -> void {
 		// change of phase run back. A puddle keeps no gas, and the air is never given a liquid or a solute to make gas of.
 		// As the step begins, as a pour's is: moved after it, the world's ledger would hold it until the next step closed,
 		// and refuse every command's change of an edge between
-		if (p.vapour.index < 0) {
-			const Refusal joined = world().connect(p.cell, air, PHASES_GAS, &p.vapour);
+		if (p.vapour->index < 0) {
+			const Refusal joined = world().connect(p.cell, air, PHASES_GAS, p.vapour);
 			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
 		}
-		for (size_t n = 0; n < changes.size() && p.vapour.index >= 0; ++n) {
+		for (size_t n = 0; n < changes.size() && p.vapour->index >= 0; ++n) {
 			const Change &x = changes[n];
 			if (!(rates[n] != 0.0) || !std::isfinite(rates[n])) {
 				continue;
@@ -194,7 +214,7 @@ auto Lab::Impl::set_puddles() -> void {
 			if (there > 0 && there < q) {
 				const SpeciesAmount held_gas[1] = { SpeciesAmount{ x.vapour, Amount{ there } } };
 				const Energy share{ static_cast<int64_t>(static_cast<double>(carried.quanta) * static_cast<double>(there) / static_cast<double>(q)) };
-				why = world().transfer(p.vapour, from, held_gas, share);
+				why = world().transfer(*p.vapour, from, held_gas, share);
 				CHEM_ASSERT(why == Refusal::None, refusal_text(why));
 				carried.quanta -= share.quanta;
 			}
@@ -202,7 +222,7 @@ auto Lab::Impl::set_puddles() -> void {
 			const SpeciesAmount rest_gas[1] = { SpeciesAmount{ x.vapour, Amount{ there > 0 && there < q ? making : q } } };
 			why = making > 0 ? world().transform(p.cell, reactions()[x.ri], making) : Refusal::None;
 			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-			why = world().transfer(p.vapour, from, rest_gas, carried);
+			why = world().transfer(*p.vapour, from, rest_gas, carried);
 			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
 			if (!going) {
 				why = world().transform(p.cell, reactions()[x.ri], -q);
@@ -268,6 +288,10 @@ auto Lab::Impl::puddle_radius_cm(const Puddle &p) const -> double {
 }
 
 auto Lab::Impl::puddle_at(double x_cm) -> CellId {
+	// (Stage 1373) over a tap's sink: into it, not onto the floor
+	if (const CellId into = sink_at(x_cm); into.index >= 0) {
+		return into;
+	}
 	// the puddle there (the nearest whose round holds the place)
 	int best = -1, used = 0;
 	double near = std::numeric_limits<double>::infinity();
@@ -300,6 +324,11 @@ auto Lab::Impl::puddle_at(double x_cm) -> CellId {
 	// a free one, or a new one: its cell open to nothing but its heat to the plate (the room's)
 	auto free = std::find_if(puddles.begin(), puddles.end(), [](const Puddle &p) { return !p.used; });
 	if (free == puddles.end()) {
+		// (Stage 1319) after a command's transfers, already the next step's, no cell is made: none yet, and what would
+		// land there waits for the next step's boundary (each of its callers)
+		if (world().mid_step()) {
+			return CellId{};
+		}
 		Puddle fresh;
 		Refusal why = Refusal::None;
 		fresh.cell = world().add_cell("floor~" + std::to_string(puddles.size()), world().open_meta(), &why);
@@ -350,7 +379,9 @@ auto Lab::Impl::follow_puddles() -> void {
 	// what came to the tray with no place of its own (a vessel that overflowed with no coat): to the floor's middle
 	const int tray = find("tray");
 	if (tray >= 0 && liquid_m3(items[static_cast<size_t>(tray)].cell) > 0.0) {
-		pour_all(items[static_cast<size_t>(tray)].cell, puddle_at(0.5 * static_cast<double>(cols) * glass::square_cm()));
+		if (const CellId onto = puddle_at(0.5 * static_cast<double>(cols) * glass::square_cm()); onto.index >= 0) { // (Stage 1319: or later)
+			pour_all(items[static_cast<size_t>(tray)].cell, onto);
+		}
 	}
 	// what each is made of, as the screen draws it
 	const auto made_of = [&](CellId cell) {

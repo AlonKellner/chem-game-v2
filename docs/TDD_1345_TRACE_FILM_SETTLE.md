@@ -31,8 +31,32 @@ magnesium, nitrate and chloride, four salts crystallizing from it, at the activi
 2. **The dry passes end when a pass moves the cell by no more than the step guide's floor** (`settle_cell`): a pass whose
    dry solve and solve moved no species by more than GUIDE_FLOOR of the cell's matter, or GUIDE_QUANTA, is the film drying
    slower than passes can help; the next step's settling takes it on.
-3. **A speck of liquid, fewer quanta than GUIDE_QUANTA, is left to the step's own settling** (a reaction at a time, to its
-   quanta), as Stage 560 leaves a speck of mixed liquid: no solution the activity model can say.
+3. **A speck of liquid with ions in it, fewer quanta than GUIDE_QUANTA, is left to the step's own settling** (a reaction
+   at a time, to its quanta), as Stage 560 leaves a speck of mixed liquid: no solution the activity model can say. A speck
+   of a liquid and neutral solutes alone is solved: the model says it, and its solve takes its last quanta whole (below,
+   "A puddle's last quanta").
+
+### A puddle's last quanta (test_puddles)
+
+Rule 3 as first written took every speck, ions or none, and test_puddles' dry-air acetone puddle ("puddles: an acetone
+puddle, thin as it spreads, ... in dry air it is gone within the hour ... (Stage 350)") was gone at 4200 s, not by 3600
+(773: 3000 s). The puddle's cell is its liquid alone, on the plate, with no glass or salt to hold heat, and the acetone
+held 56,800 quanta of carbon dioxide dissolved from the room's air. Under 1000 quanta of acetone, a reaction at a time,
+the carbon dioxide came out into the puddle's own cell (56,799 quanta of gas), the speck stood at 235 K, 57 K under the
+room, and its acetone left only as its vapour diffused away, 3 to 5 quanta a step; its last quantum, with a quantum of
+carbon dioxide dissolved in it, stood from 3000 s to 4200 s. The solve takes the same speck whole: its liquid gone at
+once, the puddle with it. Rule 2 was not it: with rule 3 off and rule 2 on, the puddle was gone at 3000 s as on 773.
+
+The mend is rule 3's ions: the reason the rule gives, a solution the activity model cannot say, is a solution of ions
+(the model's range is an ionic strength; a dried dish's film, its ions a quantum each, is at its edge). A liquid with
+neutral solutes alone (acetone and its carbon dioxide, water on salt that has not dissolved) is said, and solved as
+before. The puddle is gone at 3000 s again, at its coldest 19.94 C as on 773.
+
+A film whose air holds a gas that dissolves in it (X2, Chem's Stages 830 and 890: "a film dries out whether or not the
+air over it holds a gas that dissolves in it") is not on this branch; its alum film, built here with carbon dioxide in
+place of oxygen (0, 20 % and all of the air), dried at the same step and gave up as many solves with rule 3 as without it
+(348 to 426 s, 38 to 167 given up, by the liquor's amount and the gas, each case the same to the step and the solve
+either way), and its carbon dioxide left it to the quantum.
 
 ## Why GUIDE_QUANTA is below every reading (rule 3; the inbox's q1392)
 
@@ -55,17 +79,19 @@ from `data/instruments.json` and `data/glassware.json`.
 | Refractive index, refractometer; density, density meter | two or three drops of 0.05 mL; 2 mL drawn by its pump | | not defined |
 
 The test (`native/tests/test_film_settle.cpp`, "film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
-reads as the full solve of it to every reading's resolution ... (Stage 1345)") makes four specks in a rigid dish open to
+reads as the full solve of it to every reading's resolution ... (Stage 1345)") makes five specks in a rigid dish open to
 the room, as the corpus makes a cell again: separate's dried dish at "Out, to cool" (copper oxide, its sulfate's three
 hydrates, 12 quanta of water, ions a quantum each), a speck of saturated brine on salt, a speck of water on salt in dry
-air, and a speck of copper sulfate's solution on its crystals. Each is settled by the simulation, solving on, and held:
+air, a speck of acetone holding carbon dioxide in dry air, and a speck of copper sulfate's solution on its crystals. Each
+is settled by the simulation, solving on, and held:
 
-- to no solve taken (`Simulation::solved` and `unsolved` nought), and a solve taken with 2000 quanta more water;
+- where it holds ions, to no solve taken (`Simulation::solved` and `unsolved` nought), and a solve taken with 2000
+  quanta more water; where it holds none (water on salt, acetone and its carbon dioxide), to its solve taken;
 - to the full solve of the same state (`settle_open` with the simulation's equilibria, as `test_equilibrium.cpp` takes
   it): the solids', the liquid's and the gas's mass to the analytical balance, the liquid's volume to a graduation, the
   temperature to the thermometer, each under a hundredth of its resolution; the energy to the quantum.
 
-The three specks with a solve's answer settle to it to the quantum (0 quanta apart; both moved the same two species).
+The four specks with a solve's answer settle to it to the quantum (0 quanta apart; both moved the same species).
 For separate's dish the full solve gives no answer ("no activity for hydrogen_ion": the activity model has none for a
 dozen quanta of water and its single ions), so its step's own settling took it before this stage too. The second case
 is the comparison's self-test: the copper sulfate speck's settled state with a tenth of a milligram of salt more is told
@@ -84,6 +110,9 @@ samples at main's pace are (a), unchanged here.
 | copper_cycle | 27.9 G, 5.11 G | 197.1 G, 23.6 G | 211.8 G, 22.7 G | 88.0 G, 5.68 G | 124.0 G, 15.0 G |
 | demo | 31.1 G, 1.05 G | 91.5 G, 2.77 G | 91.6 G, 2.77 G | 92.1 G, 2.79 G | 33.3 G, 33.9 G |
 | alum | 365.2 G, 4.41 G (233 steps) | | 435.4 G, 63.2 G (1531 steps) | 403.4 G, 56.0 G (1514 steps) | |
+
+With rule 3's ions (the puddle's mend), separate's and copper_cycle's figures stand: separate 21.4 G, its longest sample
+1.13 G (157 steps); copper_cycle 87.9 G, 5.66 G (663 steps). Their specks hold ions, and are skipped as before.
 
 copper_cycle's longest sample is main's own again ("It turns black", 5.68 G against 5.11 G): its cooling dish's worst
 sample (+420 s), 22.7 G, runs at 31 lab seconds a CPU second against 5.4, some 4 G, the settle still most of it (63 %):
