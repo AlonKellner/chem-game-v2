@@ -859,9 +859,10 @@ inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
-# fix-forward stage)
+# fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which
+# wait; DROP=N WHY='...': a stage given up)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(DROP),drop $(DROP) $(call text,WHY),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,) $(if $(filter 1,$(ALL)),--all,))))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
