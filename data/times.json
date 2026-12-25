@@ -13,9 +13,9 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1795.7,
+			"screen_s": 1784.5,
 			"reading_s": 395.5,
-			"minutes": 37
+			"minutes": 36
 		},
 		"ammine": {
 			"screen_s": 655.7,
@@ -423,7 +423,7 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 179.6,
+			"screen_s": 200.8,
 			"reading_s": 175.5,
 			"minutes": 6
 		},

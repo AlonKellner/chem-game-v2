@@ -602,7 +602,7 @@ Record<Item> make_item_record() {
 	f.push_back(list<Item>("labels", ITEM(labels), vessel_label_record).when([](const Item &x) { return !x.labels.empty(); }).since(1245).not_digested());
 	// (Stage 1170) the player's own label
 	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
-	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return outlet_of(x) != nullptr && x.pours_into < 0 && x.cap != 0.0; }).since(52));
+	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return (outlet_of(x) != nullptr || x.kind == Kind::WaterTap) && x.pours_into < 0 && x.cap != 0.0; }).since(52));
 	f.push_back(num<Item>("thermometer", ITEM(read_kelvin)).when([](const Item &x) { return !std::isnan(x.read_kelvin); }).since(52));
 
 	// a thermal camera's frame and settings (Stage 48)

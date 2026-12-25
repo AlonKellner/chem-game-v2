@@ -14,6 +14,14 @@ Na 22.990 (Stage 43, the same table); Cl 35.45, K 39.098, P 30.974, Br 79.904 (S
 Check: each molar mass the build derives is these summed by the formula (water 18.015, the
 pentahydrate 249.677): `sources: molar masses are IUPAC's atomic weights`.
 
+**Atomic numbers** (`data/elements.json`, `z`; Stage 1254, the element's hover card, GAME_SPEC §13.26): each element's
+atomic number and its name as the IUPAC Periodic Table of the Elements (dated 4 May 2022,
+iupac.org/what-we-do/periodic-table-of-elements/) gives them, the same as the standard atomic weights' own table (Prohaska
+et al. 2022, *Pure Appl. Chem.* 94, 573, Table 1): H 1, He 2, Li 3, C 6, N 7, O 8, Na 11, Mg 12, Al 13, Si 14, P 15, S 16,
+Cl 17, K 19, Ca 20, Cr 24, Mn 25, Fe 26, Co 27, Ni 28, Cu 29, Zn 30, Br 35, Sr 38, Ag 47, I 53, Cs 55, Ba 56, Hg 80,
+Pb 82; the names in IUPAC's spelling (aluminium, caesium, sulfur). Check: `sources: atomic numbers are IUPAC's periodic
+table's (Stage 1254)`, each element's number written out in the test against the file.
+
 **Every number in `data/` has an entry in `data/sources.json`** saying whether it is measured
 (with the tests that hold it to its source and the phrases of its row here), calibrated (why, and
 its row here) or a choice of the game's design; `tools/check_sources.py` (the ctest entries
@@ -978,6 +986,17 @@ how long a liquid left alone keeps turning, 1.5 s.
 
 The work the turning dissipates is the game's (above: 0.01 W while it turns, its energy decaying over 1.5 s
 after); the mixing reads that dissipation, so a column mixes as the turning builds and dies away.
+
+## Boiling and heating mix a layered column (Stage 1192)
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Gas rising through a liquid layer: its work on the layer | `rho g V h` a layer it rises through, V its volume there (`R T / P` a mole), h the layer's height; 0.2 of it raises the column's potential energy (Linden 1979, as a stirrer's: above, Stage 49) | W.-D. Deckwer, 1992, *Bubble Column Reactors* (Wiley): the power input of a bubble column, `P / V_L = rho_L g u_G` (u_G the gas's superficial velocity), the gas's buoyant work on the liquid it rises through (a statement of energy, as later reviews give it; the book not read). Confidence: the work exact (an energy balance); the share that mixes Linden's, ± 25 % | `column: gas rising through a layered column stirs it as a stirrer's work, Linden's 0.2 of rho g V h in each layer it rises through`: 1 mL of nitrogen through 60 mL of water over 80 mL of copper sulfate, within 10 % |
+| A layer heated from below entraining the layer over it across their density step | `w_e / w* = A / Ri*`, A = 0.25 (`PENETRATIVE_ENTRAINMENT`, `native/core/src/strata.cpp`); `w* = (B h)^(1/3)`, `B = g alpha F / (rho c_p)`, `Ri* = g' h / w*^2`: the column's potential energy rises by `A / 2 g alpha Q h / c_p` a second (`penetrative_power`) | J. W. Deardorff, G. E. Willis and B. H. Stockton, 1980, "Laboratory studies of the entrainment zone of a convectively mixed layer", *J. Fluid Mech.* 100, 41–64: "For typical Ri* values occurring in the atmosphere, the dimensionless entrainment rate is found to be given satisfactorily by 0·25 (Ri*)^-1, although an (Ri*)^(-3/2) dependence cannot be ruled out by the present data" (the abstract, read 2026-12-24; the full text not read, so the range of Ri* it spans is not known here); a two-layer set-up, a mixed layer under a buoyancy step (as later authors describe it). The ratio of the interface's buoyancy flux to the floor's, the same A, is about 0.2 in the atmosphere (Ball 1960; Tennekes 1973; as reviews report them). Confidence: low for a beaker: H. Jonker's review (2008) reports saline two-layer tanks giving A near 0.02, a tenth of this, and the law's range in Ri* is not known; a heated layer's entrainment here may be some ten times too fast. Boiling's bubbles, a hundred thousand times stronger in the user's beaker, mix it first | `measured: a layer heated from below entrains the layer over it at Deardorff, Willis and Stockton's w_e / w* = 0.25 / Ri*`: `penetrative_power` against the law's own form for three heights, three fluxes and two steps, to 1e-12 |
+
+Neither acts on a column that is neither heated nor bubbling: a cold column's layers stay as diffusion leaves them. The
+entrainment acts in a uniform field only (the law's tank; a spun tube's gradient stands unstirred), and raises no more than
+the heat through the layer can pay for, `q (1 - T / T_other)` a link (Carnot).
 
 ## A pour's stream: a jet's entrainment and how far it plunges (Stage 51)
 
@@ -6316,3 +6335,33 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+
+## The compendium's labels (Stage 1277)
+
+GAME_SPEC §13.27. Read 2026-12-24. `data/labels.json`; `lab::compendium::labels_of` (`lab/compendium.hpp`). No number:
+each label is a rule over facts `data/species.json` already holds with their sources (a species' phase, charge, atoms,
+ions and basis), never a label written against a substance; a label whose rule cannot be stated from them is left off.
+
+- **acid, base**: the Gold Book's *Brønsted acid* (a hydron donor, doi 10.1351/goldbook.B00744) and *Brønsted base* (a
+  hydron acceptor, 10.1351/goldbook.B00745), found by their *conjugate acid–base pair* in the table: a dissolved species
+  is an acid where another (or water, the solvent the bases are written over) has its basis less one or more hydrogen
+  ions, a base where another has it with more. A retired formula unit (Stage 63: its ions together, no one entity) is
+  labelled by its partners and is no partner itself. IUPAC, *Compendium of Chemical Terminology*, 5th ed., online
+  version 5.0.0, 2025, doi 10.1351/goldbook [@iupac2025goldbook]. *ion, cation, anion* (a charge, its sign) and *element*
+  (one element, no charge) are the Gold Book's terms.
+- **salt, hydroxide, oxide, hydrate** and the collective names **alkali metal, alkaline earth metal, halogen, noble gas**:
+  IUPAC, *Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005* (the Red Book), N. G. Connelly, T. Damhus,
+  R. M. Hartshorn, A. T. Hutton (eds.), RSC Publishing, 2005, ISBN 0-85404-438-8 [@connelly2005red]. A salt: a neutral
+  compound of the table's own cation and anion particles (no hydrogen ion, no hydroxide), a dissolved one by its ions, a
+  solid by its formula less its water of hydration (one or two kinds of cation, one of anion, their charges cancelling);
+  a hydroxide the same with hydroxide ions alone; an oxide a binary compound of oxygen and one element other than
+  hydrogen; a hydrate a compound written with its water after a centred dot (the Red Book's addition compounds). The
+  collective names' elements as IR-3.5 lists them: alkali metals Li, Na, K, Rb, Cs, Fr; alkaline earth metals Be, Mg,
+  Ca, Sr, Ba, Ra; halogens F, Cl, Br, I, At; noble gases He, Ne, Ar, Kr, Xe, Rn.
+- **Left off**: *metal* (which elements are metals is no fact of the tables; the collective names cover two groups of
+  them, not copper or zinc) and *organic* (a C–H bond is a structure's, and only 21 species have one, SMILES: row e's
+  structures will let it be stated).
+
+Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
+...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
+listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
