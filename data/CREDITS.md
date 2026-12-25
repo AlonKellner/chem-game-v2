@@ -528,6 +528,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `calculators.json`: (Stage 1432) CODATA 2018 (Tiesinga, Mohr, Newell and Taylor 2021): the Avogadro constant N_A = 6.022 140 76e23 /mol, one of the SI's defining constants, exact since 2019 with the Boltzmann constant k = 1.380 649e-23 J/K and the elementary charge e = 1.602 176 634e-19 C; the molar gas constant R = N_A k = 8.314 462 618... J/(mol K) and the Faraday constant F = N_A e = 96 485.332 12... C/mol, exact, here to 15 figures
 
 ## Works of the United States government
 
@@ -971,6 +972,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [thanh2019streaming] Thanh; et al. (2019). [Glass bead packs' porosity and formation factor]. Geophys. J. Int. 219, 866-876. https://arxiv.org/abs/1908.10601
 - [thermochimie2026sit] ThermoChimie (2026). ThermoChimie database (as PHREEQC's sit.dat holds it).
 - [thompson2004crystalviolet] Thompson; Ting (2004). A Simple, Inexpensive Water-Jacketed Cuvette for the Spectronic 20. Journal of Chemical Education 81, 1341. https://doi.org/10.1021/ed081p1341
+- [tiesinga2021codata] Tiesinga; et al. (2021). CODATA recommended values of the fundamental physical constants: 2018. Reviews of Modern Physics 93, 025010. https://doi.org/10.1103/RevModPhys.93.025010
 - [toolbox2026airviscosity] Engineering ToolBox (2026). Air - Dynamic and Kinematic Viscosity. (accessed 2026-11-27)
 - [toolbox2026dielectric] Engineering ToolBox (2026). [Table of liquids' dielectric constants]. (accessed 2026-11-28)
 - [trittschack2013brucite] Trittschack; Grobety; Brodard (2013). Kinetics of the chrysotile and brucite dehydroxylation reaction: a combined non-isothermal/isothermal thermogravimetric analysis and high-temperature X-ray powder diffraction study. Physics and Chemistry of Minerals 41, 197-214. https://doi.org/10.1007/s00269-013-0638-9
