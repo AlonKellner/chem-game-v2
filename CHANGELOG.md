@@ -4,7 +4,8 @@
 
 - `docs/TDD_1514_SECRET_LOG.md`, GAME_SPEC §13.29 (R-LESSON-2), version 0.1459.9. The notebook's reactions tab (Stage
   1173's log) wrote the equation of every reaction run on any bench. So on a secret puzzle it named the substances as
-  soon as they ran: chalk in a cup of acid named the acid in puzzles 37, 38, 41 and 52. Stage 1367 hid only the sign.
+  soon as they ran: chalk in a cup of acid named the acid in puzzles 37, 38, 41 and 52, two cups mixed named the acid and the base in
+  44 and 45, and the salt in 27. Stage 1367 hid only the sign.
   Each log row now keeps what its bench kept from view when it was seen ("hidden" in progress, written only where it
   applies, so an older file is written back as it was). Until that bench is in progress's "done", the tab shows a
   secret bench's row as "a process runs here: to find out" and its heat, and a row from a bench hiding its products

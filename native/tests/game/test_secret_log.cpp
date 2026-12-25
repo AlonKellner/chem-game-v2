@@ -38,7 +38,7 @@ std::optional<std::string> data_file(const std::string &path) {
 // the lab with the experiments and the puzzles (Stage 1174), as the game opens it
 std::unique_ptr<lab::Ui> catalogue_screen() {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": []})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
 	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
@@ -197,7 +197,7 @@ std::vector<std::string> names_of(const std::vector<std::string> &species) {
 }
 
 // the species a running sign of the lab's takes and makes, by id (as its panel names them)
-void species_running(lab::Ui &ui, const std::string &equation, std::vector<std::string> &takes, std::vector<std::string> &makes) {
+bool species_running(lab::Ui &ui, const std::string &equation, std::vector<std::string> &takes, std::vector<std::string> &makes) {
 	const lab::LabView v = ui.lab().view();
 	const chem::SpeciesTable &table = lab::table_of(v.table);
 	for (const lab::ItemView &i : v.items) {
@@ -213,19 +213,57 @@ void species_running(lab::Ui &ui, const std::string &equation, std::vector<std::
 			for (const int32_t sp : formed) {
 				makes.emplace_back(table.species(chem::SpeciesId{ sp }).id);
 			}
-			return;
+			return true;
 		}
 	}
+	return false;
 }
 
-// every row of the tab: none names a thing of EQUATION; one of them says SECRET_WORDS and its heat
-void tab_keeps_secret(lab::Ui &ui, const std::string &equation, const std::vector<std::string> &names) {
+// the names a secret tab must not say: those of the species of each logged reaction still running, but a name the bench's
+// own labels already say ("caustic soda, by the drop", "salt water": the puzzle tells them)
+std::vector<std::string> secret_names(lab::Ui &ui, const nlohmann::json &rows) {
+	std::vector<std::string> species, out;
+	for (const nlohmann::json &r : rows) {
+		std::vector<std::string> takes, makes;
+		species_running(ui, r.at("equation").get<std::string>(), takes, makes);
+		species.insert(species.end(), takes.begin(), takes.end());
+		species.insert(species.end(), makes.begin(), makes.end());
+	}
+	const lab::LabView v = ui.lab().view();
+	for (const std::string &n : names_of(species)) {
+		if (std::none_of(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.label.find(n) != std::string::npos; })) {
+			out.push_back(n);
+		}
+	}
+	return out;
+}
+
+// the logged row whose equation begins so
+std::string equation_starting(const nlohmann::json &rows, const std::string &start) {
+	for (const nlohmann::json &r : rows) {
+		if (r.at("equation").get<std::string>().rfind(start, 0) == 0) {
+			return r.at("equation").get<std::string>();
+		}
+	}
+	FAIL("no row begins " << start << ": " << rows.dump());
+	return {};
+}
+
+// every row of the tab: none says an equation of EQUATIONS, draws a formula piece of one, or says or draws one of NAMES;
+// one of them says SECRET_WORDS and its heat
+void tab_keeps_secret(lab::Ui &ui, const std::vector<std::string> &equations, const std::vector<std::string> &names) {
 	const chem::SpeciesTable &table = lab::table_of(ui.lab().view().table);
-	const std::set<std::string> pieces = formula_pieces(equation, false, table);
+	std::set<std::string> pieces;
+	for (const std::string &e : equations) {
+		const std::set<std::string> p = formula_pieces(e, false, table);
+		pieces.insert(p.begin(), p.end());
+	}
 	bool secret = false;
 	for (const lab::a11y::Element &row : rows_of(ui)) {
 		CAPTURE(row.value);
-		CHECK(row.value.find(equation) == std::string::npos);
+		for (const std::string &e : equations) {
+			CHECK(row.value.find(e) == std::string::npos);
+		}
 		for (const std::string &n : names) {
 			CHECK_MESSAGE(!word_in(row.value, n), "the tree names " << n);
 		}
@@ -308,8 +346,9 @@ TEST_CASE("secret log: a row's \"hidden\" is kept with progress only where it ap
 	REQUIRE_MESSAGE(lab::log_from_json(old, older, why), why);
 	CHECK(older.rows.at(0).hidden == lab::Hidden::None);
 	CHECK(lab::log_json(older) == old);
-	// through the screen: an older progress file is given back as it was
-	std::unique_ptr<lab::Ui> ui = chalk_screen(false, false);
+	// through the screen (a bare bench: nothing running), an older progress file is given back as it was
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
 	const std::string older_progress = progress_of(old, {});
 	set_progress(*ui, older_progress);
 	CHECK(nlohmann::json::parse(ui->progress()).at("reactions") == old);
@@ -344,7 +383,7 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		Hand hand{ *ui };
 		hand.open_tab();
 		REQUIRE(rows_of(*ui).size() == 1);
-		tab_keeps_secret(*ui, CHALK, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
+		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
 		CHECK(rows_of(*ui).at(0).value.find("kJ/mol") != std::string::npos); // (its heat told)
 		// the puzzle done: the same row named whole
 		set_progress(*ui, progress_of(logged(*ui), { id }));
@@ -388,15 +427,19 @@ TEST_CASE("secret log: at a person's pace: chalk tipped into acid on a secret pu
 			CHECK(r.at("bench") == id);
 			CHECK(r.at("hidden") == "all");
 		}
-		const std::string equation = rows.at(0).at("equation").get<std::string>();
-		std::vector<std::string> takes, makes;
-		species_running(*ui, equation, takes, makes);
-		CHECK_FALSE(takes.empty());
-		std::vector<std::string> all = takes;
-		all.insert(all.end(), makes.begin(), makes.end());
+		std::vector<std::string> equations;
+		for (const nlohmann::json &r : rows) {
+			equations.push_back(r.at("equation").get<std::string>());
+		}
+		const std::string equation = std::string(m.vessel).empty() ? equations.front() : equation_starting(rows, "CaCO3(s) + ");
+		const std::vector<std::string> names = secret_names(*ui, rows);
+		MESSAGE(id, ": names kept: ", nlohmann::json(names).dump());
+		if (!std::string(m.vessel).empty()) {
+			CHECK_FALSE(names.empty()); // (the chalk still fizzing: its substances named by its sign)
+		}
 		Hand hand{ *ui };
 		hand.open_tab();
-		tab_keeps_secret(*ui, equation, names_of(all));
+		tab_keeps_secret(*ui, equations, names);
 		set_progress(*ui, progress_of(logged(*ui), { id }));
 		frames(*ui, 30);
 		tab_shows(*ui, equation);
@@ -408,21 +451,20 @@ TEST_CASE("secret log: at a person's pace: the free lab's secret bench is never 
 	frames(*ui, 90);
 	nlohmann::json rows = logged(*ui);
 	REQUIRE(rows.size() >= 1);
-	const std::string equation = rows.at(0).at("equation").get<std::string>();
-	CHECK(rows.at(0).at("bench") == "");
-	CHECK(rows.at(0).at("hidden") == "all");
-	std::vector<std::string> takes, makes;
-	species_running(*ui, equation, takes, makes);
-	std::vector<std::string> all = takes;
-	all.insert(all.end(), makes.begin(), makes.end());
-	REQUIRE_FALSE(all.empty());
+	const std::string equation = equation_starting(rows, "CaCO3(s) + ");
+	for (const nlohmann::json &r : rows) {
+		CHECK(r.at("bench") == "");
+		CHECK(r.at("hidden") == "all");
+	}
+	const std::vector<std::string> names = secret_names(*ui, rows);
+	REQUIRE_FALSE(names.empty());
 	// every puzzle done, and "" too: the free lab's bench is never solved
 	std::vector<std::string> done = secret_puzzles();
 	done.push_back("");
 	set_progress(*ui, progress_of(rows, done));
 	Hand hand{ *ui };
 	hand.open_tab();
-	tab_keeps_secret(*ui, equation, names_of(all));
+	tab_keeps_secret(*ui, { equation }, names);
 	// the same progress on an open bench where the chalk runs: the row lowered, named whole, its "hidden" gone
 	const std::string kept = ui->progress();
 	std::unique_ptr<lab::Ui> open = chalk_screen(false, false);
@@ -443,10 +485,12 @@ TEST_CASE("secret log: at a person's pace: a bench hiding its products shows wha
 	frames(*ui, 90);
 	nlohmann::json rows = logged(*ui);
 	REQUIRE(rows.size() >= 1);
-	const std::string equation = rows.at(0).at("equation").get<std::string>();
-	CHECK(rows.at(0).at("hidden") == "products");
+	const std::string equation = equation_starting(rows, "CaCO3(s) + ");
+	for (const nlohmann::json &r : rows) {
+		CHECK(r.at("hidden") == "products");
+	}
 	std::vector<std::string> takes, makes;
-	species_running(*ui, equation, takes, makes);
+	REQUIRE(species_running(*ui, equation, takes, makes));
 	REQUIRE_FALSE(takes.empty());
 	REQUIRE_FALSE(makes.empty());
 	Hand hand{ *ui };
@@ -471,7 +515,7 @@ TEST_CASE("secret log: at a person's pace: a bench hiding its products shows wha
 		for (const std::string &t : drawn) {
 			CHECK_MESSAGE(products.count(t) == 0, "drawn: " << t);
 		}
-		CHECK(std::any_of(drawn.begin(), drawn.end(), [](const std::string &t) { return t == "CaCO"; })); // (what it takes is shown)
+		CHECK_MESSAGE(std::any_of(drawn.begin(), drawn.end(), [](const std::string &t) { return t == "CaCO"; }), "drawn: " << joined(drawn)); // (what it takes is shown)
 	}
 	CHECK_MESSAGE(row_seen, "no row says \"" << left << " -> ?\"");
 	// the free lab is never done: the products stay "?"; seen on a bench that shows them, the row is whole

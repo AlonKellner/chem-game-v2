@@ -23,17 +23,20 @@ yet: only Stage 1367's test bench does.
 
 | No. | Puzzle | Id | What runs there that the tab named |
 |---|---|---|---|
-| 18 | Heavier for its size | `heavier_for_size` | secret by rules (Stage 1402); its lumps in water run nothing the log takes |
-| 27 | Which ones hold salt? | `hold_salt` | nothing the log takes (salt water, water, a burner) |
-| 37 | Acid or water? | `acid_or_water` | chalk in a cup of acid: the acid named |
-| 38 | Acid, water or base | `acid_water_base` | chalk in a cup of acid |
-| 41 | Four clear cups | `four_clear_cups` | chalk in the acid cup |
-| 44 | Two dyes, six cups | `two_dyes` | whatever runs when cups are mixed |
-| 45 | One dye, and a little base | `one_dye_a_little_base` | whatever runs when cups are mixed |
+| 18 | Heavier for its size | `heavier_for_size` | nothing: secret by rules (Stage 1402); a lump tipped into the water logs nothing |
+| 27 | Which ones hold salt? | `hold_salt` | a salt cup poured into another logs `... + NaCl(aq) -> NaHCO3(aq) + ... + HCl(aq)` (the cup's air): the salt named |
+| 37 | Acid or water? | `acid_or_water` | chalk in a cup of acid: `CaCO3(s) + 2 HCl(aq) -> ...`, the acid named |
+| 38 | Acid, water or base | `acid_water_base` | chalk in a cup of acid, the same |
+| 41 | Four clear cups | `four_clear_cups` | chalk in the acid cup, the same |
+| 44 | Two dyes, six cups | `two_dyes` | a base cup poured into an acid cup: `HCl(aq) + NaOH(aq) -> H2O(l) + NaCl(aq)`, both named |
+| 45 | One dye, and a little base | `one_dye_a_little_base` | the dropper's base into an acid cup, the same |
 | 52 | Sharp, or deep? | `sharp_or_deep` | chalk in either acid: which acid is which |
 
-(1488's TDD counted seven. It left out puzzle 18, whose `secret` is a list of rules (Stage 1402) rather than `true`; `LabView::secret` holds for it all the same.) Puzzles 37,
-38, 41 and 52 are where the leak gives the answer away: chalk fizzing is the puzzle's own test, and the tab named the acid.
+(1488's TDD counted seven. It left out puzzle 18, whose `secret` is a list of rules (Stage 1402) rather than `true`; `LabView::secret` holds for it all the same.) What each logs is from this stage's live case
+(its remote run's messages, 2026-12-25). In every puzzle but 18 the tab gave the answer away. In 37, 38, 41 and 52 chalk
+fizzing is the puzzle's own test, and the tab named the acid. In 44 and 45 mixing two cups named the acid and the base.
+In 27 it named the salt. Water evaporating (`H2O(l) -> H2O(g)`) and carbon dioxide leaving (`CO2(aq) -> CO2(g)`) are
+logged on most of them too.
 
 ## The rule
 
@@ -71,9 +74,11 @@ wins that one line.
     heat. Neither the tree nor the picture holds a formula piece of the equation ("CaCO", "HCl", "(aq)" ...) or a name
     of its substances. With the puzzle in `"done"`, the same row is said and drawn whole.
   - `... chalk tipped into acid on a secret puzzle is logged as hidden, ...`: the live path. Puzzles 37, 38, 41 and 52
-    get chalk tipped into an acid cup. Puzzles 44, 45, 27 and 18 get a mix of their own cups, which may run nothing the
-    log takes. Each row is logged with the puzzle's id and `"hidden": "all"`. The tab names none of the species the
-    sign's panel would name (`signs::species_of`), and once the puzzle is done it names them.
+    get chalk tipped into an acid cup. Puzzles 44, 45 and 27 get a mix of their own cups, and 18 a lump tipped into its
+    water (which logs nothing). Each row is logged with the puzzle's id and `"hidden": "all"`. The tab draws no formula piece of any logged
+    equation. Neither the tree nor the picture says a name of the species a still-running sign's panel would name
+    (`signs::species_of`), except names the bench's own labels already say ("caustic soda, by the drop"). Once the
+    puzzle is done the tab names them.
   - `... the free lab's secret bench is never done, ...`: 1367's chalk bench made secret. Its row stays secret with every
     puzzle and `""` in `"done"`. The same progress on the open bench, where the chalk runs, lowers the row: `"hidden"` is
     gone, the bench stays `""`, and the tab shows the equation.
