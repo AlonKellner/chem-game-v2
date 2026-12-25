@@ -10186,7 +10186,7 @@ takes one line for what a hand does and answers with what the screen then shows.
 - **What lies under a side panel is said to** (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`): by name, a press on a thing a pinned
   panel lies over answers which panel, as one under the notices does (Stage 1151).
 - **And by hand** (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`): `screen` says of a thing behind an open side panel, or
-  under what else lies over it, what that is, after its place.
+  under what else lies over it, what that is, after its place; and the pointer over an open panel is told to be over it, not over the bench's square behind.
 - **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
   as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
