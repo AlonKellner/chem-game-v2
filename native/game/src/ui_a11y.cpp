@@ -916,12 +916,20 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 // in the middle of the view's part of the screen (held within the room), as a page scrolls to what the keys move to
 auto Ui::Impl::reveal(const std::string &name) -> void {
 	float x = 0.0f, y = 0.0f;
-	if (!room_name(name) || !locate_area(name, x, y, nullptr) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
+	Rect area{};
+	if (!room_name(name) || !locate_area(name, x, y, &area) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
 		return;
 	}
 	float sx0 = x, sy0 = y;
 	to_screen(sx0, sy0);
-	if (in_view(sx0, sy0) && !under_panel(sx0, sy0)) {
+	// (Stage 779: galvanic_cell's keys, the bench seen closer: the meter's square, its middle half a pixel inside the screen's
+	// edge, its jack past it) shown means all of it where all of it can be: its area's corners in the view too
+	float ax0 = area.x, ay0 = area.y, ax1 = area.x + area.w, ay1 = area.y + area.h;
+	to_screen(ax0, ay0);
+	to_screen(ax1, ay1);
+	const bool fits = ax1 - ax0 <= VIEWED.w && ay1 - ay0 <= VIEWED.h;
+	const bool whole = !(area.w > 0.0f && area.h > 0.0f) || !fits || (ax0 >= VIEWED.x && ay0 >= VIEWED.y && ax1 <= VIEWED.x + VIEWED.w && ay1 <= VIEWED.y + VIEWED.h);
+	if (in_view(sx0, sy0) && whole && !under_panel(sx0, sy0)) {
 		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
 	}
 	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
