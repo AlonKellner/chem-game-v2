@@ -164,7 +164,9 @@ TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a
 	// apart twice as often as a ring's mean did: a real change. Its neighbours are not re-read whole (measured at the sign-off:
 	// docs/TDD_591_WALL_PROFILES.md §10.7); most likely its vessel's own pixels whose rays cross a changed knot's band, wide
 	// seen close (an inference). Back toward 0.5 after a census of what reads: the TDD's Open)
-	holds("mixtures", 0.6);
+	// (Stage 1042: 0.62, from 0.6, asked of the inbox: steam a real gas, the room's air holds 3 % more water at its humidity and
+	// its vessels more dew; 0.613 against main's 0.564, and 0.558 to 0.610 along the stage's own commits)
+	holds("mixtures", 0.62);
 }
 
 TEST_CASE("lay: Charles's flask in its bath of two temperatures, its ice afloat, seen close: every pixel that goes on as it was while the ice settles shows what it would read again (O48), and fewer are read (Stage 564)") {

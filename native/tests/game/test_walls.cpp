@@ -352,8 +352,13 @@ TEST_CASE("walls: water poured into a hot flask cools the ring it wets first, an
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
 	ok(*l, R"({"do": "unheat", "burner": "burner2"})");
 	const std::vector<double> hot = item(*l, "flask").wall_c;
-	REQUIRE(hot == item(*l, "control").wall_c);
 	REQUIRE(hot.size() == 3);
+	// alike to a part in a billion: (Stage 1042) a real gas's heat carried in from the room is of the room's mixture,
+	// which the flask's own exchange moves a little before the control's in each step (714.2238431776 C against
+	// 714.2238431806 C after five hours); bit for bit before
+	for (size_t k = 0; k < hot.size(); ++k) {
+		REQUIRE(hot[k] == doctest::Approx(item(*l, "control").wall_c[k]).epsilon(1e-9));
+	}
 	CHECK(hot[1] > 60.0); // (the glass well over the water's 20 C)
 	ok(*l, R"({"do": "pour", "from": "beaker", "to": "flask", "all": true})");
 	REQUIRE(l->advance(60 * 5, why));
