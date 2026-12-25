@@ -1646,6 +1646,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1315, `docs/TDD_1315_AN_ENTRY_ONCE.md`) `tools/merge_tables.py`'s `once`: an array's object that neither side has twice, once in the merged file
 - (Stage 1311, `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`) `tools/train.py`'s `cancelled_again`: a train's run cancelled from outside, run once more
   on its tip (`ci_gate`); cancelled again, `settle` queues its branches as they were. `early_ended` and `build_failed` asked while the run is "queued" too
+- (Stage 1325, `docs/TDD_1325_A_GATE_NOBODY_WAITS_FOR.md`) `tools/train.py`'s `gates_in_flight`: only gates of tips the queue still holds count
+  towards `LAND_GATES_MOST`
 - (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
   conductor's lane locks
 - (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
