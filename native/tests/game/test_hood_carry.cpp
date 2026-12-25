@@ -18,7 +18,7 @@ namespace {
 constexpr double FRAME = 1.0 / 60.0;
 
 std::unique_ptr<lab::Pupil> bench_with_beaker(int col) {
-	const json beaker = { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 400 },
+	const json beaker = { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 },
 		{ "wall", "glass" }, { "wall_g", 40 }, { "at", { col, 10 } },
 		{ "contents", { { "water", { { "g", 200 } } }, { "ammonia_aq", { { "mol", 2.0 } } } } } };
 	const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } },

@@ -366,6 +366,16 @@ const Object &room_air() {
 	return o;
 }
 
+// (Stage 1329, GAME_SPEC §13.25) a bench's fume hood: where it stands and how wide, in squares
+const Object &hood() {
+	static const Object o{ .name = "the bench's hood",
+		.keys = {
+			K("col", INTEGER).d("its leftmost square (none: as far right as it fits)"),
+			K("cols", INTEGER).d("how many squares wide (none: the space a person is owed, data/hood.json)"),
+		} };
+	return o;
+}
+
 const Object &room() {
 	static const Object o{ .name = "the bench's room",
 		.keys = {
@@ -409,6 +419,7 @@ const Object &bench() {
 			K("readings", STRING).words({ "truth", "instruments" }).d("(Stage 50) readings true, or an instrument's"),
 			K("seed", UNSIGNED).d("what draws its unknowns and a hand's misses"),
 			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
+			K("hood", OBJECT | NUL).of_(hood()).d("(Stage 1329, §13.25) its fume hood over some of its squares; null for none"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
