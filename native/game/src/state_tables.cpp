@@ -652,7 +652,7 @@ Record<Item> make_item_record() {
 			.since(264));
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
-	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
+	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "split_set", "laid_at", "burnt_at", "contact_span", "facing_span", "room_span", "facing_pieces", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "strain", "hoop_k", "hoop_cm", "hoop_made", "profile_made" }, "(Stage 714) its glass's stress read again from its cells each step, its hoop reading a cache of its profile"));
 	f.push_back(derived<Item>({ "boil_safe_cm3", "boil_safe_w" }, "(Stage 989) a liquid and a heat under which the vessel was found not to boil over, for warn_boil_over (a cache: read again past either)"));

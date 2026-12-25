@@ -1290,6 +1290,7 @@ auto Lab::Impl::set_walls() -> void {
 			continue; // (Stage 591: a floor, a wet wall and a dry one)
 		}
 		std::vector<walls::Ring> rings = rings_now(x, g);
+		x.split_set = wall_split(x, g); // (Stage 1399) the wall these conductances are set on, for strain_walls to read
 		// its column, from the top down; a cell it has no contact with yet (a layer it grew) gets them
 		std::vector<CellId> column{ x.cell };
 		for (const CellId c : layers_of(x)) {

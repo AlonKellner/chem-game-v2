@@ -108,7 +108,18 @@ auto Lab::Impl::strain_walls() -> void {
 				continue;
 			}
 		}
-		const std::vector<walls::Ring> rings = rings_now(x, g);
+		// (Stage 1399) THE WALL ITS EDGES WERE SET ON, not the wall as it stands. set_walls cuts a vessel's rings at the
+		// split of the moment and sets each edge's conductance on those areas; move_splits then moves the glass to the
+		// liquid's new level, and the next set_walls makes the two agree again. For the one step in between, reading a
+		// ring's area off the MOVED wall while its conductance still belongs to the old one divides a real flow by an
+		// area it never flowed through. In copper_cycle that reads 59.840 % of what cracks a funnel at step 2281, where
+		// the solid leaves its stem in one step: ring 1's wetted inside face falls to 0.0684 cm2 while the one edge that
+		// counts still carries 0.3636 W, which is 53,146 W/m2 through glass that never saw it.
+		// Only the READING changes. The conductance itself is left alone, because that one drives the heat every
+		// experiment records: scaling it would move every digest in the game for a mismatch that lasts a single step,
+		// where here only strain, its warnings and its cracks can differ.
+		const std::vector<walls::Ring> rings = x.split_set >= 0.0 && x.rings.size() == 3 ? walls::rings_at(*g, x.split_set)
+																						: rings_now(x, g);
 		std::vector<CellId> column{ x.cell };
 		for (const CellId c : layers_of(x)) {
 			column.push_back(c);

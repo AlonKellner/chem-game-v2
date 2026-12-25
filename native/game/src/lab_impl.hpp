@@ -415,6 +415,11 @@ struct Item : Air {
 	int64_t crack_ticks = 0;
 	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
 	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
+	// (Stage 1399) the split set_walls CUT ITS RINGS AT, which is the wall as it stood before move_splits moved it.
+	// strain_walls reads a ring's areas, and its edges' conductances were set on these areas and not on the ones the
+	// moved wall gives: for the one step between the two, dividing the second by the first reads a flux that never
+	// flowed. -1: no wall set yet, and strain_walls falls back to the wall as it stands.
+	double split_set = -1.0;
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
 	// soot, by the heights it lays it at: lay_soot's, each step); none: by the glass's inside area
 	std::vector<std::pair<int32_t, std::vector<double>>> laid_at;
