@@ -722,6 +722,34 @@ void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
 	}
 }
 
+// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on its swan neck, its foot 3 squares wide and 41 cm tall at 11.75 pixels
+// a centimetre (design, a laboratory bench outlet's shape): its foot, its pillar, its arm out past its foot, its nozzle
+// down, and its handle, turned as far as it is open
+constexpr float TAP_W = 120, TAP_H = 480;
+
+void body_water_tap(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
+	const Rect &r = at;
+	const float s = r.w / TAP_W, x = r.x + 0.5f * r.w;
+	float mx = 0, my = 0;
+	tap_mouth(r, mx, my);
+	thing(who, "foot", OpticsBody::Slab, Rect{ r.x + 20 * s, r.y + r.h - 16 * s, r.w - 40 * s, 16 * s }, 5.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "pillar", OpticsBody::Slab, Rect{ x - 11 * s, r.y + 12 * s, 22 * s, r.h - 28 * s }, 6.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "arm", OpticsBody::Slab, Rect{ x - 11 * s, r.y + 8 * s, mx + 8 * s - (x - 11 * s), 16 * s }, 7.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "nozzle", OpticsBody::Slab, Rect{ mx - 8 * s, r.y + 16 * s, 16 * s, my - (r.y + 16 * s) }, 3.0f * s, "powder_grey", nullptr, in_hand);
+	// its handle: across its pillar shut, up as it opens
+	const float turn = static_cast<float>(v.cap), w = (46 - 26 * turn) * s, h = (12 + 26 * turn) * s;
+	thing(who, "handle", OpticsBody::Slab, Rect{ x - 0.5f * w, r.y + 0.36f * r.h - 0.5f * h, w, h }, 5.0f * s, "powder_dark", nullptr, in_hand);
+}
+
+void readout_water_tap(Ui::Impl &, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	const double ml_s = v.cap * instruments::water_tap().full_ml_s;
+	row(v.cap > 0.0 ? text_of("open: %.0f mL a second", ml_s) : std::string("shut"), INK, 18);
+	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs onto the floor" : "nothing open stands under its spout: its water would run onto the floor") : "over " + v.runs_into, v.runs_into.empty() && v.cap > 0.0 ? WARN : DIM, 15);
+	row("the water main: pure water, and it does not run out", DIM, 15);
+}
+
 void drop_density_meter(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
 	// (Stage 474) carried onto a vessel: its pump draws a sample from it
 	if (t.kind == "vessel") {
@@ -750,6 +778,7 @@ const UiKind KINDS[] = {
 	{ .name = "analytical_ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge }, // (Stage 546: each of its readings recorded)
 	{ .name = "refractometer", .w = REFRACTOMETER_W, .h = REFRACTOMETER_H, .body = body_refractometer, .readout = readout_refractometer, .record = "nd" }, // (Stage 474)
 	{ .name = "density_meter", .w = DENSITY_W, .h = DENSITY_H, .body = body_density_meter, .readout = readout_density_meter, .drop = drop_density_meter, .record = "g_cm3" },
+	{ .name = "water_tap", .w = TAP_W, .h = TAP_H, .body = body_water_tap, .readout = readout_water_tap }, // (Stage 1164)
 };
 
 } // namespace
@@ -765,6 +794,12 @@ const UiKind *ui_kind(std::string_view kind) {
 
 std::span<const UiKind> ui_kinds() {
 	return KINDS;
+}
+
+void tap_mouth(const Rect &r, float &x, float &y) {
+	const float square = r.w / 3.0f; // (its foot is 3 squares: kinds.cpp)
+	x = r.x + r.w + static_cast<float>(instruments::water_tap().reach_squares) * square;
+	y = r.y + 1.6f * square;
 }
 
 inline namespace ui_impl {
