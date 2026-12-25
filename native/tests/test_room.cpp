@@ -69,7 +69,7 @@ double table_saturation(double t) {
 	const SpeciesDef &water = builtin_species().species(builtin::water), &steam = builtin_species().species(builtin::steam);
 	const double dh = (steam.hf - water.hf) + (steam.cp - water.cp) * (t - T0);
 	const double ds = (steam.s0 - water.s0) + (steam.cp - water.cp) * std::log(t / T0);
-	return P_STANDARD * std::exp(-(dh - t * ds) / (GAS_CONSTANT * t));
+	return P_STANDARD * std::exp(-(dh - t * ds + real_gibbs_of(steam, t)) / (GAS_CONSTANT * t)); // (Stage 1042: pure steam's residual)
 }
 double boils_at(double pascal) {
 	double lo = 280.0, hi = 450.0;

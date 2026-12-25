@@ -1,5 +1,6 @@
 // The room's pressure in the lab (GAME_SPEC §6, The room's pressure; §13.7; Stage 101): a bench's `room.kpa`, an open
 // vessel standing at it, saved and loaded; the experiment `mountain`.
+#include "lab/bubbles.hpp"
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
@@ -89,7 +90,10 @@ TEST_CASE("room lab: at 70 kPa a beaker of water at full flame comes to its boil
 	ok(*l, R"({"do":"wait","seconds":60})");
 	const ItemView v = item(*l, "beaker");
 	MESSAGE("at 70 kPa it boils at " << boils << " C, a minute on " << v.celsius << " C; " << v.liquid_ml << " mL left");
-	CHECK(boils == doctest::Approx(90.0).epsilon(3e-3)); // (the table's 89.95: Stage 101's core test; Stage 514: 89.98, where the reservoir's heat held it at 90.27)
+	// (the table's 89.95: Stage 101's core test; Stage 514: 89.98, where the reservoir's heat held it at 90.27; Stage 1042:
+	// 89.53, 0.3 K under the table's 89.83 as it stood under its 90.27, steam a real gas whose residual is taken at one bar,
+	// not 70 kPa's: T-GEN-13a)
+	CHECK(boils == doctest::Approx(89.5).epsilon(3e-3));
 	CHECK(v.celsius == doctest::Approx(boils).epsilon(1e-3));
 	CHECK(v.boiling);
 	CHECK_FALSE(l->failed());

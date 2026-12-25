@@ -3,6 +3,7 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -312,4 +313,269 @@ TEST_CASE("goals: on the screen: a slot for each, a drop onto a slot, the player
 	click("edit:item:crystals");
 	click("edit:set");
 	CHECK(item(ui->lab().view(), "notice1").part.quantity.item == "crystals");
+}
+
+// (Stage 1169) the warm bench with a game goal judged on the bench's own cup where it stands, held for a minute
+std::string held_bench() {
+	nlohmann::json b = nlohmann::json::parse(warm_bench(false));
+	b["goals"] = nlohmann::json::parse(R"([{"id": "kept", "name": "the cup kept warm", "slot": 1, "item": "cup", "for_s": 60, "terms": [
+		{"quantity": {"what": "celsius"}, "compare": "above", "value": 40}]}])");
+	return b.dump();
+}
+
+TEST_CASE("goals: a goal on a bench vessel is judged where it stands, met once its terms have held for its time on the lab's clock; its slot takes no hand-in (Stage 1169)") {
+	auto l = open_text(held_bench());
+	REQUIRE(l->view().goals.size() == 1);
+	CHECK(l->view().goals[0].item == "cup");
+	CHECK(refused(*l, R"({"do": "submit", "item": "cold", "slot": 1})").find("judged on the bench") != std::string::npos);
+	must(*l, R"({"do": "submit", "item": "cold"})"); // with no slot: never the bench vessel's goal's slot
+	CHECK(item(l->view(), "cold").slot == 2);
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*l, R"({"do": "wait_until", "item": "cup", "above_c": 45, "timeout": 600})");
+	CHECK_FALSE(l->view().goals[0].met); // held, not yet for a minute
+	CHECK(l->view().goals[0].since >= 0);
+	must(*l, R"({"do": "wait", "seconds": 30})");
+	CHECK_FALSE(l->view().goals[0].met);
+	// saved and loaded mid-hold: the same since, and the same moment it is met
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->view().goals == l->view().goals);
+	must(*l, R"({"do": "wait", "seconds": 35})");
+	must(*again, R"({"do": "wait", "seconds": 35})");
+	CHECK(l->view().goals[0].met);
+	CHECK(again->view().goals == l->view().goals);
+	CHECK(count(*l, Notice::Event, "goal met: the cup kept warm") == 1);
+	// a break starts its time again
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 0})");
+	REQUIRE(l->advance(60 * 600, why));
+	CHECK(item(l->view(), "cup").celsius < 40.0);
+	CHECK_FALSE(l->view().goals[0].met);
+	CHECK(l->view().goals[0].since == -1);
+}
+
+TEST_CASE("goals: a bench's goal naming no vessel of it, or a time that is not one, is refused (Stage 1169)") {
+	for (const char *bad : { R"({"item": "nothing"})", R"({"item": "burner"})", R"({"item": 3})", R"({"for_s": -1})", R"({"for_s": "a minute"})" }) {
+		nlohmann::json b = nlohmann::json::parse(held_bench());
+		b["goals"][0].erase("item");
+		b["goals"][0].erase("for_s");
+		b["goals"][0].update(nlohmann::json::parse(bad));
+		std::string why;
+		CHECK_MESSAGE(lab::Lab::open(b.dump(), why) == nullptr, bad);
+		// a value of the wrong form the schema refuses first, by its key's name; one of the right form, the bench's goal
+		CHECK_MESSAGE((why.find("the bench's goal \"kept\"") != std::string::npos || why.find("item") != std::string::npos ||
+							  why.find("for_s") != std::string::npos),
+				bad << ": " << why);
+	}
+}
+
+// (Stage 1223, GAME_SPEC §13.5; puzzle system 2) a goal term by a colour's name: the complexes' beakers, each named as the
+// readout names daylight through it (ISCC-NBS, Stage 273)
+TEST_CASE("goals: a term by colour name is met where the vessel's liquid is named so, and not where it is named otherwise; an unknown name is refused (Stage 1223)") {
+	nlohmann::json b = nlohmann::json::parse(read("data/benches/complexes.json"));
+	std::string why;
+	auto probe = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(probe != nullptr, why);
+	const auto named = [&](const std::string &id) {
+		for (const lab::ItemView &v : probe->view().items) {
+			if (v.id == id) {
+				return lab::colour_named(v);
+			}
+		}
+		return std::string();
+	};
+	const std::string tetrammine = named("tetrammine"), copper = named("copper"), pink = named("cobalt_pink");
+	MESSAGE("tetrammine " << tetrammine << ", copper " << copper << ", cobalt_pink " << pink);
+	REQUIRE_FALSE(tetrammine.empty());
+	REQUIRE(tetrammine != pink);
+	const auto term = [](const std::string &name, bool is) {
+		return nlohmann::json{ { "quantity", { { "what", "colour" }, { "measure", name } } }, { "compare", is ? "at_least" : "below" }, { "value", 1 } };
+	};
+	b["goals"] = nlohmann::json::array({
+		{ { "id", "deep" }, { "name", "the ammine's colour" }, { "slot", 1 }, { "item", "tetrammine" }, { "terms", { term(tetrammine, true) } } },
+		{ { "id", "wrong" }, { "name", "the ammine as the pink" }, { "slot", 2 }, { "item", "tetrammine" }, { "terms", { term(pink, true) } } },
+		{ { "id", "not_pink" }, { "name", "the ammine not pink" }, { "slot", 3 }, { "item", "tetrammine" }, { "terms", { term(pink, false) } } },
+	});
+	auto l = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE(l->command(R"({"do": "wait", "seconds": 1})", why));
+	const auto met = [&](const std::string &id) {
+		for (const lab::Goal &g : l->view().goals) {
+			if (g.id == id) {
+				return g.met;
+			}
+		}
+		return false;
+	};
+	CHECK(met("deep"));
+	CHECK_FALSE(met("wrong"));
+	CHECK(met("not_pink"));
+	// read as a quantity, in words
+	const lab::Quantity q{ "tetrammine", "colour", tetrammine };
+	CHECK(lab::shown(q, 1.0) == tetrammine);
+	CHECK(lab::shown(q, 0.0) == "not " + tetrammine);
+	// the goal's slot says it in plain words
+	auto ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 3; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const std::string text = ui->draw().text;
+	const std::string nul(1, '\0');
+	CHECK(text.find(nul + "is " + tetrammine + nul) != std::string::npos);
+	CHECK(text.find(nul + "is not " + pink + nul) != std::string::npos);
+	CHECK(text.find("at least " + tetrammine) == std::string::npos);
+	// a name not of the 29, refused with the reason
+	b["goals"][0]["terms"][0]["quantity"]["measure"] = "sky";
+	CHECK(lab::Lab::open(b.dump(), why) == nullptr);
+	CHECK(why.find("ISCC-NBS") != std::string::npos);
+}
+
+// (the inbox's rule since 779: played at a person's pace, frame by frame through Ui::locate) a slot's goal by a colour's
+// name: the ammine's beaker carried to it by hand, the slot then saying the colour it is now, and the goal met
+TEST_CASE("goals: a colour goal at a person's pace: the beaker carried by hand to its slot, the slot says the colour it is now, met (Stage 1223)") {
+	nlohmann::json b = nlohmann::json::parse(read("data/benches/complexes.json"));
+	std::string why;
+	auto probe = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(probe != nullptr, why);
+	std::string named;
+	for (const lab::ItemView &v : probe->view().items) {
+		named = v.id == "tetrammine" ? lab::colour_named(v) : named;
+	}
+	REQUIRE_FALSE(named.empty());
+	b["goals"] = nlohmann::json::parse(R"([{"id": "deep", "name": "a deep blue", "slot": 1, "terms": [
+		{"quantity": {"what": "colour", "measure": ")" + named + R"("}, "compare": "at_least", "value": 1}]}])");
+	lab::Pupil p;
+	p.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	CHECK(p.drawn("is " + named));
+	CHECK_FALSE(p.drawn("now " + named));
+	lab::TutorialGesture g;
+	g.drag = true;
+	g.what = "item:tetrammine";
+	g.to = "slot:1";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(120);
+	const auto slot = [&] {
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.id == "tetrammine") {
+				return v.slot;
+			}
+		}
+		return -1;
+	};
+	REQUIRE(slot() == 1);
+	p.frames(60);
+	CHECK(p.drawn("now " + named));
+	CHECK(p.ui->lab().view().goals.at(0).met);
+}
+
+// (Stage 1249, GAME_SPEC §13.5; puzzle system 2 and 3) a goal term by the player's own label (Stage 1170): a secret cup to
+// be named for what it holds
+std::string labelled_bench() {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": true}, "items": [
+		{"id": "cup", "at": [20, 20], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "label": "unknown A",
+			"contents": {"water": {"g": 20}, "hydrochloric_acid_aq": {"mol": 0.01}}}],
+		"goals": [{"id": "named", "name": "the acid named", "slot": 1, "item": "cup", "terms": [
+			{"quantity": {"what": "labelled", "measure": "acid|hydrochloric acid"}, "compare": "at_least", "value": 1}]}]})";
+}
+
+TEST_CASE("goals: a term by the player's own label is met where it is one of the words asked, case and spaces aside; an empty word is refused (Stage 1249)") {
+	auto l = open_text(labelled_bench());
+	CHECK_FALSE(l->view().goals[0].met); // no label of the player's
+	for (const auto &[text, met] : std::vector<std::pair<std::string, bool>>{ { "water", false }, { " Acid ", true }, { "hydrochloric ACID", true }, { "acid?", false }, { "", false } }) {
+		must(*l, nlohmann::json{ { "do", "relabel" }, { "item", "cup" }, { "text", text } }.dump());
+		must(*l, R"({"do": "wait", "seconds": 1})");
+		CHECK_MESSAGE(l->view().goals[0].met == met, '"' << text << '"');
+	}
+	CHECK(lab::labelled_as("Acid", "acid"));
+	CHECK_FALSE(lab::labelled_as("", "acid"));
+	const lab::Quantity q{ "cup", "labelled", "acid|hydrochloric acid" };
+	CHECK(lab::shown(q, 1.0) == "labelled \"acid\"");
+	CHECK(lab::shown(q, 0.0) == "not labelled \"acid\"");
+	for (const char *bad : { "acid||hcl", "|acid", " ", "acid| " }) {
+		nlohmann::json b = nlohmann::json::parse(labelled_bench());
+		b["goals"][0]["terms"][0]["quantity"]["measure"] = bad;
+		std::string why;
+		CHECK_MESSAGE(lab::Lab::open(b.dump(), why) == nullptr, bad);
+		CHECK(why.find("by its words") != std::string::npos);
+	}
+}
+
+// (the inbox's rule since 779: played at a person's pace, frame by frame through Ui::locate) the cup named by its label,
+// typed key by key on its readout's "label" button: the goal met, its slot saying so
+TEST_CASE("goals: a label goal at a person's pace: the cup chosen, its label button pressed, Acid typed key by key and Enter: met, the slot says it (Stage 1249)") {
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(labelled_bench(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	CHECK(p.drawn("is labelled \"acid\""));
+	lab::TutorialGesture g;
+	g.what = "item:cup";
+	g.button = lab::TutorialGesture::Right; // (chosen, not carried)
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(10);
+	g = lab::TutorialGesture{};
+	g.what = "relabel:cup";
+	REQUIRE_MESSAGE(p.person(g, why), why);
+	p.frames(10);
+	for (const char c : std::string("Acid")) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		p.frames(7); // eight keys a second
+	}
+	CHECK_FALSE(p.ui->lab().view().goals[0].met); // (not yet kept)
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(30);
+	CHECK(p.item("cup")->second_label == "Acid");
+	CHECK(p.ui->lab().view().goals[0].met);
+	CHECK(p.drawn("met"));
+}
+
+// (Stage 1227, GAME_SPEC §13.5 "A goal's progress"; R-UI-4's lab half) how near a goal is, from where its terms were
+// first read: the warm bench's cup heated toward 40 C, then held there for its minute
+TEST_CASE("goals: a goal's progress runs from where its terms were first read to 1 when met, never back over a hold's start; a held goal's half its time; saved (Stage 1227)") {
+	auto l = open_text(warm_bench(true));
+	REQUIRE(l->view().goals.size() == 1);
+	CHECK(l->view().goals[0].progress == 0.0); // nothing in its slot: no reading
+	must(*l, R"({"do": "submit", "item": "cup", "slot": 1})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	const lab::Goal first = l->view().goals[0];
+	REQUIRE(first.terms.size() == 2);
+	CHECK(first.terms[1].started);
+	CHECK(first.terms[1].from == doctest::Approx(20.0).epsilon(0.02)); // the room's 20 C
+	CHECK(first.progress < 0.05); // 20 C of the way to 40: none yet
+	// back to the bench, heated, handed in again
+	must(*l, R"({"do": "place", "item": "cup", "at": [0, 0]})"); // taken out again, as from Storage
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*l, R"({"do": "wait_until", "item": "cup", "above_c": 30, "timeout": 600})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 0})");
+	must(*l, R"({"do": "submit", "item": "cup", "slot": 1})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	const double half = l->view().goals[0].progress;
+	CHECK(half > 0.3);
+	CHECK(half < 0.75);
+	CHECK(l->view().goals[0].terms[1].from == first.terms[1].from); // from where it was first read, kept
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->view().goals[0].terms == l->view().goals[0].terms);
+	CHECK(again->view().goals[0].progress == doctest::Approx(half));
+	// a held goal: its terms met, half; its minute, the other half; 1 once met
+	auto h = open_text(held_bench());
+	must(*h, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*h, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*h, R"({"do": "wait_until", "item": "cup", "above_c": 45, "timeout": 600})");
+	const double held0 = h->view().goals[0].progress;
+	CHECK(held0 >= 0.5);
+	CHECK(held0 < 0.6);
+	must(*h, R"({"do": "wait", "seconds": 30})");
+	CHECK(h->view().goals[0].progress == doctest::Approx(0.75).epsilon(0.05));
+	CHECK(h->view().goals[0].progress < 1.0);
+	must(*h, R"({"do": "wait", "seconds": 35})");
+	REQUIRE(h->view().goals[0].met);
+	CHECK(h->view().goals[0].progress == 1.0);
 }

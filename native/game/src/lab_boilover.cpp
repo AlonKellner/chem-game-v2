@@ -19,7 +19,7 @@ using namespace chem;
 namespace {
 
 constexpr double PI_ = 3.14159265358979323846;
-constexpr int SLICES = 64; // the walk up a vessel's inside
+constexpr int SLICES = glass::Vessel::SWELL_SLICES; // the walk up a vessel's inside
 constexpr double NEAR_CM = 1.0; // (q222: "1 cm from its brim") warned of as its swollen level comes this near
 constexpr double CLEAR_CM = 2.0; // and again only once it has fallen this far from it
 constexpr double FOAM_TRACE_M3 = 1e-12; // (Stage 881) a foam under a thousandth of a microlitre: none
@@ -38,10 +38,11 @@ auto Lab::Impl::swell_walk(const glass::Vessel &g, double liquid_cm3, double vap
 	}
 	double placed = 0.0, below = 0.0;
 	const double bubbly = bubbles::drift(0.0, celsius, &table()), c0 = bubbles::distribution(); // (its liquid read once)
+	const bool tabled = g.swell_below.size() == static_cast<size_t>(SLICES) && g.swell_radius.size() == static_cast<size_t>(SLICES); // (Stage 1110: made with it)
 	for (int i = 0; i < SLICES; ++i) {
 		const double y0 = floor + (top - floor) * i / SLICES, y1 = floor + (top - floor) * (i + 1) / SLICES;
-		const double space = g.volume_below(y1) - below;
-		const double r = g.radius_inside(0.5 * (y0 + y1)); // cm
+		const double space = (tabled ? g.swell_below[static_cast<size_t>(i)] : g.volume_below(y1)) - below;
+		const double r = tabled ? g.swell_radius[static_cast<size_t>(i)] : g.radius_inside(0.5 * (y0 + y1)); // cm
 		const double section = PI_ * r * r; // cm^2
 		const double j = section > 0.0 ? vapour_cm3_s / section * 1e-2 : 0.0; // m/s
 		const double share = placed < bubbles_cm3 && j > 0.0 ? j / (c0 * j + std::max(bubbly, bubbles::slug_drift(2.0 * r * 1e-2))) : 0.0;

@@ -7,6 +7,7 @@
 #include "lab/optics_print.hpp"
 #include "lab/shock.hpp"
 #include "lab/coat.hpp"
+#include "lab/colour.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -186,6 +187,12 @@ auto Ui::Impl::note_flows() -> void {
 		// (a lock exchange is over in a lab second: past EXCHANGE_MOST_S of its sides still unlike, what is left is slow,
 		// a gradient's own pace, and the clock is the player's again)
 		Flowing &across = flowing[v.id];
+		// (Stage 1162, GAME_SPEC §13.4) a clock set back (a rollback): another run of the vessel, nothing of the last one's
+		// eases or plumes go on into it. Its easing is by the lab's time (Eased), which stood at its start until the run
+		// came again to where it had been seen: a colour eased from stayed drawn
+		if (view.ticks < across.ticks) {
+			across = Flowing{};
+		}
 		if (runs_across(v)) {
 			across.across_since = across.across_since >= 0.0 ? across.across_since : seconds_of_ticks(view.ticks);
 			exchanging = exchanging || seconds_of_ticks(view.ticks) - across.across_since < EXCHANGE_MOST_S;
@@ -194,6 +201,7 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		Flowing &f = flowing[v.id];
 		note_plumes(v, f);
+		note_cloud(v, f);
 		// (Stage 933) and seen at all: a screen that has drawn no frame yet showed none of it (a test's commands before its first
 		// frame: the cyclohexane frozen through in its tube was drawn coming from the empty tube the screen opened with)
 		const bool shown = f.framed;
@@ -265,7 +273,8 @@ auto Ui::Impl::note_flows() -> void {
 				}
 				return 1.0 - chem::portable::exp(-per_cm * share * TINT_PATH_CM) >= TINT_SEEN;
 			};
-			const bool solids = came != 0.0 && (seen_ml(came) || (came > 0.0 && clouds()));
+			// (Stage 1162: what a drop makes comes as it is blended in, note_cloud's, not in this ease)
+			const bool solids = came != 0.0 && !(f.cloud_theta > 0.0) && (seen_ml(came) || (came > 0.0 && clouds()));
 			if (solids || liquid_gone) {
 				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
 			}
@@ -332,28 +341,21 @@ auto Ui::Impl::note_flows() -> void {
 		const glass::Vessel *heap_glass = heap_moved != 0.0 ? glass_of(v) : nullptr;
 		// (a tip the lab made a TIP_S or more before this frame, a command's long wait between: its ease run before it is
 		// seen, drawn where it is)
-		const bool heap_seen = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S
-			&& (heap_glass == nullptr || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
-		if (heap_seen) {
+		// (Stage 1147) and whatever its height, one gone whole or come from none: a residue's grains over the floor are seen
+		// by their colour, not their height (separate's 0.15 mL left in the mix, 81 um deep, gone in one command at once)
+		const bool whole = heap_moved != 0.0 && std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml);
+		const bool heap_tipped = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S;
+		const bool heap_seen = heap_tipped && (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
+		std::vector<SubstanceView> of; // (each species' gain; under nought, loss)
+		if (heap_tipped) {
 			const double share = heap_moved / solid_change;
-			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
-			if (h.bare && !h.gained) {
-				h.strata = f.strata;
-				h.bed_share = f.bed_share;
-				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
-				h.wet_ml = std::max((v.condensed_ml - held) - solid_before, 0.0);
-				h.liquid_ml = std::max(-liquid, 0.0);
-				h.capillary_cm = f.capillary_cm;
-				h.wall_cos = f.wall_cos;
-				h.dry_cos = f.dry_cos;
-			}
 			const auto put = [&](const SubstanceView &c, double k) {
 				SubstanceView d = c;
 				d.mol = k * c.mol;
 				d.g = k * c.g;
 				d.ml = k * c.ml;
 				d.particles = static_cast<int64_t>(std::llround(k * static_cast<double>(c.particles))); // (a species gone whole: its grains as many fewer)
-				h.of.push_back(d);
+				of.push_back(d);
 			};
 			for (const SubstanceView &c : solids) {
 				const auto was = std::find_if(f.solids.begin(), f.solids.end(), [&](const SubstanceView &w) { return w.species == c.species; });
@@ -371,6 +373,25 @@ auto Ui::Impl::note_flows() -> void {
 					put(w, -share); // (gone whole)
 				}
 			}
+		}
+		// (Stage 1147) a tip each vessel it moved takes part in, its own move seen or not: a residue tipped onto a filter's
+		// cake, too little to raise it a seen step, comes onto it as it leaves its beaker (kept below if a vessel's move in the
+		// same tip is seen)
+		if (heap_tipped) {
+			Flowing::Heaped h{ clock, eased_now(), {}, std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml), solid_change > 0.0, f.block && solid_change < 0.0, {}, 0.5 };
+			if (h.bare && !h.gained) {
+				h.strata = f.strata;
+				h.bed_share = f.bed_share;
+				// (what it held beyond its solids, its liquid in their pores: the wet bed it was, drawn wet as it goes)
+				h.wet_ml = std::max((v.condensed_ml - held) - solid_before, 0.0);
+				h.liquid_ml = std::max(-liquid, 0.0);
+				h.capillary_cm = f.capillary_cm;
+				h.wall_cos = f.wall_cos;
+				h.dry_cos = f.dry_cos;
+			}
+			h.of = std::move(of);
+			h.seen = heap_seen;
+			h.held_over = v.pours_into >= 0 && !v.inverted && v.place == "bench";
 			f.heaped.push_back(std::move(h));
 		}
 		f.solids = std::move(solids);
@@ -400,6 +421,22 @@ auto Ui::Impl::note_flows() -> void {
 			});
 		});
 	}
+	// (Stage 1147) a tip is seen if any vessel's move in it is: one whose own move was not seen is kept by a seen one of the
+	// same solids, the other way, at the same moment; the rest are as the lab has them
+	std::vector<bool> kept(heaps_now.size(), true);
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		const Flowing::Heaped &h = *heaps_now[k].second;
+		kept[k] = h.seen || std::any_of(heaps_now.begin(), heaps_now.end(), [&](const auto &other) {
+			return other.first != heaps_now[k].first && other.second->seen && std::any_of(other.second->of.begin(), other.second->of.end(), [&](const SubstanceView &e) {
+				return std::any_of(h.of.begin(), h.of.end(), [&](const SubstanceView &d) { return e.species == d.species && (e.ml > 0.0) != (d.ml > 0.0); });
+			});
+		});
+	}
+	for (size_t k = 0; k < heaps_now.size(); ++k) {
+		if (!kept[k]) {
+			heaps_now[k].second->of.clear(); // (erased with the rest that pair with nothing, below)
+		}
+	}
 	for (auto &[id, f] : flowing) {
 		std::erase_if(f.heaped, [](const Flowing::Heaped &h) { return h.of.empty(); });
 		// (a tip's heap is drawn as it falls, Stage 720's: Stage 764's ease of the same solids at the same moment is not drawn too)
@@ -419,6 +456,122 @@ static double kg_l(const LayerView &layer) {
 	}
 	const double ml = layer.solution_ml();
 	return ml > 0.0 ? g / ml : 0.0;
+}
+
+// (Stage 1162) a solid a share `t` of the way from as it was to as it is: its amounts, its grains' number and their
+// size together (a second drop's hydroxide grew the grains: as many fewer of the new size were drawn than there had
+// been, the cloud brighter for a moment before it darkened)
+static void toward(SubstanceView &c, const SubstanceView &was, const SubstanceView &is, double t) {
+	const auto at = [t](double a, double b) { return a + t * (b - a); };
+	c.mol = at(was.mol, is.mol);
+	c.g = at(was.g, is.g);
+	c.ml = at(was.ml, is.ml);
+	c.particles = static_cast<int64_t>(std::llround(at(static_cast<double>(was.particles), static_cast<double>(is.particles))));
+	c.size_um = was.particles > 0 && is.particles > 0 ? at(was.size_um, is.size_um) : is.particles > 0 ? is.size_um : was.size_um;
+}
+
+static std::vector<SubstanceView> solids_of(const ItemView &v) {
+	std::vector<SubstanceView> out;
+	for (const SubstanceView &c : v.contents) {
+		if (c.phase == 's' && !c.wall) {
+			out.push_back(c);
+		}
+	}
+	return out;
+}
+
+// (Stage 1162) `shown` a share `t` of the way to `lab`'s solids: one the lab has no more goes to none of it
+static void cloud_toward(std::vector<SubstanceView> &shown, const std::vector<SubstanceView> &lab, double t) {
+	const auto same = [](const SubstanceView &s) { return [&s](const SubstanceView &o) { return o.species == s.species; }; };
+	for (const SubstanceView &is : lab) {
+		if (std::none_of(shown.begin(), shown.end(), same(is))) {
+			SubstanceView none = is;
+			none.mol = none.g = none.ml = 0.0;
+			none.particles = 0;
+			shown.push_back(none);
+		}
+	}
+	for (SubstanceView &s : shown) {
+		const auto is = std::find_if(lab.begin(), lab.end(), same(s));
+		SubstanceView to = is != lab.end() ? *is : s;
+		if (is == lab.end()) {
+			to.mol = to.g = to.ml = 0.0;
+			to.particles = 0;
+		}
+		toward(s, SubstanceView(s), to, t);
+	}
+}
+
+// (Stage 1190, GAME_SPEC §13.4 What it brings, where it lands) how far under its level a stirred liquid's surface is
+// `x_cm` from its vessel's axis: its vortex's cone, its tip on the upright through its middle (Lying::vortex), as the
+// scene draws it; nought past the cone's edge, and with no vortex
+static double vortex_dip(const contents::Lying &l, double x_cm) {
+	if (!(l.vortex.height > 0.0) || !(l.vortex.across > 0.0)) {
+		return 0.0;
+	}
+	return l.vortex.height * std::max(1.0 - std::fabs(x_cm - l.vortex.x) / l.vortex.across, 0.0);
+}
+
+// (Stage 1190; the user: "it should start at the bottom of the stir cone") where a drop from `source_id` meets the liquid of
+// `at`: across it (`x_cm` from its axis: a tip's drops on the screen's column of the tip as it is drawn now, a lip's on
+// the axis), and under the level by the vortex's cone there (returned, cm; `top` the surface it meets, cm up the
+// vessel; still: its level, nought under it)
+auto Ui::Impl::plume_met(const ItemView &at, const glass::Vessel &g, const std::string &source_id, double &x_cm, double &top) const -> double {
+	x_cm = 0.0;
+	if (const int source = item_index(source_id), self = item_index(at.id); source >= 0 && self >= 0 && source < supply_base) {
+		const ItemView &u = view.items[static_cast<size_t>(source)];
+		const Rect from_r = seen(source), to_r = seen(self);
+		if (to_r.w > 0.0f && (u.drains_to == self || (u.pours_into == self && u.inverted))) {
+			x_cm = static_cast<double>(from_r.cx() - to_r.cx()) * 2.0 * g.widest() / static_cast<double>(to_r.w);
+		}
+	}
+	if (!(at.vortex > 0.0)) {
+		return 0.0;
+	}
+	const double sediment = at.sediment_ml();
+	const SedimentLie lies_as = sediment_lie(g, at, sediment, contents::REPOSE);
+	const contents::Lying l = contents::lying(g, 0.0, std::max(at.condensed_ml - sediment, 0.0) + at.displaced_ml + at.swell_ml, sediment, at.vortex, 1,
+			optics_liquid(at.capillary_cm, at.wall_cos, at.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
+	if (!l.liquid) {
+		return 0.0;
+	}
+	// (a stirred surface stands higher at the glass than its level would, and dips at its cone)
+	const double dip = vortex_dip(l, x_cm);
+	top = l.liquid_level - dip;
+	return dip;
+}
+
+// the share of the way to the lab's gone in `dt` of its seconds at the blend time `theta` (Stage 697's law)
+static double blended_in(double dt, double theta) {
+	return theta > 0.0 ? 1.0 - chem::portable::exp(-std::max(dt, 0.0) / theta * 2.995732273553991) : 1.0; // (0.05^x: ln 20)
+}
+
+auto Ui::Impl::note_cloud(const ItemView &v, Flowing &f) -> void {
+	const double now_s = seconds_of_ticks(view.ticks);
+	if (!(f.cloud_theta > 0.0)) {
+		// (begun as a drop's plume is, from what the screen had of it: a vessel it has seen)
+		if (f.streaks() && f.ticks >= 0 && f.framed) {
+			f.cloud = solids_of(f.last);
+			f.cloud_at = now_s;
+			f.cloud_theta = f.theta;
+		}
+		return;
+	}
+	const std::vector<SubstanceView> lab_has = solids_of(v);
+	cloud_toward(f.cloud, lab_has, blended_in(now_s - f.cloud_at, f.cloud_theta));
+	f.cloud_at = now_s;
+	f.cloud_theta = f.streaks() && f.theta > 0.0 ? f.theta : f.cloud_theta;
+	if (!f.streaks()) { // (its plumes gone: done once what is shown is the lab's)
+		const bool there = std::all_of(f.cloud.begin(), f.cloud.end(), [&](const SubstanceView &s) {
+			const auto is = std::find_if(lab_has.begin(), lab_has.end(), [&](const SubstanceView &o) { return o.species == s.species; });
+			const double ml = is != lab_has.end() ? is->ml : 0.0;
+			return std::fabs(s.ml - ml) <= 0.01 * std::max(s.ml, ml);
+		});
+		if (there) {
+			f.cloud.clear();
+			f.cloud_theta = 0.0;
+		}
+	}
 }
 
 // (Stage 758, GAME_SPEC §6 Side by side; SM1) a split vessel whose liquids run across: its sides open (no partition, no porous
@@ -487,7 +640,9 @@ auto Ui::Impl::note_grown(const ItemView &v, Flowing &f, bool seen_before) -> vo
 }
 
 // (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) what of a drop's plume is drawn at the lab's second `at`:
-// coming in over ARRIVE_S of it (smoothstep: the drop as it enters), fading as its vessel blends it (1 - 0.05^(t /
+// (Stage 1190, SM1: the user, "a sudden shift in colour, shape and size") all of it from its landing, the drop that fell
+// going on as its run's first frame (the drop just under the surface, its liquid's own colour through its thickness),
+// no longer coming in over ARRIVE_S from nothing; fading as its vessel blends it (1 - 0.05^(t /
 // theta) of it blended after t s, Stage 697's law, Fort and Jirout's logarithmic decay; its blend time its stirrer's or
 // its landing's own power's, the shorter), and over the last fifth of its run's ages (its run ends: what is left of it
 // is the vessel's own colour, which holds the drop already)
@@ -496,14 +651,14 @@ auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at) 
 	if (!(f.theta > 0.0) || p.run == nullptr || p.run->ages.empty() || t < 0.0) {
 		return 0.0;
 	}
-	const double u = std::clamp(t / ARRIVE_S, 0.0, 1.0), last = p.run->ages.back() * p.unit_s;
+	const double last = p.run->ages.back() * p.unit_s;
 	const double e = std::clamp((last - t) / (0.2 * last), 0.0, 1.0);
 	const double blended = p.blended + std::max(at - p.blended_at, 0.0) / f.theta; // (its blend times' integral to `at`)
-	return u * u * (3.0 - 2.0 * u) * e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
+	return e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
 }
 
-// (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it sinks
-// in, a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
+// (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it mixes
+// with, heavier (it sinks) or (Stage 1146) lighter (it rises: its runs' g' under nought), a drop's plume (several drops in one step: one plume of all of them); those gone dropped; the blend time as the
 // step left it; the mixes taken again where they are due
 auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 	namespace dp = lab::drop_plume;
@@ -523,16 +678,23 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 	std::erase_if(f.plumes, [&](const Flowing::Plume &p) { return now_s - p.at > ARRIVE_S && plume_kept(f, p, now_s) < PLUME_GONE; });
 	const double came = f.landed >= 0.0 ? v.landed_ml - f.landed : 0.0;
 	f.landed = v.landed_ml;
-	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && v.landed_g > 0.0 && v.landed_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
+	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && !v.landed_apart && v.landed_g != 0.0 && v.landed_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
 		// its radius (all that came, as one drop), its buoyant Reynolds number, its ring's start (Peck and Sigurdson's
 		// sixth of its landing speed: data/drop_plume.json), its floor in its radii
 		Flowing::Plume p;
 		p.at = now_s;
 		p.blended_at = now_s;
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
-		const double a = p.a_cm / 100.0, sinks = std::sqrt(v.landed_g * a); // (its buoyant speed, m/s)
+		const double a = p.a_cm / 100.0, sinks = std::sqrt(std::fabs(v.landed_g) * a); // (its buoyant speed, m/s)
 		p.unit_s = a / sinks;
-		p.run = &dp::nearest(sinks * a / v.landed_nu, dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
+		// (Stage 1190) its floor under the surface it met: a stirred liquid's cone stands nearer the floor than its level,
+		// and the run drawn there is the one solved for that depth (so the drop goes on at its own size)
+		double dip = 0.0;
+		if (const glass::Vessel *g = glass_of(v); g != nullptr) {
+			double x_cm = 0.0, top = 0.0;
+			dip = plume_met(v, *g, v.landed_from, x_cm, top);
+		}
+		p.run = &dp::nearest(std::copysign(sinks * a / v.landed_nu, v.landed_g), dp::ring_of_landing() * v.landed_m_s / sinks, std::max(v.liquid_cm - dip, p.a_cm) / p.a_cm);
 		// (its own: a hash of the second it landed at, so the same drop is drawn alike at every frame and in every run)
 		uint64_t h = 1469598103934665603ULL;
 		const unsigned char *b = reinterpret_cast<const unsigned char *>(&p.at);
@@ -541,6 +703,7 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		}
 		p.stretch = 1.0 + 0.1 * (static_cast<double>(h & 0xffff) / 65535.0 - 0.5);
 		p.lean = 0.15 * (static_cast<double>((h >> 16) & 0xffff) / 65535.0 - 0.5);
+
 		if (p.run->grid_x > 0) {
 			f.plumes.push_back(p);
 		}
@@ -769,7 +932,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	const bool grows = f != flowing.end() && v.split > 0.0 && std::any_of(f->second.grown.begin(), f->second.grown.end(), [&](const auto &g) { return clock - g.since < ARRIVE_S; });
 	// (Stage 716, GAME_SPEC §13.4) its drops' plumes, at the frame's lab second
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes) {
+	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -820,8 +984,15 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// grid over the vessel's liquid, each band's column (cm) along a line of sight, by how much of it is drawn
 	if (const glass::Vessel *g = plumes ? glass_of(at) : nullptr; g != nullptr && at.liquid_ml > 0.0) {
 		const Flowing &s = f->second;
-		const double level = g->level(at.liquid_ml), floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
 		ItemView::Plume &grid = at.plume;
+		// (Stage 1190; the user: "it should start at the bottom of the stir cone, not at an irrelevant height") its top where
+		// its drops met the surface: a stirred liquid's under its level by its vortex's cone there (as the scene and the
+		// falling drop have it), so that the drop goes on as its plume from where it met the liquid
+		// (Stage 1190) and across it where they fell: a tip's drops on its own upright (the screen's column of its tip, as
+		// the falling drop is drawn, where it is drawn now), a lip's on the vessel's axis
+		double x_cm = 0.0, top = g->level(at.liquid_ml);
+		grid.top_cm = !s.plumes.empty() ? plume_met(at, *g, s.from, x_cm, top) : 0.0;
+		const double level = top, floor = g->floor, depth = level - floor, now_s = seconds_of_ticks(view.ticks) + ahead_s();
 		grid.half_cm = g->radius_inside(0.5 * (level + floor));
 		grid.nx = PLUME_NX;
 		grid.nz = PLUME_NZ;
@@ -841,7 +1012,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
 			const double a = p.a_cm * p.stretch, cell_x = r.half_width_radii / r.grid_x, cell_z = r.height_radii / r.grid_z;
-			const double z_scale = r.height_radii / depth; // (its floor the vessel's: radii a cm down)
+			// (its floor the vessel's: radii a cm down; Stage 1190: under a stirred liquid's cone, the depth under the cone, so
+			// that what spreads on the floor is drawn on it)
+			const double z_scale = r.height_radii / depth;
 			for (int z = 0; z < PLUME_NZ; ++z) {
 				const double deep = (z + 0.5) * grid.cell_h_cm, rz = deep * z_scale / cell_z - 0.5;
 				if (rz < -0.5 || rz > r.grid_z - 0.5) {
@@ -850,7 +1023,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				const int z0 = std::clamp(static_cast<int>(std::floor(rz)), 0, r.grid_z - 1), z1 = std::min(z0 + 1, r.grid_z - 1);
 				const double fz = std::clamp(rz - z0, 0.0, 1.0);
 				for (int x = 0; x < PLUME_NX; ++x) {
-					const double across = grid.left_cm + (x + 0.5) * grid.cell_cm - p.lean * deep;
+					const double across = grid.left_cm + (x + 0.5) * grid.cell_cm - x_cm - p.lean * deep;
 					const double rx = std::fabs(across) / a / cell_x - 0.5;
 					if (rx > r.grid_x - 0.5) {
 						continue;
@@ -1024,12 +1197,50 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					const double now = ml_of(at, species), was = ml_of(c.from, species);
 					return now > 0.0 ? std::max(now - (now - was) * left, 0.0) / now : 1.0;
 				});
+				// (Stage 1162) and its grains with it, their number and size the same share of the way
+				for (SubstanceView &s : at.contents) {
+					const auto was = std::find_if(c.from.contents.begin(), c.from.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
+					const auto is = std::find_if(v.contents.begin(), v.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
+					if (s.phase == 's' && !s.wall && was != c.from.contents.end() && is != v.contents.end() && was->particles > 0 && is->particles > 0) {
+						toward(s, *was, *is, 1.0 - left);
+					}
+				}
 			} else if (yet < 0.0 && c.from.solid_ml > 0.0) {
 				take_solids(at, c.from, std::min(-yet / c.from.solid_ml, 1.0));
 			}
 		}
 		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
 			take_liquid(at, c.from, left);
+		}
+	}
+	// (Stage 1162) its solids as far as a drop's blending has brought them
+	if (clouded) {
+		std::vector<SubstanceView> shown = f->second.cloud;
+		cloud_toward(shown, solids_of(v), blended_in(ahead_s(), f->second.cloud_theta));
+		scale_each(at, [&](const std::string &species) {
+			double has = 0.0, is = 0.0;
+			for (const SubstanceView &s : at.contents) {
+				has += s.phase == 's' && !s.wall && s.species == species ? s.ml : 0.0;
+			}
+			for (const SubstanceView &s : shown) {
+				is += s.species == species ? s.ml : 0.0;
+			}
+			return has > 0.0 ? is / has : 1.0;
+		});
+		for (const SubstanceView &s : shown) {
+			auto row = std::find_if(at.contents.begin(), at.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
+			if (row == at.contents.end()) {
+				at.contents.push_back(s);
+				at.solid_ml += s.ml;
+				at.condensed_ml += s.ml;
+			} else {
+				row->particles = s.particles;
+				row->size_um = s.size_um;
+			}
+		}
+		std::erase_if(at.contents, [](const SubstanceView &s) { return s.phase == 's' && !s.wall && !(s.ml > 0.0); });
+		if (!(at.solid_ml > 0.0)) {
+			at.suspended = 0.0;
 		}
 	}
 	// (Stage 764, part 3) what its liquid is, changing at once: from what was drawn then, a share of the way
@@ -1098,7 +1309,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return f.second.streaks() || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+			return f.second.streaks() || f.second.cloud_theta > 0.0 || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || // (Stage 764)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
 			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
@@ -1241,11 +1452,11 @@ auto Ui::Impl::rotoring_follow() -> void {
 			const auto let_go = landings.find(v.id);
 			const Rect seen = let_go != landings.end() ? let_go->second.from : rect(i);
 			if (seen.x > -9000.0f) {
-				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), id(v.held_by) };
+				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), let_go != landings.end() ? 0.0f : whole_off(seen), id(v.held_by) };
 			}
 			landings.erase(v.id);
 		} else if (!held && was != buckets.end()) { // out: from its bucket
-			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, was->second.holder };
+			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, whole_off(was->second.at), was->second.holder };
 			landings.erase(v.id);
 		}
 		if (held) {
@@ -1257,7 +1468,7 @@ auto Ui::Impl::rotoring_follow() -> void {
 	std::erase_if(rotoring, [this](const auto &r) { return clock - r.second.since >= HAND_S + INTO_S; });
 }
 
-auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
+auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand, float *off) const -> bool {
 	const auto r = index < supply_base ? rotoring.find(id(index)) : rotoring.end();
 	if (r == rotoring.end()) {
 		return false;
@@ -1282,6 +1493,13 @@ auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
 	} else {
 		in_hand = t >= INTO_S;
 		at = !in_hand ? between(o.bucket, over, t / INTO_S) : between(over, rect(index), (t - INTO_S) / HAND_S);
+	}
+	// (Stage 1139, Stage 547's rule) its axis off the whole pixel as the way goes across: from where it went to where it
+	// comes, as it goes (across only to the mouth going in, only from it coming out; up and down it stays). Snapped to the
+	// layout's whole pixel instead, it stepped sideways by one at once, 1 to 3 of the screen's at Stage 679's first view
+	if (off != nullptr) {
+		const double u = std::clamp(o.in ? t / HAND_S : (t - INTO_S) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+		*off = axis_between(o.from_off, whole_off(o.in ? bucket : rect(index)), e);
 	}
 	return true;
 }
@@ -1398,8 +1616,8 @@ auto Ui::Impl::axis_off(int index) const -> float {
 	}
 	const auto at = index == drag ? landings.end() : landings.find(id(index));
 	const double u = std::clamp((clock - (at == landings.end() ? taken_at : at->second.since)) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
-	const float middle = rect(index).cx();
-	return (std::round(middle) - middle) * static_cast<float>(at == landings.end() ? 1.0 - e : e);
+	const float rest = whole_off(rect(index)); // (taken up: from its place's; let go: none, from the hand, to its place's)
+	return at == landings.end() ? axis_between(rest, 0.0f, e) : axis_between(0.0f, rest, e);
 }
 
 double Ui::Impl::Nearness::share(double now) const {
@@ -1581,6 +1799,18 @@ auto Ui::Impl::compose() -> void {
 		drawn_items.clear();
 		drawn_frame = frames_made;
 	}
+	// (Stage 1087) the drops in the air, placed anew; what the frame stands for of the lab's time, their smear
+	const bool records_falls = capture_only.empty(); // (not while a supply's picture is composed alone)
+	if (records_falls) {
+		falls.clear();
+		if (fall_frame != frames_made) {
+			const double now = seconds_of_ticks(view.ticks) + ahead_s();
+			fall_exposure = fall_clock >= 0.0 ? std::clamp(now - fall_clock, 0.0, 1.0 / 30.0) : 0.0;
+			fall_clock = now;
+			fall_frame = frames_made;
+			std::erase_if(fall_first, [&](const auto &f) { return frames_made - f.second.second > 60; }); // (landed a second since)
+		}
+	}
 	// (Stage 902) a crack seen at the screen's first look was made before it (a lab opened or loaded so): drawn whole
 	const bool cracks_known = cracks_looked;
 	cracks_looked = true;
@@ -1608,6 +1838,8 @@ auto Ui::Impl::compose() -> void {
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
 	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
+	std::vector<std::pair<size_t, std::string>> body_who; // (Stage 783) a body made by `thing` and its item
+	gas_emitters.clear(); // (Stage 813)
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -1621,6 +1853,7 @@ auto Ui::Impl::compose() -> void {
 		b.layer = in_hand ? 1 : 0;
 		b.id = std::hash<std::string>{}(who + "/" + role);
 		bodies.push_back(b);
+		body_who.emplace_back(bodies.size() - 1, who); // (Stage 783) whose it is
 		return bodies.size() - 1;
 	};
 	const auto bar = [&](const std::string &who, const char *role, float x0, float y0, float x1, float y1, float width, const char *surface, bool in_hand) {
@@ -1648,18 +1881,26 @@ auto Ui::Impl::compose() -> void {
 		if (f.at < 0 || now < f.at) {
 			f.level = shows ? level : 0.0;
 			f.on = shows ? 1.0 : 0.0;
+			f.celsius = v.flame_c;
+			f.screen_s = clock;
 			f.at = now;
 			f.shows = shows;
 			return f;
 		}
 		if (f.shows != shows) { // (Stage 664, SM1: lit or put out since it was last drawn: it goes from here, none of the lab's time
 			f.shows = shows; // before counted: a monitor's burner lit again within a step came a quarter lit in that frame)
+			f.screen_s = clock;
 			f.at = now;
 			return f;
 		}
 		const double d = static_cast<double>(now - f.at) / static_cast<double>(TICKS_PER_SECOND) / FLAME_S, toward = shows ? level : 0.0;
 		f.at = now;
+		if (shows) { // (Stage 1014: unseen till now, the lab's; then toward it)
+			const double most = std::max(0.0, clock - f.screen_s) * FLAME_EASE_K;
+			f.celsius = f.on > 0.0 ? f.celsius + std::clamp(v.flame_c - f.celsius, -most, most) : v.flame_c;
+		}
 		f.on = shows ? std::min(1.0, f.on + d) : std::max(0.0, f.on - d);
+		f.screen_s = clock;
 		f.level = f.level < toward ? std::min(toward, f.level + d) : std::max(toward, f.level - d);
 		return f;
 	};
@@ -1771,14 +2012,39 @@ auto Ui::Impl::compose() -> void {
 	// out (lab/cloud.hpp), made again only where its key moved (cloud::rounded: a cloud's pixels keep their history while
 	// what is sent moves by less); one Cone over its box, its fog
 	// the haze it turns the room's light back by, its puffs at its mouth's frequency
-	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
+	// (Stage 664, SM1) what a vessel's mouth sends as it is drawn, settled at the frame's time
+	const auto settled = [&](const ItemView &v) -> const cloud::Source & {
 		CloudField &held = cloud_fields[v.id];
 		if (held.at < 0 || view.ticks < held.at) {
 			held.settle.reset();
 			held.at = view.ticks;
 		}
-		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
+		held.shown = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND)));
 		held.at = view.ticks;
+		return held.shown;
+	};
+	// (Stage 721, GAME_SPEC §12.5 A mouth's gas) a heavy gas's landing `fall_m` under where its plume begins, its layer
+	// stepped to the frame's time: S_GROUND's (its row `ground_y`, its layer's radius, depth (half widths) and deficit,
+	// as drawn); none where it does not land on the bench (`spreads` false: only its row, where it falls in)
+	const auto ground_of = [&](const ItemView &v, const shimmer::Wall &w, const shimmer::Mouth &m, float ground_y, double fall_m, bool spreads) {
+		CloudField &held = cloud_fields[v.id];
+		const double dt = held.pool_at >= 0 && view.ticks >= held.pool_at ? static_cast<double>(view.ticks - held.pool_at) / static_cast<double>(TICKS_PER_SECOND) : 0.0;
+		if (held.pool_at < 0 || view.ticks < held.pool_at) {
+			held.pool = shimmer::Pool{};
+		}
+		held.pool_at = view.ticks;
+		shimmer::spread(held.pool, spreads ? shimmer::landing_of(w, view.room_celsius + 273.15, m, fall_m) : shimmer::Landing{}, dt);
+		std::array<double, 4> g{ static_cast<double>(ground_y), 0.0, 0.0, 0.0 };
+		if (spreads && held.pool.any()) {
+			g[1] = held.pool.radius_m / w.half_width_m;
+			g[2] = held.pool.depth_m() / w.half_width_m;
+			g[3] = held.pool.delta() * held.pool.shown;
+		}
+		return g;
+	};
+	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
+		CloudField &held = cloud_fields[v.id];
+		const cloud::Source src = settled(v);
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -1884,12 +2150,79 @@ auto Ui::Impl::compose() -> void {
 				// wall's heat is (not as the cloud settles it: that reads how often the screen was made, and the thread's first
 				// frame, made over the first view as well, showed another flask's mouth than the frame without it)
 				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {
-					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud));
-					if (mouth.any()) {
+					const shimmer::Mouth mouth = shimmer::mouth_of(cloud::rounded(v.cloud)); // (at the step: Stage 706's fix)
+					if (mouth.any() || cloud_fields[v.id].pool.any()) {
 						vessel_mouths[at_body] = mouth;
 						const shimmer::Shape shape = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth);
 						bodies[at_body].shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
 						bodies[at_body].shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
+						// (Stage 721) standing on the bench, its heavy gas's layer about its foot
+						bodies[at_body].shimmer_ground = ground_of(v, wall->second, mouth, r.y + r.h, 0.0, v.place == "bench");
+						// (Stage 813, T-SMELL-6) and the plumes' reader's: where its mouth is, what it sends, its pool
+						const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+						const double room_k = view.room_celsius + 273.15, cp = plume::constants().cp;
+						const cloud::Source &sent = cloud_fields[v.id].shown;
+						CloudField &held = cloud_fields[v.id];
+						gas_share::Emitter e;
+						e.x = r.cx() / px_m;
+						e.y = -r.y / px_m;
+						e.radius_m = mouth.radius_m;
+						e.out_m3_s = mouth.out_m3_s;
+						e.plume_w = wall->second.convective_w + mouth.heat_w - mouth.heavy_kg_s * cp * room_k;
+						e.room_k = room_k;
+						e.foot_x = e.pool_x = e.x;
+						e.foot_y = -(r.y + r.h) / px_m;
+						e.foot_radius_m = wall->second.foot_m;
+						e.floor_y = v.place == "bench" ? e.foot_y : e.foot_y - 1.0;
+						for (const cloud::Source::Gas &g : sent.gases) {
+							if (g.x_top != g.x_room) {
+								e.excess.emplace_back(g.species, g.x_top - g.x_room);
+							}
+						}
+						if (shimmer::landing_of(wall->second, room_k, mouth, 0.0).q_m3_s > 0.0) {
+							held.pool_excess = e.excess; // (what lands now: its mouth's)
+						}
+						if (held.pool.any()) {
+							e.pool_radius_m = held.pool.radius_m;
+							e.pool_depth_m = held.pool.depth_m();
+							e.pool_share = held.pool.share();
+							e.pool_excess = held.pool_excess;
+						}
+						gas_emitters.push_back(std::move(e));
+						gas_px_m = px_m;
+					}
+				}
+			}
+			// (Stage 721, GAME_SPEC §12.5 A mouth's gas) tipped, what its mouth sends leaves over its rim: a heavy gas over
+			// its lip, falling from there to what it is poured into; a light one from its rim's highest point, rising
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && v.kind == "vessel" && i < supply_base && body.angle != 0.0f && !body.flipped && (!v.cloud.gases.empty() || cloud_fields.contains(v.id))) {
+				const shimmer::Mouth mouth = shimmer::mouth_of(settled(v));
+				const double room_k = view.room_celsius + 273.15;
+				const double heavy = mouth.heavy_kg_s - mouth.heat_w / (1005.0 * room_k);
+				if (mouth.any() && heavy != 0.0) {
+					const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+					// (its outflow over the lip half its mouth's height as it is tipped, Linden's: as wide as half that)
+					const double half_m = std::max(0.5 * (mouth.radius_m > 0.0 ? mouth.radius_m : g->widest() * 1e-2) * std::fabs(chem::portable::sin(static_cast<double>(body.angle))), 2e-3);
+					const shimmer::Wall lip{ 1e-3, half_m, half_m, half_m, room_k, 0.0 };
+					shimmer::Shape shape = shimmer::of_wall(lip, room_k, mouth);
+					if (shape.half_width_m > 0.0) {
+						shape.side_delta = shape.side_growth = 0.0; // (no wall: no sides' layer, its plume whole from the lip)
+						const float c = static_cast<float>(chem::portable::cos(static_cast<double>(body.angle))), sn = static_cast<float>(chem::portable::sin(static_cast<double>(body.angle)));
+						const auto turned_at = [&](float x, float y) { return std::array<float, 2>{ body.pivot_x + (x - body.pivot_x) * c - (y - body.pivot_y) * sn, body.pivot_y + (x - body.pivot_x) * sn + (y - body.pivot_y) * c }; };
+						// (the rim's other end as tipped: the higher of its two turns is the one it has)
+						const float far_x = r.cx() - static_cast<float>(body.side) * 0.5f * r.w;
+						std::array<float, 2> top = turned_at(far_x, r.y);
+						const float hw = static_cast<float>(half_m) * px_m, hh = 1e-3f * px_m;
+						const float x = heavy > 0.0 ? body.pivot_x + static_cast<float>(body.side) * hw : top[0], y = heavy > 0.0 ? body.pivot_y : top[1];
+						OpticsBody &b = bodies[at_body];
+						b.shimmer = (pref_gas_aid ? shape.aided() : shape).slots();
+						b.shimmer_box = { x - hw, y - hh, 2.0f * hw, hh };
+						b.shimmer_tint = pref_gas_aid ? shape.tint : std::array<double, 4>{};
+						// (into what it is poured into: to its mouth)
+						const int into = v.pours_into;
+						if (heavy > 0.0 && into >= 0 && into < static_cast<int>(view.items.size())) {
+							b.shimmer_ground = ground_of(v, lip, mouth, seen(into).y, 0.0, false);
+						}
 					}
 				}
 			}
@@ -2193,6 +2526,7 @@ auto Ui::Impl::compose() -> void {
 			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
+				drawn_as.flame_c = f.celsius;
 				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
@@ -2223,6 +2557,7 @@ auto Ui::Impl::compose() -> void {
 				// its metals glow in)
 				ItemView drawn_as = v.flame_shows() ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.valve = f.level;
+				drawn_as.flame_c = f.celsius;
 				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
@@ -2232,15 +2567,31 @@ auto Ui::Impl::compose() -> void {
 						load.emplace_back(el, chem::portable::exp(std::round(chem::portable::log(mol) / 0.05) * 0.05));
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
-					g = flame::glow(load, v.flame_c + 273.15);
+					g = flame::glow(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_add = &g;
 					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
+					{
+						// (Stage 1222, GAME_SPEC §12.5) the glow is its light where the flame's mantle is thickest (a pixel's light
+						// its glow times its mantle's path, in pixels: its column times the body's scale): so much the glow over
+						// that path, and each pixel its share of it as its column is of the most, at any zoom
+						const flame_field::Field &field = flame_fields[v.id].field;
+						float most = 0.0f;
+						for (int z = 0; z < flame_field::GRID_Z; ++z) {
+							for (int x = 0; x < flame_field::GRID_X; ++x) {
+								most = std::max(most, field.at(x, z, flame_field::MANTLE));
+							}
+						}
+						const double path = lit.light[flame_field::MANTLE] * flame_px_m(r, drawn_as) * static_cast<double>(most);
+						for (double &x : g) {
+							x = path > 0.0 ? x / path : 0.0;
+						}
+					}
 					flame_field::add_light(lit, flame_field::MANTLE, g);
 					bodies[k].field_x = lit.xyz[0];
 					bodies[k].field_weights = lit.xyz[1];
 					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
-					cut = flame::spikes(load, v.flame_c + 273.15);
+					cut = flame::spikes(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_spikes = &cut;
 				}
 			}
@@ -2281,12 +2632,20 @@ auto Ui::Impl::compose() -> void {
 	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
 	// it (a thing of the lab bends nothing and joins no complex: on a layer, what is given later is in front)
 	std::vector<char> rotor_drawn(view.items.size(), 0);
-	std::vector<std::pair<int, Rect>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	std::vector<std::tuple<int, Rect, float>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
+	// (Stage 1139) a tube on a rotor's way is on its way as one a hand lets go is (Stage 547): its axis where the way has it
+	const auto on_the_way = [&](size_t first, float off) {
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = off;
+		}
+	};
 	lids_given.clear();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		Rect rotor_at;
 		bool rotor_hand = false;
-		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand) || rotor_hand) {
+		float rotor_off = 0.0f;
+		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand, &rotor_off) || rotor_hand) {
 			continue;
 		}
 		const std::string &holder = rotoring.at(id(i)).holder;
@@ -2316,6 +2675,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		const size_t first = bodies.size();
 		add(i, rotor_at, holder_hand);
+		on_the_way(first, rotor_off); // (with its centrifuge's, below, where that is on its way)
 		if (c >= 0 && c < supply_base) {
 			as_holder(first);
 		}
@@ -2348,15 +2708,18 @@ auto Ui::Impl::compose() -> void {
 	for (const int i : order) {
 		Rect rotor_at;
 		bool rotor_hand = false;
+		float rotor_off = 0.0f;
 		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
 			continue;
 		}
-		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand)) {
+		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand, &rotor_off)) {
 			if (rotor_hand && !rotoring.at(id(i)).in) { // (out of it: after everything on the bench, below)
-				rising_tubes.emplace_back(i, rotor_at);
+				rising_tubes.emplace_back(i, rotor_at, rotor_off);
 				continue;
 			}
+			const size_t first = bodies.size();
 			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth, in hand
+			on_the_way(first, rotor_off);
 			continue;
 		}
 		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
@@ -2400,8 +2763,10 @@ auto Ui::Impl::compose() -> void {
 	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
 	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
 	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
-	for (const auto &[i, at] : rising_tubes) {
+	for (const auto &[i, at, off] : rising_tubes) {
+		const size_t first = bodies.size();
 		add(i, at, false);
+		on_the_way(first, off);
 	}
 	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
 	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
@@ -2486,6 +2851,23 @@ auto Ui::Impl::compose() -> void {
 		for (size_t o = 0; o < view.items.size(); ++o) {
 			if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
 				bodies[static_cast<size_t>(k)].within = vessel_body[o];
+				break;
+			}
+		}
+	}
+	// (Stage 783) a burner standing in a vessel: its bodies (its bottle, its flame) in it, as a vessel's
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "burner" || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
+			continue;
+		}
+		for (size_t o = 0; o < view.items.size(); ++o) {
+			if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
+				for (const auto &[k, who] : body_who) {
+					if (who == v.id && k < bodies.size()) {
+						bodies[k].within = vessel_body[o];
+					}
+				}
 				break;
 			}
 		}
@@ -2613,8 +2995,10 @@ auto Ui::Impl::compose() -> void {
 	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST;
 	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES));
 	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
-	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
-	const auto lands_at = [&](int target, const Rect &to_r) {
+	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none);
+	// (Stage 1190: the user, "it should start at the bottom of the stir cone") at the screen's column `column`, a stirred
+	// liquid's surface where that upright meets its vortex's cone (on the vessel's axis, the cone's tip)
+	const auto lands_at = [&](int target, const Rect &to_r, float column) {
 		const ItemView &t = target < supply_base ? drawn_item(view.items[static_cast<size_t>(target)]) : view.items[static_cast<size_t>(target)]; // (Stage 265: its surface as drawn, at the frame's time)
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
@@ -2625,8 +3009,9 @@ auto Ui::Impl::compose() -> void {
 					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
 			double top = g->floor;
 			if (l.liquid) {
-				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips)
-				top = std::max(top, l.liquid_level - l.vortex.height + (l.pooled ? 0.0 : surface::over(l.edge_lo, l.edge_hi, l.foot_across, 0.0, 0.0)));
+				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips; off it, by
+				// the vortex's cone where the column crosses it)
+				top = std::max(top, l.liquid_level - vortex_dip(l, (column - to_r.cx()) * 2.0 * g->widest() / to_r.w) + (l.pooled ? 0.0 : surface::over(l.edge_lo, l.edge_hi, l.foot_across, 0.0, 0.0)));
 			}
 			if (l.solid) {
 				top = std::max(top, l.solid_level + l.pile.height);
@@ -2693,7 +3078,8 @@ auto Ui::Impl::compose() -> void {
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).
-	const auto blob = [&](const ItemView &v, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int layer, const LayerView *made = nullptr) {
+	// (Stage 1190) `bends`: the share of its liquid's refraction it bends by (OpticsBody::bends)
+	const auto blob = [&](const ItemView &v, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int layer, const LayerView *made = nullptr, double bends = 1.0) {
 		if (stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity()) {
 			return;
 		}
@@ -2724,8 +3110,71 @@ auto Ui::Impl::compose() -> void {
 		ball.x = BENCH.x;
 		ball.y = bench_foot;
 		ball.layer = layer;
+		ball.bends = static_cast<float>(std::clamp(bends, 0.0, 1.0));
 		ball.apart = true;
 		bodies.push_back(ball);
+	};
+	// (Stage 1087) a falling drop's note (Ui::falling_drops; Stage 1190: drawn by the pass, its body, not laid over it):
+	// where it is and was, and what its liquid (`made`'s, or its vessel's) lets through of white over its width, by
+	// colour, at its own absorbance; a clear one's noted clear. A liquid metal's: a dark silver
+	const auto fall_of = [&](const ItemView &v, const LayerView *made, const std::string &id, float x, float y, float tail_x, float tail_y, float r, double across_cm) {
+		FallingDrop d;
+		d.id = id;
+		d.x = x;
+		d.y = y;
+		d.tail_x = tail_x;
+		d.tail_y = tail_y;
+		d.r = std::max(r, 1.5f);
+		const std::vector<SubstanceView> &contents = made != nullptr ? made->contents : v.contents;
+		const double litres = (made != nullptr ? made->liquid_ml : v.liquid_ml) / 1000.0;
+		const chem::SpeciesTable &table = table_of(v.table);
+		const chem::optics::Media &media = table.media();
+		std::vector<double> absorbs;
+		bool metal = false;
+		for (const SubstanceView &c : contents) {
+			const chem::SpeciesId of = table.find(c.species);
+			if (of.index < 0 || !(c.phase == 'l' || c.phase == 'a') || !(c.mol > 0.0) || !(litres > 0.0)) {
+				continue;
+			}
+			metal = metal || media.kind(of) == chem::optics::Kind::Reflect;
+			if (media.kind(of) != chem::optics::Kind::Absorb) {
+				continue;
+			}
+			const auto &e = media.spectrum(of);
+			absorbs.resize(e.size(), 0.0);
+			for (size_t k = 0; k < e.size(); ++k) {
+				absorbs[k] += e[k] * c.mol / litres * across_cm;
+			}
+		}
+		double through[3] = { 1.0, 1.0, 1.0 };
+		if (!absorbs.empty()) {
+			chem::optics::Spectrum let{}, all{};
+			for (size_t k = 0; k < let.size(); ++k) {
+				let[k] = chem::portable::pow(10.0, -(k < absorbs.size() ? absorbs[k] : 0.0));
+				all[k] = 1.0;
+			}
+			double lit[3], white[3];
+			to_linear_srgb(chem::optics::colour(let), lit);
+			to_linear_srgb(chem::optics::colour(all), white);
+			for (int k = 0; k < 3; ++k) {
+				through[k] = srgb_encode(std::clamp(lit[k] / white[k], 0.0, 1.0));
+			}
+		}
+		const double least_through = std::min({ through[0], through[1], through[2] });
+		const double dark = 1.0 - least_through;
+		if (metal) {
+			d.rgba = rgba(95, 98, 106, 230);
+		} else if (dark < Ui::Impl::TINT_SEEN) {
+			d.lens = true;
+		} else {
+			// (on white, what it lets through: c = (through - (1 - a)) / a; at most FALL_MOST opaque, so that it stays a
+			// filter over what is behind it, its darkest channel then a little over what it lets through)
+			constexpr double FALL_MOST = 0.8;
+			const double a = std::min(dark, FALL_MOST);
+			const auto channel = [&](int k) { return static_cast<int>(std::lround(255.0 * std::max(through[k] - (1.0 - a), 0.0) / a)); };
+			d.rgba = rgba(channel(0), channel(1), channel(2), static_cast<int>(std::lround(255.0 * a)));
+		}
+		return d;
 	};
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) Each puddle a pancake on the plate at its true size: as long
 	// and as deep as its round, as thick as its liquid's puddle, of its own matter. A merge of the last half second is
@@ -3002,7 +3451,9 @@ auto Ui::Impl::compose() -> void {
 			int into = -1;
 			for (int j = 0; j < supply_base && j < static_cast<int>(view.items.size()) && into < 0; ++j) {
 				const auto g = j != i ? flowing.find(view.items[static_cast<size_t>(j)].id) : flowing.end();
-				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.since == h.since; })) {
+				// (Stage 1147: into a heap seen growing; one too thin to see grow, a residue onto a filter's cake, takes it with no
+				// stream: a vessel held over another by a command draws its stream a layer nearer, and the hold's end moved it back at once)
+				if (g != flowing.end() && std::any_of(g->second.heaped.begin(), g->second.heaped.end(), [&](const auto &other) { return other.gained && other.seen && other.since == h.since; })) {
 					into = j;
 				}
 			}
@@ -3023,10 +3474,16 @@ auto Ui::Impl::compose() -> void {
 					ml += c.ml;
 				}
 			}
-			const double fall_cm = std::max(static_cast<double>(seen(into).y - (seen(i).y + seen(i).h)) / ppc, 2.0);
+			// (Stage 1147) how far its grains fall as they are drawn: from its foot over what it is held over; one not over it, from a
+			// lip's gap over that vessel's mouth (as its stream is drawn, below) down to the surface they land on. Timed by its
+			// foot's height alone, a residue tipped from the bench fell 2 cm in its time, and the rest of its drawn fall was cut
+			// as its tip ended (separate 7, by 80.9). (Stage 1190) on the surface under the column it falls from, a stirred one's cone
+			const Rect into_r = seen(into);
+			const float from_row = h.held_over ? seen(i).y + seen(i).h : into_r.y - LIP_GAP;
+			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r, seen(i).cx()) - from_row) / ppc, 2.0);
 			ItemView::Aloft a;
 			a.solid = true;
-			a.falls_s = std::sqrt(2.0 * fall_cm / 100.0 / contents::GRAVITY);
+			a.falls_s = std::sqrt(2.0 * fall_cm / contents::GRAVITY); // (Stage 1147: GRAVITY is in cm/s^2; a metre's fall was taken, a tenth as long)
 			const double leaves_s = std::max(TIP_S - a.falls_s, 0.5 * TIP_S);
 			a.began_s = t;
 			a.ended_s = std::max(t - leaves_s, 0.0);
@@ -3037,6 +3494,9 @@ auto Ui::Impl::compose() -> void {
 			tipped.aloft = { a };
 			tipped.solid_ml = ml;
 			tipped.lands_into = into;
+			// (Stage 1147) its stream on the layer it began on: a command's hold that ends while its grains are in the air moved
+			// them a layer back at once, their part over the funnel cut (separate 7, by 80.9)
+			tipped.pours_into = h.held_over ? into : -1;
 			return a.ml > 0.0 ? &tipped : nullptr; // (none yet in the air, as the tip is first seen: no stream)
 		}
 		return nullptr;
@@ -3047,20 +3507,20 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 720) a tip's grains are timed by the view itself (eased_s: what of the lab's steps it shows), not drawn on
 		// past it by what the frame owes the lab: a frame composed before its steps and one after draw them alike
 		const double its_ahead = tipped != nullptr ? 0.0 : ahead;
+		const bool tap = v.kind == "water_tap"; // (Stage 1164) its nozzle's: a tip with no glass of its own
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-		if (made == nullptr || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
+		if ((made == nullptr && !tap) || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
 			continue;
 		}
 		// what it lets go into: the vessel its air lands in; with none aloft, the one it is held or stands over
 		const int into = v.lands_into >= 0 ? v.lands_into : v.pours_into >= 0 ? v.pours_into : v.drains_to;
-		if (into < 0 || into >= static_cast<int>(view.items.size())) {
+		if ((into < 0 && !tap) || into >= static_cast<int>(view.items.size())) {
 			continue;
 		}
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
 		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
-		const Rect from_r = seen(i), to_r = seen(into);
-		const float land = lands_at(into, to_r);
-		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
+		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
 		// middle of that vessel, a lip's gap over its mouth)
@@ -3082,16 +3542,20 @@ auto Ui::Impl::compose() -> void {
 		} else {
 			tip_row = from_r.y + from_r.h;
 			axis = from_r.cx();
+			if (tap) {
+				tap_mouth(from_r, axis, tip_row);
+			}
 		}
+		const float land = into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; Stage 1164: a tap's with nothing under it, the floor)
 		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
-		const double tip_bore = v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
+		const double tip_bore = tap ? 0.1 * instruments::water_tap().bore_mm : v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
 		const double least = 0.55 / ppc;
 		// how a bit of it left (the lab's model, by what the lab kept of it), and the path that stream has on the screen:
 		// a lip's from behind the lip, out over it, round its shoulder and down the axis; a tip's straight down
 		const auto exit_of = [&](const ItemView::Aloft &a) {
 			const double seconds = a.began_s - a.ended_s, ml_s = seconds > 0.0 ? a.ml / seconds : 0.0;
-			return a.turn > 0.0 ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
+			return a.turn > 0.0 && made != nullptr ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
 		};
 		struct Way {
 			chem::Path path;
@@ -3197,15 +3661,57 @@ auto Ui::Impl::compose() -> void {
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
 				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
+				// (Stage 1190, GAME_SPEC §11 A falling drop seen; SM1: the user, "a sudden shift in colour, shape and size")
+				// the body that hung, of the pass as it was: its liquid's own colour through its own thickness, its own
+				// volume, from where it hung; drawn long by what it fell in the frame's lab time (Stage 1087's smear, so that
+				// it is seen), from where it was then to where it is, by the lab's account of its fall, so that its front
+				// meets the surface drawn under it as the lab lands it. Leaving, it is the ball that hung; it lengthens as it
+				// speeds up, never at once
+				// (Stage 1190, SM1) from where it hung: the lab lets a drop go within its step, so the frame that first draws it
+				// falling can find it most of a step on, fallen and smeared at once. Drawn from rest at that frame, its age runs
+				// faster by what it was then, so that it lands when the lab lands it (`falls_s`), never at once
+				const double age = a.began_s + its_ahead;
+				double first = age;
+				{
+					const std::string key = v.id + "@" + std::to_string(std::llround((seconds_of_ticks(view.ticks) - a.began_s) * 1.0e6));
+					const auto known = fall_first.find(key);
+					if (known != fall_first.end()) {
+						first = std::min(known->second.first, age);
+						known->second.second = frames_made;
+					} else if (records_falls) {
+						fall_first[key] = { age, frames_made };
+					}
+				}
+				const auto caught_up = [&](double seconds) { return a.falls_s > first ? std::max(seconds - first, 0.0) * a.falls_s / (a.falls_s - first) : seconds; };
+				const double since = caught_up(age), before = caught_up(age - fall_exposure);
+				const auto row_of = [&](double z) { return exit_row + static_cast<float>((exit_z - z) * ppc); };
+				const auto column_of = [&](double x) { return static_cast<float>(BENCH.x + x * ppc); };
+				const LayerView *its = made_of(a);
+				// (Stage 1190) a layer nearer the eye than its vessel, as a held vessel's stream is: the pass meets one thing of
+				// a layer on a pixel's line, the first it meets, so over the vessel it falls into, whose front wall is met first,
+				// a drop of the same layer was not drawn at all (Stage 174's "not seen", which Stage 1087 laid a mask over). So
+				// it is seen down to the surface, and through it what is behind it, the vessel too
+				const int fall_layer = std::min(layer + 1, OPTICS_LAYERS - 1);
 				if (!lip) {
-					// a tip's: the ball that hung, falling from where it hung
+					// a tip's: what hung, falling from where it hung (its middle, cm)
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
-					const double fallen = std::min(drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
-					blob(v, id, axis_x, exit_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer, made_of(a));
+					const auto middle = [&](double seconds) {
+						const double fallen = std::min(drawn_along(e, e, under_cm, seconds, a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
+						return exit_z - std::max(whole, least) - fallen;
+					};
+					const double head = middle(since), tail = std::max(middle(before), head);
+					// (Stage 1190, the coordinator's specks: drawn long, it bent as a rod, and what lay behind it came through in
+					// fragments; the place a streak crosses has its ball over it for 2 r of its length, and is seen straight the
+					// rest of the frame: it bends by that share)
+					const double long_half = whole + 0.5 * (tail - head);
+					blob(v, id, axis_x, 0.5 * (head + tail), 0.0, -1.0, long_half, whole, whole, fall_layer, its, long_half > 0.0 ? whole / long_half : 1.0);
+					if (records_falls) {
+						falls.push_back(fall_of(v, its, id, column_of(axis_x), row_of(head), column_of(axis_x), row_of(tail), static_cast<float>(whole * ppc), 2.0 * whole));
+					}
 					continue;
 				}
-				// a lip's: what stood out over the lip, let go: an ellipsoid of the lip's section as it leaves, a ball a
-				// moment on (its liquid's own time to draw itself round), along the path its stream has
+				// a lip's: what stood out over the lip, let go: as long as an ellipsoid of the lip's section as it leaves,
+				// round a moment on (its liquid's own time to draw itself round), along the path its stream has
 				const stream::Exit e = stream::lip(*made, side, a.turn, a.head_cm, 0.0);
 				const Way w = way_of(e, true, exit_row);
 				if (!w.path.good()) {
@@ -3213,12 +3719,22 @@ auto Ui::Impl::compose() -> void {
 				}
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
-				const double rounded = std::min((a.began_s + its_ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
+				const double rounded = std::min(since / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
 				const auto toward = [&](double from, double to) { return from * chem::portable::pow(to / from, u); };
-				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
-				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + its_ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
-				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
-				blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half, deep, thick, layer, made_of(a));
+				const double half = toward(0.5 * out, whole), thick = toward(e.b0, whole);
+				const auto along_path = [&](double seconds) { return std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, seconds, a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm)); };
+				const double longer = std::max(half - thick, 0.0);
+				const chem::Point3 head = w.path.point(std::min((along_path(since) + longer) / 100.0, w.path.length()));
+				const chem::Point3 tail = w.path.point(std::min(std::max(along_path(before) - longer, 0.0) / 100.0, w.path.length()));
+				{ // (Stage 1190) its body: about the middle of its way in the frame, as long as it is and what it went
+					const double mid = std::min(0.5 * (along_path(since) + along_path(before)) / 100.0, w.path.length());
+					const chem::Point3 at = w.path.point(mid), heads = w.path.tangent(mid);
+					const double long_half = half + 0.5 * std::max(along_path(since) - along_path(before), 0.0);
+					blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, long_half, toward(e.a0, whole), thick, fall_layer, its, long_half > 0.0 ? half / long_half : 1.0);
+				}
+				if (records_falls) {
+					falls.push_back(fall_of(v, its, id, column_of(100.0 * head.x), row_of(100.0 * head.z), column_of(100.0 * tail.x), row_of(100.0 * tail.z), static_cast<float>(thick * ppc), 2.0 * whole));
+				}
 				continue;
 			}
 			// a stream's stretch: this and those that left before it with no time between. Its path: leaving still, the
@@ -3744,15 +4260,17 @@ auto Ui::Impl::compose() -> void {
 			points.push_back(tubing::Point{ p[0], p[1] });
 		}
 		int layer = t.layer, carried = -1, stem_within = -1;
+		double lift = 1.0; // (the share of its layer's lift it has: its stem on its way into what it stands in)
 		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
 			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
 			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
 			const int owner = t.from;
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
-			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
-			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
 			const Rect there = drawn(owner);
+			// (Stage 557: in its vessel still, on its way out; Stage 985: a click that has not moved it: where it stands, as it stands)
+			const bool rising_out = owner == drag && (moved || carrying) && !lifted && (risen > 0.0f || r.x != there.x || r.y != there.y);
+			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
 			const bool going_in = place == "in" && !lands_in_hand(owner, r) && (r.x != there.x || r.y != there.y);
 			const bool held = hand_has(owner) || rising_out || going_in || lands_in_hand(owner, r);
 			if ((rising_out || going_in) && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
@@ -3764,13 +4282,24 @@ auto Ui::Impl::compose() -> void {
 			if (held) {
 				const double x = bench_cm_x(r.cx()), z = bench_cm_z(r.y), along = t.length_cm;
 				points = { tubing::Point{ x, z }, tubing::Point{ x, z + along } };
-				a = tubing::End{};
-				b = tubing::End{};
-				layer = 0;
-				carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+				if (going_in && !rising_out && t.a.item >= 0 && t.a.item == holder_of(owner) && t.a.rim_cm > 0.0) {
+					// (Stage 985: on its way down into what it stands in, as it will stand there: its foot in it as far as
+					// its rim, the rest lifted to its layer by as much of its foot as is in it, so that its landing ends as it
+					// stands, not lifted at once)
+					const double dz = z - bench_cm_z(there.y), in = std::clamp(t.a.rim_cm - dz, 0.0, t.a.rim_cm);
+					a = tubing::End{ t.a.item, t.a.port_cm, in };
+					b = tubing::End{};
+					lift = in / t.a.rim_cm;
+					stem_within = -1;
+				} else {
+					a = tubing::End{};
+					b = tubing::End{};
+					layer = 0;
+					carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+				}
 			}
 		}
-		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * static_cast<double>(layer));
+		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, lift * static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * lift * static_cast<double>(layer));
 		if (!p.path.good()) {
 			continue;
 		}
@@ -3846,7 +4375,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		if (OpticsBody *rest = stretch(p.cuts[1], p.cuts[2], -1); rest != nullptr && carried < 0) {
 			rest->layer = layer;
-			rest->depth = static_cast<float>(static_cast<double>(layer) * gap_px);
+			rest->depth = static_cast<float>(lift * static_cast<double>(layer) * gap_px);
 		}
 		if (OpticsBody *bridge = stretch(p.cuts[2], p.cuts[3], -1)) {
 			bridge->layer_to = layer;
@@ -4081,7 +4610,11 @@ auto Ui::Impl::compose() -> void {
 		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
-			clip_rectangles();
+			// (Stage 1130, SM1) cut at the room only where the view is closer (Stage 290): at 1x a tall thing's top over the top
+			// bar is drawn there whether a panel is open or not (Stage 679 cut it while one was: a burette's top came and went)
+			if (zoomed()) {
+				clip_rectangles();
+			}
 		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
 			optics_compose(scene, room, at_view(bodies, pass_scale));
 			clip_rectangles();

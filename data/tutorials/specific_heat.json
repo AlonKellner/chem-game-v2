@@ -15,7 +15,7 @@
 		{
 			"label": "the metal's specific heat",
 			"unit": "J/g K",
-			"truth": "(24.2 * cup.aluminium.mol + 25.1 * cup.iron.mol + 24.435 * cup.copper.mol + 26.65 * cup.lead.mol) / (cup.aluminium.g + cup.iron.g + cup.copper.g + cup.lead.g)",
+			"truth": "(cp(aluminium) * cup.aluminium.mol + cp(iron) * cup.iron.mol + cp(copper) * cup.copper.mol + cp(lead) * cup.lead.mol) / (cup.aluminium.g + cup.iron.g + cup.copper.g + cup.lead.g)",
 			"answer": "(100 * 4.18 + 50 * 4.18 * ((first(cylinder.celsius) - entry(cup.celsius, 2)) - (entry(cup.celsius, 2) - entry(cup.celsius, 1))) / (entry(cup.celsius, 2) - entry(cup.celsius, 1))) * (entry(cup.celsius, 4) - entry(cup.celsius, 3)) / ((entry(scale.reads_g, 1) - entry(scale.reads_g, 2)) * (first(bath.celsius) - entry(cup.celsius, 4)))",
 			"tolerance": 0.2,
 			"relative": true,
@@ -268,7 +268,7 @@
 		{
 			"part": "The metal",
 			"title": "The lump weighed",
-			"text": "Drag the dish with the lump onto the balance and record what it reads.",
+			"text": "Pick up the dish with the lump, click the balance and record what it reads.",
 			"checks": [
 				{
 					"text": "the dish on the balance",
@@ -281,7 +281,8 @@
 					"text": "its mass recorded",
 					"when": {
 						"item": "scale",
-						"recorded": "reads_g"
+						"recorded": "reads_g",
+						"recorded_of": "dish"
 					}
 				}
 			],
@@ -302,7 +303,7 @@
 		},
 		{
 			"title": "Into the bath",
-			"text": "Drag the dish onto the water bath and tip the lump in. Record what the balance reads for the empty dish: the lump's mass is the difference.",
+			"text": "Pick up the dish, right-click the water bath and tip the lump in. Then pick up the empty dish, click the balance and record what it reads: the lump's mass is the difference.",
 			"checks": [
 				{
 					"text": "the lump in the bath",
@@ -320,6 +321,7 @@
 					"when": {
 						"item": "scale",
 						"recorded": "reads_g",
+						"recorded_of": "dish",
 						"recorded_count": 2
 					}
 				}
@@ -350,7 +352,7 @@
 		},
 		{
 			"title": "The bath on the burner",
-			"text": "Drag the burner under the water bath and open its valve fully.",
+			"text": "Pick up the burner and click the water bath, then open its valve fully.",
 			"checks": [
 				{
 					"text": "the burner under the bath, open",
@@ -455,7 +457,7 @@
 		},
 		{
 			"title": "The lump into the cup",
-			"text": "Drag the bath onto the cup and tip the lump in, quickly, then put the bath's burner out (close its valve).",
+			"text": "Pick up the bath, right-click the cup and tip the lump in, quickly, then put the bath's burner out (close its valve).",
 			"checks": [
 				{
 					"text": "the lump in the cup",

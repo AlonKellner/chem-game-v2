@@ -83,7 +83,9 @@ jobs:
     with:
       level: full
       tree: asan
-      linux-shards: 10  # (Stage 235) on Linux (40 runners at once); (Stage 263) the Mac share on this Mac by hand
+      # (Stage 235) on Linux; (Stage 263) the Mac share on this Mac by hand. (Stage 1157; ten before) at most: ten took a whole
+      # run's 3,701 entries at 92 minutes each by the plan, a shard ends itself at 105 (Stage 958), and 986 never ran
+      linux-shards: 16
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}

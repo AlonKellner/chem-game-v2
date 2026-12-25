@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include "chem/species.hpp"
 #include "chem/world.hpp"
 
@@ -47,6 +48,7 @@ struct Thermal {
 	// (Stage 341) its solution's excess enthalpy at 25 °C (J) and heat capacity (J/K), in its formation and capacity
 	// (MatterSums): what a probe takes its excess's change from
 	double excess = 0.0, excess_capacity = 0.0;
+	bool operator==(const Thermal &) const = default; // (Stage 1101: a kept one is the one derived now)
 };
 
 // (Stage 75) What a cell's mixtures hold, in quanta (GAME_SPEC §4.6): its gas, its liquid (the solvent) and each
@@ -65,6 +67,7 @@ struct CellMixtures {
 	int liquid_kinds = 0;
 	std::array<int32_t, LIQUID_KINDS> liquid_species{};
 	std::array<double, LIQUID_KINDS> liquid_amount{};
+	double gas_h0 = 0.0, gas_cp = 0.0, gas_s0 = 0.0; // (Stage 1042) its gases' residual sums (excess.hpp's Mix)
 };
 CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell);
 
@@ -150,6 +153,16 @@ double solvent_viscosity(const SpeciesTable &table, double temperature);
 // (Stage 79) a gas's viscosity at T, Pa s (air's at 1 atm, GAME_SPEC §6): the table's, read between its rows as the
 // solvent's is, held beyond them; 0 where none is known
 double gas_viscosity(const SpeciesTable &table, double temperature);
+// (Stage 780, GAME_SPEC §6) a gas's own viscosity at T, Pa s: its rows (SpeciesDef::viscosity) read in ln mu against
+// ln T, on along its end rows' slope beyond them (a power of T); a gas with none, air's (above); 0 for no gas
+double species_gas_viscosity(const SpeciesTable &table, SpeciesId species, double temperature);
+// Wilke's rule (Wilke 1950, J. Chem. Phys. 18, 517): a gas mixture's viscosity from its gases' amounts (any one scale),
+// viscosities (Pa s) and molar masses (any one unit), mu = sum_i x_i mu_i / sum_j x_j phi_ij, phi_ij = (1 + (mu_i /
+// mu_j)^1/2 (M_j / M_i)^1/4)^2 / (8 (1 + M_i / M_j))^1/2; a gas of no amount, viscosity or mass is left out; 0 with none
+double wilke_viscosity(std::span<const double> amounts, std::span<const double> viscosities, std::span<const double> molar_masses);
+// The viscosity at T of these amounts' gases (what else they hold is left out): each its own, by Wilke's rule; 0 with
+// no gas whose viscosity is known
+double gas_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature);
 
 // The solvent's properties at a temperature (Stage 47: saturated liquid water, data/solutions.json's solvent), read
 // between rows, held beyond the ends; all 0 where the table has none.
@@ -232,8 +245,20 @@ void drift_terms(const SpeciesTable &table, const CellState &cell, double temper
 // (Stage 444) each species' rest exponent in a cell's liquid in a field `field` m/s^2, 1/m: sigma = (M - v rho) a / RT,
 // its buoyant weight a metre down over RT (its rest, c ~ e^(-sigma z) up from a floor); an ion's with the field that holds
 // its salt together, sum z c sigma / sum z^2 c (a 1:1 salt's ions each half the salt's); nought for what is not
-// dissolved nor liquid, and all nought with no liquid
-std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
+// dissolved nor liquid, and all nought with no liquid. (Stage 1041) Each over d ln a / d ln c (a salt's ions' mean activity
+// as their amounts scale together): the slope of ln c at rest, not of ln a (caesium chloride's at 1.7 g/mL 1.51 times less)
+// `over` Pa over its room: its partial volume's rise with it flattens it (Hearst, Ifft and Vinograd's eq. 8). `factors`, where
+// given: each species' d ln a / d ln c (1 where it is not read), by which its diffusion is the faster (D d ln a / d ln c).
+// `slopes`, where given: the species whose d ln a / d ln c is read (an ion's, where any ion's is); the others' left ideal
+// `terms`, where given: the drift terms it read, for its caller's own use. `per_pa`, where given (with `factors`): each
+// slope's two parts apart, at no pressure (`factors`) and its rise per pascal over the room (`per_pa`), the slope at P
+// their sum factors + P per_pa (the potential is straight in its pressure), unjudged (NaN where the read failed) and
+// the exponents left ideal
+std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field, double over = 0.0,
+		std::vector<double> *factors = nullptr, const std::vector<char> *slopes = nullptr, DriftTerms *terms = nullptr, std::vector<double> *per_pa = nullptr);
+// (Stage 1041) the field that holds a cell's ions together in a field `field` m/s^2, per metre in F/RT's units: sum z c sigma
+// / sum z^2 c of their buoyant exponents (nought with no ions): over a layer h at rest, its sedimentation potential h RT/F
+double ions_held(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") Mason and Weaver's closed form (1924): a closed layer of
 // height h, uniform when it was last mixed `age` seconds ago, of a species of rest exponent sigma (1/m) and diffusion d
 // (m^2/s): its concentration `z` m over the layer's floor, over its mean. Its rest, sigma h e^(-sigma z) / (1 - e^(-sigma h)),
@@ -298,6 +323,20 @@ double dissipation_per_kg(const SpeciesTable &table, const CellState &cell, doub
 // How fast a gas diffuses through the room's air at 1 atm (GAME_SPEC §6, Stage 50), m^2/s: its coefficient at
 // 298.15 K times (T / 298.15)^n. 0 for a species that is not a gas, or has none.
 double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temperature);
+// (Stage 1042, GAME_SPEC §6 A real gas) a gas's second virial coefficient at `kelvin`, m^3/mol (0: an ideal gas): its
+// fugacity coefficient at a pressure p, ln phi = B p / (R T) (the Lewis rule: each gas of a mixture as if alone at it)
+inline constexpr double VIRIAL_KELVIN_LEAST = 250.0, VIRIAL_KELVIN_MOST = 2000.0; // (Stage 1042) where B(T) is read
+double second_virial(const SpeciesDef &def, double kelvin);
+// (Stage 1042) a gas's residual at the standard pressure, of B(T) = sum a (T / 100 K)^b (m^3/mol) taken as a constant
+// heat capacity: H = P (B - T B') and S = -P B' at at_k, and its heat capacity the one whose Gibbs energy meets P B at the
+// range's top, VIRIAL_KELVIN_MOST (not -P T B'' at at_k, the tangent's: run on to a flame's 2100 K it took steam's residual
+// to -4.4 kJ/mol of Gibbs energy and +4.4 kJ/mol of enthalpy, where steam is all but ideal); anchored at T0
+struct RealGas {
+	double h0 = 0.0, cp = 0.0, s0 = 0.0; // J/mol, J/(mol K), J/(mol K)
+};
+// (Stage 1042) a gas's residual Gibbs energy alone at the standard pressure, J/mol (nought: an ideal gas)
+double real_gibbs_of(const SpeciesDef &def, double kelvin);
+RealGas real_gas_of(const std::array<double, MAX_VIRIAL> &a, const std::array<double, MAX_VIRIAL> &b, double at_k);
 // (Stage 441, GAME_SPEC §11 "Deposits") How a wall's face passes a vapour at `temperature` (its film's) against one that
 // diffuses at DEPOSIT_DIFFUSION, the one Edge::deposit is set for: (D / DEPOSIT_DIFFUSION)^(2/3), Chilton and Colburn's
 // analogy, h_m as D^(2/3) at one h. Each vapour goes at its own: steam in the air does not hurry iodine. 0: no D
@@ -319,6 +358,36 @@ int64_t feasible_extent(const CellState &cell, std::span<const Term> terms, bool
 // A reaction's affinity along its own extent, in one cell at fixed enthalpy:
 // what the affinity would be after `extent` quanta of it (negative: backwards).
 // The step and the invariants both ask this, with the same arithmetic.
+// (Stage 1053, T-CORE) What AffinityProbe::at works out of a cell's solution at no extent (its excess at 25 C, then at
+// the cell's temperature), kept for the next probe of the same cell to read again where all it reads is the same to the
+// bit: the same particles listed and their amounts, the same liquids, the same temperature, the same table. The rated
+// reactions of one cell read one solution: five iron(II) oxidations worked it out ten times a step (Chem's profile of
+// Stage 890). Owned by whoever asks (Simulation, a cell each); cleared where the table changes.
+class ExcessRest {
+public:
+	ExcessRest();
+	// a copy keeps nothing (its owner's copy works its own out again)
+	ExcessRest(const ExcessRest &) : ExcessRest() {}
+	ExcessRest &operator=(const ExcessRest &other) {
+		if (this != &other) {
+			clear();
+		}
+		return *this;
+	}
+	ExcessRest(ExcessRest &&) noexcept;
+	ExcessRest &operator=(ExcessRest &&) noexcept;
+	~ExcessRest();
+	void clear();
+	// how many probes read a kept one, and how many worked one out (for a profile)
+	uint64_t hits = 0, misses = 0;
+
+private:
+	friend class AffinityProbe;
+	struct Entry;
+	std::vector<std::unique_ptr<Entry>> entries_;
+	size_t next_ = 0;
+};
+
 class AffinityProbe {
 public:
 	// At fixed energy: an open cell's enthalpy; a sealed cell's E, at its
@@ -327,7 +396,8 @@ public:
 	// the same, given the cell's thermal state (as thermal_state() gives it)
 	AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta = nullptr);
 	// (Stage 75) the same, the cell's mixtures given (cell_mixtures: kept by its matter revision)
-	AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mixtures);
+	AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mixtures,
+			ExcessRest *rest = nullptr);
 	// false when the cell has no temperature or a species named has no thermodynamic data
 	bool defined() const { return defined_; }
 	// the cell's temperature before any of the reaction, K
@@ -354,6 +424,9 @@ private:
 	double formation_step_ = 0.0; // J per quantum of extent
 	// the cell's mixtures before, and what a quantum of extent adds to each
 	double gas_ = 0.0, gas_step_ = 0.0; // quanta of gas
+	// (Stage 1042) the gases' residual sums, n_j^2 times each term (h0, cp, s0), at an extent x: before + 2 x by_step +
+	// x^2 by_step2 (each gas's n_j + nu_j x squared)
+	std::array<double, 3> real_{}, real_step_{}, real_step2_{};
 	double liquid_ = 0.0, liquid_step_ = 0.0; // quanta of liquid
 	double solvent_ = 0.0, solvent_step_ = 0.0; // (Stage 99) of the liquids that dissolve: the solvent
 	// (Stage 81: only the table's own particles are set and read, as a Mix's: a probe is built tens of millions of times a
@@ -367,6 +440,7 @@ private:
 	size_t pair_count_ = 0;
 	bool all_pairs_ = false;
 	const SpeciesTable *table_ = nullptr; // its solution model
+	ExcessRest *rest_ = nullptr; // (Stage 1053) its cell's solution at no extent, kept
 	// sealed (Stage 28; Stage 67, its solids and liquids growing with temperature): its energy (J), its sum of n_i Hf_i
 	// (J) and of n_i Cp_i (J/K), its gas (mol), its volume, and its solids' and its liquids' (at 25 C) volumes (m^3);
 	// what a quantum of extent adds to the last two

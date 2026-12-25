@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <limits>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -171,7 +172,7 @@ TEST_CASE("column: mixed, a vessel is one cell as before: its layers stay empty,
 	CHECK(with.sim->world().meta(with.top).volume == 250e-6);
 }
 
-TEST_CASE("column: a denser solution under water stays under it, and what is dissolved crosses at Fick's rate (Stage 47)") {
+TEST_CASE("column: a denser solution under water stays under it, and what is dissolved crosses at Fick's rate, as two uniform media meeting (Stage 47, Stage 909)") {
 	// 50 g of 1.5 mol/kg copper sulfate under 100 g of water, both at 20 C
 	Bench b = beaker([](World::Builder &w, Bench &x) {
 		water(w, x.top, 100.0, 293.15);
@@ -179,7 +180,8 @@ TEST_CASE("column: a denser solution under water stays under it, and what is dis
 	});
 	const SpeciesTable &table = builtin_species();
 	CHECK(density(b, b.layers[0]) > density(b, b.top) * 1.1);
-	// the first step: D A (c_lower - c_upper) / dz of the copper sulfate rises
+	// the first step: (Stage 909) a front made as the step begins, A (c_lower - c_upper) sqrt(D dt / pi) of the copper
+	// sulfate rises (two uniform media meeting: their boundary at the two's mean; Stage 47 had D A dc / dz, the middles')
 	const CellState &top = b.sim->world().snapshot_cell(b.top), &low = b.sim->world().snapshot_cell(b.layers[0]);
 	const auto volume = [&](const CellState &c) {
 		double v = 0.0;
@@ -191,8 +193,9 @@ TEST_CASE("column: a denser solution under water stays under it, and what is dis
 		}
 		return v + volume_of_mixing(table, c, T0); // (Stage 427) with its volume of mixing
 	};
-	const double area = PI * RADIUS * RADIUS, vu = volume(top), vl = volume(low), dz = 0.5 * (vu + vl) / area;
-	const double expected = diffusion(table, builtin::copper_sulfate_aq, 293.15) * area * (0.075 / vl) / dz * STEP_SECONDS;
+	const double area = PI * RADIUS * RADIUS, vl = volume(low);
+	(void)volume(top);
+	const double expected = area * (0.075 / vl) * std::sqrt(diffusion(table, builtin::copper_sulfate_aq, 293.15) * STEP_SECONDS / PI);
 	run(b, 1);
 	// (the step may split the water over it: what rose is in every cell over the dense layer)
 	// (and some of it the trace of hydroxide its hydrolysis makes in pure water, Stage 44)
@@ -201,7 +204,7 @@ TEST_CASE("column: a denser solution under water stays under it, and what is dis
 	for (const CellId c : column(b)) {
 		rose += c == lowest(b) ? 0.0 : copper(c);
 	}
-	MESSAGE("the first step moves " << rose << " mol up; Fick: " << expected);
+	MESSAGE("the first step moves " << rose << " mol up; Fick's, two media meeting: " << expected);
 	CHECK(rose / expected == doctest::Approx(1.0).epsilon(0.02)); // (a ratio: Approx's tolerance is absolute below 1)
 	// an hour on: still layered, the denser under, the total the same, every layer in order of density
 	run(b, 60 * 3600);
@@ -255,7 +258,8 @@ TEST_CASE("column: gas in a layer rises, solids in the top sink into the liquid 
 	});
 	run(b, 2);
 	CHECK(mol(b, b.layers[0], builtin::carbon_dioxide) == 0.0);
-	CHECK(mol(b, b.top, builtin::copper_oxide) == 0.0);
+	// (Stage 1192) its 24 mL of gas through the two layers stirs them, 0.2 of rho g V h (some 3.9 mJ) against the 2.7 mJ their
+	// step takes to make one: as fast as the blend time lets it; the oxide in the lowest liquid either way
 	CHECK(mol(b, lowest(b), builtin::copper_oxide) / 0.01 == doctest::Approx(1.0).epsilon(1e-3));
 	REQUIRE(b.sim->world().set_mixing(b.top, 3.0) == Refusal::None);
 	REQUIRE(b.sim->world().set_stirring(b.top, 0.01) == Refusal::None); // (Stage 49: as far as the turning pays)
@@ -358,14 +362,20 @@ TEST_CASE("column: stirred, two layers become one in the time the turning pays f
 	MESSAGE("mixed: " << (potential(b) - start) * 1e3 << " mJ over the layered column's");
 }
 
-TEST_CASE("column: a steep step is resolved into thinner layers, each homogeneous, in order of density (Stage 47)") {
+TEST_CASE("column: a steep step is held on the two layers' link, a front ten minutes old, no thinner layers resolving it; in order of density (Stage 47, Stage 909)") {
 	Bench b = beaker([](World::Builder &w, Bench &x) {
 		water(w, x.top, 100.0, 293.15);
 		w.set_amount(x.layers[0], builtin::water, amount_of(100.0 / 18.015)).set_amount(x.layers[0], builtin::copper_sulfate_aq, amount_of(0.15)).set_temperature(x.layers[0], 293.15);
 	});
 	run(b, 60 * 600);
-	CHECK(used(b) >= 6); // the step resolved by thinner layers next to it (half-millimetre ones, a smooth profile)
+	// (Stage 47, 63: the step resolved by thinner layers next to it, six or more; Stage 909: its front on their link)
+	CHECK(used(b) == 1);
 	MESSAGE("after ten minutes " << used(b) << " layers under the top");
+	for (const Edge &e : b.sim->world().edges()) {
+		if (e.column && e.a == b.layers[0] && e.b == b.top) {
+			CHECK(e.age == doctest::Approx(600.0).epsilon(1e-9));
+		}
+	}
 	double over = density(b, b.top);
 	for (const CellId c : column(b)) {
 		if (!empty(b, c)) {
@@ -395,25 +405,27 @@ TEST_CASE("invariants: L1 fires on a layer holding something under an empty one,
 	CHECK_FALSE(check_T3(builtin_species(), warm).empty());
 }
 
-TEST_CASE("column: a column grows as it needs, a block of four layers at a time, and a mixed one never does (Stage 47)") {
-	// built with one layer: a dense solution under water
+TEST_CASE("column: a column grows as it needs, a block of four layers at a time, and a mixed one never does (Stage 47, Stage 909)") {
+	// built with one layer: a dense solution under water. (Stage 909) Its steep step wants no layer: its front is held on
+	// the link (Stage 47's column grew a block at its first step, for a layer to split into, and more within the minute)
 	const auto fill = [](World::Builder &w, Bench &x) {
 		water(w, x.top, 100.0, 293.15);
 		w.set_amount(x.layers[0], builtin::water, amount_of(100.0 / 18.015)).set_amount(x.layers[0], builtin::copper_sulfate_aq, amount_of(0.15)).set_temperature(x.layers[0], 293.15);
 	};
 	Bench b = beaker(fill, true, 1);
 	CHECK(column(b).size() == 1);
-	run(b, 1);
-	CHECK(column(b).size() == 1 + COLUMN_BLOCK); // the step wanted a spare layer to split into
-	// and more, as the gradient is resolved (Stage 63: within the minute; the step resolved first by the thinnest
-	// layers beside it, then the next steepest)
-	int seconds = 0;
-	for (; seconds < 60 && column(b).size() == 1 + COLUMN_BLOCK; ++seconds) {
-		run(b, 60);
-	}
-	CHECK(column(b).size() > 1 + COLUMN_BLOCK);
-	CHECK((column(b).size() - 1) % COLUMN_BLOCK == 0);
-	MESSAGE("after " << seconds << " seconds the column has " << column(b).size() << " layers, " << used(b) << " in use");
+	run(b, 60 * 60);
+	CHECK(column(b).size() == 1);
+	// a layer of two liquids wants one to part into: a block of four
+	Bench parts = beaker([](World::Builder &w, Bench &x) {
+		water(w, x.top, 50.0, 293.15);
+		w.set_amount(x.top, builtin::dodecane, amount_of(30.0 / 170.335));
+	}, true, 0);
+	CHECK(column(parts).empty());
+	run(parts, 30);
+	CHECK(column(parts).size() == COLUMN_BLOCK);
+	CHECK(column(parts).size() % COLUMN_BLOCK == 0);
+	MESSAGE("parted: the column has " << column(parts).size() << " layers, " << used(parts) << " in use");
 	// a mixed vessel: none
 	Bench mixed = beaker([](World::Builder &w, Bench &x) { water(w, x.top, 150.0, 330.0); }, true, 0);
 	run(mixed, 600);
@@ -472,6 +484,55 @@ TEST_CASE("measured: a stream landing on a layered column raises its potential e
 	CHECK(dissolved(jet, jet.top, "Cu") > 0.0);
 }
 
+TEST_CASE("measured: a layer heated from below entrains the layer over it at Deardorff, Willis and Stockton's w_e / w* = 0.25 / Ri* (Stage 1192)") {
+	// Deardorff, Willis and Stockton 1980 (J. Fluid Mech. 100, 41-64): a convectively mixed layer of depth h under a density
+	// step g' entrains at w_e = 0.25 w* / Ri*, w* = (B h)^(1/3) its convective velocity, B = g alpha F / (rho c_p) its floor's
+	// buoyancy flux, Ri* = g' h / w*^2; what it entrains (g' w_e a second over its area) is mixed through its height, its
+	// potential energy rising by rho g' w_e h / 2 a second and square metre. At their form, for a few layers and steps
+	for (const double h : { 0.005, 0.02, 0.1 }) {
+		for (const double flux : { 50.0, 1e3, 3e4 }) { // W/m^2 into the floor
+			for (const double step : { 1e-3, 0.05 }) { // g' m/s^2
+				const double rho = 980.0, alpha = 6e-4, cp = 4.2e3, g = 9.80665, area = 3e-3;
+				const double b = g * alpha * flux / (rho * cp), w = std::cbrt(b * h), ri = step * h / (w * w), we = 0.25 * w / ri;
+				const double expected = rho * step * we * h / 2.0 * area;
+				CHECK(penetrative_power(flux * area, alpha, h, cp, g) / expected == doctest::Approx(1.0).epsilon(1e-12));
+			}
+		}
+	}
+	CHECK(penetrative_power(0.0, 6e-4, 0.01, 4.2e3, 9.8) == 0.0);
+	CHECK(penetrative_power(-5.0, 6e-4, 0.01, 4.2e3, 9.8) == 0.0);
+}
+
+TEST_CASE("column: gas rising through a layered column stirs it as a stirrer's work, Linden's 0.2 of rho g V h in each layer it rises through (Stage 1192)") {
+	// 1 mL of nitrogen in the copper sulfate under 60 mL of water rises through both layers in a step: rho g V h in each
+	// (a bubble column's power input, Deckwer 1992), 0.2 of it the column's potential energy (Linden 1979, Stage 49).
+	// Against a copy holding no gas
+	const double mol = 101325.0 * 1e-6 / (GAS_CONSTANT * 293.15);
+	const auto bench = [&](bool gas) {
+		return beaker([&](World::Builder &w, Bench &x) {
+			water(w, x.top, 60.0, 293.15);
+			w.set_amount(x.layers[0], builtin::water, amount_of(80.0 / 18.015)).set_amount(x.layers[0], builtin::copper_sulfate_aq, amount_of(0.112)).set_temperature(x.layers[0], 293.15);
+			if (gas) {
+				w.set_amount(x.layers[0], builtin::nitrogen, amount_of(mol));
+			}
+		});
+	};
+	Bench bubbled = bench(true), still = bench(false);
+	// (as far as the work pays at once, M12 off: the blend time's cap on a step is BL1's, tested with the stirrer's)
+	REQUIRE(bubbled.sim->world().set_ideal(bubbled.top, ideal_bit(Ideal::Blended)) == Refusal::None);
+	REQUIRE(still.sim->world().set_ideal(still.top, ideal_bit(Ideal::Blended)) == Refusal::None);
+	const double area = bubbled.sim->world().meta(bubbled.top).column_area;
+	const double v_upper = 60e-6, v_lower = 80e-6; // m^3: the heights near enough (the salt adds some 2 %; the check is 10 %)
+	const double rho_u = density(bubbled, bubbled.top), rho_l = density(bubbled, bubbled.layers[0]);
+	const double paid = 0.2 * 9.80665 * 1e-6 * (rho_u * v_upper / area + rho_l * v_lower / area);
+	run(bubbled, 1);
+	run(still, 1);
+	const double gained = potential(bubbled) - potential(still);
+	MESSAGE("gained " << gained * 1e6 << " uJ of " << paid * 1e6 << " uJ paid; lifted " << dissolved(bubbled, bubbled.top, "Cu") << " mol of copper sulfate");
+	CHECK(gained / paid == doctest::Approx(1.0).epsilon(0.1)); // (a ratio)
+	CHECK(dissolved(bubbled, bubbled.top, "Cu") > dissolved(still, still.top, "Cu"));
+}
+
 TEST_CASE("column: a stream landing slowly, or on a liquid much denser, plunges less far: Turner's fountain (Stage 51)") {
 	// a trickle at 2 mL/s landing at 0.3 m/s into the water over the blue: the fountain's reach, 2.46 M^(3/4) B^(-1/2),
 	// is under the blue's depth; it lifts less than the whole depth's share
@@ -519,6 +580,16 @@ TEST_CASE("column: a column that narrows takes its layers' heights and its inter
 		});
 	};
 	Bench narrow = bench(true), straight = bench(false);
+	// (Stage 909) their fronts long aged: the middles' law, which the shapes set (a front made as the step begins crosses
+	// by the interface's area alone)
+	for (Bench *x : { &narrow, &straight }) {
+		const std::span<const Edge> edges = x->sim->world().edges();
+		for (size_t i = 0; i < edges.size(); ++i) {
+			if (edges[i].column) {
+				REQUIRE(x->sim->world().set_age(EdgeId{ static_cast<int32_t>(i) }, SETTLED) == Refusal::None);
+			}
+		}
+	}
 	// the layers' own volumes (the solute's adds to the water's), stacked by each shape
 	const auto volume_of = [&](CellId c) {
 		double v = 0.0;

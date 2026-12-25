@@ -132,6 +132,15 @@ def context(cwd=None):
     }
 
 
+def unnumbered(branch, kind="signoff"):
+    """(Stage 1236, docs/TDD_1236_A_BRANCH_WITH_A_NUMBER.md) Why a sign-off is not asked from BRANCH: its name has no number,
+    and the stage's number is read from it by the request, the sign-off's commit and the train ("" where it may be asked)."""
+    if kind != "signoff" or re.search(r"\d", branch or ""):
+        return ""
+    return (f"the branch {branch or '(none: a detached head)'} has no stage number in its name: its sign-off would be \"Stage None\"'s "
+            "and its train could not version it. git branch -m stage-N, push it, then ask")
+
+
 def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, now=None):
     """A request put in the inbox: its id. One open request a branch and kind: asking again replaces the open one (its id
     kept). (Stage 609) A question is asked anew each time: a session may have more than one, and none replaces its
@@ -512,11 +521,13 @@ def self_test():
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
-        line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
-        open(os.path.join(d, "Makefile"), "w").write(line + "ask:\n\t@printf '%s|' $(call text,SUMMARY) $(call text,LOOK)\n")
-        said = "a $10 limit, it's `date` $(HOME) \"x\" # y"
-        r = subprocess.run(["make", "-s", "-C", d, "ask", "SUMMARY=" + said], capture_output=True, text=True)
-        assert r.stdout == said + "||", (r.stdout, r.stderr)
+        made = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")).read()
+        lines = made[made.index("define CHEM_NL"):made.index("\n", made.index("\ntext = ") + 1) + 1]
+        open(os.path.join(d, "Makefile"), "w").write(lines + "ask:\n\t@printf '%s|' $(call text,SUMMARY) $(call text,LOOK)\n")
+        # (Stage 1383) and its line breaks: two sessions' asks were lost to one, blamed on the apostrophe beside it
+        for said in ("a $10 limit, it's `date` $(HOME) \"x\" # y", "the user's\nsecond line\n\nfourth's `x`"):
+            r = subprocess.run(["make", "-s", "-C", d, "ask", "SUMMARY=" + said], capture_output=True, text=True)
+            assert r.stdout == said + "||", (r.stdout, r.stderr)
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
         os.environ["CHEM_INBOX"] = d
         os.environ["CHEM_APPROVALS"] = os.path.join(d, "approvals")  # (the machine's own lists are not the test's)
@@ -637,6 +648,9 @@ def self_test():
         s = io.StringIO()
         assert wait(q2, poll_s=0, out=s) == 0 and "answered by the user: keep it" in s.getvalue(), s.getvalue()
         assert "QUESTION" in brief(load(q2)) and "QUESTION" not in brief(load(s8))
+        # (Stage 1236) a sign-off is asked from a branch with a number; a question from any
+        assert "stage-N" in unnumbered("stage-recfix") and "detached" in unnumbered("") and "detached" in unnumbered(None)
+        assert unnumbered("stage-1191") == "" and unnumbered("stage-recfix", "question") == ""
         try:
             ask("x", kind="chat", cwd=repo)
             raise AssertionError("an unknown kind taken")
@@ -715,10 +729,15 @@ def main(argv):
     sub.add_parser("banner")
     args = p.parse_args(argv)
     if args.cmd == "ask":
+        why = unnumbered(git("symbolic-ref", "--short", "-q", "HEAD"), args.kind)
+        if why:  # (Stage 1236)
+            print(f"inbox: not asked: {why}", file=sys.stderr)
+            return 1
         if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import ask_complete
-            lacks = ask_complete.missing(os.getcwd())
+            by = []
+            lacks = ask_complete.missing(os.getcwd(), by)
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -727,6 +746,8 @@ def main(argv):
                 return 1
             if lacks:
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
+            if by:
+                args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

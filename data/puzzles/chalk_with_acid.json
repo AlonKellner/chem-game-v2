@@ -1,0 +1,117 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 32 (Stage 1290; PUZZLE_WALKTHROUGHS.md, iteration 3): the chalk out of the salt, with only acid. 3 g of table salt and 1 g of chalk as one pile, 30 mL of hydrochloric acid (30 mmol), 5 mL of caustic soda (30 mmol), an empty cup: the soda into the acid makes salt water, which takes the salt and leaves the chalk (R13, a22).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "pile",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "salt and chalk",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 3000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "caustic soda, 5 mL",
+			"contents": {
+				"water": {
+					"g": 5
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				30,
+				23
+			],
+			"label": "cup"
+		}
+	],
+	"goals": [
+		{
+			"id": "chalk",
+			"name": "all of the chalk, with no salt",
+			"slot": 1,
+			"item": "pile",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.98
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

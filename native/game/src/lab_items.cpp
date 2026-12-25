@@ -1,4 +1,5 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "kinds.hpp"
 #include "lab_impl.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
@@ -38,6 +39,18 @@ auto Lab::Impl::tables_key() const -> std::string {
 		put_u64(out, static_cast<uint64_t>(k.law));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.in.index)));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.driver.index)));
+		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
+			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
+		}
+		if (k.film > 0.0) { // (Stage 1168: a scale's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.film));
+		}
+		if (k.catalyst_full > 0.0) { // (Stage 911: a catalysed law's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.catalyst_full));
+		}
+		if (k.share_order > 0.0) { // (Stage 1037)
+			put_u64(out, std::bit_cast<uint64_t>(k.share_order));
+		}
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}
@@ -112,6 +125,10 @@ auto Lab::Impl::to_storage(Item &x) -> void {
 
 auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	Supply &sup = supplies[s];
+	if (sup.stock >= 0 && sup.copies >= sup.stock) { // (Stage 1206, GAME_SPEC §13.10) the bench gave all it gives
+		why = refuse("supply_none_left", "none of \"{id}\" is left: the bench gives {n}", { { "id", sup.id }, { "n", std::to_string(sup.stock) } });
+		return -1;
+	}
 	if (!boundary(why)) {
 		return -1;
 	}
@@ -201,10 +218,15 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			continue;
 		}
 		EdgeId joined;
-		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, &joined, e.conductance);
+		// (Stage 780) with its conduit and feet, as the template's: a syringe's nozzle and pinhole are no gas path
+		const uint8_t foot = static_cast<uint8_t>((e.port_a == 0.0 ? 1u : 0u) | (e.port_b == 0.0 ? 2u : 0u));
+		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, e.conduit, foot, &joined, e.conductance);
 		if (r != Refusal::None) {
 			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", sup.id } });
 			return -1;
+		}
+		if (e.conduit.count > 0) {
+			w.set_ports(joined, e.port_a, e.port_b); // (where its conduit meets each vessel, as the template's)
 		}
 		if (e.drain) {
 			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
@@ -217,6 +239,9 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		}
 		if (e.convection > 0.0) { // (Stage 111)
 			w.set_convection(joined, e.convection);
+		}
+		if (e.damped_share < 1.0) { // (Stage 721)
+			w.set_damped(joined, e.buoyant, e.damped_share);
 		}
 		if (e.deposit > 0.0) { // (Stage 425)
 			w.set_deposit(joined, e.deposit);
@@ -418,6 +443,13 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 		return false;
 	}
 	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
+	// (Stage 1027) whose sample was read, where the instrument takes one (its kind's entry)
+	if (const int at = find(q.item); at >= 0) {
+		const Item &x = items[static_cast<size_t>(at)];
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->sample_of != nullptr) {
+			notebook.back().of = k->sample_of(*this, x);
+		}
+	}
 	if (notebook.size() > NOTEBOOK_MOST) {
 		notebook.erase(notebook.begin());
 	}
@@ -473,8 +505,8 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
-auto Lab::Impl::goal_met(const Goal &g) const -> bool {
-	const int i = held_in(g.slot);
+auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	if (i < 0 || g.terms.empty()) {
 		return false;
 	}
@@ -487,8 +519,75 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return true;
 }
 
+auto Lab::Impl::goal_met(const Goal &g) const -> bool {
+	if (!goal_holds(g)) {
+		return false;
+	}
+	// (Stage 1169) held this long without a break, on the lab's clock (the clock's speed does not change it)
+	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
+}
+
+// (Stage 1170, GAME_SPEC §13, R-LESSON-2) a secret bench is opened once it has game goals and every one is met: a
+// latch, never shut again
+auto Lab::Impl::open_if_solved() -> void {
+	if (!secret_now()) {
+		return;
+	}
+	bool any = false;
+	for (const Goal &g : goals) {
+		if (g.game && !goal_met(g)) {
+			return;
+		}
+		any = any || g.game;
+	}
+	secret_solved = any;
+}
+
+// (Stage 1227, GAME_SPEC §13.5 "A goal's progress") a term's way from where it was first read to what it compares with:
+// 1 where it is met; 0 where it has not moved toward it, or cannot (outside two values: met or not)
+static double term_progress(const GoalTerm &t, double v) {
+	if (meets(t.comparison, v, std::nullopt)) {
+		return 1.0;
+	}
+	const Comparison &c = t.comparison;
+	double target = c.a;
+	if (c.op == Comparison::Outside) {
+		return 0.0;
+	}
+	if (c.op == Comparison::Between) {
+		target = v < c.a ? c.a : c.b; // the nearer bound
+	}
+	const double way = target - t.from;
+	return way == 0.0 ? 0.0 : std::clamp((v - t.from) / way, 0.0, 1.0);
+}
+
+auto Lab::Impl::goal_progress(Goal &g) const -> void {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
+	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	for (GoalTerm &t : g.terms) {
+		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
+		if (v && !t.started) {
+			t.started = true;
+			t.from = *v;
+		}
+		least = std::min(least, v ? term_progress(t, *v) : 0.0);
+	}
+	if (g.met) {
+		g.progress = 1.0;
+	} else if (g.for_s > 0.0) { // (Stage 1169's held goals) half its terms, half its time
+		const double held = g.since >= 0 ? std::clamp(static_cast<double>(world().ticks() - g.since) / (g.for_s * TICKS_PER_SECOND), 0.0, 1.0) : 0.0;
+		g.progress = std::min(0.5 * least + 0.5 * held, 0.999);
+	} else {
+		g.progress = std::min(least, 0.999); // (1 only when met)
+	}
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
+		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
+			const bool holds = goal_holds(g);
+			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
+		}
 		const bool now = goal_met(g);
 		if (now != g.met) {
 			g.met = now;
@@ -496,6 +595,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 				note(now ? Notice::Event : Notice::Warning, g.id, (now ? "goal met: " : "goal no longer met: ") + g.name);
 			}
 		}
+		goal_progress(g); // (Stage 1227)
 	}
 }
 

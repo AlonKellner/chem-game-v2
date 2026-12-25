@@ -1,0 +1,700 @@
+// A vessel's HUD labels (GAME_SPEC §13.10, R-LESSON-2; docs/TDD_1245_LABEL_TYPES.md) (Stage 1245): the same size at
+// every zoom, above the vessel's mouth, tied to it by a thin line, clear of one another, a stack going up a tier.
+#include "ui_impl.hpp"
+
+#include "lab/label_types.hpp"
+
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+namespace lab {
+
+namespace {
+
+constexpr double PI = 3.14159265358979323846;
+constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f;
+constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
+constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap within a stack
+constexpr float APART = 10.0f, HELD = 8.0f; // the gap between two stacks and about a line; a label's reach past its line
+constexpr float SPEED = 1500.0f; // px/s: a label's most as it eases to a new place
+constexpr float LOW = 0.25f; // its share of itself while the pour bar is held
+constexpr size_t SHOWN_MOST = 40; // characters drawn (a goal's name may be longer: its element says all of it)
+
+size_t characters(const std::string &s) {
+	return static_cast<size_t>(std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xc0) != 0x80; }));
+}
+
+std::string label_text(const labels::Type &t, const std::string &s) {
+	std::string out = s;
+	if (characters(out) > SHOWN_MOST) {
+		size_t n = 0, k = 0;
+		for (; k < out.size(); ++k) { // (to where its character SHOWN_MOST - 3 begins)
+			if ((static_cast<unsigned char>(out[k]) & 0xc0) != 0x80 && n++ == SHOWN_MOST - 3) {
+				break;
+			}
+		}
+		out = out.substr(0, k) + "...";
+	}
+	return t.asks ? out + "?" : out;
+}
+
+float width_of(const labels::Type &t, const std::string &s) {
+	const float text = CHAR * static_cast<float>(characters(label_text(t, s)));
+	if (t.shape == labels::Shape::Disc) {
+		return std::max(H + 2.0f, text + 2.0f * PAD);
+	}
+	return SIGN + text + PAD + (t.ticked ? TICK : 0.0f);
+}
+
+uint32_t faded(uint32_t color, float alpha) {
+	return (color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(color & 0xffu) * alpha));
+}
+
+} // namespace
+
+bool Ui::Impl::label_covered(const Rect &r) const {
+	const auto meets = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
+	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		if (drawer_shown(d) && meets(panel_open(d))) {
+			return true;
+		}
+	}
+	for (const auto &[region, at] : a11y_regions()) {
+		if (region != "panel" && meets(at)) { // (the pair's chips fade it: `ringed`)
+			return true;
+		}
+	}
+	return false;
+}
+
+const Ui::Impl::HudLabel *Ui::Impl::hud_label(std::string_view name) const {
+	for (const HudLabel &l : hud_labels) {
+		if (l.name == name) {
+			return l.gone || l.ringed || label_covered(l.rect()) ? nullptr : &l;
+		}
+	}
+	return nullptr;
+}
+
+// Each vessel's labels wanted now, placed level by level (the nearest the mouths first, so a stack goes up where it
+// would collide), then each label eased toward its place
+auto Ui::Impl::follow_labels() -> void {
+	struct Worn {
+		int item = 0;
+		float ax = 0.0f, ay = 0.0f;
+		bool carried = false;
+		std::vector<HudLabel> labels;
+	};
+	if (const Lab *now = lab ? lab.held.get() : nullptr; now != hud_labels_of) {
+		hud_labels_of = now;
+		hud_labels.clear();
+		hud_labels_at = -1.0;
+	}
+	std::vector<Worn> vessels;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const bool carried = i == drag && (carrying || moved);
+		if (v.kind != "vessel" || (!carried && (v.place != "bench" && v.place != "under")) || !visible(i) || hidden(i)) {
+			continue;
+		}
+		Worn w{ i, 0.0f, 0.0f, carried, {} };
+		std::array<int, labels::TYPES.size()> count{};
+		// in the table's order, the first nearest the vessel
+		for (int type = 0; type < static_cast<int>(labels::TYPES.size()); ++type) {
+			const labels::Type &t = labels::TYPES[static_cast<size_t>(type)];
+			const auto wear = [&](const std::string &text, bool met) {
+				HudLabel l;
+				const int n = ++count[static_cast<size_t>(type)];
+				l.name = "label:" + v.id + ":" + std::string(t.name) + (n > 1 ? ":" + std::to_string(n) : std::string());
+				l.item = v.id;
+				l.text = text;
+				l.type = type;
+				l.met = met;
+				l.w = width_of(t, text);
+				l.h = t.shape == labels::Shape::Disc ? H + 2.0f : H;
+				w.labels.push_back(std::move(l));
+			};
+			if (t.ticked) { // the goals that judge it where it stands (Stage 1169)
+				for (const Goal &g : view.goals) {
+					if (g.item == v.id) {
+						wear(g.name, g.met);
+						w.labels.back().goal = g.id;
+					}
+				}
+			}
+			for (const VesselLabel &l : v.labels) {
+				if (l.type == t.name) {
+					wear(l.text, false);
+					if (t.asks && view.solved) { // (Stage 1246) its answer: a tick, or a cross and what was held
+						HudLabel &h = w.labels.back();
+						h.answered = true;
+						h.right = l.right;
+						h.w += TICK;
+						if (!l.right) {
+							h.held = held_words(v, true);
+							const std::string under = "it held " + held_words(v, false);
+							h.w = std::max(h.w, SIGN + CHAR * static_cast<float>(characters(label_text(t, under))) + PAD);
+							h.h += SECOND;
+						}
+					}
+				}
+			}
+			if (t.name == "own" && !v.second_label.empty()) { // (Stage 1170's)
+				wear(v.second_label, false);
+			}
+		}
+		if (w.labels.empty()) {
+			continue;
+		}
+		// its mouth on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
+		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
+		w.ax = r.cx();
+		w.ay = r.y;
+		if (!VIEWED.has(w.ax, w.ay)) {
+			continue; // (past the view)
+		}
+		vessels.push_back(std::move(w));
+	}
+	// each vessel's labels one stack with one line, straight down to its mouth; the stacks placed from the left. A stack
+	// keeps left of the next mouth, so the next one's line always has a way up past it, and no line crosses a label
+	std::stable_sort(vessels.begin(), vessels.end(), [](const Worn &a, const Worn &b) { return a.ax < b.ax; });
+	struct Line {
+		float x, from, to; // a placed stack's line: down from its foot to its mouth
+	};
+	std::vector<Rect> placed;
+	std::vector<Line> lines;
+	const float top = VIEWED.y + 4.0f, left = VIEWED.x + BOOKNOTE_W, right = VIEWED.x + VIEWED.w - BOOKNOTE_W;
+	for (size_t k = 0; k < vessels.size(); ++k) {
+		Worn &v = vessels[k];
+		float wide = 0.0f, tall = -BETWEEN;
+		for (const HudLabel &l : v.labels) {
+			wide = std::max(wide, l.w);
+			tall += l.h + BETWEEN;
+		}
+		const float half = wide / 2;
+		// its middle: the stack over its mouth, in the view, and short of the next mouth where there is room for that
+		const float lo = std::max(left + half, v.ax + HELD - half), most = std::min(right - half, v.ax - HELD + half);
+		float hi = most;
+		if (k + 1 < vessels.size()) {
+			hi = std::min(hi, std::max(vessels[k + 1].ax - HELD / 2, v.ax + HELD) - half);
+		}
+		hi = hi < lo ? std::max(lo, most) : hi;
+		const float home = std::clamp(v.ax, lo, hi);
+		float foot = std::max(v.ay - LEAD, top + tall), x = home;
+		for (;;) {
+			const auto clear = [&](float c) {
+				const Rect r{ c - half, foot - tall, wide, tall };
+				if (c < lo - 0.01f || c > hi + 0.01f) {
+					return false;
+				}
+				for (const Rect &o : placed) {
+					const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
+					if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
+						return false; // on a stack
+					}
+					if (v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
+						return false; // its line through a stack
+					}
+				}
+				return std::none_of(lines.begin(), lines.end(), [&](const Line &n) {
+					return n.x > r.x - HELD / 2 && n.x < r.x + r.w + HELD / 2 && n.to > r.y && n.from < r.y + r.h;
+				});
+			};
+			// the free place nearest its vessel's middle, beside the stacks and lines in its way
+			bool found = clear(home);
+			x = home;
+			const auto try_at = [&](float c) {
+				if (clear(c) && (!found || std::abs(c - v.ax) < std::abs(x - v.ax))) {
+					found = true;
+					x = c;
+				}
+			};
+			for (const Rect &o : placed) {
+				try_at(o.x - APART - half);
+				try_at(o.x + o.w + APART + half);
+			}
+			for (const Line &n : lines) {
+				try_at(n.x - HELD / 2 - half);
+				try_at(n.x + HELD / 2 + half);
+			}
+			if (found) {
+				break;
+			}
+			float up = top + tall; // the next tier: over the highest of the stacks' tops under this foot
+			for (const Rect &o : placed) {
+				if (o.y - APART < foot - 0.01f) {
+					up = std::max(up, o.y - APART);
+				}
+			}
+			if (up >= foot - 0.01f) { // (no room under the top bar: left over its vessel)
+				x = home;
+				break;
+			}
+			foot = up;
+		}
+		placed.push_back(Rect{ x - half, foot - tall, wide, tall });
+		lines.push_back(Line{ v.ax, foot, v.ay });
+		float under = foot;
+		for (HudLabel &l : v.labels) {
+			// each over the line, however narrow
+			const float reach = std::max(0.0f, l.w / 2 - HELD);
+			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
+			l.dy = under - v.ay;
+			l.ax = v.ax;
+			l.ay = v.ay;
+			under -= l.h + BETWEEN;
+		}
+	}
+	// eased: from where each was held toward its place, and its fade (SM1: nothing on the screen at once)
+	const bool first = hud_labels_at < 0.0;
+	const float dt = first ? 0.0f : static_cast<float>(std::max(0.0, a11y_clock - hud_labels_at));
+	hud_labels_at = a11y_clock;
+	const float share = static_cast<float>(1.0 - chem::portable::exp(-3.0 * static_cast<double>(dt) / FOCUS_FADE_S));
+	const float fade = dt / FOCUS_FADE_S;
+	const auto toward = [](float from, float to, float most) { return from + std::clamp(to - from, -most, most); };
+	const bool bar = pour_bar().has_value();
+	const std::optional<ChipRing> ring = chips_shown() ? std::optional<ChipRing>(chip_ring()) : std::nullopt;
+	std::vector<HudLabel> before = std::move(hud_labels);
+	hud_labels.clear();
+	for (Worn &w : vessels) {
+		for (HudLabel &l : w.labels) {
+			const bool low = bar && (w.item == drag || w.item == pour_over);
+			const auto was = std::find_if(before.begin(), before.end(), [&](const HudLabel &b) { return b.name == l.name; });
+			const bool marked = l.answered || (l.met && labels::TYPES[static_cast<size_t>(l.type)].ticked);
+			float alpha = first ? 1.0f : 0.0f, tick = marked ? 1.0f : 0.0f;
+			if (was != before.end()) {
+				const float ex = l.dx - was->dx, ey = l.dy - was->dy;
+				const float far = std::sqrt(ex * ex + ey * ey);
+				const float step = std::min(far * share, SPEED * dt);
+				l.dx = far > 0.5f ? was->dx + ex * step / far : l.dx;
+				l.dy = far > 0.5f ? was->dy + ey * step / far : l.dy;
+				alpha = was->alpha;
+				tick = first ? tick : toward(was->tick, tick, fade);
+				l.w = toward(was->w, l.w, SPEED * dt); // (SM1: a label widens to its answer, not at once)
+				l.h = toward(was->h, l.h, SPEED / 10.0f * dt);
+				before.erase(was);
+			}
+			l.tick = tick;
+			const Rect r = l.rect();
+			const auto meets = [&](const Rect &o) { return o.w > 0.0f && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
+			l.ringed = ring && (meets(ring->head) || std::any_of(ring->chips.begin(), ring->chips.end(), [&](const auto &c) { return meets(c.second); }));
+			// (Stage 1246) under the focused label's ring: faded, still told and still a stop
+			const LabelRing *mine = open_ring();
+			bool under = false;
+			if (mine != nullptr && mine->label != l.name) {
+				const ChipRing &chips = mine->last;
+				under = std::any_of(chips.chips.begin(), chips.chips.end(), [&](const auto &c) { return meets(c.second); }) || meets(chips.head);
+			}
+			l.alpha = toward(alpha, l.ringed || under ? 0.0f : low ? LOW : 1.0f, fade);
+			hud_labels.push_back(std::move(l));
+		}
+	}
+	// (Stage 1246) the rings: the open one laid out about its label as it stands, a closed one fading where it was
+	for (LabelRing &worn_ring : label_rings) {
+		const auto at = std::find_if(hud_labels.begin(), hud_labels.end(), [&](const HudLabel &l) { return l.name == worn_ring.label; });
+		worn_ring.open = worn_ring.open && at != hud_labels.end() && !hand_full() && !panel && draft.edit == Draft::None && a11y_layer() == 0;
+		if (worn_ring.open) {
+			worn_ring.last = label_chip_ring(*at);
+		}
+		worn_ring.alpha = toward(worn_ring.alpha, worn_ring.open ? 1.0f : 0.0f, fade);
+	}
+	std::erase_if(label_rings, [](const LabelRing &r) { return !r.open && r.alpha <= 0.0f; });
+	for (HudLabel &l : before) { // no longer worn: faded out where it was
+		l.alpha = toward(l.alpha, 0.0f, fade);
+		l.gone = true;
+		if (l.alpha > 0.0f) {
+			hud_labels.push_back(std::move(l));
+		}
+	}
+}
+
+auto Ui::Impl::paint_labels() -> void {
+	follow_labels();
+	const int was = room_paint;
+	room_paint = 0; // (the screen's own pixels: the same size at every zoom)
+	const auto drawn_now = [&](const HudLabel &l) { return l.alpha > 0.0f && !label_covered(l.rect()); };
+	// a line a vessel, from its lowest label straight down to its mouth (bent only while the stack eases over)
+	std::string lined;
+	for (const HudLabel &l : hud_labels) {
+		if (drawn_now(l) && l.item != lined) {
+			lined = l.item;
+			const Rect r = l.rect();
+			line(std::clamp(l.ax, r.x + 4.0f, r.x + r.w - 4.0f), r.y + r.h, l.ax, l.ay, faded(0x555555ffu, l.alpha), 1);
+			circle(l.ax, l.ay, 2.5f, faded(0x555555ffu, l.alpha));
+		}
+	}
+	for (const HudLabel &l : hud_labels) {
+		if (!drawn_now(l) || (!relabel_of.empty() && relabel_at == l.name)) {
+			continue; // (Stage 1246: typed in: the field in its place)
+		}
+		const labels::Type &t = labels::TYPES[static_cast<size_t>(l.type)];
+		const uint32_t fill = faded(t.fill, l.alpha), edge = faded(t.edge, l.alpha), ink = faded(t.ink, l.alpha), white = faded(0xffffffffu, l.alpha);
+		const Rect r = l.rect();
+		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + (l.held.empty() ? h : std::min(h, H)) / 2;
+		const float sx0 = x + SIGN / 2; // the sign's middle
+		// its outline and what fills it
+		switch (t.shape) {
+		case labels::Shape::Card:
+			rect_fill(r, fill);
+			outline(r, edge, 2);
+			break;
+		case labels::Shape::ArrowTag:
+			rect_fill(r, fill);
+			outline(r, edge, 2);
+			polygon({ r.cx() - POINT, y + h, r.cx() + POINT, y + h, r.cx(), y + h + POINT }, edge);
+			break;
+		case labels::Shape::Pill:
+			circle(x + h / 2, cy, h / 2, fill);
+			circle(x + w - h / 2, cy, h / 2, fill);
+			rect_fill(Rect{ x + h / 2, y, w - h, h }, fill);
+			break;
+		case labels::Shape::Disc:
+			if (w <= h + 0.5f) {
+				circle(r.cx(), cy, h / 2, edge);
+				circle(r.cx(), cy, h / 2 - 2, fill);
+			} else { // (a longer mark: the disc drawn out)
+				circle(x + h / 2, cy, h / 2, edge);
+				circle(x + w - h / 2, cy, h / 2, edge);
+				rect_fill(Rect{ x + h / 2, y, w - h, h }, edge);
+				circle(x + h / 2, cy, h / 2 - 2, fill);
+				circle(x + w - h / 2, cy, h / 2 - 2, fill);
+				rect_fill(Rect{ x + h / 2, y + 2, w - h, h - 4 }, fill);
+			}
+			break;
+		case labels::Shape::Folded: {
+			constexpr float FOLD = 9.0f;
+			polygon({ x, y, x + w - FOLD, y, x + w, y + FOLD, x + w, y + h, x, y + h }, fill);
+			polygon({ x + w - FOLD, y, x + w, y + FOLD, x + w - FOLD, y + FOLD }, faded(0xd8c890ffu, l.alpha));
+			line(x, y, x + w - FOLD, y, edge, 1.5f);
+			line(x + w - FOLD, y, x + w, y + FOLD, edge, 1.5f);
+			line(x + w, y + FOLD, x + w, y + h, edge, 1.5f);
+			line(x + w, y + h, x, y + h, edge, 1.5f);
+			line(x, y + h, x, y, edge, 1.5f);
+			break;
+		}
+		}
+		// its texture
+		switch (t.texture) {
+		case labels::Texture::Solid:
+			break;
+		case labels::Texture::Hatched: // slanted strokes, and the edge dashed
+			for (float k = x + h / 2; k + 10.0f <= x + w - h / 2; k += 9.0f) {
+				line(k, y + h - 3, k + 10.0f, y + 3, faded(t.edge, 0.3f * l.alpha), 1);
+			}
+			for (float k = x + h / 2; k < x + w - h / 2; k += 10.0f) {
+				const float end = std::min(k + 6.0f, x + w - h / 2);
+				line(k, y, end, y, edge, 2);
+				line(k, y + h, end, y + h, edge, 2);
+			}
+			for (int k = 0; k < 4; ++k) { // the ends' dashes
+				const double a = PI * (0.5 + (k + 0.15) / 4.0), b = PI * (0.5 + (k + 0.75) / 4.0);
+				const float ca = static_cast<float>(chem::portable::cos(a)) * h / 2, sa = static_cast<float>(chem::portable::sin(a)) * h / 2;
+				const float cb = static_cast<float>(chem::portable::cos(b)) * h / 2, sb = static_cast<float>(chem::portable::sin(b)) * h / 2;
+				line(x + h / 2 + ca, cy - sa, x + h / 2 + cb, cy - sb, edge, 2);
+				line(x + w - h / 2 - ca, cy - sa, x + w - h / 2 - cb, cy - sb, edge, 2);
+			}
+			break;
+		case labels::Texture::Dotted:
+			for (float py_ = y + 5; py_ < y + h - 2; py_ += 8.0f) {
+				for (float px_ = x + 5; px_ < x + w - 2; px_ += 8.0f) {
+					circle(px_, py_, 1.0f, faded(t.edge, 0.35f * l.alpha));
+				}
+			}
+			break;
+		case labels::Texture::Ruled:
+			for (float k = y + 8; k < y + h - 2; k += 7.0f) {
+				line(x + 3, k, x + w - 3, k, faded(t.edge, 0.35f * l.alpha), 1);
+			}
+			break;
+		}
+		// its sign and its text
+		const std::string words = label_text(t, l.text);
+		float tx = x + SIGN;
+		switch (t.sign) {
+		case labels::Sign::Flask:
+			rect_fill(Rect{ x, y, SIGN - 6, h }, edge);
+			{
+				const float m = x + (SIGN - 6) / 2;
+				line(m - 3, cy - 9, m + 3, cy - 9, white, 1.5f);
+				line(m - 2, cy - 9, m - 2, cy - 2, white, 1.5f);
+				line(m + 2, cy - 9, m + 2, cy - 2, white, 1.5f);
+				line(m - 2, cy - 2, m - 8, cy + 8, white, 1.5f);
+				line(m + 2, cy - 2, m + 8, cy + 8, white, 1.5f);
+				line(m - 8, cy + 8, m + 8, cy + 8, white, 1.5f);
+			}
+			break;
+		case labels::Sign::Question:
+			circle(sx0, cy, 10, edge);
+			text(sx0 - 4, cy + 5, "?", white, TEXT);
+			break;
+		case labels::Sign::Target:
+			circle(sx0, cy, 9, edge);
+			circle(sx0, cy, 7, white);
+			circle(sx0, cy, 3, edge);
+			break;
+		case labels::Sign::Letter: // the text itself, bold, in the middle
+			tx = r.cx() - CHAR * static_cast<float>(characters(words)) / 2;
+			text(tx + 0.7f, cy + 6, words, ink, TEXT);
+			break;
+		case labels::Sign::Pencil:
+			line(sx0 - 6, cy + 6, sx0 + 7, cy - 7, faded(0x555555ffu, l.alpha), 5);
+			polygon({ sx0 - 10, cy + 10, sx0 - 8, cy + 4, sx0 - 4, cy + 8 }, ink);
+			break;
+		}
+		text(tx, cy + 6, words, ink, TEXT);
+		if (!l.held.empty()) { // (Stage 1246) under a wrong guess, what was held
+			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))], false);
+			text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], under), faded(t.ink, l.alpha * l.tick), TEXT);
+		}
+		if (l.answered) {
+			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
+			rect_fill(box, faded(0xffffffffu, l.alpha * l.tick));
+			outline(box, faded(t.edge, l.alpha * l.tick), 2);
+			if (l.right) {
+				const uint32_t green = faded(0x1a8a3affu, l.alpha * l.tick);
+				line(box.x + 3, box.y + 8, box.x + 7, box.y + 13, green, 3);
+				line(box.x + 7, box.y + 13, box.x + 15, box.y + 2, green, 3);
+			} else {
+				const uint32_t red = faded(0xc0262cffu, l.alpha * l.tick);
+				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
+				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
+			}
+		}
+		if (t.ticked) {
+			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
+			rect_fill(box, white);
+			outline(box, edge, 2);
+			if (l.tick > 0.0f) {
+				const uint32_t green = faded(0x1a8a3affu, l.alpha * l.tick);
+				line(box.x + 3, box.y + 8, box.x + 7, box.y + 13, green, 3);
+				line(box.x + 7, box.y + 13, box.x + 15, box.y + 2, green, 3);
+			}
+		}
+	}
+	room_paint = was;
+}
+
+// ---- (Stage 1246) the ring of actions about a focused label: Stage 738's ring (`ring_about`), its chips the type's
+
+auto Ui::Impl::open_ring() const -> const LabelRing * {
+	for (const LabelRing &r : label_rings) {
+		if (r.open) {
+			return &r;
+		}
+	}
+	return nullptr;
+}
+
+auto Ui::Impl::close_ring() -> void {
+	for (LabelRing &r : label_rings) {
+		r.open = false;
+	}
+}
+
+auto Ui::Impl::ring_names(const HudLabel &l) const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	for (const std::string_view action : labels::TYPES[static_cast<size_t>(l.type)].actions) {
+		if (!action.empty()) {
+			out.push_back(l.name + ":" + std::string(action));
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::ring_words(const HudLabel &l, const std::string &action) const -> std::string {
+	if (action == "counts") {
+		return "what counts";
+	}
+	if (action == "answer") {
+		return !l.answered ? "a guess, to check" : l.right ? "right" : "wrong";
+	}
+	return action; // ("progress", "edit", "remove")
+}
+
+auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const -> std::string {
+	if (action == "answer") {
+		return !l.answered ? std::string() : l.right ? "right" : "wrong: it held " + l.held;
+	}
+	for (const Goal &g : view.goals) {
+		if (g.id != l.goal || g.item != l.item) {
+			continue;
+		}
+		if (action == "progress") {
+			return g.met ? std::string("met") : text_of("%.0f %%", std::floor(100.0 * g.progress));
+		}
+		if (action == "counts") {
+			std::string out;
+			for (const GoalTerm &t : g.terms) {
+				out += (out.empty() ? "" : "; ") + term_name(t) + " " + op_name(t.comparison.op) + " " + shown(t.quantity, t.comparison.a);
+			}
+			if (g.for_s > 0.0) {
+				out += text_of("; held for %g s", g.for_s);
+			}
+			return out;
+		}
+	}
+	return {};
+}
+
+// the box over the ring: a text cut on the label in full, what a pressed chip reads, what a wrong guess held
+auto Ui::Impl::ring_lines(const HudLabel &l, const std::string &read) const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	const auto add = [&](const std::string &s) {
+		for (std::string &line : wrapped(s, 34)) {
+			out.push_back(std::move(line));
+		}
+	};
+	if (characters(l.text) > SHOWN_MOST) {
+		add(l.text);
+	}
+	if (read == "counts") { // (a line each: its terms, its hold)
+		const std::string counts = ring_value(l, "counts");
+		for (size_t at = 0; at < counts.size();) {
+			const size_t end = std::min(counts.find("; ", at), counts.size());
+			add(counts.substr(at, end - at));
+			at = end + 2;
+		}
+	} else if (read == "progress") {
+		add("progress: " + ring_value(l, "progress"));
+	}
+	if (l.answered && !l.right) {
+		add("it held " + l.held);
+	}
+	return out;
+}
+
+auto Ui::Impl::label_chip_ring(const HudLabel &l) const -> ChipRing {
+	std::vector<std::pair<std::string, float>> chips;
+	for (const std::string &name : ring_names(l)) {
+		const std::string words = ring_words(l, name.substr(name.rfind(':') + 1));
+		chips.emplace_back(name, std::clamp(8.4f * static_cast<float>(words.size()) + 28.0f, 96.0f, 300.0f));
+	}
+	// its box's room kept for all it may read, so a chip stays where it is as one is pressed (SM1)
+	const size_t lines = std::max(ring_lines(l, "counts").size(), ring_lines(l, "progress").size());
+	return ring_about(l.rect(), chips, 300.0f, lines == 0 ? 0.0f : 12.0f + 18.0f * static_cast<float>(lines));
+}
+
+auto Ui::Impl::ring_chip(std::string_view name) const -> std::optional<Rect> {
+	const LabelRing *ring = open_ring();
+	const HudLabel *l = ring != nullptr ? hud_label(ring->label) : nullptr;
+	if (l != nullptr) {
+		for (const auto &[n, r] : label_chip_ring(*l).chips) {
+			if (n == name) {
+				return r;
+			}
+		}
+	}
+	return std::nullopt;
+}
+
+auto Ui::Impl::label_at(float x, float y) const -> bool {
+	const LabelRing *ring = open_ring();
+	const HudLabel *l = ring != nullptr ? hud_label(ring->label) : nullptr;
+	if (l == nullptr) {
+		return false;
+	}
+	const ChipRing chips = label_chip_ring(*l);
+	return std::any_of(chips.chips.begin(), chips.chips.end(), [&](const auto &c) { return c.second.has(x, y); });
+}
+
+auto Ui::Impl::label_leave(float x, float y) -> void {
+	const LabelRing *ring = open_ring();
+	if (ring == nullptr) {
+		return;
+	}
+	const HudLabel *l = hud_label(ring->label);
+	if (l == nullptr || !label_chip_ring(*l).zone.has(x, y)) {
+		close_ring();
+	}
+}
+
+auto Ui::Impl::label_press(float x, float y) -> bool {
+	if (hand_full() || drag >= 0 || panel || draft.edit != Draft::None || menu || a11y_layer() != 0) {
+		return false;
+	}
+	if (const LabelRing *ring = open_ring()) {
+		const HudLabel *l = hud_label(ring->label);
+		for (const std::string &name : l != nullptr ? ring_names(*l) : std::vector<std::string>()) {
+			const std::optional<Rect> r = ring_chip(name);
+			if (!r || !r->has(x, y)) {
+				continue;
+			}
+			const std::string action = name.substr(name.rfind(':') + 1), item = l->item, label = l->name;
+			const int i = item_index(item);
+			if (action == "counts" || action == "progress") {
+				for (LabelRing &o : label_rings) {
+					o.read = o.open ? action : o.read;
+				}
+			} else if ((action == "edit" || action == "remove") && i >= 0 && allowed_click("relabel:" + item)) {
+				close_ring();
+				if (action == "remove") {
+					act({ { "do", "relabel" }, { "item", item }, { "text", "" } });
+					refresh();
+				} else { // (Stage 1170's field, at the label)
+					choose_only(i);
+					relabel_of = item;
+					relabel_at = label;
+					relabel_text = view.items[static_cast<size_t>(i)].second_label;
+				}
+				kb_focus = kb_focus == name ? label : kb_focus;
+			}
+			return true;
+		}
+	}
+	for (const HudLabel &l : hud_labels) {
+		if (hud_label(l.name) == &l && l.rect().has(x, y)) {
+			if (const LabelRing *ring = open_ring(); ring == nullptr || ring->label != l.name) {
+				close_ring();
+				std::erase_if(label_rings, [&](const LabelRing &r) { return r.label == l.name; });
+				LabelRing made;
+				made.label = l.name;
+				made.last = label_chip_ring(l);
+				label_rings.push_back(std::move(made));
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::paint_label_ring() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (const LabelRing &ring : label_rings) {
+		const auto at = std::find_if(hud_labels.begin(), hud_labels.end(), [&](const HudLabel &l) { return l.name == ring.label; });
+		if (ring.alpha <= 0.0f || at == hud_labels.end()) {
+			continue;
+		}
+		const float a = ring.alpha;
+		const ChipRing &r = ring.last;
+		for (const auto &[name, c] : r.chips) {
+			line(c.cx(), c.cy(), r.target.cx(), r.target.cy(), faded(0x3c3e425au, a), 1.5f);
+		}
+		const std::vector<std::string> lines = ring_lines(*at, ring.read);
+		if (r.head.w > 0.0f && !lines.empty()) {
+			rect_fill(r.head, faded(PANEL_FILL, a));
+			outline(r.head, faded(GLASS, a), 1);
+			float y = r.head.y + 20.0f;
+			for (const std::string &s : lines) {
+				text(r.head.x + 10, y, s, faded(INK, a), 15);
+				y += 18.0f;
+			}
+		}
+		for (const auto &[name, c] : r.chips) {
+			const std::string words = ring_words(*at, name.substr(name.rfind(':') + 1));
+			rect_fill(c, faded(BUTTON, a));
+			outline(c, faded(GLASS, a), 1);
+			text(c.cx() - 4.2f * static_cast<float>(words.size()), c.cy() + 5, words, faded(INK, a), 15);
+		}
+	}
+	if (Rect r; !relabel_of.empty() && !relabel_at.empty() && relabel_rect(selected, r)) {
+		rect_fill(r, rgba(30, 30, 30));
+		outline(r, GUIDE, 2);
+		text(r.x + 8, r.y + 20, "your label: " + relabel_text + "_", INK, 16);
+	}
+	room_paint = was;
+}
+
+} // namespace lab

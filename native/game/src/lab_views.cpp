@@ -5,6 +5,7 @@
 #include "lab/reasons.hpp"
 
 #include "lab/colour.hpp"
+#include "lab/draw.hpp"
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
@@ -279,6 +280,12 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
+	struct Restore {
+		bool &flag;
+		bool was;
+		~Restore() { flag = was; }
+	} restore{ unlit, unlit };
+	unlit = !lit;
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
@@ -604,6 +611,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;
+	v.clamped = item.clamped; // (Stage 1199)
 	v.burst = item.burst;
 	v.strain = item.strain;
 	v.cracked = item.cracked;
@@ -613,6 +621,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.chamber = chamber_of(item) != nullptr; // (Stage 101)
 	v.pumping = item.pumping;
 	v.hold_n = item.hold_n;
+	if (item.kind == Kind::Stopper && item.cell.index >= 0) { // (Stage 959) a stopper's mass: what its own cell holds (its wall)
+		world().snapshot_cell(item.cell).amount.each([&](size_t k, int64_t n) {
+			const SpeciesId s{ static_cast<int32_t>(k) };
+			v.wall_g += n > 0 ? world().amount(item.cell, s).mol() * static_cast<double>(table.molar_mass_ug(s)) * 1e-6 : 0.0;
+		});
+	}
 	v.lid_mm = item.lid_mm; // (Stage 111)
 	v.knobs = std::map<std::string, bool>(item.knobs.begin(), item.knobs.end()); // (Stage 269)
 	// (Stage 405) its readings' knobs: every digit (I1b), its instruments' offsets nought (I1a), its glass true (I1d)
@@ -661,6 +675,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.oven = item.oven;
 	if (item.kind == Kind::Burner) {
 		v.vessel_w = m.vessel_w(item); // (Stage 319)
+		if (item.stands_in >= 0 && item.place == Place::In) { // (Stage 783) a burner stood in a vessel
+			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
+		}
 	}
 	if (!item.rings.empty()) {
 		const std::array<double, 3> outside = m.outside_air(item); // (Stage 380)
@@ -699,7 +716,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (item.kind == Kind::Vessel && m.world().meta(item.cell).drop > 0.0) { // (Stage 560)
 			m.drops_into(item, v);
 		}
-		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546)
+		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546; Stage 1041: by the profile)
 			m.fronts_into(item, v);
 		}
 		if (shaped && item.kind == Kind::Vessel) { // (Stage 165) its liquid's surface's shape is its liquid's
@@ -960,6 +977,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// (Stage 405, §13.19 "The readings' knobs": its offsets nought where I1a is off, its glass's where I1d is, every
 			// digit where I1b is, no lag where I1c is)
 			v.label = item.label;
+			v.second_label = item.second_label; // (Stage 1170)
+			v.labels = item.labels; // (Stage 1245)
 			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
 			const bool lags = m.knob_on(item, Knob::ReadingLag);
@@ -1041,6 +1060,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.plume_kj = item.gas.plume_j * 1e-3;
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
+		v.unburnt = knob_on(item, knobs::Knob::BurnerGas) && !(v.released_w > 0.0); // (Stage 1152)
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
 		v.gas_mol_s = item.valve > 0.0 ? m.gas_of(item, item.valve).mol_s : 0.0; // (Stage 769)
 		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
@@ -1078,6 +1098,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.valve = (v.wick_mm - s.wick_least_mm) / (s.wick_most_mm - s.wick_least_mm);
 		}
 		v.released_kj = item.spirit.released_j * 1e-3; // (Stage 302)
+		v.unburnt = !(m.released_w(item.cell) > 0.0); // (Stage 1152)
 		v.vessel_kj = item.spirit.vessel_j * 1e-3;
 		v.plume_kj = item.spirit.plume_j * 1e-3;
 		v.light_kj = item.spirit.light_j * 1e-3;
@@ -1126,6 +1147,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}
+	if (shaped && item.kind == Kind::Vessel) {
+		m.going_into(item, v); // (Stage 701)
+	}
+	if (shaped && holds_matter(item)) { // (Stage 1165, GAME_SPEC §13.24) what turned in it over the last lab second: the screen's view
+		signs_into(item, v);
+		const std::string rs1 = check_RS1(v); // (§18 RS1)
+		CHEM_ASSERT(rs1.empty(), rs1.c_str());
+	}
 	return v;
 }
 
@@ -1137,7 +1166,13 @@ constexpr double PLUME_RADIUS_M = 0.008;
 // in the last step (its contacts' flows, a burner's under a vessel with no rings), its depth, its pressure; false for
 // one with no water in it on the bench, upright
 auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) const -> bool {
-	const CellState &cell = world().snapshot_cell(lowest_cell(item)); // (Stage 838: its floor's liquid)
+	// (Stage 1077, the user's "Two layers") a layered vessel boils by its layers: its floor's liquid is its lowest
+	// layer's, at that layer's own temperature, under the whole column's depth; its bubbles rise through each layer
+	// above at that layer's own (bubbles::Floor::layers). (Stage 838) its floor's liquid is its lowest layer's always
+	const bool layers = layered(item);
+	const CellId on_floor = lowest_cell(item);
+	kelvin = on_floor != item.cell ? this->kelvin(on_floor) : kelvin;
+	const CellState &cell = world().snapshot_cell(on_floor);
 	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
 		return false;
 	}
@@ -1154,7 +1189,22 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.depth_m = std::max(g->level(fill.condensed * 1e6) - g->floor, 0.0) * 1e-2;
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
-	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
+	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	f.water_kg = static_cast<double>(cell.amount[static_cast<size_t>(builtin::water.index)]) * chem::MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(builtin::water)) * 1e-9; // (Stage 1192)
+	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
+		std::vector<CellId> up = layers_of(item);
+		std::reverse(up.begin(), up.end());
+		up.push_back(item.cell);
+		double under_m3 = 0.0;
+		for (const CellId c : up) {
+			const double at = this->kelvin(c);
+			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
+			if (own.defined && own.condensed > 0.0) {
+				under_m3 += own.condensed;
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15, activity(table(), world().snapshot_cell(c), builtin::water, &world().meta(c)) });
+			}
+		}
+	}
 	f.nucleating = item.floor_nucleating;
 	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
 	f.heat_w = floor_heat_w(item);
@@ -1283,7 +1333,9 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.bubble_extinction = b.extinction_floor * 0.01; // a cm
 	v.bubble_exponent = b.exponent;
 	v.gas_extinction = b.gas_extinction * 0.01;
-	v.bubbles_end_cm = b.end_m * 100.0;
+	// (Stage 1357) where they end: at the surface, the surface its vapour swells it to (Stage 768), as the sound hears them
+	// burst there; the column's own depth (b.end_m's) stopped the picture's short of it by the swell
+	v.bubbles_end_cm = b.surface && b.boiling ? std::max(v.depth_cm, b.end_m * 100.0) : b.end_m * 100.0;
 	// (Stage 233) each bubble's size, rise and number, for the picture
 	v.bubble_number = b.number_floor * 1e-6;
 	v.bubble_radius_cm = b.diameter_m * 50.0;
@@ -1355,6 +1407,11 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	}
 	cloud::Source &src = v.cloud;
 	src.table = &table(); // (Stage 478)
+	// (Stage 813) its gas at its mouth's height, by its layer (§6 Gas layers): what the plumes' reader sends
+	std::vector<double> at_mouth;
+	if (!world().gas_at(x.cell, in, world().meta(x.cell).gas_mouth, at_mouth)) {
+		at_mouth.clear();
+	}
 	src.mouth_m = 0.01 * g->mouth();
 	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)
@@ -1436,16 +1493,16 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		}
 		const double xa = static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM / nb;
 		const double diffusion = e.exchange > 0.0 ? chem::gas_diffusion(t, id, mean_k) : 0.0;
-		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection) * (xa - xb) + settled * xa;
+		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection_of(id)) * (xa - xb) + settled * xa; // (Stage 721)
 		if (!(mol_s > 0.0)) {
 			continue;
 		}
 		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
 		// (Stage 382) its heat and lightness by diffusion and settling; the buoyant exchange's are its whole gas's, below
-		const double own = std::max(mol_s - c_q * e.convection * (xa - xb), 0.0);
+		const double own = std::max(mol_s - c_q * e.convection_of(id) * (xa - xb), 0.0);
 		src.sensible_w += own * d.cp * (tin - tout);
 		src.light_kg_s += own * (air_molar - mass);
-		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb, at_mouth.size() > s ? at_mouth[s] : xa });
 		// a liquid's vapour: the table's liquid of the same atoms
 		if (const SpeciesId l = t.liquid_of(id); t.has(l) && !frozen_on_the_line(t, t.species(l), std::max(tin, tout))) {
 			const chem::SpeciesDef &liquid = t.species(l);
@@ -1484,6 +1541,9 @@ auto Lab::Impl::fit_piston(const Item &x) -> bool {
 		return false;
 	}
 	const bool held = x.hand || x.locked;
+	if (!held && x.weight_g > 0.0) { // (Stage 780) a weight on it: a steady force inward, all the way to its stop
+		return fit_piston(x, true, 0.0, x.weight_g * 1e-3 * chem::STANDARD_GRAVITY);
+	}
 	return fit_piston(x, held, x.hand ? x.hand_m3 : x.lock_m3, x.hand ? instruments::hand_force() : g->clamp);
 }
 
@@ -1919,6 +1979,17 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 			}
 		}
 	}
+	// (Stage 955, GAME_SPEC §6) a front between two layers (Stage 909): the age its column's link holds (none: no link
+	// between the two, the lower `a`, the upper `b`)
+	const auto link_age = [&](CellId upper, CellId lower) {
+		for (const Edge &e : world().edges()) {
+			if (e.open && e.column && e.b.index == upper.index && e.a.index == lower.index) {
+				return e.age;
+			}
+		}
+		return 0.0;
+	};
+	const double t = kelvin(x);
 	const auto mark = [&](std::vector<LayerView> &side, const std::vector<CellId> &its) {
 		int over = -1; // the last layer that holds liquid
 		for (size_t k = 0; k < side.size(); ++k) {
@@ -1926,7 +1997,26 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 				continue;
 			}
 			if (over >= 0) {
-				side[static_cast<size_t>(over)].apart = chem::liquids_apart(table(), world().snapshot_cell(its[static_cast<size_t>(over)]), world().snapshot_cell(its[k]));
+				LayerView &upper = side[static_cast<size_t>(over)];
+				upper.apart = chem::liquids_apart(table(), world().snapshot_cell(its[static_cast<size_t>(over)]), world().snapshot_cell(its[k]));
+				// (Stage 955) where they mix, the front on their link: its half-width sqrt(D age), D what is dissolved in the
+				// two's by its moles, as the gradient across's (Stage 112); a settled link none (the middles' law, a flat one)
+				const double age = upper.apart ? 0.0 : link_age(its[static_cast<size_t>(over)], its[k]);
+				if (age > 0.0 && age < chem::SETTLED) {
+					double d = 0.0, mol = 0.0;
+					for (const CellId c : { its[static_cast<size_t>(over)], its[k] }) {
+						const CellState &state = world().snapshot_cell(c);
+						for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+							const SpeciesId id{ static_cast<int32_t>(s) };
+							if (state.amount[s] > 0 && table().species(id).phase == Phase::Aqueous) {
+								const double n = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+								d += chem::diffusion(table(), id, t) * n;
+								mol += n;
+							}
+						}
+					}
+					upper.front_mm = mol > 0.0 ? std::sqrt(d / mol * age) * 1e3 : 0.0;
+				}
 			}
 			over = static_cast<int>(k);
 		}
@@ -1935,84 +2025,124 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	mark(v.layers_right, cells_right);
 }
 
-// (Stage 546, GAME_SPEC §6 A front kept inside a layer) a column that keeps a front, as the picture takes it: each layer that
-// holds some of it cut into slabs of even volume, each with what the front's own parts hold there; slabs alike to a
-// hundredth of the layer's mean are one. Their whole amounts are the layer's; its solids lie in its lowest slab.
+// (Stage 1041, GAME_SPEC §6 "Cells and profiles"; Stage 546's fronts before it) a layer whose profile orders what it holds
+// dissolved (its colour, its density, its index: a seen species' alone before), as the picture takes it: cut into slabs of even height, each with what its profile holds there (its mean over the slab
+// by Gauss's four points); slabs alike to a hundredth of the layer's mean are one. Their whole amounts are the layer's; its
+// solids lie in its lowest slab. A layer whose species stand within a hundredth of their mean from foot to top: as it is.
 auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
-	const Simulation::Fronts &fronts = sim->fronts();
-	const auto first = fronts.lower_bound({ x.cell.index, 0 });
-	if (first == fronts.end() || first->first.first != x.cell.index || v.split > 0.0) {
+	if (v.split > 0.0 || contents_only) { // (its slabs are its layers' alone: the contents they share out are the view's already)
 		return;
 	}
-	// (a solute light goes by unseen, a gas dissolved in a dense salt's solution, shows no front)
-	const auto seen = [&](int32_t species) { return table().media().kind(SpeciesId{ species }) == chem::optics::Kind::Absorb; };
-	if (std::none_of(first, fronts.end(), [&](const auto &f) { return f.first.first == x.cell.index && seen(f.first.second); })) {
-		return;
-	}
+	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	constexpr size_t SLABS = 24;
 	constexpr double ALIKE = 0.01;
-	std::vector<LayerView> layers;
-	if (holds_condensed(x.cell)) {
-		layers.push_back(cell_layer(x.cell));
+	constexpr std::array<double, 4> X = { -0.8611363115940526, -0.3399810435848563, 0.3399810435848563, 0.8611363115940526 };
+	constexpr std::array<double, 4> W = { 0.3478548451374538, 0.6521451548625461, 0.6521451548625461, 0.3478548451374538 };
+	std::vector<CellId> cells;
+	if (holds_condensed(x.cell)) { // (Stage 838: its top its gas alone, a layer only as a command left it some)
+		cells.push_back(x.cell);
 	}
 	for (const CellId c : layers_of(x)) {
 		if (layered_cell(c)) {
-			layers.push_back(cell_layer(c));
+			cells.push_back(c);
 		}
 	}
-	double all_ml = 0.0;
-	for (const LayerView &l : layers) {
-		all_ml += l.liquid_ml;
+	// each layer's seen species whose profile orders it past ALIKE, foot to top
+	struct Ordered {
+		CellId cell;
+		double h = 0.0;
+		std::vector<int32_t> species;
+	};
+	std::vector<Ordered> ordered;
+	bool any = false;
+	for (const CellId c : cells) {
+		Ordered o{ c, column.layer_thickness(c), {} };
+		const CellState &state = world().snapshot_cell(c);
+		for (size_t s = state.amount.first(); s < state.amount.size() && o.h > 0.0; s = state.amount.after(s)) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const chem::Phase phase = table().species(id).phase;
+			if (state.amount[s] > 0 && (phase == chem::Phase::Aqueous || phase == chem::Phase::Liquid) &&
+					std::fabs(column.profile(c, id, 0.0) - column.profile(c, id, o.h)) > ALIKE) {
+				o.species.push_back(id.index);
+			}
+		}
+		any = any || !o.species.empty();
+		ordered.push_back(std::move(o));
 	}
-	if (!(all_ml > 0.0)) {
+	if (!any) {
 		return;
 	}
-	// what of a front lies in the column's top share `u` of its volume
-	const auto over = [](const std::vector<double> &parts, double u) {
-		const double at = std::clamp(u, 0.0, 1.0) * static_cast<double>(parts.size());
-		const size_t whole = std::min(static_cast<size_t>(at), parts.size());
-		double sum = 0.0;
-		for (size_t p = 0; p < whole; ++p) {
-			sum += parts[p];
+	// each layer's liquid under it (m^3), from the floor: where its slabs stand in the vessel's own shape
+	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+	std::vector<double> under(ordered.size(), 0.0), own(ordered.size(), 0.0);
+	for (size_t k = ordered.size(); k-- > 0;) {
+		own[k] = draw::solution_m3(table(), world().snapshot_cell(ordered[k].cell), kelvin(ordered[k].cell));
+		under[k] = k + 1 < ordered.size() ? under[k + 1] + own[k + 1] : 0.0;
+	}
+	std::vector<LayerView> layers;
+	for (size_t i = 0; i < ordered.size(); ++i) {
+		const Ordered &o = ordered[i];
+		const LayerView l = cell_layer(o.cell);
+		if (o.species.empty()) {
+			layers.push_back(l);
+			continue;
 		}
-		return sum + (whole < parts.size() ? parts[whole] * (at - static_cast<double>(whole)) : 0.0);
-	};
-	v.layers.clear();
-	double above = 0.0; // the column's share over the layer
-	for (const LayerView &l : layers) {
-		const double its_share = l.liquid_ml / all_ml;
+		// each slab's share of the layer's volume (from its top), by the vessel's section where it stands
+		std::array<double, SLABS> slab_room{};
+		slab_room.fill(1.0 / SLABS);
+		if (g != nullptr && own[i] > 0.0) {
+			const double base = g->level(under[i] * 1e6), span = g->level((under[i] + own[i]) * 1e6) - base, whole = g->volume_below(base + span) - g->volume_below(base);
+			for (size_t k = 0; k < SLABS && span > 0.0 && whole > 0.0; ++k) {
+				const double lo = base + span * static_cast<double>(SLABS - 1 - k) / SLABS, hi = base + span * static_cast<double>(SLABS - k) / SLABS;
+				slab_room[k] = (g->volume_below(hi) - g->volume_below(lo)) / whole;
+			}
+		}
 		struct Row {
 			size_t row;
-			std::array<double, SLABS> share; // of the layer's amount, in each slab
+			std::array<double, SLABS> share; // of the layer's amount, in each slab, from its top
+			std::array<double, SLABS> mean; // its profile's mean over each slab
 		};
 		std::vector<Row> held;
-		for (size_t r = 0; r < l.contents.size() && its_share > 0.0; ++r) {
-			const auto front = fronts.find({ x.cell.index, table().find(l.contents[r].species).index });
-			if (front == fronts.end() || !seen(front->first.second)) {
+		// (each ordered species' profile at each slab's points, read together)
+		std::vector<double> heights;
+		for (size_t k = 0; k < SLABS; ++k) {
+			const double lo = o.h * static_cast<double>(SLABS - 1 - k) / SLABS, hi = o.h * static_cast<double>(SLABS - k) / SLABS;
+			for (size_t q = 0; q < X.size(); ++q) {
+				heights.push_back(0.5 * (lo + hi) + 0.5 * (hi - lo) * X[q]);
+			}
+		}
+		std::vector<std::vector<double>> read;
+		column.profiles(o.cell, o.species, heights, read);
+		for (size_t r = 0; r < l.contents.size(); ++r) {
+			const int32_t id = table().find(l.contents[r].species).index;
+			const auto at = std::find(o.species.begin(), o.species.end(), id);
+			if (at == o.species.end()) {
 				continue;
 			}
-			Row row{ r, {} };
-			const double from = over(front->second, above), whole = over(front->second, above + its_share) - from;
-			double before = from;
-			for (size_t s = 0; s < SLABS; ++s) {
-				const double to = over(front->second, above + its_share * static_cast<double>(s + 1) / SLABS);
-				row.share[s] = whole > 0.0 ? (to - before) / whole : 1.0 / SLABS;
-				before = to;
+			const std::vector<double> &of = read[static_cast<size_t>(at - o.species.begin())];
+			Row row{ r, {}, {} };
+			double sum = 0.0;
+			for (size_t k = 0; k < SLABS; ++k) {
+				double mean = 0.0;
+				for (size_t q = 0; q < X.size(); ++q) {
+					mean += 0.5 * W[q] * of[k * X.size() + q];
+				}
+				row.mean[k] = mean;
+				row.share[k] = mean * slab_room[k];
+				sum += row.share[k];
+			}
+			for (double &share : row.share) {
+				share = sum > 0.0 ? share / sum : 1.0 / SLABS;
 			}
 			held.push_back(row);
-		}
-		above += its_share;
-		if (held.empty()) {
-			v.layers.push_back(l);
-			continue;
 		}
 		for (size_t s = 0; s < SLABS;) {
 			// this slab, and those under it alike
 			size_t e = s + 1;
-			while (e < SLABS && std::all_of(held.begin(), held.end(), [&](const Row &h) { return std::fabs(h.share[e] - h.share[s]) * SLABS <= ALIKE; })) {
+			while (e < SLABS && std::all_of(held.begin(), held.end(), [&](const Row &h) { return std::fabs(h.mean[e] - h.mean[s]) <= ALIKE; })) {
 				++e;
 			}
-			const double part = static_cast<double>(e - s) / SLABS;
+			const double part = std::accumulate(slab_room.begin() + static_cast<std::ptrdiff_t>(s), slab_room.begin() + static_cast<std::ptrdiff_t>(e), 0.0);
 			const bool foot = e == SLABS;
 			LayerView slab = l;
 			slab.liquid_ml *= part;
@@ -2021,6 +2151,7 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 			slab.solid_ml = foot ? l.solid_ml : 0.0;
 			slab.off_ml = foot ? l.off_ml : 0.0;
 			slab.apart = foot && l.apart;
+			slab.front_mm = foot ? l.front_mm : 0.0; // (Stage 955: the front under the layer, under its lowest slab)
 			for (size_t r = 0; r < slab.contents.size(); ++r) {
 				SubstanceView &row = slab.contents[r];
 				double of = row.phase == 's' ? (foot ? 1.0 : 0.0) : part;
@@ -2031,10 +2162,18 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 				row.g *= of;
 				row.ml *= of;
 			}
-			v.layers.push_back(std::move(slab));
+			// (its solution the slab's share of the layer's: a profile's liquid fills the room its solutes leave at every
+			// height, so its solvent's volume is what they leave)
+			double solutes = 0.0;
+			for (const SubstanceView &row : slab.contents) {
+				solutes += row.phase == 'a' && !row.wall ? row.ml : 0.0;
+			}
+			slab.liquid_ml = l.liquid_ml > 0.0 ? std::max(part * l.solution_ml() - solutes - slab.solutes_mixing_ml, 1e-9 * l.liquid_ml) : 0.0;
+			layers.push_back(std::move(slab));
 			s = e;
 		}
 	}
+	v.layers = std::move(layers);
 }
 
 auto Lab::Impl::layered_cell(CellId c) const -> bool {

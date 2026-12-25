@@ -152,12 +152,12 @@ std::string id_at(const LabView &v, int index) {
 	return index >= 0 && index < static_cast<int>(v.items.size()) ? v.items[static_cast<size_t>(index)].id : std::string();
 }
 
-// what a notebook holds: each (item, quantity) recorded, and each label written, counted
+// what a notebook holds: each (item, quantity, sample read) recorded, and each label written, counted
 std::map<std::string, int> recorded_counts(const LabView &v) {
 	std::map<std::string, int> out;
 	for (const NoteEntry &e : v.notebook) {
 		if (!e.quantity.item.empty()) {
-			++out[e.quantity.item + "\n" + e.quantity.what];
+			++out[e.quantity.item + "\n" + e.quantity.what + "\n" + e.of.value_or("")];
 		}
 	}
 	return out;
@@ -274,7 +274,11 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 		const auto was = r0.find(key);
 		if (was == r0.end() || was->second < n) {
 			const size_t cut = key.find('\n');
-			json c = { { "item", key.substr(0, cut) }, { "recorded", key.substr(cut + 1) } };
+			const size_t of = key.find('\n', cut + 1);
+			json c = { { "item", key.substr(0, cut) }, { "recorded", key.substr(cut + 1, of - cut - 1) } };
+			if (of + 1 < key.size()) { // (Stage 1027) the sample it was read of
+				c["recorded_of"] = key.substr(of + 1);
+			}
 			if (n > 1) {
 				c["recorded_count"] = n;
 			}
@@ -351,6 +355,9 @@ std::string described(const json &when) {
 			return item + (std::string(key) == "stands_in" ? " stands in the " : std::string(" is ") + key + " the ") + spaced(when.at(key).get<std::string>());
 		}
 	}
+	if (when.contains("held_by")) {
+		return item + " stands in the " + spaced(when.at("held_by").get<std::string>());
+	}
 	if (when.contains("above_g") || when.contains("below_g")) {
 		const bool above = when.contains("above_g");
 		return item + " holds " + (above ? "more" : "less") + " than " + number(above ? "above_g" : "below_g") + " g of " + spaced(when.value("species", ""));
@@ -371,13 +378,13 @@ std::string described(const json &when) {
 	if (when.contains("collar_at_most")) {
 		return when.at("collar_at_most").get<double>() <= 0.0 ? item + "'s air shut" : item + "'s air at most " + number_text("%g", 100.0 * when.at("collar_at_most").get<double>()) + " %";
 	}
-	for (const char *key : { "stirred", "shaken", "cloudy", "capped", "lit" }) {
+	for (const char *key : { "stirred", "shaken", "cloudy", "boiling", "capped", "lit" }) {
 		if (when.contains(key)) {
 			return item + (when.at(key).get<bool>() ? " " : " not ") + key;
 		}
 	}
 	if (when.contains("recorded")) {
-		return item + "'s " + spaced(when.at("recorded").get<std::string>()) + " recorded" + (when.contains("recorded_count") ? " " + std::to_string(when.at("recorded_count").get<int>()) + " times" : "");
+		return item + "'s " + spaced(when.at("recorded").get<std::string>()) + (when.contains("recorded_of") ? " of the " + spaced(when.at("recorded_of").get<std::string>()) : std::string()) + " recorded" + (when.contains("recorded_count") ? " " + std::to_string(when.at("recorded_count").get<int>()) + " times" : "");
 	}
 	if (when.contains("logging")) {
 		return item + "'s " + spaced(when.at("logging").get<std::string>()) + " logged";

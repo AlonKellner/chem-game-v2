@@ -42,6 +42,12 @@ struct Player {
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	}
+	explicit Player(const std::string &bench) { // (Stage 1170) a bench of the test's own
+		std::string why;
+		ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+	}
 
 	void at(const std::string &what, float &x, float &y) {
 		if (!ui->locate(what, x, y)) {
@@ -614,6 +620,11 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.grams("flask", "copper_sulfate_aq") > 7.0); // blue
 
 	// ---- stage 3: water and crystals
+	// (Stage 1042) a boiling chip first: boiled once and cooled, the flask has no air left to start its bubbles (Stage 802)
+	p.drag("item:chips", "square:15,28");
+	p.drag("item:chips", "item:flask");
+	p.click("panel:tip:quartz");
+	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.002).epsilon(1e-6));
 	p.drag("item:condenser", "item:flask");
 	p.drag("item:beaker", "square:33,27");
 	// (Stage 34) a vessel carried onto the condenser is not led under its outlet: the line is drawn from the outlet
@@ -642,6 +653,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	// ---- GAME_SPEC §17: done when
 	const LabView view = p.ui->lab().view();
 	CHECK(view.conserved);
+	for (const std::string &event : view.events) {
+		MESSAGE("event: " << event); // (Stage 1042: what one says, where one is)
+	}
 	CHECK(view.events.empty());
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
@@ -673,7 +687,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);
 	well_formed(p.ui->draw());
 	MESSAGE("played with the pointer: " << p.grams("balloon", "carbon_dioxide") << " g of CO2, " << p.grams("beaker", "water") << " g of water, " << crystals
-										<< " g of crystals, in " << view.step / 60 << " s");
+										<< " g of crystals, " << 100.0 * lab::purity(p.item("flask"), "copper_sulfate_pentahydrate") << " % pure (the goal's measure), in " << view.step / 60 << " s");
 }
 
 TEST_CASE("ui: the pour slider's end is all of it, and a play's slider@1 lands on the track (Stage 572)") {
@@ -2830,14 +2844,11 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 		changes += now == 2 ? 1 : 0;
 		blues += now == 3 ? 1 : 0;
 		// the drops it lets go at its end: the blue's
-		for (int k = 1; k <= 6; ++k) {
-			const int d = body_of(scene, "beaker~drop" + std::to_string(k));
-			if (d >= 0) {
+		for (const lab::FallingDrop &d : p.ui->falling_drops()) { // (Stage 1087: a drop in the air is a mask)
+			if (d.id.rfind("beaker~drop", 0) == 0) {
 				++drops;
-				// (Stage 256) the bottom layer's, not the top one's: nearer its blue than the green (the very last, its film
-				// in the room's water, a deeper blue than the layer was)
-				const std::vector<float> r = LayeredPour::row(scene, LayeredPour::set_of(scene, d));
-				other_drops += LayeredPour::unlike(r, blue) < 0.03 || LayeredPour::unlike(r, blue) < LayeredPour::unlike(r, green) ? 0 : 1;
+				// (Stage 256) the bottom layer's, not the top one's: its blue, more blue than green (or too faint to tint)
+				other_drops += !d.lens && ((d.rgba >> 16) & 0xff) > ((d.rgba >> 8) & 0xff) ? 1 : 0;
 			}
 		}
 	}
@@ -3127,4 +3138,72 @@ TEST_CASE("ui: the target bar counts what it pours into as it stands: its bed in
 	REQUIRE(reach::locate(*s.p.ui, "intobar:target", x, y));
 	CHECK(into_foot - y == doctest::Approx(SolidPour::px_of(dry.held_ml() + muddy.held_ml())).epsilon(0.01)); // (all of it poured: what both hold)
 	s.frames(5, s.fx, s.fy, false);
+}
+
+TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the cursor carried to the cup and to its label button, the keys a few a second, each frame's field holding what was typed so far (Stage 1170)") {
+	Player p(std::string(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": true}, "items": [
+		{"id": "cup", "at": [20, 20], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "label": "unknown A",
+			"contents": {"water": {"g": 20}}}]})"));
+	const auto element = [&](const std::string &name) {
+		p.ui->draw();
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			if (e.name == name) {
+				return e;
+			}
+		}
+		std::string seen;
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			seen += e.name.find("cup") != std::string::npos ? e.name + " " : "";
+		}
+		FAIL("no element " << name << "; of the cup: " << seen);
+		return lab::a11y::Element{};
+	};
+	// the cursor carried from where it rests to a target over half a second, a frame at a time, and clicked there (an
+	// item by the right button, which chooses it)
+	float cx = 10.0f, cy = 10.0f;
+	const auto carry_and_click = [&](const std::string &name) {
+		float tx = 0, ty = 0;
+		REQUIRE_MESSAGE(reach::locate(*p.ui, name, tx, ty), name); // (Stage 679) as a hand finds it: a readout's booknote opened
+		for (int k = 1; k <= 30; ++k) {
+			p.ui->pointer(cx + (tx - cx) * static_cast<float>(k) / 30.0f, cy + (ty - cy) * static_cast<float>(k) / 30.0f, false, 0);
+			p.ui->frame(1.0 / 60.0);
+		}
+		p.click(name); // (the player's own click, there: an item chosen by the right button)
+		p.ui->frame(1.0 / 60.0);
+		cx = tx;
+		cy = ty;
+	};
+	carry_and_click("item:cup");
+	carry_and_click("relabel:cup");
+	CHECK(element("relabel:cup").role == lab::a11y::Role::TextField);
+	// "acid?x", then a Backspace, eight keys a second: each frame between, the field holds the keys so far, no more
+	std::string typed;
+	const auto key_then_wait = [&](lab::Ui::Key key, uint32_t c, const std::string &after) {
+		p.ui->key(key, c);
+		for (int f = 0; f < 7; ++f) {
+			p.ui->frame(1.0 / 60.0);
+			REQUIRE(element("relabel:cup").value == after);
+		}
+	};
+	for (const char c : std::string("acid?x")) {
+		typed += c;
+		key_then_wait(lab::Ui::KeyText, static_cast<uint32_t>(c), typed);
+	}
+	typed.pop_back();
+	key_then_wait(lab::Ui::KeyBackspace, 0, typed);
+	CHECK(p.item("cup").second_label.empty()); // (not yet kept)
+	p.ui->key(lab::Ui::KeyEnter);
+	p.ui->frame(1.0 / 60.0);
+	CHECK(p.item("cup").second_label == "acid?");
+	CHECK(element("item:cup").value.find("your label: \"acid?\"") != std::string::npos);
+	CHECK(p.ui->draw().text.find("your label: \"acid?\"") != std::string::npos);
+	CHECK(element("item:cup").value.find("H2O") == std::string::npos); // (secret: what it holds is not told)
+	// Escape leaves it as it was
+	carry_and_click("relabel:cup");
+	p.ui->key(lab::Ui::KeyText, 'z');
+	p.ui->frame(1.0 / 60.0);
+	p.ui->key(lab::Ui::KeyEscape);
+	p.ui->frame(1.0 / 60.0);
+	CHECK(p.item("cup").second_label == "acid?");
+	CHECK(element("relabel:cup").role == lab::a11y::Role::Button);
 }

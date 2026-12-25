@@ -5,7 +5,7 @@
 	"script": [
 		{"note": "the flask boiled, its air driven out by steam", "do": "heat", "burner": "burner", "vessel": "flask"},
 		{"do": "valve", "burner": "burner", "to": 1},
-		{"do": "wait_until", "item": "flask", "above_c": 100.3, "timeout": 900},
+		{"note": "(Stage 1042, the user 2026-12-24: wait until 5 g boiled off) boiled a while, by the water it has lost, not by a temperature over its plateau", "do": "wait_until", "item": "flask", "species": "water", "below_g": 95, "timeout": 900},
 		{"do": "wait", "seconds": 30},
 		{"note": "stoppered and cooled: a partial vacuum", "do": "unheat", "burner": "burner"},
 		{"do": "attach", "item": "stopper", "to": "flask"},

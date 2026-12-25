@@ -2297,6 +2297,135 @@ Violations check_BL1(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
+// (Stage 909) FP1: a front's age is finite and none under nought, only an edge that keeps one has it, and no step ages it past
+// its seconds. A column link's may be carried from another link of its column, or thickened by a landing
+Violations check_FP1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	const size_t edges = trace.edges.size();
+	const auto fire = [&](size_t i, double age, const char *why) {
+		char buffer[200];
+		std::snprintf(buffer, sizeof buffer, "FP1: step %lld: edge %lld's front, of age %.17g s, %s", static_cast<long long>(trace.step), static_cast<long long>(i), age, why);
+		out.push_back(buffer);
+	};
+	// each column link's column: the cell at the head of its chain
+	std::vector<int32_t> over(trace.after.cells.size(), -1);
+	const auto cell = [&](CellId c) { return c.index >= 0 && static_cast<size_t>(c.index) < over.size(); };
+	for (const Edge &e : trace.edges) {
+		if (e.open && e.column && cell(e.a) && cell(e.b)) {
+			over[static_cast<size_t>(e.a.index)] = e.b.index;
+		}
+	}
+	const auto column_of = [&](const Edge &e) {
+		int32_t at = e.b.index;
+		for (size_t hops = 0; cell(CellId{ at }) && over[static_cast<size_t>(at)] >= 0 && hops < over.size(); ++hops) {
+			at = over[static_cast<size_t>(at)];
+		}
+		return cell(CellId{ at }) ? at : -1;
+	};
+	// each column's oldest front that a link of it may have come from: as the step began, or as a landing left one
+	std::vector<double> oldest(over.size(), 0.0);
+	const auto take = [&](size_t i, double age) {
+		if (i < edges && trace.edges[i].column) {
+			const int32_t top = column_of(trace.edges[i]);
+			if (top >= 0) {
+				oldest[static_cast<size_t>(top)] = std::max(oldest[static_cast<size_t>(top)], age);
+			}
+		}
+	};
+	for (size_t i = 0; i < trace.ages_before.size(); ++i) {
+		take(i, trace.ages_before[i]);
+	}
+	for (const Thickened &t : trace.thickened) {
+		take(static_cast<size_t>(t.edge.index), t.age);
+	}
+	for (size_t i = 0; i < edges && out.size() < MAX_MESSAGES; ++i) {
+		const Edge &e = trace.edges[i];
+		if (!std::isfinite(e.age) || e.age < 0.0) {
+			fire(i, e.age, "is no age");
+		} else if (e.age != 0.0 && !(e.side || e.column || e.membrane || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous))) {
+			fire(i, e.age, "is on an edge that keeps none");
+		} else if (e.column && trace.thermal && !trace.ages_before.empty() && e.age != 0.0 && e.age < SETTLED) { // (SETTLED or past it: the middles' law; a tube's, a side's and a membrane's ages are their own stages' laws)
+			const int32_t top = column_of(e);
+			const double from = top >= 0 ? oldest[static_cast<size_t>(top)] : i < trace.ages_before.size() ? trace.ages_before[i] : 0.0;
+			if (e.age > (from + trace.seconds) * (1.0 + 1e-12)) {
+				fire(i, e.age, "grew by more than the step");
+			}
+		}
+	}
+	return out;
+}
+
+// (Stage 1041, GAME_SPEC §18) CC1: each column's count of layer cells, those under its top that hold anything (its column
+// links walked to its top, as FP1's), rose in the step by no more than its recorded pours, phases and partings raised it;
+// and no field and no front made one (Stage 1041 removed the field's split: a field-ordered layer is one cell)
+namespace {
+
+Violations cc1_of(const StepTrace &trace) {
+	Violations out;
+	const auto made_by = [](LayeredBy why) { return why == LayeredBy::Field ? "its field" : "a front"; };
+	for (const Layered &l : trace.layered) {
+		if ((l.why == LayeredBy::Front || l.why == LayeredBy::Field) && l.cells_after > l.cells_before && out.size() < MAX_MESSAGES) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "CC1: step %lld: column %lld's layer cells %d to %d, made by %s", static_cast<long long>(trace.step),
+					static_cast<long long>(l.top.index), l.cells_before, l.cells_after, made_by(l.why));
+			out.push_back(buffer);
+		}
+	}
+	if (!trace.layers_traced) {
+		return out;
+	}
+	// each layer cell's top, along the open column links (a cell's link up: from its lower end to its upper)
+	const size_t cells = std::min(trace.before.cells.size(), trace.after.cells.size());
+	std::vector<int32_t> over(cells, -1);
+	const auto cell = [&](CellId c) { return c.index >= 0 && static_cast<size_t>(c.index) < cells; };
+	for (const Edge &e : trace.edges) {
+		if (e.open && e.column && cell(e.a) && cell(e.b)) {
+			over[static_cast<size_t>(e.a.index)] = e.b.index;
+		}
+	}
+	const auto held = [](const CellState &c) {
+		for (const int64_t a : c.amount) {
+			if (a != 0) {
+				return true;
+			}
+		}
+		return false;
+	};
+	std::vector<int64_t> before(cells, 0), after(cells, 0), allowed(cells, 0);
+	for (size_t c = 0; c < cells; ++c) {
+		if (over[c] < 0) {
+			continue;
+		}
+		int32_t at = over[c];
+		for (size_t hops = 0; over[static_cast<size_t>(at)] >= 0 && hops < cells; ++hops) {
+			at = over[static_cast<size_t>(at)];
+		}
+		before[static_cast<size_t>(at)] += held(trace.before.cells[c]) ? 1 : 0;
+		after[static_cast<size_t>(at)] += held(trace.after.cells[c]) ? 1 : 0;
+	}
+	for (const Layered &l : trace.layered) {
+		if (cell(l.top) && l.why != LayeredBy::Front && l.why != LayeredBy::Field) {
+			allowed[static_cast<size_t>(l.top.index)] += std::max(l.cells_after - l.cells_before, 0);
+		}
+	}
+	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
+		if (after[top] - before[top] > allowed[top]) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "CC1: step %lld: column %lld's layer cells rose from %lld to %lld, its recorded pours, phases, partings and divisions %lld of it",
+					static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(before[top]), static_cast<long long>(after[top]),
+					static_cast<long long>(allowed[top]));
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+Violations check_CC1(const SpeciesTable &, const StepTrace &trace) {
+	return cc1_of(trace);
+}
+
 Violations check_SD3(const SpeciesTable &, const StepTrace &trace) {
 	Violations out;
 	for (size_t c = 0; c < trace.meta.size() && out.size() < MAX_MESSAGES; ++c) {
@@ -3394,7 +3523,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_L3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_L3, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2, check_FP1, check_CC1 }) { // (Stage 1041: CC1, the field split gone)
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

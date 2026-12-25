@@ -1,6 +1,6 @@
-{"digest":"c95e7ce9b208e57bd3bde39b1efafabff05f8b2026852ed94bdbd9866f67f3ee","do":"step 1: Into the rotor","i":0,"step":0}
-{"digest":"9df138a05fe6ef0863c09dbd139e77de551f696b10a5cf4441b9e4288e0012ef","do":"step 2: 60 000 rpm","i":1,"step":0}
-{"digest":"2fd82868dd82bc20906d8e19e2be2d4def7f6cba722d2b3aaf6b4001cf194080","do":"step 3: A clear top","i":2,"step":229}
-{"digest":"2fd82868dd82bc20906d8e19e2be2d4def7f6cba722d2b3aaf6b4001cf194080","do":"step 4: Log the boundary","i":3,"step":229}
-{"digest":"773a17318a1924dcdf017cf5cf9ab3fed5c9ce22f2e3d1d509d650903eaa7582","do":"step 5: Across the cell","i":4,"step":769}
-{"digest":"773a17318a1924dcdf017cf5cf9ab3fed5c9ce22f2e3d1d509d650903eaa7582","do":"the report","i":5,"step":769}
+{"digest":"098ad791c500f793602d97f91a63ac0629c694b7ab564b45ed0fe53d3daeac17","do":"step 1: Into the rotor","i":0,"step":0}
+{"digest":"1e4221f05749427654a06c637d892f13401ad706e4a14fb202e03d0979bc941d","do":"step 2: 60 000 rpm","i":1,"step":0}
+{"digest":"dd76d59ebe29663a13d3b33b2bf3ee2730d8e55c09a0b152615fbc4bb40270ca","do":"step 3: A clear top","i":2,"step":234}
+{"digest":"dd76d59ebe29663a13d3b33b2bf3ee2730d8e55c09a0b152615fbc4bb40270ca","do":"step 4: Log the boundary","i":3,"step":234}
+{"digest":"8c72b2d172fc99c392a94caa1ca206a8b6228b1522bb2d7652f11e59c34d065f","do":"step 5: Across the cell","i":4,"step":775}
+{"digest":"8c72b2d172fc99c392a94caa1ca206a8b6228b1522bb2d7652f11e59c34d065f","do":"the report","i":5,"step":775}

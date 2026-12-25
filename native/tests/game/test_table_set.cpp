@@ -7,6 +7,7 @@
 #include "chem/circuit.hpp"
 #include "chem/optics.hpp"
 #include "chem/species.hpp"
+#include "chem/thermo.hpp"
 #include "chemdata/tables.hpp"
 #include "lab/instruments.hpp"
 #include "lab/lab.hpp"
@@ -114,6 +115,19 @@ void say(Said &o, const chem::SpeciesTable &table) {
 		for (const chem::BasisCount &b : s.basis) {
 			o.i(b.species);
 			o.i(b.count);
+		}
+		for (size_t k = 0; k < chem::MAX_VIRIAL; ++k) { // (Stage 1042)
+			o.d(s.virial_a[k]);
+			o.d(s.virial_b[k]);
+		}
+		{
+			o.d(s.real_h0);
+			o.d(s.real_cp);
+			o.d(s.real_s0);
+		}
+		for (const chem::ViscosityPoint &v : s.viscosity) { // (Stage 780)
+			o.d(v.kelvin);
+			o.d(v.pascal_seconds);
 		}
 		o.i(s.liquid);
 		o.i(s.dissolves);
@@ -616,6 +630,7 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 	// what the flask holds of the two, of gas in all, and its state
 	struct Held {
 		double brown = 0.0, dimer = 0.0, gas = 0.0, kelvin = 0.0, pascal = 0.0;
+		std::vector<std::pair<std::string, double>> gases; // (Stage 1042) each gas's mol: the room's steam a real gas
 	};
 	const auto held = [&] {
 		Held h;
@@ -631,6 +646,9 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 			h.pascal = x.pressure_kpa * 1000.0;
 			for (const lab::SubstanceView &s : x.contents) {
 				h.gas += s.phase == 'g' ? s.mol : 0.0;
+				if (s.phase == 'g') {
+					h.gases.emplace_back(s.species, s.mol);
+				}
 				h.brown += s.species == "nitrogen_dioxide" ? s.mol : 0.0;
 				h.dimer += s.species == "dinitrogen_tetroxide" ? s.mol : 0.0;
 			}
@@ -656,7 +674,14 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 	const double g = dh + dcp * (kelvin - t0) - kelvin * (ds + dcp * std::log(kelvin / t0));
 	const double k = std::exp(-g / (8.314462618 * kelvin));
 	const double p_brown = n_brown / n_gas * pascal / 1e5, p_dimer = n_dimer / n_gas * pascal / 1e5;
-	CHECK(p_brown * p_brown / p_dimer == doctest::Approx(k).epsilon(1e-6));
+	// (Stage 1042) the two have no virial of their own: each's fugacity coefficient is the mixture's, ln phi = -sum y_i^2
+	// g_i / RT over its real gases (the room's steam; no cross terms), so K = p_dimer phi / (p_brown phi)^2
+	double mixture = 0.0;
+	for (const auto &[species, mol] : h.gases) {
+		mixture += (mol / n_gas) * (mol / n_gas) * chem::real_gibbs_of(table.species(table.find(species)), kelvin);
+	}
+	const double phi = std::exp(-mixture / (8.314462618 * kelvin));
+	CHECK(p_brown * p_brown / p_dimer * phi == doctest::Approx(k).epsilon(1e-6));
 	// the lab says of the reaction what the set's text says
 	bool said = false;
 	for (const lab::ReactionDebug &r : l->debug("flask").reactions) {
@@ -666,12 +691,29 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 		}
 	}
 	CHECK(said);
-	// its save loads on the set; on the build's tables it is refused: a species they have not
+	// its save loads on the set; on the build's tables (Stage 1225: warned, never refused) it opens with the species they
+	// have not left out and named, the rest as saved
 	const std::string save = l->save();
 	const std::unique_ptr<lab::Lab> again = lab::Lab::load(save, why, lab::tables_of(*set));
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == l->digest());
-	CHECK(lab::Lab::load(save, why) == nullptr);
+	std::string told;
+	const std::unique_ptr<lab::Lab> built = lab::Lab::load(save, why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(built != nullptr, why);
+	CHECK_MESSAGE(told.find("which this model has not: left out") != std::string::npos, told);
+	CHECK_MESSAGE(told.find("nitrogen_dioxide") != std::string::npos, told);
+	CHECK_MESSAGE(told.find("dinitrogen_tetroxide") != std::string::npos, told);
+	bool flask = false;
+	for (const lab::ItemView &v : built->view().items) {
+		if (v.id == "flask") {
+			flask = true;
+			for (const lab::SubstanceView &s : v.contents) {
+				CHECK(s.species != "nitrogen_dioxide");
+				CHECK(s.species != "dinitrogen_tetroxide");
+			}
+		}
+	}
+	CHECK(flask);
 }
 
 TEST_CASE("table set: the refractometer reads a set's own liquid by the set's index and its own solute by the set's molar refraction (Stage 504)") {

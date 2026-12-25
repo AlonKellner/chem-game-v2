@@ -140,7 +140,8 @@ TEST_CASE("bubbles: heated from below, they start at the floor and die near it i
 }
 
 TEST_CASE("bubbles: a deeper liquid holds more bubbles at once, and its floor boils hotter (Stage 45)") {
-	const Bubbles shallow = boil(beaker(300.0, 100.436, 0.02)), deep = boil(beaker(300.0, 100.436, 0.08));
+	const double boils_c = lab::bubbles::boiling_point(101325.0, 1.0) - 273.15; // (Stage 1042: 100.02, steam a real gas)
+	const Bubbles shallow = boil(beaker(300.0, boils_c, 0.02)), deep = boil(beaker(300.0, boils_c, 0.08));
 	REQUIRE(shallow.surface);
 	REQUIRE(deep.surface);
 	// what is seen up the column: its integral, the same bubbles a longer way (four times as deep: two and a half
@@ -150,7 +151,7 @@ TEST_CASE("bubbles: a deeper liquid holds more bubbles at once, and its floor bo
 	CHECK(deep.saturation_floor_c > shallow.saturation_floor_c + 0.1); // 6 cm of water: 0.6 kPa, about 0.17 K
 	// at the boil the shallow floor's bubbles reach its surface; under it by half a kelvin, the deep column's die
 	// on the way up
-	const Bubbles under = boil(beaker(300.0, 99.9, 0.08));
+	const Bubbles under = boil(beaker(300.0, boils_c - 0.5, 0.08));
 	CHECK_FALSE(under.surface);
 }
 

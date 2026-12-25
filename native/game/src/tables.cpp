@@ -2,6 +2,7 @@
 // tables (ctest `game_tables`).
 #include "lab/tables.hpp"
 #include "chem/builtin_ids.hpp"
+#include "chemdata/model.hpp"
 #include "chemdata/tables.hpp"
 #include "lab/sha256.hpp"
 
@@ -20,7 +21,36 @@ Tables builtin_tables() {
 }
 
 Tables tables_of(const chemdata::TableSet &set) {
-	return Tables{ &set.table(), set.made_reactions() };
+	return Tables{ &set.table(), set.made_reactions(), set.model.id.empty() ? nullptr : &set.model };
+}
+
+chemdata::ModelName model_of(const Tables &tables) {
+	return tables.model != nullptr ? *tables.model : chemdata::official_name();
+}
+
+std::string model_words(const chemdata::ModelName &model) {
+	return model.id + " " + model.version;
+}
+
+bool same_model(const chemdata::ModelName &a, const chemdata::ModelName &b) {
+	const bool one = !a.hash.empty() && !b.hash.empty() ? a.hash == b.hash : a.id == b.id && a.version == b.version;
+	return one && a.engine == b.engine;
+}
+
+std::string model_warning(std::string_view what, const chemdata::ModelName &made, const chemdata::ModelName &on) {
+	if (same_model(made, on)) {
+		return std::string();
+	}
+	std::string was = model_words(made), now = model_words(on);
+	if (was == now) { // (one id and version, other files: the hash says so, MODELS.md §5)
+		was += " (its files " + made.hash.substr(0, 12) + ")";
+		now += " (its files " + on.hash.substr(0, 12) + ")";
+	}
+	std::string text(what);
+	if (!text.empty() && text[0] >= 'a' && text[0] <= 'z') {
+		text[0] = static_cast<char>(text[0] - 'a' + 'A');
+	}
+	return text + " was made on " + was + " (engine " + made.engine + "); it opened on " + now + (made.engine != on.engine ? " (engine " + on.engine + ")" : "") + ": readings may differ.";
 }
 
 const chem::SpeciesTable &table_of(const chem::SpeciesTable *table) {
@@ -91,7 +121,7 @@ TableIds table_ids(const Tables &tables) {
 	}
 	for (const chem::Reaction &r : tables.reactions) {
 		const chem::Kinetics::Law law = r.kinetics().law;
-		if (law == chem::Kinetics::Law::FirstOrder || law == chem::Kinetics::Law::Surface || law == chem::Kinetics::Law::Solution || law == chem::Kinetics::Law::Gas) {
+		if (law == chem::Kinetics::Law::FirstOrder || law == chem::Kinetics::Law::Surface || law == chem::Kinetics::Law::Solution || law == chem::Kinetics::Law::Gas || law == chem::Kinetics::Law::Autocatalytic || law == chem::Kinetics::Law::Scale) {
 			out.rated.emplace_back(r.id());
 		} else if (law == chem::Kinetics::Law::Equilibrium) {
 			out.equilibria.emplace_back(r.id());

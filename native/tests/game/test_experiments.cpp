@@ -12,6 +12,7 @@
 #include "pupil.hpp"
 #include "reach.hpp"
 
+#include <cstdio>
 #include <map>
 #include <optional>
 #include <string>
@@ -573,6 +574,24 @@ TEST_CASE("experiment titration: followed with its own gestures, strict, the bas
 	CHECK(base_ml < 27.5);
 }
 
+TEST_CASE("experiment titration: its end card gives the start the pupil recorded, not the empty burette's (Stage 1032)") {
+	Pupil p("data/benches/titration.json", "data/tutorials/titration.json");
+	pupil::follow_through(p, 7200);
+	completed(p);
+	std::vector<double> recorded;
+	const lab::LabView view = p.ui->lab().view();
+	for (const lab::NoteEntry &e : view.notebook) {
+		if (e.quantity.item == "burette" && e.quantity.what == "scale_ml") {
+			recorded.push_back(e.value);
+		}
+	}
+	REQUIRE(recorded.size() == 2);
+	char want[64];
+	std::snprintf(want, sizeof want, "recorded %.2f mL then %.2f mL, now ", recorded[0], recorded[1]);
+	CHECK(p.tutorial().results[0].find(want) != std::string::npos);
+	CHECK(recorded[0] < 10.0); // the burette filled: not the empty one's 50 and more
+}
+
 TEST_CASE("experiment titration: played as a person plays it, strict, it completes (Stage 52)") {
 	Pupil p("data/benches/titration.json", "data/tutorials/titration.json");
 	pupil::play_as_person(p, 7200);
@@ -591,6 +610,22 @@ TEST_CASE("experiment calorimeter: followed with its own gestures, strict, the c
 	CHECK(pupil::follow_through(p, 3600) > 4);
 	completed(p);
 	CHECK(p.grams("cup", "sodium_sulfate_aq") / 142.04 == doctest::Approx(0.025).epsilon(0.15)); // 25 mL of the 1 M acid, by hand
+}
+
+TEST_CASE("experiment calorimeter: its end card's water made is the report's own figure (Stage 1032)") {
+	Pupil p("data/benches/calorimeter.json", "data/tutorials/calorimeter.json");
+	pupil::follow_through(p, 3600);
+	completed(p);
+	const nlohmann::json doc = nlohmann::json::parse(read("data/tutorials/calorimeter.json"));
+	const nlohmann::json &row = doc["report"][0];
+	double truth = 0.0;
+	std::string why;
+	REQUIRE(lab::evaluate(row["truth"].get<std::string>(), p.ui->lab().view(), truth, why));
+	CHECK(truth == doctest::Approx(0.05).epsilon(0.15)); // two waters for each sulfuric acid
+	char want[64];
+	std::snprintf(want, sizeof want, ": %.4g mol", truth);
+	CHECK(p.tutorial().results[1].find("the water the reaction made") == 0);
+	CHECK(p.tutorial().results[1].find(want) != std::string::npos);
 }
 
 TEST_CASE("experiment calorimeter: played as a person plays it, strict, it completes (Stage 52)") {
@@ -1478,7 +1513,8 @@ TEST_CASE("experiment boiling_point: followed with its own gestures, strict, the
 	MESSAGE("the solution flat at " << flat_at << " C, " << gap << " K above the water; now the water " << p.item("water").celsius << " C, the solution "
 					<< p.item("solution").celsius << " C");
 	CHECK(gap == doctest::Approx(0.96).epsilon(0.15)); // Clarke and Glew's 0.960 K at 1.00 mol/kg
-	CHECK(p.item("water").celsius == doctest::Approx(100.0).epsilon(0.002)); // (over its boil by its floor's heat, Stage 514)
+	// (over its boil by its floor's heat, Stage 514; Stage 1042: 99.72, its boil 100.02 with steam a real gas)
+	CHECK(p.item("water").celsius == doctest::Approx(99.7).epsilon(0.002));
 	CHECK(p.item("solution").celsius > 101.0); // its water boiled away, the rest stronger
 	report(p, { gap, gap / 2.0 });
 	CHECK(p.drawn("yours is within it"));

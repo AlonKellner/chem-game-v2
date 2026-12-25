@@ -1166,6 +1166,13 @@ int Simulation::close_newton(Closing &g, const std::vector<size_t> &free) const 
 				}
 			}
 		}
+		// (Stage 1071) the flat ones: by its own slope, its whole pressure would not close it
+		std::vector<size_t> flats;
+		for (size_t r = 0; r < n; ++r) {
+			if (!held[r] && std::fabs(residual[r]) > g.nodes[free[r]].tolerance && std::fabs(jacobian[r * n + r]) * kept[r] < std::fabs(residual[r])) {
+				flats.push_back(free[r]);
+			}
+		}
 		// (Stage 100) The slopes are taken a column at a time, each node stepped alone; where what crosses a link turns
 		// right where the pressures stand (a tube's mouth at rest in a liquid that wets it: the liquid creeps in one side
 		// of the turn, the gas leaves the other, a fifth apart in slope), one end's column may be taken one side of the
@@ -1302,7 +1309,30 @@ int Simulation::close_newton(Closing &g, const std::vector<size_t> &free) const 
 			// under its neighbour's and takes: a flat residual with its root a long way off), each node's own solve in
 			// turn, the worst first; and Newton again from there, while that lowers the worst residual
 			bool helped = false;
-			if (rescues < 12) {
+			// (Stage 1071) The flat ones alone first, and Newton again with slopes to go by: closing the others too, against
+			// pressures that are not theirs yet, moves them off, and what was closed is flat again. (A hose's gas over both its
+			// syringes' pressures gives all it holds either way: its plungers' solves then followed it up by 800 Pa.)
+			if (!flats.empty() && rescues < 12) {
+				++rescues;
+				for (const size_t i : flats) {
+					if (!close_one(g, i)) {
+						return -1;
+					}
+				}
+				if (!evaluate(g, false)) {
+					return -1;
+				}
+				helped = length(g) < long_before;
+				if (!helped) {
+					for (size_t r = 0; r < n; ++r) {
+						g.nodes[free[r]].pressure = kept[r];
+					}
+					if (!evaluate(g, false)) {
+						return -1;
+					}
+				}
+			}
+			if (!helped && rescues < 12) {
 				++rescues;
 				std::vector<size_t> order(free);
 				std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
@@ -1556,7 +1586,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				part.gas_molar = part.gas_kg / part.gas.gas;
 				const double cp = part.gas.capacity / part.gas.gas;
 				part.gas_gamma = cp > GAS_CONSTANT ? cp / (cp - GAS_CONSTANT) : 0.0;
-				part.gas_viscosity = gas_viscosity(table, part.kelvin);
+				part.gas_viscosity = gas_viscosity_of(table, part.gas_amounts, part.kelvin); // (Stage 780: its own gases', where air's was)
 			}
 			part.share = node.split ? shares[node.parts.size()] : 1.0;
 			node.parts.push_back(std::move(part));

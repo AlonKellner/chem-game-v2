@@ -106,8 +106,13 @@ TEST_CASE("pressure: water sealed alone with its vapour stands at its saturation
 		// is squeezed, T V' dP, 14 J at 2 atm: 0.013 K)
 		CHECK(t.temperature == doctest::Approx(row.kelvin).epsilon(5e-5));
 		CHECK(sim.world().amount(flask, builtin::steam).quanta > 0);
-		CHECK(t.pressure == doctest::Approx(row.pascal).epsilon(0.025));
-		MESSAGE((row.kelvin - 273.15) << " C: " << t.pressure << " Pa (NIST " << row.pascal << ")");
+		// (Stage 1042) the table's own saturation of pure steam, its residual taken at one bar (T-GEN-13a: under an
+		// atmosphere it is high, 2.7 % at 45 C); NIST's beside it
+		const SpeciesDef &liquid = builtin_species().species(builtin::water), &vapour = builtin_species().species(builtin::steam);
+		const double k = t.temperature, dg = (vapour.hf - liquid.hf) + (vapour.cp - liquid.cp) * (k - T0) - k * ((vapour.s0 - liquid.s0) + (vapour.cp - liquid.cp) * std::log(k / T0));
+		const double own = P_STANDARD * std::exp(-(dg + real_gibbs_of(vapour, k)) / (GAS_CONSTANT * k));
+		CHECK(t.pressure == doctest::Approx(own).epsilon(0.025));
+		MESSAGE((row.kelvin - 273.15) << " C: " << t.pressure << " Pa (the table's " << own << ", NIST " << row.pascal << ")");
 	}
 }
 

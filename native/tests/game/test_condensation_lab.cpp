@@ -26,6 +26,8 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -147,6 +149,43 @@ std::vector<float> dew_block(const lab::glass::Vessel &g, double depth_cm, doubl
 
 
 } // namespace
+
+TEST_CASE("condensation: a coat's change says every height where what is drawn of it changed, its drawn box's ends too: a ring wet where its neighbours are dry reaches their far ends (Stage 1070, O12)") {
+	// (O12, Stage 924's bowl: a flask's first ring 0.604 cm tall; a ray through its foot met the coat once the ring above
+	// it was wet, while the change said only from that ring's neighbour's middle, so the beam kept there was traced with
+	// none: biased, not noisy)
+	constexpr size_t HEAD = static_cast<size_t>(lab::coat::HEAD_VECS) * 4, RING = static_cast<size_t>(lab::coat::RING_VECS) * 4;
+	for (const auto &[name, ml] : std::vector<std::pair<std::string, int>>{ { "conical_flask", 250 }, { "beaker", 250 }, { "round_flask", 250 }, { "test_tube", 18 } }) {
+		CAPTURE(name);
+		const lab::glass::Vessel *g = lab::glass::find(name, ml);
+		REQUIRE(g != nullptr);
+		const std::vector<float> wet = dew_block(*g, 20.0e-4, 60.0, false);
+		const size_t rings = (wet.size() - HEAD) / RING;
+		REQUIRE(rings >= 3);
+		std::vector<float> dry = wet;
+		for (size_t k = 0; k < rings; ++k) {
+			std::fill_n(dry.begin() + static_cast<std::ptrdiff_t>(HEAD + k * RING + 4), 4, 0.0f);
+		}
+		for (size_t k = 0; k < rings; ++k) {
+			CAPTURE(k);
+			// ring k alone wet, the rest dry; and dry again
+			std::vector<float> one = dry;
+			std::copy_n(wet.begin() + static_cast<std::ptrdiff_t>(HEAD + k * RING + 4), 4, one.begin() + static_cast<std::ptrdiff_t>(HEAD + k * RING + 4));
+			for (const auto &[was, now] : std::vector<std::pair<const std::vector<float> *, const std::vector<float> *>>{ { &dry, &one }, { &one, &dry } }) {
+				double from = 0.0, to = 0.0, lo = 0.0, hi = 0.0, lo0 = 0.0, hi0 = 0.0;
+				REQUIRE(lab::coat::changed(*was, *now, from, to));
+				const bool drawn = lab::coat::heights(*now, lo, hi), drawn0 = lab::coat::heights(*was, lo0, hi0);
+				REQUIRE(drawn != drawn0);
+				if (!drawn) {
+					lo = lo0;
+					hi = hi0;
+				}
+				CHECK(from <= lo);
+				CHECK(to >= hi);
+			}
+		}
+	}
+}
 
 TEST_CASE("measured: the hold of a liquid's dew on glass: Beysens's coverage, caps of its angle sliding at a share of its capillary length (Stage 441)") {
 	// water at 27 degrees (glass as it comes): some 0.1 mm held, its drops covering 86 % of the glass

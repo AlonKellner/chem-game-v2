@@ -42,6 +42,12 @@ std::string unit(const Quantity &q);
 // (Stage 288, GAME_SPEC §13.18) a liquid's colour as a quantity: "lightness" (L* of daylight through it) and
 // "absorbance_at" (at the whole nanometre its measure names, "510"); its wavelength (-1: none, or past 380 to 780)
 bool coloured(const Quantity &q);
+// (Stage 1223) "colour", with a name for its measure ("blue"): 1 where daylight through its liquid is named so, 0 where not;
+// the name itself, "" without a liquid
+std::string colour_named(const ItemView &v);
+// (Stage 1249) "labelled", with words for its measure ("acid|hydrochloric acid"): 1 where the player's own label (Stage
+// 1170) is one of them, their case and spaces aside; 0 where not, or none
+bool labelled_as(const std::string &label, const std::string &words);
 int wavelength_of(const Quantity &q);
 // a value as the quantity shows it: "9.874 g", "101.2 C", "447,472"
 std::string shown(const Quantity &q, double value);
@@ -107,8 +113,9 @@ struct RigPattern {
 // as JSON in tutorials and benches; read by `read_cond` (src/conditions_json.hpp).
 struct Cond {
 	std::string item;
-	std::optional<std::string> place, on, under, drains_to, selected;
+	std::optional<std::string> place, on, under, drains_to, held_by, selected;
 	std::optional<std::string> probe_on; // (Stage 85) a spectral viewer's probe rests on this item
+	std::optional<std::string> probe_in_flame; // (Stage 1027) a spectral viewer's probe rests in this burner's flame
 	std::optional<std::string> stands_in; // (Stage 79) the vessel it stands in
 	// (Stage 54) the notebook: a quantity of the item (`what`) is logged, or has been recorded
 	std::optional<std::string> logging, recorded;
@@ -117,6 +124,7 @@ struct Cond {
 	std::optional<double> noted_value;
 	std::optional<int> noted_count; // with `noted`: at least that many such numbers (Stage 56)
 	std::optional<int> recorded_count; // with `recorded`: at least that many entries of it (Stage 55)
+	std::optional<std::string> recorded_of; // with `recorded`: only the entries read of that item's sample (Stage 1027)
 	std::optional<std::string> goal; // that goal is met (§13.5)
 	std::optional<std::array<std::string, 2>> lead; // (Stage 140) a lead joins these two terminals (either way round)
 	std::optional<bool> goals_met; // every game goal is met (and there is one)
@@ -125,6 +133,7 @@ struct Cond {
 	std::optional<bool> divided; // (Stage 112) a porous divider stands in it
 	std::optional<bool> spinning; // (Stage 468) a centrifuge: its rotor turns
 	std::optional<bool> shaken, cloudy; // (Stage 560) a hand shakes it; one of its liquids is drops in another
+	std::optional<bool> boiling; // (Stage 1042) the lab says it boils (GAME_SPEC §11: its floor at its boiling point, bubbles)
 	std::optional<bool> turning; // (Stage 522) its liquid turns: stirred, or not yet at rest since
 	std::optional<bool> lit; // (Stage 124) a spirit burner: its flame lit (a match struck at it, or its zone burning)
 	std::optional<bool> capped, pumping; // (Stage 101) its cap on (a bell jar's stopcock shut); a bell jar's pump running
@@ -146,6 +155,10 @@ struct Cond {
 	// a reader's own keys, each a test of the context
 	std::vector<std::function<bool(const CondContext &)>> extra;
 };
+
+// (Stage 1027) a viewer's probe stands on `burner` within the box of its flame, over its mouth: not on its body. The
+// flame's place is the screen's (`src/ui_geometry.cpp`), in the burner's own frame
+bool probe_in_flame(const ItemView &viewer, const ItemView &burner);
 
 bool holds(const Cond &c, const CondContext &x);
 // the measured value a condition waits on, for the player to watch: "3.214 g"; "" for none

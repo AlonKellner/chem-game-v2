@@ -597,6 +597,22 @@ double exchange_left(double net_m3_s, double width_m, double rho_below, double r
 	return share >= 1.0 ? 0.0 : 1.0 - share * share;
 }
 
+double exchange_flow_turned(double width_m, double depth_m, double rho_inside, double rho_room, double turn) {
+	const double c = chem::portable::cos(turn), s = chem::portable::sin(turn);
+	// level: the lighter under (upright, the inside; upside down, the room's air), weighted by how level it is
+	double level = c > 0.0 ? exchange_flow(width_m, depth_m, rho_inside, rho_room) : c < 0.0 ? exchange_flow(width_m, depth_m, rho_room, rho_inside) : 0.0;
+	if (std::abs(c) < 1.0) {
+		level *= std::abs(c);
+	}
+	if (!(width_m > 0.0) || !(s > 0.0) || !(rho_inside > 0.0) || !(rho_room > 0.0) || rho_inside == rho_room) {
+		return level;
+	}
+	constexpr double G = chem::STANDARD_GRAVITY, CD = 0.61, HALF_BETA = 0.47928;
+	const double reduced = G * std::abs(rho_inside - rho_room) / (0.5 * (rho_inside + rho_room)), a = 0.5 * width_m;
+	const double orifice = 2.0 * HALF_BETA * CD * std::sqrt(2.0 * reduced * s) * a * a * std::sqrt(a);
+	return std::max(level, orifice);
+}
+
 double bed_conductivity(double fluid, double solid, double porosity, double shape) {
 	if (!(fluid > 0.0) || !(porosity >= 0.0 && porosity < 1.0)) {
 		return 0.0;

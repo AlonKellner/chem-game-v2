@@ -1,11 +1,11 @@
-{"digest":"22aab89ff4221aef74d209d30c93bef436a22392353ccbf59454ea7fd6c3f8b5","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"57ff5005e34721a1dcc3b850fb86dac71ed716a58a8c6d3a8735db714581c15a","do":"step 2: The spectrophotometer","i":1,"step":0}
-{"digest":"4e645f96f92e605886cce55c391d6d2700131e52236d6ad5b922001bd3b8205a","do":"step 3: 750 nm","i":2,"step":0}
-{"digest":"ffc3ac3b7e15ecceec247e811d12a42e270d6dd346d10f9c22371c8cbb25b7f9","do":"step 4: The blank","i":3,"step":0}
-{"digest":"2ce3c2b457cc172a4beb02bfcc6b1d50a35e16e4ae650bd31dbe56eecdce5e6b","do":"step 5: Blank it","i":4,"step":0}
-{"digest":"4c1fdcef8b15c1226b05c21d13579d3bfbb1f5307f503a96d7a66fbab422c114","do":"step 6: The 0.020 M standard","i":5,"step":0}
-{"digest":"02b062c78d3adbecf6ca00d1d03239f304da8a47fd11597213b17d133076bb71","do":"step 7: The 0.040 M standard","i":6,"step":0}
-{"digest":"6731115dc860b5efa89692265a59d01e432cd517cb01387f4b9debd5b0b2d68b","do":"step 8: The 0.060 M standard","i":7,"step":0}
-{"digest":"ac710996fee84fdf99c48ad6c2badb6d0e0e8d3b6705b8f83089f8a2e0b7de67","do":"step 9: The 0.080 M standard","i":8,"step":0}
-{"digest":"99808f9bc39e34b542e7503f065dfb82e7dd67d823b0bde638b1db7b53d28a27","do":"step 10: The unknown","i":9,"step":0}
-{"digest":"99808f9bc39e34b542e7503f065dfb82e7dd67d823b0bde638b1db7b53d28a27","do":"the report","i":10,"step":0}
+{"digest":"59a60a9e2fe60714bdfb310faa9f730a21930e5b252d1f28faa8bf69116dd315","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"388a59f2dd4c6c4eb7e841dc8b99e6cc84899db9eafc0d5e738a1e10644e3967","do":"step 2: The spectrophotometer","i":1,"step":0}
+{"digest":"9abe9db822ffb858aafb27709bb90d0fe9719d2037f4aa9ac787a8bdeecb5755","do":"step 3: 750 nm","i":2,"step":0}
+{"digest":"546c6368b7842b0597d113619b2d1d4ba30dc280926b2caab08b8b338f3f2586","do":"step 4: The blank","i":3,"step":0}
+{"digest":"caed1ab8be3645927b8d7f72d9b9afcd9757435caa01a7a38d1803d816f10e89","do":"step 5: Blank it","i":4,"step":0}
+{"digest":"4e58718a79ca7789ebe7ec9efa21c49d080501adf4a137aaff43505eb9f83be4","do":"step 6: The 0.020 M standard","i":5,"step":0}
+{"digest":"85ca9490151121799230601c0f2f43d9516342656b37c93173e3b6c292f34a8a","do":"step 7: The 0.040 M standard","i":6,"step":0}
+{"digest":"9e3ba4d5d3e9e157f10076dcea557c62d55f393ff0c79b6fe0cd1bc878675928","do":"step 8: The 0.060 M standard","i":7,"step":0}
+{"digest":"03a9a686cb415710f9c4dc6506d8fde7cdaaa3d8c10eb2439938bdd49bd244aa","do":"step 9: The 0.080 M standard","i":8,"step":0}
+{"digest":"65c1379beb576309a9947bee388351a6fcef4a7b2dc6eb8c5e5b38cfc29b256d","do":"step 10: The unknown","i":9,"step":0}
+{"digest":"65c1379beb576309a9947bee388351a6fcef4a7b2dc6eb8c5e5b38cfc29b256d","do":"the report","i":10,"step":0}

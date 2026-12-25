@@ -1,0 +1,263 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 18 (Stage 1324; PUZZLE_WALKTHROUGHS.md, iteration 3): heavier for its size. Five grey lumps, one piece each (10 mL of aluminium 27.0 g; 5 mL of iron 39.35 g; 5 mL of lead 56.7 g; 10 mL of iron 78.7 g; 10 mL of lead 113.4 g, by the data's densities 2.70, 7.87 and 11.34 g/mL); a 100 mL measuring glass with 50 g of water; three trays: by weight the lumps sort wrong, by weight over the water each raises they sort right (Chem's Stage 1168: a 10 mL lump raises the glass by 10 mL).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "lump_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"iron": {
+					"g": 39.35,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "lump_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				6,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"lead": {
+					"g": 113.4,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "lump_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"aluminium": {
+					"g": 27.0,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "lump_4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"lead": {
+					"g": 56.7,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "lump_5",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				15,
+				23
+			],
+			"label": "a grey lump",
+			"contents": {
+				"iron": {
+					"g": 78.7,
+					"particles": 1
+				}
+			}
+		},
+		{
+			"id": "cylinder",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				22,
+				22
+			],
+			"label": "measuring glass",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			}
+		},
+		{
+			"id": "tray_al",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "aluminium: 2.7 g in each mL"
+		},
+		{
+			"id": "tray_fe",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				33,
+				22
+			],
+			"label": "iron: 7.9 g in each mL"
+		},
+		{
+			"id": "tray_pb",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				38,
+				22
+			],
+			"label": "lead: 11.3 g in each mL"
+		}
+	],
+	"goals": [
+		{
+			"id": "al",
+			"name": "aluminium",
+			"slot": 1,
+			"item": "tray_al",
+			"terms": [
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 26
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				},
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				}
+			]
+		},
+		{
+			"id": "fe",
+			"name": "iron",
+			"slot": 2,
+			"item": "tray_fe",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 117
+				},
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				},
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				}
+			]
+		},
+		{
+			"id": "pb",
+			"name": "lead",
+			"slot": 3,
+			"item": "tray_pb",
+			"terms": [
+				{
+					"quantity": {
+						"what": "lead",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 169
+				},
+				{
+					"quantity": {
+						"what": "aluminium",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0
+				}
+			]
+		}
+	]
+}

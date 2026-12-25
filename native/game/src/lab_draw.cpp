@@ -173,8 +173,11 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 			const double o0 = std::max(la, from[i]), o1 = std::min(lb, from[i] + liquid[i]);
 			const bool layer_whole = whole || (o0 <= from[i] && o1 >= from[i] + liquid[i]);
 			const double share = layer_whole ? 1.0 : liquid[i] > 0.0 && o1 > o0 ? (o1 - o0) / liquid[i] : 0.0;
-			// its thickness in its column (what its profile runs over: a column of even section, its height by volume)
+			// its thickness in its column (what its profile runs over), and where in it a volume stands: by the vessel's own
+			// shape (Stage 1041: a round foot holds less under a height than an even section)
 			const double thick = share > 0.0 && !layer_whole ? sim->layer_thickness(cells[i]) : 0.0;
+			const double base = g->level(from[i] * 1e6), span = g->level((from[i] + liquid[i]) * 1e6) - base;
+			const auto over_of = [&](double v) { return span > 0.0 ? (g->level(v * 1e6) - base) / span * thick : (v - from[i]) / liquid[i] * thick; };
 			bool all_of = true;
 			for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
@@ -191,7 +194,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 					if (!layer_whole && share > 0.0 && thick > 0.0) {
 						double sum = 0.0;
 						for (int k = 0; k < PROFILE_PARTS; ++k) {
-							const double over = (o0 + (o1 - o0) * (k + 0.5) / PROFILE_PARTS - from[i]) / liquid[i] * thick;
+							const double over = over_of(o0 + (o1 - o0) * (k + 0.5) / PROFILE_PARTS);
 							sum += sim->profile(cells[i], SpeciesId{ static_cast<int32_t>(s) }, std::clamp(over, 0.0, thick));
 						}
 						mean = sum / PROFILE_PARTS;

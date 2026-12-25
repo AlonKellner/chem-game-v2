@@ -2,6 +2,7 @@
 #include "lab/calculator.hpp"
 #include "lab/tables.hpp"
 
+#include "chem/math.hpp"
 #include "chem/formula.hpp"
 #include "chem/quantity.hpp"
 #include "chem/thermo.hpp"
@@ -84,14 +85,26 @@ std::span<const chem::Term> written_terms(const chem::Reaction &reaction) {
 	return lab::written_terms(reaction); // (Stage 148: the built-in text, found by the reaction's id: lab/tables.hpp)
 }
 
-std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction) {
+std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction, bool reversed) {
 	std::string left, right;
 	for (const chem::Term &t : written_terms(reaction)) {
-		std::string &side = t.nu < 0 ? left : right;
+		std::string &side = (t.nu < 0) != reversed ? left : right;
 		const int n = t.nu < 0 ? -t.nu : t.nu;
 		side += (side.empty() ? "" : " + ") + (n > 1 ? std::to_string(n) + " " : std::string()) + term_text(table, t.species);
 	}
 	return left + " -> " + right;
+}
+
+std::optional<double> heat_j_mol(const chem::SpeciesTable &table, const chem::Reaction &reaction) {
+	double dh = 0.0;
+	for (const chem::Term &t : reaction.terms()) {
+		const chem::SpeciesDef &def = table.species(t.species);
+		if (!def.has_thermo || def.hf_estimated) { // (an estimated formation enthalpy is no known heat)
+			return std::nullopt;
+		}
+		dh += t.nu * def.hf;
+	}
+	return dh;
 }
 
 Stoichiometry stoichiometry(const chem::SpeciesTable &table, const chem::Reaction &reaction, const std::vector<std::optional<double>> &given_g) {
@@ -168,6 +181,98 @@ double solubility(const chem::SpeciesTable &table, const chem::Reaction &crystal
 		(affinity_at(mid, defined) > 0.0 ? hi : lo) = mid;
 	}
 	return std::sqrt(lo * hi);
+}
+
+const chem::Reaction *crystallization_of(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, chem::SpeciesId solid) {
+	if (!table.has(solid) || table.species(solid).phase != chem::Phase::Solid) {
+		return nullptr;
+	}
+	const chem::SpeciesId water = table.find("water");
+	for (const chem::Reaction &r : reactions) {
+		int side = 0; // the solid's: +1 made, -1 taken
+		bool others = true, any = false;
+		for (const chem::Term &t : r.terms()) {
+			if (t.species.index == solid.index) {
+				side = (t.nu == 1 || t.nu == -1) && side == 0 ? t.nu : 2;
+			}
+		}
+		if (side != 1 && side != -1) {
+			continue;
+		}
+		for (const chem::Term &t : r.terms()) {
+			if (t.species.index == solid.index) {
+				continue;
+			}
+			const bool dissolved = table.species(t.species).phase == chem::Phase::Aqueous;
+			const bool liquid_water = t.species.index == water.index;
+			others = others && (t.nu * side < 0) && (dissolved || liquid_water);
+			any = any || dissolved;
+		}
+		if (others && any) {
+			return &r;
+		}
+	}
+	return nullptr;
+}
+
+double solubility_of(const chem::SpeciesTable &table, const chem::Reaction &reaction, chem::SpeciesId solid, double kelvin) {
+	int side = 0;
+	for (const chem::Term &t : reaction.terms()) {
+		side = t.species.index == solid.index ? t.nu : side;
+	}
+	if (side != 1 && side != -1) {
+		return 0.0;
+	}
+	const chem::SpeciesId water = table.find("water");
+	// (as solubility() above) a kilogram of water and m mol/kg of the solid dissolved: the affinity of making the solid
+	const auto affinity_at = [&](double m, bool &defined) {
+		chem::CellState state;
+		state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		bool ok = false;
+		state.amount[static_cast<size_t>(water.index)] = chem::amount_from_mol(1000.0 / 18.015, ok).quanta;
+		for (const chem::Term &t : reaction.terms()) {
+			if (t.species.index != solid.index && t.species.index != water.index) {
+				chem::put_amount(table, state, t.species, chem::amount_from_mol(m * std::abs(t.nu), ok).quanta);
+			}
+		}
+		return static_cast<double>(side) * chem::affinity(table, state, reaction.terms(), kelvin, defined);
+	};
+	// up from 1e-10 by tenfolds until the solid would grow (none by 16 mol/kg: none found), then halved between
+	double lo = 1e-10, hi = 1e-10;
+	bool defined = false;
+	if (!(affinity_at(lo, defined) < 0.0) || !defined) {
+		return 0.0;
+	}
+	while (!(affinity_at(hi, defined) > 0.0)) {
+		if (!defined || hi > 16.0) {
+			return 0.0;
+		}
+		lo = hi;
+		hi *= 10.0;
+	}
+	for (int i = 0; i < 60; ++i) {
+		const double mid = std::sqrt(lo * hi);
+		(affinity_at(mid, defined) > 0.0 ? hi : lo) = mid;
+	}
+	return std::sqrt(lo * hi);
+}
+
+double log10_k_dissolving(const chem::SpeciesTable &table, const chem::Reaction &reaction, chem::SpeciesId solid, double kelvin) {
+	int side = 0;
+	double g = 0.0;
+	for (const chem::Term &t : reaction.terms()) {
+		const chem::SpeciesDef &d = table.species(t.species);
+		if (!d.has_thermo) {
+			return std::nan("");
+		}
+		side = t.species.index == solid.index ? t.nu : side;
+		g += static_cast<double>(t.nu) * (d.hf - kelvin * d.s0);
+	}
+	if (side == 0) {
+		return std::nan("");
+	}
+	g *= -static_cast<double>(side); // (dissolving: the solid taken)
+	return -g / (8.314462618 * kelvin * chem::portable::log(10.0));
 }
 
 double percent_yield(double actual_g, double theoretical_g) {

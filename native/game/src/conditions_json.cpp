@@ -154,16 +154,24 @@ bool CondReader::cond(const json &j, Cond &c) {
 			std::string id;
 			ok = item(v, "probe_on", id);
 			c.probe_on = id;
-		} else if (key == "on" || key == "under" || key == "drains_to") {
+		} else if (key == "probe_in_flame") { // (Stage 1027) and in its flame, not on its body
+			std::string id;
+			ok = item(v, "probe_in_flame", id);
+			c.probe_in_flame = id;
+		} else if (key == "on" || key == "under" || key == "drains_to" || key == "held_by") {
 			std::string id;
 			ok = item(v, key.c_str(), id);
-			(key == "on" ? c.on : key == "under" ? c.under : c.drains_to) = id;
+			(key == "on" ? c.on : key == "under" ? c.under : key == "held_by" ? c.held_by : c.drains_to) = id;
 		} else if (key == "logging" || key == "recorded") { // (Stage 54) a quantity's name
 			if (!v.is_string()) {
 				ok = fail(std::string("\"") + key + "\" names a quantity, \"celsius\", \"kpa\"...");
 			} else {
 				(key == "logging" ? c.logging : c.recorded) = v.get<std::string>();
 			}
+		} else if (key == "recorded_of") { // (Stage 1027) the item whose sample was in the instrument
+			std::string id;
+			ok = item(v, "recorded_of", id);
+			c.recorded_of = id;
 		} else if (key == "noted") { // (Stage 55) a label written in the notebook
 			if (!v.is_string()) {
 				ok = fail("\"noted\" names a label written in the notebook");
@@ -200,6 +208,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "shaken", c.shaken);
 		} else if (key == "cloudy") {
 			ok = flag(v, "cloudy", c.cloudy);
+		} else if (key == "boiling") {
+			ok = flag(v, "boiling", c.boiling);
 		} else if (key == "lit") { // (Stage 124)
 			ok = flag(v, "lit", c.lit);
 		} else if (key == "capped") { // (Stage 101)
@@ -360,7 +370,10 @@ bool CondReader::cond(const json &j, Cond &c) {
 			return fail("a quantity names no \"item\"");
 		}
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
+	if (c.recorded_of && !c.recorded) {
+		return fail("a condition's \"recorded_of\" names whose sample a \"recorded\" reading was of: it wants \"recorded\""); // (Stage 1027)
+	}
+	const bool per_item = c.probe_in_flame || c.place || c.on || c.under || c.drains_to || c.held_by || c.stands_in || c.submitted || c.slot || c.stirred || c.boiling || c.spinning || c.turning || c.shaken || c.cloudy || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

@@ -172,7 +172,22 @@ double saturation_pressure(double kelvin, const chem::SpeciesTable *table) {
 	const chem::SpeciesTable &t = table_of(table);
 	const double dh = (steam(t).hf - liquid_water(t).hf) + (steam(t).cp - liquid_water(t).cp) * (kelvin - chem::T0);
 	const double ds = (steam(t).s0 - liquid_water(t).s0) + (steam(t).cp - liquid_water(t).cp) * chem::portable::log(kelvin / chem::T0);
-	return chem::P_STANDARD * chem::portable::exp(-(dh - kelvin * ds) / (chem::GAS_CONSTANT * kelvin));
+	// (Stage 1042, GAME_SPEC §6 A real gas) and steam's residual Gibbs energy, as the kernel holds it: the vapour over
+	// water as the kernel's settles it, so the lab's boil and the kernel's are one (100.02 C at 1 atm, not 100.44)
+	const double real = chem::real_gibbs_of(steam(t), kelvin);
+	return chem::P_STANDARD * chem::portable::exp(-(dh - kelvin * ds + real) / (chem::GAS_CONSTANT * kelvin));
+}
+
+double saturation_pressure_in(double kelvin, double total_pa, const chem::SpeciesTable *table) {
+	const chem::SpeciesTable &t = table_of(table);
+	const double rt = chem::GAS_CONSTANT * kelvin, real = chem::real_gibbs_of(steam(t), kelvin);
+	const double ideal = saturation_pressure(kelvin, &t) * chem::portable::exp(real / rt); // (its residual taken off)
+	double p = ideal;
+	for (int i = 0; i < 12; ++i) { // (y (2 - y) real / RT is a few hundredths at most: a fixed point in a few rounds)
+		const double y = total_pa > 0.0 ? std::min(p / total_pa, 1.0) : 1.0;
+		p = ideal * chem::portable::exp(-y * (2.0 - y) * real / rt);
+	}
+	return p;
 }
 
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table) {
@@ -393,16 +408,53 @@ Bubbles boil(const Floor &f) {
 	const auto boiled = [&](double t_c) { return f.floor_m2 * rohsenow(t_c - sat_c, at_sat, sigma, h_fg, rho_v, surf); };
 	b.floor_c = root([&](double t) { return carried(t) + boiled(t) - f.heat_w; }, std::max(floor_lo, sat_c), onset + 200.0);
 	b.boiling_w = std::min(boiled(b.floor_c), f.heat_w);
+	const double d0 = departure(surf.contact_deg, sigma, at_sat.rho - rho_v);
+	// (Stage 1192) a bubble leaves a pool at least as deep as it is wide: a shallower film of liquid boils off its
+	// surface without departing bubbles (thin-film boiling). The user's beaker boiled dry, its salts at 540 C, said
+	// 13,000 bubbles a second over micrograms of water
+	if (f.water_kg >= 0.0 && f.water_kg / at_sat.rho < d0 * f.floor_m2) {
+		b.boiling_w = 0.0;
+	}
 	if (!(b.boiling_w > 0.0)) {
 		return b;
 	}
 	b.boiling = true;
-	const double d0 = departure(surf.contact_deg, sigma, at_sat.rho - rho_v);
 	b.diameter_m = d0;
 	b.vapour_m3_s = b.boiling_w / h_fg / rho_v;
 	b.per_second = b.vapour_m3_s / (PI * d0 * d0 * d0 / 6.0);
 	// up the column: each bubble rises at its speed and, where the bulk is under its boiling point at that
 	// height, gives it the latent heat of what condenses (Chen and Mayinger), shrinking
+	// (Stage 1077) in a layered column each layer's own temperature: what is under its boiling point there
+	const auto bulk_at = [&](double z_m) {
+		for (const std::array<double, 3> &layer : f.layers) {
+			if (z_m <= layer[0]) {
+				return layer[1];
+			}
+		}
+		return f.layers.empty() ? f.bulk_c : f.layers.back()[1];
+	};
+	// (Stage 1192) each layer's own boiling point, its solution's at the pressure at its height (linear in the head
+	// between its foot and its top): the column's floor's and surface's saturation drawn straight through a salt's
+	// layer put the fresher one over it half a kelvin under its boiling point, its bubbles condensing a centimetre
+	// under the surface it boiled at (the user's hard line, 2026-12-24)
+	std::vector<std::array<double, 3>> own; // each layer's top, its saturation at its foot and at its top, C
+	for (size_t k = 0; k < f.layers.size(); ++k) {
+		const double foot = k == 0 ? 0.0 : f.layers[k - 1][0], top = f.layers[k][0];
+		const double a = f.layers[k][2] > 0.0 ? f.layers[k][2] : f.water_activity;
+		const auto at = [&](double z_m) { return f.level ? f.pressure_pa : f.pressure_pa + bulk.rho * G * std::max(f.depth_m - z_m, 0.0); };
+		own.push_back({ top, boiling_point(at(foot), a, table) - KELVIN, boiling_point(at(top), a, table) - KELVIN });
+	}
+	const auto saturation_at = [&](double z_m) {
+		double foot = 0.0;
+		for (const std::array<double, 3> &layer : own) {
+			if (z_m <= layer[0] || &layer == &own.back()) {
+				const double span = layer[0] - foot;
+				return span > 0.0 ? layer[1] + (layer[2] - layer[1]) * std::clamp((z_m - foot) / span, 0.0, 1.0) : layer[2];
+			}
+			foot = layer[0];
+		}
+		return sat_c;
+	};
 	const double h = f.depth_m, sub_floor = sat_c - f.bulk_c, sub_top = b.saturation_top_c - f.bulk_c;
 	double z = 0.0, d = d0, area = 0.0; // area: the extinction's integral up the column
 	const auto extinction = [&](double dd, double u) { return efficiency() * (b.per_second / (u * f.floor_m2)) * PI * dd * dd / 4.0; };
@@ -414,7 +466,7 @@ Bubbles boil(const Floor &f) {
 	double previous = b.extinction_floor;
 	for (int i = 0; i < 4000 && z < h; ++i) {
 		const double u = rise(d, bulk, sigma);
-		const double sub = sub_floor + (sub_top - sub_floor) * (z / h);
+		const double sub = f.layers.empty() ? sub_floor + (sub_top - sub_floor) * (z / h) : saturation_at(z) - bulk_at(z);
 		double dz = h / 400.0;
 		if (sub > 0.0) {
 			const double shrink = 2.0 * condensing(d, u, bulk) * sub / (rho_v * h_fg); // m/s of diameter

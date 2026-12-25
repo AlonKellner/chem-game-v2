@@ -2,6 +2,7 @@
 
 #include "chem/error.hpp"
 #include "chem/species.hpp"
+#include "chem/version.hpp"
 #include "chemdata/tables.hpp"
 #include "lab/export.hpp"
 #include "lab/governor.hpp"
@@ -13,6 +14,7 @@
 #include "lab/screen_replay.hpp"
 #include "lab/tables.hpp"
 #include "lab/tear.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
@@ -62,7 +64,8 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
-	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
+	std::string failure = {}; // (Stage 822) the last failure handed out
+	bool watched = false; // (Stage 1079) a person's window: idle counted, never while a play runs (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
@@ -145,10 +148,18 @@ int32_t cg_api_version(void) {
 	return CG_API_VERSION;
 }
 
+double cg_text_width(const char *utf8, float size, int32_t face) {
+	return utf8 == nullptr ? 0.0 : lab::typeset::width(utf8, size, face == 1 ? lab::typeset::Face::Bold : lab::typeset::Face::Regular);
+}
+
 const char *cg_build_name(void) {
 	thread_local std::string name;
 	name = lab::build_name();
 	return name.c_str();
+}
+
+const char *cg_engine_version(void) {
+	return chem::ENGINE_VERSION; // (Stage 1225: chem/version.hpp, static)
 }
 
 const char *cg_last_error(void) {
@@ -661,6 +672,7 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		} else if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
+		ui->ui->watch_idle(ui->watched && !ui->playing);
 		ui->ui->frame(seconds);
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
@@ -1115,12 +1127,32 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 		std::string why;
 		std::function<std::optional<std::string>(const std::string &)> reader;
 		if (read != nullptr) {
-			reader = [&](const std::string &path) -> std::optional<std::string> {
+			// (Stage 1207) by value: the screen keeps it, to read a model's files when one is chosen
+			reader = [read, user](const std::string &path) -> std::optional<std::string> {
 				const char *text = read(user, path.c_str());
 				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
 			};
 		}
 		return ui->ui->experiments(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_ui_puzzles(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || catalogue_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_puzzles: null argument");
+	}
+	try {
+		std::string why;
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		return ui->ui->puzzles(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
 	}
@@ -1321,6 +1353,38 @@ int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate) {
 	}
 	ui->ui->sound(lr, frames, rate); // (Stage 715)
 	return 0;
+}
+
+void cg_ui_watch_idle(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->watched = on != 0; // (Stage 1079)
+	}
+}
+
+void cg_ui_sleep(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->sleep(on != 0);
+	}
+}
+
+int cg_ui_asleep(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asleep() ? 1 : 0;
+}
+
+void cg_ui_minimised(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->minimised(on != 0); // (Stage 1124)
+	}
+}
+
+void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn) {
+	if (ui != nullptr) {
+		ui->ui->window(minimised != 0, drawn != 0); // (Stage 1193)
+	}
+}
+
+int cg_ui_asking_minimised(cg_ui *ui) {
+	return ui != nullptr && ui->ui->asking_minimised() ? 1 : 0;
 }
 
 const char *cg_ui_authored_bench(cg_ui *ui) {
@@ -1630,7 +1694,7 @@ static lab::ScreenReplay::Prepare replay_prepare(const std::shared_ptr<ReplayPre
 		}
 		std::string why;
 		const bool live = prepared->opening;
-		const bool ok = ui.experiments(prepared->catalogue, why, [&](const std::string &path) -> std::optional<std::string> {
+		const bool ok = ui.experiments(prepared->catalogue, why, [prepared, live, read, user](const std::string &path) -> std::optional<std::string> { // (Stage 1207: kept by the screen)
 			const auto kept = prepared->files.find(path);
 			if (kept != prepared->files.end()) {
 				return kept->second;

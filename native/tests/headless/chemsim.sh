@@ -229,7 +229,7 @@ sys.exit(1 if bad or len(got) != len(rows) else 0)' "$out/words.json" "$out/stdo
 		exits 0 "$bin" -q run "$out/$s.chem" --bench "$root/data/benches/$s.json" --digest; [ "$(cat "$out/stdout")" = "$d" ] || no "words $s: not its JSON's lab"
 	done
 	grep -q '^# the flask boiled, its air driven out by steam$' "$out/pressure.chem" || no "words: a note said as a comment"
-	grep -q '^wait until flask above 100.3C, at most 900s$' "$out/pressure.chem" || no "words: a phrase, its units"
+	grep -q '^wait until flask above 102C, at most 900s$' "$out/pressure.chem" || no "words: a phrase, its units"
 	exits 0 "$bin" check "$here/short.chem" --words; exits 2 "$bin" check "$out/bad.chem" --words
 	exits 2 "$bin" check "$root/data/benches/pressure.json" --words; exits 2 "$bin" check a.json b.json --words ;;
 every)

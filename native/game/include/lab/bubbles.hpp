@@ -7,7 +7,9 @@
 // derived each step from the heat the floor took, the bulk's temperature and the liquid's depth: a view of the
 // state, like a vortex (§11), not state. Where the heat goes is the same either way: the bulk is one cell.
 // The data: data/boiling.json (docs/DATA_SOURCES.md, "Boiling's bubbles (Stage 45)").
+#include <array>
 #include <string>
+#include <vector>
 #include <string_view>
 
 namespace chem {
@@ -74,8 +76,13 @@ struct Floor {
 	double heat_w = 0.0; // the heat its floor took this step, W
 	double floor_m2 = 0.0, perimeter_m = 0.0; // the inside floor's area and its edge
 	double depth_m = 0.0; // the liquid over the floor
-	double bulk_c = 0.0; // the bulk's temperature
+	double bulk_c = 0.0; // the bulk's temperature (a layered column's: its lowest layer's, the one on the floor)
+	// (Stage 1077) a layered column's layers, lowest first: each one's top over the floor, m, and its own temperature,
+	// C; the bubbles rise through each at its own. None: one bulk, at bulk_c. (Stage 1192) And its own water's activity
+	// (0: water_activity's): each layer boils at its own boiling point, its solution's, at the pressure at its height
+	std::vector<std::array<double, 3>> layers;
 	double pressure_pa = 101325.0; // over the liquid's surface
+	double water_kg = -1.0; // (Stage 1192) the liquid water on the floor (its lowest layer's), kg; under nought: not said
 	double water_activity = 1.0;
 	std::string surface = "glass";
 	// a gas a reaction gives off in the liquid, m^3/s at the bulk's temperature and pressure (Stage 44's fizz)
@@ -133,6 +140,9 @@ struct Bubbles {
 // The table's own saturation of water: its vapour pressure at a temperature, Pa, and the temperature at which a
 // solution of that activity boils under a pressure, K
 double saturation_pressure(double kelvin, const chem::SpeciesTable *table = nullptr);
+// (Stage 1042) the same in a gas of `total_pa` (the room's air): steam's residual there y (2 - y) of pure steam's, y its
+// share of the gas (the kernel's virial mixture rule, no cross terms), so a dilute vapour's saturation is nearly the ideal's
+double saturation_pressure_in(double kelvin, double total_pa, const chem::SpeciesTable *table = nullptr);
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table = nullptr);
 
 Bubbles boil(const Floor &floor);

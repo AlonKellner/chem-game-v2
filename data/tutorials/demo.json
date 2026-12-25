@@ -141,6 +141,20 @@
 		},
 		{
 			"part": "Stage 3: water and crystals",
+			"title": "Bring the boiling chips",
+			"text": "Pick up the chips in Supplies, then click a free square of the bench.",
+			"why": "The flask has boiled once and cooled: the air in its water is gone, so nothing is left to start its bubbles. Heated again it would superheat, then boil all at once and spit: it bumps.",
+			"checks": [{"text": "the chips stand on the bench", "when": {"item": "chips", "place": "bench"}}],
+			"play": [{"drag": ["item:chips", "square:15,28"]}]
+		},
+		{
+			"title": "A boiling chip in the flask",
+			"text": "Pick up the chips, then right-click the flask. In the menu that opens, click \"tip in the quartz\".",
+			"why": "A fresh porous chip holds air in its pores: each pore starts bubbles, so the flask boils smoothly. Put one in before heating, never into a liquid already hot: it would set it off at once.",
+			"checks": [{"text": "a chip in the flask", "when": {"item": "flask", "species": "quartz", "above_g": 0.0019}}],
+			"play": [{"drag": ["item:chips", "item:flask"]}, {"click": "panel:tip:quartz"}]
+		},
+		{
 			"title": "The condenser",
 			"text": "Pick up the condenser in Supplies, then click the flask.",
 			"why": "Its cold jacket turns the steam from the flask back into liquid water.",

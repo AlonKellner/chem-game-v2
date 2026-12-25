@@ -17,6 +17,8 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       own commit gate on its pushed tip is waited for and said, and nothing more is run: CI's gate on every push runs
       the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
       REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
+      (Stage 1113) A check of over 1000 entries takes a third of their samples, as the gates do, unless --sparse or
+      REMOTE_THOROUGH=1 says otherwise.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] [--again WHY] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
@@ -1011,6 +1013,27 @@ def sparse_of(r):
     return int(r.get("sparse") or (3 if r.get("asan") else 1))
 
 
+# (Stage 1113, docs/TDD_1113_WHOLE_CHECKS_SAMPLE.md) a check of nearly every test takes the gates' sampling: seven of them
+# on 2026-12-23 took 30.8 runner-hours at every sample, and none passed. The daily run looks between (samples.yml, Stage 995)
+WHOLE_ENTRIES = 1000
+WHOLE_SPARSE = 3
+
+
+def whole_sparse(r, entries):
+    """(Stage 1113) The sampling a check of ENTRIES entries takes where the request asked none: the gates', where they are
+    over WHOLE_ENTRIES; None: as sparse_of says (SPARSE=n, THOROUGH=1, the sanitizers' own, a narrower check)."""
+    return WHOLE_SPARSE if entries > WHOLE_ENTRIES and not (r.get("sparse") or r.get("thorough") or r.get("asan")) else None
+
+
+def plan_sampled(path, sparse):
+    """(Stage 1113) The sampling the build chose, kept in its plan for the shards: a request says what was asked alone."""
+    with open(path) as f:
+        plan = json.load(f)
+    plan["remote_sparse"] = sparse
+    with open(path, "w") as f:
+        json.dump(plan, f)
+
+
 def make_vars(r):
     return f"GATE_SPARSE={sparse_of(r)}" + (f" ASAN_SPARSE={sparse_of(r)} ASAN_MOST_S=0 ASAN_OWN_MOST_S=0" if r.get("asan") else "")
 
@@ -1035,6 +1058,25 @@ def filter_matches(patterns, text):
                for p in patterns.split(",") if p)
 
 
+def lsf_pattern(lsf):
+    """(Stage 1314) -sf's patterns of LSF's files, a star before each: doctest matches a whole path, so `a.cpp,b.cpp` with one
+    star ran a.cpp's cases and passed over b.cpp's without a word (and two stars are as one)."""
+    return ",".join("*" + p.strip() for p in lsf.split(",") if p.strip())
+
+
+def lsf_unknown(lsf, files):
+    """(Stage 1314) Of LSF's names, those no test file of FILES matches: their cases would not run, and nothing would say so."""
+    return [p.strip() for p in lsf.split(",") if p.strip() and not any(filter_matches(lsf_pattern(p), f) for f in files)]
+
+
+def lsf_said(lsf, files):
+    """(Stage 1314) What LSF runs, by name: the test files matched, and the names that match none (none of their cases runs)."""
+    got = [f for f in sorted(files) if f.endswith(".cpp") and filter_matches(lsf_pattern(lsf), f)]
+    lost = lsf_unknown(lsf, files)
+    return f"LSF: {len(got)} test files: {', '.join(got) or 'none'}" + (
+        f"\n!! LSF: no test file is named {', '.join(lost)}: none of its cases runs" if lost else "")
+
+
 def files_of_filter(sources, tc="", lsf=""):
     """(Stage 901) Of SOURCES {file name: its text}, the files a doctest filter (-tc, -sf='*LSF') can run a case of, with
     those that hold none (doctest's main) and those with a case whose name cannot be read; [] (every file) where no
@@ -1045,7 +1087,7 @@ def files_of_filter(sources, tc="", lsf=""):
     for f, text in sorted(sources.items()):
         said = len(re.findall(r"\bTEST_CASE\w*\s*\(", text))
         names = [None if re.search(r'\\[^"\\]', n) else re.sub(r"\\(.)", r"\1", n[1:-1]) for n in CASE.findall(text)]
-        if lsf and said and not filter_matches("*" + lsf, f):
+        if lsf and said and not filter_matches(lsf_pattern(lsf), f):
             continue
         read = len(names) == said and None not in names
         found = bool(said) and (not tc or any(n is not None and filter_matches(tc, n) for n in names))
@@ -1088,7 +1130,7 @@ def parallel_now(shards, train=None, others=None):
         except Exception as e:
             print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
             return max(1, shards)
-        commit_gate.trains_first(api, shards)  # (Stage 1013)
+        # (Stage 1331) no hold here: a run of more than one job waited with the Mac's keeper (remote_hold.py, Stage 682)
     k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=max(YIELD_PARALLEL, REMOTE_LEAST),
                                    train=train, held=others, least=min(max(1, shards), REMOTE_LEAST))
     print(f"remote: {why}", flush=True)
@@ -1116,9 +1158,16 @@ def runner_build(os_):
             print(f"remote: {len(share)} entries on {os_}", flush=True)
             with open(os.path.join(ROOT, ".ci", "share.txt"), "w") as f:
                 f.write(entries_regex(share) if share else "^$")
+            chosen = whole_sparse(r, len(share))
+            if chosen:
+                r["sparse"] = chosen
+                print(f"remote: over {WHOLE_ENTRIES} entries: a third of their samples, as the gates "
+                      f"(LAB_SPARSE={chosen}); SPARSE=1 or THOROUGH=1 takes every sample", flush=True)
             run = "asan-run" if tree == "asan" else "core-run"
             rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex @.ci/share.txt --plan-out .ci/plan.json "
                     f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
+            if rc == 0 and chosen:
+                plan_sampled(os.path.join(ROOT, ".ci", "plan.json"), chosen)
     else:
         targets = r.get("build") or ["chem_tool"]
         if targets != ["none"]:
@@ -1190,7 +1239,7 @@ def gate_share(os_, build, out, leave=None, only=None):
 # smooth walk's (`chem_tool smooth {item}`) TOGETHER_WALK: a walk keeps 1.3 to 1.8 of a runner's 4 cores busy (measured,
 # run 51040888077: separate 5:12 for 360 s of CPU) and 160 to 210 MB, and its findings are the same under load (its
 # clock is its own, Stage 529: the walks of LAB_THREADS 2 and 4 were byte for byte alike but for their seconds)
-TOGETHER_WALK = 2
+TOGETHER_WALK = 4  # (Stage 973; two since 732) smooth walks at once on a runner, a thread each: 29 % less than two with two each
 TOGETHER_MOST = 8
 
 
@@ -1209,6 +1258,8 @@ def runner_shard(os_, index):
     os.makedirs(out, exist_ok=True)
     log = os.path.join(out, f"{os_}-{index}.log")
     t0 = time.time()
+    if plan.get("remote_sparse"):
+        r["sparse"] = plan["remote_sparse"]  # (Stage 1113)
     status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
     tree = tree_of(r)
     build = f"native/build-{tree}"
@@ -1217,7 +1268,7 @@ def runner_shard(os_, index):
     if plan.get("kind") == "filter":
         binary = plan["shards"][0][0]
         args = (f"-tc='{r['tc']}'" if r.get("tc") else "") + (f" -tc='{r['ltc']}'" if r.get("ltc") else "") + \
-            (f" -sf='*{r['lsf']}'" if r.get("lsf") else "")
+            (f" -sf='{lsf_pattern(r['lsf'])}'" if r.get("lsf") else "")
         status["rc"] = sh(f"{asan_env}{sparse}{build}/{binary} {args}", env, log)
         status["unit"], status["count"] = "filter", 1
         if status["rc"]:
@@ -1227,6 +1278,8 @@ def runner_shard(os_, index):
         status["unit"], status["count"] = "items", len(items)
         k = together_of(r)
         status["together"] = k
+        if k == TOGETHER_WALK and r.get("together") is None:
+            env.setdefault("LAB_THREADS", "1")  # (Stage 973: starting a second thread for each few samples cost more than it gave)
 
         def one(i, item):
             d = os.path.join(out, out_name(item))
@@ -1305,6 +1358,21 @@ def runner_collect(d):
 
 
 # ---------------------------------------------------------------- the self-test (ctest remote_self_test)
+
+def self_test_1113():
+    """(Stage 1113) A check of nearly every test samples as the gates; one that asks its sampling, or is narrow, as before."""
+    import tempfile
+    assert whole_sparse({}, WHOLE_ENTRIES + 1) == WHOLE_SPARSE and whole_sparse({}, WHOLE_ENTRIES) is None
+    for asked in ({"sparse": 1}, {"thorough": True}, {"asan": True}):
+        assert whole_sparse(asked, 5000) is None, asked
+    assert sparse_of({"thorough": True}) == 1 and sparse_of({"sparse": whole_sparse({}, 5000)}) == 3
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "plan.json")
+        with open(path, "w") as f:
+            json.dump({"shards": [["a"]]}, f)
+        plan_sampled(path, 3)
+        assert json.load(open(path)) == {"shards": [["a"]], "remote_sparse": 3}
+
 
 def self_test_417():
     """(Stage 417) An unfiltered check is the branch's gate: waited for and said; nothing to wait for, said."""
@@ -1560,6 +1628,7 @@ def self_test():
             raise RuntimeError("HTTP 502")
         assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
     self_test_417()
+    self_test_1113()
     self_test_723()
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
@@ -1589,6 +1658,13 @@ def self_test():
         except SystemExit:
             pass
     assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
+    # (Stage 1314) several files, starred or not: each run, and one that is none of them said
+    two = {f"test_{k}.cpp": f'TEST_CASE("{k}") {{' for k in "abc"}
+    for said in ("test_a.cpp,test_b.cpp", "test_a.cpp,*test_b.cpp"):
+        assert files_of_filter(two, lsf=said) == ["test_a.cpp", "test_b.cpp"], said
+        assert all(filter_matches(lsf_pattern(said), f"/x/native/tests/game/test_{k}.cpp") for k in "ab"), said
+    assert lsf_pattern("test_a.cpp") == "*test_a.cpp" and lsf_unknown("test_a.cpp,test_z.cpp", two) == ["test_z.cpp"] and lsf_unknown("", two) == []
+    assert lsf_said("test_a.cpp,test_z.cpp", two).startswith("LSF: 1 test files: test_a.cpp\n!! LSF: no test file is named test_z.cpp")
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
     # (Stage 901) the files a filter names, with doctest's main and one whose case's name is no plain string
     src = {"test_main.cpp": "#define DOCTEST_CONFIG_IMPLEMENT\n", "test_a.cpp": 'TEST_CASE("Journal: kept (Stage 1)") {}\nTEST_CASE("b") {}',
@@ -1717,6 +1793,9 @@ def main(argv):
         return gate_share(*args)
     if cmd == "share" and len(args) == 5 and args[3] in ("--leave", "--only"):
         return gate_share(*args[:3], **{args[3][2:]: args[4]})
+    if cmd == "lsf" and len(args) == 1:  # (Stage 1314) make check LSF=: what it runs
+        print(lsf_said(args[0], os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))))
+        return 0
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
@@ -1732,9 +1811,13 @@ def main(argv):
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
                                        and v not in (None, ""))
+            if o.get("lsf"):
+                print(lsf_said(o["lsf"], os.listdir(os.path.join(ROOT, TEST_DIRS["lab_tests"]))), flush=True)
             if unfiltered(o) and THOROUGH != "1":
                 return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
+            if THOROUGH == "1":
+                req["thorough"] = True  # (Stage 1113)
             reuse = gate_reuse(o)
             if reuse:  # (Stage 789)
                 req["reuse"] = reuse

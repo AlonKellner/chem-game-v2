@@ -1527,6 +1527,50 @@ TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask
 	CHECK(moving[1] >= 12);
 }
 
+// (Stage 1147, SM1) a residue too thin to raise the floor's level by a step's seen height, gone whole at once: seen by its
+// colour over the floor, it went in one frame (separate 7: 0.15 mL of the mix's residue, 81 um deep, by 85.8)
+TEST_CASE("smooth: a residue too thin to see by its height, tipped out whole while the clock stands, goes over a tip, not in a frame (Stage 1147)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto heap = [&] { // the jar's heap as drawn: its pile's height, cm (lie 23)
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "jar");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 23]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "g": 1.8})", why), why);
+	for (int k = 0; k < 60; ++k) { // (its own ease run out)
+		ui->frame(frame);
+	}
+	REQUIRE(ui->press("pause"));
+	REQUIRE(ui->paused());
+	ui->frame(frame);
+	const int64_t ticks = ui->lab().ticks();
+	const double stood = heap();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
+	double was = stood, most = 0.0;
+	int moving = 0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = heap();
+		most = std::max(most, std::fabs(now - was));
+		moving += std::fabs(now - was) > 1e-9 ? 1 : 0;
+		was = now;
+	}
+	MESSAGE("the jar's residue: from " << stood << " to " << was << " cm, in a frame by at most " << most << " (" << moving << " frames)");
+	CHECK(ui->lab().ticks() == ticks); // (no step ran)
+	CHECK(stood > 0.0);
+	CHECK(was < 0.1 * stood); // (gone)
+	CHECK(moving >= 12); // (0.4 s: some 24 frames)
+	CHECK(most < 0.2 * stood);
+}
+
 // (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
 // vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
 // in the flask's neck, as it ran out (vinegar 3, hardness 2)
@@ -1754,4 +1798,51 @@ TEST_CASE("smooth: a syringe standing in a bath, right-clicked and recorded, kee
 	MESSAGE("the plunger body " << was << ": elsewhere in " << moved << " of " << frames << " frames of the right-click and the records");
 	CHECK(frames > 100);
 	CHECK(moved == 0);
+}
+
+// (Stage 1130, SM1: carbonate_curve 4, vinegar 9, titration 5 and 6) a tall thing's top over the top bar: hidden there while
+// the view is closer whether or not it is in hand (a burette let go over a flask showed its top over the bar while the hand
+// had it, and lost it at once when it landed), and drawn there at 1x whether a panel is open or not (Stage 679 cut it while
+// one was)
+TEST_CASE("smooth: a burette carried at a person's pace and let go over a flask keeps its top over the top bar as it was (Stage 1130)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/titration.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const lab::SmoothMeasure measure;
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	frames(10);
+	float x = 0, y = 0, fx = 0, fy = 0;
+	REQUIRE(ui->locate("item:burette", x, y)); // (titration 5: the burette over the flask)
+	REQUIRE(ui->locate("item:flask", fx, fy));
+	ui->pointer(x, y, true, 0); // (a click picks it up, a click puts it down: Stage 27)
+	ui->pointer(x, y, false, 0);
+	for (int k = 1; k <= 30; ++k) {
+		ui->pointer(x + (fx - x) * static_cast<float>(k) / 30.0f, y + (fy - y) * static_cast<float>(k) / 30.0f, false, 0);
+		frames(1);
+	}
+	ui->pointer(fx, fy, true, 0);
+	ui->pointer(fx, fy, false, 0);
+	// over the second after it is let go: no frame changes the top bar's tiles at once
+	int most = 0;
+	lab::SmoothPicture was(ui->optics());
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		lab::SmoothPicture now(ui->optics());
+		const lab::SmoothMove m = lab::smooth_move(was, now, measure, nullptr, lab::SmoothAbout::All);
+		int over = 0;
+		for (const lab::SmoothMove::Tile &t : m.moved_tiles) {
+			over += t.y < 64 ? t.samples : 0;
+		}
+		most = std::max(most, over);
+		was = std::move(now);
+	}
+	float bx = 0, by = 0;
+	REQUIRE(ui->locate("item:burette", bx, by));
+	MESSAGE("the burette from " << x << "," << y << " to " << bx << "," << by << "; of the top bar's tiles, moved at once in a frame at most: " << most << " samples");
+	CHECK(std::fabs(bx - fx) < 200.0f); // (it went over the flask)
+	CHECK(most == 0);
 }

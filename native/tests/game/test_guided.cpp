@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <memory>
@@ -499,4 +500,42 @@ TEST_CASE("guided: a gas burned as a mouth brings it holds the step by how nearl
 	CHECK(fine.celsius > 300.0);
 	CHECK(now.steps < 500); // (1,251 until then: 386.33 C)
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.2);
+}
+
+TEST_CASE("guided: the last of a crystal dissolving is measured by its cell: it holds few steps, and dissolves as at short steps, a speck in a wet powder and a pinch in a beaker (Stage 1205)") {
+	// `separate`'s powder, poured off: 0.15 mL of its solution in it (2 g in 40 mL; in pure water the first copper it gives
+	// is followed as it grows from nothing, a dissolved species' own share) and 0.08 mg of blue crystals, 89 steps of ten seconds until
+	// then: a share of themselves a step, and their rate, ever faster as they shrink, followed by the same share. And
+	// 0.05 g of them in 40 mL, about the most the rule takes for a trace there
+	const auto dish = [](const char *water, const char *crystals) {
+		return std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 20, "at": [8, 8],
+			"contents": {"water": {"g": )") + water + R"(}, "copper_oxide": {"g": 0.95, "particles": 700000})" + crystals + "}}]}";
+	};
+	const std::string speck = dish("0.15", R"(, "copper_sulfate_aq": {"mol": 0.00003}, "copper_sulfate_pentahydrate": {"g": 0.00008, "particles": 2000})"), pinch = dish("40", R"(, "copper_sulfate_pentahydrate": {"g": 0.05, "particles": 2000})"), none = dish("0.15", R"(, "copper_sulfate_aq": {"mol": 0.00003})");
+	const auto left = [](const std::string &bench_json, double s, bool fine) {
+		return fine ? played(bench_json, {}, s, -1, "dish", "copper_sulfate_pentahydrate", -1.0, 0.1, 0.5) : played(bench_json, {}, s, -1, "dish", "copper_sulfate_pentahydrate");
+	};
+	// when it is gone, to a twentieth of a second (each time played from the start, its steps as long as the guide lets them)
+	const auto gone = [&](bool fine) {
+		for (int k = 1; k <= 200; ++k) {
+			if (!(left(speck, 0.05 * k, fine).grams > 0.0)) {
+				return 0.05 * k;
+			}
+		}
+		return 1e9;
+	};
+	const double now = gone(false), truth = gone(true);
+	const Played ten = left(speck, 10.0, false), ten_fine = left(speck, 10.0, true), bare = left(none, 10.0, false);
+	MESSAGE("the speck is gone at " << now << " s (" << truth << " at short steps); its ten seconds " << ten.steps << " steps (" << ten_fine.steps << "), " << bare.steps << " without it");
+	REQUIRE(truth < 10.0);
+	CHECK(std::fabs(now - truth) < 5.0 / 3.0); // one step of the 100x speed's (docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md, 3)
+	CHECK(ten.steps - bare.steps < 45); // half of the 89 a speck alone held (the powder's water, taking up the room's gas, has its own)
+	double most = 0.0;
+	for (const double s : { 1.0, 3.0, 10.0, 30.0, 60.0, 120.0 }) {
+		const Played a = left(pinch, s, false), b = left(pinch, s, true);
+		MESSAGE("the pinch at " << s << " s: " << a.grams << " g (" << b.grams << "), " << a.steps << " steps (" << b.steps << ")");
+		most = std::max(most, std::fabs(a.grams - b.grams));
+	}
+	CHECK(most < 0.002); // a fifth of a balance's 0.01 g
 }

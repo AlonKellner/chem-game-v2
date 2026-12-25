@@ -84,6 +84,7 @@ auto Ui::Impl::packs_press(float x, float y) -> bool {
 		menu_packs = !menu_packs;
 		menu_settings = false;
 		menu_replays = false;
+		menu_models = false; // (Stage 1207)
 		pack_naming = false;
 		return true;
 	}

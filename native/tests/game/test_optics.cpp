@@ -508,7 +508,7 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 		}
 		return n;
 	};
-	CHECK(benched(ui->optics()) == 10);
+	CHECK(benched(ui->optics()) == 11); // (Stage 1042: and the boiling chips)
 	const lab::CieLab empty = [&] {
 		float x = 0, y = 0;
 		REQUIRE(reach::locate(*ui, "item:flask", x, y));
