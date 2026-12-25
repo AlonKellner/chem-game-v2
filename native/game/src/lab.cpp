@@ -649,7 +649,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter or black_card";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer, density_meter, black_card or water_tap";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -1538,6 +1538,10 @@ LabView Lab::view() const {
 	}
 	out.reaction_laws = m.laws_view;
 	out.air_kg_m3 = m.air_density();
+	out.lungs = m.lungs; // (Stage 1220) the person at the bench
+	double breathed_harm = 0.0; // (its harm is the step's, not the view's)
+	out.room_air = m.breathed_air(breathed_harm);
+	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);
 		for (size_t s = air.amount.first(); s < air.amount.size(); s = air.amount.after(s)) {
