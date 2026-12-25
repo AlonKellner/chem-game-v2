@@ -1,11 +1,11 @@
-{"digest":"926183773afc77af0052603467b6a0cc1d8b76ce1b346e35534ad4bdeb6bac75","do":"step 1: Stir the middle one","i":0,"step":0}
-{"digest":"5ad78f2cde40d6c08ea6c4cc378c71a7f3e78f8de12dc440544841a90b50f470","do":"step 2: A burner under the right one","i":1,"step":0}
-{"digest":"80801b88ebc677d0ca886eef22ef43bcf61cac40ecaf8b7a8fda46d340226523","do":"step 3: A monitor on the right beaker","i":2,"step":0}
-{"digest":"fa87aa78e43c2e5b462f4b232f0c3925c62d5d2e86abd0e989e0358aebe0dae4","do":"step 4: Below 60 C","i":3,"step":0}
-{"digest":"fa87aa78e43c2e5b462f4b232f0c3925c62d5d2e86abd0e989e0358aebe0dae4","do":"step 5: Rig it to the burner","i":4,"step":0}
-{"digest":"c91f57af37a4b6acd235cb3f62b3122ee3c2a81d9151e2b9510c26745f60f137","do":"step 6: On when cold, off when warm","i":5,"step":0}
-{"digest":"38ad1f0612dd55b597e1fc22d88bc2140c26c8a5a88edec29a0263f4016abc98","do":"step 7: Light it","i":6,"step":0}
-{"digest":"38ad1f0612dd55b597e1fc22d88bc2140c26c8a5a88edec29a0263f4016abc98","do":"step 8: Speed up time","i":7,"step":0}
-{"digest":"8e218e6d519fc4908a65e6867b514dd71bf394c582b5d361818d9f8b73820bf8","do":"step 9: Warm to 60 C","i":8,"step":242}
-{"digest":"db2ec736cd4b58d9fa9a690971b09a8fb382c6e7b26d1b897cc0dbf4b849076a","do":"step 10: Until the warm oxide is gone","i":9,"step":2084}
-{"digest":"db2ec736cd4b58d9fa9a690971b09a8fb382c6e7b26d1b897cc0dbf4b849076a","do":"the report","i":10,"step":2084}
+{"digest":"c2477e6dd968827a6d71a4c03c8d507b4f5f828e7c1655f5236b98e9d072f62c","do":"step 1: Stir the middle one","i":0,"step":0}
+{"digest":"63c98378dab6f724ff823185eec2255522549eecbafa4734df85ff67d5ec4457","do":"step 2: A burner under the right one","i":1,"step":0}
+{"digest":"eecb9db3e1369ce8f60f0733b7895fff6250e94b2fdb7c350ff9637aad40b4fa","do":"step 3: A monitor on the right beaker","i":2,"step":0}
+{"digest":"61a4e257958e208599d40821e71a0359b9c479b22e85067d4a401b7f7a57c482","do":"step 4: Below 60 C","i":3,"step":0}
+{"digest":"61a4e257958e208599d40821e71a0359b9c479b22e85067d4a401b7f7a57c482","do":"step 5: Rig it to the burner","i":4,"step":0}
+{"digest":"78bf58c321be6e79eada2b9d870b79464864e23972249a788495127e8ccb6525","do":"step 6: On when cold, off when warm","i":5,"step":0}
+{"digest":"4d2ddc9173938cc64b2d70cac4266e9543198a1afb9f38a92b01b4b893abc5ed","do":"step 7: Light it","i":6,"step":0}
+{"digest":"4d2ddc9173938cc64b2d70cac4266e9543198a1afb9f38a92b01b4b893abc5ed","do":"step 8: Speed up time","i":7,"step":0}
+{"digest":"934f864baaca2bf6117706ceb7c562be3bdcf0f218fd3d658bd683dcda82c79a","do":"step 9: Warm to 60 C","i":8,"step":242}
+{"digest":"812f247a13a6bdefb2964bcff5bc2e10e40f4fd883a57eebf58b401134e505be","do":"step 10: Until the warm oxide is gone","i":9,"step":2084}
+{"digest":"812f247a13a6bdefb2964bcff5bc2e10e40f4fd883a57eebf58b401134e505be","do":"the report","i":10,"step":2084}
