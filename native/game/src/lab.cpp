@@ -395,7 +395,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		impl->outdoors = b.add_cell("outdoors");
 		air_of(impl->outdoors, static_cast<double>(OUTSIDE_ROOMS) * air_mol);
 		b.set_temperature(impl->outdoors, room_kelvin);
-		b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 0.0); // PROBE
+		// (Stage 1280) NO HEAT EDGE FROM THE OUTDOORS TO THE ROOM, and it needs none: the bench's heat goes from its
+		// vessels to the room's reservoir by their own edges, so the outdoors never warms enough to matter. Measured,
+		// with the figures and what follows from them, in docs/TDD_1280_WHAT_TAKES_THE_AIR.md, "What holds the outdoors
+		// at the day's temperature" -- WHICH A STAGE THAT MAKES THE ROOM FINITE MUST READ BEFORE IT DOES SO.
 		impl->vent = b.add_edge(impl->air, impl->outdoors, PHASES_GAS, 0.0);
 
 		if (bench.contains("readings")) { // (Stage 50)

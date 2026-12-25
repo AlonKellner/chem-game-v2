@@ -470,6 +470,48 @@ requires the loaded lab to hold the same amount of each, outside the vent's own 
 migration adds. A load that dropped a vessel's contents fails it whatever its digest says. There is no new number in
 the case: both sides are read from the file under test.
 
+## What holds the outdoors at the day's temperature (and the four hours it took to find out)
+
+**A stage that makes the room finite must read this section before it does so.**
+
+`native/game/src/lab.cpp` carried a heat edge from the outdoors to the room reservoir, at 1000 W/K, for this stage's
+whole life. It is gone, and these are the measurements that took it out -- an hour of a burner at full valve under an
+open beaker, which boils the beaker dry (229.95 C, 12.16 mol of steam into the air):
+
+| the bench | the outdoors after that hour |
+|---|---|
+| the edge at 1000 W/K, as designed | 20.000079 C |
+| the edge at 0.0 | 20.000140 C |
+| **the edge removed** | **20.000140 C** -- identical to the digit |
+| and the AIR's own 1000 W/K tie loosened to 0 as well | 20.007527 C |
+
+Liquid water outside, in every one of them: **0**.
+
+**What follows from them, which is the part a later stage needs.** The outdoors needs no edge of its own because the
+burner's heat never reaches it: it goes from the vessels to the room's RESERVOIR by the vessels' own edges, and a
+reservoir is infinite. The room's air is tied to that reservoir at 1000 W/K too, so the air cannot warm either, and
+the vent therefore moves air at the day's temperature into an outdoors at the day's temperature. Steam carries nothing
+on that journey, because steam gives up its latent heat only where it condenses: the outdoors holds some 1053 mol of it
+against a hundred rooms of air, about 1 % of a mole fraction, where 20 C saturates at 2.3 % -- and most of that 1053
+was its own humidity before the burner was lit. **So it is the room's reservoir, not any edge, that keeps the outdoors
+at the day's temperature. Make the room finite and every figure in this table changes.**
+
+An edge that changes nothing a player, a record or a test can see is one more thing to read, to save and to step: the
+simplest model that is right is the one to keep (the user's own rule). Chem chose its removal, 2026-12-25.
+
+**How it was found, and what it cost.** From 18:46 to 23:0x the line read `0.0` with a `// PROBE` marker -- a probe of
+mine from the copper_cycle heat-edge experiment above, live in the tree when I merged main and swept into `4ff4048927`
+by a `commit -a`. Not one test in the suite failed for it. Chem read the line. It cost nothing in the end, because an
+edge of nought conducts nothing: the records made in those hours are records of the bench this stage ships, and
+`verify` against them is what proves it (0 readings moved).
+
+Two checks were written for this and both are gone with the edge, which is the honest outcome: a case that holds the
+outdoors within 0.1 K of the room passes whether the edge is there, zeroed, removed, or the air's tie loosened as well
+-- it guards no mechanism, because no single conductance is what holds the outdoors. (One line of it is worth keeping
+as a caution: I wrote "21.3 C" into that case's comment as the loosened figure, from a back-of-envelope sum, before
+measuring it. It is 20.0075 -- three orders out, because the sum assumed heat reaches the air at all. A guessed number
+in the voice of a measurement is worse in a test file than nowhere.)
+
 ## The records this stage moves, and what moves them (made again 2026-12-25, on main's own base)
 
 Made once on the merged tip with main's `bench/verify` and `bench/sessions` as the base, so every reading below is this
