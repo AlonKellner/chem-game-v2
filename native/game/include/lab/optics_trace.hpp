@@ -124,6 +124,9 @@ struct Inside {
 	bool solid = false;
 	double solid_level = 0.0;
 	bool block = false; // (Stage 554) its sediment has grown into one piece: its level is of its vessel's frame, not the room's
+	// (Stage 891, GAME_SPEC §11 A thin sediment covers by its depth) the share of its floor a thin opaque sediment leaves
+	// open (0: it covers all, as before): a cell of the floor COVER_CELL_CM across is covered where its number is not under it
+	double open = 0.0;
 	double pile = 0.0, pile_across = 0.0, pile_deep = 0.0, pile_x = 0.0, pile_y = 0.0; // its height; 0: none
 	// (Stage 96) a tube's: its shape (for the place along its path) and its slugs in order, the last to the path's
 	// end; between two an interface flat across the bore (in a run a plane, in an arc a half-plane through its axis),

@@ -1003,6 +1003,38 @@
 			"DOI": "10.1351/pac200274112169"
 		},
 		{
+			"id": "buckingham1920efflux",
+			"type": "article-journal",
+			"title": "Efflux of gases through small orifices",
+			"author": [
+				{
+					"family": "Buckingham",
+					"given": "E."
+				},
+				{
+					"family": "Edwards",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1920
+					]
+				]
+			},
+			"container-title": "Scientific Papers of the Bureau of Standards",
+			"volume": "15",
+			"number": "359",
+			"page": "573",
+			"DOI": "10.6028/nbsscipaper.023",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "bugajski1986magnesium",
 			"type": "article-journal",
 			"title": "Dissolution kinetics of MgO in aqueous, acidic media",
@@ -1972,6 +2004,57 @@
 			"DOI": "10.1021/je030102f"
 		},
 		{
+			"id": "fayetmoore2020pink",
+			"type": "article-journal",
+			"title": "An analysis of the mineral composition of pink salt available in Australia",
+			"author": [
+				{
+					"family": "Fayet-Moore"
+				},
+				{
+					"family": "Wibisono"
+				},
+				{
+					"family": "Carr"
+				},
+				{
+					"family": "Duve"
+				},
+				{
+					"family": "Petocz"
+				},
+				{
+					"family": "Lancaster"
+				},
+				{
+					"family": "McMillan"
+				},
+				{
+					"family": "Marshall"
+				},
+				{
+					"family": "Blumfield"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2020
+					]
+				]
+			},
+			"container-title": "Foods",
+			"volume": "9",
+			"issue": "10",
+			"page": "1490",
+			"DOI": "10.3390/foods9101490",
+			"URL": "https://www.mdpi.com/2304-8158/9/10/1490",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "fedorockova2006magnesium",
 			"type": "article-journal",
 			"title": "[Kinetics of magnesium oxide's dissolution in acids: a review]",
@@ -2164,6 +2247,66 @@
 			"custom": {
 				"access": "second-hand: as Chemeo's compilation gives it",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "freeman1967oxides",
+			"type": "report",
+			"title": "The catalytic activity of metal oxides on thermal decomposition reactions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0814879",
+			"URL": "https://archive.org/details/DTIC_AD0814879",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
+			"id": "freeman1968catalysis",
+			"type": "report",
+			"title": "The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1968
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0832051",
+			"URL": "https://archive.org/details/DTIC_AD0832051",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
 			}
 		},
 		{
@@ -2455,6 +2598,36 @@
 				"access": "open copy",
 				"licence": "facts",
 				"checked": "the source"
+			}
+		},
+		{
+			"id": "gottfried1932perchlorat",
+			"type": "article-journal",
+			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
+			"author": [
+				{
+					"family": "Gottfried",
+					"given": "C."
+				},
+				{
+					"family": "Schusterius",
+					"given": "C."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1932
+					]
+				]
+			},
+			"container-title": "Zeitschrift für Kristallographie",
+			"volume": "84",
+			"page": "65-73",
+			"URL": "https://www.crystallography.net/cod/1010611.cif",
+			"custom": {
+				"access": "second-hand: the cell as the Crystallography Open Database gives it (COD 1010611)",
+				"licence": "facts"
 			}
 		},
 		{
@@ -3439,6 +3612,32 @@
 				"access": "second-hand: coefficients as widely reproduced; paper not reached",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "kelly1943lights",
+			"type": "article-journal",
+			"title": "Color designations for lights",
+			"author": [
+				{
+					"family": "Kelly",
+					"given": "Kenneth L."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1943
+					]
+				]
+			},
+			"container-title": "Journal of Research of the National Bureau of Standards",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the scan's first page"
+			},
+			"volume": "31",
+			"page": "271"
 		},
 		{
 			"id": "kimble2026centrifuge",
@@ -4934,6 +5133,34 @@
 			}
 		},
 		{
+			"id": "opensans2023",
+			"type": "software",
+			"title": "Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf)",
+			"publisher": "The Open Sans Project Authors (Google Fonts)",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"version": "3.003",
+			"URL": "https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "database (github.com/googlefonts/opensans, the font files themselves)",
+				"licence": "ofl"
+			}
+		},
+		{
 			"id": "osborne1913ethanol",
 			"type": "article-journal",
 			"title": "Density and thermal expansion of ethyl alcohol and of its mixtures with water",
@@ -5170,6 +5397,93 @@
 			"DOI": "10.1590/s0104-66322012000200014"
 		},
 		{
+			"id": "prohaska2022atomic",
+			"type": "article-journal",
+			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
+			"author": [
+				{
+					"family": "Prohaska"
+				},
+				{
+					"family": "Irrgeher"
+				},
+				{
+					"family": "Benefield"
+				},
+				{
+					"family": "Böhlke"
+				},
+				{
+					"family": "Chesson"
+				},
+				{
+					"family": "Coplen"
+				},
+				{
+					"family": "Ding"
+				},
+				{
+					"family": "Dunn"
+				},
+				{
+					"family": "Gröning"
+				},
+				{
+					"family": "Holden"
+				},
+				{
+					"family": "Meijer"
+				},
+				{
+					"family": "Moossen"
+				},
+				{
+					"family": "Possolo"
+				},
+				{
+					"family": "Takahashi"
+				},
+				{
+					"family": "Vogl"
+				},
+				{
+					"family": "Walczyk"
+				},
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Wieser"
+				},
+				{
+					"family": "Yoneda"
+				},
+				{
+					"family": "Zhu"
+				},
+				{
+					"family": "Meija"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Pure and Applied Chemistry",
+			"DOI": "10.1515/pac-2019-0603",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"volume": "94",
+			"issue": "5",
+			"page": "573-600"
+		},
+		{
 			"id": "pubchem2026hsdb",
 			"type": "dataset",
 			"title": "PubChem: Hazardous Substances Data Bank records",
@@ -5210,6 +5524,29 @@
 			"custom": {
 				"access": "database (software transcription)",
 				"licence": "phreeqc"
+			}
+		},
+		{
+			"id": "querry1985optical",
+			"type": "report",
+			"title": "Optical constants",
+			"author": [
+				{
+					"family": "Querry"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1985
+					]
+				]
+			},
+			"publisher": "CRDC-CR-85034",
+			"URL": "https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o",
+			"custom": {
+				"access": "second-hand: as refractiveindex.info's file gives it",
+				"licence": "facts"
 			}
 		},
 		{
@@ -6183,6 +6520,29 @@
 			"DOI": "10.1063/1.555648"
 		},
 		{
+			"id": "stewart1963evaporites",
+			"type": "report",
+			"title": "Marine evaporites",
+			"author": [
+				{
+					"family": "Stewart"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1963
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey, Professional Paper 440-Y",
+			"URL": "https://pubs.usgs.gov/pp/0440y/report.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "strickland1970cementation",
 			"type": "article-journal",
 			"title": "[Kinetics of metal cementation]",
@@ -6874,6 +7234,35 @@
 			}
 		},
 		{
+			"id": "wang2009copper",
+			"type": "article-journal",
+			"title": "Oxidation behavior of pure copper in oxygen and/or water vapor at intermediate temperature",
+			"author": [
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Cho"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2009
+					]
+				]
+			},
+			"container-title": "ISIJ International",
+			"volume": "49",
+			"page": "1926-1931",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.jstage.jst.go.jp/article/isijinternational/49/12/49_12_1926/_pdf"
+		},
+		{
 			"id": "warren2019surfactant",
 			"type": "article-journal",
 			"title": "Diffusiophoresis in ionic surfactants: effect of micelle formation",
@@ -7345,6 +7734,44 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1063/1.4900538"
+		},
+		{
+			"id": "zhu2006copper",
+			"type": "article-journal",
+			"title": "Brief review of oxidation kinetics of copper at 350 °C to 1050 °C",
+			"author": [
+				{
+					"family": "Zhu"
+				},
+				{
+					"family": "Mimura"
+				},
+				{
+					"family": "Lim"
+				},
+				{
+					"family": "Isshiki"
+				},
+				{
+					"family": "Jiang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"container-title": "Metallurgical and Materials Transactions A",
+			"volume": "37A",
+			"page": "1231-1237",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
 		}
 	]
 }

@@ -26,6 +26,7 @@ constexpr double CL = 35.45, K = 39.098, P = 30.974, BR = 79.904; // (Stage 64)
 constexpr double CA = 40.078, MG = 24.305, BA = 137.33, AG = 107.87, FE = 55.845, ZN = 65.38, AL = 26.982, CO = 58.933; // (Stage 76)
 constexpr double MN = 54.938; // (Stage 911)
 constexpr double HG = 200.59; // (mercury: a look at metals)
+constexpr double HE = 4.0026; // (Stage 780)
 
 double grams_per_mol(SpeciesId s) {
 	return static_cast<double>(builtin_species().molar_mass_ug(s)) / 1e6;
@@ -65,6 +66,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		// (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 10; the ions' Cp on the model's footing, less
 		// 216.35 z J/K: HSO3- -2 + 216.35, SO3 2- -264 + 2 x 216.35
 		{ builtin::sulfur, 0.0, 32.054, 22.686 },
+		{ builtin::hematite, -826.2, 87.4, 104.05 }, // (Stage 1177) Robie and Hemingway (1995), USGS Bulletin 2131
 		{ builtin::sulfur_dioxide, -296.81, 248.223, 39.842 },
 		{ builtin::sulfur_dioxide_aq, -323.78, 159.48, 195.0 },
 		{ builtin::bisulfite_ion, -627.41, 134.17, -2.0 + 216.35 },
@@ -154,6 +156,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::potassium_perchlorate, K + CL + 4 * O, 2.546 }, // (Stage 1037) its cell, 361.4 A^3 (COD 1010611)
 		{ builtin::quartz, SI + 2 * O, 2.65 }, // (Stage 727) the Handbook of Mineralogy's D(meas.)
 		{ builtin::sulfur, S, 2.07 }, // (Stage 800) the Handbook of Mineralogy's D(meas.), alpha (rhombic) sulfur
+		{ builtin::hematite, 2 * FE + 3 * O, 5.275 }, // (Stage 1177) Robie and Hemingway (1995): 30.27 cm3/mol
 		{ builtin::sulfur_dioxide, S + 2 * O, 0.0 },
 		{ builtin::sulfur_dioxide_aq, S + 2 * O, 0.0 },
 		{ builtin::bisulfite_ion, H + S + 3 * O, 0.0 },
@@ -169,6 +172,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::aluminium_hydroxide, AL + 3 * (O + H), 2.42 },
 		{ builtin::cobalt_hydroxide, CO + 2 * (O + H), 3.597 },
 		{ builtin::mercury, HG, 13.53359 }, // Holman and ten Seldam 1994, Table 7, at 25 C (Stage 99; it was the CRC Handbook's 13.534)
+		{ builtin::helium, HE, 0.0 }, // (Stage 780)
 	};
 	for (const auto &row : rows) {
 		const SpeciesDef &d = builtin_species().species(row.id);

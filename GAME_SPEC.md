@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1198.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1291.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1060,6 +1060,13 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
   Lichtarowicz, Duggins and Markland's correlation of the measurements, l/d 2 to 10, from creeping flow to
   turbulent. Water through a syringe's nozzle at a thumb's 74 kPa: 30 mL/s (`Cd` 0.78), where Poiseuille's law gave
   2900; through two nozzles and the tube, 22.5.
+  (Stage 780, `docs/TDD_780_EFFUSION.md`) A gas crossing a conduit flows at its own viscosity (each gas's own, the
+  NIST WebBook's; a mixture's by Wilke's rule), where it was air's. **Effusion** (Bunsen's method of a gas's density)
+  held to Buckingham and Edwards' (NBS Sci. Paper 359, 1920): through their orifice No. 28 (0.069 mm through a plate
+  0.10 mm thick), out of a bell over mercury into the room's air, the time a cubic centimetre takes over their falling
+  heads, hydrogen's (their commercial gas, 1.6 % oxygen) and carbon dioxide's over air's within 3 % at 248, 127, 58 and
+  12 mmHg (hydrogen 0.31 to 0.34, carbon dioxide 1.21 to 1.15, where Graham's root of the densities is 0.29 and 1.24).
+  Not gated: Graham's plate E, into a vacuum (choked: carbon dioxide's and methane's times 4 to 6 % off).
 - **The closure.** A **node** is a sealed vessel: a sealed rigid cell with the layers under it, at one pressure
   (Stage 88); an **end** is any cell that is not sealed, at the room's pressure. Nodes joined by conduits are a
   group; a sealed vessel with a plunger and no conduit is a group of one. The unknown is each node's pressure as the
@@ -1418,7 +1425,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   - **It merges where one shape fits both.** Never by steepness alone.
   - **No path is special:** a centrifuge is a stronger body force in the same transport law. CC1 (§18) holds a column's
     cell count to these events: a pour landing, a new phase, a packing, a parting, a shape's failure, a merge.
-- **Grown as it needs.** A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
+- **Grown as it needs.** (Superseded in part: Stage 909 split no layer for a steep step, and Stage 1041 none for a
+  field; a column grows layers for a pour, a new phase and a parting alone.) A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
   grows by four empty layers under its bottom at the next step's start (from the state alone: a saved lab grows as
   an unsaved one); one a gentle pour needs grows the same way. Emptied layers stay as spares (a world's cell ids are
   never reused). The bounds: no layer is split below half a millimetre, and (Stage 116) a column (a side) grows to
@@ -1429,8 +1437,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   `Edge::age` (a side edge's since Stage 112). Across it each species exchanges, and heat at κ = k / (ρ c_p), as two
   uniform media meeting do: D Δc / (2 √(π D t)), over a step the path dt √(πD) / (√(t + dt) − √t) (`front_path`), no
   longer than the layers' middles are apart, so an old front comes to the middles' law. The drift in a field stays
-  over the middles' distance. No steep step splits a layer; Stage 444's field split stays, its halves linked
-  `SETTLED` (no step between them), as two alike layers standing apart are. A link ages where the same two layers stay
+  over the middles' distance. No steep step splits a layer, nor (Stage 1041) a field: a field-ordered layer is one cell
+  with its profile (§6 What is dissolved in a field). A link ages where the same two layers stay
   neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
   nought. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
   its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
@@ -1510,21 +1518,37 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   system is an M-matrix, its fixed point the rest. Liquids cross (`liquids_cross`) by the
   same law on their activities: B(−Φ) aᵤ − B(Φ) aₗ, Φ the buoyancy alone (ethanol rises from water). Between a
   split vessel's sides and along a tube's slugs, across no field, the drift is the activity's alone.
-  - **A layer splits where its field orders it.** A layer's rest in its field differs from its top to its floor by
-    Σ wᵢ |σᵢ| h (w the species' mass share, σ its exponent a metre: the ions' at the linear field that holds them,
-    Σ z c σ / Σ z² c, `rest_exponents`); past a step's worth (a thousandth, as a steep step's) the layer splits in halves,
-    and two alike layers do not merge where they would, as one, be ordered past it. A column grows layers for it as
-    for a steep step. NaCl at 1 g orders a 10 cm column to some 1e-5: one layer. 3 M NaCl at 4,000 g in a 5 cm
-    tube splits; at 100,000 g it resolves into 16 layers and more. (Stage 508) Its
-    halves, alike still, overturn only where the step's own drift would leave the lower the lighter: the lower starts a
-    hair the warmer, by what sinks into it.
-  - **Each layer's profile** (`Simulation::profile`, derived, never state). Within a layer a species stands, about
-    the layer's own mean (its whole-number amounts, its chemistry), as Mason and Weaver's closed form has it: its
-    rest σ h e^(−σ z) / (1 − e^(−σ h)), and on its way there the series of its modes, each fading at
-    D (k² + σ²/4), from uniform at the moment its column was last mixed (`CellMeta::mixed_ticks` on its top, in
-    the world's ticks: stamped on a stir, a pour landing, an overturn; saved, not digested). A profile integrates
-    to its layer's amount exactly. D is Stokes and Einstein's for a liquid. Read by height (instruments and
-    samples, T-SEP-4); the cells' fluxes read the layers' means.
+  - **A field-ordered layer is one cell** (Stage 1041, `docs/TDD_1041_FIELD_PROFILE.md`; it split in halves by its field
+    from Stage 444, into 32 layer cells at 100,000 g). However far its field orders it, a layer stays one cell, its
+    amounts whole, and holds the order in its profile (below): no field splits a layer (CC1, §18), and two alike layers
+    merge as any do. `rest_exponents` reads each species' σ by its activity's own slope: (M − v̄ρ) a / (RT d ln a/d ln c)
+    (a caesium chloride rest was 1.51 times too steep without it).
+  - **Each layer's profile** (`Simulation::profile`; `chem/sediment.hpp`, Stage 1041). Within a layer a species stands,
+    about the layer's own mean (its whole-number amounts, its chemistry), as a few-parameter shape of the equation's own
+    solution, uniform at the moment its column was last mixed (`CellMeta::mixed_ticks` on its top, in the world's ticks:
+    stamped on a stir, a pour landing, an overturn; saved, not digested). Each shape is held to 1 % L1, of the whole and of
+    its own structure (`sediment::BOUND`, set before any run). A **dilute** species (under a hundredth of its liquid's
+    mass): Mason and Weaver's rest σ h e^(−σ z) / (1 − e^(−σ h)) and its modes, each fading at D (k² + σ²/4), N chosen
+    each step by its own tail's bound (256 at most); before t D/h² = 0.005 the meniscus' and the floor's half-lines in
+    closed form (erfc); in a rotor (its field rising with depth) these are the field's own: the boundary carried as the
+    field carries it (e^(g t), g = u w2 / a), stretched ((e^(2 g t) − 1) / 2 g its spread's time), its plateau thinned by
+    the flow's divergence (a sector's (r_m / r_b)²), the pile at the other end holding what the rest lost. These closed forms hold only where they are exact: an even
+    section in a uniform field, or a front too thin to see either (σ h past 60). **Where the section or the field varies**
+    past the bound over the layer, any species departing past a hundredth of the bound keeps Galerkin modes of Lamm's
+    equation in its weak form over the section, ∫ A χ ∂p/∂t = −∫ A χ′ D (p′ − σ(y, p) p), its tests 1 (what the layer
+    holds, kept exactly) and the even system's own (where A is even, the diagonal system below), by Alexander's L-stable
+    two-stage SDIRK, N by the bound both ways (32 at most); each profile read over its own mean by volume (Stage 1041:
+    a conical tube's foot gathers what falls through its mouth). A **concentrated** one: at rest its equilibrium by height, d ln p/dy = σ(y, p) (the field and its
+    own exponent by height, from a table of σ over the field and the concentration its layer's state makes), and on the
+    way eight Galerkin modes of the same equation (exponential time differencing; saved, `Simulation::profiles`, not
+    digested). A field changed (spun and stopped), the profile held relaxes by its own diffusion into the new field's
+    modes, the floor's image while it was steep and is young; a young steep one let go at no field its own closed form
+    (the boundary spread on, the pile the floor's image of what it held) until its spread is a sixth of the layer; a field
+    that rose from one held while young (a rotor coming up to speed) carries it on, the held drift counted in this
+    epoch's time. The solvent is what fills the room the others leave at each height. D is Stokes and Einstein's for a
+    liquid, an ion's by its salt's Nernst and Hartley. A profile integrates to its layer's amount exactly; `parts` cuts a
+    layer at Gauss's eight points into whole quanta (no state). Read by height (instruments, samples, the picture,
+    T-SEP-4); the cells' fluxes and reactions read the layers' means (§20).
   - **A profile keeps its field** (Stage 474, `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`). A profile formed in one field
     does not vanish when the field changes: a spun tube's gradient stays in it when the rotor stops, and fades at
     diffusion's pace. A column's top keeps when its field last moved (`CellMeta::field_since`: a move of its surface by
@@ -1532,9 +1556,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     (`held_field`, `held_gradient`, `held_age`, `held_ticks` when it was left). Of the epoch left and the one held, the
     stronger is kept: its field (at 5 cm down) times its age (at most 1e6 s), the held one's faded by e^(−t/1e6 s).
     The profile is then this epoch's, aged from its start or the column's mixing, whichever is later, and the held one's
-    difference from uniform, Mason and Weaver's at its own field and age, fading at the slowest mode's rate in this
-    field, D (π²/h² + σ²/4); never below nought. A mixing clears it (held before the last mixing: none). Mason and
-    Weaver's equation is linear, so the two relax on their own; the fade by the first mode alone is §20's. Saved, not
+    difference from uniform projected on this field's modes and relaxed by them (Stage 1041; the first mode's fade alone
+    before); never below nought. A mixing clears it (held before the last mixing: none). Mason and Weaver's equation is
+    linear, so the two relax on their own. Saved, not
     digested: the step reads no profile (SD3).
   - **Two solutions spun to their rest** (Stage 558, `docs/TDD_558_SPUN_SOLUTIONS.md`). Sucrose, dissolved, an ideal neutral
     solute of 212 cm³/mol: 2 mL of 4 % at 50,000 rpm stands after four days some four times as strong at 3 mm over the
@@ -1543,8 +1567,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     days to some 4 % more at the top than at the foot. A column's weight is its ledger's however its layers are cut: psi's
     mean over a layer's volume is taken run by run of the column's shape (`mean_between`), so a layer split across a
     tube's round foot moves no energy, and T2 holds.
-  - **The sedimentation potential** (`Simulation::sedimentation_potential`): Σ over a column's gaps of Δ RT / F,
-    the potential its foot stands at over its top, on the conventional ionic volumes (H⁺'s nought). 1 M NaCl at
+  - **The sedimentation potential** (`Simulation::sedimentation_potential`): Σ over a column's gaps of Δ RT / F and,
+    within each layer (Stage 1041), the field that holds its ions over its height (`ions_held` h RT / F): the potential its
+    foot stands at over its top, on the conventional ionic volumes (H⁺'s nought). 1 M NaCl at
     rest at 100,000 g in a 15 mL tube: 1.64 mV, the closed form's (RT/F) (σ_Na − σ_Cl) / 2 over its span 1.65.
   - Off (the knob M9, `mixing.sedimentation`, a vessel's: `Ideal::Sedimentation`): no field pulls on what is
     dissolved; its activity alone drives it (a diffusion potential stays), and its column's ledger weighs none of it
@@ -1596,7 +1621,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     thin homogeneous layers, never by a cell that is not one: cells stay homogeneous (§4.2);
   - the top is the size its layers leave it.
 - **What is lighter.** A layer's density is its liquid's and its solutes' mass over their volume, the table's
-  molar volumes scaled by the solvent's own expansion from 25 °C (Lienhard's water, `data/solutions.json`'s
+  molar volumes scaled by the solvent's own expansion from 25 °C (by the IAPWS releases, `data/liquids.json`'s
   `solvent`).
 - **In the lab.** A layered vessel reads as a whole (its contents, its temperature as they would come to mixed); the
   readout and the debug panel say how it is layered. Every pour pushes the liquid there down a place and lands as a
@@ -1623,7 +1648,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  into the liquid (the liquid's depth its length) or into the gas over it (air: `data/walls.json`'s rows, Stage 675). (Stage 411)
   A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
   both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
   side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
@@ -2045,6 +2070,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **Autocatalytic law** (`"law": "autocatalytic"`, Stage 914): a solid `in` turned into the solid `product_solid` where the two meet, `x` the
   share turned, `dx/dt = k(T) (a + x)(1 − x) · f(A)`, `a` its `nuclei_share`. Over a step the extent is its exact solution, `(a + x)/(1 − x)`
   growing as `e^((1 + a) k |f| h)`. `x` is read from the two solids in the cell.
+- **Scale's law** (`"law": "scale"`, Stage 1168; `rate_scale.cpp`, `docs/TDD_1168_COPPER_BURNS_BLACK.md`): a metal `in` turned into the solid
+  `product_solid` that coats it, each atom through the coat already there, so the thicker it is the slower. On a flat piece the depth turned goes as
+  `√(k t)`, `k = prefactor · e^(−Ea/RT)` in m²/s; on a grain of first radius `r`, `1 − 2x/3 − (1 − x)^(2/3)` grows as `k |f| h / r²`, `x` the share turned
+  (Ginstling and Brounshtein), solved exactly over a step. `x` and `r` are read from the two solids and the grains in the cell: nothing more is kept. A
+  skin of `film_nm` is there from the start. Copper's (`copper_oxidation`): 20 µm powder black through in minutes at 800 °C, a 2 mm piece only coated.
 - **Reactions on an overlap** (Stage 1045; `docs/TDD_1045_REACTIONS_ON_THE_OVERLAP.md`; the user, 2026-12-23: "the reactions are on that overlap, so a
   non-diffused layer reacts slower than extremely diffused layers which are almost fully mixed"). Two layers that met at a sharp step hold their
   dissolved reactants apart but for their front (§6). A rated reaction in solution, first order in each of two dissolved species, goes in each layer at
@@ -3427,19 +3457,13 @@ any angle about the eye's axis:
     log–log line (exact for a power of the field: Stokes's a¹, Newton's a^½; a coarse grain's fall is in both tables);
     a floc's growth by its falling and the bed's packing as its network drains at the field at the bed's top. At g everywhere the two
     laws are one and every front moves as before, bit for bit. A capped tube settles as an open one.
-  - (Stage 546, T-SEP-10) **A front kept inside a layer** (`chem/lamm.hpp`, `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`). A
-    protein under 10⁵ g is swept: its solution clears from the top behind a front a millimetre or two wide that travels to the
-    foot. The mode above is one field's and one breadth's; here both grow with the radius. So a column keeps the solute's own
-    profile down its whole height, 512 parts of even volume, moved by **Lamm's equation**: the flux across each part's end
-    Scharfetter and Gummel's, its rest the exact one, in time by a two-stage step that is stable however long (its substeps
-    such that nothing falls over two parts in one, 4096 at most).
-    - **Which:** an uncharged dissolved species, under 1 % of its liquid by mass, whose drift over its diffusion down the whole
-      column, |σ| h, is over 0.5. Once kept it stays until the column is mixed or it is gone. Any other keeps the law above.
-    - Its layers' whole amounts come first: what the front carries between layers is moved as whole quanta, the rest carried,
-      and the front takes its layers' amounts again where anything else changed them by over 2.5 quanta (**FR1**, §18). It
-      splits no layer; a layer split for another's sake shares it as the front lies.
-    - `profile` reads it, so a drop drawn at a height, a scan (§13) and the picture do. The picture cuts a layer that holds a
-      coloured one into at most 24 slabs of even volume, those alike to a hundredth of the mean as one.
+  - (Stage 546, T-SEP-10) **A front kept inside a layer** (`docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`). A protein under 10⁵ g
+    is swept: its solution clears from the top behind a front a millimetre or two wide that travels to the foot. Stage 546
+    kept it on 512 parts of even volume moved by Lamm's equation (`chem/lamm.hpp`, FR1); since Stage 1041 it is the layer's
+    profile above: Mason and Weaver's series, its terms as many as its front needs (22 at σ h 85 just past the half-lines),
+    the half-lines while it is young.
+    - `profile` reads it, so a drop drawn at a height, a scan (§13) and the picture do. The picture cuts a layer whose profile
+      orders what it holds into 24 slabs of even height, those alike to a hundredth of the mean as one.
   - (Stage 485, T-SEP-11) **Floating and banding.** A solid of grains lighter than the liquid it is in rises by the
     same law, mirrored: a second set of zones (`Item::rise_lying_m3`, `rise_cloud_m3`, `rise_bed_share`,
     `rise_floc_m`, saved), heights measured down from the surface: a cream packed under it, the cloud's foot rising
@@ -3449,10 +3473,10 @@ any angle about the eye's axis:
     rests on that interface, a rising set's cream under it, the set's heights shifted by the bulk beyond its band
     (`base_m3`, derived each step), and its law reads the liquid it crosses. A set whose solids band at several
     interfaces rests at their mean, by volume (§20). (Stage 508) In a **gradient a rotor made** (its column in a field over 2 g, or its
-    profiles formed in one and not stirred since) a lump stands at its mark inside a layer, not at the layer's face: each
-    layer's density is a straight line through its mean, its slope the lesser of its two neighbours' (whole in a layer
-    thinner than a sixteenth of the column, none in one over an eighth), and a lump rests where that line is its own
-    density, by the liquid's own heights, the solids under it and half its own volume added; its beads are drawn about it.
+    profiles formed in one and not stirred since) a lump stands at its mark inside a layer, not at the layer's face: since
+    Stage 1041 where its layer's density by its profile (`Simulation::density_at`) is its own, its band's centre
+    (`Simulation::band`: a Gaussian of the beads' own diffusion against the gradient's pull, centre, width and amount,
+    derived), on the floor where the foot is lighter, under the surface where the top is denser; its beads are drawn about it.
     So a band moves as its gradient does, with no step where it passes from one layer to the next. A **lump** (fewer than `SETTLING_GRAINS`) rests at once at its
     band: on the floor, at an interface, or floating under the surface (its share above it `1 − ρ_s/ρ_l`), and is
     drawn there. `suspended` is both sets' held-up share of every solid. **FL1** (§18): at rest, a vessel's solids
@@ -3911,6 +3935,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   liquid fills them to (its capillary fringe within it: a vessel does not drain), dry over it. Crushed ice
   in its meltwater all but vanishes, a faint haze; out of it, white. Every bed past it (every precipitate's) is
   opaque, as before.
+- **A thin sediment covers its floor by its depth** (Stage 891, `docs/TDD_891_THIN_SEDIMENT.md`). An opaque sediment
+  lying level covers the share of its floor its grains' shadows do over its flat section's depth h, 1 − e^−(φ S/V h)
+  (S/V 1.5/D for grains of one size), in 20 µm cells on its level plane each covered or not by a hash against the share
+  left open (lie 19 = 1 + 0.49 × that share, to a 1024th): its first grains a scatter, not a slab. Past e^−16 it covers
+  all, as before.
 - **A sediment as strata** (Stage 473, `docs/TDD_473_SEDIMENT_STRATA.md`; T-LIQ-20; the user's scope, 2026-12-14:
   shapes first, one colour for the whole). What lies is a pile its own size: at its slope s its base is no wider than
   its height over s (a spatula's dose a small cone at its repose where it landed, not one as wide as the floor),
@@ -4182,6 +4211,15 @@ gas's vapour by the same flow:
   air, take crystals; and a flask of ice water resting on its mouth takes them on its floor (Stage 437: its outside
   under the rim faces the beaker's gas there, a cold surface facing down, Raithby and Hollands' disc over the mouth's
   width).
+- **Inside the step** (Stage 692, T-CORE-17; `docs/TDD_692_WALL_VAPOUR_HEAT.md`): a face's exchange is part of the
+  step's heat solve (§6, conduction), not a change made after it. About a temperature the vapour a wall holds at its
+  saturation is linear in it (Clausius and Clapeyron: its slope `held L / (R T²)`), so each face is a link of the
+  network: to its gas's vapour, an end held at its dew point, weighed by `(1 − e^(−K h)) / (K h)` over a step of `h`
+  (`K` the faces' relaxation's rate); between two walls of one gas, the rest of it; to the liquid a gas stands over,
+  between the wall and it (Stage 441's balance, now one of the links). A face that would give more than lies on it
+  gives what lies there, as a source. The network is solved again about each cell's mean over the step until the means
+  hold to a hundredth of what drives them (at most six times), and the walls' deposits are read at those means. Before,
+  a wet wall in open air stepped an hour at a time dried half again too much, and the world's entropy fell (T2).
 - **Which vapours** (Stage 441, the user: "every one, by its phase"): every reaction of one condensed species to a gas
   of its own formula, whatever its law, is a wall's pair (`Kinetics::walls`, set by `chem_datagen`, never written in
   the data). A vapour with more than one (steam: water's vaporization, ice's sublimation) is relaxed once over its
@@ -4492,7 +4530,10 @@ For each light:
    settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
    aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
    against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
-   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 316) One not settled
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 1241) So is one whose rays moved at its tile's
+   turn to a slight move of an index (Stage 564), however far its estimate moved: it waited idle while the colour
+   along its rays changed, and that change came with the turn, where a pixel stepped every frame took it by the drift
+   rule (`docs/TDD_1241_TURN_HALVES.md`). (Stage 316) One not settled
    that has taken a batch since its rays last moved (or a frame before) and whose fixed estimate came out within a
    hundredth keeps what its corrections found at the weight of one point, which the next frame's fresh points outweigh: a sludge's bed growing by a 64th of a pixel every few frames
    started its pixels again before they settled, and each showed its fixed estimate alone for a frame, the bed's edge a
@@ -4864,6 +4905,12 @@ of every ray through its area, and its colour is their average (a box filter).
     a little at every step, and its rows stand for some hundreds of frames, not one.
   - **Corners are shared:** one pass traces the lattice of pixel corners (each serves four
     pixels); the next traces each pixel's middle ray and puts its beam together.
+    A corner stands through a change of what lies in a vessel by the pixel's own rule: the rows
+    that changed a row and a quarter of its ray's spread away from the rows it passed (Stage 1213:
+    by 0.05 px, a corner kept for dew a row above it while the pixels it serves were traced again).
+    While its tile waits for a liquid's slight move (Stage 564), a corner is not spared that way:
+    its key is held as it was and its rays went through the index before, so a pixel it serves
+    traced again would read them (Stage 1233).
   - **A pixel whose rays have just moved** shows its beam's reading alone that frame; its
     corrections start the frame after. What its batches found before is kept to show while it
     moves, weighing less the further its fixed estimate has moved.
@@ -6731,6 +6778,15 @@ cap are buttons in the readout; a syringe dropped on a vessel offers "on its mou
 a tube hangs between two nozzles. Its gas faces its glass to its plunger's face, no higher (§6, the wall in rings). A
 bench may set itself out by commands before anyone acts (`setup`). A vessel standing in another is hit before it, and
 moves from one into another.
+(Stage 780, `docs/TDD_780_EFFUSION.md`) **Effusion through a pinhole.** A syringe's nozzle may carry a pinhole plate
+(`pinhole`: `pinhole_28`, 0.069 mm through 0.10 mm, or `pinhole_31`, 0.087 mm; `data/glassware.json`, `pinholes`,
+Buckingham and Edwards' orifices): a piece after its nozzle in the conduit its gas leaves by, to the room, a vessel's
+neck or a liquid it stands in, so the syringe is sealed from the room but through it. A weight on its plunger
+(`weight_g`) presses it in with a steady force while no hand or lock holds it (1000 g: some 88 mmHg over the room's),
+driving its gas out at a steady head; any gas in it effuses through any pinhole by the conduit's law. A vessel may be
+brought filled with a gas of its own where the room's air would be (`fill`: species by mole fraction). Timed by its
+scale and the lab's clock: hydrogen out of the palette's `gas_syringe_pinhole` 3.1 times as fast as air, carbon
+dioxide 1.2 times as slow.
 
 **Glass tubing** *(Stage 97; `docs/TDD_97_TUBING.md`; the user, 2026-11-28: "Tubing
 should be a vessel, with layers and all the related simulated expectations from any other vessel", of any path, moved
@@ -8498,6 +8554,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
+  inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
+  1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
+  with, so a cup at the room's 20 C asked for above 40 C stands at 0, not at a half; the goal's progress is its least
+  term's. A goal held for a time is half its terms' and half its time held. It is 1 only when the goal is met (a bar is
+  never full before), and 0 with nothing to read (an empty slot). Derived each step, and after a load.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -8623,6 +8685,24 @@ stand on.
   and in sight. A play or a pupil that names a row out of sight scrolls to it first as a hand does, the wheel
   turned over the list until it is in sight (`lab::scroll_to`), so a play written for the short list still
   reaches every row (`data/plays/experiments.json`: the list at a person's pace).
+- **Puzzles** (Stage 1174, `docs/TDD_1174_PUZZLES_CATALOGUE.md`; puzzle system 1; the inbox's answer to q1084: their own
+  list, all open with the next marked, solved a quiet mark). The puzzles of `docs/roadmap/PUZZLE_WALKTHROUGHS.md` are a
+  catalogue of their own (`data/puzzles.json`, chem-experiments/1, `Ui::puzzles`). It has `"sections"`, in the journey's
+  order, each an id, a title (its lesson), a summary that stays readable, and an optional longer explanation. Every
+  entry is a puzzle with a `"kind"` (`I` introduction, `R` riddle, `T` test, `S` show-off, spread through the journey)
+  and a `"section"` the catalogue has, and may give `"hints"` (asked for one at a time) and `"explain"` (an optional
+  walk-through of its solution), which session Puzzle's help layer writes and draws. Each puzzle is opened as an
+  experiment is, and a catalogue with one that is not, or one without a kind or a known section, is refused whole.
+  Solved is chem-progress/1's, as an experiment's done (`Ui::puzzle_list`). Its benches are in `data/puzzles/`, their
+  goals on bench vessels (§13.5). The first two: `pour_apart` (1, three liquids, three cups) and `one_cup_short` (2,
+  one cup short), each solved in `test_puzzles.cpp` by its walkthrough's steps.
+  **Their list on the screen** (Stage 1180, `docs/TDD_1180_PUZZLES_LISTED.md`). With any puzzles, the list's title
+  becomes a button, "puzzles (N)", that shows them in their own list, in the journey's order, and "experiments" that
+  goes back; the list opens on the puzzles' while a puzzle is shown. A puzzle's row gives its kind and its section's
+  title. All are open, the next (the first not solved) is outlined and marked, and one solved has a quiet "solved"
+  (not the experiments' green "done"). A puzzle is solved when every goal of its bench is met at once, and that is
+  kept as an experiment's done is (chem-progress/1). The host reads `puzzles.json` beside the experiments' catalogue
+  (`cg_ui_puzzles`).
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
@@ -9241,6 +9321,19 @@ be edited): a level edited is another challenge (T-COM-1).
   that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
   the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
   those listed).
+- **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
+  walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
+  group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
+  refused ("is clamped to the bench"), and change nothing. It is poured from and into, heated (a burner goes under it)
+  and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
+  Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
+  clamp that is not true or false, and the bench a clamp on a supply.
+- **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
+  counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
+  refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
+  "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
+  exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
+  of copies, or on a thing on a square, is refused.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
@@ -9554,6 +9647,11 @@ comparison" (or Escape).
 first part: colour named, the drags' remaining twins and larger targets are later stages.) Whatever a pointer does on
 the screen, a keyboard and a screen reader do too, and from the same place: the screen's own names (§13.11, D18).
 
+- **A light's colour** (Stage 1152): a flame's colour is named by its light's chromaticity alone, K. L. Kelly's hue
+  names for lights (J. Res. NBS 31, 271, 1943; `data/light_names.json`): a light's brightness is no part of its name.
+  ISCC-NBS's names (Stage 273) are a surface's, and go by lightness.
+- **A burner not yet burning** (Stage 1152): a lit burner whose zone burned nothing over the lab's last step (the clock
+  stood since it was lit) says so in the readout, and no flame's temperature.
 - **The element tree** (`lab/a11y.hpp`, `Ui::elements`): every element on the screen now, in reading order, each with
   - its *name*, the one `Ui::locate` finds (`item:flask`, `menu:packs`, `square:12,7`...);
   - its *role* (button, toggle, tab, text field, slider, list row, item, grid cell, region), from its name's family;
@@ -9993,6 +10091,8 @@ a new gap fails, and a mended one is taken out.
 script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
 takes one line for what a hand does and answers with what the screen then shows.
 
+- **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
+  as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
   name, its label, its role, its value, whether it is on or in the hand, and the bench square an item stands on. `read`
   gives what is written on the screen (readouts, panels, notices), which no element holds.
@@ -10126,6 +10226,12 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **The player's volume and mute**: one volume (chem-settings/1 `volume`, 0 to 1, default 0.5; its gain the square)
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
+- **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
+  events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
+  many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
+  a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
+  in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage
+  1189). A new speed glides in over the rates' 0.1 s (SM1).
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
@@ -10156,6 +10262,51 @@ sleep mode ... to be AFK but not put pressure on the host resources").
   No and a "Don't ask again" box (keys: Y, N, the space bar for the box); the answer is this time's, and kept as the
   setting ("pause" or "run") only where the box is ticked. While it stands the card takes every press and key, none
   recorded. The settings show it beside "sleep now" ("when minimised: asked / paused / runs on") and step it.
+  (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`; the user: "I minimise but nothing pops up") Hidden is minimised
+  too: on macOS Cmd+H leaves the window's mode as it was and only stops it being drawn, as a window covered whole or on
+  another desktop is; the host takes a window it cannot draw as minimised. A window shown behind another app's runs on.
+
+### 13.25 Text in runs
+
+The screen's text in one bundled font, measured as the host draws it (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`;
+the compendium's design, `docs/roadmap/COMPENDIUM.md`, row a: "one bundled open font, the file the Godot host draws
+with, its advances precomputed at build, a gate holding the native widths to the host's within 1 px").
+
+- **The font**: Open Sans 3.003 under the SIL Open Font License 1.1 (`data/fonts/`, its licence beside it, cited as
+  `opensans2023` and credited; packed beside the game as `FONT_LICENSE.txt`). Two faces: the regular, SemiBold, the face
+  Godot itself falls back to; and the bold of names. The host draws a Text command in the font its `w` names, each
+  with the fallback's antialiasing and hinting, kerning off: 0 the screen's own text, its glyphs placed as the fallback
+  places them, so it draws as it did (past 20 px on whole pixels, each advance as the hinter rounds it); 1 a run in the
+  regular face and 2 a run in the bold, each glyph on a quarter pixel at every size, so a run is as wide as its
+  advances.
+- **Its measure** (`lab/text_metrics.hpp`, `lab::typeset`): each face's advances, read from the font files at build
+  (`tools/font_metrics.py` writes `data/font_metrics.json`, embedded; ctest `font_metrics_source` holds it to the files).
+  A character's advance at a size is its units scaled to the size, on a 64th of a pixel (a font engine's fixed point); a
+  string's width is the sum of its characters' advances (TX1). A character the face lacks (Open Sans has no arrows, nor
+  the superscript minus ⁻: the host draws those from another font) is measured by the face's .notdef, about right. `cg_text_width` gives the measure
+  to a host.
+- **Runs** (`lab/text_spans.hpp`): a line is made of runs, each its text, face, colour, script level, a hover name or
+  none, glued to the run before or not, and a gap before it. Level 0 is the line's size; each level is `SUB_SCALE` (0.70)
+  of the one above, its baseline lowered `SUB_DROP` (0.20) of that one's size, or, raised (an ion's charge), lifted
+  `SUPER_RISE` (0.35, the face's own superscript offset). A digit at 0.70 is half under its baseline, as printed chemistry
+  sets a count, and its foot within the face's descender, so subscripts never reach the next line. Each run is one Text
+  command at its measured x, the next run where it ends.
+- **Wrapping** by measured width: a run breaks only at its spaces; a run with a hover name never; a glued run never
+  from the one before (a name from its formula, a word from its subscript); the spaces at a break are dropped. A word
+  wider than the line alone has a line of its own; lines are `LINE_EM` (1.5) of the size apart. The screen's plain text
+  wraps as before (by characters, `wrapped`): no screen draws runs yet.
+- **Names** (the markup, for the compendium's stage b): `{name:<species>}` or `{name:<species>|<words>}` in a text
+  becomes the name, bold in the accent, its hover name `name:<species>`, and glued after it, a 0.15 em gap away, its
+  formula from the species table in grey at level 1, each count (a digit after an element or a bracket) a level under,
+  a charge raised ("SO₄²⁻", its sign a minus), a hydrate's dot a middle dot. A species the table does not have is its
+  words alone.
+- **On the screen**: `Ui::show_text` shows a block of runs over the screen until it is shown again empty; each hover
+  run's box (its face's ascender over its baseline to its descender under) is a name `Ui::locate` and `Ui::name_at`
+  find (the first, where a name is shown twice).
+- **The 1 px gate** (`engines/godot/tests/test_text_widths.gd`, in the Godot suite CI's gate runs): sample lines of the
+  game's kinds of text, as runs in each face at sizes 11 to 48, are as wide by `cg_text_width` as by the host's own
+  `get_string_size` within a pixel (Godot gives a width in whole pixels, the sum rounded up); a kerned pair's width is
+  its two characters'; and the screen's own text is as wide as Godot's fallback draws it, to the pixel.
 
 ## 14. C API and hosts
 
@@ -10350,7 +10501,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SD1 | A column settled in its field stands at its sedimentation equilibrium (Stage 444; `chem/invariants.hpp`; a convergence check on a world's state, M4's kind: the gates hold a settled column to it): between each two of its layers that hold liquid, for each liquid and each dissolved species with no charge, and each cation with each anion as a neutral pair, RT d ln a down the gap is its buoyant weight there, (M − v̄ ρ) a dz − P (v̄ₗ − v̄ᵤ) (Stage 452: P the two layers' mean head). It fires on a column spun from uniform before it has settled | a tolerance given, and 1e-3 J/mol | 444 |
 | SD2 | A layer's profile is aged from its column's last mixing (Stage 444; `chem/invariants.hpp`): each column's top was last mixed no later than the step's end, and as it ends where the step stirred it or poured into it. It fires on a mixing in the future and on one left behind a stir | exact | 444 |
 | CF1 | A held tube's field is its rotor's (Stage 468; `lab::centrifuge::check_CF1`, §13 centrifuge): as each step begins, each tube a centrifuge holds has its column's field (a₀, w₂) the swing-out rotor's at the step's mean ω² over the run's closed form (the exact integral of its piecewise linear speed's square): its bucket's angle the fixed point of g sin θ = ω² (r_tip − l_mid sin θ) cos θ, w₂ = ω² sin² θ, a₀ = g cos θ + ω² R sin θ at its contents' surface radius (Stage 508: solution and solids, not the solvent alone); a vessel held by none, or by a still rotor, g and none exactly. It fires on a tube left at g while its rotor turns, on a surface's field moved by a millionth, and on a gradient of another speed | 1e-9 relative (the angle read back through sin² θ near 90°), and (Stage 508) that read back's rounding, ω² r_tip 4.5e-16 / cos θ: a part in a million of g's at 1e5 × g | 468 |
-| FR1 | A front is its column's (Stage 546; `chem::lamm::check_FR1`, §6 A front kept inside a layer): a column that keeps a solute's front holds, in each of its layers, the whole quanta the front's parts over that layer make of the column's amount, each part nought or more. It fires on a part moved from one layer to another, and on a negative part | 2.5 quanta a layer | 546 |
+| FR1 | (Retired by Stage 1041 with Stage 546's grid: a layer's profile is derived and integrates to its amount exactly.) A front is its column's (Stage 546; §6 A front kept inside a layer): a column that kept a solute's front held, in each of its layers, the whole quanta the front's parts over that layer made of the column's amount | 2.5 quanta a layer | 546 |
 | EM1 | A column's drops are drops (Stage 560; `chem/invariants.hpp`, §6 Drops): on a column's top alone, a size over nought and under a metre, a share of their layer between nought and the whole, packed no smaller than they were made; none where its parting is held ideal (M10). It fires on a share of the whole, on drops on a layer and on packed drops smaller than they were made | exact | 560 |
 | BL1 | A stirred column blends no faster than its time (Stage 697; `chem/invariants.hpp`, §6 Blending): each `Blended` row of the step's trace has a power over nought, a blend time Grenville and Nienow's for its power, stirrer, width and density (to 1e-12, or none for both), and a share between nought and 1 − 0.05^(dt / θ95). It fires on a share past the time's, a time not the law's and a row with no power | exact | 697 |
 | SD3 | A column's field's history is in its past (Stage 474; `chem/invariants.hpp`): each column's top's field last moved, and its held field was left, no later than the step's end; a held field is nought or more and its age nought or more. It fires on a field's move in the future and on a negative age | exact | 474 |
@@ -10374,7 +10525,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge (Stage 110: a `conduct` entry's half-reactions, all together, balanced in every element and in charge: the electrons one electrode gives the other takes) | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature; Stage 692: a cell's end read with the heat its walls' vapour carried, and the vapours' dew points among the network's extremes); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
@@ -10435,7 +10586,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O6 | Fresnel conserves light: at each surface what is reflected, what gets through and (at a metal) what is absorbed sum to what arrives, for a complex index too (Stage 78); so in a room as bright in front as behind, clear glass and water change nothing; and no wavelength comes out brighter than the brightest of the wall, its drawn shapes and the room in front (`check_O2`) | tolerance (the scene's float32 radiances) | 11, 78 |
 | O7 | A uniform wall seen through any clear geometry is the wall's radiance: with absorption and reflection turned off, every pixel a body covers shows the wall's radiance (the radiance theorem). It fires on a renderer that weights the wall by the area its rays land on | tolerance (float32) | 20 |
 | O8 | A thin line keeps its light: what a line drawn on the wall adds to a row of pixels seen through a vessel, summed, is what its rays bring (its radiance step, times what each ray's path lets through, over the width of screen whose rays land on it: wider where the glass magnifies), wherever it lands; the ends of the line's image are found by halving, on rays traced exactly. It fires on centre sampling, which loses a line between two pixels' centres or counts it whole. Through two layers likewise (Stage 21); a line seen only in the rims of what is held, where rays part ways within a pixel, keeps its light to 3%. The check's own rays are found wherever a landing moves more than a twentieth of a pixel between two of them: through two vessels an image can be far thinner than any even step | tolerance (1% of the line's light) | 20–21 |
-| O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; a ray its vessel magnifies between a pixel's two sides, where that reads no slope (guided round a glass and the crushed ice in it, Stage 530), to a millionth by the truth's own ray started that far to a side; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
+| O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; a ray its vessel magnifies between a pixel's two sides, where that reads no slope (guided round a glass and the crushed ice in it, Stage 530), to a millionth by the truth's own ray started that far to a side, its landing and (Stage 1100, the user's q1062) its passing and chords alike, the rays so excused counted; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
 | O10 | A pixel's four nodes speak for each stretch of the spectrum it is read in (Stage 29: a pixel's rays are traced at four wavelengths of a stretch, and its bands read the cubic through them; where the ray traced between them is not where the cubic puts it, the stretch is halved). Where a pixel's middle ray goes one way at a stretch's four nodes, the cubic puts the ray at the wavelengths between where the ray traced there lands (to the sweep's tolerance, 0.02 of a pixel of the screen, and a hundredth of how far the landing sweeps along the stretch), passing as much through as much liquid, for all but one ray in fifty and to twenty times that for every ray; fewer than one in a hundred go another way between nodes that agree. It holds through a prism as through a vessel, and fires on a reading that never halves a stretch | tolerance | 29 |
 | O11 | A pixel's parts make it whole (Stage 29). However a pixel is cut to be read (in four where its rays part or do not land straight, at where they part, along the spectrum where its middle ray's way changes), what it is read from adds up to all of it, once, over the whole spectrum. With it, O7 is held over bands of the light as the pass reads them, not at single wavelengths alone: found so, the two sides of a cut were read at different wavelengths, and a sliver between them not at all. It fires on a reading that loses a millionth of a pixel | exact (1e-9) | 29 |
 | O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays'. (Stage 518) A beam stands too while nothing moved where its rays flew, though the places of what they may reach did: held at every move of a vessel carried across a bench of others; what is kept of their flights holds at least what its rays fly now, and it fires where they are said to have flown nowhere. (Stage 281) A record is for what the pixel looks through while its beams' guards hold too (the tags of the lights of the bodies their legs brought as light); held through Le Chatelier's tubes in their bath, played on, and where every body's colour changes alone; it fires where those tags are left as they were | exact | 33, 248, 281, 518 |
@@ -10488,6 +10639,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
 | L3 | A column's mouth set in another's liquid is into another vessel's top, neither split nor frozen, at a height within it, its area and its membrane's L_p above nought; an open membrane edge joins a cell of such a mouth's column to a cell of the column it stands in, liquid alone, never a column's edge or a side's (Stage 900) | exact | 900 |
 | FP1 | A front's age is a front's (Stage 909; `chem/invariants.hpp`, §6 A front between two layers): every edge's age is finite and at least nought, and nought but on a column, side, tube or aqueous edge; no step ages one past its seconds, a column link's taken from the oldest of its column's as the step began or a landing thickened (it rides with its layers), another's from its own; an age of `SETTLED` or more is not held to this. It fires on a negative age, an age on a gas edge and an age grown past the step | exact | 909 |
+| CC1 | A column's cells are made only by what makes a layer (Stage 1041; `chem/invariants.hpp`, §6 A front kept inside a layer): a column's count of layer cells, those under its top that hold anything, rises in a step by no more than its recorded pours landing, new phases and partings raised it (`StepTrace::layered`; merges lower it), and no front and no field makes one. It fires on a count risen with no change recorded and on a change a field or a front made; no field split remains (Stage 1041), so it never fires on a run | exact | 1041 |
 | H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step (Stage 215: upright, one surface whose foot slides along the glass, as a round-bottomed flask, a test tube and a beaker fill from a drop: each step within half again what a level surface's middle and its cut's half width move, and a little); as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H4 | A block is held where it froze until it melts (Stage 661; §11 "A block melts from its faces"; `lab::check_H4`). Between two views of a vessel, a block is off its floor only once it has let go of its glass, and it lets go only in a step where its solid fell with liquid beside it; the self-test corrupts each | exact | 661 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
@@ -10507,6 +10659,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
+| TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
@@ -10651,8 +10804,10 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A layer's head (Stage 428) is in what its chemistry stands at alone (a gas's activity, a condensed species' potential): its energy, its entropy and its volume stand at its top's pressure, and its head is weighed as a step begins and before its settling, not as each process moves the column | A layer's volume squeezed by its head, k rho g h: under a millionth at 1 g, a ten-thousandth in a 5 cm tube at 4,000 g; its enthalpy's V (1 - alpha T) dp a few millijoules a litre at 1 g; a head a step stale, a few pascals in a pour |
 | What is dissolved drifts in a field (Stage 444) each species down its own total potential at its own diffusion coefficient (Fick's diagonal, Nernst and Planck's for ions): the cross terms between species (Maxwell and Stefan's) are neglected; between a split vessel's sides and along a tube's slugs its activity alone drives it | Where it rests is exact (each species' total potential, its activity included); how fast it gets there, in a concentrated salt or a mixed liquid, some tens of percent |
 | A column's exchange of what is dissolved and its liquids that mix is one backward Euler step (Stage 452): each gap's drift, each layer's volume and temperature and the column's geometry as the step begins, read again at its end twice at most where the step moves far; a split vessel's sides and a tube's slugs exchange explicitly, each gap capped half the way to its rest (Stage 444) | First order in the step: a mode faster than the step lands on its rest at once, its way there not followed (at the game's speeds a layer's own relaxation); the salt's mean height at steps ten times a layer's dz²/D within 7 % of Mason and Weaver's early, 3 % late |
-| A layer's profile (Stage 444) is Mason and Weaver's: ideal within the layer, the layer closed at its ends, uniform from its column's last mixing (a stir, a pour landing, an overturn), in the field at its middle and at its mean diffusion coefficient (Stokes and Einstein's for a liquid) | Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends |
-| A profile keeps its field (Stage 474): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); the profile held fades at its slowest mode's rate in the field now; a field that moves by under a hundredth is the same field | A rotor run up and down several times holds the strongest of its runs, not their sum; the held profile's higher modes fade faster than the first's (its shape at the ends rounds sooner): under a tenth of its contrast once a fifth of the slowest time has passed |
+| A field-ordered layer is one cell with its profile (Stage 444; Stage 1041): each dissolved species' by its own drift, uniform from the layer's last mixing (a stir, a pour landing, an overturn), the layer closed at its ends; a dilute species' (under a hundredth of its liquid's mass) Mason and Weaver's series at the field of the layer's middle, its terms as few as hold it to 1 % of the whole and of its own structure (the meniscus' and the floor's half-lines while it is young, in a rotor the field's own: carried, stretched and thinned as the field and the section grow with depth), where these are exact: an even section in a uniform field, or a front too thin to see either; where the section or the field varies, any species' Lamm's equation in its weak form over the section on Galerkin modes, N by the bound, read over its mean by volume; a concentrated one's its equilibrium by height at rest and eight Galerkin modes on the way, its exponent by height from a table the layer's state makes; the solvent the rest | A dilute species' rest and modes are at the field of its layer's middle: a rotor's grows some 30 % over a 4 cm tube, so its rest is a little too shallow at the foot and too steep at the top, and past t D/h^2 = 0.005 its plateau's thinning by a sector's widening is no longer in it (a concentrated one's reads the field by height); its modes and Galerkin move as in a column of even section (read through the vessel's shape, not moved by it: what a conical or round foot's narrowing gathers there is not in it); what crosses a layer's ends between layers is read from the layers' means, not the profile's ends |
+| (Stage 1041, known wrong: Chem's Stage 1045) A field-ordered layer's reactions, equilibria and solubility are solved at its mean, not over its profile's eight parts (Simulation::parts, which hold its amounts exactly by height) | What the field gathers at a tube's foot reacts as if spread evenly: a caesium chloride solution saturated at its foot by the field does not crystallise there, a protein crowded at the floor does not aggregate |
+| (Stage 1041) A layer's profile is not in its column's weight: what settles within one cell, its mean unmoved, gives gravity's reservoir no energy and warms nothing (T2 reads only what crosses between cells) | A caesium chloride tube spun to its gradient in a swing-out rotor would be warmed by some 7 J over its days (a third of a kelvin, carried off by the rotor long before); a sucrose or protein solution's by microjoules |
+| A profile keeps its field (Stage 474; Stage 1041): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); a field changed, the profile held relaxes by its own diffusion into the new field's modes (the floor's image while it was steep and is young; a young steep one let go at no field its own closed form, then its cosines; a field that rose from one held while young carries it on, its drift counted in this epoch's time); a field that moves by under a hundredth is the same field | A rotor run up and down several times holds the strongest of its runs, not their sum; a run slowed to a lower speed relaxes its held profile into the new field's modes, not the closed form a stop has |
 | A pipette's draw by height (Stage 474) takes a slab of the vessel's contents centred on its tip, each layer's share of it by its profile there, its sinking solids by the cloud's and the bed's shares; the liquid around the slab closes over it unmixed, and its layer's profile stays as it was | A real tip draws a sphere's worth, not a slab, and stirs what is about it a little: a strong gradient's draw reads its mean over a few mm more |
 | An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 °C, whatever the drops' own temperature: the index's model is the table's at 20 °C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density | A cloudy drop blurs a real Abbe's line, a sample far from 20 °C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6 |
 | A density meter (Stage 474) reads its 2 mL's whole density, solids in it too, at its U-tube's own temperature, which comes to the room's through a heat conductance chosen to settle it in some 20 s | A real U-tube with a bubble or a solid in it reads wrongly and says so; its cell's temperature follows its own Peltier-free housing, not a fixed conductance |
@@ -10734,6 +10889,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged | Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from |
 | Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's |
 | Air is 79% N₂ and 21% O₂ | Argon (0.9%) and the rest are left out |
+| A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's | Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929) |
 | Steam is an ideal gas with a constant heat capacity | Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C |
 | Fast phase change has no barrier | No superheating, no supercooling, no fog: vapour condenses the moment it is saturated |
 | A drain is instantaneous and takes all the liquid | A condenser never holds a film of liquid for more than a step |
@@ -10742,6 +10898,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A burst balloon's gas is the room's at once | No bang, no jet |
 | One item to a grid cell, and position decides nothing | A beaker "under" a condenser is a connection, not a place |
 | A vessel's wall is at its contents' temperature | The balloon's rubber and the flask's glass add heat capacity and nothing else |
+| Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere | Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside |
 | Every optical spectrum is calibrated to the substance's known colour, not measured | Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md` |
 | A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
@@ -10759,7 +10916,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
 | A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it | A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench |
 | A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none | The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed |
-| A front kept inside a layer (Stage 546) is of a dilute, uncharged solute: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it | A protein's speed falls by about 1 % for each g/L, so a real boundary of 0.8 g/L moves some 1 % slower and is a little sharper, its dense side held back |
+| A protein's profile in a spinning cell (Stage 546; Stage 1041) is a dilute, uncharged solute's: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it | A protein's speed falls by about 1 % for each g/L, so a real boundary of 0.8 g/L moves some 1 % slower and is a little sharper, its dense side held back |
 | Haemoglobin (Stage 546) is one species, horse oxyhaemoglobin, four chains with their haems and their oxygen: it never parts into halves, gives up its oxygen or turns brown, carries no charge, and is in no reaction | Real haemoglobin at under 0.1 g/L is partly in halves and reads lighter; in plain water its charge, some -10 at pH 8, would hold it back a little; left for days in air it browns to methaemoglobin |
 | An analytical ultracentrifuge's cell (Stage 546) is one sector, held and drawn as the round cell of the same cross-section at each radius, its reference sector not shown; its field is a swing-out rotor's; its scan has no noise, no stray light and one wavelength exactly; the machine is drawn at a benchtop ultracentrifuge's size, where the maker's stands on the floor; it is scanned by absorbance, its interference optics left out | The light crosses 12 mm in the scan and some 7 mm in the picture; a fixed cell lies along the radius where a bucket's hangs within a thousandth of it at 3000 rpm; a real scan scatters by some 0.005 to 0.01 of absorbance |
 | An ultracentrifuge (Stage 508): its chamber's vacuum is there as soon as a tube is in it, its temperature its bench's and never changed; a tube's heat goes to the chamber at 0.05 W/K; the limits of its balance and its coast down are designs; its tube is taken as glass, where the maker's are clear plastics; its rotor never breaks: past its rated speed, or with a salt's crystals at a tube's foot, it warns at most | A real chamber takes some minutes to evacuate and to come to its temperature; crystals at a tube's foot, 4 g/cm3, can break a rotor (its maker's own warning), here they only lie there; light bends and reflects on the tube's wall as on glass (n 1.47), where a polypropylene or polycarbonate tube's is 1.49 or 1.58 |
@@ -10821,6 +10978,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out | The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
+| (Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together | Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in |
+| (Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat | Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools |
 | (Stage 914) Hydrogen reduces copper oxide at the rate measured for one oxide (crushed reagent-grade wire, under 44 um) from 112 to 216 C, whatever the oxide's make or grain, the hydrogen's pressure and the water vapour about; how far it has gone is read from the copper beside it | Oxides made otherwise went 0.6 to 3.2 times as fast; hotter than 216 C the rate is carried on along its line, unmeasured; a thinner hydrogen is said to slow it only slightly from 200 to 700 mm Hg (second-hand); the wait before 3 % (an hour at 112 C, none at 190 C) and water vapour's hold on the start under 190 C are left out; copper powder mixed in speeds its start (2.7 times at equal moles), where Bond and Clark saw none and Pease and Taylor (1921) a marked one |
 | (Stage 911) Where manganese dioxide lies in the same vessel potassium chlorate gives off all its oxygen, first order, at the rate one thesis measured for the two ground together (80 : 20 by weight, 260 to 339 C); neither solid melts, neither dissolves in water, and the dioxide does nothing else | Three of nine measured stretches miss the 25 % the other six are held to: at 329 C the rate is 0.48 of the measured, at 339 C 1.96 times, at 316 C 1.56 times; heated steadily at 10 C a minute the same mixtures went some 3 times faster, near 335 C all but at once. Real chlorate melts at about 356 C; about 8 g of it dissolves in 100 mL of water at 25 C; the dioxide gives chlorine from hydrochloric acid and speeds hydrogen peroxide's going. Two powders tipped in unmixed count as ground together |
 | (Stage 1037) Potassium chlorate alone goes to chloride, perchlorate and a third of its oxygen, second order in its share, at one rate read off a plot at 480 C and carried by 51 kcal/mol; the perchlorate it makes stands at any heat, neither melts nor dissolves in water | Against the same authors' runs, the oxygen lost in ten minutes gives a rate 1.10 and 1.03 times the measured at 535 and 560 C, and misses the 25 % at 550 C (2.7 times) and 555 C (1.5 times): their 550 C run loses less than their 535 C run, so no law that rises with temperature meets all four. Real perchlorate comes apart too above some 500 C: past three quarters of the first stage the oxygen comes some six times faster than here (their nine rates, 535 to 637 C), and two thirds of it never comes here. The order measured is about 2.3, the chloride's own effect is left out, and the crystal's density is some 1 % over the handbooks' |
@@ -10835,4 +10994,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it | Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder |
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
 | (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
+| (Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies | A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is |
 | (Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out | Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it |
