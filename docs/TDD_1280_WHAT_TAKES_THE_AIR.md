@@ -149,10 +149,16 @@ This section has been wrong twice, so it is worth setting the order down plainly
 
 The points and the parts were void throughout, a point being a saved lab.
 
-**The digests.** Every experiment that puts anything into the room moves, which is the point of the stage: 1028 of the
-demo's readings, 670 of `antacid`'s, 348 of `magnesium_oxide`'s, 234 of `dumas`'s, 212 of `heating_curve`'s, 2756 of
-`alum`'s and 9008 of `ammine`'s. Eight experiments carry readings beyond their resolution and are listed for the user
-by `make approvals`; the stage goes on, records landing first and approvals after, as the user settled on 12-19.
+**The digests.** Made from the build that has both mends in it. Six experiments carry readings beyond their
+resolution, and they are listed for the user by `make approvals`: `triiodide` (5140 readings moved, the most by 41.1 of
+its resolution), `flames` (3369, 1.1), `separating_funnel` (515, 2.94), `ethanol_rises` (224, 36.4),
+`partial_molar_volume` (119, 1.46) and `magnesium_oxide` (84, 2.41). The stage goes on: records land first and
+approvals follow, as the user settled on 12-19.
+
+An earlier run of these records, before the stray-cell mend, listed eight experiments and a different set of them
+(`demo` at 1028 readings, `alum` at 2756, `ammine` at 9008). Those figures were the stray cell's as much as the vent's
+and are not this stage's; they are written here only so that nobody matching the two runs thinks a figure was quietly
+dropped.
 
 **The sessions.** `demo` and `pressure` made again; 23 of `pressure`'s lines are beyond their resolution and listed
 with the rest.

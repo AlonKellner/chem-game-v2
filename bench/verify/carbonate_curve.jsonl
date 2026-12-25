@@ -1,13 +1,13 @@
-{"digest":"9a1492b72c6d936d6a96bccf2d9c161c9079db49a588b90edce5810e092e238e","do":"step 1: 25 mL of the carbonate","i":0,"step":1}
-{"digest":"7d91de85a78981b40d08047cb4136b42525104204ac73ba939629072c6e3bc12","do":"step 2: Until it is empty","i":1,"step":2157}
-{"digest":"934f828e677f4a7ffb0ef059d1b996c033658a6ca35bde7c5ac6aef5d24153ea","do":"step 3: Phenolphthalein","i":2,"step":2158}
-{"digest":"cc711adb3d28f29071d955bb2a340bf4f52f079b5e7e9c59ee6bb4c6f422dd28","do":"step 4: Fill the burette","i":3,"step":2370}
-{"digest":"f62c2427e072023cf2e7dff3b6e3a0a960a902d1f9d6593f5cb8366b3df31c65","do":"step 5: Stirred","i":4,"step":2370}
-{"digest":"f62c2427e072023cf2e7dff3b6e3a0a960a902d1f9d6593f5cb8366b3df31c65","do":"step 6: Log the pH","i":5,"step":2370}
-{"digest":"f62c2427e072023cf2e7dff3b6e3a0a960a902d1f9d6593f5cb8366b3df31c65","do":"step 7: Log the burette","i":6,"step":2370}
-{"digest":"a3d56b0113e5f10e8a07af95b48c6aa180021c75a4cdf3d69995c314ac55b2e8","do":"step 8: A slow stream","i":7,"step":2370}
-{"digest":"9350fa878395b6b0b2c399464006aeb5a30b1c78ca2b3752e11a71fca4d4262d","do":"step 9: The pink goes","i":8,"step":2582}
-{"digest":"be75eb12cac988096d2d6c95d9f8ecf36cc92e265322293e83f514015cfee03f","do":"step 10: Methyl red","i":9,"step":2583}
-{"digest":"2544878aa9d79784435f3d93b42d64b08e945f979b9e8a71f6cbc1f7edd97dd4","do":"step 11: Past it","i":10,"step":2722}
-{"digest":"1e0a879e3722c759a914894cff47786d955db8fac3c3d5220d300a9382908d83","do":"step 12: Shut it","i":11,"step":2722}
-{"digest":"1e0a879e3722c759a914894cff47786d955db8fac3c3d5220d300a9382908d83","do":"the report","i":12,"step":2722}
+{"digest":"f87a6b1061e35d7c67d3fbaca1a321f413fec5af235f2d5de5b51bdd3726a170","do":"step 1: 25 mL of the carbonate","i":0,"step":1}
+{"digest":"0b986212f69bc28d384716ff11cb37a551b1f13294453fab777ab9be7ff2deb5","do":"step 2: Until it is empty","i":1,"step":2157}
+{"digest":"4a1d4709a9d898e39baea2deee04d66dbfd155d95f794d78bd4dfc5197b2acf1","do":"step 3: Phenolphthalein","i":2,"step":2158}
+{"digest":"5593ce887974a728b93f020cdfe275dca426eecfb804491352c12ea0f39ea022","do":"step 4: Fill the burette","i":3,"step":2370}
+{"digest":"cc5bac8f6aef0d325cafe6e8a82f7acb6eb51605ab4aaaa2bff7218facd82f91","do":"step 5: Stirred","i":4,"step":2370}
+{"digest":"cc5bac8f6aef0d325cafe6e8a82f7acb6eb51605ab4aaaa2bff7218facd82f91","do":"step 6: Log the pH","i":5,"step":2370}
+{"digest":"cc5bac8f6aef0d325cafe6e8a82f7acb6eb51605ab4aaaa2bff7218facd82f91","do":"step 7: Log the burette","i":6,"step":2370}
+{"digest":"4634fd64b979b566a45bbda0515bdd4758f01ef1bdf7dfb99e1af62fa264a7b8","do":"step 8: A slow stream","i":7,"step":2370}
+{"digest":"168c7fb02d17174be1211971e909cc5db318132d6b99535001f7775b3bb504b1","do":"step 9: The pink goes","i":8,"step":2582}
+{"digest":"efd2b6d17abc84414d11fc908a4af656b2e6d7fff603a1b763eb2c38d4765c39","do":"step 10: Methyl red","i":9,"step":2583}
+{"digest":"95d32feb3494e78d20e241fb050d25071bf933445baca4ce8eae1d0a5b686745","do":"step 11: Past it","i":10,"step":2722}
+{"digest":"baf9a9a20ac323155649db6764d4ea718cc9b84a9a6fad740b995cb651ed1f60","do":"step 12: Shut it","i":11,"step":2722}
+{"digest":"baf9a9a20ac323155649db6764d4ea718cc9b84a9a6fad740b995cb651ed1f60","do":"the report","i":12,"step":2722}
