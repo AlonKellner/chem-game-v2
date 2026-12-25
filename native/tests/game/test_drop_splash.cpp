@@ -149,6 +149,8 @@ struct Frame {
 	int jet_px = 0, jet_changed = 0; // pixels inside the jet's outline, and of them those it changes from the picture before
 	Refraction crater_bent, jet_bent; // (a clear drop's: TDD 1186 §7)
 	float column = 0.0f, surface_at = 0.0f, px_per_cm = 0.0f;
+	double at_s = 0.0; // its time from the frame the liquid took the drop (s)
+	Body liquid; // (a coloured drop's) its liquid under the surface where it met it: the ball, the lining, the plume, found by darkness as the hand-overs find it
 };
 
 // the most any channel of two colours differs
@@ -237,6 +239,10 @@ struct Watch {
 		const lab::OpticsScene &s = d.p.ui->optics();
 		const Surface sf = surface(s, d.beaker, static_cast<float>(d.column));
 		f.column = static_cast<float>(d.column), f.surface_at = sf.at, f.px_per_cm = sf.px_per_cm;
+		f.at_s = since * d.frame_s;
+		if (!clear) {
+			f.liquid = darkest(d.bodies(static_cast<int>(sf.at) - 2, static_cast<int>(sf.at + 4.0f * d.drop_px)));
+		}
 		for (const lab::DropSplash &n : d.p.ui->splashes()) {
 			if (n.into == d.beaker && n.id.rfind(d.burette + "~", 0) == 0) {
 				f.noted = true;
@@ -400,6 +406,21 @@ void held(const Watch &w, const Law &law, bool clear) {
 	const Frame &deep = w.frames[static_cast<size_t>(deepest_at)];
 	CHECK(deep.crater_px > 4);
 	if (!clear) {
+		// SM1 (the user: colour, shape and size never change at once; Torch, from the strips at 1/120 s): from the landing till
+		// its splash is gone and its plume spreads (150 ms), frame by frame, the drop's liquid under the surface (its ball,
+		// its lining, its plume) steps in colour and in width no more than the hand-overs' limits (drop_bench::held: 0.1;
+		// a quarter of its width, or 2 px)
+		int stepped = 0;
+		for (size_t k = 1; k < w.frames.size() && w.frames[k].at_s <= 0.150 + 1.0e-9; ++k) {
+			const Body &a = w.frames[k - 1].liquid, &b = w.frames[k].liquid;
+			const double colour = colour_step(a, b);
+			const float wider = std::fabs(b.width - a.width), most = std::max(2.0f, 0.25f * a.width);
+			MESSAGE("  liquid at " << w.frames[k].at_s * 1000.0 << " ms: rows " << b.top << ".." << b.bottom << " width " << b.width << " dark " << b.darkness() << " (" << b.through[0] << " " << b.through[1] << " " << b.through[2] << "); step colour " << colour << " width " << wider << (colour < 0.1 && wider <= most ? "" : "  <- a step"));
+			stepped += colour < 0.1 && wider <= most ? 0 : 1;
+			CHECK(colour < 0.1);
+			CHECK(wider <= most);
+		}
+		CHECK(stepped == 0);
 		CHECK(deep.crater_changed * 3 >= deep.crater_px);
 		if (jet_at >= 0 && w.frames[static_cast<size_t>(jet_at)].jet_px > 4) {
 			const Frame &up = w.frames[static_cast<size_t>(jet_at)];
