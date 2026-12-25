@@ -21,6 +21,23 @@
   in that order on purpose -- a stop before there is a way to keep the air clean would make an experiment that works
   today impossible, which q1171's third condition forbids.
 - `docs/ARCHITECTURE.md` says `breath.json` where it still said `exposure.json` (Stage 1220 renamed it).
+- **The room-air warning names what gives the gas off.** It advised "Keep what you boil out of it" even in the case
+  that raises it oftenest, a bottle of ammonia standing open, where nothing boils; it now says "Stopper or take out
+  what is giving it off". A test raises it in a sealed room over an open bottle, with nothing heated, and reads the
+  words back (Critic's triage of the approvals, by way of the inbox).
+- **The readings this stage moves, and they are one thing.** Held to main's own records -- not to the branch's own
+  copy, which already had the vent in it and is what made an earlier pass look still -- 42 readings go beyond their
+  instrument's resolution: 24 in the pressure session (the worst 46.05 of one) and 18 in the demo (57.84), with the
+  seventeen experiments' own worst at 70.9. Every one of them is a **pH or a conductivity in the same cells**: a sealed
+  room gathers the carbon dioxide everything gives off, open water takes it up as carbonic acid, and its ions are what
+  a conductivity meter reads. Vented, the room's air sits at the outdoor level, so there is less of that acid and **the
+  pH rises as the conductivity falls, by the one cause** (demo's beaker, pH 5.44196 -> 5.59008 while 1.31611 -> 0.93548
+  uS/cm). They move toward what water left in ordinary air actually reads, pH about 5.6 and 0.8-1.0 uS/cm, from a
+  sealed room's more acid figures. Listed for the user (`make approvals`).
+- A save's amounts are held to the load's **by species index**, and the migration an old save goes through is pinned by
+  its own arithmetic: t1's save keeps sulfuric acid and copper sulfate as molecules where the lab keeps them as ions,
+  and the case checks two hydrogen ions for each sulfuric acid, a copper for each copper sulfate and a sulfate from
+  each (250.000 G against 249.999 996 G). No cell that held matter comes back empty from a load.
 - **A save from before the vent is given one as it opens** (q1429's option B), not merely guarded: `Lab::load` adds the
   outdoors cell, its edge and the vent when the fields are absent and works `room_m3` out there, and says so in an
   Event, "this lab was saved before the room had a vent: it is ventilated from now on". A hundred rooms of the same
