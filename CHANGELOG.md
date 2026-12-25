@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1350; the rekey case's span decided by what happens in it)
+
+- `docs/TDD_1350_REKEY_SPAN.md`. The Le Chatelier rekey case watches until a tube's change and the bath's have both come
+  (the user: "fix the span now"), so a timeline moved a little no longer changes what its 8 % judges. Said plainly: a
+  tube's change alone costs about 8.9 % today, owed under 8 %. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
