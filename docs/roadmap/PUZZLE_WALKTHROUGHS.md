@@ -806,7 +806,7 @@ chalk on the paper).
 **Run:** both (Flow's Stage 1308, 2026-12-25: stirred, then poured by hand through the paper).
 
 ### 52. Sharp, or deep? (R) (the user's 35, second part)
-**Asked:** dissolve all of the chalk in one of the two cups. *Bench: 2 g of chalk; two cups of 50 mL, a thin strong acid and a thick vinegar;
+**Asked:** dissolve all of the chalk in one of the two cups. *Bench: two dishes of 2 g of chalk; two cups of 50 mL, a thin strong acid and a thick vinegar;
 two pinches of rust.*
 **First:** which bites harder? Rust tells (50): it dissolves in 5 mL of the first (pH 0.8) and lies whole in the second (pH 2.4). So the
 chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 1.55 g lie there.
@@ -814,7 +814,8 @@ chalk goes in the first. About a quarter of it is eaten (0.45 g), then nothing: 
 **Solved:** a fresh portion of chalk into the vinegar. It fizzes gently and keeps on until all 2 g are gone.
 *A strong acid shows all it has at once. A weak one holds most of it back, and lets it out as it is used.*
 
-The goal is handed in (slot 1), so it does not name a cup, and the chalk spent in the first cup is no loss: the second portion is fresh.
+The goal is handed in (slot 1), so it does not name a cup. The chalk spent in the first cup is no loss: the second dish is fresh (Flow's
+Stage 1309). The vinegar poured onto the first cup's 1.55 g also solves it, the same lesson from the other side.
 
 **Run:** both (Flow's Stage 1308, 2026-12-25).
 
