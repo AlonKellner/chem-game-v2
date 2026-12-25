@@ -2227,8 +2227,8 @@ struct Ui::Impl {
 	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
 	void label_leave(float x, float y); // the pointer out of both: closed
 	void paint_label_ring();
-	std::string held_words(const ItemView &v, bool grams) const; // what a vessel holds, as the readout tells it
-	static std::vector<std::string> held_lines(const ItemView &v);
+	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
+	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();

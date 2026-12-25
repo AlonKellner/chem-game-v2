@@ -21,5 +21,10 @@
 		"porosity": 0.37,
 		"kozeny": 180,
 		"packing": 0.5
+	},
+	"drained": {
+		"rise": 0.275,
+		"film": 86.3,
+		"power": 0.264
 	}
 }
