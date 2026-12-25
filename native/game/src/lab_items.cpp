@@ -524,6 +524,22 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
 }
 
+// (Stage 1170, GAME_SPEC §13, R-LESSON-2) a secret bench is opened once it has game goals and every one is met: a
+// latch, never shut again
+auto Lab::Impl::open_if_solved() -> void {
+	if (!secret_now()) {
+		return;
+	}
+	bool any = false;
+	for (const Goal &g : goals) {
+		if (g.game && !goal_met(g)) {
+			return;
+		}
+		any = any || g.game;
+	}
+	secret_solved = any;
+}
+
 // (Stage 1227, GAME_SPEC §13.5 "A goal's progress") a term's way from where it was first read to what it compares with:
 // 1 where it is met; 0 where it has not moved toward it, or cannot (outside two values: met or not)
 static double term_progress(const GoalTerm &t, double v) {

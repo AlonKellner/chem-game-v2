@@ -121,14 +121,14 @@
 			"all_steps": 6572,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 9.4,
+			"worst": 9.6,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
 				"all_steps": 3757,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 10.6,
+				"worst": 12.5,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -634,14 +634,14 @@
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 95.2,
+			"worst": 113.3,
 			"work_all": 26059490352,
 			"work_most": 823931355,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 569.9,
+				"worst": 531.4,
 				"work_all": 4073062275,
 				"work_most": 132971902
 			}

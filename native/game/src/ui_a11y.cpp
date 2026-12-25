@@ -9,6 +9,7 @@
 #include "lab/colour_names.hpp"
 #include "lab/flame.hpp"
 #include "chem/optics.hpp"
+#include "lab/breath.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -72,6 +73,9 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
 		return Role::Item;
+	}
+	if (starts(name, "safety:")) { // (Stage 1220) the person's two bars: read, not pressed
+		return Role::Region;
 	}
 	if (name == "cabinet" || name == "trash" || name == "outbox") { // (Stage 1120, Playtest q1013: the notebook and the notices are pressed: buttons)
 		return Role::Region;
@@ -274,6 +278,36 @@ auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std:
 	return {};
 }
 
+// (Stage 1231, D28) the bars of a pour by hand, while they are painted: what is in each, its liquids' boundaries, the
+// target, and its scale (what its foot and its top read), so that a pointer's height on it can be reckoned
+auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
+	const auto tell = [&](const char *name, const char *label, const std::optional<Bar> &bar, const BarSaid &said) {
+		if (!bar) {
+			return;
+		}
+		a11y::Element e;
+		e.name = name;
+		e.role = a11y::Role::Region;
+		e.group = "pour";
+		e.label = label + plain_name(bar->item);
+		// (the part of it on the screen, and what its two ends read: a bar may run past the screen's foot)
+		const Rect r = bar->box();
+		const float top = std::clamp(r.y, 0.0f, 1080.0f), foot = std::clamp(r.y + r.h, 0.0f, 1080.0f);
+		e.x = r.x;
+		e.y = top;
+		e.w = r.w;
+		e.h = foot - top;
+		e.value = text_of("%.0f mL in it", said.held);
+		for (const double at : said.bounds) {
+			e.value += text_of("; a boundary at %.0f mL", at);
+		}
+		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
+		out.push_back(std::move(e));
+	};
+	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell("bar:into", "target bar, ", into_bar(), into_said);
+}
+
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
 	if (layer_of(name) == ListLayer) {
 		if (starts(name, "experiment:") || (starts(name, "menu:author:") && name != "menu:author:new") || starts(name, "trust:")) {
@@ -454,6 +488,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					if (labelled(v, t.text, label)) {
 						continue;
 					}
+					if (starts(t.text, "your label: ")) {
+						label += (label.empty() ? "" : "; ") + t.text; // (Stage 1170) with its labels, before its readings
+						continue;
+					}
 					e.value = label.empty() ? t.text : label + "; " + t.text;
 					break;
 				}
@@ -476,12 +514,17 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
-				if (!v.spectrum.empty()) {
+				if (!v.spectrum.empty() && !lab_view.secret) { // (Stage 1170)
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
+			e.role = a11y::Role::TextField;
+			e.label = "your label";
+			e.value = relabel_text;
 		}
 		if (starts(name, "clip:") || starts(name, "jack:")) {
 			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
@@ -555,6 +598,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					: v.safety_holds                 ? "its thermocouple holds its valve"
 													 : "its gas's valve shut: press to hold";
 			}
+		}
+		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
+			const bool whose_room = name == "safety:room";
+			const double left = whose_room ? view.room_air : view.lungs;
+			e.label = whose_room ? "the room's air" : "your lungs' health";
+			char at[96];
+			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
+					left <= 0.0                                ? ", gone"
+							: left < lab::breath::law().danger_share ? ", in danger"
+							: left < lab::breath::law().warn_share   ? ", warned"
+																	 : "");
+			e.value = at;
 		}
 		if (starts(name, "speed:")) {
 			char at[32];
@@ -642,6 +697,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.value = std::move(rows);
 			out.push_back(std::move(e));
 		}
+	}
+	if (layer == LabLayer) {
+		bars_told(out); // (Stage 1231)
 	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {
@@ -1099,6 +1157,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
 	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (!relabel_of.empty() && (key == Ui::KeyEnter || key == Ui::KeyText || key == Ui::KeyEscape)) {
+		return false; // (Stage 1170) typed into the label's field
+	}
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
 		float ux = 0.0f, uy = 0.0f;

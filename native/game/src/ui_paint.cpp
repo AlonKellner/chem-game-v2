@@ -1,6 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/breath.hpp"
 
 namespace lab {
 
@@ -263,13 +264,21 @@ auto Ui::Impl::paint_slots() -> void {
 				text(r.x + 6, y, line, WALL_INK, 10);
 				y += 12;
 			}
-			std::string says = std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
+			// (Stage 1223) a colour by name, in plain words: "is blue", "is not blue"
+			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
 			text(r.x + 6, y, says, WALL_INK, 10);
 			y += 12;
 			if (!held.empty() && view.limits.card_values) { // (Stage 214: none where the open file keeps card values)
 				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 				const bool ok = now && meets(t.comparison, *now, std::nullopt);
-				text(r.x + 6, y, "now " + (now ? shown(t.quantity, *now) : std::string("-")), ok ? GOOD : WARN, 10);
+				const auto it = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &v) { return v.id == held; });
+				const bool words = t.quantity.what == "colour" || t.quantity.what == "labelled"; // (Stage 1223: the colour it is; 1249: its label)
+				const ItemView *in = words && it != view.items.end() ? &*it : nullptr;
+				const std::string is = in == nullptr || !now ? (now ? shown(t.quantity, *now) : std::string("-"))
+								   : t.quantity.what == "colour"	? colour_named(*in)
+								   : in->second_label.empty()	   ? std::string("unlabelled")
+																   : "\"" + in->second_label + "\"";
+				text(r.x + 6, y, "now " + is, ok ? GOOD : WARN, 10);
 				y += 12;
 			}
 		}
@@ -520,6 +529,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
 	const double held = view.items[static_cast<size_t>(drag)].held_ml(); // (Stage 475: its bed as it stands too)
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours, bar_bed);
+	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
 		return;
@@ -533,6 +543,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
 	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed);
+	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
 		polygon({ cx, top - 26, cx - 12, top - 5, cx + 12, top - 5 }, BAR_EDGE);
@@ -645,6 +656,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
+	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
+	told.held = v.held_ml() * bar.scale;
+	told.bounds.clear();
+	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+		told.bounds.push_back(bounds[k] * bar.scale);
+	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {
 			edged_line(right ? left + BAR_W : left - 4, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
@@ -734,6 +751,36 @@ auto Ui::Impl::paint_speed() -> void {
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
 
+// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
+// empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage)
+auto Ui::Impl::paint_safety() -> void {
+	const auto bar = [&](bool room, double of, const std::string &label) {
+		const Rect r = safety_bar(room);
+		rect_fill(r, GRID);
+		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
+		if (wide > 0.0f) {
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
+		}
+		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
+		outline(r, DIM, 1);
+		// whose bar it is: beside it where its place is wide enough, else in it (the tree says it in words: ui_a11y)
+		if (safety_wide()) {
+			text(r.x + r.w + 6, r.y + r.h - 4, label, DIM, 14);
+		} else {
+			text(r.x + 4, r.y + r.h - 5, label, INK, 11);
+		}
+	};
+	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints, and the tree says
+	// "your lungs' health" and "the room's air", whose words these are)
+	bar(false, view.lungs, "lungs");
+	bar(true, view.room_air, "air");
+	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
+		text(safety_rect().x, safety_rect().y + safety_rect().h + 16,
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
+	}
+}
+
 auto Ui::Impl::paint_screen_own() -> void {
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -742,6 +789,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
+		paint_safety(); // (Stage 1220) the person's two bars
 	}
 	if (rec.on) {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's

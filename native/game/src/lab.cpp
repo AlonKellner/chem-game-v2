@@ -1499,6 +1499,7 @@ LabView Lab::view() const {
 	out.loggers = m.loggers;
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
+	out.secret = m.secret_now(); // (Stage 1170)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
@@ -1522,6 +1523,10 @@ LabView Lab::view() const {
 	}
 	out.reaction_laws = m.laws_view;
 	out.air_kg_m3 = m.air_density();
+	out.lungs = m.lungs; // (Stage 1220) the person at the bench
+	double breathed_harm = 0.0; // (its harm is the step's, not the view's)
+	out.room_air = m.breathed_air(breathed_harm);
+	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);
 		for (size_t s = air.amount.first(); s < air.amount.size(); s = air.amount.after(s)) {
