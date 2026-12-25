@@ -90,6 +90,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `optics/flame_ch.csv`: CH*'s A-X bands from Huber and Herzberg's constants (NIST WebBook), its vibration at 4600 K (Carinhana et al. 2008), made by tools/flame_light.py
 - `optics/flame_c2.csv`: C2*'s Swan bands from Brooke, Bernath, Schmidt and Bacskay's constants and Einstein coefficients (JQSRT 124, 11, 2013), rotation at 2000 K, vibration at 3000 K, made by tools/flame_light.py
 - `flame.json`: (Stage 1222) each element's resonance lines' Voigt damping a' (sqrt(ln 2) times the Lorentz over the Doppler full widths) measured in flames at 1 atm, van Trigt, Hollander and Alkemade 1965 (JQSRT 5, 813), Table 2: sodium 0.41 +- 0.02 in an air-acetylene flame at 2389 K, potassium 0.78 +- 0.04 and lithium 0.29 +- 0.02 in a CO-air flame at 1964 K; a' as T to the -1.1 to -1.3 (sodium, p. 829: -1.2); every line of an element its resonance line's
+- `display.json`: (Stage 1275) Purdy 1931's Bezold-Bruecke shifts: the wavelength a spectral light matches as its retinal illuminance rises from 100 to 1000 trolands, 460 to 660 nm, read by eye off Iwai, Oikawa and Motokawa 1961's replot (Fig. 6, p. 85) to about 1 nm (590 nm: -6.5 nm; scattered at 550 and 630 to 650 nm); where they cross nought near 470, 505 and 570 nm, the invariant 474, 506 and 571 nm (p. 86)
 - `flame.json`: (Stage 1195) CIAAW's abridged standard atomic weights (as elements.json's): what a line's Doppler width goes with
 - `flame.json`: copper(II) chloride in water in a propane flame: its chloride's band at 436 nm a quarter of its hydroxide's at 546 (Meyerriecks and Kosanke, Fig. 17, read off it), at 0.2 M (their copper nitrate's; its own not printed); (Stage 1195) taken for calcium's, strontium's and barium's chlorides too, none of whose is printed
 - `optics/media.json`: CH*, C2* and CO2* as a premixed methane flame's spectrum at phi 1.22 has them (Nori, Georgia Tech, 2008), a diffusion flame's by Giassi et al. (2016), C2* against CH* by Kojima et al.; each scale the luminance of the emitter before it
@@ -822,7 +823,10 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [iso2005burettes] ISO (2005). [Burettes] (ISO 385:2005).
 - [iso2005cylinders] ISO (2005). [Graduated measuring cylinders] (ISO 4788:2005).
 - [iso2016bottles] ISO (2016). Laboratory glassware — Bottles — Part 1: Screw-neck bottles (ISO 4796-1:2016).
+- [itu2021bt2446] International Telecommunication Union (2021). Report ITU-R BT.2446-1: Methods for conversion of high dynamic range content to standard dynamic range content and vice-versa (BT.2446-1). https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2446-1-2021-PDF-E.pdf
+- [itu2026bt2408] International Telecommunication Union (2026). Report ITU-R BT.2408-9: Guidance for operational practices in HDR television production (BT.2408-9). https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf
 - [iupac2022periodic] International Union of Pure and Applied Chemistry (2022). IUPAC Periodic Table of the Elements (dated 4 May 2022). https://iupac.org/what-we-do/periodic-table-of-elements/ (accessed 2026-12-24)
+- [iwai1961bezold] Iwai, E.; Oikawa, K.; Motokawa, K. (1961). Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the "zeta-method". The Tohoku Journal of Experimental Medicine 74(1), 76-87. https://doi.org/10.1620/tjem.74.76
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106
 - [jced2006sucrose] American Chemical Society (2006). [Taylor-dispersion diffusion coefficients of aqueous sucrose at 298.15 K]. Journal of Chemical & Engineering Data. https://doi.org/10.1021/je0602061
@@ -916,6 +920,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [prohaska2022weights] Prohaska, T. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94, 573-600. https://doi.org/10.1515/pac-2019-0603
 - [prosen1945paraffin] Prosen, E. J.; Rossini, F. D. (1945). Heats of combustion and formation of the paraffin hydrocarbons at 25 °C (RP1642). Journal of Research of the National Bureau of Standards 34(3), 263-269. https://doi.org/10.6028/jres.034.013
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
+- [purdy1931bezold] Purdy, D. M. (1931). Spectral hue as a function of intensity. The American Journal of Psychology 43, 541-559. https://doi.org/10.2307/1415157
 - [pytzer2026] pytzer (2026). pytzer.
 - [querry1985optical] Querry (1985). Optical constants. CRDC-CR-85034. https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o
 - [raschman2008magnesium] Raschman; Fedorockova (2008). Dissolution kinetics of periclase in dilute hydrochloric acid. Chemical Engineering Science 63, 576-586. https://doi.org/10.1016/j.ces.2007.10.004
