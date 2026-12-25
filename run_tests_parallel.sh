@@ -16,9 +16,16 @@ if [ -z "${SKIP_BUILD:-}" ] && ! GODOT_BIN="$GODOT" make native; then
 fi
 
 start=$(date +%s)
+# (Stage 1405, docs/TDD_1405_A_HOME_OF_ITS_OWN.md) user:// in a home of the suite's own, empty and gone after it: in the player's, an
+# experiment they had authored lengthened the list the tests press, and the tests wrote among their saves and exports
+# (its path as it really is: with macOS's TMPDIR, which ends in a slash, four tests failed on the double one)
+SUITE_HOME=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/chem_gut_home.XXXXXX")" && pwd -P)
+trap 'rm -rf "$SUITE_HOME"' EXIT
+mkdir -p "$SUITE_HOME/Library/Application Support"
+at_home() { env -u XDG_DATA_HOME HOME="$SUITE_HOME" "$@"; }
 # every script of the project parses
 for f in $(cd engines/godot && find tests $( [ -d scripts ] && echo scripts ) $( [ -d tools ] && echo tools ) -name "*.gd"); do
-	if out=$("$GODOT" --headless --path engines/godot --check-only -s "res://$f" 2>&1 | grep -E "Parse Error|SCRIPT ERROR"); then
+	if out=$(at_home "$GODOT" --headless --path engines/godot --check-only -s "res://$f" 2>&1 | grep -E "Parse Error|SCRIPT ERROR"); then
 		echo "!! res://$f does not parse:"
 		echo "$out" | sed 's/^/   /'
 		exit 1
@@ -26,7 +33,7 @@ for f in $(cd engines/godot && find tests $( [ -d scripts ] && echo scripts ) $(
 done
 LOG=$(mktemp "${TMPDIR:-/tmp}/chem_gut.XXXXXX")
 # (Stage 797) at most SUITE_MOST_S (it takes some 20 s), and one stopped by it fails: hung, it held a runner two hours
-perl -e 'alarm shift; exec @ARGV' "${SUITE_MOST_S:-300}" "$GODOT" --headless --path engines/godot -s addons/gut/gut_cmdln.gd -gconfig= -gdir=res://tests -gprefix=test_ -gsuffix=.gd -gexit > "$LOG" 2>&1
+at_home perl -e 'alarm shift; exec @ARGV' "${SUITE_MOST_S:-300}" "$GODOT" --headless --path engines/godot -s addons/gut/gut_cmdln.gd -gconfig= -gdir=res://tests -gprefix=test_ -gsuffix=.gd -gexit > "$LOG" 2>&1
 ended=$?
 clean=$(sed 's/\x1b\[[0-9;]*m//g' "$LOG")
 pass=$(grep -E "^Passing Tests" <<< "$clean" | awk '{print $3}')
@@ -51,5 +58,12 @@ if grep -qE "ObjectDB instances leaked|resources still in use" <<< "$clean"; the
 	status=1
 fi
 [ "${fail:-0}" != 0 ] && status=1
+# (Stage 1405) held to it: what the tests wrote is there (Windows keeps user:// by APPDATA, not HOME: as before)
+case "$(uname -s)" in Darwin|Linux)
+	if [ -z "$(find "$SUITE_HOME" -type d -path "*app_userdata/*" -print -quit)" ]; then
+		echo "!! the suite wrote nothing in its own home ($SUITE_HOME): it ran in the player's folder"
+		status=1
+	fi ;;
+esac
 echo "Passing (the Godot host's suite): ${pass:-0}   Failing: ${fail:-0}   Wall: $(( $(date +%s) - start ))s (log: $LOG)"
 exit $status

@@ -1776,6 +1776,8 @@ header. The clauses stage by stage follow, a section a layer.
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
 - (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
   answer ends it within a minute (`tools/ci.py` `gh`)
+- (Stage 1405, `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`) `run_tests_parallel.sh`: the Godot suite's `user://` is a home of its own, not the
+  player's game folder
 - (Stage 1395, `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`) `tools/ci.py` `MAY_FAIL`: gate.yml's jobs that may fail, no failure of a run nor of a
   train's early look (`tools/train.py` `failed_jobs`, `early_fatal`)
 - (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
