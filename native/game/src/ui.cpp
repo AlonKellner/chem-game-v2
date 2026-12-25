@@ -775,6 +775,15 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
 			m.moved = true; // a drag, not a click: a hand shakes a little
+			if (!(mods & ModAny)) {
+				// (Stage 1248; the user, 2026-12-24, q1182: "a drag carries too") pressed on an item and moved, it is carried as a
+				// click carries it, and its release puts it down where it is let go: onto a vessel, what to pour asked
+				if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
+					m.choose_only(m.drag);
+				}
+				m.carrying = true;
+				m.putting_down = true;
+			}
 		}
 		m.px = x;
 		m.py = y;
@@ -892,10 +901,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				}
 			} else if (m.drag >= 0 && m.moved) {
 				m.lands(); // (Stage 547)
-				if (!m.own_place(m.drag, x, y)) {
-					m.message = m.CARRY_HOW; // (Stage 1228, Playtest: a beaker dragged onto a cup did nothing and said nothing)
-				}
-				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
+				m.drag = -1; // (with a modifier: the selection's gesture) a drag over an item moves nothing
 			} else if (m.drag >= 0) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
 				// selection, or takes it away
@@ -3093,6 +3099,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
+	}
+	if (what.substr(0, 6) == "label:") { // (Stage 1245) a vessel's HUD label: the screen's own, at no view
+		const Impl::HudLabel *l = m.hud_label(what);
+		return l != nullptr && centre(l->rect());
 	}
 	if (after("relabel:", rest)) { // (Stage 1170) the chosen vessel's "label" button, its field while typed
 		const int i = index_of(rest);

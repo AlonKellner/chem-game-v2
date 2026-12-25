@@ -811,6 +811,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 	}
+	paint_labels(); // (Stage 1245) over the room, under every panel
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
