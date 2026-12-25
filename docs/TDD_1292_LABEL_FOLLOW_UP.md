@@ -52,3 +52,8 @@ second label of a type stands over the first).
 
 `test_label_actions.cpp` (the contents poured away before solving, saved and loaded; the warning),
 `test_puzzle_labels.cpp` (all 13 benches open; no declared label says "want"). No record or golden moves.
+
+## Merged with main
+
+Stage 1240 (on main) has a member `Ui::Impl::shown_text`, which hid `ui_labels.cpp` (Stage 1245) its free function of that
+name: the merged tree did not build. The labels' one is `label_text` now.
