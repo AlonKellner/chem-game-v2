@@ -347,8 +347,9 @@ TEST_CASE("puzzle help: at a person's pace: the cabinet opened, every part's box
 
 // (Stage 1374, Playtest on e609e6874) one_burner: the salt's cup carried onto the burner (meant to heat it) said "the burner
 // burner is not lit", and, the burner lit, coloured its flame and said nothing; base_leaves' same gesture told how a vessel
-// is heated. Now what was done is said, its names once, and how a vessel is heated with it
-TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner tells what was done and how a vessel is heated, out or lit (Stage 1374)") {
+// is heated. Now the refusal names the burner once and says how a vessel is heated; lit, the flame test is done unrefused
+// (the screen's message is a refusal's: verify fails a play on any)
+TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner out is told how a vessel is heated, the burner named once; lit, a flame test (Stage 1374)") {
 	std::unique_ptr<lab::Ui> ui = screen();
 	std::string chosen;
 	REQUIRE_MESSAGE(ui->choose("one_burner", chosen), chosen); // (far down the puzzles' list: chosen by its name)
@@ -377,6 +378,6 @@ TEST_CASE("puzzle help: at a person's pace: a cup carried onto the burner tells 
 	p.act("wait 2");
 	const std::string lit = onto_burner();
 	INFO("the burner lit: " << lit);
-	CHECK(lit.find("flame test") != std::string::npos);
-	CHECK(lit.find("To heat a vessel, pick up the burner") != std::string::npos);
+	CHECK(lit.find("is not lit") == std::string::npos); // (a flame test, done: no refusal)
+	CHECK(p.ui().message().empty());
 }

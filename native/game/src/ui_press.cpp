@@ -130,10 +130,9 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		} else if (t.kind == "burner" && v.kind == "vessel" && v.liquid_ml > 0.0) {
 			// (Stage 82) a vessel of a solution onto a burner: a loop dipped in it, held in the flame (a lit one's); (Stage 1374,
 			// Playtest: one_burner's player meant to heat the cup, and was told "the burner burner is not lit", or, lit, nothing)
-			// what was done said, and how a vessel is heated
-			if (act({ { "do", "flame_test" }, { "burner", t.id }, { "from", v.id } })) {
-				message = "A loop dipped in \"" + v.id + "\", held in \"" + t.id + "\"'s flame: a flame test. " + HEAT_HOW;
-			} else if (!message.empty()) {
+			// refused, how a vessel is heated said after the refusal (a flame test done says nothing: the screen's message is a
+			// refusal's, and the flame's colour is what it shows)
+			if (!act({ { "do", "flame_test" }, { "burner", t.id }, { "from", v.id } }) && !message.empty()) {
 				message += ". " + HEAT_HOW;
 			}
 		} else if (const KindDef *holder = kind_def(t.kind); holder != nullptr && holder->places > 0 && v.kind == "vessel" && t.place == "bench") {
