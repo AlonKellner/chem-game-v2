@@ -924,7 +924,7 @@ def ceilings_hit(url, jobs=None, log_of=None):
     return False
 
 
-def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
+def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None, mended=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
     answering, or not asked)."""
@@ -936,7 +936,8 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
         return got[1]  # (Stage 499: passed is kept: the API's hourly limit is every session's)
     try:
         import commit_gate
-        v, judged_sha, url = commit_gate.judged(api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()), tip)
+        ask = api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo())
+        v, judged_sha, url = commit_gate.judged(ask, tip)
     except (RuntimeError, OSError, ValueError, KeyError, ci.Offline) as e:
         v, judged_sha, url = None, None, None
         # (Stage 499) a commit GitHub does not know is an answer, not a silence (boarding: a silence is waited out)
@@ -950,8 +951,12 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
             got_f = (failures or ci.run_failures)(run_of(url or ""))
             entries = {n for vs in got_f.get("entries", {}).values() for n in vs}
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
-            if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), known if known is not None else main_known()):
+            now_known = known if known is not None else main_known()
+            if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), now_known):
                 v = "main"
+            elif forgiven(got_f.get("entries", {}), got_f.get("only_tests"),
+                          {**(mended or mended_since)(ask, run_of(url or "")), **(now_known or {})}):
+                v = "main"  # (Stage 1360) main's when that gate ran, mended since: the train's gate judges the merged build
             elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
@@ -2990,8 +2995,23 @@ def main_known(main_tip=None, known=None):
         info["expired"] = now - at > KNOWN_MOST_H * 3600
     if not known:  # (Stage 628) kept for the alarms (tools/alarms.py): they ask GitHub nothing themselves
         import alarms
-        alarms.note_known(got, main_tip)
+        alarms.note_known(got, main_tip, until=utc_s(ci.NEWEST_JUDGED))
     return got
+
+
+def utc_s(stamp):
+    """GitHub's STAMP in seconds, or None."""
+    try:
+        return time.mktime(time.strptime(stamp or "", "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+    except ValueError:
+        return None
+
+
+def mended_since(api, run):
+    """(Stage 1360, docs/TDD_1360_JUDGED_BY_ITS_TIME.md) What main failed when the gate RUN began and passes now."""
+    import alarms
+    got = alarms.load(alarms.known_path(), {})
+    return alarms.mended_then(got, utc_s((api(f"actions/runs/{run}") or {}).get("created_at"))) if run and got.get("mended") else {}
 
 
 def known_hand_path():
@@ -10663,6 +10683,11 @@ def self_test_447():
         try:
             got = own_gate("t1", api=lambda p: {}, failures=mains, known=known)
             assert got[0] == "main", got
+            # (Stage 1360) main's when the gate ran, mended since: main's still; another entry beside it, or none kept: out
+            then = lambda api, run: {"lab_tests.k.1": {"since": "abc", "tree": None}} if run == "9" else {}
+            assert own_gate("m1", api=lambda p: {}, failures=mains, known={}, mended=then)[0] == "main"
+            assert own_gate("m2", api=lambda p: {}, failures=mine, known={}, mended=then)[0] == "failed"
+            assert own_gate("m3", api=lambda p: {}, failures=mains, known={}, mended=lambda api, run: {})[0] == "failed"
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}

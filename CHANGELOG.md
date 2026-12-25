@@ -98,6 +98,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1360.0 (2026-12-25, Stage 1360; a gate is judged by what main failed when it ran)
+
+- `docs/TDD_1360_JUDGED_BY_ITS_TIME.md`. Tooling only. A stage is not put out of the queue for a failure of main's that main
+  has mended since the stage's gate ran.
+
 ## 0.1347.9 (2026-12-25, Stage 1296; the flames walk after 1195)
 
 - `docs/TDD_1296_FLAMES_WALK.md`. Each metal's free atoms (GAME_SPEC §12.5): only a metal's free, neutral atoms emit and
