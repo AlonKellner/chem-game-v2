@@ -255,7 +255,7 @@ TEST_CASE("measured: the density gradient caesium chloride rests at in a rotor i
 	}
 }
 
-TEST_CASE("measured: a tube of caesium chloride spun in a swinging bucket makes its own gradient, between each two layers Ifft, Voet and Vinograd's under its pressure, steeper as the field rises with the radius (Stage 508)") {
+TEST_CASE("measured: a tube of caesium chloride spun in a swinging bucket makes its own gradient in one cell, its profile Ifft, Voet and Vinograd's under its pressure, steeper as the field rises with the radius (Stage 508; Stage 1041)") {
 	// 1.39 g/mL in the SW 55 Ti at 40,000 rpm: at each depth the field is w2 (R_TOP + depth). At rest, between two layers'
 	// middles, the integral of beta(rho) d rho is w2 (r2^2 - r1^2) / 2, less phi P of it (pressed(), Hearst's)
 	const double w = 40000.0 * 2.0 * PI / 60.0, w2 = w * w;
@@ -275,9 +275,31 @@ TEST_CASE("measured: a tube of caesium chloride spun in a swinging bucket makes 
 		}
 		unlifted_falls = unlifted_falls || !check_T2(table, trace).empty();
 	}
-	CHECK(unlifted_falls);
-	const std::vector<Slice> s = slices(t);
-	REQUIRE(s.size() >= 16);
+	// (Stage 1041) one cell: its profile's fall within it is not the ledger's (GAME_SPEC §20), so T2 has none to read
+	CHECK_FALSE(unlifted_falls);
+	// (Stage 1041) one cell, not the top and 32 layers its field split it into: its gradient its profile's, read in 24 slices
+	const std::vector<Slice> cells = slices(t);
+	REQUIRE(cells.size() == 1);
+	CellId liquid = t.top;
+	for (CellId c = t.top; c.index >= 0;) {
+		liquid = cell_liquid_volume(table, t.sim->world().snapshot_cell(c), T25, true) > 0.0 ? c : liquid;
+		CellId next{};
+		for (const Edge &e : t.sim->world().edges()) {
+			if (e.open && e.column && e.b == c) {
+				next = e.a;
+			}
+		}
+		c = next;
+	}
+	const double h = t.sim->layer_thickness(liquid);
+	REQUIRE(h > 0.04);
+	std::vector<Slice> s;
+	constexpr int SLICES = 24;
+	for (int k = 0; k < SLICES; ++k) {
+		const double over = h * (SLICES - k - 0.5) / SLICES; // m over the floor, from the top down
+		s.push_back(Slice{ cells.front().radius - 0.5 * cells.front().thick + (h - over) * 100.0, h * 100.0 / SLICES, t.sim->density_at(liquid, over) * 1e-3 });
+	}
+	MESSAGE("the most modes a shape kept: " << t.sim->most_modes());
 	double worst = 0.0, over = 0.0; // what stands over a layer, dyn/cm2
 	for (size_t i = 0; i + 1 < s.size(); ++i) {
 		const double rise = s[i + 1].rho - s[i].rho, rho = 0.5 * (s[i].rho + s[i + 1].rho), made = rise * ifft(rho);

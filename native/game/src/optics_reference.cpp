@@ -437,6 +437,7 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.vortex_deep = block[18];
 		inside.solid = block[19] > 0.5;
 		inside.block = block[19] > 1.5;
+		inside.open = block[19] > 1.0 && !(block[19] > 1.5) ? (block[19] - 1.0) / 0.49 : 0.0; // (Stage 891: the pass's COVER_SPAN)
 		inside.vortex_x = block[20];
 		inside.vortex_y = block[21];
 		inside.solid_level = block[22];
@@ -2485,8 +2486,8 @@ static void displayed(const OpticsScene &scene, double rgb[3]) {
 	}
 }
 
-double optics_exposure_target(double brightest, double level) {
-	return shader::exposure_target(brightest, level);
+double optics_exposure_target(double level) {
+	return shader::exposure_target(level);
 }
 
 double optics_exposure_step(double exposure, double target, double dt) {

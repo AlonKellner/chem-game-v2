@@ -19,7 +19,8 @@ namespace lab::search {
 // - what it is made of: its wall's species (glass, latex, polystyrene foam);
 // - what it is for: the goal on its slot (Storage), and the slot's number;
 // - its state: hot (over 40 C), cold (under 10 C), boiling, sealed, stoppered, broken.
-std::vector<std::string> keywords(const ItemView &item, std::string_view goal = {});
+// (Stage 1170) secret: not by what it holds
+std::vector<std::string> keywords(const ItemView &item, std::string_view goal = {}, bool secret = false);
 
 // (Stage 256) a substance that is the room's air in an item whose gas is `gas_mol`: its nitrogen and oxygen; its carbon
 // dioxide, a thousandth of the gas at most (Stage 65); its water vapour, a tenth at most (the room's water, saturated

@@ -38,7 +38,10 @@ std::string what_it_is(const ItemView &item) {
 }
 
 // what it holds, as materials are listed (its wall and its gas not counted)
-std::string held(const ItemView &item) {
+std::string held(const ItemView &item, bool secret) {
+	if (secret) {
+		return "(not told)"; // (Stage 1170, R-LESSON-2)
+	}
 	std::string out;
 	for (const SubstanceView &s : item.contents) {
 		if (s.wall || s.phase == 'g' || s.g < 0.0005) {
@@ -97,7 +100,7 @@ Document report_of(const Ui::Impl &m) {
 		// what it held as it was taken: the supply's own, else as it is now
 		const auto supply = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &i) { return i.id == id && i.place == "cabinet"; });
 		const bool was_taken = std::find(taken.begin(), taken.end(), id) != taken.end();
-		equipment.rows.push_back({ { name(id) }, { text(what_it_is(*it)) }, { text(held(was_taken && supply != view.items.end() ? *supply : *it)) } });
+		equipment.rows.push_back({ { name(id) }, { text(what_it_is(*it)) }, { text(held(was_taken && supply != view.items.end() ? *supply : *it, m.lab_view.secret)) } });
 	}
 	d.blocks.push_back(Heading{ 1, "Equipment and materials" });
 	if (equipment.rows.empty()) {
