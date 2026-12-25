@@ -97,6 +97,6 @@ instructions a second):
 | copper_cycle | step 21, Out, to cool | 7.7 | 13 % |
 | demo | step 51, Hand in the crystals | 151 | 0.7 % |
 
-copper_cycle's dearest step, 109 M instructions, is some 7 ms on the steps' thread (Stage 225's), under a 60 Hz frame's
+copper_cycle's dearest step, 109 M instructions, is some 7 ms on the steps' own thread (Stage 164), under a 60 Hz frame's
 16.7 ms even were it the frame's own.
 
