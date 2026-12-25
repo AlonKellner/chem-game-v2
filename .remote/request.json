@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1355",
+ "command": "bash tools/lines_shown.sh | tee $OUT/lines.txt",
+ "kind": "cmd",
+ "made": 1798193690,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "bash tools/lines_shown.sh | tee $OUT/lines.txt",
+ "worktree": "stage-1355"
+}
