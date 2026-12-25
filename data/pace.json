@@ -411,15 +411,23 @@
 			"most_steps": 663,
 			"samples": 21,
 			"worst": 18.0,
-			"work_all": 27466288650,
+			"work_all": 80684152093,
 			"work_most": 5107584908,
 			"x100": {
 				"all_steps": 2045,
 				"most_steps": 665,
 				"samples": 21,
 				"worst": 17.4,
-				"work_all": 19360313760,
+				"work_all": 32538559751,
 				"work_most": 4955295461
+			},
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
+			"owed": {
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"all_steps": 4633,
+				"x100": {
+					"all_steps": 2669
+				}
 			}
 		},
 		"crystal_violet": {
@@ -455,9 +463,14 @@
 			},
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
 			"owed": {
-				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work",
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted",
+				"all_steps": 10277,
+				"work_all": 93445429801,
+				"work_most": 2828918853,
 				"x100": {
-					"all_steps": 3261
+					"all_steps": 4738,
+					"work_all": 35027815410,
+					"work_most": 2587489118
 				}
 			}
 		},
@@ -1310,15 +1323,25 @@
 			"x100": {
 				"samples": 11,
 				"worst": 235.6,
-				"work_all": 1893107656,
-				"work_most": 400363808,
+				"work_all": 8552548828,
+				"work_most": 1025995689,
 				"all_steps": 451,
 				"most_steps": 72
 			},
-			"work_all": 3887589517,
-			"work_most": 490660027,
+			"work_all": 21332917437,
+			"work_most": 1167066533,
 			"all_steps": 787,
-			"most_steps": 88
+			"most_steps": 88,
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
+			"owed": {
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"all_steps": 3313,
+				"most_steps": 157,
+				"x100": {
+					"all_steps": 1462,
+					"most_steps": 157
+				}
+			}
 		},
 		"separating_funnel": {
 			"all_steps": 2981,
@@ -1789,15 +1812,25 @@
 			"most_steps": 85,
 			"samples": 16,
 			"worst": 143.0,
-			"work_all": 7470261161,
-			"work_most": 592485144,
+			"work_all": 60150585223,
+			"work_most": 6393924465,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 59,
 				"samples": 16,
 				"worst": 210.5,
-				"work_all": 3544103658,
-				"work_most": 406888897
+				"work_all": 32428457425,
+				"work_most": 6319357581
+			},
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
+			"owed": {
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"all_steps": 4588,
+				"most_steps": 383,
+				"x100": {
+					"all_steps": 2517,
+					"most_steps": 383
+				}
 			}
 		}
 	}

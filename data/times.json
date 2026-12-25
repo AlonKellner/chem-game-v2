@@ -13,12 +13,12 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1784.5,
+			"screen_s": 1448.2,
 			"reading_s": 395.5,
-			"minutes": 36
+			"minutes": 31
 		},
 		"ammine": {
-			"screen_s": 654.5,
+			"screen_s": 647.0,
 			"reading_s": 589.5,
 			"minutes": 21
 		},
@@ -118,9 +118,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 193.2,
-			"reading_s": 770.0,
-			"minutes": 16
+			"screen_s": 241.8,
+			"reading_s": 912.5,
+			"minutes": 19
 		},
 		"density_column": {
 			"screen_s": 59.7,
