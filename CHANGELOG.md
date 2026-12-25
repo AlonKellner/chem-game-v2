@@ -6,6 +6,11 @@
   on 27's and 37's benches, to take a little of a cup with nothing wasted. Both are solved with it, and on their secret benches
   it tells no more than the cup it drew from. No record moves.
 
+## Unreleased (2026-12-25, Stage 677; the puzzle lessons, designed with the user)
+
+- `docs/TDD_677_PUZZLE_LESSONS.md`. `docs/roadmap/PUZZLES.md` and `PUZZLE_WALKTHROUGHS.md` iteration 4 (the user's round 3, q1481
+  approved); four puzzle titles that point the way.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
