@@ -9,8 +9,20 @@
 - **One rule, by place.** `Impl::air_at(col)` is the air at a place on the bench: the hood's where the hood stands over
   it, the room's everywhere else. A vessel in no chamber, a spirit burner's zone and bottle vent, a gas burner's zone
   and plume, a puddle, and a torn bag all ask it, so none of the four paths that reach the air without passing a
-  vessel's mouth has a rule of its own (q1334's part D). Carrying a vessel in or out needs no new code: `repoint_mouths`
-  already moves a mouth when the air around a vessel changes.
+  vessel's mouth has a rule of its own (q1334's part D).
+- **Carrying a vessel in or out DID need new code, and this entry said it did not.** The claim above was that
+  `repoint_mouths` already moved a mouth when the air around a vessel changed. `stand` has repointed since Stage 101;
+  `place`, which is what a drag along the bench ends in, never did. So a beaker set down inside the hood went on giving
+  off into the room exactly as if it had never moved -- the room's ammonia came to 0.00324689283 mol either way, the
+  same to ten figures as a lab whose beaker never left the bench, which is how the fault was found. `place` now
+  repoints both the mouths and the places, and a test carries a beaker in and out.
+- **A hood is a rigid box, and the building gives back the air it throws out.** Not "no mechanism of its own": the duct
+  is a one-way pump along an edge that is no gas path, the hood's volume is fixed (an elastic cell is *shrunk* by a
+  fan, not depressurised -- it went to a hard vacuum of 0 mol), the sash is an orifice with a conduit of its own (a
+  face with none makes the hood and the room one gas volume, `world.hpp:178`), and the building's make-up air is a pump
+  from outdoors at the fan's own rate, without which the fan emptied the room itself, 1000 mol to 0 in 200 s. What
+  keeps the fumes in is no valve but a Peclet number: the fan carries the hood's air away far faster than anything
+  diffuses back out of the sash, which is what keeps them in in life.
 - The bench declares it (`"hood": {"col": C, "cols": N}`, `null` for none) and the default is sourced, not chosen: as
   wide as OSHA says a person at the bench is owed (0.762 m, C.4(b)), which is 22 of the 56 cells.
 - The height of its face is a cited number of its own, because OSHA gives the speed air crosses a face at but never the
