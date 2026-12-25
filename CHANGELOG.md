@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1337; puzzle 77, copper all the way round)
+
+- Puzzle 77, copper all the way round: black, blue, blue flakes, blue again, red. `docs/TDD_1337_COPPER_ALL_THE_WAY_ROUND.md`.
+
 ## Unreleased (2026-12-25, Stage 1336; puzzles 36 and 66, and 48's green middle)
 
 - Puzzle 36, lighter with nothing poured away; 66, make your own helper; 48's goal pH 6.8 to 7.4, with the soda
