@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1386; the tap facing the player)
+
+- The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its
+  sink, its nozzle at its middle; its pillar behind what stands in the sink. A bench or save from before keeps its spout
+  where it was (its tap placed 4 squares along on load; the file itself untouched). No record moves.
+
 ## Unreleased (2026-12-25, Stage 1373; a sink under the tap)
 
 - Every water tap has a sink under its spout (`docs/TDD_1373_TAP_SINK.md`): what would land on the floor over it lands in

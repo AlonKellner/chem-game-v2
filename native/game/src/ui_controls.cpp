@@ -317,6 +317,32 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			}
 			continue;
 		}
+		// (Stage 1386) a water tap's pillar, behind what stands in its sink: the tap's where nothing in front of it is there,
+		// and with nothing carried (what is carried over it is over the sink's squares, in front of it)
+		if (const ItemView &t = view.items[static_cast<size_t>(i)]; t.kind == "water_tap" && place == "bench" && !r.has(x, y)) {
+			if (except >= 0) {
+				continue;
+			}
+			Rect pillar = tap_pillar(rect(i));
+			pillar.x -= m;
+			pillar.w += 2 * m;
+			bool covered = false;
+			for (int o = 0; o < static_cast<int>(view.items.size()) && !covered && pillar.has(x, y); ++o) {
+				const std::string &op = view.items[static_cast<size_t>(o)].place;
+				if (o != i && o != except && view.items[static_cast<size_t>(o)].kind != "tray" && visible(o) && (op == "in") == in_front) {
+					Rect c = rect(o);
+					c.x -= m;
+					c.y -= m;
+					c.w += 2 * m;
+					c.h += 2 * m;
+					covered = c.has(x, y);
+				}
+			}
+			if (pillar.has(x, y) && !covered) {
+				return i;
+			}
+			continue;
+		}
 		if (r.has(x, y)) {
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner

@@ -594,6 +594,7 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
+	f.push_back(truth<Item>("hangs", ITEM(hangs)).when([](const Item &x) { return x.kind == Kind::WaterTap; }).since(1386));
 	f.push_back(ref<Item>("sink", ITEM(sink)).when([](const Item &x) { return x.sink.index >= 0; }).since(1373)); // (a water tap's)
 	f.push_back(ref<Item>("drain", ITEM(drain)).when([](const Item &x) { return x.drain.index >= 0; }).since(1373));
 	f.push_back(ref<Item>("sink_vapour", ITEM(sink_vapour)).when([](const Item &x) { return x.sink_vapour.index >= 0; }).since(1373));
