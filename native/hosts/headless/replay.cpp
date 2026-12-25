@@ -96,11 +96,12 @@ int record(int argc, char **argv) {
 // a screen from its inputs and frames, each lab record held to the recorded one (D9); then sought back to each
 // checkpoint and on from it
 static int replay_screen(const std::string &text, const char *catalogue_file) {
-	std::optional<std::string> catalogue;
+	std::optional<std::string> catalogue, puzzles;
 	std::filesystem::path dir;
 	if (catalogue_file != nullptr) {
 		catalogue = read(catalogue_file);
 		dir = std::filesystem::path(catalogue_file).parent_path();
+		puzzles = read(dir / "puzzles.json"); // (Stage 1218) beside it, as a host reads it
 		if (!catalogue) {
 			std::fprintf(stderr, "chem_tool replay: %s cannot be read\n", catalogue_file);
 			return 2;
@@ -109,7 +110,8 @@ static int replay_screen(const std::string &text, const char *catalogue_file) {
 	std::string why;
 	std::unique_ptr<lab::ScreenReplay> r = lab::ScreenReplay::open(text, why, [&](lab::Ui &ui) {
 		std::string refused;
-		if (catalogue && !ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); })) {
+		const auto beside = [&](const std::string &path) { return read(dir / path); };
+		if (catalogue && (!ui.experiments(*catalogue, refused, beside) || (puzzles && !ui.puzzles(*puzzles, refused, beside)))) {
 			std::fprintf(stderr, "chem_tool replay: the catalogue: %s\n", refused.c_str());
 		}
 	});
