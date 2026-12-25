@@ -32,6 +32,11 @@ crystal in 10 mL of brine at -18 C, and by that the borrowed rate starts it 5 to
 So a fresh bath passes -21 C and stands where ice meets plain salt, a metastable point: -26 C here, near -27 as Drebushchak et al. 2017 saw solid mixtures melt.
 Puzzle 29's bowl at -22.9 C is not shown to be wrong. The limit of the gate, 1.5 times each measured mean, was set before the constants were.
 
+**Nor does a bath with some in it settle within the hour.** The test with 2 g of hydrohalite in a million grains, at 247 K beside ice and salt, wanted 252.1 K
+within 0.1 after an hour and read 246.35 (2026-12-25). Nothing stops it: the borrowed growth, 58.79 kJ/mol, is carried 50 K below where it was measured, some
+1e-4 mol/(m2 s) there, under a gram an hour on those grains. So what a player sees of this stage rests on a growth rate that no source gives yet. The test is
+left failing: neither its limit nor the rate is changed to pass it. Bode et al. 2015 measured the facets' growth; the stage waits for that paper.
+
 ## 4. Open
 
 - **A real bath was not found measured.** The vials held clear brine; a bath has grains of salt in it, and whether they start hydrohalite sooner is not known.
