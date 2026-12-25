@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1422.0 (2026-12-25, Stage 1422; the conductor starts by itself after a restart)
+
+- **A queue nobody works is started again** (tooling; `docs/TDD_1422_STARTED_AGAIN.md`): the banner of every make, which said that no
+  conductor runs, now starts one, once in ten minutes at most.
+
 ## 0.1417.1 (2026-12-25, Stage 1415; the train merges without git's remembered answers)
 
 - **A Version line settled the second time too** (tooling; `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`): the conductor's merges no longer
