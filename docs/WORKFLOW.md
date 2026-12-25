@@ -1197,6 +1197,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `chem_tool_run_every_bench` | (Stage 1469) every bench in data/benches run 2 s by `chem_tool run` to its closing report, its totals unchanged; every failure named; fewer than 100 benches fails |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |
 
 ## Comparing numbers (Stage 128)

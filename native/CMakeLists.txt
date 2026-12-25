@@ -1006,6 +1006,11 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1446) a bench with a balance run to its closing report, not quiet: the results printed by each item, a kind
     # reported by its components among them (it aborted on the balance's row, which has no "submitted")
     add_test(NAME chem_tool_run_balance COMMAND chem_tool run ../../native/tests/data/sessions/balance.json)
+    # (Stage 1469) every bench in data/benches run by chem_tool run, a short wait each, to its closing report, its totals
+    # unchanged; found in the directory itself, every failure named; and its self-test (a broken bench, an empty one)
+    add_test(NAME chem_tool_run_every_bench COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/run_every_bench.py $<TARGET_FILE:chem_tool>)
+    add_test(NAME chem_tool_run_every_bench_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/run_every_bench.py $<TARGET_FILE:chem_tool> --self-test)
+    set_property(TEST chem_tool_run_every_bench chem_tool_run_every_bench_self_test APPEND PROPERTY LABELS "reads:tools/run_every_bench.py" "reads:data")
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
     # single build's frames; one asked, fewer rays
