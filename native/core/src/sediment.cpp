@@ -825,7 +825,7 @@ double galerkin_held(const Galerkin &g, const std::vector<double> &area, double 
 	}
 	const double h = g.h;
 	std::vector<double> ones(n, 0.0);
-	const bool kept = g.weak && g.weak->sb == g.sb && g.weak->h == h && static_cast<size_t>(g.weak->filled) >= n && g.weak->area == area;
+	const bool kept = g.weak && g.weak->sb == g.sb && g.weak->h == h && static_cast<size_t>(g.weak->n) >= n && g.weak->area == area;
 	std::vector<double> psi(kept ? 0 : n);
 	for (int p = 0; p < panels; ++p) {
 		for (int i = 0; i < PARTS; ++i) {
@@ -842,8 +842,17 @@ double galerkin_held(const Galerkin &g, const std::vector<double> &area, double 
 		}
 	}
 	if (kept) {
-		for (size_t j = 0; j < n; ++j) {
-			ones[j] = g.weak->mass[j];
+		// (Stage 1287) the mass's first row where its entries are made, the rest summed here as weak_fill sums them
+		const WeakForm &w = *g.weak;
+		const size_t uc = static_cast<size_t>(w.n), made = std::min(n, static_cast<size_t>(w.filled));
+		for (size_t j = 0; j < made; ++j) {
+			ones[j] = w.mass[j];
+		}
+		for (size_t q = 0; q < w.yq.size() && made < n; ++q) {
+			const double ti = w.aw[q] * w.test[q * uc];
+			for (size_t j = made; j < n; ++j) {
+				ones[j] += ti * w.basis[q * uc + j];
+			}
 		}
 	}
 	double held = 0.0;

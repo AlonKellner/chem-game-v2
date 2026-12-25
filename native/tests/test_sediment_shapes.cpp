@@ -495,6 +495,11 @@ TEST_CASE("sediment shapes: the weak form's matrices, made as a step first needs
 		fresh.a = start;
 		sediment::galerkin_step(grown, SALT_D, 600.0, sigma, cone_area, lin); // (its form made for six modes)
 		grown.a = start;
+		const std::vector<double> areas = sediment::weak_areas(CONE_H, cone_area);
+		sediment::Galerkin made = ten;
+		made.a = start;
+		double whole_made = 0.0, whole_part = 0.0;
+		CHECK(sediment::galerkin_held(made, areas, whole_made) == sediment::galerkin_held(grown, areas, whole_part)); // (six modes' entries made, ten read)
 		sediment::galerkin_step(fresh, SALT_D, 600.0, sigma, cone_area, lin);
 		sediment::galerkin_step(grown, SALT_D, 600.0, sigma, cone_area, lin); // (the same form, its entries for ten made now)
 		REQUIRE(fresh.a.size() == grown.a.size());
@@ -502,7 +507,6 @@ TEST_CASE("sediment shapes: the weak form's matrices, made as a step first needs
 			CHECK(fresh.a[m] == grown.a[m]);
 		}
 		double whole_fresh = 0.0, whole_grown = 0.0;
-		const std::vector<double> areas = sediment::weak_areas(CONE_H, cone_area);
 		CHECK(sediment::galerkin_held(fresh, areas, whole_fresh) == sediment::galerkin_held(grown, areas, whole_grown));
 	}
 }
