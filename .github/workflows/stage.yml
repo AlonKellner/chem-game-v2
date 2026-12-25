@@ -42,12 +42,11 @@ jobs:
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/commit_gate.py decide "${{ github.sha }}" "${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+        run: bash tools/ci/outputs.sh python3 -I tools/commit_gate.py decide "${{ github.sha }}" "${{ github.event.before }}"
       # (Stage 372) main's commit now, the one every job of the gate merges the branch with (actions/merge-main)
+      # (Stage 1394) asked of git, which no request limit counts; not had: empty, the branch gated alone
       - id: main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "sha=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha 2> /dev/null || true)" >> "$GITHUB_OUTPUT"
+        run: bash tools/ci/outputs.sh bash tools/ci/main_sha.sh
 
   gate:
     name: gate (commit)
