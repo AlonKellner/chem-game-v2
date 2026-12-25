@@ -1675,6 +1675,8 @@ struct Ui::Impl {
 	LevelView level_view() const;
 	LevelView judge_level(LevelView v) const; // (Stage 243) by this catalogue: v's id, title, sha256 and from given
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
+	// (Stage 1171, §13.7 Puzzles) a puzzle's steps are always free: its held pours are the lesson, and strict takes none
+	bool strictly() const { return strict && !puzzle_shown(); }
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
 		std::string id, title, summary, bench, tutorial;
@@ -1697,6 +1699,28 @@ struct Ui::Impl {
 	};
 	std::vector<Experiment> puzzles; // (Stage 1174) the puzzles' catalogue, as the host gave it: their own list
 	std::vector<SectionView> sections; // (Stage 1174) its sections, in the journey's order
+	// ---- (Stage 1171, §13.7 Puzzles; ui_help.cpp) the puzzles' help: what was asked of each this session, and a
+	// section's summary while its card is up
+	enum class Walk { Shut, Asked, Shown };
+	std::map<std::string, int> hints_seen;
+	std::map<std::string, Walk> walk_seen;
+	std::string summary_of; // the section's id; "" for no card
+	bool summary_more = false;
+	struct HelpPart { // the card (first, unnamed), its words and its buttons
+		std::string name, label, value;
+		Rect at{};
+		bool button = false;
+		std::vector<std::pair<std::string, uint32_t>> lines;
+	};
+	bool puzzle_shown() const;
+	bool section_solved(const std::string &section) const;
+	std::vector<HelpPart> help_layout() const;
+	bool help_at(float x, float y) const;
+	bool help_press(float x, float y);
+	std::optional<Rect> summary_row_button(int j) const;
+	bool help_rect(std::string_view what, Rect &out) const;
+	std::vector<std::string> help_names() const;
+	void paint_help();
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
@@ -1896,6 +1920,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Watched> parts_watched;
 	static std::vector<std::pair<std::string, std::string>> value_parts(const std::string &value);
+	// (Stage 1274) the foot of the lowest control or drawing painted since the details' lines began: the next line stands
+	// ROW_GAP under it, whatever its kind left for it
+	float details_foot = 0.0f;
+	static constexpr float ROW_GAP = 6.0f;
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
 	// its spectrum's place
@@ -2388,12 +2416,12 @@ struct Ui::Impl {
 	bool menu_press(float x, float y);
 	void paint_menu();
 	// ---- the tutorial's switch (Stage 41): on its card, while there is one
-	bool strict_shown() const { return tutorial != nullptr && !notices_open && !debug_open; }
+	bool strict_shown() const { return tutorial != nullptr && !puzzle_shown() && !notices_open && !debug_open; }
 	static Rect strict_rect() { return Rect{ TUTOR.x + TUTOR.w - 168, TUTOR.y + 10, 150, 28 }; }
 
 	// ---- a running tutorial allows only its step's gestures (§13.2), while it is strict (Stage 41)
 	bool running() const { return tutorial && tutorial->view().state == TutorialView::Running; }
-	bool guided() const { return running() && strict; }
+	bool guided() const { return running() && strictly(); }
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time)
 	bool held() const { return guided() && !tutorial->waiting() && plunging < 0; }
@@ -2413,6 +2441,9 @@ struct Ui::Impl {
 	}
 	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
 	// refusal says so") said by every refusal about a burner and a vessel
+	// (Stage 1228, Playtest: a beaker pressed, dragged onto a cup and let go there did nothing and said nothing) said where
+	// an item is dragged and let go away from its place: a click carries it
+	inline static const std::string CARRY_HOW = "Nothing is dragged: click an item to pick it up, then click where it goes. Clicked onto a vessel, it asks what to pour into it.";
 	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
@@ -2496,6 +2527,11 @@ struct Ui::Impl {
 	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
+	// (Stage 1170, R-LESSON-2) the player's own label on the chosen vessel: its button by the readout's title, or while
+	// it is typed its field over that row; the vessel typed for ("": none) and what is typed
+	std::string relabel_of, relabel_text;
+	bool relabel_rect(int index, Rect &r) const;
+	bool type_relabel(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
 	// the square of an item's footprint its body's centre is on, as it would stand on the bench
 	void body_square(int index, int &c, int &r) const;
@@ -3090,6 +3126,9 @@ struct Ui::Impl {
 	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
 	// reads of the item
 	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		if (lab_view.secret && kind == QuantityKind::Material) {
+			return {}; // (Stage 1170) a secret vessel's substances are not offered
+		}
 		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
 		if (!lab_view.limits.sensing) {
 			return all;
@@ -3277,6 +3316,7 @@ struct Ui::Impl {
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
 		rect_fill(r, on ? BUTTON_ON : BUTTON);
 		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
+		details_foot = std::max(details_foot, r.y + r.h);
 	}
 
 	// a signal part (§13.3): its name, its state, a lamp lit while it signals, its port
