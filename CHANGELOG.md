@@ -92,6 +92,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.14 (2026-12-24, Stage 1266; the puzzles' sources name their works, and puzzle 10 puts its funnel on last)
+
+- `docs/TDD_1266_PUZZLE_REFS_AND_THE_FUNNEL.md`. The puzzle entries of `data/sources.json` since 1253 gain `"refs": []`.
+  Puzzle 10's test puts its funnel on its flask just before the pour, clear of a pour's CHEM_ASSERT (told to Watch).
+  No behaviour of the lab changes, and no record moves.
+
 ## 0.1297.13 (2026-12-25, Stage 1286; a sediment's strata measured against the one model)
 
 - REDESIGN §3: Stage 473's strata are already the one model's cells. Each is a few-parameter pile, split only where a deposit differs (its solids, grains, arrival or slope), and merged where alike. Nothing to fold. A test holds that the same solid tipped twice onto one point is one stratum. docs/TDD_1286_STRATA_ONE_MODEL.md.
