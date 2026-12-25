@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1434.2 (2026-12-25, Stage 1353; puzzles 24, 25 and 28: saltpetre by the cold)
+
+- `docs/TDD_1353_SALTPETRE_BY_THE_COLD.md`. Three puzzles of part two on Stage 1294's saltpetre: 24, the cold and a stir
+  give some 7 g back on the grains left; 25, a pinch of salt starts nothing, one of saltpetre gives grams (8 g in 40 g of
+  water, a window); 28, saltpetre leaves in the cold on a seed, the salt when what came through is boiled to 7 mL.
+
 ## 0.1434.1 (2026-12-25, Stage 1380; the bubbles that cross a front widen it)
 
 - **A boiling front widens where its bubbles cross it** (the user's look at Two layers, 2026-12-25: "the gradient to
