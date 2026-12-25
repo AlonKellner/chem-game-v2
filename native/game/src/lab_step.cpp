@@ -1054,7 +1054,11 @@ auto Lab::Impl::air_density() const -> double {
 
 auto Lab::Impl::load_of(int thing, double &g, double &cm3) const -> void {
 	const Item &x = items[static_cast<size_t>(thing)];
-	for (const SubstanceView &row : item_view(x, false, false).contents) {
+	const bool was = contents_only;
+	contents_only = true;
+	const ItemView v = item_view(x, false, false);
+	contents_only = was;
+	for (const SubstanceView &row : v.contents) {
 		g += row.g;
 		const double density = row.wall ? instruments::wall_density(row.species) : 0.0;
 		cm3 += row.wall ? (density > 0.0 ? row.g / density : 0.0) : row.ml;

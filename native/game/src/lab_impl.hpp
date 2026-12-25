@@ -2346,6 +2346,7 @@ struct Lab::Impl {
 	void layers_into(const Item &x, ItemView &v) const;
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
+	mutable bool contents_only = false; // (Stage 1041) a view asked for its contents alone (load_of): no slabs made
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
 	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
