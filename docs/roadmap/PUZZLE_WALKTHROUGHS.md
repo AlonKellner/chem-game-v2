@@ -769,7 +769,8 @@ is 1 mL.*
 of water; a measuring glass; cups of 100 mL.*
 **First:** caustic soda, a little at a time. Yellow, yellow, blue. The smallest pour the hand can make is already far too much.
 **Then:** the drop is too strong, not too big. Make each drop weaker. 47 made something a thousand times thinner in steps.
-**Solved:** thin the caustic soda ten thousand times, in two steps of a hundred. Pour that slowly: yellow, yellow-green, green. Stop.
+**Solved:** thin the caustic soda a hundred times. Pour that in the smallest pours: yellow, yellow-green, green. Stop. There is room for
+three or four of them.
 *When the step is too coarse, thin what you pour.*
 
 **Why the old 32 worked, and why it is gone** (the user's question). In iteration 2, chalk added to the acid until it stopped left the water at
@@ -780,13 +781,14 @@ A thinner acid alone does not turn green on the engine: the lab's water holds th
 near 5.3 to 6, yellow.
 
 **Run:** both. Built and run (Flow's Stage 1335, 2026-12-25): the strong soda's smallest pour (0.05 mL of 1 M) takes the cup to pH 11.0,
-blue. Thinned ten thousand times, the soda needs 67 mL to reach pH 6.3, and the cup then stays in the label's band (6.0 to 7.6) for 30 mL
-more at least. The 0.7 mL above was reckoned for pure water: the air's carbon dioxide in the lab's water buffers soda this thin, as real
-water does, and the room is far wider.
+blue. The goal is the green's middle, pH 6.8 to 7.4 (decided with Flow, 2026-12-25). Soda thinned a hundred times, in 0.05 mL pours: pH 5.6
+at 0.50 mL, 6.73 at 0.65, 6.89 at 0.70, 7.13 at 0.80, 7.41 at 0.95, 7.65 at 1.10: about 0.28 mL of room. Thinned ten thousand times it
+never gets there: the air's carbon dioxide in the lab's water holds soda that thin near pH 7 (6.8 after 120 mL, 6.95 by 195 mL), as real
+water does.
 
-**Open (asked of the inbox by Flow, a look):** over that first part of the band the dye is only 3 to 6.5 % blue, and may look yellow, not
-green. The puzzle asks for green as the eye sees it, so the goal should be the dye's visibly green part (about
-pH 6.8 to 7.4, a third to two thirds blue), not the label's whole band: thinned soda reaches it with more pouring.
+**Open (Chem):** the engine's dye is less blue than its label says: about 28 % blue at pH 7.6, its turning point near pH 8, where the
+literature puts bromothymol blue's at about 7.1. Until Chem settles it, the goal is set by pH, the label's green middle, so it holds
+whichever way the dye's colours move.
 
 ### 49. White salt, with no colour in it (R)
 **Asked:** dry table salt, white and pure. *Bench: a cup of hydrochloric acid and a bottle of caustic soda, both secret, so their pH is hidden;
