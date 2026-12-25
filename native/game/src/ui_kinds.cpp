@@ -750,7 +750,7 @@ void body_water_tap(Ui::Impl &, const KindBody &b) {
 	// its lever, from the pillar's side: level shut, up as it opens (a quarter turn at full)
 	const float turn = static_cast<float>(std::clamp(v.cap, 0.0, 1.0)) * 1.5707963f, length = 40 * s;
 	const float px = x + 12 * s, py = r.y + 0.62f * r.h;
-	bar(who, "handle", px, py, px + length * std::cos(turn), py - length * std::sin(turn), 8.0f * s, "powder_dark", in_hand);
+	bar(who, "handle", px, py, px + length * static_cast<float>(chem::portable::cos(turn)), py - length * static_cast<float>(chem::portable::sin(turn)), 8.0f * s, "powder_dark", in_hand);
 	bodies.back().depth = 0.5f * behind;
 	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
 	if (!in_hand) {
