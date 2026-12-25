@@ -905,7 +905,13 @@ private:
 		std::map<int32_t, double> filled; // each other species' share of the volume, for the solvent's
 		std::map<double, double> solvent_at; // (Stage 1041) the solvent's, by the heights read (its room filled each)
 		std::map<int32_t, std::pair<sediment::Galerkin, double>> moded; // (Stage 1041) each moded one's modes, and its scale
+		// (Stage 1288) what they were made of: its liquid's amounts (no solid, gas or wall), all it held (the part in 1e5 the
+		// composition keys leave out), its temperature, place and head; a tick that moved only its solids reads them again
+		uint64_t made = 0;
+		std::vector<int64_t> liquid;
+		double all = 0.0, kelvin = 0.0, depth = 0.0, top_depth = 0.0, top_height = 0.0, widening = 0.0, head = 0.0;
 	};
+	uint64_t shapes_made_ = 0;
 	Shapes *shapes_of(CellId layer);
 	double solvent_profile(CellId layer, const Shapes *shapes, const CellState &c, size_t k, double height, const std::map<int32_t, double> *others = nullptr);
 	std::map<int32_t, Shapes> shapes_;
@@ -917,6 +923,7 @@ private:
 		double field = 0.0, gradient = 0.0, h = 0.0;
 		std::vector<double> rho;
 		std::map<int32_t, std::vector<double>> grid; // (each profiled species' at the RESTS + 1 heights, as the band first reads past the floor)
+		uint64_t made = 0; // (Stage 1288) the shapes they were read from: while those stand, so do they
 	};
 	std::map<int32_t, Densities> densities_;
 	// what a layer needs read once: its column's place, its thickness and the field at its middle
@@ -938,6 +945,7 @@ private:
 	};
 	std::vector<PlacedMemo> placed_memo_;
 	bool placed(CellId layer, Placed &out);
+	bool shapes_stand(const Shapes &memo, CellId layer, const Placed &at); // (Stage 1288)
 	// (Stage 1041) a layer's table of a species' rest exponent at a unit field by its concentration over the layer's
 	// mean (its amounts read to four figures and its temperature to a hundredth of a kelvin: made again only where they
 	// move; a memo, the same bits wherever it is made)

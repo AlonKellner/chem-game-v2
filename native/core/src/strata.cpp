@@ -1196,6 +1196,43 @@ std::vector<double> Simulation::exponents_of(CellId layer, const Placed &at, con
 	return out;
 }
 
+// (Stage 1288) a layer's liquid's amounts, as its shapes read them: no solid, gas or wall; and all it holds, as the
+// composition keys' part in 1e5 counts it
+static double liquid_of(const SpeciesTable &table, const CellState &c, std::vector<int64_t> &out) {
+	out.assign(c.amount.size(), 0);
+	double all = 0.0;
+	for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
+		all += static_cast<double>(std::max<int64_t>(c.amount[k], 0));
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+		out[k] = d.phase == Phase::Solid || d.phase == Phase::Gas || d.wall ? 0 : c.amount[k];
+	}
+	return all;
+}
+
+// (Stage 1288) a layer's shapes stand through a move of its solids alone in the tick they were made: what they read of it
+// is its liquid (the same amounts), its temperature, its place and head, and which of its liquid's species the composition
+// keys leave out as under a part in 1e5 of all it holds (all counts the solids: a settled pile may move one across)
+bool Simulation::shapes_stand(const Shapes &memo, CellId layer, const Placed &at) {
+	const CellState &c = world_.snapshot_cell(layer);
+	if (memo.made == 0 || memo.liquid.size() != c.amount.size() || memo.kelvin != column_kelvin(layer) || memo.depth != at.depth || memo.top_depth != at.top_depth ||
+			memo.top_height != at.top_height || memo.widening != at.widening || memo.head != world_.meta(layer).head) {
+		return false;
+	}
+	const SpeciesTable &table = world_.species();
+	double all = 0.0;
+	for (size_t k = c.amount.first(); k < c.amount.size(); k = c.amount.after(k)) {
+		all += static_cast<double>(std::max<int64_t>(c.amount[k], 0));
+	}
+	for (size_t k = 0; k < c.amount.size(); ++k) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+		const int64_t q = d.phase == Phase::Solid || d.phase == Phase::Gas || d.wall ? 0 : c.amount[k];
+		if (q != memo.liquid[k] || (q > 0 && (static_cast<double>(q) < 1e-5 * all) != (static_cast<double>(q) < 1e-5 * memo.all))) {
+			return false;
+		}
+	}
+	return true;
+}
+
 Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 	Placed at;
 	if (!placed(layer, at)) {
@@ -1204,9 +1241,17 @@ Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 	const CellId top_id = at.column->top;
 	const CellMeta &top = world_.meta(top_id);
 	auto &memo = shapes_[layer.index];
-	if (memo.ticks == world_.ticks() && memo.revision == world_.revision(layer) && memo.top_revision == world_.revision(top_id) && memo.field == top.field &&
-			memo.gradient == top.field_gradient && memo.h == at.h) {
-		return &memo;
+	// (Stage 1288: a one-cell column is its own top, its revision the layer's)
+	const bool own_top = top_id.index == layer.index;
+	if (memo.ticks == world_.ticks() && (memo.top_revision == world_.revision(top_id) || own_top) && memo.field == top.field && memo.gradient == top.field_gradient && memo.h == at.h) {
+		if (memo.revision == world_.revision(layer) && memo.top_revision == world_.revision(top_id)) {
+			return &memo;
+		}
+		if (shapes_stand(memo, layer, at)) {
+			memo.revision = world_.revision(layer);
+			memo.top_revision = world_.revision(top_id);
+			return &memo;
+		}
 	}
 	Shapes out;
 	out.ticks = world_.ticks();
@@ -1216,6 +1261,14 @@ Simulation::Shapes *Simulation::shapes_of(CellId layer) {
 	out.gradient = top.field_gradient;
 	out.h = at.h;
 	const SpeciesTable &table = world_.species();
+	out.made = ++shapes_made_;
+	out.all = liquid_of(table, world_.snapshot_cell(layer), out.liquid);
+	out.kelvin = column_kelvin(layer);
+	out.depth = at.depth;
+	out.top_depth = at.top_depth;
+	out.top_height = at.top_height;
+	out.widening = at.widening;
+	out.head = world_.meta(layer).head;
 	if (world_.ideal(Ideal::Sedimentation, top_id) || world_.ideal(Ideal::Mixed, top_id) || !(at.h > 0.0)) {
 		memo = std::move(out);
 		return &memo;
@@ -1565,10 +1618,23 @@ std::vector<Simulation::LayerPart> Simulation::parts(CellId layer) {
 Simulation::Densities &Simulation::densities_of(CellId layer, const Placed &at) {
 	const CellMeta &top = world_.meta(at.column->top);
 	Densities &memo = densities_[layer.index];
-	if (!(memo.ticks == world_.ticks() && memo.revision == world_.revision(layer) && memo.top_revision == world_.revision(at.column->top) && memo.field == top.field &&
-				memo.gradient == top.field_gradient && memo.h == at.h)) {
+	const bool own_top = at.column->top.index == layer.index;
+	const bool tick = memo.ticks == world_.ticks() && (memo.top_revision == world_.revision(at.column->top) || own_top) && memo.field == top.field && memo.gradient == top.field_gradient && memo.h == at.h;
+	if (tick && (memo.revision != world_.revision(layer) || memo.top_revision != world_.revision(at.column->top))) {
+		// (Stage 1288) its solids moved alone: its shapes stand, and what was read of them with them (its liquid's alone)
+		const Shapes *shapes = shapes_of(layer);
+		if (memo.made != 0 && shapes != nullptr && shapes->made == memo.made) {
+			memo.revision = world_.revision(layer);
+			memo.top_revision = world_.revision(at.column->top);
+		}
+	}
+	if (!(tick && memo.revision == world_.revision(layer) && memo.top_revision == world_.revision(at.column->top))) {
 		memo = Densities{ world_.revision(layer), world_.revision(at.column->top), world_.ticks(), top.field, top.field_gradient, at.h, {}, {} };
 		memo.rho.assign(1, density_at(layer, 0.0));
+		const auto shapes = shapes_.find(layer.index);
+		memo.made = shapes != shapes_.end() && shapes->second.ticks == world_.ticks() && shapes->second.revision == world_.revision(layer) && shapes->second.top_revision == world_.revision(at.column->top)
+				? shapes->second.made
+				: 0;
 	}
 	return memo;
 }
