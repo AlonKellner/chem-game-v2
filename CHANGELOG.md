@@ -103,6 +103,74 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1343.6 (2026-12-25, Stage 1324; puzzles 18 and 34, heavier for its size and count the acid)
+
+- Puzzle 18, heavier for its size (five metal lumps sorted by weight over the water each raises), in a new section
+  "How much room"; puzzle 34, count the acid (shared by the piles, not by their water).
+  `docs/TDD_1324_WEIGHT_FOR_SIZE_AND_COUNT_THE_ACID.md`.
+
+## 0.1343.5 (2026-12-25, Stage 1319; a floor puddle after a command's transfers)
+
+- `docs/TDD_1319_PUDDLE_AT_THE_BOUNDARY.md`. Flow's fault on puzzle 68: what ran to a dry place on the floor in the step
+  after a command's transfers asked for a new puddle the world refuses then; it waits a step now, and its puddle is made.
+  No record is meant to move.
+
+## 0.1343.4 (2026-12-25, Stage 1328; the last four entries without citations are cited)
+
+- `docs/TDD_1328_CITED_BEFORE_THE_DAY.md`. The effusion and percent-oxygen experiments and the first puzzles name their
+  works by id, two of them new to the registry and to the credits. No number moves.
+
+## 0.1343.3 (2026-12-21, Stage 693; a heap leaving its floor, a pixel a picture)
+
+- `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox, request 153). Ice coming off a bath's
+  floor is drawn rising so that no picture moves the heap left on the floor, or the heap afloat, by more than a pixel: a
+  heap's last part (and its first) over as many pictures as its height asks. It took freezing_ideal's step 8 row
+  (Stage 650's lift met by Stage 675's timing). The picture alone: no digest, reading or record moves.
+
+## 0.1343.2 (2026-12-24, Stage 1277; the compendium's list)
+
+- `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC 0.1251.3: §13.27, §18 LB1, the progress format's new fields (the
+  compendium's row c, `docs/roadmap/COMPENDIUM.md`). No record moves.
+- The notebook's reference tab's second page is the compendium: "substances you have met", only those. A substance is met
+  in a vessel the player handles on the bench, or named on a card the player reads; an element is looked at on a card.
+  Both are kept with progress (`"met"`, `"looked"`, `"looked_new"`, written only when not empty: an older file loads as
+  nothing met). The species' table it replaces showed every species.
+- A search field (names, formulas, labels), chips (all, solids, liquids, gases, dissolved, elements, and each label), rows
+  under their first letter: the name in the accent (its card on a rest), the scientific name, the formula, the phase and
+  the labels. The wheel, a drag and the arrows scroll it eased, never past either end; a press or Enter on a row pins
+  its card. In the element tree: the field, the chips and the rows (one stop of Tab).
+- `data/labels.json`: fourteen labels, each a rule over the species table's own facts from IUPAC's Gold Book (acid and
+  base by the conjugate pair, ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate, the alkali and
+  alkaline earth metals, halogens, noble gases); metal and organic left off until a rule can be stated.
+
+## 0.1343.1 (2026-12-24, Stage 1254; names and their cards)
+
+- `docs/TDD_1254_NAME_CARDS.md`, GAME_SPEC 0.1251.2: §13.26, §18 NC1 (the compendium's row b,
+  `docs/roadmap/COMPENDIUM.md`, which gains the periodic table as the user answered q1211). No record moves: the one
+  experiment marked (fizz) reads word for word as before, and its times in every mode are the same.
+- A tutorial card's step names a substance as `{name:<species>}` or `{name:<species>|<words>}`: drawn as the name,
+  semi-bold in a cyan-teal accent, its formula after it as a small grey subscript; read, said and searched as the words.
+  fizz's cards are marked (sulfuric acid, malachite, carbon dioxide). `{element:<symbol>}` names an element.
+- Resting the pointer 0.3 s on a name opens its card beside it, away from the panel: the everyday and scientific names,
+  the formula large where its structure will go, and "made of" each element by name. It fades in and out, is held while
+  the pointer goes to it, pinned by a press (a press elsewhere or Esc lets it go), and one is open at a time. An
+  element's name in it opens the element's card over it: its name, symbol, atomic number and standard atomic weight.
+- Each name is in the element tree (`name:<species>`, `element:<symbol>`) with its card's facts, one stop of Tab, and
+  Enter pins its card. `data/elements.json` gains each element's atomic number and name (IUPAC's periodic table).
+- (Screen's review) A card follows its word or shuts: its word moved more than 2 px (a panel scrolled or slid), it fades
+  out. One fading out covers nothing: the screen names what is under it, and a press there goes through. An item under
+  an open card is located at a part of it the card leaves seen (Stage 1191's search), and with none is not on the screen.
+  A name's box for the pointer is 3 px taller above and under. Ui::show_text's names open cards too.
+
+## 0.1343.0 (2026-12-25, Stage 1343; each request not looked at has a row of its own)
+
+- `docs/TDD_1343_A_ROW_EACH.md`. Tooling only. The error ledger raises each request the Inbox has not looked at by itself.
+
+## 0.1340.0 (2026-12-25, Stage 1340; a test that walks data/ reads the file added there)
+
+- `docs/TDD_1340_A_NEW_FILE_IS_READ.md`. Tooling only. A branch's gate runs the tests that read the data it changed, and
+  a file added to `data/` is no longer hidden from the tests that walk the directory. No test is left out by it.
+
 ## 0.1331.0 (2026-12-25, Stage 1331; a run that yields to a train waits on no runner)
 
 - `docs/TDD_1331_YIELD_ON_THE_MAC.md`. Tooling only: no behaviour of the lab, no test and no limit moves.
