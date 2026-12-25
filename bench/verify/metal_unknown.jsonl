@@ -1,13 +1,13 @@
-{"digest":"0e029ab308962b8eda048b23c063fd67f216f709470c556a427162de80b94dbf","do":"step 1: Weigh A","i":0,"step":0}
-{"digest":"0e029ab308962b8eda048b23c063fd67f216f709470c556a427162de80b94dbf","do":"step 2: The water's level","i":1,"step":0}
-{"digest":"f7e1663b05f078ee6b973a81466062a182b1ef35e53de9b4501867bd633320d6","do":"step 3: Into the cylinder","i":2,"step":0}
-{"digest":"f7e1663b05f078ee6b973a81466062a182b1ef35e53de9b4501867bd633320d6","do":"step 4: The level with the metal","i":3,"step":0}
-{"digest":"6982d27847aadefd14e46ee824c364d82f1639dbac309611ceead6f3bd6c2862","do":"step 5: Weigh B","i":4,"step":0}
-{"digest":"6982d27847aadefd14e46ee824c364d82f1639dbac309611ceead6f3bd6c2862","do":"step 6: The water's level","i":5,"step":0}
-{"digest":"2029c97eb9aad939dc192392175e8e264f703c6576e2b99823d7bdfd525e610f","do":"step 7: Into the cylinder","i":6,"step":0}
-{"digest":"2029c97eb9aad939dc192392175e8e264f703c6576e2b99823d7bdfd525e610f","do":"step 8: The level with the metal","i":7,"step":0}
-{"digest":"2f7e581080f7368b81bb46cbf1d713860e3dc5880af3b2135eb67cbfb60ef797","do":"step 9: B into the acid","i":8,"step":0}
-{"digest":"6a94fb4d0daf6a696ef25f67072539b402a4fa4b1dc7b6fb1a9d794b53df7d2f","do":"step 10: Watch for gas","i":9,"step":900}
-{"digest":"d519005cb5e190d04c36cda3980f89f2306e7c6a86180665d862e9f5cb692903","do":"step 11: A into iron(II) sulfate","i":10,"step":900}
-{"digest":"bf6d0dad973b931c576c756a88bc7e9c5a8395d269ae6f2774e62a8758eb97f5","do":"step 12: Iron comes out","i":11,"step":959}
-{"digest":"bf6d0dad973b931c576c756a88bc7e9c5a8395d269ae6f2774e62a8758eb97f5","do":"the report","i":12,"step":959}
+{"digest":"c75f16410a05c55cd53e2e36489b4e0c57ce1e02f9e256f996220f7fcfaf37b5","do":"step 1: Weigh A","i":0,"step":0}
+{"digest":"c75f16410a05c55cd53e2e36489b4e0c57ce1e02f9e256f996220f7fcfaf37b5","do":"step 2: The water's level","i":1,"step":0}
+{"digest":"1509efbb24e60cc3c80f0793d224f12f79df9fb0cf8b00392b10c53fcd207b5c","do":"step 3: Into the cylinder","i":2,"step":0}
+{"digest":"1509efbb24e60cc3c80f0793d224f12f79df9fb0cf8b00392b10c53fcd207b5c","do":"step 4: The level with the metal","i":3,"step":0}
+{"digest":"a1afad1e5b8d1f3825a5f971dba356e2f2c08e355851f5138051c1ba9ae7056a","do":"step 5: Weigh B","i":4,"step":0}
+{"digest":"a1afad1e5b8d1f3825a5f971dba356e2f2c08e355851f5138051c1ba9ae7056a","do":"step 6: The water's level","i":5,"step":0}
+{"digest":"b9ee50ec548976057b3ce31ef062de882025ee33dbf8df72485d13b337247539","do":"step 7: Into the cylinder","i":6,"step":0}
+{"digest":"b9ee50ec548976057b3ce31ef062de882025ee33dbf8df72485d13b337247539","do":"step 8: The level with the metal","i":7,"step":0}
+{"digest":"2170c14faf23ab6d89332f38049cd2f156005bbf72e837442641e8babc1768f3","do":"step 9: B into the acid","i":8,"step":0}
+{"digest":"84f184d7b4f1ac3683cc8e6c4fb93378d2a1e5d97a04cdc23db212bdd280feb8","do":"step 10: Watch for gas","i":9,"step":900}
+{"digest":"80451fc34b03fa6df37d95517fb9689f0275e665915fe3bbbc8ecec87e0051bd","do":"step 11: A into iron(II) sulfate","i":10,"step":900}
+{"digest":"94da48c4b259122ccc28afe1fb5d54d503a66bbc8e5e921f11be8df5381b5cc0","do":"step 12: Iron comes out","i":11,"step":959}
+{"digest":"94da48c4b259122ccc28afe1fb5d54d503a66bbc8e5e921f11be8df5381b5cc0","do":"the report","i":12,"step":959}

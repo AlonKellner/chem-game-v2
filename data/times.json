@@ -13,7 +13,7 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1783.2,
+			"screen_s": 1780.7,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
@@ -48,12 +48,12 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 292.1,
+			"screen_s": 285.8,
 			"reading_s": 161.5,
-			"minutes": 8
+			"minutes": 7
 		},
 		"boiling_point": {
-			"screen_s": 64.1,
+			"screen_s": 67.8,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
@@ -138,7 +138,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1543.0,
+			"screen_s": 1545.5,
 			"reading_s": 181.0,
 			"minutes": 29
 		},
@@ -198,7 +198,7 @@
 			"minutes": 12
 		},
 		"gravimetric": {
-			"screen_s": 452.7,
+			"screen_s": 450.2,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -213,7 +213,7 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2592.6,
+			"screen_s": 2593.8,
 			"reading_s": 300.5,
 			"minutes": 48
 		},
@@ -253,7 +253,7 @@
 			"minutes": 4
 		},
 		"ksp": {
-			"screen_s": 826.2,
+			"screen_s": 824.9,
 			"reading_s": 288.0,
 			"minutes": 19
 		},
@@ -288,7 +288,7 @@
 			"minutes": 4
 		},
 		"mountain": {
-			"screen_s": 40.3,
+			"screen_s": 41.6,
 			"reading_s": 63.0,
 			"minutes": 2
 		},
@@ -403,9 +403,9 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6303.7,
+			"screen_s": 6310.0,
 			"reading_s": 381.5,
-			"minutes": 111
+			"minutes": 112
 		},
 		"solution_heat": {
 			"screen_s": 93.4,
@@ -413,7 +413,7 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 179.6,
+			"screen_s": 180.8,
 			"reading_s": 175.5,
 			"minutes": 6
 		},
@@ -448,7 +448,7 @@
 			"minutes": 5
 		},
 		"sulfate": {
-			"screen_s": 456.4,
+			"screen_s": 453.9,
 			"reading_s": 298.5,
 			"minutes": 13
 		},
@@ -493,7 +493,7 @@
 			"minutes": 6
 		},
 		"vapour": {
-			"screen_s": 83.6,
+			"screen_s": 82.3,
 			"reading_s": 89.5,
 			"minutes": 3
 		},
