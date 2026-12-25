@@ -142,6 +142,27 @@ found why (the rubber's two faces some 0.06 mm apart may trap rays the walk foll
 
 **Stopped here for a decision** (the brief's Q5); the options are in the report to the coordinator.
 
+### Option 1 weighed: the rubber as a thin shell, unbent (Torch, 2026-12-25)
+
+A ray through a slab of thickness `t` and index `n` leaves parallel to itself, moved sideways by
+`d = t sin(theta) (1 - cos(theta) / sqrt(n^2 - sin^2(theta)))`, `theta` its incidence: 0.20 t at 30 degrees, 0.52 t at 60,
+0.75 t at 75, 0.92 t at 85, t at grazing. The worst incidence the drawn shape has is at its outermost pixel, half a pixel
+inside its silhouette: `cos(theta) = sqrt(1 - (1 - delta / R)^2)`, `delta` half a pixel. Latex's n_D 1.519; the layout's
+11.75 px/cm a zoom (on a 1920 by 1080 window the screen's pixels are half the layout's: the flask's 14.5 cm is 85 px at 1x).
+
+| balloon | t | R | 1x | 2x | 4x | 8x | 16x (the most, `VIEW_MOST`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| slack, 30 mL | 0.44 mm | 1.9 cm | 0.35 mm, 0.41 px | 0.89 px | 1.87 px | 3.86 px | 0.42 mm, 7.88 px |
+| 60 mL | 0.30 mm | 2.5 cm | 0.29 px | 0.62 px | 1.29 px | 2.65 px | 5.40 px |
+| 300 mL | 0.09 mm | 4.2 cm | 0.09 px | 0.19 px | 0.40 px | 0.81 px | 1.64 px |
+| 3 L | 0.022 mm | 8.9 cm | 0.02 px | 0.05 px | 0.10 px | 0.20 px | 0.40 px |
+
+The shift passes a layout pixel from 2.2x (a slack balloon), 3.1x (60 mL) and 9.9x (300 mL); at 16x a slack balloon's
+band past a pixel is 241 pixel rows wide (of its 360), a 300 mL one's 74. Where it is largest little comes through
+(Fresnel's transmittance through both faces 0.45 at the outermost pixel at 1x, 0.07 at 16x), but over a wide band it is
+not: **option 1 loses a visible shift of what is seen through a small balloon from about 2x up** (4.5x on a 1080p window).
+Stopped again here, as Torch asked.
+
 ## Pictures
 
 `~/Library/Caches/chem-game-v2/evidence/stage-1429/`: `before_ball/` and `after_shape/`, each at the play's shots (empty,
