@@ -1451,7 +1451,7 @@ const Object &times() {
 const Object &smooth() {
 	static const Object cause{ .name = "a cause excluded",
 		.keys = {
-			K("id", STRING).req().words({ "room_lights", "displays" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
+			K("id", STRING).req().words({ "room_lights", "displays", "indicator_lamps" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
 			K("what", STRING).req().d("what it is"),
 			K("why", STRING).req().d("why what it changes may change at once"),
 		} };
