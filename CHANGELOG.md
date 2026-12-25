@@ -92,6 +92,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1340.0 (2026-12-25, Stage 1340; a test that walks data/ reads the file added there)
+
+- `docs/TDD_1340_A_NEW_FILE_IS_READ.md`. Tooling only. A branch's gate runs the tests that read the data it changed, and
+  a file added to `data/` is no longer hidden from the tests that walk the directory. No test is left out by it.
+
 ## 0.1331.0 (2026-12-25, Stage 1331; a run that yields to a train waits on no runner)
 
 - `docs/TDD_1331_YIELD_ON_THE_MAC.md`. Tooling only: no behaviour of the lab, no test and no limit moves.
