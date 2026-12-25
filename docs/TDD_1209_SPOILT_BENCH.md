@@ -20,7 +20,7 @@ cup short": "the acid goes into A, onto the water ... neither can be had back. T
   hand), its spoils untold. "go on" puts the card away and leaves the bench as it is.
 - **Puzzle 2** declares its mistake in each of its cups: 50 g of water (more than one cup's 40: two waters met) with
   2 mmol of chloride, the hint "Water and acid never part once they touch. Only one liquid can wait in another's cup
-  without mixing: which?".
+  without mixing: which?". (Stage 1372: above 40 g and above 1 mmol, from the goals' limits; `docs/TDD_1372_GENTLE_SPOIL.md`.)
 
 ## Tests
 

@@ -172,6 +172,11 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	const double driver = !table.has(kinetics.driver) ? 1.0 : gas_driver ? gas_share * pressure / P_STANDARD : molality(table, cell, kinetics.driver); // its concentration (GAME_SPEC §7)
 	steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) * (1.0 - exp(-drive));
+	// (Stage 1294) a crystal growing, to its measured law's order; dissolving stays first order
+	if (kinetics.growth_order != 1.0 && table.has(kinetics.in) && forward == (reaction.nu(kinetics.in) > 0)) {
+		steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) *
+				pow(1.0 - exp(-drive), kinetics.growth_order);
+	}
 	// (Stage 57) a crystal dissolving into its solution: its surface gives its ions up a thousand times as fast as it
 	// builds them in (a detachment, no lattice to make), so transport sets the pace; the surface's factor still takes
 	// the rate to nothing at equilibrium (D3)

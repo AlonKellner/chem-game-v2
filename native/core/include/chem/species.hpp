@@ -479,6 +479,9 @@ struct Kinetics {
 	// Scale (Stage 1168): `in`, a metal, under a coat of `driver`, its oxide: the depth of metal turned, squared, grows by
 	// k t (prefactor m^2/s), through a skin of `film` metres of metal turned before it was heated
 	double film = 0.0;
+	// Surface (Stage 1294): a crystal's growth goes with its surface's factor (1 - e^(-A/RT)) to this power, as a measured
+	// growth law G = k (S - 1)^g does (1: as before); its dissolving stays first order
+	double growth_order = 1.0;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {
