@@ -184,7 +184,64 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 		x.share_for = x.swirl_for;
 		x.share_held_up = x.suspended;
 	}
-	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
+	const double share = x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
+	return std::min(share, brim_cap(x));
+}
+
+// (Stage 1464, GAME_SPEC §6 A stir near the brim) the user's: "the stir should happen, but be constrained to some margin
+// from the brim, so a cup almost full could not get the full power of a stir". Its vortex's rim stands no nearer the lip
+// than its liquid's capillary length (what its surface bends over, sqrt(sigma / rho g): 2.7 mm of water), and its bar
+// turns no faster than makes that vortex: the depth a vortex hangs goes as its speed squared, and what the bar gives as
+// its speed cubed, so the power as the share to the one and a half. A cup too full for any vortex is stirred at the
+// floor: a vortex one capillary length deep, which its surface's tension holds flat ("a stir bar which is not strong
+// enough to disturb the surface"). A cup with room is stirred as before
+auto Lab::Impl::brim_of(Item &x) const -> void {
+	x.brim_near = false;
+	x.brim_margin_cm = 0.0;
+	x.brim_power = 1.0;
+	x.cap_cm3 = -1.0;
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || x.cell.index < 0) {
+		return;
+	}
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	const double mass = liquid_g(x), turn = turn_of(x);
+	if (!(mixture > 0.0) || !(mass > 0.0)) {
+		return;
+	}
+	const surface::Liquid of = surface::of(table(), layered(x) ? whole(x) : world().snapshot_cell(x.cell), kelvin(x));
+	const double margin = std::isfinite(of.length) && of.length > 0.0 ? of.length : 0.0;
+	// what the bar would turn it to with room enough, and whether that vortex comes near the lip: within the margin and
+	// what the liquid's level rises by before this is asked again (a part in a hundred of its volume over its surface)
+	const contents::Swirl most = contents::swirl(*g, turn, mixture, sediment, mass, 0.0);
+	const double free = contents::swirl(*g, turn, mixture, sediment, mass, std::min(STIR_WATTS * SWIRL_SECONDS, most.most)).share;
+	const contents::Lying l = contents::lying(*g, turn, mixture, sediment, free, 1);
+	const double rises = l.surface_area > 0.0 ? 1e-2 * mixture / l.surface_area : 0.0;
+	if (!l.liquid || !(l.liquid_level - l.lip_level > -margin - rises) || !(free > 0.0)) {
+		return;
+	}
+	x.brim_near = true;
+	x.brim_margin_cm = margin;
+	const double room = contents::brim_share(*g, turn, mixture, sediment, margin);
+	const double least = contents::floor_share(*g, turn, mixture, sediment, margin);
+	x.brim_power = chem::portable::pow(std::min(free, std::max(room, least)) / free, 1.5);
+}
+
+auto Lab::Impl::brim_cap(const Item &x) const -> double {
+	if (!x.brim_near) {
+		return 1.0;
+	}
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	const double turn = turn_of(x);
+	if (mixture + sediment != x.cap_cm3 || turn != x.cap_turn) { // (as it fills, every picture: its rim rises smoothly)
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		x.cap_share = g != nullptr ? contents::brim_share(*g, turn, mixture, sediment, x.brim_margin_cm) : 1.0;
+		x.cap_cm3 = mixture + sediment;
+		x.cap_turn = turn;
+	}
+	return x.cap_share;
 }
 
 auto Lab::Impl::vortex(const Item &x, double extra_cm3) const -> double {
@@ -1863,10 +1920,7 @@ auto Lab::Impl::set_stirring() -> void {
 		if (x.stirred || working || x.swirl > 0.0 || x.shaken > 0.0) {
 			const bool turning = x.stirred && liquid_m3(x) > 0.0;
 			shakes = x.shaken > 0.0 && liquid_m3(x) > 0.0 ? x.shaken * liquid_g(x) * 1e-3 : 0.0;
-			const double works = (turning ? STIR_WATTS : 0.0) + shakes;
-			if (x.stirs.index >= 0 && works != world().edges()[static_cast<size_t>(x.stirs.index)].power) {
-				world().set_power(x.stirs, works);
-			}
+			double works = (turning ? STIR_WATTS : 0.0) + shakes; // (Stage 1464: as the room to its brim allows, below)
 			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 			const Fill held = fill(x);
 			const double condensed = held.defined ? held.condensed * 1e6 : 0.0;
@@ -1888,7 +1942,9 @@ auto Lab::Impl::set_stirring() -> void {
 						const double depth = chem::portable::cbrt(condensed); // a vessel made to no shape: as deep as it is wide
 						x.swirl_most = mass * 1e-3 * GRAVITY * depth * 1e-2 / 3.0;
 					}
+					brim_of(x); // (Stage 1464)
 				}
+				works = (turning ? STIR_WATTS * x.brim_power : 0.0) + shakes;
 				// (Stage 213) the swirl goes toward what the turning holds it at exponentially over the step: what the step
 				// dissipates is its mean over the step, not its end's (a cup's ice melted by a stirrer spinning up took the
 				// end's pace for the whole of a long step, and led short steps' by a quarter)
@@ -1900,13 +1956,16 @@ auto Lab::Impl::set_stirring() -> void {
 				}
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
 				// suspension's solids too (Stage 316: what lifts them)
-				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
+				world().set_stirring(x.cell, (x.swirl > 0.0 ? x.brim_power * mean / SWIRL_SECONDS : 0.0) + shakes);
 				// (Stage 697, GAME_SPEC §6 Blending) what turns it: its stir bar, no longer than its share of the floor's width
 				// (data/glassware.json, stir_bar); shaken alone, the vessel whole (0: the column's own width)
 				const double floor_cm = g != nullptr ? 2.0 * g->radius_inside(g->floor + 0.1) : 0.0;
 				const double bar_cm = floor_cm > 0.0 ? std::min(glass::stir_bar_cm(), glass::stir_bar_most_of_width() * floor_cm) : glass::stir_bar_cm();
 				world().set_stirrer(x.cell, x.swirl > 0.0 ? bar_cm / 100.0 : 0.0);
-				gives = x.swirl / SWIRL_SECONDS + shakes;
+				gives = x.brim_power * x.swirl / SWIRL_SECONDS + shakes;
+			}
+			if (x.stirs.index >= 0 && works != world().edges()[static_cast<size_t>(x.stirs.index)].power) {
+				world().set_power(x.stirs, works);
 			}
 		}
 		// (Stage 316) and what a stream that landed in it left turning, given up as the swirl is (its flocs' shear)

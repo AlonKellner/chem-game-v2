@@ -1240,6 +1240,42 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 	return out;
 }
 
+// (Stage 1464) both by halving: the rim rises and the vortex deepens as its share grows (16 halvings: a share to 2e-5,
+// a hundredth of a millimetre of a vortex some centimetres deep)
+namespace {
+template <class Over> double share_where(Over over) {
+	if (!over(1.0)) {
+		return 1.0;
+	}
+	if (over(0.0)) {
+		return 0.0;
+	}
+	double lo = 0.0, hi = 1.0;
+	for (int pass = 0; pass < 16; ++pass) {
+		const double mid = 0.5 * (lo + hi);
+		(over(mid) ? hi : lo) = mid;
+	}
+	return lo;
+}
+} // namespace
+
+double brim_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double margin_cm) {
+	if (!(liquid_cm3 > 0.0)) {
+		return 1.0;
+	}
+	return share_where([&](double share) {
+		const Lying l = lying(vessel, turn, liquid_cm3, solid_cm3, share, 1);
+		return l.liquid && l.liquid_level - l.lip_level > -margin_cm;
+	});
+}
+
+double floor_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double margin_cm) {
+	if (!(liquid_cm3 > 0.0) || !(margin_cm > 0.0)) {
+		return 0.0;
+	}
+	return share_where([&](double share) { return lying(vessel, turn, liquid_cm3, solid_cm3, share, 1).vortex.height > margin_cm; });
+}
+
 namespace {
 Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex, double level_cm3);
 } // namespace
