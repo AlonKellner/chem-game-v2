@@ -683,7 +683,23 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		// sixth of its landing speed: data/drop_plume.json), its floor in its radii
 		Flowing::Plume p;
 		p.at = now_s;
+		p.from_s = now_s;
 		p.blended_at = now_s;
+		// (Stage 1186) its drop's splash, if one is drawn: its run from when its crater closed, the drop's liquid having
+		// lined it till then (drawn as its lining), so that the run's first frame, the drop just under the surface, is
+		// where the lining ends
+		{
+			const SplashDue *met = nullptr;
+			for (const SplashDue &l : splashes_due) {
+				const double landed = l.left + l.falls;
+				if (l.from == v.landed_from && l.into == v.id && landed <= now_s + 1.0e-9 && now_s - landed < 0.25 && (met == nullptr || landed > met->left + met->falls)) {
+					met = &l;
+				}
+			}
+			if (met != nullptr) {
+				p.from_s = met->left + met->falls + drops::splash(met->across_cm, met->cm_s, met->capillary_cm, 0.0).closed_s;
+			}
+		}
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
 		const double a = p.a_cm / 100.0, sinks = std::sqrt(std::fabs(v.landed_g) * a); // (its buoyant speed, m/s)
 		p.unit_s = a / sinks;
@@ -1006,8 +1022,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			if (!(kept > 0.0)) {
 				continue;
 			}
+			if (now_s < p.from_s) {
+				continue; // (Stage 1186: its drop lines its crater yet)
+			}
 			const lab::drop_plume::Run &r = *p.run;
-			const double age = (now_s - p.at) / p.unit_s;
+			const double age = (now_s - p.from_s) / p.unit_s;
 			const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
@@ -3570,7 +3589,9 @@ auto Ui::Impl::compose() -> void {
 						l->made = its != nullptr ? std::make_shared<const LayerView>(*its) : nullptr;
 					}
 					l->from = v.id, l->into = onto.id, l->left = left, l->falls = a.falls_s, l->across_cm = 2.0 * whole;
-					l->cm_s = contents::GRAVITY * a.falls_s; // (GRAVITY in cm/s^2: what it has fallen for, from rest)
+					// (its speed as it meets the surface: from rest, as far as it falls drawn, from hanging at the tip to touching
+					// the surface where it lands, a stirred liquid's cone there; GRAVITY in cm/s^2)
+					l->cm_s = std::sqrt(2.0 * contents::GRAVITY * std::max(under_cm - 2.0 * whole, 0.0));
 					l->capillary_cm = v.capillary_cm > 0.0 ? v.capillary_cm : 0.27;
 					l->aside = column_of(axis_x) - to_r.cx(), l->aloft = true;
 				}
@@ -3775,6 +3796,13 @@ auto Ui::Impl::compose() -> void {
 			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
 			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
 			body.crater_under = static_cast<float>(under);
+			if (age < s.closed_s && l.made) {
+				// (Stage 1186; Worthington: the hollow lined with the drop's milk) the drop's own liquid while its crater is open,
+				// gathered under its floor: its volume as an upright spheroid as wide as the crater and no narrower than the drop
+				// (so the ball it was as the crater opens and as it closes, where its plume goes on from), a layer nearer the eye
+				const double ball = 0.5 * l.across_cm, wide_cm = std::max(static_cast<double>(body.crater_half), ball), thin = ball * ball * ball / (wide_cm * wide_cm);
+				blob(view.items[static_cast<size_t>(left_from)], l.from + "~lining", bench_cm_x(column), bench_cm_z(y) - static_cast<double>(body.crater_depth) - thin, 0.0, 1.0, thin, wide_cm, wide_cm, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
+			}
 			if (s.jet > 0.0 && l.made) {
 				const double x = bench_cm_x(column), z = bench_cm_z(y);
 				blob(view.items[static_cast<size_t>(left_from)], l.from + "~jet", x, z + 0.5 * s.jet, 0.0, 1.0, 0.5 * s.jet, s.jet_half, s.jet_half, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
