@@ -492,10 +492,8 @@ TEST_CASE("periodic table: a slot newly open fades in, its dot fades out, and th
 	hand.pause(0.1);
 	std::vector<int> title{ hand.alpha_of("Compendium: periodic table") }, list{ hand.alpha_of("Compendium: substances you have met (1)") };
 	std::vector<float> shares{ hand.slot(29).share };
-	hand.held = true;
-	hand.frame();
-	hand.held = false;
-	for (int k = 0; k < 60; ++k) {
+	for (int k = 0; k < 60; ++k) { // (the press in the first frame, let go in the next: each frame looked at)
+		hand.held = k == 0;
 		hand.frame();
 		title.push_back(hand.alpha_of("Compendium: periodic table"));
 		list.push_back(hand.alpha_of("Compendium: substances you have met (1)"));
