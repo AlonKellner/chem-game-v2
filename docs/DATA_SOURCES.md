@@ -6242,3 +6242,15 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+## The metal chart (Stage 1173)
+GAME_SPEC §13.29. Made 2026-12-25. `data/metal_chart.json`; `lab::builtin_metal_chart` (`lab/metal_chart.hpp`).
+**Generated from the engine, not fetched.** `chem_tool metal-chart --write` computes each row by the engine's own
+speciation (`lab::make_metal_chart`: `chem::equilibrium_open` with the simulation's equilibria, a kilogram of water
+holding 0.01 mol of the metal ion and its nitrate at 25 °C, sodium hydroxide or nitric acid added, each edge bisected on
+the base). Its numbers are the tables' own, read through the engine: the solubility products, hydrolysis and complex
+constants of `data/species.json` and `data/reactions.json`, each with its own entry and source; the file adds none. The
+molality (0.01 mol/kg), the temperature (25 °C), the bar's end (pH 14) and the edge's share (0.1 % of the metal in the
+solid) are the design's (the user's, inbox question 1089). ctest `metal_chart_drift` and lab_tests (MC1) hold the file to
+a fresh making within 0.01 pH; lab_tests hold copper's and aluminium's edges to the lab's live vessels within 0.05 pH.
+**No measured precipitation pH** is in `data/`: a row would show one beside it, with its source, where the file gave it;
+the engine is never fitted to one.
