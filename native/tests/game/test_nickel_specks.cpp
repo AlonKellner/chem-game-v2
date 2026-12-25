@@ -267,3 +267,35 @@ TEST_CASE("nickel specks: pictures (Stage 1358)" * doctest::skip()) {
 		}
 	}
 }
+
+// one frame at 1300 s, the bottle's foot: the renderer's first frame against the truth (the converged picture)
+TEST_CASE("nickel specks: truth (Stage 1358)" * doctest::skip()) {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const char *out = std::getenv("OUT");
+	REQUIRE(out != nullptr);
+	while (static_cast<double>(ui->lab().view().ticks) < 1300.0 * 6.0e7) {
+		ui->frame(1.0 / 60.0);
+	}
+	const int x0 = 600, y0 = 490, w = 100, h = 80;
+	for (int f = 0; f < 3; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		for (const bool truth : { false, true }) {
+			if (truth && f > 0) {
+				continue;
+			}
+			std::string bytes(static_cast<size_t>(w * h * 3), '\0');
+			for (int y = 0; y < h; ++y) {
+				for (int x = 0; x < w; ++x) {
+					double rgb[3];
+					(truth ? lab::optics_truth : lab::smooth_first)(scene, x0 + x, y0 + y, rgb);
+					for (int c = 0; c < 3; ++c) {
+						const double v = std::clamp(rgb[c], 0.0, 1.0), srgb = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+						bytes[static_cast<size_t>((y * w + x) * 3 + c)] = static_cast<char>(static_cast<int>(std::lround(srgb * 255.0)));
+					}
+				}
+			}
+			std::ofstream(std::string(out) + (truth ? "/truth" : "/first") + std::to_string(f) + ".rgb", std::ios::binary) << bytes;
+		}
+	}
+}
