@@ -16,5 +16,67 @@ re-cut under q529).
 | Phase | What | State |
 |---|---|---|
 | 1179.1 | 783 carried from 977a50f9e, main merged, generated files written again | done |
-| 1179.2 | the stack's records once, on main after the game train | waiting |
-| 1179.3 | gate; queued with 721, 753, 770, 813 (WITH=stage-1179) | waiting |
+| 1179.2 | the stack's records once, on main after the game train | done (2026-12-25, below) |
+| 1179.3 | today's main merged; the train's J3 failure found and mended by Stage 1283, merged | done |
+| 1179.4 | gate; queued with 721, 753, 770, 813 (WITH=stage-1179) | waiting |
+
+## Two trains failed (2026-12-24), and why
+
+Runs 51673316045 and 51680184749: `lab_tests.supply_lab.21` (the potassium iodide split at 0.3 A) broke J3 at step 23, and
+`verify_golden.copper_cycle` moved 868 readings, the most by 253 of its resolution. Main passed alone.
+
+**J3** was main's own flaw, which 1179 only reached: the circuit's nodal solve stalled and the step ended unsolved (no current,
+a diffusion potential of -1.93e-7 V left across a segment carrying nothing). 1179 moved a hydrogen couple's equilibrium at that
+step by 0.16 mV; main's solve at the same step walked at rounding's floor for 7 rounds before a slope crossed, 1179's for 84. The
+mend is its own stage, landing first: Stage 1283 (`docs/TDD_1283_CIRCUIT_SOLVE.md`), merged here. With it the supply lab's file
+passes on this stack (its 21st with every case).
+
+**copper_cycle's 253** is 1179's own (Stage 721's, as its record first made it, `docs/TDD_753_GAS_LAYERS.md`): the warning that
+the funnel's glass is strained past half, at 253.3 s, which main's run never gives; it has nothing of a circuit.
+
+## Records made again on today's main (2026-12-25)
+
+Main's records of the marked experiments taken whole, then made again on this branch's build: the digests on the runners (run
+51691125883; iodide_electrolysis on 1283's solve, run 51697846942), the demo session on the Mac. Against main's records:
+
+| Experiment | Moved | Beyond its resolution |
+|---|---|---|
+| copper_cycle | 863 | 58, listed for the user (below) |
+| alum | 2680 | 59, listed for the user (below) |
+| activity_series | 820 | none (the most 0.94 of one: a1's temperature, 42.18 to 42.27 C) |
+| carbonate | 32 | none (0.32: the dish, 436.38 to 436.35 C) |
+| ammine | digest alone | none |
+| demo | 544 | none (0.006) |
+| iodide_electrolysis (against 1283's) | 20 | none (0.008: the beaker's nitrogen) |
+| the demo session | 884 | none (0.0046: the flask, 64.8496 to 64.8491 C) |
+
+(The sessions' list that `make sessions` put to the approvals, 26 readings past their resolution, held the session to 1179's
+own record of 12-24, on an older main; against main's it is the line above.)
+
+**copper_cycle**, beyond its resolution (Stage 721's drained beaker: dry by 247 s, its steamy gas swapped with the room's air
+by buoyancy where main's trace of water held it to diffusion):
+
+| Reading | Steps | The most |
+|---|---|---|
+| the funnel strained past half (warning 4) | 15-16 | none on main; 253.3 s (253 of its resolution) |
+| the beaker's temperature | 7-16 | step 12: 75.79 to 66.37 C (94) |
+| the beaker's water | 7-9 | step 8: 51.03 to 51.20 g (17) |
+| the flask's water | 10-16 | step 12: 50.32 to 50.47 g (15) |
+| the funnel's temperature | 10-14 | step 10: 81.02 to 82.19 C (12) |
+| the beaker's nitrogen | 8-14 | step 12: 0.127 to 0.233 g (11) |
+| the flask's temperature | 10-16 | step 10: 70.85 to 71.76 C (9.1) |
+| the beaker's steam | 12-14 | step 12: 0.081 to 0.024 g (5.7) |
+| the dish's temperature | 14 | 47.08 to 47.54 C (4.6) |
+| the beaker's oxygen | 12-14 | step 12: 0.039 to 0.071 g (3.2) |
+| the funnel's water | 10-11 | step 10: 39.68 to 39.71 g (3.0) |
+| warning 3's time | 8-16 | step 8: 218.4 to 216.3 s (2.1) |
+| the beaker's pH | 7 | 3.361 to 3.345 (1.6) |
+
+**alum**, beyond its resolution (its ice bath, as Stage 721's record of it):
+
+| Reading | Steps | The most |
+|---|---|---|
+| the bath's water and ice | 5-19 | step 5: 87.23 to 87.10 g of water, 372.78 to 372.91 g of ice (13) |
+| warnings 1 and 2's times | 26-29 | step 26: 15911 to 15906 s (4.8) |
+| the beaker's temperature | 5 | 41.27 to 41.41 C (1.4) |
+| the beaker's and the flask's water | 8-29 | 19.58 to 19.59 g, 37.75 to 37.76 g (1.0) |
