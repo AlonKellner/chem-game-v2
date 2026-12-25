@@ -522,6 +522,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 1192 (`docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`): `bubbles::Floor::layers`' third value (a layer's water
   activity) and `water_kg`; `boil()` reads each layer's own boiling point (`saturation_at`) and draws no departing bubbles
   from a film shallower than one.
+  Stage 1413 (`docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`): `boil()` boils a film shallower than a bubble by the share
+  of each bubble it holds, x²(3 − 2x) (none under a bubble a second); `Lab::Impl::born_through` (`lab_pouring.cpp`, from
+  `follow_grown`) moves a settling cloud's top toward its level by the share of its held solids the step made.
   Stage 1357 (`docs/TDD_1357_BOILING_FRONT_WIDENS.md`): `ItemView::bubbles_end_cm` (`lab_views.cpp`), where a boil's
   bubbles reach the surface, is its swollen surface (`depth_cm`), which the picture and the sound both read.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
