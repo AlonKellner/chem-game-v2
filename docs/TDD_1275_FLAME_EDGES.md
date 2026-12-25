@@ -241,8 +241,11 @@ Limits, written before the numbers (`test_display.cpp`): under the room's white 
 671 and 535 nm from 1.5 to 999 room whites, L* kept within 1e-9, chroma the rule's within 1e-6, hue within 1e-6°; at
 the peak a grey (chroma under 1e-6 of L*). Read: under the room's white exact; the rest held to single precision only
 (the rule runs in floats, as on the GPU): L* within 6e-8, chroma within 5e-5, hue within 2.4e-5° (0.011° at 999
-whites, where the chroma left is 3e-4 of the light's); at the peak chroma 1.4e-4 of 116 (under). The double's limits
-were wrong for a float rule: set again at 1e-6, 1e-4 and 0.05°, and so listed.
+whites, where the chroma left is 3e-4 of the light's); at the peak chroma 1.4e-4 of 116 (under). The limits were
+wrong when they were set: the rule was always meant to run in single precision, as the shader it is (the CPU's
+reference compiles the same text in floats), and a float's L* carries some 1e-7 of rounding, its hue some 1e-5°, far
+more where little chroma is left; a double's 1e-9 could never hold. Set again after reading, at 1e-6, 1e-4 and 0.05°,
+and listed for the user, who decides.
 
 What moved (the same tests' run on the whitened tip, run/stage-1275/f56aba627; limits kept except where listed):
 
