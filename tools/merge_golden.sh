@@ -18,6 +18,13 @@ ours=$2
 theirs=$3
 path=${4:-$2}
 cmp -s "$ours" "$theirs" && exit 0 # (both sides alike: nothing to re-record)
+# (Stage 1442) one side main's of now, the other an older one of main's: neither side made it, main's of now, no mark
+newer=$(python3 -I "$(dirname "$0")/merge_records.py" --newer "$ours" "$theirs" "$path" 2> /dev/null)
+if [ -n "$newer" ]; then
+	[ "$newer" = theirs ] && { cat "$theirs" > "$ours" || exit 1; }
+	echo "merge_golden: $path: main's of now, the other side's being an older one of main's" >&2
+	exit 0
+fi
 # (CHEM_GOLDEN_MARK: a dry run's own file, `make land-check`'s merge-tree, so a look leaves no mark)
 mark="${CHEM_GOLDEN_MARK:-$(git rev-parse --git-dir)/golden_rerecord}"
 grep -qxF "$path" "$mark" 2> /dev/null || echo "$path" >> "$mark"

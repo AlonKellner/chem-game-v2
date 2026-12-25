@@ -128,3 +128,63 @@ TEST_CASE("layers boil surface: the user's two-layer beaker boiling, its bubbles
 	CHECK(heard > 0);
 	CHECK(short_of == 0);
 }
+
+TEST_CASE("layers boil drawn front: the user's two-layer beaker heated to a boil, the front drawn between its layers widens on screen while its bubbles cross it (Stage 1380)") {
+	// the limits, set before the play was read: while two layers stand, the front drawn between them (the band table's
+	// spread l, Stage 955, in pixels at the view) grows by 2 pixels at least from the first frame its bubbles cross their
+	// boundary, and never narrows by more than its 2 % rounding
+	const double GROWS_PX = 2.0, ROUNDING = 0.021;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("data/benches/layers.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto at = [&](double seconds) {
+		while (static_cast<double>(ui->lab().view().ticks) / lab::TICKS_PER_SECOND < seconds) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	at(2.08);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "take", "supply": "burner"})", why), why);
+	at(2.64);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	at(6.43);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1.0})", why), why);
+	double first = -1.0, most = 0.0, was = -1.0;
+	int crossing = 0, narrowed = 0, first_frame = -1;
+	for (int f = 0; f < 60 * 60 * 5; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::LabView view = ui->lab().view();
+		const lab::ItemView *b = beaker_of(view);
+		REQUIRE(b != nullptr);
+		if (b->layers.size() < 2) {
+			was = -1.0;
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		const int body = lab::optics_body(scene, "beaker");
+		REQUIRE(body >= 0);
+		const float *form = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::FORM) * 4];
+		const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+		const float *bands = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
+		double spread_cm = 0.0;
+		for (int k = 1; k < static_cast<int>(bands[0]); ++k) {
+			spread_cm = std::max(spread_cm, -static_cast<double>(bands[1 + L::BAND_STRIDE * k + 4]));
+		}
+		const double px = form[1] > 0.0f ? spread_cm / form[1] : 0.0;
+		const bool crosses = b->boiling && b->bubbles_end_cm >= b->depth_cm * b->layers.back().solution_ml() / (b->layers.front().solution_ml() + b->layers.back().solution_ml());
+		if (crosses) {
+			++crossing;
+			first = first < 0.0 ? px : first;
+			first_frame = first_frame < 0 ? f : first_frame;
+			most = std::max(most, px);
+		}
+		narrowed += was > 0.0 && px < was * (1.0 - ROUNDING) ? 1 : 0;
+		if (f % 120 == 0 || crosses) {
+			MESSAGE("frame " << f << ": crosses " << crosses << " front " << b->layers.front().front_mm << " mm, drawn " << px << " px (" << spread_cm << " cm)");
+		}
+		was = px;
+	}
+	MESSAGE(crossing << " frames its bubbles crossed between two layers, from frame " << first_frame << "; the drawn front from " << first << " px to " << most << " px; narrowed in " << narrowed);
+	CHECK(crossing > 0);
+	CHECK(most - first >= GROWS_PX);
+	CHECK(narrowed == 0);
+}
