@@ -344,3 +344,45 @@ TEST_CASE("puzzle help: at a person's pace: the cabinet opened, every part's box
 	}
 	CHECK(parts >= 2);
 }
+
+// (Stage 1371, Playtest on e609e6874) a thing chosen, by a press that took it up and put it down or by the right button, and
+// the hand pointing at another thing: that one is told as it is with nothing chosen, its label with it. Before, only the
+// thing the details showed was told by its label, so once a cup had been put down pointing at the next said "Nothing
+// that can be told changed" (Esc, or the right button on that very cup, brought it back; a press on the bare bench did not)
+TEST_CASE("puzzle help: at a person's pace: after a cup is taken up and put down, pointing at another cup tells its label, as before anything was chosen (Stage 1371)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	open_puzzle(*ui, "one_cup_short");
+	lab::HandPlayer p(std::move(ui), lab::TextLimits{}, "test");
+	const auto middle = [&](const std::string &name) { // (where the screen has it: a hand points there)
+		for (const lab::a11y::Element &e : p.ui().elements()) {
+			if (e.name == name) {
+				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+			}
+		}
+		float x = 0.0f, y = 0.0f; // (a square of the bench: no element of its own)
+		REQUIRE_MESSAGE(reach::locate(p.ui(), name, x, y), "not on the screen: " << name);
+		return std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y));
+	};
+	const auto value = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : p.ui().elements()) {
+			if (e.name == name) {
+				return e.value;
+			}
+		}
+		return std::string();
+	};
+	const std::string c = middle("item:cup_c");
+	const std::string first = p.act("move " + c + " in 0.5");
+	INFO("cup C, nothing chosen: " << first);
+	REQUIRE(first.find("\"cup C\"") != std::string::npos); // (Stage 1247 on main: the cups wear typed labels, "cup C" its told label, no longer "wants the oil")
+	p.act("move " + middle("item:cup_a") + " in 0.5");
+	p.act("click"); // taken up,
+	p.act("move " + middle("square:20,18") + " in 0.5");
+	p.act("click"); // and put down: chosen
+	p.act("wait 0.5");
+	const std::string again = p.act("move " + c + " in 0.5");
+	INFO("cup C, cup A chosen: " << again);
+	CHECK(again.find("\"cup C\"") != std::string::npos);
+	CHECK(again.find("Nothing that can be told changed") == std::string::npos);
+	CHECK(value("item:cup_c").find("cup C") != std::string::npos);
+}
