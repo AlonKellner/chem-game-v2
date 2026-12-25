@@ -110,7 +110,7 @@
 		{
 			"part": "The mixtures",
 			"title": "Mixture 1",
-			"text": "Put the cuvette back on a free square and mixture 1 in the spectrophotometer. In the notebook write Fe = 0.00100 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ absorbance\".",
+			"text": "Put the cuvette back on a free square and mixture 1 in the spectrophotometer. In the notebook write Fe = 0.00100 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ A\".",
 			"checks": [
 				{
 					"text": "mixture 1 in its well",
@@ -180,7 +180,7 @@
 		},
 		{
 			"title": "Mixture 2",
-			"text": "Put the cuvette back on a free square and mixture 2 in the spectrophotometer. In the notebook write Fe = 0.00200 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ absorbance\".",
+			"text": "Put the cuvette back on a free square and mixture 2 in the spectrophotometer. In the notebook write Fe = 0.00200 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ A\".",
 			"checks": [
 				{
 					"text": "mixture 2 in its well",
@@ -244,7 +244,7 @@
 		},
 		{
 			"title": "Mixture 3",
-			"text": "Put the cuvette back on a free square and mixture 3 in the spectrophotometer. In the notebook write Fe = 0.00300 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ absorbance\".",
+			"text": "Put the cuvette back on a free square and mixture 3 in the spectrophotometer. In the notebook write Fe = 0.00300 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ A\".",
 			"checks": [
 				{
 					"text": "mixture 3 in its well",
@@ -308,7 +308,7 @@
 		},
 		{
 			"title": "Mixture 4",
-			"text": "Put the cuvette back on a free square and mixture 4 in the spectrophotometer. In the notebook write Fe = 0.00500 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ absorbance\".",
+			"text": "Put the cuvette back on a free square and mixture 4 in the spectrophotometer. In the notebook write Fe = 0.00500 (its iron(III), mol/L); then right-click the spectrophotometer and click \"+ A\".",
 			"checks": [
 				{
 					"text": "mixture 4 in its well",

@@ -147,10 +147,42 @@ def save(path, value):
 	os.replace(path + f".{os.getpid()}", path)
 
 
-def note_known(known, main_tip, now=None):
-	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use."""
+def older_main(tip, than):
+	"""(Stage 1289) Whether TIP is a commit of main before THAN."""
+	return bool(tip and than and tip != than) and subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", tip, than],
+	                                                             capture_output=True).returncode == 0
+
+
+MENDED_H = 24.0  # (Stage 1360) how long what main mended still excuses a gate that ran before
+
+
+def mended_of(prev, known, now, until):
+	"""(Stage 1360, docs/TDD_1360_JUDGED_BY_ITS_TIME.md) What main failed and passes now: {entry: its row, "mended_at" (when
+	read) and "until": a run begun before then may have had main's failure in it}. PREV: main_known.json as it stands."""
+	was, out = prev.get("known"), {}
+	for n, i in {**(prev.get("mended") or {}), **{n: {**i, "mended_at": now, "until": until or now} for n, i in
+	             (was.items() if isinstance(was, dict) else ()) if isinstance(i, dict)}}.items():
+		if n not in known and now - i.get("mended_at", 0) < MENDED_H * 3600 and not i.get("expired"):
+			out[n] = i
+	return out
+
+
+def mended_then(got, began):
+	"""(Stage 1360) {entry: its row} of GOT's (main_known.json) mended ones that main still failed for a run begun at BEGAN."""
+	return {n: i for n, i in (got.get("mended") or {}).items() if began and began < i.get("until", 0)}
+
+
+def note_known(known, main_tip, now=None, older=older_main, until=None):
+	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use. (Stage 1289) Those read
+	for a train on an older main are that train's alone: not written over a newer main's (kept.1, mended at 00:00 on
+	2026-12-25 and passed by main's run, was written back at 00:15 from the main before it, and its alarm rang anew).
+	(Stage 1360) UNTIL: when main's newest judged run began: what leaves the list here is kept as mended (`mended_of`)."""
+	prev = load(known_path(), {})
+	if older(main_tip, prev.get("tip")):
+		return
 	try:
-		save(known_path(), {"at": now or time.time(), "tip": main_tip, "known": known})
+		at = now or time.time()
+		save(known_path(), {"at": at, "tip": main_tip, "known": known, "mended": mended_of(prev, known, at, until)})
 	except OSError:
 		pass
 
@@ -641,8 +673,41 @@ def self_test_1018():
 			os.environ["LAND_LANDING"] = saved
 
 
+def self_test_1289():
+	"""(Stage 1289) An older main's known failures are not written over a newer one's; the same one's and a newer one's are."""
+	import tempfile
+	global land_dir
+	saved, order = land_dir, ["a", "b", "c"]
+	older = lambda tip, than: tip in order and than in order and order.index(tip) < order.index(than)
+	with tempfile.TemporaryDirectory() as d:
+		land_dir = lambda: d
+		try:
+			kept = lambda known, tip: note_known(known, tip, older=older) or load(known_path(), {})["known"]
+			assert kept({"x": {}}, "b") == {"x": {}} and kept({}, "b") == {}, "the same main read again"
+			assert kept({"x": {}}, "a") == {}, "an older main"
+			# (Stage 1360) 2026-12-25 09:31: main passed chem_tool_play_puzzle, and gates of 06:30 that failed on it were judged red
+			save(known_path(), {})
+			note_known({"p": {"tree": "core"}, "old": {"expired": True}}, "b", now=1000.0, older=older)
+			note_known({}, "c", now=2000.0, older=older, until=1500.0)
+			got = load(known_path(), {})
+			assert set(got["mended"]) == {"p"} == set(mended_then(got, 1400.0)) and mended_then(got, 1600.0) == {} == mended_then(got, None), got
+			note_known({}, "c", now=2000.0 + 3600, older=older, until=5000.0)
+			assert load(known_path(), {})["mended"]["p"]["until"] == 1500.0, "kept as it was"
+			note_known({"p": {}}, "c", now=6000.0, older=older)
+			assert load(known_path(), {})["mended"] == {}, "failed again: main's known"
+			note_known({}, "c", now=6000.0, older=older)
+			note_known({}, "c", now=6000.0 + 25 * 3600, older=older)
+			assert load(known_path(), {})["mended"] == {}, "a day at most"
+			save(known_path(), {"at": 1, "tip": "b", "known": {}})
+			assert kept({"y": {}}, "c") == {"y": {}} and kept({}, None) == {} and kept({"z": {}}, "a") == {"z": {}}, "no tip said: written"
+		finally:
+			land_dir = saved
+	assert not older_main("a", "a") and not older_main(None, "a") and not older_main("a", None)
+
+
 def self_test():
 	self_test_1018()
+	self_test_1289()
 	import tempfile
 	global land_dir
 	saved = land_dir

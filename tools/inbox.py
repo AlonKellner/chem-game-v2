@@ -521,11 +521,13 @@ def self_test():
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
     with tempfile.TemporaryDirectory() as d:
-        line = next(l for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")) if l.startswith("text = "))
-        open(os.path.join(d, "Makefile"), "w").write(line + "ask:\n\t@printf '%s|' $(call text,SUMMARY) $(call text,LOOK)\n")
-        said = "a $10 limit, it's `date` $(HOME) \"x\" # y"
-        r = subprocess.run(["make", "-s", "-C", d, "ask", "SUMMARY=" + said], capture_output=True, text=True)
-        assert r.stdout == said + "||", (r.stdout, r.stderr)
+        made = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Makefile")).read()
+        lines = made[made.index("define CHEM_NL"):made.index("\n", made.index("\ntext = ") + 1) + 1]
+        open(os.path.join(d, "Makefile"), "w").write(lines + "ask:\n\t@printf '%s|' $(call text,SUMMARY) $(call text,LOOK)\n")
+        # (Stage 1383) and its line breaks: two sessions' asks were lost to one, blamed on the apostrophe beside it
+        for said in ("a $10 limit, it's `date` $(HOME) \"x\" # y", "the user's\nsecond line\n\nfourth's `x`"):
+            r = subprocess.run(["make", "-s", "-C", d, "ask", "SUMMARY=" + said], capture_output=True, text=True)
+            assert r.stdout == said + "||", (r.stdout, r.stderr)
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
         os.environ["CHEM_INBOX"] = d
         os.environ["CHEM_APPROVALS"] = os.path.join(d, "approvals")  # (the machine's own lists are not the test's)
@@ -734,7 +736,8 @@ def main(argv):
         if args.kind == "signoff":  # (Stage 1001) asked complete: the pace held, a screen stage's person-paced test
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import ask_complete
-            lacks = ask_complete.missing(os.getcwd())
+            by = []
+            lacks = ask_complete.missing(os.getcwd(), by)
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -743,6 +746,8 @@ def main(argv):
                 return 1
             if lacks:
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
+            if by:
+                args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
