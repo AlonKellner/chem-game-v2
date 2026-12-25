@@ -1,0 +1,104 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "Puzzle 1's guidance of the hand (GAME_SPEC §13.7 Puzzles, Stage 1171) on data/puzzles/pour_apart.json: the whole cup poured at once, the oil off the water by a held pour to the line, the water after. A puzzle's steps are free: the held pour is taken; the play goes by the pour's menu.",
+	"title": "Three liquids, three cups",
+	"bench": "../puzzles/pour_apart.json",
+	"steps": [
+		{
+			"part": "Pour it all",
+			"title": "The acid into A",
+			"text": "Pick up the cup of hydrochloric acid, hold it over cup A and press and hold there until it is empty. Then put it back.",
+			"why": "A cup can be poured out whole: the acid is wanted all in one place.",
+			"checks": [
+				{
+					"text": "the acid in cup A",
+					"when": {
+						"item": "cup_a",
+						"species": "water",
+						"above_g": 18
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:acid",
+						"item:cup_a"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"part": "A little at a time",
+			"title": "The oil off the water, into C",
+			"text": "Pick up the cup of oil and water, hold it over cup C and hold the pour. Let go when the line between the layers reaches the lip.",
+			"why": "The oil lies on top, so it reaches the lip first.",
+			"checks": [
+				{
+					"text": "the oil in cup C",
+					"when": {
+						"item": "cup_c",
+						"species": "cyclohexane",
+						"above_g": 20
+					}
+				},
+				{
+					"text": "the water kept back",
+					"when": {
+						"item": "layers",
+						"species": "water",
+						"above_g": 45
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:layers",
+						"item:cup_c"
+					]
+				},
+				{
+					"type": "28"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The water into B",
+			"text": "Pick up the same cup, hold it over cup B and pour all that is left.",
+			"checks": [
+				{
+					"text": "the water in cup B",
+					"when": {
+						"item": "cup_b",
+						"species": "water",
+						"above_g": 45
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:layers",
+						"item:cup_b"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		}
+	]
+}
