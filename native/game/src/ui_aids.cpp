@@ -1,5 +1,7 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+
+#include "lab/text_metrics.hpp"
 #include "chem/builtin_ids.hpp"
 
 namespace lab {
@@ -634,7 +636,12 @@ auto Ui::Impl::paint_notebook() -> void {
 	for (int k = 0; k < TAB_COUNT; ++k) {
 		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, k == LOG_TAB || k == CHART_TAB ? 13.0f : 14.0f); // (Stage 58; Stage 1173: the log, the chart)
 	}
-	button(notebook_rect("close"), "close", false, 13);
+	{ // (Stage 1173) "×" in the middle of its 40 by 30, which a press takes whole; read aloud "close" (ui_a11y.cpp)
+		const Rect r = notebook_rect("close");
+		const float size = 22.0f, w = static_cast<float>(typeset::width("\u00d7", size, typeset::Face::Regular));
+		rect_fill(r, BUTTON);
+		text(r.x + (r.w - w) / 2.0f, r.y + r.h / 2.0f + size / 3.0f, "\u00d7", INK, size);
+	}
 	if (notebook_tab == LOG_TAB || notebook_tab == CHART_TAB) {
 		paint_lists();
 		return;

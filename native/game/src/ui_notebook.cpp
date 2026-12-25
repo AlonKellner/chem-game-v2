@@ -301,7 +301,7 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 84, NOTEBOOK.y + 12, 80, 30 }; // (Stage 60: four)
 		}
 	}
-	if (what == "close") { // (Stage 1173: narrower, at the panel's edge, for the log's and the chart's tabs)
+	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, room for the log's and the chart's tabs; never smaller)
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + 12, 40, 30 };
 	}
 	if (what == "erase") {

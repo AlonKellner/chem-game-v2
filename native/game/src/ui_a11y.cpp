@@ -482,6 +482,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+		} else if (name == "notebook:close") {
+			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
 		}

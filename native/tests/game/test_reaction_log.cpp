@@ -275,7 +275,7 @@ TEST_CASE("the reaction log: at a person's pace: chalk tipped into acid is logge
 		}
 		was = now;
 	}
-	MESSAGE("the most a row moved in a frame: ", most, " px");
+	MESSAGE("the most a row moved in a frame by the wheel (three notches): ", most, " px");
 	CHECK(most > 0.0f);
 	CHECK(most <= 15.0f);
 	REQUIRE(was);
@@ -298,7 +298,44 @@ TEST_CASE("the reaction log: at a person's pace: chalk tipped into acid is logge
 		}
 		newest = now;
 	}
+	MESSAGE("the most a row moved in a frame as a new row came on top (the push-down): ", moved, " px");
 	CHECK(row_saying(*live, equation));
 	CHECK(moved > 0.0f);
 	CHECK(moved <= 15.0f);
+}
+
+TEST_CASE("the reaction log: at a person's pace: the notebook's close, a 40 by 30 \"\u00d7\" read as \"close\", shuts the notebook from the reactions tab (Stage 1173)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	Hand hand{ *ui };
+	hand.click("notebook");
+	hand.click("notebook:tab:reactions");
+	const std::optional<lab::a11y::Element> close = element(*ui, "notebook:close");
+	REQUIRE(close);
+	CHECK(close->label == "close");
+	CHECK(close->role == lab::a11y::Role::Button);
+	CHECK(close->w >= 40.0f); // (its press area the drawn rect itself)
+	CHECK(close->h >= 30.0f);
+	// drawn as "×" within it, at no squeezed size; no word "close" drawn there
+	bool cross = false, word = false;
+	const lab::DrawList &d = ui->draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || c.x < close->x - 1.0f || c.x > close->x + close->w + 1.0f || c.y < close->y - 1.0f || c.y > close->y + close->h + 1.0f) {
+			continue;
+		}
+		const std::string t(d.text.c_str() + c.first);
+		cross = cross || (t == "\u00d7" && c.h >= 18.0f);
+		word = word || t == "close";
+	}
+	CHECK(cross);
+	CHECK_FALSE(word);
+	// the hand goes to it at a person's pace (half a second), presses: the notebook shuts
+	hand.click("notebook:close");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(element(*ui, "notebook:close"));
+	CHECK_FALSE(element(*ui, "notebook:tab:reactions"));
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(reach::locate(*ui, "notebook:tab:reactions", x, y));
+	CHECK(element(*ui, "notebook")); // (its button back on the bar, to open it again)
 }
