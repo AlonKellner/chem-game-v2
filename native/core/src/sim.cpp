@@ -3924,7 +3924,16 @@ bool Simulation::project(CellId cell) {
 	if (solving_) {
 		const CellMeta &m = world_.meta(cell);
 		const bool pressed = m.pressed && m.layer && (m.over != 0.0 || m.cushion > 0.0);
-		if (!thermal(cell).sealed && !pressed) {
+		// (Stage 1345) a speck of liquid, fewer quanta than the guide's GUIDE_QUANTA (the dozen quanta of water a dried dish
+		// keeps on its salt, its ions a quantum each): no solution the activity model can say, and the solve crawled to it
+		// in 30 to 70 part steps a step. The step's own settling, a reaction at a time to its quanta, takes it
+		int64_t speck_liquid = 0;
+		for (size_t s2 = state.amount.first(); s2 < state.amount.size(); s2 = state.amount.after(s2)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+			speck_liquid += d.phase == Phase::Liquid && !d.wall ? state.amount[s2] : 0;
+		}
+		const bool a_speck = speck_liquid > 0 && speck_liquid < GUIDE_QUANTA;
+		if (!thermal(cell).sealed && !pressed && !a_speck) {
 			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `place`: each
 			// of its solver's reactions' place among the flows
 			const auto take = [&](const Settling &settling, const auto &place) {
@@ -4007,6 +4016,25 @@ bool Simulation::project(CellId cell) {
 				return false;
 			};
 			bool was_wet = wet(state);
+			// (Stage 1345) The passes go on while one moves the cell by what the step's guide would see: a pass (its dry
+			// solve, then the solve) that moved no species by more than the guide's floor (GUIDE_FLOOR of the cell's matter,
+			// or GUIDE_QUANTA) is the film drying slower than passes can help, and the next step's settling takes it on.
+			// copper_cycle's cooling dish, 48 ug of water at the edge among four salts, gave up ten quanta of its water a
+			// pass, all eight passes every step
+			std::optional<CellState> solved_at; // the cell as the last pass's solve left it
+			const auto within_floor = [](const CellState &was, const CellState &is) {
+				int64_t total = 0;
+				for (size_t s2 = is.amount.first(); s2 < is.amount.size(); s2 = is.amount.after(s2)) {
+					total += is.amount[s2];
+				}
+				const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+				for (size_t s2 = either_from(was.amount, is.amount, 0); s2 < is.amount.size(); s2 = either_from(was.amount, is.amount, s2 + 1)) {
+					if (std::fabs(static_cast<double>(is.amount[s2] - was.amount[s2])) > floor) {
+						return false;
+					}
+				}
+				return true;
+			};
 			for (int pass = 0; pass < DRY_PASSES; ++pass) {
 				std::optional<CellState> met_at; // the cell as this pass met it, where a dry solve may follow
 				if (!dry_rated_.empty()) {
@@ -4027,6 +4055,12 @@ bool Simulation::project(CellId cell) {
 					if (pass + 1 < DRY_PASSES) {
 						continue; // (its first dissolving liquid made: solved again, what it holds awake)
 					}
+				}
+				if (solved_at && within_floor(*solved_at, state)) {
+					break; // (Stage 1345: as the last pass, a solve its end)
+				}
+				if (!dry_rated_.empty()) {
+					solved_at = state;
 				}
 				if (pass + 1 == DRY_PASSES) {
 					break; // (the step's settling ends with a solve: the next step's takes the film on)

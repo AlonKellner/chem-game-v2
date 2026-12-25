@@ -39,6 +39,11 @@ namespace {
 constexpr int ROUNDS = 64;
 constexpr int ROUNDS_MOST = 256;
 constexpr int CRAWL = 16;
+// (Stage 1345) a part of the range's measure (its sums, whatever their sign) past its edge the numbers cannot tell: a
+// cell let go at the edge stands at it to a part in 1e16, either side
+constexpr double EDGE_NOISE = 1e-12;
+// (Stage 1345) the halvings that find where a round's step meets the edge (to a part in 2^40 of the step)
+constexpr int TO_EDGE = 40;
 // (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
 // cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
 constexpr double GOING = 5.0;
@@ -757,12 +762,15 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			}
 		}
 		double beyond = range_apart; // how far past the range the cell stands, mol (under nought: within it)
+		double measure = std::fabs(range_apart); // (Stage 1345) the range's sums, whatever their sign: what `beyond` is a difference of
 		for (size_t r = 0; r < reacting; ++r) {
 			if (active[r] && !solid[r]) {
 				beyond += range[r] * m[r];
+				measure += std::fabs(range[r] * m[r]);
 			}
 		}
-		if (!bound && beyond > 0.0) {
+		// (Stage 1345) past it by more than the numbers can tell (EDGE_NOISE of the measure)
+		if (!bound && beyond > EDGE_NOISE * measure) {
 			// a round took it past the range (a liquid going with its ions still in it): held from here
 			bound = true;
 			phases_from = out.rounds;
@@ -1015,6 +1023,31 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				}
 			}
 		}
+		// (Stage 1345) A step that would take a cell within the range past its edge is taken to the edge, and held there from
+		// the next round: the ideal slope's step, its coefficients' turn unseen, took a film at the edge far past it (its
+		// water up a sixth, its last nitrate dissolved), and a score of part steps came back. copper_cycle's dish, 48 ug of
+		// water among four salts at 20 mol/kg, settled in 57 to 75 rounds a solve; where the step meets the edge, in 8
+		bool to_edge = false;
+		if (!bound && beyond < 0.0) {
+			const auto past = [&](double t) {
+				double b = range_apart;
+				for (size_t r = 0; r < reacting; ++r) {
+					if (active[r] && !solid[r]) {
+						b += range[r] * m[r] * exp(std::max(t * step[r], -30.0));
+					}
+				}
+				return b;
+			};
+			if (past(take) > EDGE_NOISE * measure) {
+				double inside = 0.0, beyond_at = take;
+				for (int halving = 0; halving < TO_EDGE; ++halving) {
+					const double mid = 0.5 * (inside + beyond_at);
+					(past(mid) > 0.0 ? beyond_at : inside) = mid;
+				}
+				take = inside;
+				to_edge = true;
+			}
+		}
 		paired = take == 1.0;
 		if (paired) {
 			before = step;
@@ -1039,6 +1072,13 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 			}
+		}
+		if (to_edge) {
+			bound = true; // (held at the edge it was taken to)
+			phases_from = out.rounds;
+			best = INFINITY;
+			paired = false;
+			stale = 0;
 		}
 		if (trace) {
 			size_t there = 0;
@@ -1101,6 +1141,10 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			best = INFINITY;
 			paired = false;
 			stale = 0;
+			// (Stage 1345) and the range's hold judged again with its phases: let go where it pulls the other way. A
+			// film held at the edge, its salt joining to crystallize, kept its ions there with its water fixed (the dry
+			// solve's): the rounds crawled to nothing of their steps
+			bound = bound && !(x[edge] < 0.0);
 			continue;
 		}
 		// the range: let go where what holds the cell at its edge would pull the other way
