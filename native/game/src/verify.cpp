@@ -436,7 +436,6 @@ void Pupil::press(Ui::Key key, uint32_t codepoint) {
 		std::string hand;
 		for (const a11y::Element &e : ui->elements()) {
 			hand += e.group == "hand" ? " " + e.name : std::string();
-			hand += (e.name.rfind("notebook:",0)==0 && e.name.size()<20) || e.name.rfind("booknote:",0)==0 ? " [" + e.name + (e.state ? "*" : "") + "]" : std::string();
 		}
 		std::fprintf(stderr, "keys: Enter at %s (%s): '%s'; in hand:%s\n", ui->focused().c_str(), ui->focus_means().c_str(), ui->message().c_str(), hand.c_str());
 	}
