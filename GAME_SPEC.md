@@ -2711,7 +2711,12 @@ The solve's answer is made a state, and a step can take it:
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
   that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
-  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
+  swing turns (Stage 297). Since Stage 1393 (`docs/TDD_1393_A_SPECIES_OWN_SLOPE.md`) each species' slope is
+  steepened by its own activity coefficient's turn, as the last round found it: its activity's change less the ideal
+  part, over its amount's change. Its step is the ideal one over one plus that, and a turn that flattens is left
+  ideal. A strong film of a few quanta (water beside hydrogen chloride in a dried crucible) no longer swings to its
+  last round. A species shared by strata that do not mix keeps the ideal slope: its activity is one stratum's, its
+  amount all of theirs. A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
   numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real

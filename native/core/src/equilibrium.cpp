@@ -614,6 +614,12 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	}
 
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
+	// (Stage 1393) each species' own activity coefficient's slope, d ln gamma over d ln n, as the last round's change found
+	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
+	// round before left (its amounts', activities' and sums' logarithms)
+	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0);
+	std::array<double, SUMS_MOST> was_lnt{};
+	bool was_any = false;
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
 	Liquids strata; // (Stage 532) the liquids the cell's stand as, a round
@@ -796,13 +802,47 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				continue; // (the round again with it)
 			}
 		}
+		// (Stage 1393, GAME_SPEC §8) The slope a round takes is an ideal mixture's: ln a_i moves as ln n_i less its sums'.
+		// In a strong film the activity coefficients turn with the amounts as well, steeply: a few quanta of water beside a
+		// quantum or two of hydrogen chloride, whose water's activity is its share of the film. There a full step of the
+		// ideal slope overshoots, the next comes back, and the rounds swing to their last (sulfate's dried crucible, 3143
+		// solves given up in one play). Each species' own share of that turn, from what the last round did to it (its
+		// activity's change less the ideal part, over its amount's), steepens its slope: its step is the ideal one over
+		// 1 + it. A turn that flattens (a dilute ion's coefficient falling as the ionic strength grows) is left to the
+		// ideal slope, which overshoots nothing there
+		for (size_t r = 0; r < reacting; ++r) {
+			// (a liquid's species among strata that do not mix is shared by them, each its share: its activity is one
+			// stratum's and its amount all of theirs, so the one over the other is no coefficient's slope; Stage 532)
+			bool shared = false;
+			for (size_t q = SUMS; q < kinds; ++q) {
+				shared = shared || k[r][q] != 0.0;
+			}
+			if (solid[r] || !active[r] || !(m[r] > 0.0) || shared || (kinds > SUMS && k[r][LIQUID] != 0.0)) {
+				continue;
+			}
+			const double lnm = log(m[r]), lna = ln_activity[at[r]];
+			if (was_any && was_lnm[r] != 0.0 && lnm != was_lnm[r]) {
+				const double moved_n = lnm - was_lnm[r];
+				double ideal = moved_n;
+				for (size_t q = 0; q < kinds && q < was_lnt.size(); ++q) {
+					ideal -= k[r][q] * ((total[q] > 0.0 ? log(total[q]) : 0.0) - was_lnt[q]);
+				}
+				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+			}
+			was_lnm[r] = lnm;
+			was_lna[r] = lna;
+		}
+		for (size_t q = 0; q < kinds && q < was_lnt.size(); ++q) {
+			was_lnt[q] = total[q] > 0.0 ? log(total[q]) : 0.0;
+		}
+		was_any = true;
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
 		x.assign(n, 0.0);
 		// a row of the system from a weight a species: sum_r weight_r m_r (pi . C_r + K_r . y + theta_r tau) = ... + sum weight_r m_r g_r
 		// (Stage 532: a stratum's own row, where there are several: what a species has in it follows no other stratum's sum)
 		const auto spread = [&](size_t row, size_t r, double weight) {
-			const double coef = weight * m[r];
+			const double coef = weight * m[r] / stiff[r]; // (Stage 1393)
 			for (size_t j = 0; j < c; ++j) {
 				a[row * n + j] += coef * cm[j][r];
 			}
@@ -940,7 +980,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			for (size_t s = 0; s < kinds; ++s) {
 				d += k[r][s] * x[c + s];
 			}
-			step[r] = d;
+			step[r] = d / stiff[r]; // (Stage 1393)
 			if (m[r] > MAJOR * matter) {
 				most = std::max(most, std::fabs(d));
 			} else if (d > 0.0) {
