@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1342; four faults Playtest's beginners found in the cards and labels)
+
+- `docs/TDD_1342_TUTORIAL_FAULTS.md`. Playtest's beginners on standard_addition and job (main bff954172): step 11 now
+  names its cuvette by its given label as the screen shows it (`the cuvette labelled "for x = 0.5"`; standard_addition,
+  job and ammine), not "the empty cuvette"; no given label on a bench or a puzzle says a vessel is empty (17 relabelled:
+  "for x = 0.5", "a gas syringe", "dish, dried", "flask A, its glass 120.00 g", ...), held by a test; a card names a
+  record button by the button's own text ("+ A" for "+ absorbance" in job, kc and standard_addition; "+ T", "+ density"
+  and "+ mass" in glassware and metal_unknown), held by a test over every card; a mark's check row reads "now 5.01 mL
+  short of the mark" or "over the mark", not "now -5.01 mL" (13 tutorials ask a pipette at its mark). No digest moves:
+  labels and cards' texts are not digested; the cards' reading times move within data/times.json's 1 %.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move

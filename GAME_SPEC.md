@@ -8193,7 +8193,9 @@ gestures, and a run with a tutorial is the same lab as one without.
 - **The button the card names** (Stage 691). A tutorial's players (§13.7) carry an item onto another with the button its
   step's text names for it, the first "right-click" or "click" after "pick up"; where the text names none ("Pour the
   acid into the flask"), with the right one where it pours into what is there. A text and the screen that part from each
-  other stop the player that tests the tutorial, as they stop a person.
+  other stop the player that tests the tutorial, as they stop a person. (Stage 1342) Where several alike vessels stand,
+  a card names the one it means by its given label as the screen shows it (`the cuvette labelled "for x = 0.5"`), never
+  by a state that changes ("the empty cuvette"); a record button it names by the button's own text ("+ A", "+ mass").
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -8229,7 +8231,8 @@ gestures, and a run with a tutorial is the same lab as one without.
 - **On the screen** the card stands above the readout: the part, the step's number and a progress
   bar, the title, what to do and why, and each check with a box, ticked when it holds, with the
   value it waits on ("now 1.509 g"), in the unit its quantity is named in (a flame's load "now 2.00 umol", a head
-  "now 12.00 mm"; Stage 1158). A pulsing outline points at the last of the step's gestures
+  "now 12.00 mm"; Stage 1158); a mark's in words, "now 5.01 mL short of the mark" or "0.30 mL over the mark", not a
+  signed number (Stage 1342). A pulsing outline points at the last of the step's gestures
   that is on the screen now (for a drag, both ends and an arrow), while a check that is not waited
   on is still open; with the item in hand, only where it goes.
 
@@ -9398,7 +9401,9 @@ be edited): a level edited is another challenge (T-COM-1).
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
   it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
   shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
-  then the text. A secret bench shows them: they are what their author wrote.
+  then the text. A secret bench shows them: they are what their author wrote. (Stage 1342) A given label stays on its
+  vessel all through, so it says what the vessel is for or what it was given ("for x = 0.5", "a gas syringe"), never
+  that it is empty.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
