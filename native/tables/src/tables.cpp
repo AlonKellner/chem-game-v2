@@ -347,6 +347,22 @@ void read(const Files &files, TableSet &set) {
 			row.air_exponent = n;
 			row.air_inverse_t = b;
 		}
+		if (s.contains("emittance")) {
+			// (Stage 1356, GAME_SPEC §7) a solid's total hemispherical emittance, by its temperature: {"kelvin": [rising],
+			// "e": [as many, each from 0 to 1]}. What a reacting surface radiates away beside what its gas conducts off.
+			const nlohmann::json &v = s.at("emittance");
+			const std::vector<double> k = v.value("kelvin", std::vector<double>{}), e = v.value("e", std::vector<double>{});
+			bool good = !k.empty() && k.size() == e.size() && k.size() <= static_cast<size_t>(chem::MAX_EMITTANCE);
+			for (size_t i = 0; good && i < k.size(); ++i) {
+				good = k[i] > (i ? k[i - 1] : 0.0) && e[i] >= 0.0 && e[i] <= 1.0 && std::isfinite(k[i]) && std::isfinite(e[i]);
+			}
+			if (!good) {
+				fail(species_file, "species " + row.id + ": emittance is kelvin, rising, and e, each from 0 to 1, as many of each, 1 to " + std::to_string(chem::MAX_EMITTANCE));
+			}
+			for (size_t i = 0; i < k.size(); ++i) {
+				row.emittance[i] = chem::EmittancePoint{ .kelvin = k[i], .e = e[i] };
+			}
+		}
 		if (s.contains("viscosity")) {
 			// (Stage 780, GAME_SPEC §6) a gas's own: {"kelvin": [rising], "upa_s": [as many, each above 0]}
 			const nlohmann::json &v = s.at("viscosity");

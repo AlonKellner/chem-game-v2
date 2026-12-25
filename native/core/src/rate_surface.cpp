@@ -112,19 +112,23 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 constexpr double STEFAN_BOLTZMANN = 5.670374419e-8;
 
 double emittance_at(const SpeciesDef &def, double kelvin) {
-	if (def.emittance.empty()) {
-		return 0.0;
+	size_t rows = 0;
+	while (rows < def.emittance.size() && def.emittance[rows].kelvin > 0.0) {
+		++rows;
 	}
-	if (kelvin <= def.emittance.front().kelvin) {
-		return def.emittance.front().e;
+	if (rows == 0) {
+		return 0.0; // none known: it radiates nothing, and stands hotter than it is
 	}
-	for (size_t i = 1; i < def.emittance.size(); ++i) {
+	if (kelvin <= def.emittance[0].kelvin) {
+		return def.emittance[0].e;
+	}
+	for (size_t i = 1; i < rows; ++i) {
 		const EmittancePoint &lo = def.emittance[i - 1], &hi = def.emittance[i];
-		if (kelvin <= hi.kelvin && hi.kelvin > lo.kelvin) {
+		if (kelvin <= hi.kelvin) {
 			return lo.e + (hi.e - lo.e) * (kelvin - lo.kelvin) / (hi.kelvin - lo.kelvin);
 		}
 	}
-	return def.emittance.back().e;
+	return def.emittance[rows - 1].e;
 }
 
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure,

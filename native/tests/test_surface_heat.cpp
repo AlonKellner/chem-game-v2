@@ -138,7 +138,9 @@ TEST_CASE("a surface never stands colder than its gas in this stage, and that is
 	for (const double kelvin : { 473.15, 673.15, 873.15 }) {
 		const Surface s = look(kelvin);
 		if (!s.ran_away) {
-			CHECK(s.surface >= plain(kelvin) * (1.0 - 1e-9));
+			CHECK_MESSAGE(s.surface >= plain(kelvin) * (1.0 - 1e-9),
+					"a surface now stands colder than its gas: Stage 1366 closes this gap, so take the clamp's test off and hold "
+					"the cooling to its measured source (docs/TDD_1366_*, data/simplifications.json)");
 		}
 	}
 }

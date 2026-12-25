@@ -144,6 +144,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			std::snprintf(point, sizeof point, "%sViscosityPoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.pascal_seconds);
 			cpp << point;
 		}
+		cpp << " } }, { {"; // (Stage 1356) a solid's emittance by its temperature
+		for (size_t i = 0; i < static_cast<size_t>(chem::MAX_EMITTANCE); ++i) {
+			char point[80];
+			const chem::EmittancePoint v = row.emittance[i];
+			std::snprintf(point, sizeof point, "%sEmittancePoint{ %.17g, %.17g }", i ? ", " : " ", v.kelvin, v.e);
+			cpp << point;
+		}
 		cpp << " } }, " << tested << (row.hf_estimated ? ", true" : ", false") << " },\n"; // (Stage 1165: hf_estimated)
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";

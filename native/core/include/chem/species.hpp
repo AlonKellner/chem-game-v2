@@ -65,6 +65,7 @@ struct IonCount {
 inline constexpr int MAX_BASIS = 4; // per species
 // (Stage 780) a gas's own viscosity: the rows it may have
 inline constexpr int MAX_GAS_VISCOSITY = 12; // per species
+inline constexpr int MAX_EMITTANCE = 4; // (Stage 1356) a solid's emittance rows, per species
 struct BasisCount {
 	int32_t species = -1;
 	int32_t count = 0;
@@ -349,11 +350,6 @@ struct SpeciesDef {
 	// A wall's or a solid's thermal conductivity, W/m K (GAME_SPEC §6, Stage 53: a vessel's glass as rings that
 	// conduct along it; a powder's grains in a bed on a floor); 0: none given
 	double conductivity = 0.0;
-	// (Stage 1356, GAME_SPEC §7) A solid's total hemispherical emittance, by its temperature: what a reacting surface
-	// radiates away beside what the gas conducts from it. Over a lump it carries far more than conduction does, so a
-	// surface's temperature is not had without it. Rising temperature, interpolated and held flat past its ends;
-	// empty: none known, and such a surface radiates nothing (which makes it hotter than it is: said, not hidden)
-	std::vector<EmittancePoint> emittance;
 	// (Stage 63) a dissolved formula unit whose ions are species of their own: no reaction names it, and an amount of
 	// it (a bench's, an old save's) is taken as its ions
 	bool retired = false;
@@ -366,6 +362,12 @@ struct SpeciesDef {
 	// between rows in ln mu against ln T and on along its ends' slopes; rows end at the first of kelvin 0; none: air's
 	// (chem/thermo.hpp, gas_viscosity_of)
 	std::array<ViscosityPoint, MAX_GAS_VISCOSITY> viscosity{};
+	// (Stage 1356, GAME_SPEC §7) A solid's total hemispherical emittance, by its temperature: what a reacting surface
+	// radiates away beside what the gas conducts from it. Over a lump it carries far more than conduction does, so a
+	// surface's temperature is not had without it. Rising temperature, read between rows and held flat past their ends;
+	// rows end at the first of kelvin 0, and none at all means none known -- such a surface radiates nothing, which
+	// leaves it hotter than it is (said in the TDD, not hidden)
+	std::array<EmittancePoint, MAX_EMITTANCE> emittance{};
 	// (Stage 880) a salt: where its dissolving was held to measurements
 	TestedRange tested{};
 	// (Stage 1165, GAME_SPEC §13.24) its formation enthalpy rests on an estimate the build made (chemdata's `estimated`):

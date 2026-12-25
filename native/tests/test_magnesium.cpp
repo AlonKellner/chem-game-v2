@@ -153,8 +153,30 @@ TEST_CASE("magnesium in air: its oxygen taken, not its nitrogen; its nitride whe
 		const CellState &state = c.world.snapshot_cell(c.cell);
 		const Reaction &r = shipped(builtin::reaction::magnesium_oxidation);
 		const SurfaceSteps steps = surface_steps(builtin_species(), state, r, 773.15, 1.0e5, 0.0, nullptr, P_ATMOSPHERE);
-		const double expected = r.kinetics().prefactor * std::exp(-r.kinetics().activation / (GAS_CONSTANT * 773.15)) * 0.21 * P_ATMOSPHERE / P_STANDARD * (1.0 - std::exp(-1.0e5 / (GAS_CONSTANT * 773.15)));
-		CHECK(steps.surface == doctest::Approx(expected).epsilon(1e-3));
+		// (Stage 1356) the rate is the law's at the SURFACE's own temperature, which stands over the cell's by the balance
+		// of the heat it makes against what the gas conducts and it radiates away. The balance is solved here on its own
+		// terms -- bisection, air's conductivity from data/walls.json's table and not from the kernel's Lewis route -- so
+		// that a wrong balance in the kernel cannot agree with itself.
+		const double drive = 1.0 - std::exp(-1.0e5 / (GAS_CONSTANT * 773.15));
+		const auto law_at = [&](double surface_kelvin) { // mol/m^2/s, the law alone
+			return r.kinetics().prefactor * std::exp(-r.kinetics().activation / (GAS_CONSTANT * surface_kelvin)) * 0.21 * P_ATMOSPHERE / P_STANDARD * drive;
+		};
+		const double grain = particle_diameter(builtin_species(), state, builtin::magnesium);
+		const double k_air = 0.05014; // W/m K at 773 K, data/walls.json's air rows (0.0444 at 600 K, 0.0573 at 800 K)
+		const double emit = 0.3843; // magnesium oxide at 773 K, data/species.json's rows (Transmetra, a maker's table)
+		const double heat = 1.2032e6; // J per unit extent: 2 MgO at 601.6 kJ each
+		double lo = 773.15, hi = 1773.15;
+		for (int i = 0; i < 80; ++i) { // bisection: the highest surface temperature whose loss still answers its heat
+			const double mid = 0.5 * (lo + hi);
+			const double made = law_at(mid) * heat;
+			const double away = 2.0 * k_air / grain * (mid - 773.15)
+					+ emit * 5.670374419e-8 * (std::pow(mid, 4.0) - std::pow(773.15, 4.0));
+			(made > away ? lo : hi) = mid;
+		}
+		const double solved = 0.5 * (lo + hi);
+		MESSAGE("500 C: the surface stands at " << solved - 273.15 << " C, " << solved - 773.15 << " K over its gas");
+		CHECK(steps.surface == doctest::Approx(law_at(solved)).epsilon(1e-3));
+		CHECK(steps.surface > law_at(773.15)); // and it is hotter than the cell, not equal to it
 		CHECK(steps.transported);
 		const double d = particle_diameter(builtin_species(), state, builtin::magnesium);
 		const double transport = 2.0 * gas_diffusion(builtin_species(), builtin::oxygen, 773.15) / d * 0.21 * P_ATMOSPHERE / (GAS_CONSTANT * 773.15);
