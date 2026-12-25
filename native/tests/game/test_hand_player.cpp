@@ -233,3 +233,57 @@ TEST_CASE("hand player: a thing with nothing to call it is told as one, and the 
 	CHECK(b.menu() != ""); // (Stage 779: pause in the clock's menu)
 	CHECK(has(b.t->look(), "button \"pause\"")); // (one word is a label, drawn as it is)
 }
+
+// (Stage 1349, Playtest round 2 on bff954172) with something in the hand, the hand on a vessel tells what it is over, as
+// with an empty hand: job's player took up the iron's pipette and pointed at the cuvettes, and was told "Nothing that can
+// be told changed" over both (an empty hand: "empty cuvette, for x = 0.5"); holding something is when one chooses where
+// to pour
+TEST_CASE("hand player: at a person's pace: with a pipette in hand, pointing at each cuvette tells which it is, its label as with an empty hand (Stage 1349)") {
+	Blind b("job");
+	const auto middle = [&](const char *name) { // (where the screen has it: a hand points there)
+		for (const lab::a11y::Element &e : b.t->ui().elements()) {
+			if (e.name == name) {
+				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+			}
+		}
+		FAIL("not on the screen: " << name);
+		return std::string();
+	};
+	const std::string m5 = middle("item:m5"), m1 = middle("item:m1");
+	const std::string empty = b.say("move " + m5);
+	INFO("an empty hand on m5: " << empty);
+	REQUIRE(has(empty, "x = 0.5"));
+	b.say("move " + m1);
+	b.say("move " + middle("item:pfe")); // the iron's pipette taken up
+	b.say("click");
+	for (const auto &[at, words] : { std::pair{ m5, "x = 0.5" }, std::pair{ m1, "x = 0.1" } }) {
+		const std::string told = b.say("move " + at);
+		INFO("with the pipette, on " << words << ": " << told);
+		CHECK(has(told, words));
+		CHECK_FALSE(has(told, "Nothing that can be told changed"));
+	}
+}
+
+// (Stage 1349, Playtest round 2 on bff954172) a side panel pinned is told: an open panel and a pinned one both read
+// "selected", and the press that pins or unpins said nothing changed; job's player pinned the supplies unknowing, and
+// they covered step 5's beaker
+TEST_CASE("hand player: at a person's pace: the press on a booknote that pins its panel says it is pinned, and the press that unpins says so (Stage 1349)") {
+	Blind b("job");
+	std::string at;
+	for (const lab::a11y::Element &e : b.t->ui().elements()) {
+		if (e.name == "booknote:supplies") {
+			at = std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+		}
+	}
+	REQUIRE_FALSE(at.empty());
+	const std::string over = b.say("move " + at);
+	INFO("the hand on it: " << over);
+	CHECK_FALSE(has(over, "pinned open"));
+	const std::string pinned = b.say("click");
+	INFO("pressed: " << pinned);
+	CHECK(has(pinned, "pinned open"));
+	const std::string unpinned = b.say("click");
+	INFO("pressed again: " << unpinned);
+	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
+	CHECK(has(unpinned, "not pinned"));
+}

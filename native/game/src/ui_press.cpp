@@ -472,8 +472,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (reset_rect().has(x, y)) {
-		std::string why;
-		open_again(lab->tables(), "reset", why); // (Stage 148)
+		reset_bench();
 		return;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -813,6 +812,20 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 	} else if (d >= 0) {
 		drop_draining(d, x, y);
 	}
+}
+
+// (Stage 148) the bench opened again as it was opened, on its lab's own tables (open_again); (Stage 1209) a spoilt
+// bench's fresh start, its spoils untold
+auto Ui::Impl::reset_bench() -> void {
+	std::string why;
+	if (!open_again(lab->tables(), "reset", why)) {
+		message = why;
+		return;
+	}
+	spoils_told.clear();
+	carrying = false; // (Stage 1209: a card's fresh start may come with a vessel in hand, as a choice from the list does)
+	drag = -1;
+	pouring = false;
 }
 
 // (Stage 783) a spirit burner chosen from the chips is taken off what it was on or under first, as its plain drop does;

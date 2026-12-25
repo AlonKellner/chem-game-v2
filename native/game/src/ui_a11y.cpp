@@ -32,7 +32,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never" || name == "spoilt:again" || name == "spoilt:on") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -152,6 +152,10 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+	}
+	if (spoil_shown() != nullptr) {
+		add("spoilt:again"); // (Stage 1209)
+		add("spoilt:on");
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
@@ -409,6 +413,8 @@ bool Ui::Impl::a11y_grid(std::string_view group) {
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
+	// (Stage 1349) the vessel the hand is over while it carries something (on the bench, never what it carries)
+	const int carried_over = carrying && drag >= 0 ? item_at(px, py, drag, true) : -1;
 	std::vector<a11y::Element> out;
 	std::set<std::string> seen;
 	const int layer = a11y_layer();
@@ -538,7 +544,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			// (Stage 273) what the readout's first line under its title says, where it shows this item; (Stage 679) a
 			// vessel's through the one door, what may be told of it (`told_of`), with its label first
-			if (std::vector<Told> told; told_shown == i && told_of(i, told)) {
+			// (Stage 1349, Playtest round 2) and what the hand is over while it carries something: told as with an empty
+			// hand (the readout tells what is carried; the hand chooses where it goes)
+			if (std::vector<Told> told; (told_shown == i || i == carried_over) && told_of(i, told)) {
 				std::string label;
 				for (const Told &t : told) {
 					if (t.spectrum || t.text.empty()) {
@@ -714,6 +722,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
+		if (starts(name, "booknote:")) { // (Stage 1349, Playtest round 2) its panel pinned open or not, told: a pin is a press's own
+			for (const bool left : { true, false }) {
+				for (const Drawer d : booknotes(left)) {
+					if (name.substr(9) == booknote_name(d)) {
+						e.value = side_of(d).pinned == d ? "pinned open: a press unpins it" : drawer_shown(d) ? "open, not pinned" : "shut, not pinned";
+					}
+				}
+			}
+		}
 		e.actions = { "press" };
 		if (starts(name, "label:") && name.ends_with(":answer")) {
 			e.actions.clear(); // (Stage 1246: shown, not pressed)

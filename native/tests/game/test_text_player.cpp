@@ -272,10 +272,10 @@ TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to 
 	CHECK(has(t.act("click item:cup_b"), "is under the open storage panel"));
 	CHECK(has(t.act("hover item:nothing"), "There is no \"item:nothing\""));
 	took(t, "click booknote:storage"); // (let go; the pointer still on it, so it stays open until the pointer leaves)
-	CHECK(has(took(t, "hover item:cup_b"), "B: holds oil, wants the water"));
+	CHECK(has(took(t, "hover item:cup_b"), "cup B")); // (Stage 1247: its label as relabelled)
 	took(t, "hover booknote:storage"); // (looked at alone, never pinned)
 	took(t, "hover item:cup_a");
-	CHECK(has(t.look(), "A: holds water, wants the acid")); // (its reading told already, the pointer over it on its way to the booknote)
+	CHECK(has(t.look(), "cup A")); // (Stage 1247: its label as relabelled; its reading told already, the pointer over it on its way to the booknote)
 	CHECK(!has(t.look(), "slot:1")); // (off the panel, which shut)
 	took(t, "hover booknote:storage");
 	took(t, "wheel item:cup_b up 1");
