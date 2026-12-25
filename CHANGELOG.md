@@ -1,24 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1295; a substance's page and an element's page)
-
-- `docs/TDD_1295_COMPENDIUM_PAGES.md`, GAME_SPEC 0.1251.4: §13.28, §18 PG1 (the compendium's row d,
-  `docs/roadmap/COMPENDIUM.md`). No record moves.
-- A substance's page, in the compendium's place in the notebook: opened from a name's card ("open the page ›"), a list
-  row's "›", or a substance met on an element's page; "‹ back" or Esc to the page before, then the list where it was. Its
-  names, formula, phase and labels (chips that filter the list), its elements by name, the formula large where its
-  structure will go; its properties, each with its source's marker (a box with the cited works' short forms): molar
-  mass, density, enthalpy of formation, entropy, heat capacity, heat conduction, a gas's viscosity, and how it dissolves
-  by the model (its solubility at 25 °C and solubility product). A fact whose source is missing is left off.
-- Its calculators: grams and moles, making a solution (warned past the model's solubility), dilution; each writes its
-  result to the notebook. "Reactions you have seen" is a titled hook until the reaction signs land.
-- An element's page: name, symbol, atomic number and standard atomic weight with their sources, and the substances met
-  with it, each opening its page.
-- `data/references.json` is read beside the catalogue, as `data/sources.json`; a source entry keeps its `refs`. The
-  calculator finds a solid's way into water and its solubility, a sparing salt's too.
-- Stage 1254's card test leaves a card past its far side (a card is a line taller); a reader names whose page an "open
-  the page" opens.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -127,6 +108,25 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1360.3 (2026-12-25, Stage 1295; a substance's page and an element's page)
+
+- `docs/TDD_1295_COMPENDIUM_PAGES.md`, GAME_SPEC 0.1251.4: §13.28, §18 PG1 (the compendium's row d,
+  `docs/roadmap/COMPENDIUM.md`). No record moves.
+- A substance's page, in the compendium's place in the notebook: opened from a name's card ("open the page ›"), a list
+  row's "›", or a substance met on an element's page; "‹ back" or Esc to the page before, then the list where it was. Its
+  names, formula, phase and labels (chips that filter the list), its elements by name, the formula large where its
+  structure will go; its properties, each with its source's marker (a box with the cited works' short forms): molar
+  mass, density, enthalpy of formation, entropy, heat capacity, heat conduction, a gas's viscosity, and how it dissolves
+  by the model (its solubility at 25 °C and solubility product). A fact whose source is missing is left off.
+- Its calculators: grams and moles, making a solution (warned past the model's solubility), dilution; each writes its
+  result to the notebook. "Reactions you have seen" is a titled hook until the reaction signs land.
+- An element's page: name, symbol, atomic number and standard atomic weight with their sources, and the substances met
+  with it, each opening its page.
+- `data/references.json` is read beside the catalogue, as `data/sources.json`; a source entry keeps its `refs`. The
+  calculator finds a solid's way into water and its solubility, a sparing salt's too.
+- Stage 1254's card test leaves a card past its far side (a card is a line taller); a reader names whose page an "open
+  the page" opens.
 
 ## 0.1360.2 (2026-12-25, Stage 1338; a pour goes where the hand is)
 
