@@ -92,6 +92,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1343.5 (2026-12-25, Stage 1319; a floor puddle after a command's transfers)
+
+- `docs/TDD_1319_PUDDLE_AT_THE_BOUNDARY.md`. Flow's fault on puzzle 68: what ran to a dry place on the floor in the step
+  after a command's transfers asked for a new puddle the world refuses then; it waits a step now, and its puddle is made.
+  No record is meant to move.
+
 ## 0.1343.4 (2026-12-25, Stage 1328; the last four entries without citations are cited)
 
 - `docs/TDD_1328_CITED_BEFORE_THE_DAY.md`. The effusion and percent-oxygen experiments and the first puzzles name their
