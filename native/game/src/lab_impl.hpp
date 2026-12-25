@@ -1786,6 +1786,7 @@ struct Lab::Impl {
 	CellId gas_around(const Item &x) const;
 	// every open mouth joined to the air it opens to now (a vessel stood under a bell jar, or taken out from under one)
 	void repoint_mouths();
+	void repoint_places(); // (Stage 1329) a burner's or a puddle's air, where its place has changed
 	// whether a bell jar can be lifted (to stand a thing in it or take one out): only at the room's pressure, as the air
 	// holds a pumped jar down on its plate
 	bool lifts(const Item &jar, std::string &why) const;

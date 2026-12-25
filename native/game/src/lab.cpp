@@ -1156,6 +1156,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 	}
 	impl->repoint_mouths(); // (Stage 101: what a bench stands under a bell jar opens to its air)
+	impl->repoint_places(); // (Stage 1329: and what stands in the hood gives off up its duct)
 	// (Stage 100) each thermometer's glass fitted and its stem made (a supply's template is its bulb alone: its stem is
 	// made where it is taken to)
 	for (size_t k = 0; k < impl->items.size(); ++k) {

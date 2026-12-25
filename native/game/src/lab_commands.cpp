@@ -2534,6 +2534,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		if (!reshape_bath(outer, why)) {
 			return false;
 		}
+		repoint_places(); // (Stage 1329) carried into the hood or out of it: a burner's own air moves with it
 		repoint_mouths(); // (Stage 101) under a bell jar, its mouth (and what stands in it) opens to the jar's air
 		return true;
 	}

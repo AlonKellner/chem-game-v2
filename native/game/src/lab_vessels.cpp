@@ -1090,6 +1090,48 @@ auto Lab::Impl::repoint_mouths() -> void {
 	}
 }
 
+// (Stage 1329) the same for what reaches the air by its place rather than through a mouth: a burner carried into the
+// hood sends its burnt gas up the duct, and carried out of it sends it into the room again. One list of edges, each
+// moved where the air at its item's place is no longer the air it is joined to.
+auto Lab::Impl::repoint_places() -> void {
+	for (Item &x : items) {
+		if (x.retired || x.col < 0) {
+			continue;
+		}
+		const CellId to = air_at(x.col + x.w / 2);
+		for (EdgeId *e : { &x.gas.air, &x.gas.plume, &x.spirit.air, &x.spirit.plume }) {
+			if (e->index < 0) {
+				continue;
+			}
+			const Edge was = world().edges()[static_cast<size_t>(e->index)];
+			if (!was.open || was.a != x.cell || was.b == to || (was.b != air && was.b != hood)) {
+				continue; // (joined to something that is not the air at a place: not this rule's to move)
+			}
+			const CellId back = was.b;
+			const double exchange = was.exchange, convection = was.convection, conductance = was.conductance;
+			const PhaseMask phases = was.phases;
+			if (world().disconnect(*e) != Refusal::None) {
+				continue;
+			}
+			// joined where it stands now, carrying what it carried: its phases, its exchange and its convection
+			const auto join = [&](CellId end, EdgeId *into) {
+				if (world().connect(x.cell, end, phases, into, conductance) != Refusal::None) {
+					return false;
+				}
+				world().set_exchange(*into, exchange);
+				world().set_convection(*into, convection);
+				return true;
+			};
+			EdgeId moved;
+			if (!join(to, &moved)) {
+				join(back, e); // (it could not be moved: joined back where it was, unchanged)
+				continue;
+			}
+			*e = moved;
+		}
+	}
+}
+
 auto Lab::Impl::lifts(const Item &jar, std::string &why) const -> bool {
 	const double p = pressure_pa(jar), around = sim->world().room_pressure();
 	if (std::fabs(p - around) > 0.01 * around) {
@@ -1158,6 +1200,7 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	forget_walls(i);
 	forget_walls(items[static_cast<size_t>(outer)]);
 	repoint_mouths(); // (Stage 101) from under a bell jar, open to the room again
+	repoint_places(); // (Stage 1329) and out of the hood, into the room's air again
 	std::string ignored;
 	reshape_bath(outer, ignored);
 	if (is_rod(i)) {

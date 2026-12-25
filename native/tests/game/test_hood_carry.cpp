@@ -122,3 +122,44 @@ TEST_CASE("the hood: carried in, what a beaker gives off stops reaching the room
 	MESSAGE("the room held ", room_before, " mol, ", room_out, " leaving the hood, ", room_ammonia(*p), " back outside it");
 	CHECK(room_ammonia(*p) > room_back);
 }
+
+TEST_CASE("the hood: a burner carried into it sends its burnt gas up the duct, and out of it into the room (Stage 1329)") {
+	// a burner's zone reaches the air by its place, not through any vessel's mouth: it is the path q1334's part D
+	// names first, and carrying the burner is what proves the rule is asked again and not only at the bench's opening
+	const json burner = { { "id", "burner" }, { "kind", "burner" }, { "at", { 2, 10 } }, { "on", true } };
+	const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } },
+		{ "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", json::array({ burner }) } };
+	const json never = { { { "text", "never" }, { "when", { { "item", "burner" }, { "submitted", true } } } } };
+	const json step = { { "title", "A step" }, { "text", "The step's text." }, { "checks", never }, { "play", json::array() } };
+	std::string why;
+	const std::unique_ptr<lab::Pupil> p = lab::Pupil::open(bench.dump(), json{ { "format", "chem-tutorial/1" }, { "steps", { step } } }.dump(), false, why);
+	REQUIRE_MESSAGE(p != nullptr, why);
+	p->ui->set_strict(false);
+	REQUIRE(p->ui->lab().view().hood_from >= 0);
+
+	const auto room_co2 = [&] {
+		const auto &air = p->ui->lab().view().air_mol;
+		return air.count("carbon_dioxide") != 0 ? air.at("carbon_dioxide") : 0.0;
+	};
+	const auto hood_co2 = [&] {
+		const auto &air = p->ui->lab().view().hood_mol;
+		return air.count("carbon_dioxide") != 0 ? air.at("carbon_dioxide") : 0.0;
+	};
+
+	for (int k = 0; k < 600; ++k) { // burning in the room: the room takes what it makes
+		p->frame(FRAME);
+	}
+	const double room_before = room_co2();
+	CHECK(room_before > 0.0);
+
+	float hx = 0, hy = 0;
+	REQUIRE(p->ui->locate("hood", hx, hy));
+	carry_to(*p, hx, hy);
+	const double room_at_entry = room_co2(), hood_at_entry = hood_co2();
+	for (int k = 0; k < 600; ++k) {
+		p->frame(FRAME);
+	}
+	MESSAGE("the room held ", room_before, " mol before, ", room_at_entry, " on entry, ", room_co2(), " after; the hood ", hood_co2());
+	CHECK(hood_co2() > hood_at_entry); // its burnt gas is in the hood now
+	CHECK(room_co2() <= room_at_entry * 1.02); // and the room gains no more of it
+}

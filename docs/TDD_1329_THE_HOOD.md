@@ -84,8 +84,16 @@ everywhere else.** Five places ask it, and no path has a rule of its own:
 | a torn bag | already `gas_around`, so it came free |
 
 Nesting comes free with it: a tube in a beaker in the hood breathes the hood, because the chamber walk runs first and
-the place is asked only at its end. And carrying a vessel in or out needs no new code -- `repoint_mouths` already moves
-a mouth when the air around a vessel changes, which is how a bell jar has worked since Stage 101.
+the place is asked only at its end. And carrying a *vessel* in or out needs no new code -- `repoint_mouths` already
+moves a mouth when the air around a vessel changes, which is how a bell jar has worked since Stage 101.
+
+Carrying a **burner** does need its own line, and this is a gap the first build of the stage had: a burner's zone, its
+plume and a spirit bottle's vent are joined to the air when the bench opens, and nothing moved them afterwards, so a
+burner carried into the hood went on burning into the room. `repoint_places()` is the sibling of `repoint_mouths()`
+that fixes it -- for each item, each of those edges joined to an air cell that is no longer the air at its place is
+taken off and joined where it stands, carrying its phases, its exchange, its convection and its conductance with it,
+and put back unchanged if the join is refused. It runs wherever `repoint_mouths` runs: at a bench's opening, at a
+command that moves something, and when a vessel comes out from under a bell jar.
 
 ### What it looks like
 
