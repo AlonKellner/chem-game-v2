@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1422; the conductor starts by itself after a restart)
+
+- **A queue nobody works is started again** (tooling; `docs/TDD_1422_STARTED_AGAIN.md`): the banner of every make, which said that no
+  conductor runs, now starts one, once in ten minutes at most.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
