@@ -243,7 +243,8 @@ TEST_CASE("liquids: water's dielectric constant in a mixture is the ethanol seri
 		}
 	}
 	REQUIRE(series != nullptr);
-	const double water_end = series->b == builtin::ethanol.index ? series->dielectric.front().second : series->dielectric.back().second;
+	// x is a's mole fraction among the two: pure water where a's is none (a ethanol) or all (b ethanol)
+	const double water_end = series->a == builtin::ethanol.index ? series->dielectric.front().second : series->dielectric.back().second;
 	CHECK(s.water_dielectric == water_end);
 	double at_20 = 0.0;
 	for (const DielectricPoint &d : s.dielectric) {
@@ -252,6 +253,6 @@ TEST_CASE("liquids: water's dielectric constant in a mixture is the ethanol seri
 		}
 	}
 	REQUIRE(at_20 > 0.0);
-	MESSAGE("water's: " << s.water_dielectric << " in a mixture, " << at_20 << " by temperature at 20 C");
+	MESSAGE("water's: " << s.water_dielectric << " in a mixture (the series' end " << water_end << "), " << at_20 << " by temperature at 20 C");
 	CHECK(std::abs(s.water_dielectric / at_20 - 1.0) < 0.005);
 }
