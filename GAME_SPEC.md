@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1291.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1291.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9326,6 +9326,12 @@ be edited): a level edited is another challenge (T-COM-1).
   and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
   Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
   clamp that is not true or false, and the bench a clamp on a supply.
+- **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
+  counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
+  refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
+  "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
+  exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
+  of copies, or on a thing on a square, is refused.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
