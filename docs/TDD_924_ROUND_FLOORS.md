@@ -36,9 +36,17 @@ The geometry is this stage's own floor working as designed: the crucible's floor
 as a defect, and the 60 K is its consequence.
 
 What the rows really rest on is missing: magnesium has no ignition in the kernel, only a rate that rises with the heat,
-so 60 K decides whether a ribbon flares at all. Real magnesium lights near 650 C and then carries its own flame at over
-2000 C, and both temperatures are above that: main passes by standing at the hotter of the two, not by burning a ribbon
-as a ribbon burns. Chem found the same hole from the other side (three `converge` tests named for a flare that no longer
+so 60 K decides whether a ribbon flares at all. Main passes by standing at the hotter of the two temperatures, not by
+burning a ribbon as a ribbon burns.
+
+**A correction to this paragraph, made while the flare stage was being designed (Stage 1356, 2026-12-25).** It said
+"Real magnesium lights near 650 C and then carries its own flame at over 2000 C". Neither figure is sourced and the
+first is wrong for a ribbon. 650 C is *massive* magnesium, whose ignition sits near its melting point, from torch-flame
+testing of bulk metal; NOAA's CAMEO datasheet says "Magnesium ribbon and fine magnesium shavings can be ignited at air
+temperatures of about 950°F" -- **510 C** -- with an autoignition temperature of 883 F (473 C) attributed to no
+particular form. And no single measured flame temperature exists to quote: published values run from about 1340 C to
+3900 K depending on method and form. `docs/TDD_1356_THE_FLARE.md` carries the figures and the limits; nothing in this
+stage's own rows depends on either number, so this is a correction to the words and not to the work. Chem found the same hole from the other side (three `converge` tests named for a flare that no longer
 flare on main, green because none of them checks that the metal burned: ledger `reported:1798130161`).
 
 So the three rows moved into a `should_fail` case of their own, with their numbers printed and their limits as they
