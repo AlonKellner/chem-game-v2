@@ -6367,3 +6367,13 @@ ions and basis), never a label written against a substance; a label whose rule c
 Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
+
+## Sal ammoniac's vapour (Stage 1364)
+
+- **Hydrogen chloride, the gas**: NIST-JANAF table Cl-026 (Chase 1998), 298.15 K: ΔfH −92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K).
+- **Its diffusion in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), (118 ± 7) Torr cm²/s at 296 K. The power of the temperature, 2.135, is fitted to the five rows of
+  Mian 1969 they give in nitrogen, 324 to 523 K (132, 198, 259, 318, 370), and lies within 9 % of each. The game carries it on past 523 K.
+- **Over hydrochloric acid**: Bates and Kirschman 1919 (J. Am. Chem. Soc. 41, 1991), Table I, 25 °C: 0.00780 mmHg at 3.240 mol/kg, 0.0557 at 5.041, 0.385 at 7.148, 4.260 at 9.990; their mean deviation
+  2.8 %. No constant of its own is in `data/`: the balance is the gas's and the ions' own rows, and the ions' activity.
+- **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
+- **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)

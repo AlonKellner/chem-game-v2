@@ -2016,6 +2016,24 @@
 			],
 			"text": "(Stage 1164) A water tap's water is pure, at the room's temperature. A town's tap water carries some hundreds of milligrams of salts a litre (calcium, sodium, hydrogencarbonate, chloride) and comes from its main colder than the room",
 			"error": "What is rinsed with it and dried is left without the few tenths of a gram of salts a litre that real tap water leaves; its conductivity is pure water's, not some hundreds of uS/cm"
+		},
+		{
+			"id": "sal_ammoniac_one_crystal",
+			"about": "model",
+			"touches": [
+				"species:ammonium_chloride"
+			],
+			"text": "(Stage 1364) Sal ammoniac is one crystal with one heat capacity at every temperature. The real salt changes its crystal at 184 C, taking 3.9 kJ/mol, and its heat capacity grows as it warms",
+			"error": "Heated, its vapour reaches a measured pressure 3.5 K early at 250 C, 6.9 at 300 and 8.1 at 350: 15 to 26 % too much at one temperature. It holds one atmosphere at 329.6 C, measured 337.6"
+		},
+		{
+			"id": "sal_ammoniac_leaves_freely",
+			"about": "model",
+			"touches": [
+				"reaction:ammonium_chloride_dissociation"
+			],
+			"text": "(Stage 1364) Every molecule of ammonia and hydrogen chloride that strikes sal ammoniac's crystals sticks, and they leave as freely: only their spreading through the air holds them back. No measured sticking coefficient was found, and one study's abstract says the surface is far slower",
+			"error": "Heated sal ammoniac may leave faster than the real salt does; by how much is not known"
 		}
 	]
 }
