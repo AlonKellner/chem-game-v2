@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <map>
 #include <string>
 
 namespace {
@@ -65,6 +66,15 @@ TEST_CASE("the hood: what is given off inside it never reaches the room (Stage 1
 	const double fouled = ppm_in(*outside, "ammonia"), clean = ppm_in(*inside, "ammonia");
 	MESSAGE("col 2: " << fouled << " ppm in the room; col 50: " << clean << " ppm; hood from "
 						<< inside->view().hood_from << " to " << inside->view().hood_to);
+	// where the moles are, in both labs: the ratio alone sent me after the face three times and it was never the face
+	const auto got = [](const std::map<std::string, double> &air) {
+		return air.count("ammonia") != 0 ? air.at("ammonia") : 0.0;
+	};
+	MESSAGE("INSIDE  -- room " << got(inside->view().air_mol) << ", hood " << got(inside->view().hood_mol) << ", stack "
+							   << got(inside->view().stack_mol) << ", outdoors " << got(inside->view().outdoors_mol));
+	MESSAGE("OUTSIDE -- room " << got(outside->view().air_mol) << ", hood " << got(outside->view().hood_mol)
+							   << ", stack " << got(outside->view().stack_mol) << ", outdoors "
+							   << got(outside->view().outdoors_mol));
 	CHECK(fouled > 0.0);
 	CHECK(clean < 0.01 * fouled);
 }
@@ -106,6 +116,14 @@ TEST_CASE("the hood: the gas is outside the building, not gone (C1, Stage 1329)"
 	const double in_hood = l->view().hood_mol.count("ammonia") ? l->view().hood_mol.at("ammonia") : 0.0;
 	const double out = l->view().stack_mol.count("ammonia") ? l->view().stack_mol.at("ammonia") : 0.0;
 	MESSAGE("the hood holds " << in_hood << " mol and the stack " << out);
+	// (the diagnosis this stage kept needing: where every mole of it IS, in both labs, rather than one ratio)
+	const auto amount = [](const std::map<std::string, double> &air) {
+		return air.count("ammonia") != 0 ? air.at("ammonia") : 0.0;
+	};
+	MESSAGE("WITH a hood -- room " << amount(l->view().air_mol) << ", hood " << in_hood << ", stack " << out
+								   << ", outdoors " << amount(l->view().outdoors_mol));
+	MESSAGE("WITHOUT one -- room " << amount(room_only->view().air_mol) << ", outdoors "
+								   << amount(room_only->view().outdoors_mol));
 	CHECK(in_hood + out > 0.0);
 
 	// and it is not that nothing evaporated: a hood draws air over the solution, so it gives off at least as much as
