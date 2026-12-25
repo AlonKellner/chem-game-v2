@@ -385,21 +385,21 @@ TEST_CASE("column: a steep step is held on the two layers' link, a front ten min
 	}
 }
 
-TEST_CASE("invariants: L1 fires on a layer holding something under an empty one, and on a column holding more than its vessel; T3 on an empty cell holding energy (Stage 47)") {
+TEST_CASE("invariants: CL1 fires on a layer holding something under an empty one, and on a column holding more than its vessel; T3 on an empty cell holding energy (Stage 47)") {
 	Bench b = beaker([](World::Builder &w, Bench &x) {
 		water(w, x.top, 100.0, 293.15);
 		w.set_amount(x.layers[0], builtin::water, amount_of(50.0 / 18.015)).set_amount(x.layers[0], builtin::copper_sulfate_aq, amount_of(0.075)).set_temperature(x.layers[0], 293.15);
 	});
 	const StepTrace good = b.sim->step();
-	REQUIRE(check_L1(builtin_species(), good).empty());
+	REQUIRE(check_CL1(builtin_species(), good).empty());
 	StepTrace gap = good;
 	std::swap(gap.after.cells[static_cast<size_t>(b.layers[0].index)], gap.after.cells[static_cast<size_t>(b.layers[2].index)]);
-	CHECK_FALSE(check_L1(builtin_species(), gap).empty());
+	CHECK_FALSE(check_CL1(builtin_species(), gap).empty());
 	StepTrace full = good;
 	full.after.cells[static_cast<size_t>(b.layers[3].index)] = full.after.cells[static_cast<size_t>(b.top.index)];
 	full.after.cells[static_cast<size_t>(b.layers[1].index)] = full.after.cells[static_cast<size_t>(b.top.index)];
 	full.after.cells[static_cast<size_t>(b.layers[2].index)] = full.after.cells[static_cast<size_t>(b.top.index)];
-	CHECK_FALSE(check_L1(builtin_species(), full).empty());
+	CHECK_FALSE(check_CL1(builtin_species(), full).empty());
 	StepTrace warm = good;
 	warm.after.cells[static_cast<size_t>(b.layers[6].index)].energy = 5;
 	CHECK_FALSE(check_T3(builtin_species(), warm).empty());
