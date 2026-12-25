@@ -3,6 +3,7 @@
 // why not in three kinds with their numbers and sources; only what was met may be asked; a job off the frame; a bench's
 // "tools"; and CP1, the calculator's prediction the bench's own, over every pair the data's tutorials and puzzles mix.
 #include "lab/lab.hpp"
+#include "lab/palette.hpp"
 #include "lab/predict.hpp"
 #include "lab/tables.hpp"
 
@@ -366,6 +367,17 @@ std::vector<Process> on_a_bench(const Ask &q, std::string &why) {
 	const double carried_g = dissolved ? lab::predict::CARRIER_SHARE * q.water_g : 0.0;
 	const auto beaker = [&](const std::string &id, int col, const std::string &species, double mol, double ml, double water_g) {
 		nlohmann::json contents = { { species, { { "mol", mol } } } };
+		// (Stage 1456) a solid as Storage's jar hands it out (so many grains to so many grams), as a player has it and as
+		// the calculator's tube now takes it: both stood as one lump, which dissolves by its film in hours
+		const chem::SpeciesTable &table = *lab::builtin_tables().species;
+		const chem::SpeciesId sid = table.find(species);
+		if (table.species(sid).phase == chem::Phase::Solid) {
+			const nlohmann::json jar = lab::jar_amount(table, species);
+			if (jar.is_object() && jar.contains("particles")) {
+				const double grams = mol * static_cast<double>(table.molar_mass_ug(sid)) * 1e-6;
+				contents[species]["particles"] = std::max<int64_t>(1, static_cast<int64_t>(std::llround(jar.at("particles").get<double>() * grams / jar.at("g").get<double>())));
+			}
+		}
 		if (water_g > 0.0) {
 			contents["water"] = { { "g", water_g } };
 		}

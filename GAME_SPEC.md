@@ -10863,7 +10863,9 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   fresh `Lab`, opened from a bench as any bench is, on the tables the bench runs on. The first substance (and an acid or
   a base added, where asked: hydrochloric acid, sodium hydroxide) in the water of a beaker, in a room at the asked
   temperature and 1 atm; the second beside it, dissolved in a tenth of the water or, a solid or a liquid, as it is; poured
-  or tipped in at once, as a hand adds a reagent, and the lab run to the asked time. A bench's contents are set out at
+  or tipped in at once, as a hand adds a reagent, and the lab run to the asked time. **A solid is in the grains Storage's
+  jar hands it out in** (Stage 1456; §13.11: so many grains to so many grams, `jar_amount`), as a player has it: as one
+  lump it dissolved by its film in hours, and iron in copper sulfate was "slow". A bench's contents are set out at
   their fast equilibria (§4, Stage 64), so two given in one vessel would meet in no step: they meet in the steps, which
   are the bench's own. As given: 25 °C, 0.1 mol of each in 1 kg of water (0.1 mol/kg), 10 lab minutes; the caller may
   change the temperature (the water liquid), the amounts, the water and the time.

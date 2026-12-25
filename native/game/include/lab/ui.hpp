@@ -370,6 +370,9 @@ public:
 	// (lab/verify.hpp) holds it at none
 	int64_t pointer_presses() const;
 	std::string take_spoken();
+	// (Stage 1456; a test's, never set in play) while held, a prediction asked of the calculator is made but does not
+	// begin; released, it runs. Nothing of its answer or of the frame changes
+	void hold_predictions(bool held);
 	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
 	// Shift+Enter): false where it is not on the screen

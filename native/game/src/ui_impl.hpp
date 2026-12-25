@@ -1135,8 +1135,13 @@ struct Ui::Impl {
 	float pred_pick_from = 0.0f; // the search's share when it last turned (it fades as a card)
 	double pred_pick_since = 0.0;
 	std::string pred_add; // "", "acid", "base"
+	std::atomic<bool> pred_held{ false }; // (Stage 1456, Ui::hold_predictions) a test's hold: a job asked for does not begin
 	std::unique_ptr<predict::Job> pred_job; // the one running
 	std::vector<std::unique_ptr<predict::Job>> pred_dropped; // asked again before done: let finish, never waited for
+	struct PredRelease { // (after the jobs, so ended before them: a job is never waited for while held)
+		std::atomic<bool> &held;
+		~PredRelease() { held.store(false, std::memory_order_release); }
+	} pred_release{ pred_held };
 	double pred_started = -1.0e9, pred_done = -1.0e9; // the screen's clock as it was asked, and as its answer came
 	std::optional<predict::Result> pred_result;
 	predict::Ask pred_asked; // what the job or the result was asked

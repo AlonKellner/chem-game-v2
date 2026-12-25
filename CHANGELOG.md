@@ -9,6 +9,13 @@
     was thrown anywhere, and the film's gap came out up to e^14 times the solution's own. Magnesium, zinc and iron(II)
     sulfates' heptahydrates and calcium chloride's hexahydrate were out, by a tenth to many decades, from most dilute
     solutions; sodium sulfate's decahydrate and the anhydrous salts were right.
+  - **The calculator's hidden tube holds a solid in Storage's grains** (the red team's finding C-17; §13.32): it held
+    one lump, which dissolves by its film in hours. Iron and zinc in copper sulfate, aluminium in caustic soda and
+    copper oxide in sulfuric acid were told "slow", and iodine with thiosulfate "goes back"; all five now "react".
+    Blue vitriol in caustic soda was told "react" only by the search's fault above (the lump went at fifteen times its
+    film's rate, in 6.6 s of work); in grains it reacts whole, in 0.2 s. CP1's bench side takes the same grains.
+    `Ui::hold_predictions` (a test's) holds a prediction's job at its start, so the test of "working" hangs on no
+    pair's cost.
   - **What moves**: those hydrates' dissolving (slower, and steady). Where the old search converged its steps are the
     same to the bit. The records it moved are in `docs/TDD_1456_SATURATION_SEARCH.md`.
 

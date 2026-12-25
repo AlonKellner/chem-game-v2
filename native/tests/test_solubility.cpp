@@ -103,8 +103,15 @@ const Reaction &coming_out(SpeciesId solid) {
 	FAIL("nothing makes " << table.species(solid).id);
 	return builtin_reactions().front();
 }
+// (Stage 1456) what else is dissolved in the kilogram of water, mol of each: a solution that is not the salt's own
+using Beside = std::vector<std::pair<std::string, double>>;
+void put_beside(CellState &cell, const Beside &beside) {
+	for (const auto &[id, mol] : beside) {
+		put_amount(builtin_species(), cell, species(id), static_cast<int64_t>(mol * 1e12));
+	}
+}
 // the affinity of its coming out of its own solution, m of it in a kilogram of water
-double over(const Reaction &r, double molality, double celsius) {
+double over(const Reaction &r, double molality, double celsius, const Beside &beside = {}) {
 	const SpeciesTable &table = builtin_species();
 	CellState cell;
 	cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
@@ -115,28 +122,29 @@ double over(const Reaction &r, double molality, double celsius) {
 		}
 	}
 	put_amount(table, cell, species("water"), static_cast<int64_t>(55.508 * 1e12));
+	put_beside(cell, beside);
 	bool defined = false;
 	const double a = affinity(table, cell, r.terms(), celsius + 273.15, defined);
 	REQUIRE(defined);
 	return a;
 }
 // how much a kilogram of water holds: climbed to from a dilute solution, as a solution that takes it up is
-double holds(const Reaction &r, double celsius) {
+double holds(const Reaction &r, double celsius, const Beside &beside = {}) {
 	double hi = 1e-3;
-	while (hi < 200.0 && over(r, hi, celsius) <= 0.0) {
+	while (hi < 200.0 && over(r, hi, celsius, beside) <= 0.0) {
 		hi *= 1.05;
 	}
 	double lo = hi / 1.05;
 	for (int k = 0; k < 30; ++k) {
 		const double m = 0.5 * (lo + hi);
-		(over(r, m, celsius) > 0.0 ? hi : lo) = m;
+		(over(r, m, celsius, beside) > 0.0 ? hi : lo) = m;
 	}
 	return lo;
 }
 
 // (Stage 1456) what the film carries from a crystal of it, mol/m^2/s, into m of it in a kilogram of water: a tenth of a
 // mole of the solid in a hundred grains
-double film(const Reaction &r, SpeciesId solid, double molality, double celsius) {
+double film(const Reaction &r, SpeciesId solid, double molality, double celsius, const Beside &beside = {}) {
 	const SpeciesTable &table = builtin_species();
 	CellState cell;
 	cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
@@ -148,6 +156,7 @@ double film(const Reaction &r, SpeciesId solid, double molality, double celsius)
 	}
 	put_amount(table, cell, species("water"), static_cast<int64_t>(55.508 * 1e12));
 	put_amount(table, cell, solid, static_cast<int64_t>(0.1 * 1e12));
+	put_beside(cell, beside);
 	cell.particles[static_cast<size_t>(solid.index)] = 100;
 	bool defined = false;
 	const double a = affinity(table, cell, r.terms(), celsius + 273.15, defined);
@@ -187,6 +196,30 @@ TEST_CASE("a crystal dissolving: the film's gap is to the salt's own saturation 
 			CAPTURE(m);
 			CAPTURE(most);
 			CHECK(j / reference == doctest::Approx((most - m) / (most - most / 4.0)).epsilon(0.05));
+		}
+	}
+}
+
+TEST_CASE("a crystal dissolving into a solution that uses up its ion: the film's gap is to the crystal's own saturation in that solution, from one quantum of its ion on (Stage 1456)") {
+	// Blue vitriol under caustic soda (the calculator's pair, Stage 1404; Watch's case): the hydroxide takes the copper
+	// out as fast as it comes, so the liquid by the crystal holds next to none of its ion, down to a single quantum. C_eq
+	// is still one number for one solution, "all else held": where the crystal's own affinity is nought with the soda
+	// beside it, found here by this file's own climb (`holds`, the soda in the water). J(m1) / J(m2) = (m* - m1) /
+	// (m* - m2), held to 5 % as above. The search thrown past the hydrate's turn gave the one quantum a C_eq of e^13
+	// times the saturation's, and the lump in the calculator's tube went at fifteen times its film's rate
+	const SpeciesId solid = species("copper_sulfate_pentahydrate");
+	const Reaction &r = coming_out(solid);
+	for (const double soda : { 0.1, 1.0, 2.0 }) {
+		const Beside beside = { { "sodium_ion", soda }, { "hydroxide_ion", soda } };
+		const double most = holds(r, 25.0, beside);
+		MESSAGE("beside " << soda << " mol/kg of caustic soda a kilogram of water holds " << most << " mol of blue vitriol's ions (" << holds(r, 25.0) << " alone)");
+		const double reference = film(r, solid, most / 4.0, 25.0, beside);
+		REQUIRE(reference > 0.0);
+		for (const double m : { 1e-12, 1e-9, 1e-6, most * 1e-3, most * 0.01, most * 0.1, most * 0.2 }) {
+			CAPTURE(soda);
+			CAPTURE(m);
+			CAPTURE(most);
+			CHECK(film(r, solid, m, 25.0, beside) / reference == doctest::Approx((most - m) / (most - most / 4.0)).epsilon(0.05));
 		}
 	}
 }

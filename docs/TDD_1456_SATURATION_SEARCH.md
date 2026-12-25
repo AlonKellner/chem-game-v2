@@ -55,6 +55,38 @@ Limits written with the tests, before the mend was run:
 - `test_hydrate_dissolving.cpp` (lab, a person's pace, SM1): the bench of §1 for 20 s, a frame at a time: no frame takes 0.05 g of the solid (ten times the film's own 0.005 g a frame by hand: Sh 2, D 1e-9 m²/s, 3 mol/L over 0.06 m²) nor 0.05 K.
   Before: 29.06 g and 7.84 K in a frame. After: 0.00106 g and 0.00021 K; 1.24 g dissolved in the 20 s.
 
-## 5. Records
+- `test_solubility.cpp`, "a crystal dissolving into a solution that uses up its ion" (Watch's case): blue vitriol beside 0.1, 1 and 2 mol/kg of caustic soda, its own ion from one quantum up to a fifth of
+  what the solution holds (`holds`, the soda in the water): the same ratio, to the same 5 %.
+
+## 5. The calculator's tube (finding C-17)
+
+The branch's gate failed Stage 1404's test of the calculator's screen: blue vitriol with caustic soda no longer drew
+"They react". Traced (`chem_tool predict copper_sulfate_pentahydrate sodium_hydroxide_aq`):
+
+| | verdict | crystal dissolved in the tube's 10 min | steps | work |
+|---|---|---|---|---|
+| main | reacts | 19 % (0.0193 of 0.1 mol) | 12 937 | 6.6 s |
+| the search mended, the tube as it was | slow | 0.28 % | 22 346 (three tubes) | 15 s |
+| the search mended, the solid in grains | reacts | all of it; 0.050 mol of copper hydroxide from 0.100 mol of soda | 460 | 0.18 s |
+
+- **The search is right beside the base.** From one quantum of copper ion it comes to the crystal's own saturation
+  (ln of the ratio 27.9, as into water). On main its first step landed at 41 with no slope to trust, and the lump went
+  at fifteen times its film's rate: the old verdict was the fault's.
+- **The tube was wrong**: `tube_bench` set a solid as so many moles and no grains, one lump, where Storage hands out
+  5 g in 2 500 000 grains (`data/palette.json`, `jar_amount`). A lump of 25 g dissolves by its film (Sh 2) in hours.
+- **The mend** (`predict.cpp`, `amount_of`; agreed with Year1, whose calculator it is): a solid's grains are the jar's,
+  by weight. CP1's bench side (`test_predict.cpp`, `on_a_bench`) takes the same, as a player's beaker has them.
+- **Verdicts that move** (main → now): iron + copper sulfate, zinc + copper sulfate, aluminium + caustic soda, copper
+  oxide + sulfuric acid: slow → reacts. Iodine + thiosulfate: back → reacts. Unmoved of the fifteen tried: magnesium
+  and calcium carbonate in hydrochloric acid, Epsom salt and zinc sulfate in caustic soda, copper in silver nitrate,
+  slaked lime in hydrochloric acid (react); zinc and iron in hydrochloric acid (slow); calcium carbonate in acetic
+  acid (unknown).
+- **The screen's test** (Stage 1404, "a long prediction shows working"; Year1's design and word): it hung on this pair
+  taking seconds. `predict::Job` takes a test's hold (an atomic it waits on before it begins; none in play) and
+  `Ui::hold_predictions(bool)` sets the screen's: the test holds, asks, steps a second and a half of frames ("working"
+  fades in, no answer, the bench goes on), releases, and the answer eases in with no frame's jump, "They react".
+  Nothing of the job's answer or the frame's path changes.
+
+## 6. Records
 
 Listed here once the gate has run them.
