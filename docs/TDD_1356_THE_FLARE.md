@@ -77,3 +77,56 @@ is **not** a sourced figure and this stage stops repeating it.
 4. The profile in the kernel, then the invariant and its self-test.
 5. 924's three rows live again; Chem asked before its `converge` tests gain their "the metal burned" rows.
 6. Records, pace, the ask.
+
+## What the approved mechanism predicts, worked out before it was built
+
+Condition 3 asks for the figures A1 should predict, before anything runs. Working them out on paper, rather than
+waiting for the model to say them, turned up something that changes the stage: **a surface temperature alone does not
+reach the sourced figure, and cannot.** The arithmetic below is the game's own cited numbers and nothing else.
+
+A1 makes the surface's temperature a balance: the heat its own reaction gives against what the surrounding gas carries
+away. Generation, per square metre of ribbon, is the reaction's rate times its heat:
+
+	gen(Ts) = A exp(-Ea/R Ts) (p_O2/P0) * dH,   A = 1.018e6 mol/m^2/s, Ea = 148 kJ/mol, dH = 602 kJ/mol
+	        (data/reactions.json, magnesium_oxidation, calibrated to Wu et al. 2022's bulk magnesium)
+
+Loss is the heat conduction the transport step already assumes -- Nusselt 2 on a body d across, the exact companion of
+the Sherwood 2 the surface law's own transport uses, so it brings in no new assumption and no new number -- plus
+radiation at an emittance of 0.3:
+
+	loss(Ts) = (2 k_air / d)(Ts - Ta) + e sigma (Ts^4 - Ta^4),   k_air from data/walls.json's table
+
+The surface settles at the first Ts above the air's Ta where loss catches gen. Where no such Ts exists, it runs away:
+that is ignition, and it is emergent, exactly as A1 intends. Solving it over a ribbon's plausible thicknesses:
+
+| ribbon | h at 800 K, W/m^2 K | flares at (air) | its surface just below |
+| --- | --- | --- | --- |
+| 0.15 mm | 764 | 895 C | 973 C |
+| 0.30 mm | 382 | 844 C | 920 C |
+| 1.00 mm | 115 | 775 C | 843 C |
+| 3.00 mm | 38 | 734 C | 791 C |
+
+**Every one of these is far outside the limit written above** (470 to 560 C), and above even the 650 C of a massive
+piece. Thinner ribbon is worse, not better, because conduction away goes as 1/d faster than anything else.
+
+### Why, and why it is not a bug in the arithmetic
+
+The measured rate itself forbids it. At 500 C Wu et al. found bulk magnesium gaining 5.49 mg/cm^2 of oxygen in 22
+hours, a mean 4.3e-5 mol/m^2/s of metal; the game's law gives 2.1e-5 there, so the calibration is sound to a factor of
+two. 4.3e-5 mol/m^2/s of metal is **24 W/m^2** of heat. Against any plausible conduction that is a rise of a quarter of
+a degree. A ribbon oxidising at the rate somebody measured cannot warm itself to ignition, and no rearrangement of the
+heat balance will make it.
+
+What is missing is not heat but **the state of the oxide**. MgO's Pilling-Bedworth ratio is 0.81: under one, so the
+film it makes is in tension, porous and not protective, and the "rate constant" fitted to a 22-hour bulk sample is the
+rate through a thick film of it, not the rate of bare metal. Wu's own law is `9.43e-3 t^2.06` mg/cm^2 -- faster than
+linear, a surface getting worse with time, not a protective film thickening. A fresh ribbon and a 22-hour bulk coupon
+are two different surfaces, and one Arrhenius constant is being asked to be both. Ignition is governed by the fresh
+one; the game has only the aged one.
+
+So the honest prediction, recorded before the model is built: **A1 as approved will flare between about 730 and 900 C,
+not at 510 C, and Stage 924's three rows will still fail.** It is reported, not pulled to the limit, as condition 3
+requires. What follows from it is a question for the inbox, asked at the same time as this was written: whether this
+stage also gives the solid's surface its **film** as a second profile parameter -- a general mechanism, every metal has
+one, and the same two numbers then give both Wu's 22 hours and a ribbon's flare -- or whether the profile lands alone
+with this finding and the film becomes the stage after it.
