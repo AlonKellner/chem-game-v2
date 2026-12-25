@@ -97,7 +97,7 @@ a11y::Role role_of(std::string_view name) {
 		}
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
-			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids')
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:") || starts(name, "page:reaction:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids'; Stage 1488: a page's reactions seen)
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -710,6 +710,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "source";
 			e.value = page_cite_text(name.substr(12));
 			e.state |= page_cite_open && "page:source:" + page_cite == name ? a11y::On : 0u;
+		}
+		if (starts(name, "page:reaction:")) { // (Stage 1488, §13.28) a reaction seen with the page's substance, in words
+			e.label = "reaction seen";
+			for (const PagePart &p : page_now().parts) {
+				if (p.name == name) {
+					e.value = p.text;
+				}
+			}
 		}
 		if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
 			const auto f = page_fields.find(name.substr(10));

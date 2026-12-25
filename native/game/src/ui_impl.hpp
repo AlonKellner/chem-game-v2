@@ -1152,7 +1152,8 @@ struct Ui::Impl {
 	struct PagePart { // a part of the page, its rectangle on the page (x the screen's, y from the page's top)
 		// (Stage 1404) Runs: words in runs (a name's hover among them); a prediction's: Pred (its box, the result's
 		// state: working, the verdict), a toggle chip, a button, a line of its result
-		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working };
+		// (Stage 1488) Seen: a reaction seen with the substance, its box (its words the part's text; its runs over it)
+		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working, Seen };
 		Kind kind = Words;
 		std::string name; // what locate finds it by ("" none)
 		Rect r;
@@ -1178,8 +1179,10 @@ struct Ui::Impl {
 		std::vector<page::Fact> pred_facts;
 		std::string pred_said;
 		bool pred_offered = false;
+		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
+	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;
 	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - PAGE_VIEW.h); }
@@ -2724,6 +2727,7 @@ struct Ui::Impl {
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
 	float log_row_height(const LoggedReaction &r) const;
 	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1488) its equation in words, as it may be told (shown_as)
 	double list_height(int tab) const; // all its rows, px
 	bool list_rect(const std::string &name, Rect &r) const;
 	std::string bench_id() const;

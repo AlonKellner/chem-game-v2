@@ -3,13 +3,15 @@
 // "›" or a met substance on an element's page; "‹ back" (or Esc) to the page before, then to the list where it was. A
 // substance's page: its names, formula, labels (chips that filter the list), the formula large where row e's structure
 // goes, its facts each with its source's marker (its box the cited works' short forms), the calculators (grams and moles,
-// making a solution, dilution: lab/calculator.hpp, each written to the notebook), the reactions seen (a hook: Stage 1165's
-// signs are not on this base) and its sources. An element's page: name, symbol, its facts, the substances met with it.
+// making a solution, dilution: lab/calculator.hpp, each written to the notebook), the reactions seen (Stage 1488: each row
+// of the reaction log that takes or makes it, as its bench lets it be shown, lab/reaction_log.hpp) and its sources. An element's page: name, symbol, its facts, the substances met with it.
 // Scrolled by the wheel and the arrows from where it is (SM1); a part faded at the view's edge, found only whole.
 #include "ui_impl.hpp"
 
 #include "lab/calculator.hpp"
 #include "lab/name_cards.hpp"
+
+#include "chem/error.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -84,7 +86,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
 	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
-			std::to_string(w.short_form.size()) + pred_key();
+			std::to_string(w.short_form.size()) + pred_key() + seen_key();
 	PageKept &k = page_kept;
 	if (k.key == key) {
 		return k;
@@ -220,10 +222,66 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	// (Stage 1404, §13.32) what it does with another substance: its box, its result; what follows moves as its height eases
 	pred_lay(k, x0, W, y);
 	const size_t below = k.parts.size();
-	// the reactions seen: a hook (Stage 1165's reaction signs are not on this base)
-	heading("REACTIONS YOU HAVE SEEN");
-	add(PagePart::Words, "page:reactions", Rect{ x0, y, W, 20.0f }, "not kept yet: the reactions you see will be listed here", 0, DIM, 13.0f);
-	y += 24.0f;
+	// (Stage 1488, §13.28) the reactions seen: each row of the log that takes or makes it, the newest first (PG2)
+	y += 18.0f;
+	add(PagePart::Heading, "page:reactions", Rect{ x0, y, W, 22.0f }, "REACTIONS YOU HAVE SEEN", 0, DIM, 13.0f);
+	y += 26.0f;
+	k.seen = seen_with(reaction_log, page_open, done, table);
+	{
+		const std::string pg2 = check_PG2(reaction_log, page_open, k.seen, done, table); // (§18 PG2)
+		CHEM_ASSERT(pg2.empty(), pg2.c_str());
+	}
+	typeset::Inks inks;
+	inks.text = INK;
+	inks.name = cards::ACCENT;
+	inks.formula = cards::FORMULA;
+	const auto first_of = [&](const std::string &id) {
+		const std::vector<compendium::Row> rows = compendium::rows(table, { id });
+		return rows.empty() ? id : rows[0].first;
+	};
+	for (const size_t n : k.seen) {
+		const LoggedReaction &r = reaction_log.rows[n];
+		const bool hides = lab::shown_as(r, done) == Hidden::Products; // (R-LESSON-2: what it makes, "?" until its bench is solved)
+		std::vector<std::string> takes, makes;
+		species_in(r, table, takes, makes);
+		// what it takes and makes, each a name (§13.26) but this page's own substance
+		const auto names = [&](const std::vector<std::string> &ids, std::string &said) {
+			std::string marked;
+			for (const std::string &id : ids) {
+				marked += marked.empty() ? "" : ", ";
+				said += said.empty() ? "" : ", ";
+				said += first_of(id);
+				marked += id == page_open ? first_of(id) : "{name:" + id + "}";
+			}
+			return marked.empty() ? std::string("none") : marked;
+		};
+		std::string from_said, makes_said;
+		const std::string from_marked = names(takes, from_said), makes_marked = hides ? std::string() : names(makes, makes_said);
+		std::vector<typeset::Run> line = typeset::markup("from " + from_marked + "  \u00b7  makes " + (hides ? std::string("? to find out") : makes_marked), table, inks);
+		const std::vector<typeset::Run> equation = hides ? signs::equation_runs(r.equation, true, INK, table) : equation_runs(r.equation, INK, table);
+		const std::vector<std::vector<typeset::Run>> eq_lines = typeset::wrap(equation, 15.0f, W - 24.0f), name_lines = typeset::wrap(line, 13.0f, W - 24.0f);
+		const std::string note = "heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench);
+		const float h = 10.0f + static_cast<float>(eq_lines.size()) * 22.0f + static_cast<float>(name_lines.size()) * 19.0f + 19.0f + 8.0f;
+		const std::string left = r.equation.substr(0, r.equation.find(" -> "));
+		const std::string said = (hides ? left + " -> ?" : r.equation) + "; from " + from_said + "; makes " + (hides ? std::string("? to find out") : makes_said) + "; " + note;
+		add(PagePart::Seen, "page:reaction:" + std::to_string(n), Rect{ x0, y, W, h }, said, n);
+		float at = y + 6.0f;
+		for (const std::vector<typeset::Run> &l : eq_lines) {
+			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 22.0f }, {}, n, INK, 15.0f, l, 0 };
+			k.parts.push_back(std::move(part));
+			at += 22.0f;
+		}
+		for (const std::vector<typeset::Run> &l : name_lines) {
+			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, {}, n, INK, 13.0f, l, 0 };
+			k.parts.push_back(std::move(part));
+			at += 19.0f;
+		}
+		add(PagePart::Words, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, note, n, DIM, 12.0f);
+		y += h + 8.0f;
+	}
+	if (k.seen.empty()) {
+		words("none seen yet: each reaction you see it in is listed here", DIM, 13.0f, 60);
+	}
 	sources_list();
 	for (size_t i = below; i < k.parts.size(); ++i) {
 		k.parts[i].layer = 2;
@@ -241,6 +299,15 @@ auto Ui::Impl::pred_key() const -> std::string {
 		key += "#" + (it != page_fields.end() ? it->second : std::string());
 	}
 	return key;
+}
+
+auto Ui::Impl::seen_key() const -> std::string {
+	// (Stage 1488) the log's rows (added, never taken away), what each keeps hidden, and the experiments done
+	std::string key = "#r" + std::to_string(reaction_log.rows.size()) + ":";
+	for (const LoggedReaction &r : reaction_log.rows) {
+		key += static_cast<char>('0' + static_cast<int>(r.hidden));
+	}
+	return key + "#d" + std::to_string(done.size());
 }
 
 auto Ui::Impl::page_scroll() const -> float {
@@ -770,7 +837,11 @@ auto Ui::Impl::paint_page() -> void {
 		case PagePart::Runs: // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
 			for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
 				const typeset::Run &run = p.runs[q.run];
-				if (!run.text.empty()) {
+				if (run.mark == typeset::Mark::Arrow) { // (Stage 1488) an equation's arrow, a drawn mark (§13.29)
+					const typeset::ArrowShape m = typeset::arrow_of(q);
+					line(m.x0, m.y, m.hx, m.y, faded(run.color, a), m.stroke);
+					polygon({ m.x1, m.y, m.hx, m.y - m.hh, m.hx, m.y + m.hh }, faded(run.color, a));
+				} else if (!run.text.empty()) {
 					text_in(q.x, q.y, run.text, faded(run.color, a), q.size, run.face);
 				}
 				if (!run.hover.empty() && a >= 1.0f) {
@@ -815,6 +886,9 @@ auto Ui::Impl::paint_page() -> void {
 			text_in(r.x + 26.0f, r.y + 17.0f, p.text, faded(INK, s), 13.0f, typeset::Face::Regular);
 			break;
 		}
+		case PagePart::Seen: // (Stage 1488) a reaction seen with it: its box, its runs over it
+			rect_fill(r, faded(BOX_FILL, a));
+			break;
 		case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
 			rect_fill(r, faded(BOX_FILL, a));
 			std::string first = p.text;
