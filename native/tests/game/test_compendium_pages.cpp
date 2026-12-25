@@ -312,8 +312,12 @@ TEST_CASE("pages: at a person's pace, a name's card says \"open the page\", and 
 	CHECK(hand.seen("page:label:salt", px, py));
 	const std::vector<std::string> met = hand.ui->met_substances();
 	CHECK(std::find(met.begin(), met.end(), "calcium_carbonate") != met.end());
-	// the page's name at a point of it with nothing else: the page
-	CHECK(hand.ui->name_at(px + 300.0f, py + 400.0f).rfind("page:", 0) == 0);
+	// the page's name at a point of it with nothing else on it (the pointer gone to the bench, the card with it): the page
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("page:calcium_carbonate", cx, cy));
+	hand.glide(300.0f, 900.0f, 0.4);
+	hand.pause(0.3);
+	CHECK(hand.ui->name_at(cx + 225.0f, cy + 300.0f) == "page:calcium_carbonate"); // (beside the solution's box, at the page's right)
 }
 
 TEST_CASE("pages: at a person's pace, grams typed into a page's calculator give the substance's moles, as lab/calculator.hpp works them out, written to the notebook (Stage 1295)") {

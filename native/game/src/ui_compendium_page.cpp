@@ -288,7 +288,7 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 	return out;
 }
 
-auto Ui::Impl::open_page(const std::string &which, bool from_page) -> void {
+auto Ui::Impl::open_page(const std::string &which) -> void {
 	const chem::SpeciesTable &table = table_of(view.table);
 	const bool element = starts(which, "element:");
 	if (element ? element_of(which.substr(8)) == nullptr : !table.has(table.find(which))) {
@@ -301,10 +301,10 @@ auto Ui::Impl::open_page(const std::string &which, bool from_page) -> void {
 	} else {
 		meet(which); // (a page read is a card read: §13.27)
 	}
-	if (from_page && !page_open.empty() && page_open != which) {
-		page_trail.push_back(page_open);
-	} else if (!from_page) {
-		page_trail.clear();
+	if (page_shown() && page_open != which) {
+		page_trail.push_back(page_open); // (from a page: back comes to it)
+	} else if (!page_shown()) {
+		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
 	notebook_open = true;
@@ -444,7 +444,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			return true;
 		}
 		if (p.kind == PagePart::Goto) {
-			open_page(p.text, true);
+			open_page(p.text);
 			return true;
 		}
 		if (p.kind == PagePart::Note) { // written in the notebook, as the notebook's calculator writes

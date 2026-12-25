@@ -1084,7 +1084,7 @@ struct Ui::Impl {
 	float page_part_shown(const Rect &r) const; // 1 within the view, fading to 0 COMP_FADE_PX past its edge
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
-	void open_page(const std::string &which, bool from_page = false); // "<species>" or "element:<symbol>": the notebook on it
+	void open_page(const std::string &which); // "<species>" or "element:<symbol>": the notebook on it (from a page shown: back comes to it)
 	void page_back_to(); // back: the page before, or the list where it was
 	bool page_press(float x, float y);
 	bool type_page(Ui::Key key, uint32_t codepoint);
