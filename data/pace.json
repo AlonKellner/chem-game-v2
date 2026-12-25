@@ -315,7 +315,7 @@
 			"most_steps": 377,
 			"samples": 37,
 			"worst": 301.6,
-			"work_all": 4119138368,
+			"work_all": 5255600845,
 			"work_most": 506319388,
 			"x100": {
 				"all_steps": 1238,
@@ -324,7 +324,8 @@
 				"worst": 327.2,
 				"work_all": 1551740332,
 				"work_most": 472379978
-			}
+			},
+			"work_why": "Stage 1280: the room's air is changed, so a burner's products leave it instead of standing in it; the cost is in the burner steps alone, where the vent has most to do (inbox q1315, accepted under its pace authority, 2026-12-25: carbonate 1.29, hydrate 1.31, measured twice and by Watch; right not to build a second mechanism for the vent)"
 		},
 		"carbonate_curve": {
 			"all_steps": 1108,
@@ -779,16 +780,17 @@
 			"most_steps": 250,
 			"samples": 40,
 			"worst": 359.2,
-			"work_all": 4038131756,
+			"work_all": 5337869234,
 			"work_most": 356323359,
 			"x100": {
 				"all_steps": 1088,
 				"most_steps": 247,
 				"samples": 40,
 				"worst": 454.4,
-				"work_all": 1355287289,
+				"work_all": 1709031929,
 				"work_most": 318684148
-			}
+			},
+			"work_why": "Stage 1280: the room's air is changed, so a burner's products leave it instead of standing in it; the cost is in the burner steps alone, where the vent has most to do (inbox q1315, accepted under its pace authority, 2026-12-25: carbonate 1.29, hydrate 1.31, measured twice and by Watch; right not to build a second mechanism for the vent)"
 		},
 		"hydrogen_volume": {
 			"all_steps": 4424,
