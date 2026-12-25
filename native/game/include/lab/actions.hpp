@@ -12,7 +12,7 @@ namespace lab {
 
 struct PairAction {
 	// its name: the element tree's, after "panel:" ("pour", "gentle", "tip:<species>", "mark", "stand", "attach",
-	// "tube", "invert", "bridge"), or a drop's ("heat", "onto", "sample", "fill", "deliver", "load", "flame_test")
+	// "tube", "invert", "bridge"; a spirit burner's "heat" and "stand", Stage 783), or a drop's ("heat", "onto", "sample", "fill", "deliver", "load", "flame_test")
 	std::string name;
 	std::string label; // its words on the chip
 	// never refused (the user's rule, warn and let the player): why it may not do what is hoped; "" none

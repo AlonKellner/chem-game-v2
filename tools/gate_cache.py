@@ -229,8 +229,23 @@ def rc_env():
     return sorted((k, v) for k, v in os.environ.items() if k.startswith(("CHEM_", "LAB_")))
 
 
+_libs = {}
+
+
 def linked_libs(binary, build):
-    """The shared libraries of BUILD_DIR the binary links (the C API's)."""
+    """The shared libraries of BUILD_DIR the binary links (the C API's). (Stage 1385) Asked once a binary as it stands: a plan
+    asked for each entry that runs it."""
+    try:
+        st = os.stat(binary)
+        key = (binary, build, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return linked_libs_read(binary, build)
+    if key not in _libs:
+        _libs[key] = linked_libs_read(binary, build)
+    return list(_libs[key])
+
+
+def linked_libs_read(binary, build):
     try:
         out = subprocess.run(["otool", "-L", binary], capture_output=True, text=True).stdout
     except FileNotFoundError:
@@ -531,6 +546,7 @@ def tooling_changed(root=None, only=TOOLING):
     return sorted(n for n in names if not only or n.startswith(only) or n in only)
 
 
+COVER_OWN_S = float(os.environ.get("GATE_COVER_OWN_S", "300") or 0)  # (Stage 1340) of a branch's gate, over its shards
 OWN_MOST = 150  # (Stage 678) a data file more entries read than this is no entry's own (data/benches/lab.json: 352)
 
 
@@ -543,17 +559,22 @@ def own_first(run, impact_map, cost_of, changed, most_s):
     """(Stage 678) Of RUN, the entries the budget leaves alone because the branch CHANGED their own test file, or a data
     file of theirs (the impact map's: one at most OWN_MOST entries read), the cheapest first within MOST_S seconds: (those,
     the rest, how many of theirs did not fit). A stage that adds a number to data/sources.json runs the test that reads it
-    (Stage 674's lab_tests.provenance.3 was left out, and failed on its train)."""
+    (Stage 674's lab_tests.provenance.3 was left out, and failed on its train). (Stage 1340) And those whose test walks
+    a directory, where a file of data/ changed: one added is in no row of the map."""
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path:  # (python3 -I holds no script's directory)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import impact
     changed, readers = set(changed), {}
     for e in impact_map.values():
         for f in e.get("data") or []:
             if f in changed:
                 readers[f] = readers.get(f, 0) + 1
-    data = {f for f, n in readers.items() if n <= OWN_MOST}
+    data, of_data = {f for f, n in readers.items() if n <= OWN_MOST}, any(f.startswith("data/") for f in changed)
 
     def owns(n):
         e = impact_map.get(n) or {}
-        return (e.get("test_file") or test_file_of(n)) in changed or any(f in data for f in e.get("data") or [])
+        test_file = e.get("test_file") or test_file_of(n)
+        return test_file in changed or any(f in data for f in e.get("data") or []) or (of_data and impact.walks(test_file))
     mine, took, own = [n for n in run if owns(n)], 0.0, set()
     for n in sorted(mine, key=lambda n: (cost_of(n), n)):
         if took + cost_of(n) <= most_s:
@@ -902,6 +923,15 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: {len(failing)} failed when last run, and run whatever the cover holds: {', '.join(sorted(failing)[:6])}"
                   + (", ..." if len(failing) > 6 else ""), flush=True)
         pool = cover_pool(run, held, build, failing)
+        # (Stage 1340) the cover chooses by the lines run; a test of the data judges what the data says: those that read
+        # what the branch changed there run beside it (the sanitizers' tree looks for faults of the lines: as before)
+        if COVER_OWN_S > 0 and os.path.basename(build) != "build-asan":
+            told = [f for f in changed_since(os.environ.get("GATE_BASE")) or [] if f.startswith("data/")]
+            mine, pool, over = own_first(pool, impact_map, cost_of, told, COVER_OWN_S)
+            if mine or over:
+                print(f"gate_cache: {len(mine)} entries that read the data the branch changed run whatever the cover holds "
+                      f"({sum(map(cost_of, mine)):.0f} s of their quiet cost)"
+                      + (f"; {over} more of them past {COVER_OWN_S:g} s" if over else ""), flush=True)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
