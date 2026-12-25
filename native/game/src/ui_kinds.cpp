@@ -740,13 +740,19 @@ void body_water_tap(Ui::Impl &, const KindBody &b) {
 	// its handle: across its pillar shut, up as it opens
 	const float turn = static_cast<float>(v.cap), w = (46 - 26 * turn) * s, h = (12 + 26 * turn) * s;
 	thing(who, "handle", OpticsBody::Slab, Rect{ x - 0.5f * w, r.y + 0.36f * r.h - 0.5f * h, w, h }, 5.0f * s, "powder_dark", nullptr, in_hand);
+	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
+	if (!in_hand) {
+		const float half = 0.5f * static_cast<float>(instruments::water_tap().sink_squares) * 40.0f * s;
+		thing(who, "sink", OpticsBody::Slab, Rect{ mx - half, r.y + r.h - 3 * s, 2 * half, 6 * s }, 2.0f * s, "powder_dark", nullptr, in_hand);
+	}
 }
 
 void readout_water_tap(Ui::Impl &, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	const double ml_s = v.cap * instruments::water_tap().full_ml_s;
 	row(v.cap > 0.0 ? text_of("open: %.0f mL a second", ml_s) : std::string("shut"), INK, 18);
-	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs onto the floor" : "nothing open stands under its spout: its water would run onto the floor") : "over " + v.runs_into, v.runs_into.empty() && v.cap > 0.0 ? WARN : DIM, 15);
+	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs into its sink" : "nothing open stands under its spout: its water would run into its sink") : "over " + v.runs_into, DIM, 15);
+	row(text_of("its sink: %.0f mL in it, %.1f L down its drain", v.sink_ml, 0.001 * v.drained_ml), DIM, 15); // (Stage 1373)
 	row(v.liquid_ml > 0.0 ? text_of("the water main: pure water, %.1f L of it left", 0.001 * v.liquid_ml) : std::string("the water main is empty"), v.liquid_ml > 0.0 ? DIM : WARN, 15); // (Stage 1234)
 }
 
