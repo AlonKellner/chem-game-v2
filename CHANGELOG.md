@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1381; a puddle dried at the activity model's range)
+
+- `docs/TDD_1381_PUDDLE_AT_THE_RANGE.md`. The user's bottle of nickel sulfate boiled down on a burner no longer stops the
+  lab with 10 g of water left: the puddle on the floor beside it evaporated past the activity model's range as a step
+  began (X3, 20.03). Its evaporation stops at the range, as the kernel's rated changes do; the step's settling then
+  dries it with its salt.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
