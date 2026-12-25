@@ -55,6 +55,11 @@ std::string report_of(lab::TextPlayer &player, const std::string &id, const std:
 			j["failure"] = v.failure;
 		}
 	}
+	for (const lab::PuzzleView &p : player.ui().puzzle_list()) {
+		if (p.id == id) {
+			j["solved"] = p.solved; // (Stage 1218) a puzzle: whether the game has it solved
+		}
+	}
 	j["actions"] = player.actions();
 	j["frames"] = player.frames();
 	j["journal"] = journal;
@@ -116,11 +121,15 @@ int play(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool play: %s cannot be read\n", catalogue_file.c_str());
 		return 2;
 	}
-	const nlohmann::json list = nlohmann::json::parse(*catalogue, nullptr, false);
-	for (const auto &e : list.value("experiments", nlohmann::json::array())) {
-		if (e.value("id", std::string()) == id && e.contains("bench") && e["bench"].is_string()) {
-			bench_file = e["bench"].get<std::string>();
-			title = e.value("title", id);
+	// (Stage 1218) the puzzles' catalogue beside the experiments', as the Godot host reads it: their list, their solved mark
+	const std::optional<std::string> puzzles = read(dir / "puzzles.json");
+	for (const std::optional<std::string> &text : { puzzles, catalogue }) {
+		const nlohmann::json list = text ? nlohmann::json::parse(*text, nullptr, false) : nlohmann::json();
+		for (const auto &e : list.is_object() ? list.value("experiments", nlohmann::json::array()) : nlohmann::json::array()) {
+			if (e.value("id", std::string()) == id && e.contains("bench") && e["bench"].is_string()) {
+				bench_file = e["bench"].get<std::string>();
+				title = e.value("title", id);
+			}
 		}
 	}
 	if (bench_file.empty()) {
@@ -128,8 +137,8 @@ int play(int argc, char **argv) {
 		return 2;
 	}
 	const auto prepare = [&](lab::Ui &ui) {
-		std::string refused;
-		return ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); });
+		const auto beside = [&](const std::string &path) { return read(dir / path); };
+		return ui.experiments(*catalogue, why, beside) && (!puzzles || ui.puzzles(*puzzles, why, beside));
 	};
 	const std::optional<std::string> bench = read(dir / bench_file);
 	std::unique_ptr<lab::Ui> ui = bench ? lab::Ui::open(*bench, why) : nullptr;

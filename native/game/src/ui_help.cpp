@@ -1,0 +1,231 @@
+// the puzzles' help (Stage 1171, GAME_SPEC §13.7 Puzzles): hints one at a time, the walk-through after a question, and a
+// section's summary once its puzzles are all solved. One layout is painted, pressed, located and read.
+#include "ui_impl.hpp"
+
+namespace lab {
+
+namespace {
+
+constexpr float HELP_X = 700, HELP_Y = 72, HELP_W = 540; // between Supplies' panel and the details'
+constexpr float CARD_X = 660, CARD_Y = 140, CARD_W = 620; // a section's summary's
+constexpr float HELP_LINE = 20, HELP_PAD = 12;
+constexpr size_t HELP_CHARS = 62, CARD_CHARS = 70; // wrapped at these, at size 16
+
+} // namespace
+
+auto Ui::Impl::puzzle_shown() const -> bool {
+	return shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].puzzle;
+}
+
+auto Ui::Impl::section_solved(const std::string &section) const -> bool {
+	bool any = false;
+	for (const Experiment &e : puzzles) {
+		if (e.section == section) {
+			if (done.count(e.id) == 0) {
+				return false;
+			}
+			any = true;
+		}
+	}
+	const SectionView *s = section_of(section);
+	return any && s != nullptr && !(s->summary.empty() && s->explain.empty());
+}
+
+// the help's parts as they stand now: none while something else is over the lab
+auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
+	std::vector<HelpPart> out;
+	if (menu || shown_scene || replaying || side_by || notebook_open || debug_shown() || panel || draft.edit != Draft::None || scanning() >= 0 || !keep_question.empty() || mini_asking) {
+		return out;
+	}
+	const SectionView *section = summary_of.empty() ? nullptr : section_of(summary_of);
+	const Experiment *e = puzzle_shown() ? &catalogue[static_cast<size_t>(shown_k)] : nullptr;
+	if (section == nullptr && (e == nullptr || (e->hints.empty() && e->explain.empty()))) {
+		return out;
+	}
+	const float x = section != nullptr ? CARD_X : HELP_X, w = section != nullptr ? CARD_W : HELP_W;
+	const float top = section != nullptr ? CARD_Y : HELP_Y;
+	float y = top + HELP_PAD;
+	out.push_back(HelpPart{}); // the card itself, sized at the end
+	const auto words = [&](std::string name, std::string label, const std::vector<std::string> &paragraphs, uint32_t color) {
+		HelpPart p;
+		p.name = std::move(name);
+		p.label = std::move(label);
+		for (const std::string &s : paragraphs) {
+			p.value += (p.value.empty() ? "" : " ") + s;
+			for (const std::string &l : wrapped(s, section != nullptr ? CARD_CHARS : HELP_CHARS)) {
+				p.lines.emplace_back(l, color);
+			}
+		}
+		p.at = Rect{ x + HELP_PAD, y, w - 2 * HELP_PAD, HELP_LINE * static_cast<float>(p.lines.size()) };
+		y += p.at.h + 8;
+		out.push_back(std::move(p));
+	};
+	float bx = x + HELP_PAD;
+	const auto button_at = [&](std::string name, std::string label, float width, std::string value) {
+		HelpPart p;
+		p.name = std::move(name);
+		p.label = std::move(label);
+		p.value = std::move(value);
+		p.button = true;
+		p.at = Rect{ bx, y, width, 30 };
+		bx += width + 8;
+		out.push_back(std::move(p));
+	};
+	const auto row_end = [&] {
+		if (bx > x + HELP_PAD) {
+			y += 38;
+			bx = x + HELP_PAD;
+		}
+	};
+	if (section != nullptr) {
+		std::vector<std::string> said{ section->summary };
+		if (summary_more) {
+			said.push_back(section->explain);
+		}
+		words("", "", { section->title }, GUIDE);
+		words("summary:card", section->title, said, INK);
+		if (!summary_more && !section->explain.empty()) {
+			button_at("summary:more", "more", 80, "");
+		}
+		button_at("summary:close", "close", 80, "");
+		row_end();
+	} else {
+		const auto seen = hints_seen.find(e->id);
+		const int shown = std::min(seen == hints_seen.end() ? 0 : seen->second, static_cast<int>(e->hints.size()));
+		const auto asked = walk_seen.find(e->id);
+		const Walk walk = asked == walk_seen.end() ? Walk::Shut : asked->second;
+		if (shown < static_cast<int>(e->hints.size())) {
+			button_at("hint", "hint", 70, text_of("%.0f of %.0f shown", shown, static_cast<double>(e->hints.size())));
+		}
+		if (walk == Walk::Shut && !e->explain.empty()) {
+			button_at("walkthrough", "walk-through", 130, "");
+		}
+		row_end();
+		if (shown > 0) {
+			std::vector<std::string> said;
+			for (int k = 0; k < shown; ++k) {
+				said.push_back(text_of("hint %.0f of %.0f: ", k + 1, static_cast<double>(e->hints.size())) + e->hints[static_cast<size_t>(k)]);
+			}
+			words("hint:shown", "hints", said, INK);
+		}
+		if (walk == Walk::Asked) {
+			words("walkthrough:text", "walk-through", { "This shows the solution. Show it?" }, WARN);
+			button_at("walkthrough:show", "show", 80, "");
+			button_at("walkthrough:no", "not now", 100, "");
+			row_end();
+		} else if (walk == Walk::Shown) {
+			words("walkthrough:text", "walk-through", { e->explain }, INK);
+		}
+	}
+	out.front().at = Rect{ x, top, w, y - top + HELP_PAD - 8 };
+	return out;
+}
+
+auto Ui::Impl::help_at(float x, float y) const -> bool {
+	const std::vector<HelpPart> parts = help_layout();
+	return !parts.empty() && parts.front().at.has(x, y);
+}
+
+// a press on the card (the screen's own point) is the card's
+auto Ui::Impl::help_press(float x, float y) -> bool {
+	if (carrying || drag >= 0 || making >= 0) {
+		return false; // with something in hand, a press is where it goes
+	}
+	const std::vector<HelpPart> parts = help_layout();
+	if (parts.empty() || !parts.front().at.has(x, y)) {
+		return false;
+	}
+	const std::string id = puzzle_shown() ? catalogue[static_cast<size_t>(shown_k)].id : std::string();
+	for (const HelpPart &p : parts) {
+		if (!p.button || !p.at.has(x, y)) {
+			continue;
+		}
+		if (p.name == "hint") {
+			++hints_seen[id];
+		} else if (p.name == "walkthrough") {
+			walk_seen[id] = Walk::Asked;
+		} else if (p.name == "walkthrough:show") {
+			walk_seen[id] = Walk::Shown;
+		} else if (p.name == "walkthrough:no") {
+			walk_seen[id] = Walk::Shut;
+		} else if (p.name == "summary:more") {
+			summary_more = true;
+		} else if (p.name == "summary:close") {
+			summary_of.clear();
+		}
+		break;
+	}
+	return true;
+}
+
+// where the list offers a section's summary again: by its title, on the first row of it in sight
+auto Ui::Impl::summary_row_button(int j) const -> std::optional<Rect> {
+	if (!menu || menu_replays || menu_settings || menu_packs || j < 0 || j >= static_cast<int>(menu_shown.size())) {
+		return std::nullopt;
+	}
+	const std::optional<Rect> row = menu_row(j);
+	const Experiment &e = catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(j)])];
+	if (!row || !e.puzzle || !section_solved(e.section)) {
+		return std::nullopt;
+	}
+	for (int before = 0; before < j; ++before) {
+		if (menu_row(before) && catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(before)])].section == e.section) {
+			return std::nullopt;
+		}
+	}
+	return Rect{ row->x + row->w - 96, row->y + 44, 88, 26 };
+}
+
+auto Ui::Impl::help_rect(std::string_view what, Rect &out) const -> bool {
+	for (const HelpPart &p : help_layout()) {
+		if (!p.name.empty() && p.name == what) {
+			out = p.at;
+			return true;
+		}
+	}
+	if (what.substr(0, 8) == "summary:") {
+		for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
+			const std::optional<Rect> b = summary_row_button(j);
+			if (b && catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(j)])].section == what.substr(8)) {
+				out = *b;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::help_names() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	for (const HelpPart &p : help_layout()) {
+		if (!p.name.empty()) {
+			out.push_back(p.name);
+		}
+	}
+	for (const SectionView &s : sections) {
+		out.push_back("summary:" + s.id);
+	}
+	return out;
+}
+
+auto Ui::Impl::paint_help() -> void {
+	const std::vector<HelpPart> parts = help_layout();
+	if (parts.empty()) {
+		return;
+	}
+	rect_fill(parts.front().at, PANEL_FILL);
+	outline(parts.front().at, GRID, 1);
+	for (const HelpPart &p : parts) {
+		if (p.button) {
+			button(p.at, p.label, false, 16);
+			continue;
+		}
+		float y = p.at.y + 15;
+		for (const auto &[line, color] : p.lines) {
+			text(p.at.x, y, line, color, 16);
+			y += HELP_LINE;
+		}
+	}
+}
+
+} // namespace lab

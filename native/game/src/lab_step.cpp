@@ -742,6 +742,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
 		return stop(why, wp2);
 	}
+	tally_signs(); // (Stage 1165, §13.24) what each reaction turned in the step, for the signs
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning
@@ -787,6 +788,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	if (world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS)) {
 		detect(false);
 		watch_controllers();
+		next_sign_quarter(); // (Stage 1165)
 	}
 	if (!signals_step(why)) {
 		note(Notice::Danger, "", why + ": the lab stopped");
@@ -1065,7 +1067,11 @@ auto Lab::Impl::air_density() const -> double {
 
 auto Lab::Impl::load_of(int thing, double &g, double &cm3) const -> void {
 	const Item &x = items[static_cast<size_t>(thing)];
-	for (const SubstanceView &row : item_view(x, false, false).contents) {
+	const bool was = contents_only;
+	contents_only = true;
+	const ItemView v = item_view(x, false, false);
+	contents_only = was;
+	for (const SubstanceView &row : v.contents) {
 		g += row.g;
 		const double density = row.wall ? instruments::wall_density(row.species) : 0.0;
 		cm3 += row.wall ? (density > 0.0 ? row.g / density : 0.0) : row.ml;

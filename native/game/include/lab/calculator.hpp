@@ -61,6 +61,10 @@ double solubility(const chem::SpeciesTable &table, const chem::Reaction &crystal
 // (Stage 63) a reaction's terms as a student writes it: its written equation in formula units (CuO + H2SO4 ->
 // CuSO4 + H2O) where it has one, its own (in ions) where it has none; a built-in reaction or any other
 std::span<const chem::Term> written_terms(const chem::Reaction &reaction);
-std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction);
+// (Stage 1165, GAME_SPEC §13.24) `reversed`: as it runs backward, its two sides swapped
+std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction, bool reversed = false);
+// (Stage 1165, GAME_SPEC §13.24) its heat per mole of its own terms at 25 C, sum nu hf, J/mol (negative: it gives heat);
+// none where a species in it has no formation enthalpy, or one the build estimated (never guessed)
+std::optional<double> heat_j_mol(const chem::SpeciesTable &table, const chem::Reaction &reaction);
 
 } // namespace lab::calc
