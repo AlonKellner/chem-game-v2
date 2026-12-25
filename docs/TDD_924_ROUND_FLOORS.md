@@ -250,3 +250,38 @@ and these three were recorded before these numbers were seen. Stage 1344 (found 
 exactly the place for an accepted rise -- `owed`, holding `all_steps` and `most_steps` beside the old cap, written by
 `make pace-work ONLY=ID OWED='...'`, with no margin over the figure owed. Whether magnesium_oxide's +52 % belongs there
 at all, or wants this stage to make the round floor cheaper first, is the inbox's to say, and it is asked.
+
+### Which step, and what holds it (measured, Chem's question)
+
+`chem_tool pace magnesium_oxide -v --to 18`, the same build in both cases but for this stage's own source, main's at
+the merge base. To step 18: **main 4479 steps, this stage 7916**, which is the whole of the play's rise (+3437 here
+against +3316 over the entire play, so later steps give a little back). It is not a rise spread over the play. Where it
+sits, and what holds each step:
+
+| step | main | this stage | what holds it, main -> this stage |
+|---|---|---|---|
+| 6-8 (over the burner, time sped up, red hot) | 555 | **530** | -- -> -- |
+| 10 (the flare) | 70 | **63** | `crucible magnesium_nitride` -> -- |
+| 11-12 (the lid back, until it is all oxide) | 235 | **63** | `the cap` -> `crucible magnesium_nitride` |
+| 13-14 (off the heat, cooled) | 73 | 76 | `the cap` -> `the cap` |
+| 15 (a few drops of water) | 111 | **142** | `the cap` -> `crucible magnesium_ion` |
+| **16-17 (heated again, dry)** | **311** | **426** | `crucible nitrogen` -> **`crucible pinned`** |
+| 18 (off the heat again) | 114 | 113 | `the cap` -> `the cap` |
+
+Two things in that table are worth more than the totals. **This stage is CHEAPER than main over steps 6 to 12** -- 235
+steps down to 63 while the lid is back, the largest single difference in the play, and that is the round floor's own
+doing as much as the rise is. And at steps 16 and 17, where the rise sits, **what holds the step stops being a species
+and becomes `pinned`**: main's step there is held by `crucible nitrogen`, 50 times; this stage's by `crucible pinned`,
+68 times.
+
+`pinned` is not a species. It is `GUIDE_PINNED = 0.025` (`chem/sim.hpp:63`, 483-486, Stage 178): the heat solve
+foretells what a cell's transforms hid of its conducted heat last step, and where its foretelling was off, the guide
+**holds that cell to 2.5 % of its driving difference in a step**. So on this branch the crucible, heated again with the
+water driven off, is held by a limit on how fast its own heat may move, not by what is reacting in it.
+
+**That is as far as the measurement goes, and the rest is not claimed.** Why this stage's floors should make the heat
+solve's foretelling worse for that cell -- whether the round floor leaves a wall cell with little mass or a small face,
+as Chem suspects, so that a little hidden heat is a large share of it -- is the next thing to measure and is not
+asserted here. What is established is where to look: one cell, in one vessel, over two steps, held by the pinned limit
+rather than by chemistry. If one cell with a few-parameter profile can carry the round floor's state, the user's own
+rule says that is the answer, and the mend is in how the floor is cut rather than in the physics.
