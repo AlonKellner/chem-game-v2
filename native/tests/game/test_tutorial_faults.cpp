@@ -189,7 +189,7 @@ TEST_CASE("a mark's check row says how far short of its mark the liquid stands, 
 		p.mark_ml = 5.0;
 		p.condensed_ml = condensed_ml;
 		v.items.push_back(p);
-		return lab::now_of(c, lab::CondContext{ v });
+		return lab::now_of(c, lab::CondContext{ v, 1.0, false, std::string(), nullptr });
 	};
 	CHECK(now(-0.01) == "5.01 mL short of the mark");
 	CHECK(now(3.0) == "2.00 mL short of the mark");
