@@ -1,0 +1,549 @@
+{
+	"format": "chem-acid-chart/1",
+	"note": "Made by chem_tool acid-chart --write from the engine's own equilibria (Stage 1368, GAME_SPEC 13.30): each equilibrium of the tables that moves one hydrogen ion between a dissolved species and its conjugate is a step, the steps joined by their forms a row (the most acid form first; a metal's hydroxo ions left to the metal chart); each pKa the step's standard free energy at 25 C from data/species.json over RT ln 10; colour: its two forms coloured differently by data/optics/media.json (an indicator's change, pKa +- 1); measured: data/acid_constants.json's. Not edited by hand; ctest acid_chart_drift and lab_tests hold it to a fresh making (AB1).",
+	"celsius": 25.0,
+	"most_ph": 14.0,
+	"rows": [
+		{
+			"id": "sulfur_dioxide_aq",
+			"name": "sulfur dioxide",
+			"forms": [
+				"sulfur_dioxide_aq",
+				"bisulfite_ion",
+				"sulfite_ion"
+			],
+			"formulas": [
+				"SO2",
+				"HSO3-1",
+				"SO3-2"
+			],
+			"steps": [
+				{
+					"id": "sulfurous_acid_dissociation",
+					"acid": "sulfur_dioxide_aq",
+					"base": "bisulfite_ion",
+					"pka": 1.857,
+					"colour": false,
+					"measured": {
+						"pka": 1.857,
+						"ref": "goldberg1985thermodynamics",
+						"note": "Table 9 (A), SO2(aq) + H2O(l) = H+ + HSO3-: dG 10.60 kJ/mol at 298.15 K, over RT ln 10"
+					}
+				},
+				{
+					"id": "bisulfite_deprotonation",
+					"acid": "bisulfite_ion",
+					"base": "sulfite_ion",
+					"pka": 7.173,
+					"colour": false,
+					"measured": {
+						"pka": 7.172,
+						"ref": "goldberg1985thermodynamics",
+						"note": "Table 9 (B), HSO3- = H+ + SO3 2-: dG 40.94 kJ/mol at 298.15 K, over RT ln 10"
+					}
+				}
+			]
+		},
+		{
+			"id": "hydrogen_sulfate_ion",
+			"name": "hydrogen sulfate",
+			"forms": [
+				"hydrogen_sulfate_ion",
+				"sulfate_ion"
+			],
+			"formulas": [
+				"HSO4-1",
+				"SO4-2"
+			],
+			"steps": [
+				{
+					"id": "bisulfate_dissociation",
+					"acid": "hydrogen_sulfate_ion",
+					"base": "sulfate_ion",
+					"pka": 1.988,
+					"colour": false,
+					"measured": {
+						"pka": 1.988,
+						"ref": "phreeqc2026pitzer",
+						"note": "pitzer.dat: SO4-2 + H+ = HSO4-, log K 1.988"
+					}
+				}
+			]
+		},
+		{
+			"id": "phosphoric_acid_aq",
+			"name": "phosphoric acid",
+			"forms": [
+				"phosphoric_acid_aq",
+				"dihydrogen_phosphate_ion",
+				"hydrogen_phosphate_ion",
+				"phosphate_ion"
+			],
+			"formulas": [
+				"H3PO4",
+				"H2PO4-1",
+				"HPO4-2",
+				"PO4-3"
+			],
+			"steps": [
+				{
+					"id": "phosphoric_acid_dissociation",
+					"acid": "phosphoric_acid_aq",
+					"base": "dihydrogen_phosphate_ion",
+					"pka": 2.149,
+					"colour": false,
+					"measured": {
+						"pka": 2.148,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat: PO4-3 + 3 H+ = H3PO4, log K 21.721, less + 2 H+ = H2PO4-, 19.573"
+					}
+				},
+				{
+					"id": "dihydrogen_phosphate_deprotonation",
+					"acid": "dihydrogen_phosphate_ion",
+					"base": "hydrogen_phosphate_ion",
+					"pka": 7.199,
+					"colour": false,
+					"measured": {
+						"pka": 7.198,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat: PO4-3 + 2 H+ = H2PO4-, log K 19.573, less + H+ = HPO4-2, 12.375"
+					}
+				},
+				{
+					"id": "hydrogen_phosphate_deprotonation",
+					"acid": "hydrogen_phosphate_ion",
+					"base": "phosphate_ion",
+					"pka": 12.342,
+					"colour": false,
+					"measured": {
+						"pka": 12.375,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat: PO4-3 + H+ = HPO4-2, log K 12.375 (phreeqc.dat 12.346, llnl.dat 12.322)"
+					}
+				}
+			]
+		},
+		{
+			"id": "edta_h4",
+			"name": "ethylenediaminetetraacetic acid",
+			"forms": [
+				"edta_h4",
+				"edta_h3",
+				"edta_h2",
+				"edta_h1",
+				"edta_ion"
+			],
+			"formulas": [
+				"C10H16N2O8",
+				"C10H15N2O8-1",
+				"C10H14N2O8-2",
+				"C10H13N2O8-3",
+				"C10H12N2O8-4"
+			],
+			"steps": [
+				{
+					"id": "edta_protonation_4",
+					"acid": "edta_h4",
+					"base": "edta_h3",
+					"pka": 2.16,
+					"colour": false,
+					"measured": {
+						"pka": 2.16,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat (NIST 46.2): Y-4 + 4 H+ = H4Y, log K 22.5, less 20.34"
+					}
+				},
+				{
+					"id": "edta_protonation_3",
+					"acid": "edta_h3",
+					"base": "edta_h2",
+					"pka": 3.119,
+					"colour": false,
+					"measured": {
+						"pka": 3.119,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat (NIST 46.2): Y-4 + 3 H+ = H3Y-, log K 20.34, less 17.221"
+					}
+				},
+				{
+					"id": "edta_protonation_2",
+					"acid": "edta_h2",
+					"base": "edta_h1",
+					"pka": 6.273,
+					"colour": false,
+					"measured": {
+						"pka": 6.273,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat (NIST 46.2): Y-4 + 2 H+ = H2Y-2, log K 17.221, less 10.948"
+					}
+				},
+				{
+					"id": "edta_protonation_1",
+					"acid": "edta_h1",
+					"base": "edta_ion",
+					"pka": 10.948,
+					"colour": false,
+					"measured": {
+						"pka": 10.948,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat (NIST 46.2): Y-4 + H+ = HY-3, log K 10.948"
+					}
+				}
+			]
+		},
+		{
+			"id": "phthalic_acid_aq",
+			"name": "phthalic acid",
+			"forms": [
+				"phthalic_acid_aq",
+				"hydrogen_phthalate_ion",
+				"phthalate_ion"
+			],
+			"formulas": [
+				"C8H6O4",
+				"C8H5O4-1",
+				"C8H4O4-2"
+			],
+			"steps": [
+				{
+					"id": "phthalic_acid_dissociation",
+					"acid": "phthalic_acid_aq",
+					"base": "hydrogen_phthalate_ion",
+					"pka": 2.949,
+					"colour": false
+				},
+				{
+					"id": "hydrogen_phthalate_dissociation",
+					"acid": "hydrogen_phthalate_ion",
+					"base": "phthalate_ion",
+					"pka": 5.408,
+					"colour": false
+				}
+			]
+		},
+		{
+			"id": "tartaric_acid_aq",
+			"name": "tartaric acid",
+			"forms": [
+				"tartaric_acid_aq",
+				"hydrogen_tartrate_ion",
+				"tartrate_ion"
+			],
+			"formulas": [
+				"H2C4H4O6",
+				"HC4H4O6-1",
+				"C4H4O6-2"
+			],
+			"steps": [
+				{
+					"id": "tartaric_acid_dissociation",
+					"acid": "tartaric_acid_aq",
+					"base": "hydrogen_tartrate_ion",
+					"pka": 3.036,
+					"colour": false,
+					"measured": {
+						"pka": 3.036,
+						"ref": "goldberg2002thermodynamic",
+						"note": "Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036"
+					}
+				},
+				{
+					"id": "hydrogen_tartrate_dissociation",
+					"acid": "hydrogen_tartrate_ion",
+					"base": "tartrate_ion",
+					"pka": 4.366,
+					"colour": false,
+					"measured": {
+						"pka": 4.366,
+						"ref": "goldberg2002thermodynamic",
+						"note": "Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 4.366"
+					}
+				}
+			]
+		},
+		{
+			"id": "methyl_orange_aq",
+			"name": "methyl orange",
+			"forms": [
+				"methyl_orange_aq",
+				"methyl_orange_ion"
+			],
+			"formulas": [
+				"C14H15N3O3S",
+				"C14H14N3O3S-1"
+			],
+			"steps": [
+				{
+					"id": "methyl_orange_change",
+					"acid": "methyl_orange_aq",
+					"base": "methyl_orange_ion",
+					"pka": 3.431,
+					"colour": true
+				}
+			]
+		},
+		{
+			"id": "acetic_acid_aq",
+			"name": "acetic acid",
+			"forms": [
+				"acetic_acid_aq",
+				"acetate_ion"
+			],
+			"formulas": [
+				"CH3COOH",
+				"CH3COO-1"
+			],
+			"steps": [
+				{
+					"id": "acetic_acid_dissociation",
+					"acid": "acetic_acid_aq",
+					"base": "acetate_ion",
+					"pka": 4.767,
+					"colour": false,
+					"measured": {
+						"pka": 4.757,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat: H+ + Acetate- = H(Acetate), log K 4.757"
+					}
+				}
+			]
+		},
+		{
+			"id": "methyl_red_aq",
+			"name": "methyl red",
+			"forms": [
+				"methyl_red_aq",
+				"methyl_red_ion"
+			],
+			"formulas": [
+				"C15H15N3O2",
+				"C15H14N3O2-1"
+			],
+			"steps": [
+				{
+					"id": "methyl_red_change",
+					"acid": "methyl_red_aq",
+					"base": "methyl_red_ion",
+					"pka": 4.82,
+					"colour": true
+				}
+			]
+		},
+		{
+			"id": "carbon_dioxide_aq",
+			"name": "carbon dioxide",
+			"forms": [
+				"carbon_dioxide_aq",
+				"bicarbonate_ion",
+				"carbonate_ion"
+			],
+			"formulas": [
+				"CO2",
+				"HCO3-1",
+				"CO3-2"
+			],
+			"steps": [
+				{
+					"id": "carbonic_acid_dissociation",
+					"acid": "carbon_dioxide_aq",
+					"base": "bicarbonate_ion",
+					"pka": 6.371,
+					"colour": false,
+					"measured": {
+						"pka": 6.352,
+						"ref": "phreeqc2026pitzer",
+						"note": "phreeqc.dat: CO3-2 + 2 H+ = CO2 + H2O, log K 16.681, less CO3-2 + H+ = HCO3-, 10.329"
+					}
+				},
+				{
+					"id": "bicarbonate_deprotonation",
+					"acid": "bicarbonate_ion",
+					"base": "carbonate_ion",
+					"pka": 10.337,
+					"colour": false,
+					"measured": {
+						"pka": 10.329,
+						"ref": "phreeqc2026pitzer",
+						"note": "phreeqc.dat: CO3-2 + H+ = HCO3-, log K 10.329"
+					}
+				}
+			]
+		},
+		{
+			"id": "hydrogen_chromate_ion",
+			"name": "hydrogen chromate",
+			"forms": [
+				"hydrogen_chromate_ion",
+				"chromate_ion"
+			],
+			"formulas": [
+				"HCrO4-1",
+				"CrO4-2"
+			],
+			"steps": [
+				{
+					"id": "chromate_protonation",
+					"acid": "hydrogen_chromate_ion",
+					"base": "chromate_ion",
+					"pka": 6.477,
+					"colour": true,
+					"measured": {
+						"pka": 6.51,
+						"ref": "nist2026srd46",
+						"note": "minteq.v4.dat (NIST 46.4, line 4984): CrO4-2 + H+ = HCrO4-, log K 6.51"
+					}
+				}
+			]
+		},
+		{
+			"id": "ebt_h2",
+			"name": "eriochrome black T",
+			"forms": [
+				"ebt_h2",
+				"ebt_h1",
+				"ebt_ion"
+			],
+			"formulas": [
+				"C20H12N3O7S-1",
+				"C20H11N3O7S-2",
+				"C20H10N3O7S-3"
+			],
+			"steps": [
+				{
+					"id": "ebt_protonation_2",
+					"acid": "ebt_h2",
+					"base": "ebt_h1",
+					"pka": 7.344,
+					"colour": true
+				},
+				{
+					"id": "ebt_protonation_1",
+					"acid": "ebt_h1",
+					"base": "ebt_ion",
+					"pka": 12.359,
+					"colour": true
+				}
+			]
+		},
+		{
+			"id": "bromothymol_blue_ion",
+			"name": "bromothymol blue",
+			"forms": [
+				"bromothymol_blue_ion",
+				"bromothymol_blue_dianion"
+			],
+			"formulas": [
+				"C27H27Br2O5S-1",
+				"C27H26Br2O5S-2"
+			],
+			"steps": [
+				{
+					"id": "bromothymol_blue_change",
+					"acid": "bromothymol_blue_ion",
+					"base": "bromothymol_blue_dianion",
+					"pka": 7.5,
+					"colour": true
+				}
+			]
+		},
+		{
+			"id": "hypochlorous_acid",
+			"name": "hypochlorous acid",
+			"forms": [
+				"hypochlorous_acid",
+				"hypochlorite_ion"
+			],
+			"formulas": [
+				"HClO",
+				"ClO-1"
+			],
+			"steps": [
+				{
+					"id": "hypochlorous_acid_dissociation",
+					"acid": "hypochlorous_acid",
+					"base": "hypochlorite_ion",
+					"pka": 7.641,
+					"colour": false
+				}
+			]
+		},
+		{
+			"id": "hypobromous_acid",
+			"name": "hypobromous acid",
+			"forms": [
+				"hypobromous_acid",
+				"hypobromite_ion"
+			],
+			"formulas": [
+				"HBrO",
+				"BrO-1"
+			],
+			"steps": [
+				{
+					"id": "hypobromous_acid_dissociation",
+					"acid": "hypobromous_acid",
+					"base": "hypobromite_ion",
+					"pka": 8.534,
+					"colour": false
+				}
+			]
+		},
+		{
+			"id": "phenolphthalein_aq",
+			"name": "phenolphthalein",
+			"forms": [
+				"phenolphthalein_aq",
+				"phenolphthalein_ion",
+				"phenolphthalein_dianion"
+			],
+			"formulas": [
+				"C20H14O4",
+				"C20H13O4-1",
+				"C20H12O4-2"
+			],
+			"steps": [
+				{
+					"id": "phenolphthalein_first",
+					"acid": "phenolphthalein_aq",
+					"base": "phenolphthalein_ion",
+					"pka": 9.05,
+					"colour": false
+				},
+				{
+					"id": "phenolphthalein_second",
+					"acid": "phenolphthalein_ion",
+					"base": "phenolphthalein_dianion",
+					"pka": 9.5,
+					"colour": true
+				}
+			]
+		},
+		{
+			"id": "ammonium_ion",
+			"name": "ammonium",
+			"forms": [
+				"ammonium_ion",
+				"ammonia_aq"
+			],
+			"formulas": [
+				"NH4+1",
+				"NH3"
+			],
+			"steps": [
+				{
+					"id": "ammonium_deprotonation",
+					"acid": "ammonium_ion",
+					"base": "ammonia_aq",
+					"pka": 9.258,
+					"colour": false,
+					"measured": {
+						"pka": 9.252,
+						"ref": "phreeqc2026pitzer",
+						"note": "phreeqc.dat: NH4+ = NH3 + H+, log K -9.252"
+					}
+				}
+			]
+		}
+	]
+}
