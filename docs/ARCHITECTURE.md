@@ -1811,6 +1811,8 @@ header. The clauses stage by stage follow, a section a layer.
   began before is judged by it (`tools/train.py` `own_gate`, `tools/errors.py`)
 - (Stage 1383, `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`) a rate limit met again in its own wait doesn't double the wait, and an
   answer ends it within a minute (`tools/ci.py` `gh`)
+- (Stage 1405, `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`) `run_tests_parallel.sh`: the Godot suite's `user://` is a home of its own, not the
+  player's game folder
 - (Stage 1415, `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`) `tools/train.py` `MERGE`: a stage merged into the train without git's `rerere`
 - (Stage 1434, `docs/TDD_1434_NO_RETIRED_OWNER.md`) `tools/errors.py` `TOOL_OWNER`, `tools/alarms.py`: owners are sessions that are open
 - (Stage 1422, `docs/TDD_1422_STARTED_AGAIN.md`) `tools/train.py` `started_again`: a make starts the conductor of a queue nobody works
