@@ -632,9 +632,9 @@
 		},
 		{
 			"data": ["optics/media.json/indices/water/**", "optics/media.json/indices/glass/**"],
-			"measured": "Daimon and Masumura 2007; SCHOTT BOROFLOAT 33; ISO 3585's density", "licence": "facts",
+			"measured": "Daimon and Masumura 2007; SCHOTT BOROFLOAT 33; ISO 3585's density (Stage 1452: glass's home is walls.json shock/materials/glass; the optics' set keeps its own copy, a model's to swap, held equal to it in the default set by a test)", "licence": "facts",
 			"doc": ["Daimon and Masumura", "BOROFLOAT 33"],
-			"tests": ["refraction: the indices of water and of laboratory glass, as measured"]
+			"tests": ["refraction: the indices of water and of laboratory glass, as measured", "shock: the optics' glass is as dense as the walls' glass, its one home"]
 		},
 		{
 			"data": ["optics/media.json/indices/mercury/**"],

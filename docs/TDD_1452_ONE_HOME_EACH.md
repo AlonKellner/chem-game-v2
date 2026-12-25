@@ -9,8 +9,9 @@ from its new home is the same double (2.23 x 1000 = 2230.0; 63 x 1e9 = 63e9; the
 | Water's surface tension against its vapour (IAPWS: B, b, mu, Tc) in `data/boiling.json` `surface_tension` and `data/flow.json` `tension` | `flow.json` `tension` (the core's `chem::surface_tension`) | `lab::bubbles::surface_tension` calls the core's; boiling.json's block and its sources.json entry removed |
 | Borosilicate glass 3.3's density in `instruments.json` `walls_g_cm3.glass` and `sound.json` `wall.kg_m3`; its Young's modulus and Poisson's ratio in `sound.json` `wall` and `walls.json` `shock.materials.glass` | `walls.json` `shock.materials.glass` (`density_g_cm3` 2.23 added: ISO 3585) | `instruments.cpp` (`wall_density("glass")`) and `sound.cpp` (`glass_e_pa`, `glass_kg_m3`, `glass_poisson`) read `shock::material("glass")`; sound.json's wall entry removed, the ISO 3585 entry moved to walls.json |
 
-Left as they are: `optics/media.json`'s glass density (the optics' table set, below the lab, which a model's set may
-replace: Chem's call, asked); latex, foam and porcelain in `instruments.json` (Torch's).
+Kept, and held: `optics/media.json`'s glass density (the optics' table set, below the lab, which a model's set may
+replace; Chem's choice: its own copy, held equal to walls.json's in the default set by `shock: the optics' glass is as
+dense as the walls' glass, its one home (Stage 1452)`, its sources.json entry naming the home). Left as they are: latex, foam and porcelain in `instruments.json` (Torch's).
 
 ## Water's two permittivities
 
