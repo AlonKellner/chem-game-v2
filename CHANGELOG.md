@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1375; the demo's bench nearer main's cost a step)
+
+- `docs/TDD_1375_DEMO_BENCH_COST.md`. What a vessel's shape alone decides (a rivulet's way, a knot's area, its knots'
+  heights, the glass found) is worked out once a shape, and a puddle's shape once a state: no digest moves. A wall's
+  profile is made of its inputs on the grid they are read at (what passes and holds heat to 14 bits of its own size)
+  and kept while they stand, its hoop stress with it; a vessel's strain stands while its glass and what it touches
+  move under a kelvin. The demo from its step 31 costs 10.81 M instructions a step, not 11.81 (main's 7.95); every
+  reading within its resolution but the pressure session's bottle read just after its burst.
+
 ## Unreleased (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
 - `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and

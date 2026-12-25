@@ -78,7 +78,9 @@ screen's (`item_view`, `bubbles_into`), not a step's.
 
 **Its effect on digests: none.** Held to the base build's own records (`chem_tool verify ID --modes strict --record`
 by the base, `--check` by this one): demo, separate, copper_cycle, alum, activity_series and titration "the same,
-digest for digest", and both sessions (demo, pressure) "reproduces its record, digest for digest".
+digest for digest", and both sessions (demo, pressure) "reproduces its record, digest for digest". (The branch's own
+`bench/verify` holds 773's records, which 1345 moved already: demo against it, 2,054 readings moved, the most by 45.9
+of its resolution, the same with the base build and with Rule 2's; so the base build's records are the reference.)
 
 ### Rule 1: a wall's work by its inputs on their grid
 
