@@ -266,6 +266,7 @@ TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every i
 	CHECK(!h.ui->locate("item:plug30", x, y));
 	// the wheel over the cabinet: a row a notch (Stage 679: Supplies opened by its booknote, the cabinet 124 px right)
 	h.move_to("booknote:supplies", 20);
+	h.pause(0.2); // (Stage 1326: rested on, as a hand rests, it opens)
 	h.move_to(244.0f, 330.0f, 10);
 	h.move_to(244.0f, 500.0f, 20);
 	for (int k = 0; k < 20 && !h.ui->locate("item:plug30", x, y); ++k) { // (Stage 779: as many notches as it takes)

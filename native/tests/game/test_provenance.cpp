@@ -208,7 +208,9 @@ TEST_CASE("provenance: a supply's readout says where the numbers of what it hold
 		float nx = 0, ny = 0; // (Stage 679) what it is, in the details: their booknote hovered, as a hand opens them
 		REQUIRE(ui->locate("booknote:details", nx, ny));
 		ui->pointer(nx, ny, false);
-		ui->frame(1.0 / 60.0);
+		for (int k = 0; k < 12; ++k) { // (Stage 1326: rested on, as a hand rests, it opens)
+			ui->frame(1.0 / 60.0);
+		}
 		const lab::DrawList &list = ui->draw();
 		std::string seen;
 		for (const lab::DrawCommand &c : list.commands) {

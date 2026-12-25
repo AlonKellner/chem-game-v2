@@ -253,8 +253,8 @@ TEST_CASE("booknotes: the keys' focus on a booknote opens its panel within a fra
 }
 
 // (Stage 1326, the inbox's control test of the look) a press on a booknote, at a person's pace, opens it at once (pinned:
-// no rest), and it slides in
-TEST_CASE("booknotes: a hand that comes to a booknote and presses it at once, at a person's pace, opens its panel within a frame, sliding in (Stage 1326)") {
+// no rest, no slide)
+TEST_CASE("booknotes: a hand that comes to a booknote and presses it at once, at a person's pace, opens its panel within a frame (Stage 1326)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("booknote:storage", x, y));
@@ -293,15 +293,14 @@ TEST_CASE("booknotes: a beaker dragged onto the Storage booknote and let go at o
 		for (int k = 0; k < 30; ++k) {
 			ui->frame(1.0 / 60.0);
 		}
+		std::string bench; // (what a copy taken out is named is the lab's: the bench whole)
 		for (const lab::ItemView &v : ui->lab().view().items) {
-			if (v.id == "beaker") {
-				return v.place + " " + std::to_string(v.col) + "," + std::to_string(v.row);
-			}
+			bench += v.id + " " + v.place + " " + std::to_string(v.col) + "," + std::to_string(v.row) + "\n";
 		}
-		return std::string("gone");
+		return bench;
 	};
 	const std::string quick = dropped(2), rested = dropped(24);
-	CHECK(quick != "gone");
+	CHECK(!quick.empty());
 	CHECK(quick == rested);
 }
 

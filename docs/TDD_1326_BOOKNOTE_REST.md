@@ -27,7 +27,8 @@ and shows no jump."
    `lab::BOOKNOTE_REST_S` (0.15 s). The rest is timed by the screen's own clock (`notes_clock`), stepped at the top of
    every frame, a frame kept for the lab's batch or run beside it too. While the pointer rests on another side's
    booknote, the panel open on that side stays. The keys' focus on a booknote or a name in its panel, and a press on a
-   booknote, open at once: they are no brush. The keys' focus leaves the panels where it put them at once (no slide).
+   booknote, open at once: they are no brush, and leave the panels where they put them at once (no slide: a press's frame is
+   the hand's act, which the walk looks at afresh).
 2. **A panel slides.** Supplies and Storage slide in from their edge of the screen over
    `lab::PANEL_SLIDE_S` (0.2 s, eased by smoothstep) and slide back as they shut. What they cover of the bench moves with
    them: the pass's panels (`room.panels`), their ruled glass, the panels' own bodies and drawing (`onto_screen`). As the walker halves its frame, the change of a tile at the panel's edge
@@ -56,7 +57,7 @@ The hand's path is unchanged: a person's pointer brushes tabs, and the screen do
 | a panel opened slides in from its edge over frames ... and slides back as it shuts | the pass's own rectangle of the Supplies: no step past a fifth of its travel, at least 10 frames each way |
 | while a panel slides in, a press where it is not yet drawn is the bench's | 0.1 s into the slide the search box's settled place is not the search box; settled, it is |
 | the keys' focus on a booknote opens its panel within a frame | no rest for the keys, no slide |
-| a hand that comes to a booknote and presses it at once ... opens its panel within a frame | the control of the look: open by a press, no rest |
+| a hand that comes to a booknote and presses it at once ... opens its panel within a frame | the control of the look: open by a press, no rest, no slide |
 | a beaker dragged onto the Storage booknote and let go at once ends as it does let go there after a rest | Stage 1248's carry: a drop before the rest goes where one after it does |
 
 The host's own (`engines/godot/tests/test_host_smoke.gd`): the wheel over Supplies rests on its booknote first; the

@@ -123,6 +123,9 @@ void pointed(lab::Ui &ui, const std::string &note) {
 		REQUIRE_MESSAGE(reach::locate(ui, note, x, y), note);
 	}
 	ui.pointer(x, y, false);
+	if (!note.empty()) {
+		ui.hand_rests(lab::BOOKNOTE_REST_S); // (Stage 1326: rested on, its panel opens)
+	}
 }
 
 // (Stage 679) the tree as each panel open in turn shows it, every element once, as the keys reach them all; the

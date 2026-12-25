@@ -353,6 +353,7 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 				Side &side = side_of(d);
 				side.pinned = side.pinned == d ? Drawer::None : d;
 				side.hover = d;
+				panels_slide(1e300); // (Stage 1326) a press is no brush: where it leaves the panels, at once
 				return true;
 			}
 		}
