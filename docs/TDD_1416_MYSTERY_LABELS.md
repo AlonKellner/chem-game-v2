@@ -14,10 +14,10 @@ reveal.
 water", "right": ...}`, right on cups 1, 3 and 5 (the salt cups). Data only.
 
 **The rest, proposed** (later stages, one at a time):
-- 37 (acid or water) and 52 (sharp or deep), two-way: "acid" and "the strong acid".
+- 37 (acid or water), 45 (one dye, a little base) and 52 (sharp or deep), two-way: "acid", "acid" and "the strong acid".
 - 18 (heavier for its size): its trays already name the answers; no tag (the trays are the goals).
-- 41, 44, 45 (three or four kinds): one guess cannot be the same and mean anything on each cup; left for the user's look
-  (a tag per kind, or none).
+- 38, 41 and 44 (three or four kinds): one guess cannot be the same on each cup and mean anything; left for the user's
+  look (a tag per kind, or none).
 
 **Tests** (`native/tests/game/test_mystery_labels.cpp`, failing first):
 - each of the six cups wears the guess "salt water", which says neither right nor wrong, and nothing paints "it held";
