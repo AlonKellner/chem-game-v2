@@ -5073,8 +5073,9 @@ def unstacked(tip, carried, gating, why):
 
 def newer_entries(names, which="game", lane_of=None):
     """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made; (Stage 375) of lane
-    WHICH alone."""
+    WHICH alone; (Stage 1318) nor another conductor's, one that ends with its trains (its lanes' locks)."""
     taken = claimed_elsewhere(which)  # (Stage 743) a second lane's branch rides no stacked train of the first's
+    taken |= {b for w in LANES if w != which for b in lane_elsewhere(w) or []}  # (read before the queue: Stage 855)
     with Queue() as q:
         items = [e for e in q.items if e["branch"] not in names and e["branch"] not in taken]
     return lane(in_lane(items, which, lane_of))  # (Stage 371) the highest priority's alone
@@ -9915,6 +9916,31 @@ def self_test_493():
                 os.environ.pop("LAND_STATE_DIR", None)
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+@beside
+def self_test_1318():
+    """(Stage 1318) A stacked train takes no branch of a train another conductor holds: written in its lane's lock."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": f"stage-{n}", "tip": "x"} for n in (1, 2, 3)]
+            names = lambda: [e["branch"] for e in newer_entries({"stage-1"}, "game", lambda e: "game")]
+            held = lane_taken("game-2", ["stage-2"])
+            assert not CLAIMED and names() == ["stage-3"], names()
+            held.close()  # (its train over: what the lock says still is nobody's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own = lane_taken("game", ["stage-1", "stage-2"])  # (its own lane's lock says nothing of another's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own.close()
+        finally:
+            if saved is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved
 
 
 @beside

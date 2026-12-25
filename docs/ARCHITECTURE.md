@@ -1648,6 +1648,8 @@ header. The clauses stage by stage follow, a section a layer.
   on its tip (`ci_gate`); cancelled again, `settle` queues its branches as they were. `early_ended` and `build_failed` asked while the run is "queued" too
 - (Stage 1325, `docs/TDD_1325_A_GATE_NOBODY_WAITS_FOR.md`) `tools/train.py`'s `gates_in_flight`: only gates of tips the queue still holds count
   towards `LAND_GATES_MOST`
+- (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
+  conductor's lane locks
 - (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
 - (Stage 630, `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md`) `tools/train.py`'s `records_only`, `early_kept` (a tip moved by its records alone keeps its early run to its end), `Making`, `unmade` (a stacked train made on a thread; the train below settles first); `tools/ci.py` `train_states` takes its own ref's run before.
 - (Stage 629, `docs/TDD_629_SESSION_STATUS.md`) `tools/status.py`: each worktree's one status line in the inbox's folder (`status/`), `make status`, `make sessions-status` (with each branch's train state and open requests), `make status-clear`.

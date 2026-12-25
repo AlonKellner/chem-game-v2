@@ -355,13 +355,16 @@ def self_test():
         d = os.path.realpath(d)
         env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
         def g(*a, cwd=d):
-            return subprocess.run(["git", *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+            r = subprocess.run(["git", *a], cwd=cwd, env=env, capture_output=True, text=True)
+            assert r.returncode == 0, f"git {' '.join(a)}: exit {r.returncode}: {r.stderr.strip()}"  # (Stage 1318: its words)
+            return r.stdout.strip()
         def write(path, text):
             with open(path, "w") as f:
                 f.write(text)
         ROOT = d
         try:
             g("init", "-q", "-b", "main")
+            g("config", "maintenance.auto", "false"); g("config", "gc.auto", "0")  # (Stage 1318: none beside the test's own)
             write(os.path.join(d, "a"), "1\n")
             write(os.path.join(d, "v"), "0.6.0\n")
             g("add", "a", "v"); g("commit", "-qm", "base")
@@ -467,7 +470,10 @@ def main(argv):
         for t, _, size, days in merged:
             print(f"   {human(size):>6}  {t.get('branch', ''):22} {t['path']}")
         if "--yes" not in argv:
-            answer = input(f"remove these {len(merged)} worktrees ({human(sum(r[2] for r in merged))})? [y/N] ")
+            try:
+                answer = input(f"remove these {len(merged)} worktrees ({human(sum(r[2] for r in merged))})? [y/N] ")
+            except EOFError:  # (Stage 1318: nobody to ask, a session's shell: a no)
+                answer = ""
             if answer.strip().lower() not in ("y", "yes"):
                 print("nothing removed")
                 return 0
