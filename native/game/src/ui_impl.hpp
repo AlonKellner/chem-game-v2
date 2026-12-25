@@ -135,6 +135,43 @@ constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
 constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
 constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
+// (Stage 1421, the user's yes to q1415) The keys step the clock 1, 2, 5 a decade (1x, 2x, 5x, 10x, 20x ...; 0.5x,
+// 0.2x, 0.1x ...), so the sound's tape is heard between 1x and 10x without the slider: the next of them above
+// `speed` (`way` 1) or below it (-1), within the slider's ends
+inline double speed_key_stop(double speed, int way) {
+	constexpr double STEPS[] = { 1.0, 2.0, 5.0 };
+	const double decade = std::floor(chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)));
+	double next = way > 0 ? SPEED_MOST : SPEED_LEAST;
+	for (double d = decade - 1.0; d <= decade + 1.0; d += 1.0) {
+		for (const double m : STEPS) {
+			const double stop = m * chem::portable::pow(10.0, d);
+			if (way > 0 && stop > speed * (1.0 + 1.0e-9)) {
+				next = std::min(next, stop);
+			} else if (way < 0 && stop < speed * (1.0 - 1.0e-9)) {
+				next = std::max(next, stop);
+			}
+		}
+	}
+	return std::clamp(next, SPEED_LEAST, SPEED_MOST);
+}
+// (Stage 174) the slider's own next stop above `speed` (`way` 1) or below it (-1): its arrow's, the slider's stops as
+// a pointer has them (Stage 1421: the keys' are speed_key_stop's)
+inline double speed_slider_stop(double speed, int way) {
+	double next = speed;
+	if (way > 0) {
+		for (const double stop : SPEED_STOPS) {
+			if (stop > speed * (1.0 + 1.0e-9)) {
+				next = stop;
+				break;
+			}
+		}
+	} else {
+		for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
+			next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
+		}
+	}
+	return next;
+}
 inline double speed_place(double speed) {
 	return (chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
 }
@@ -1675,22 +1712,10 @@ struct Ui::Impl {
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
 	static constexpr double BACK_SECONDS = 0.6;
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
-	// (Stage 174) the clock's speed a key at a time, to the slider's next stop up (`way` 1) or down (-1)
+	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {
 		speed = speed_now(); // (Stage 214: from where the clock runs)
-		double next = speed;
-		if (way > 0) {
-			for (const double stop : SPEED_STOPS) {
-				if (stop > speed * (1.0 + 1.0e-9)) {
-					next = stop;
-					break;
-				}
-			}
-		} else {
-			for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
-				next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
-			}
-		}
+		const double next = speed_key_stop(speed, way);
 		speed = std::min(next, lab_view.limits.speed_most);
 	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
