@@ -1,0 +1,119 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 4 (Stage 1281; PUZZLE_WALKTHROUGHS.md, iteration 3, as Puzzle reworked it 2026-12-24): no room for water. 1 g of chalk lying in cup A filled to the brim (70 g of water; the 50 mL cup holds 74.5 mL), a cup of 20 mL of acid (0.021 mol of hydrochloric acid, the chalk's 0.02 and hardly more), an empty cup B: the chalk gone and all of the water kept clean. Acid poured into the full cup sinks and pushes plain water over; acid into B first makes the water acid; poured off the chalk into B, then the acid onto the chalk, both hold.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup_a",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "A: chalk under water",
+			"contents": {
+				"water": {
+					"g": 70
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.021
+				}
+			}
+		},
+		{
+			"id": "cup_b",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				26,
+				22
+			],
+			"label": "B: empty"
+		}
+	],
+	"goals": [
+		{
+			"id": "chalk_gone",
+			"name": "the chalk gone",
+			"slot": 1,
+			"item": "cup_a",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0098
+				}
+			]
+		},
+		{
+			"id": "water_kept",
+			"name": "all of the water, clean, in B",
+			"slot": 2,
+			"item": "cup_b",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 69
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0005
+				}
+			]
+		}
+	]
+}
