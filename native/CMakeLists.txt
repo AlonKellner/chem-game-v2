@@ -1,7 +1,7 @@
 # chem-game-v2 native toolchain.
 #
 #   chem_core   static, engine-free (namespace chem): the simulation kernel   core/
-#   chem_lab    static, engine-free (namespace lab): the lab layer            game/
+#   chem_lab    its objects (no archive), engine-free (namespace lab): the lab layer            game/
 #   chem_capi   the C API (chem_api.h), static and shared                     capi/
 #   chem_gd     shared GDExtension: the Godot host on the C API               hosts/godot/ -> engines/godot/bin
 #   chem_tests / lab_tests   doctest executables, a ctest entry a source file   tests/, tests/game/
@@ -193,8 +193,9 @@ else()
     # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
     # stands on: the species' validation, the core's math and the media
     add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/salts.cpp tables/src/acids.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp # (Stage 341: species.cpp fits with chem::log)
-        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/excess_neutral.cpp core/src/conduit.cpp core/src/emulsion.cpp) # (Stage 563: a salt's constant from how much water holds, by the activities)
-    target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
+        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/excess_neutral.cpp core/src/conduit.cpp core/src/emulsion.cpp # (Stage 563: a salt's constant from how much water holds, by the activities)
+        game/src/sha256.cpp) # (Stage 1225: the official model's identity, its files' SHA-256)
+    target_include_directories(chem_datagen PRIVATE core/include datagen tables/include game/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
 endif()
@@ -312,14 +313,22 @@ configure_file(game/light_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lig
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
 configure_file(game/colour_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/colour_names_data.hpp" @ONLY)
-# The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.
-file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
-configure_file(game/names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/names_data.hpp" @ONLY)
 # (Stage 1240) The screen's font's advances (data/font_metrics.json, GAME_SPEC §13.25; tools/font_metrics.py), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/font_metrics.json" CHEM_FONT_METRICS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/font_metrics.json")
 configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/font_metrics_data.hpp" @ONLY)
+# The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
+configure_file(game/names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/names_data.hpp" @ONLY)
+# (Stage 1254) The elements' names, atomic numbers and weights for the element's card (data/elements.json, GAME_SPEC §13.26), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/elements.json" CHEM_ELEMENTS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/elements.json")
+configure_file(game/elements_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/elements_data.hpp" @ONLY)
+# (Stage 1277) The compendium's category labels' rules (data/labels.json, GAME_SPEC §13.27), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/labels.json" CHEM_LABELS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/labels.json")
+configure_file(game/labels_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/labels_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -451,8 +460,11 @@ add_custom_command(
     DEPENDS "${CMAKE_SOURCE_DIR}/../GAME_SPEC.md" "${CMAKE_SOURCE_DIR}/../tools/catalogue_names.py"
     COMMENT "GAME_SPEC §18's names"
     VERBATIM)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
-target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
+# (Stage 1355, docs/TDD_1355_A_SMALLER_TREE.md) linked from its objects, never from an archive: libchem_lab.a was every object a
+# second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
+# whatever links it, itself or through chem_capi (whose own archive does not take them).
+add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
 # are not), so a sampler's call trees name the source's functions. A tree of its own (native/build-prof): never a
@@ -461,10 +473,14 @@ option(CHEM_PASS_PROFILE "The per-pixel source's functions not inlined in the si
 if(CHEM_PASS_PROFILE)
     set_source_files_properties(game/src/optics_single.cpp PROPERTIES COMPILE_OPTIONS "-finline-hint-functions;-fno-optimize-sibling-calls")
 endif()
-target_include_directories(chem_lab SYSTEM PUBLIC extern)
-target_link_libraries(chem_lab PUBLIC chem_core chem_tables)
-set_target_properties(chem_lab PROPERTIES POSITION_INDEPENDENT_CODE ON)
-chem_apply_flags(chem_lab)
+target_include_directories(chem_lab_objects SYSTEM PUBLIC extern)
+target_link_libraries(chem_lab_objects PUBLIC chem_core chem_tables)
+set_target_properties(chem_lab_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+chem_apply_flags(chem_lab_objects)
+add_library(chem_lab INTERFACE)
+target_include_directories(chem_lab INTERFACE game/include "${CHEM_GEN_DIR}/lab_include")
+target_include_directories(chem_lab SYSTEM INTERFACE extern)
+target_link_libraries(chem_lab INTERFACE $<TARGET_OBJECTS:chem_lab_objects> chem_core chem_tables)
 
 # -------------------------------------------------------------------- chem_capi
 # The game for any engine or host: static (chem_tool, the Godot adapter) and
@@ -1374,6 +1390,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
+    # (Stage 1385) tools/gh_direct.py: no script asks GitHub but through tools/ci.py, its self-test first
+    add_test(NAME gh_direct COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gh_direct.py check)
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
     add_test(NAME split_build_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/split_build.py --self-test)  # (Stage 1034)
     # (Stage 396) tools/train_shape.py: a self-test in a train's checkout (one commit, no main) and environment

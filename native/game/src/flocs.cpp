@@ -41,6 +41,9 @@ const Constants &constants() {
 		o.hindered = j.at("hindered").at("n").get<double>();
 		o.porosity = j.at("network").at("porosity").get<double>();
 		o.kozeny = j.at("network").at("kozeny").get<double>();
+		o.drained_rise = j.at("drained").at("rise").get<double>();
+		o.drained_film = j.at("drained").at("film").get<double>();
+		o.drained_power = j.at("drained").at("power").get<double>();
 		o.packing = j.at("network").at("packing").get<double>();
 		return o;
 	}();
@@ -179,6 +182,18 @@ double grown_m(double floc_m, double seconds, const Suspension &s) {
 		t += h;
 	}
 	return std::min(s.grain_m * pm::pow(k, 1.0 / c.fractal), most);
+}
+
+double drained_share(double grain_m, double solids, double height_m, double wetting, double weight) {
+	if (!(grain_m > 0.0) || !(solids > 0.0) || !(solids < 1.0) || !(height_m > 0.0) || !(wetting > 0.0) || !(weight > 0.0)) {
+		return 0.0;
+	}
+	const Constants &c = constants();
+	const double porosity = 1.0 - solids;
+	const double permeability = porosity * porosity * porosity * grain_m * grain_m / (c.kozeny * solids * solids); // m^2
+	const double full = std::min(c.drained_rise * wetting / (weight * std::sqrt(permeability)) / height_m, 1.0);
+	const double film = std::min(pm::pow(permeability * weight / wetting, -c.drained_power) / c.drained_film, 1.0);
+	return full + (1.0 - full) * film;
 }
 
 double settling_share(size_t k) {
