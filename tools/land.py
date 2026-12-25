@@ -1640,9 +1640,9 @@ def smooth_held(branch, files, base=None):
 # (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
 # here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
 # times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
-# again. Until the branch gate's ARM pace job is on (Stage 1118: the variable CI_PACE_ARM, then the swap): LAND_PACE_BRANCH=0
-# takes a branch that job passed as held, and the two never both hold one.
-LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
+# again. (Stage 1272) Since 2026-12-25 the branch gate's ARM pace job holds it (Stage 1118, the variable CI_PACE_ARM): a branch
+# that job passed is held already, any other is held here. LAND_PACE_BRANCH=1: every one here, as before.
+LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "0")
 
 
 def main_pace(moved=None, state=None, entry=None, base=None):
@@ -1821,6 +1821,12 @@ def git_json(rev):
 def self_test_1153():
     """(Stage 1153) Owned files hold their owners alone; every owner of a shared bench; an experiments.json entry its id;
     anything else, or experiments.json changed outside its entries, None; an unowned bench nothing, named."""
+    assert land_env().get("SLOTS_LAND") == "1"  # (Stage 1238)
+    os.environ["LAND_SLOTS_FIRST"] = "0"
+    try:
+        assert land_env().get("SLOTS_LAND") == os.environ.get("SLOTS_LAND")
+    finally:
+        del os.environ["LAND_SLOTS_FIRST"]
     exps = {"format": 1, "experiments": [{"id": "demo", "bench": "benches/lab.json", "tutorial": "tutorials/demo.json"},
                                          {"id": "free_lab", "bench": "benches/lab.json", "tutorial": "tutorials/free.json"},
                                          {"id": "alum", "bench": "benches/alum.json", "tutorial": "tutorials/alum.json"}]}
@@ -1844,6 +1850,12 @@ def self_test_1153():
         assert pace_owned(["data/tutorials/alum.json"], tip, base) is None
     finally:
         PACE_OWNED = saved
+
+
+def land_env():
+    """(Stage 1238) The environment of a land's own hold: its slots asked after the train's and ahead of other sessions'
+    builds. LAND_SLOTS_FIRST=0: by when it asked, as before."""
+    return dict(os.environ, **({"SLOTS_LAND": "1"} if os.environ.get("LAND_SLOTS_FIRST", "1") != "0" else {}))
 
 
 def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace, arm=arm_paced, unrated=pace_unrated,
@@ -1885,7 +1897,7 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
               + (f"; with no ratio there, held on this Mac: {', '.join(only)}" if only else ""), flush=True)
         if passed and not only:
             return True
-    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT).returncode)
+    run = run or (lambda argv: subprocess.run(argv, cwd=ROOT, env=land_env()).returncode)  # (Stage 1238)
     tool = tool or os.path.join(ROOT, "native", "build-core", "chem_tool")
     mark = mark or os.path.join(out("rev-parse", "--absolute-git-dir"), "pace-held")
 
@@ -2099,6 +2111,8 @@ def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
     n = stage_of(b)
+    if n is None:  # (Stage 1236) no train can version it, and its merge would name no stage
+        raise SystemExit(f"land: {b} has no stage number in its name: git branch -m stage-N, push it, ask its sign-off and land")
     trees, primary = worktrees()
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         raise SystemExit("land: the branch's tree has changes not committed")
@@ -2181,8 +2195,8 @@ def land(args):
         carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
                               lane if lane in train.LANES else None, red=red, behind=behind,
-                              **({"with_top": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}),
-                              **({"carries": carries} if carries else {}))
+                              with_top=top if re.fullmatch(r"stage-\d+", top) and top != b else "",  # (Stage 1239: "": tied to none)
+                              carries=carries)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -2630,7 +2644,8 @@ def self_test_1059():
 
 
 def self_test_1023():
-    """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
+    """(Stage 1023) A game branch's pace held at its land where LAND_PACE_BRANCH is 1; 0 (the default since Stage 1272): only
+    where its gate's ARM job did not."""
     import tempfile
     global LAND_PACE_BRANCH
     saved, saved_b = os.environ.pop("LAND_PACE", None), LAND_PACE_BRANCH
@@ -2639,6 +2654,8 @@ def self_test_1023():
             tool, ran = os.path.join(d, "tool"), []
             open(tool, "w").write("a")
             run = lambda argv: ran.append(argv[2]) or 0
+            assert "LAND_PACE_BRANCH" in os.environ or LAND_PACE_BRANCH == "0"
+            LAND_PACE_BRANCH = "1"
             assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1"), lambda: None) and "pace-hold" in ran
             ran.clear()
             LAND_PACE_BRANCH = "0"
