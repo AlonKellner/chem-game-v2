@@ -2736,7 +2736,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// As its pores fill toward a block it goes white as its bed does (Stage 554: `heaps`, its haze shut by then): what of
 				// each slab under its surface is drawn grows with it, all of it once a block. Its share not drawn (`open`, in 64ths)
 				// in RAFT_LIE + 6's fraction, cut where it is drawn, by its surface as drawn (its levels held as before, Stage 553)
-				if (bed > 0.0 && l.liquid) {
+				if (false && bed > 0.0 && l.liquid) {
 					lie[RAFT_LIE + 6] += 0.5 * std::round(std::clamp(v.heaps(), 0.0, 1.0) * 64.0) / 64.0;
 				}
 				if (!l.liquid) {
