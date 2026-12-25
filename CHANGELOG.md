@@ -1,21 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1277; the compendium's list)
-
-- `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC 0.1251.3: §13.27, §18 LB1, the progress format's new fields (the
-  compendium's row c, `docs/roadmap/COMPENDIUM.md`). No record moves.
-- The notebook's reference tab's second page is the compendium: "substances you have met", only those. A substance is met
-  in a vessel the player handles on the bench, or named on a card the player reads; an element is looked at on a card.
-  Both are kept with progress (`"met"`, `"looked"`, `"looked_new"`, written only when not empty: an older file loads as
-  nothing met). The species' table it replaces showed every species.
-- A search field (names, formulas, labels), chips (all, solids, liquids, gases, dissolved, elements, and each label), rows
-  under their first letter: the name in the accent (its card on a rest), the scientific name, the formula, the phase and
-  the labels. The wheel, a drag and the arrows scroll it eased, never past either end; a press or Enter on a row pins
-  its card. In the element tree: the field, the chips and the rows (one stop of Tab).
-- `data/labels.json`: fourteen labels, each a rule over the species table's own facts from IUPAC's Gold Book (acid and
-  base by the conjugate pair, ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate, the alkali and
-  alkaline earth metals, halogens, noble gases); metal and organic left off until a rule can be stated.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -107,6 +91,22 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1343.2 (2026-12-24, Stage 1277; the compendium's list)
+
+- `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC 0.1251.3: §13.27, §18 LB1, the progress format's new fields (the
+  compendium's row c, `docs/roadmap/COMPENDIUM.md`). No record moves.
+- The notebook's reference tab's second page is the compendium: "substances you have met", only those. A substance is met
+  in a vessel the player handles on the bench, or named on a card the player reads; an element is looked at on a card.
+  Both are kept with progress (`"met"`, `"looked"`, `"looked_new"`, written only when not empty: an older file loads as
+  nothing met). The species' table it replaces showed every species.
+- A search field (names, formulas, labels), chips (all, solids, liquids, gases, dissolved, elements, and each label), rows
+  under their first letter: the name in the accent (its card on a rest), the scientific name, the formula, the phase and
+  the labels. The wheel, a drag and the arrows scroll it eased, never past either end; a press or Enter on a row pins
+  its card. In the element tree: the field, the chips and the rows (one stop of Tab).
+- `data/labels.json`: fourteen labels, each a rule over the species table's own facts from IUPAC's Gold Book (acid and
+  base by the conjugate pair, ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate, the alkali and
+  alkaline earth metals, halogens, noble gases); metal and organic left off until a rule can be stated.
 
 ## 0.1343.1 (2026-12-24, Stage 1254; names and their cards)
 
