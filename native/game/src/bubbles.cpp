@@ -392,16 +392,21 @@ Bubbles boil(const Floor &f) {
 	// (Stage 1192) a bubble leaves a pool at least as deep as it is wide: a shallower film of liquid boils off its
 	// surface without departing bubbles (thin-film boiling). The user's beaker boiled dry, its salts at 540 C, said
 	// 13,000 bubbles a second over micrograms of water
-	if (f.water_kg >= 0.0 && f.water_kg / at_sat.rho < d0 * f.floor_m2) {
+	// (Stage 1413, GAME_SPEC §18 SM1) not all at once: of each bubble, what its film holds, a sphere's share under a
+	// height x of its diameter, x^2 (3 - 2x); the rest of its vapour leaves through the surface it breaks as it grows. The
+	// user's nickel salt boiled down to a film of its bubble's width, and its bubbles were gone in a frame
+	// (Stage 1192's dry salts: a film that makes under one bubble a second makes none)
+	const double film = f.water_kg >= 0.0 ? std::clamp(f.water_kg / at_sat.rho / f.floor_m2 / d0, 0.0, 1.0) : 1.0;
+	b.boiling_w *= film * film * (3.0 - 2.0 * film);
+	const double vapour = b.boiling_w / h_fg / rho_v, per_second = vapour / (PI * d0 * d0 * d0 / 6.0);
+	if (!(b.boiling_w > 0.0) || (film < 1.0 && per_second < 1.0)) {
 		b.boiling_w = 0.0;
-	}
-	if (!(b.boiling_w > 0.0)) {
 		return b;
 	}
 	b.boiling = true;
 	b.diameter_m = d0;
-	b.vapour_m3_s = b.boiling_w / h_fg / rho_v;
-	b.per_second = b.vapour_m3_s / (PI * d0 * d0 * d0 / 6.0);
+	b.vapour_m3_s = vapour;
+	b.per_second = per_second;
 	// up the column: each bubble rises at its speed and, where the bulk is under its boiling point at that
 	// height, gives it the latent heat of what condenses (Chen and Mayinger), shrinking
 	// (Stage 1077) in a layered column each layer's own temperature: what is under its boiling point there

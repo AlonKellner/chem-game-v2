@@ -513,7 +513,7 @@ struct CellMeta {
 	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") a column's top whose mouth is a membrane set in another
 	// vessel's liquid (a thistle funnel's bell tied over, standing in a beaker): `into` that other's top (-1: none), the
 	// mouth's height over its floor (m) and its area (m^2), and its membrane (785's and 882's terms). On the top, not the
-	// layers (a layer's divider is a split vessel's: L2); every cell of the one's column joined to every cell of the
+	// layers (a layer's divider is a split vessel's: CL2); every cell of the one's column joined to every cell of the
 	// other's by a membrane edge (Edge::membrane), the pair facing at the mouth crossing
 	struct Mouth {
 		int32_t into = -1;
