@@ -5435,12 +5435,15 @@ void Simulation::foretell_hidden() {
 		if (!t.defined || !(t.heat_capacity > 0.0)) {
 			continue;
 		}
-		// J its fast equilibria took, as the guide counts it (guide_after): a boil's, an evaporation's, a condensing's,
-		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
-		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
+		// J its transforms took, as the guide counts it (guide_after): a boil's, an evaporation's, a condensing's, which
+		// the cell's settling takes within the step the heat comes in; (Stage 1377) and a rated reaction's, a hydrate's
+		// water driven off, since Stage 178.3 asked again after the heat (react(true)) and so taken in the step the heat
+		// comes in as well, as it takes heat. Left out (Stage 178: "taken a step on, by react(): foretold, it read worse"), a dish's
+		// dehydration was all hidden heat to the guide, and a dish tied to a wall ring held to 664 steps where 394 do
+		// at the same readings (docs/TDD_1377_RATED_HEAT_FORETOLD.md)
 		double taken = 0.0;
 		const SparseCounts &went = flows_.extent[c];
-		for (size_t r = went.from(reactions_.size()); r < went.size(); r = went.after(r)) {
+		for (size_t r = went.first(); r < went.size(); r = went.after(r)) {
 			const int64_t extent = went[r];
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
 			double enthalpy = 0.0;
@@ -5448,7 +5451,11 @@ void Simulation::foretell_hidden() {
 				const SpeciesDef &def = table.species(term.species);
 				enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t.temperature - T0));
 			}
-			taken += enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+			const double heat = enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+			// (Stage 1377) a rated reaction's only as it takes heat (a hydrate's water driven off goes as the heat comes);
+			// one that gives it (magnesium's flare) goes at its own rate, not the heat's, and foretold so it held the
+			// flare to 875 steps where 555 did
+			taken += r < reactions_.size() && heat < 0.0 ? 0.0 : heat;
 		}
 		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold
 		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
