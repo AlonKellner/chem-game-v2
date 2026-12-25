@@ -201,10 +201,9 @@ struct Swirl {
 };
 // `mass_g`: of the liquid with what is dissolved in it; `energy`: J.
 Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double mass_g, double energy);
-// (Stage 1464, GAME_SPEC §6 A stir near the brim) the largest share of a vortex whose rim stands `margin_cm` under the
-// pouring lip (1: the whole one fits; 0: not even a still surface), and the share whose vortex hangs `margin_cm` deep
-double brim_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double margin_cm);
-double floor_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double margin_cm);
+// (Stage 1464, GAME_SPEC §6 A stir near the brim) the share whose vortex hangs `depth_cm` deep (1: the whole one is no
+// deeper; 0: none)
+double depth_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double depth_cm);
 
 // ---- invariants (GAME_SPEC §18): "" or the failure, starting with its id
 

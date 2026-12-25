@@ -418,7 +418,7 @@ Record<Item> make_item_record() {
 			.when(swirls)
 			.since(32));
 	// (Stage 1464) what the room to its brim allows its stir, worked out with swirl_most (none: room enough)
-	f.push_back(tuple<Item>("brim", { truth<Item>("near", ITEM(brim_near)), num<Item>("margin_cm", ITEM(brim_margin_cm)), num<Item>("power", ITEM(brim_power)) })
+	f.push_back(tuple<Item>("brim", { truth<Item>("near", ITEM(brim_near)), num<Item>("margin_cm", ITEM(brim_margin_cm)), num<Item>("deep", ITEM(brim_deep)), num<Item>("power", ITEM(brim_power)) })
 			.when([](const Item &x) { return x.brim_near; })
 			.since(1464));
 	// (Stage 316) its sinking solids' zones (below 0: all lie, as a bench sets them out and a dry vessel holds them), and its

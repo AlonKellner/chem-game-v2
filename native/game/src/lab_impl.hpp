@@ -682,10 +682,10 @@ struct Item : Air {
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	// (Stage 1464, GAME_SPEC §6 A stir near the brim) what the room to its brim allows its stir, worked out with
 	// `swirl_most`: whether a vortex could come near its lip, the margin it keeps under it (its liquid's capillary length,
-	// cm), and the share of the stir's power its liquid takes; and the largest vortex share that fits, for the volume and
-	// turn it was last asked of (a cache: `cap_cm3`, `cap_turn`)
+	// cm), how deep its free vortex hangs a centimetre it lifts its rim, and the share of the stir's power its liquid
+	// takes; and the vortex share that fits, for the volume and turn it was last asked of (a cache: `cap_cm3`, `cap_turn`)
 	bool brim_near = false;
-	double brim_margin_cm = 0.0, brim_power = 1.0;
+	double brim_margin_cm = 0.0, brim_deep = 0.0, brim_power = 1.0;
 	mutable double cap_share = 1.0, cap_cm3 = -1.0, cap_turn = 0.0;
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
