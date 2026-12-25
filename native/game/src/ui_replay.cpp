@@ -22,7 +22,7 @@ auto Ui::Impl::framed(double seconds, int64_t cut) -> void {
 // no gesture in progress: nothing pressed, in hand or poured, no rectangle drawn, no slider held, no field typed into
 auto Ui::Impl::quiet() const -> bool {
 	// (nor a menu, the pour panel, the debug panel or a field of the screen's own open: what the screen's work does not keep)
-	return !down && drag < 0 && !carrying && !pouring && !(tilt > 0.0) && !(eased > 0.0) && !marquee && !speed_drag && !menu_scrolling && !menu &&
+	return !down && drag < 0 && !carrying && !pouring && !(tilt > 0.0) && !(eased > 0.0) && !marquee && !speed_drag && !lights_drag && !menu_scrolling && !menu &&
 			!panel && !debug_open && !cabinet_scrolling && !storage_scrolling && draft.edit == Draft::None && focus < 0 && pick_row < 0 &&
 			search_focus == 0 && note_focus == 0 && calc_focus < 0 && report_focus < 0 && guess_focus < 0 && plan_focus.empty();
 }

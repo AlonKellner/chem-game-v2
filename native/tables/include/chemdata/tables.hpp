@@ -50,6 +50,7 @@ struct SpeciesRow {
 	chem::Atoms atoms{};
 	bool has_thermo = false;
 	double hf = 0.0, cp = 0.0, s0 = 0.0; // J/mol, J/mol/K, J/mol/K
+	bool hf_estimated = false; // (Stage 1165) hf rests on an estimate: one of `estimated` it is made from
 	bool wall = false;
 	double density = 0.0; // g/cm^3; 0: none given
 	double molar_volume = 0.0; // m^3/mol, derived (a dissolved species: from volume_cm3)

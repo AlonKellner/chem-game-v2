@@ -43,7 +43,7 @@ bool limits_from(const json &j, Limits &out, std::string &why) {
 		return false;
 	}
 	bool report_never = false;
-	if (!flag(j, "debug", l.debug, why) || !word(j, "readings", "truth", "instruments", l.instruments, why) ||
+	if (!flag(j, "debug", l.debug, why) || !flag(j, "secret", l.secret, why) || !word(j, "readings", "truth", "instruments", l.instruments, why) ||
 			!flag(j, "card_values", l.card_values, why) || !word(j, "sensing", "truth", "instruments", l.sensing, why) ||
 			!word(j, "report_truth", "after_check", "never", report_never, why)) {
 		return false;
@@ -99,6 +99,9 @@ json limits_json(const Limits &l) {
 	if (!l.debug) {
 		j["debug"] = false;
 	}
+	if (l.secret) {
+		j["secret"] = true; // (Stage 1170)
+	}
 	if (l.instruments) {
 		j["readings"] = "instruments";
 	}
@@ -131,6 +134,7 @@ Limits strictest(const Limits &a, const Limits &b) {
 	Limits l;
 	l.debug = a.debug && b.debug;
 	l.instruments = a.instruments || b.instruments;
+	l.secret = a.secret || b.secret; // (Stage 1170)
 	l.withheld = a.withheld;
 	l.withheld.insert(b.withheld.begin(), b.withheld.end());
 	l.card_values = a.card_values && b.card_values;
