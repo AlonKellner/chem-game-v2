@@ -386,7 +386,8 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				// (Stage 262) a key by its name
 				static const std::pair<const char *, Ui::Key> keys[] = { { "tab", Ui::KeyTab }, { "backtab", Ui::KeyBackTab }, { "up", Ui::KeyUp },
 					{ "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "enter", Ui::KeyEnter }, { "space", Ui::KeyText },
-					{ "menu", Ui::KeyMenu }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace } };
+					{ "menu", Ui::KeyMenu }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace },
+					{ "undo", Ui::KeyUndo }, { "redo", Ui::KeyRedo } }; // (Stage 1436)
 				for (const auto &[name, k] : keys) {
 					if (value.get<std::string>() == name) {
 						step.key = k;

@@ -627,13 +627,15 @@ CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
 
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */
-/* CG_KEY_UNDO (Stage 34): the host's undo chord (Ctrl+Z, Cmd+Z); it brings back what was last put in the
- * trash. Backspace, with nothing being typed, puts what is chosen in the trash; a host sends Delete as it. */
+/* CG_KEY_UNDO (Stage 34; Stage 1436, GAME_SPEC §13.1 "Undo"): the host's undo chord (Ctrl+Z, Cmd+Z); the last action
+ * undone, the lab as it stood before it (what was last put in the trash comes back so). CG_KEY_REDO (Stage 1436): the
+ * redo chord (Ctrl+Shift+Z, Cmd+Shift+Z, Ctrl+Y); the action undone done again. Backspace, with nothing being typed,
+ * puts what is chosen in the trash; a host sends Delete as it. */
 /* CG_KEY_VIEW (Stage 42): the host's key for the whole room again, at 1x. */
 /* (Stage 262, GAME_SPEC §13.18) the keyboard's focus: Tab, Shift+Tab, the arrows, the menu key (Shift+Enter); a space is
  * CG_KEY_TEXT ' ' (it presses the focus where no field is typed into). */
 enum { CG_KEY_TEXT = 0, CG_KEY_BACKSPACE = 1, CG_KEY_ENTER = 2, CG_KEY_ESCAPE = 3, CG_KEY_UNDO = 4, CG_KEY_VIEW = 5, CG_KEY_TAB = 6, CG_KEY_BACKTAB = 7, CG_KEY_UP = 8,
-	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12 };
+	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12, CG_KEY_REDO = 13 };
 /* (Stage 262) Accessibility (lab/a11y.hpp). cg_ui_elements: the screen's element tree as JSON ([{name, role, label,
  * value, state, actions, rect: [x, y, w, h], group}], in reading order; borrowed until the next call that hands out
  * text). cg_ui_focus: the keyboard's focus to an element by its name (a screen reader's focus moved there).

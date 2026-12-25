@@ -99,7 +99,7 @@ std::string TextPlayer::help() {
 		   "hover NAME              move the pointer over it; its readout follows; a booknote's panel opens\n"
 		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
 		   "type TEXT               into the field you clicked\n"
-		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo\n"
+		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo, redo\n"
 		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes\n"
 		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
 		   "quit                    stop playing\n"
@@ -385,7 +385,7 @@ std::string TextPlayer::act(std::string_view line) {
 		return "Noted. Play on.\n";
 	}
 	static const std::map<std::string_view, Ui::Key> KEYS = { { "enter", Ui::KeyEnter }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace }, { "tab", Ui::KeyTab },
-		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo }, { "menu", Ui::KeyMenu }, { "view", Ui::KeyView } };
+		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo }, { "redo", Ui::KeyRedo }, { "menu", Ui::KeyMenu }, { "view", Ui::KeyView } };
 	std::string why, first;
 	bool done = false;
 	if (verb == "click" || verb == "right") {
@@ -445,7 +445,7 @@ std::string TextPlayer::act(std::string_view line) {
 	} else if (verb == "key") {
 		const auto it = KEYS.find(rest);
 		done = it != KEYS.end();
-		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view and undo.";
+		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo and redo.";
 		if (done) {
 			ui_->key(it->second);
 			frames(12);

@@ -1131,7 +1131,7 @@ void cg_ui_view(cg_ui *ui, float view[3]) {
 }
 
 void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint) {
-	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_MENU) {
+	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_REDO) { // (Stage 1436: redo the last)
 		return;
 	}
 	try {

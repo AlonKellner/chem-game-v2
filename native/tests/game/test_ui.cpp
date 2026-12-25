@@ -879,9 +879,18 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	p.ui->key(lab::Ui::KeyUndo);
 	CHECK(p.item("timer1").place == "bench");
 	CHECK(p.item("timer1").col == 16);
-	// nothing in the trash: the undo key says so
+	// (Stage 1436) nothing in the trash: the undo key undoes the action before (the undo log, not the trash's), and so on
+	// back to the bench as it opened: the beaker on it, the trash empty, nothing more to undo
 	p.ui->key(lab::Ui::KeyUndo);
-	CHECK(p.ui->message().find("trash is empty") != std::string::npos);
+	CHECK(p.ui->message().find("Undone") != std::string::npos);
+	bool none = false;
+	for (int k = 0; k < 70 && !none; ++k) {
+		p.ui->key(lab::Ui::KeyUndo);
+		none = p.ui->message().find("Nothing to undo") != std::string::npos;
+	}
+	CHECK(none);
+	CHECK(p.item("beaker").place == "bench");
+	CHECK(in_trash() == 0);
 }
 
 TEST_CASE("ui: a condenser's outlet is led to a vessel by a line drawn from it, to another by another, and let go on nothing the line comes off (Stage 34)") {

@@ -1192,8 +1192,10 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 		const godot::Key code = key->get_keycode();
 		if (((key->is_ctrl_pressed() || key->is_meta_pressed()) && (code == godot::KEY_0 || code == godot::KEY_KP_0)) || code == godot::KEY_HOME) {
 			cg_ui_key(ui_, CG_KEY_VIEW, 0); // the whole room again (Stage 42)
+		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && ((code == godot::KEY_Z && key->is_shift_pressed()) || (code == godot::KEY_Y && key->is_ctrl_pressed()))) {
+			cg_ui_key(ui_, CG_KEY_REDO, 0); // (Stage 1436: Shift first; the action undone done again)
 		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && code == godot::KEY_Z) {
-			cg_ui_key(ui_, CG_KEY_UNDO, 0); // (Stage 34: what was last put in the trash comes back)
+			cg_ui_key(ui_, CG_KEY_UNDO, 0); // (Stage 1436: the last action undone; Stage 34's trash among them)
 		} else if (code == godot::KEY_TAB) {
 			cg_ui_key(ui_, key->is_shift_pressed() ? CG_KEY_BACKTAB : CG_KEY_TAB, 0); // (Stage 262: the keyboard's focus)
 		} else if (code == godot::KEY_UP || code == godot::KEY_DOWN || code == godot::KEY_LEFT || code == godot::KEY_RIGHT) {
