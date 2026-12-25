@@ -2402,6 +2402,7 @@ struct Lab::Impl {
 	// stacks as a heap up to the surface, and past that fills the pores it grew in (Item::grown)
 	void follow_grown();
 	void lets_go(Item &x, double came, double solids) const; // (Stage 661)
+	void born_through(Item &x, double came) const; // (Stage 1413)
 	// the solids a cell's reactions brought out of its liquid in the last step, net, m^3 (what dissolved or melted: less than
 	// nought)
 	double came_out_m3(chem::CellId cell) const;
