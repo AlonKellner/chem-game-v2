@@ -1,3 +1,4 @@
 move <item:flask>
 wheel up 4
 pan 120,40
+says ~ item

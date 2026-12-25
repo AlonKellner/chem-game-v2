@@ -4,4 +4,5 @@ move <item:flask_a>
 click right
 move <panel:cancel>
 click
+screen
 says in your hand

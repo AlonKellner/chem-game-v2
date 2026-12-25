@@ -1,0 +1,5 @@
+given {"do": "lead", "a": "anode", "b": "psu.pos"}
+move <jack:psu.pos>
+click
+move <square:26,29>
+click

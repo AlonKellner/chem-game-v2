@@ -1,0 +1,8 @@
+move <notebook>
+click
+move <notebook:tab:planner>
+click
+move <notebook:plan:target>
+click
+type CuSO4
+says CuSO4_

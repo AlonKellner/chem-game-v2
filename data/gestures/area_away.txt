@@ -1,0 +1,9 @@
+given {"do": "area", "at": [20, 20], "size": [8, 6]}
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:scope>
+click
+move <settings:scope:remove>
+click

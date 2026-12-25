@@ -2,3 +2,4 @@ move <notices>
 click
 move <notices:close>
 click
+says - button "close"

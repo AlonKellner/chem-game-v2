@@ -1,0 +1,5 @@
+given {"do": "part", "kind": "timer", "at": [12, 24]}
+move <item:timer1>
+click right
+move <part:reset>
+click

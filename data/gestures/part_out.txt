@@ -1,0 +1,5 @@
+move <booknote:supplies>
+move <drawer:monitor>
+click
+move <square:12,24>
+click

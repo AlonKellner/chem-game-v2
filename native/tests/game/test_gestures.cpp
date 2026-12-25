@@ -56,6 +56,9 @@ TEST_CASE("gestures: a command of the lab's or a control in no row, an excuse no
 	gestures::List list;
 	list.rows.push_back({ "stir_it", "stir", "fizz", 1, { "click stir", "do stir" } });
 	list.no_gesture["do wait"] = "the clock's";
+	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "\"key undo\" is in no row"));
+	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "\"wheel\" is in no row"));
+	list.rows.push_back({ "keys", "the keys", "fizz", 1, { "key text", "key enter", "key escape", "key backspace", "key tab", "key back-tab", "key up", "key down", "key left", "key right", "key menu", "key view", "key undo", "wheel", "pan" } });
 	CHECK(gestures::unlisted(list, { "stir", "wait" }, { "stir" }).empty());
 	CHECK(has(gestures::unlisted(list, { "stir", "wait", "pour" }, { "stir" }), "\"do pour\" is in no row"));
 	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir", "valve" }), "\"valve\" is in no row"));
@@ -65,14 +68,17 @@ TEST_CASE("gestures: a command of the lab's or a control in no row, an excuse no
 }
 
 TEST_CASE("gestures: a script whose gesture does nothing, does another thing, or is told another thing does not pass (Stage 1438)") {
-	const std::string stirs = "move <item:flask>\nclick\n";
+	const std::string stirs = "move <item:flask>\nclick\nsays in your hand\n";
 	CHECK(played("fizz", stirs, { "click item" }).ok);
+	const gestures::Played shows_nothing = played("fizz", "move <item:flask>\nclick\n", { "click item" });
+	CHECK(!shows_nothing.ok);
+	CHECK_MESSAGE(shows_nothing.why.find("nothing shows") != std::string::npos, shows_nothing.why);
 	const gestures::Played other = played("fizz", stirs, { "drag item" });
 	CHECK(!other.ok);
 	CHECK_MESSAGE(other.why.find("never did \"drag item\"") != std::string::npos, other.why);
 	const gestures::Played told = played("fizz", stirs + "says a thing it does not say\n", { "click item" });
 	CHECK(!told.ok);
-	CHECK_MESSAGE(told.why.find("line 3") != std::string::npos, told.why);
+	CHECK_MESSAGE(told.why.find("line 4") != std::string::npos, told.why);
 	const gestures::Played gone = played("fizz", "move <item:nothing_here>\nclick\n", { "click nothing" });
 	CHECK(!gone.ok);
 	CHECK_MESSAGE(gone.why.find("is not on the screen") != std::string::npos, gone.why);

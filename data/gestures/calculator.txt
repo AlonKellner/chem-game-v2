@@ -1,0 +1,10 @@
+move <notebook>
+click
+move <notebook:tab:calculator>
+click
+move <notebook:calc:mass>
+click
+move <notebook:calc:field:0>
+click
+type CuSO4.5H2O
+says Step 2 of 9

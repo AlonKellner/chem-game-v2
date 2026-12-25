@@ -2,3 +2,4 @@ move <booknote:supplies>
 move <search:supplies>
 click
 type beaker
+says - item "timer"

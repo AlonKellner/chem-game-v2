@@ -1,0 +1,5 @@
+given {"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "c2"}
+move <tubing:bridge>
+click
+move <tubing:bridge:off>
+click

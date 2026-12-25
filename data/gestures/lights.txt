@@ -1,0 +1,5 @@
+move <lights>
+press
+move <lights+-30,0>
+release
+says 53%

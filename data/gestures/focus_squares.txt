@@ -1,0 +1,5 @@
+seek square 26 22, flask
+key left
+key right
+key enter
+says in your hand

@@ -1,5 +1,5 @@
 move <item:jar>
 click
 move <booknote:supplies>
-move <cabinet>
+move <cabinet+0,150>
 click

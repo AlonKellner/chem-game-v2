@@ -1,0 +1,6 @@
+given {"do": "record", "item": "flask", "what": "celsius"}
+given {"do": "log", "item": "flask", "what": "celsius", "every": 5}
+move <notebook>
+click
+move <notebook:unlog>
+click

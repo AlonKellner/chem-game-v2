@@ -52,6 +52,7 @@ struct Played {
 // moved breaks no script); and
 //   given {"do": ...}   the lab made ready by a command, before the hand begins: no gesture, and no mark
 //   says WORDS          the last line's answer has them; `not WORDS`: it has not
+//   seek WORDS          Tab pressed until what is told has them
 //   # ...               a comment
 Played play(HandPlayer &player, std::string_view script, const std::vector<std::string> &marks);
 

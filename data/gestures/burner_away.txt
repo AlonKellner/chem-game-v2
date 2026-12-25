@@ -1,5 +1,5 @@
 given {"do": "heat", "burner": "burner", "vessel": "beaker"}
 move <item:burner>
 click
-move <square:42,26>
+move <square:32,26>
 click

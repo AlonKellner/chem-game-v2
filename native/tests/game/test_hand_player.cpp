@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <sstream>
@@ -259,4 +260,21 @@ TEST_CASE("hand player: at a person's pace: the press on a booknote that pins it
 	INFO("pressed again: " << unpinned);
 	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
 	CHECK(has(unpinned, "not pinned"));
+}
+
+TEST_CASE("hand player: pointed at, a vessel's label is told, not the bench's square behind it, and pressed it opens what it has to say (Stage 1438)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogued(*ui);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
+	lab::HandPlayer t(std::move(ui), lab::TextLimits{}, "test");
+	const std::vector<lab::a11y::Element> tree = t.ui().elements();
+	const auto goal = std::find_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name == "label:cup_c:goal"; });
+	REQUIRE(goal != tree.end());
+	const std::string there = t.act("move " + std::to_string(static_cast<int>(goal->x + goal->w / 2)) + "," + std::to_string(static_cast<int>(goal->y + goal->h / 2)));
+	CHECK_MESSAGE(has(there, "over button \"cup c label, goal"), there);
+	const std::string opened = t.act("click");
+	CHECK_MESSAGE(has(opened, "what counts"), opened);
 }

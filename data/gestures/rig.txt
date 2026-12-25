@@ -1,0 +1,5 @@
+given {"do": "part", "kind": "controller", "at": [12, 24]}
+move <port:controller1>
+press
+move <item:flask>
+release

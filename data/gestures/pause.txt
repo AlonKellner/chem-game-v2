@@ -1,3 +1,5 @@
 move <pause>
 click
+says play
 click
+says pause

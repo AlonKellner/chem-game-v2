@@ -1,0 +1,5 @@
+given {"do": "weigh", "balance": "scale", "vessel": "flask"}
+move <item:scale>
+click
+move <square:38,29>
+click

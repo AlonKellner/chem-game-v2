@@ -1,2 +1,3 @@
 move <item:flask>
 wheel up 3
+says + button "fit"

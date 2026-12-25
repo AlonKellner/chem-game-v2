@@ -1,0 +1,8 @@
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:knobs:presets>
+click
+move <settings:ideal:no_losses>
+click

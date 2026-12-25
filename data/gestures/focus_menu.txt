@@ -1,2 +1,3 @@
-key tab
+seek square 26 22, flask
 key menu
+says sulfuric acid

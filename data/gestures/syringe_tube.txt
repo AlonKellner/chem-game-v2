@@ -1,0 +1,8 @@
+given {"do": "cap", "item": "air", "to": 1}
+given {"do": "cap", "item": "water", "to": 1}
+move <item:air>
+click
+move <item:water>
+click right
+move <panel:tube>
+click

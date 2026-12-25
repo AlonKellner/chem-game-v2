@@ -1,0 +1,9 @@
+given {"do": "part", "kind": "monitor", "at": [12, 24]}
+given {"do": "part", "kind": "alarm", "at": [15, 24]}
+given {"do": "sense", "part": "monitor1", "item": "flask"}
+given {"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 5}
+given {"do": "wire", "from": "monitor1", "to": "alarm1"}
+move <pause>
+click
+wait 1
+click

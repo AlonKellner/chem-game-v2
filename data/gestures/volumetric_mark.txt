@@ -1,0 +1,6 @@
+move <item:water>
+click
+move <item:flask>
+click right
+move <panel:mark>
+click

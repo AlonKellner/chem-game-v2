@@ -1,3 +1,4 @@
 move <booknote:supplies>
-move <tab:glassware>
+move <tab:parts>
 click
+says item "monitor"

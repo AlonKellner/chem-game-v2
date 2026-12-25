@@ -1,0 +1,10 @@
+move <notebook>
+click
+move <notebook:tab:reference>
+click
+move <notebook:ref:compendium>
+click
+move <compendium:search>
+click
+type malachite
+says malachite

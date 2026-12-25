@@ -1,0 +1,6 @@
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:rule:debug>
+click

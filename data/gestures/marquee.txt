@@ -1,4 +1,5 @@
 move <square:15,20>
 press
-move <square:34,28>
+move <square:23,28>
 release
+key backspace

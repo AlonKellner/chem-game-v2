@@ -1,0 +1,6 @@
+move <item:thermo>
+click
+move <item:hot>
+click right
+move <panel:stand>
+click

@@ -1,0 +1,10 @@
+move <notebook>
+click
+move <notebook:write:label>
+click
+type mass
+move <notebook:write:value>
+click
+type 2.5
+move <notebook:write>
+click

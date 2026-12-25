@@ -123,6 +123,18 @@ std::string HandPlayer::told(const a11y::Element &e) const {
 
 // what a press at a place reaches, as the screen itself names it (Ui::name_at); a square of the bench is told in `square`
 const a11y::Element *HandPlayer::under(const std::vector<a11y::Element> &tree, float x, float y, std::string &square) const {
+	// (Stage 1438) a label over a thing of the bench, and its ring, take a press before what they lie over (Ui::Impl::press),
+	// and name_at, which names a tutorial's gestures, has none of them: until then a hand on one was told of the square
+	// behind it
+	const a11y::Element *label = nullptr;
+	for (const a11y::Element &e : tree) {
+		if (family_of(e.name) == "label" && x >= e.x && x <= e.x + e.w && y >= e.y && y <= e.y + e.h && (label == nullptr || e.w * e.h < label->w * label->h)) {
+			label = &e;
+		}
+	}
+	if (label != nullptr) {
+		return label;
+	}
 	const std::string name = ui_->name_at(x, y);
 	const bool bench = std::any_of(tree.begin(), tree.end(), [](const a11y::Element &e) { return e.name == "square:"; });
 	// the menus are not named by name_at, which names a tutorial's gestures: there, the smallest element the place is in
@@ -335,7 +347,7 @@ std::string HandPlayer::act(std::string_view line) {
 		return "No such command: " + verb + ".\n" + help();
 	}
 	marks_.insert((right_ ? "right " : dragged_ ? "drag " : adding ? "shift " : frames() - press_frame_ >= HELD_FRAMES ? "hold " : "click ") + pressed_);
-	ui_->pointer(x_, y_, false, right_ ? Ui::ModRight : 0); // (as the host sends the button's own release)
+	ui_->pointer(x_, y_, false, right_ ? Ui::ModRight : adding ? Ui::ModShift : 0); // (as the host sends the button's own release)
 	down_ = right_ = false;
 	frames(20);
 	return finish({});

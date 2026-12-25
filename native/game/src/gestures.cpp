@@ -82,6 +82,12 @@ std::vector<std::string> unlisted(const List &list, const std::vector<std::strin
 	for (const std::string &c : commands) {
 		known.insert("do " + c);
 	}
+	for (const char *key : { "text", "enter", "escape", "backspace", "tab", "back-tab", "up", "down", "left", "right", "menu", "view", "undo" }) {
+		known.insert(std::string("key ") + key); // (Ui::Key's, as the player by hand names them)
+	}
+	for (const char *way : { "wheel", "pan" }) {
+		known.insert(way);
+	}
 	for (const std::string &name : known) {
 		const bool none = list.no_gesture.count(name) != 0, later = list.not_played.count(name) != 0;
 		if (covered.count(name) == 0 && !none && !later) {
@@ -172,7 +178,7 @@ bool placed(Ui &ui, std::string &line, std::string &why) {
 Played play(HandPlayer &player, std::string_view script, const std::vector<std::string> &marks) {
 	Played p;
 	std::string said;
-	bool begun = false;
+	bool begun = false, told_so = false;
 	int number = 0;
 	const auto fails = [&](const std::string &line, const std::string &why) {
 		p.why = "line " + std::to_string(number) + ", " + line + ": " + why;
@@ -198,6 +204,7 @@ Played play(HandPlayer &player, std::string_view script, const std::vector<std::
 			if ((said.find(rest) != std::string::npos) != (verb == "says")) {
 				return fails(written, "it said: " + said);
 			}
+			told_so = true;
 			continue;
 		}
 		if (verb == "given") {
@@ -214,6 +221,18 @@ Played play(HandPlayer &player, std::string_view script, const std::vector<std::
 		if (!begun) {
 			player.marks(); // (what is counted begins here)
 			begun = true;
+		}
+		if (verb == "seek") {
+			said.clear();
+			for (int i = 0; i < 80 && said.find(rest) == std::string::npos; ++i) {
+				said = player.act("key tab");
+			}
+			p.told += "> " + written + "\n" + said;
+			if (said.find(rest) == std::string::npos) {
+				return fails(written, "80 presses of Tab never told it");
+			}
+			look();
+			continue;
 		}
 		std::string why;
 		if (!placed(player.ui(), line, why)) {
@@ -238,6 +257,10 @@ Played play(HandPlayer &player, std::string_view script, const std::vector<std::
 			p.why = "its hand never did \"" + mark + "\"; it did " + did;
 			return p;
 		}
+	}
+	if (!marks.empty() && !told_so && std::none_of(marks.begin(), marks.end(), [](const std::string &m) { return m.rfind("do ", 0) == 0; })) {
+		p.why = "nothing shows that the gesture worked: a command of the lab's among its marks, or \"says\" what is then told";
+		return p;
 	}
 	p.ok = true;
 	return p;

@@ -1,0 +1,7 @@
+move <booknote:details>
+move <predict:0>
+click
+type 5
+move <predict:make>
+click
+says Step 2 of 29

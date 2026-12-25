@@ -1,2 +1,4 @@
+move <booknote:details>
 move <tutorial:strict>
 click
+says strict: on

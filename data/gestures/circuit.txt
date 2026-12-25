@@ -1,0 +1,11 @@
+given {"do": "part", "kind": "monitor", "at": [12, 24]}
+given {"do": "part", "kind": "alarm", "at": [15, 24]}
+move <view:whole>
+click
+move <square:10,22>
+press
+move <square:17,27>
+release
+move <booknote:storage>
+move <circuit:create>
+click

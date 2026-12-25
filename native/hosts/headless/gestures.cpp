@@ -1,5 +1,6 @@
 // chem_tool gestures (Stage 1438, GAME_SPEC §13.21; docs/TDD_1438_EVERY_GESTURE.md): the gestures' scripts played, and
 // what of the screen no row has.
+#include "lab/a11y.hpp"
 #include "lab/gestures.hpp"
 #include "lab/lab.hpp"
 
@@ -72,6 +73,9 @@ int gestures(int argc, char **argv) {
 		families.insert(p.families.begin(), p.families.end());
 		if (say) {
 			std::printf("%s\n", p.told.c_str());
+			for (const lab::a11y::Element &e : player.ui().elements()) { // (what a script may name, <item:flask>)
+				std::printf("  <%s> %s%s%s\n", e.name.c_str(), e.label.c_str(), e.value.empty() ? "" : ", ", e.value.c_str());
+			}
 		}
 		std::string did;
 		for (const std::string &m : p.marks) {

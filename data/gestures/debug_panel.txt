@@ -1,0 +1,5 @@
+move <debug>
+click
+move <debug:infrared>
+click
+says infrared

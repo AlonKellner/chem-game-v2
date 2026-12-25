@@ -2,3 +2,4 @@ move <item:jar>
 click
 move <reset>
 click
+says ~ item "jar

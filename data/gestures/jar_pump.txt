@@ -1,0 +1,6 @@
+move <item:jar>
+click right
+move <screw:jar>
+click
+move <pump:jar>
+click

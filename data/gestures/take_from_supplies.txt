@@ -1,3 +1,5 @@
 move <booknote:supplies>
-move <item:flask>
-key escape
+move <item:balloon>
+click
+move <square:12,24>
+click

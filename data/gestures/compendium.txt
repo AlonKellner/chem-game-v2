@@ -1,0 +1,9 @@
+move <notebook>
+click
+move <notebook:tab:reference>
+click
+move <notebook:ref:compendium>
+click
+move <compendium:filter:gases>
+click
+says button "gases", on

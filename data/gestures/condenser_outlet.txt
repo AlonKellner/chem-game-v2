@@ -1,0 +1,9 @@
+given {"do": "place", "item": "flask", "at": [18, 20]}
+given {"do": "place", "item": "beaker", "at": [32, 20]}
+given {"do": "attach", "item": "condenser", "to": "flask"}
+move <view:whole>
+click
+move <outlet:condenser>
+press
+move <item:beaker>
+release

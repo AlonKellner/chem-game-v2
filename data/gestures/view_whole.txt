@@ -1,2 +1,3 @@
 move <view:whole>
 click
+says - button "whole"

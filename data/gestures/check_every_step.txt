@@ -1,0 +1,3 @@
+move <check>
+click
+says on

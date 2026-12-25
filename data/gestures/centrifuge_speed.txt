@@ -1,4 +1,4 @@
-given {"do": "lid", "centrifuge": "centrifuge", "shut": true}
+given {"do": "lid", "centrifuge": "centrifuge", "open": false}
 move <item:centrifuge>
 click right
 move <rpm:centrifuge:+>

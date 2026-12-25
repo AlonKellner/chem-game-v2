@@ -4,3 +4,4 @@ move <item:flask_a>
 press
 wait 1.5
 release
+wait 3
