@@ -4,6 +4,7 @@
 // lamp's gas, a wall) is checked by its loader against the data, not listed here.
 #include "schema_check.hpp"
 #include "state_tables.hpp"
+#include "lab/label_types.hpp"
 
 #include <initializer_list>
 
@@ -38,6 +39,10 @@ struct K : Key {
 		for (const char *s : w) {
 			one_of.emplace_back(s);
 		}
+		return *this;
+	}
+	K &words(const std::vector<std::string> &w) { // (Stage 1245) a list made from a table
+		one_of = w;
 		return *this;
 	}
 	K &of_(const Object &o) {
@@ -152,10 +157,32 @@ const Object &shadow_made() {
 	return o;
 }
 
+// (Stage 1245) a declared label: its types are the table's that an item may name (lab/label_types.hpp)
+std::vector<std::string> declared_labels() {
+	std::vector<std::string> out;
+	for (const labels::Type &t : labels::TYPES) {
+		if (t.declared) {
+			out.emplace_back(t.name);
+		}
+	}
+	return out;
+}
+
+const Object &vessel_label() {
+	static const Object o{ .name = "a vessel's label",
+		.keys = {
+			K("type", STRING).req().words(declared_labels()).d("its type"),
+			K("text", STRING).req().d("its text, 1 to 40 characters"),
+			K("right", BOOL).d("a mystery's: whether its guess is right"),
+		} };
+	return o;
+}
+
 // What a vessel, a balloon and a stopper share: a wall, a loss, contents
 std::vector<Key> matter(std::initializer_list<Key> own) {
 	std::vector<Key> keys = {
 		K("label", STRING).d("(Stage 50) what it is called on its glass"),
+		K("labels", ARRAY).el(OBJECT).of_(vessel_label()).d("(Stage 1245) a vessel's typed labels, in order, each shown in the HUD"),
 		K("clamped", BOOL).d("(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands"),
 		K("wall", STRING).req().d("its wall's species (one with a wall in data/species.json)"),
 		K("wall_g", NUMBER).req().u("g").d("its wall's mass"),
@@ -242,6 +269,7 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
+	static const Object water_tap{ .name = "a water tap on its main" }; // (Stage 1164)
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -280,6 +308,7 @@ const Object &item() {
 			{ "density_meter", &density_meter },
 			{ "ultracentrifuge", &ultracentrifuge },
 			{ "analytical_ultracentrifuge", &analytical },
+			{ "water_tap", &water_tap },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
