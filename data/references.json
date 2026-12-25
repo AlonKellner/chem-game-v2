@@ -3817,6 +3817,37 @@
 			"issue": "2-3"
 		},
 		{
+			"id": "kato1971dispersion",
+			"type": "article-journal",
+			"title": "Longitudinal dispersion coefficient of liquid in bubble columns",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "Yasuo"
+				},
+				{
+					"family": "Nishiwaki",
+					"given": "Akio"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"container-title": "Kagaku Kogaku",
+			"DOI": "10.1252/kakoronbunshu1953.35.912",
+			"volume": "35",
+			"page": "912-916",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "kato1979aluminium",
 			"type": "article-journal",
 			"title": "Crystal structure of anhydrous aluminum sulfate",

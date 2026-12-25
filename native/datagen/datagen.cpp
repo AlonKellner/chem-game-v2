@@ -636,7 +636,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			more.insert(more.end(), flow_law.tension.begin(), flow_law.tension.end());
 			more.push_back(flow_law.blend); // (Stage 697)
 			more.push_back(flow_law.blend_homogeneity);
-			const int groups[] = { 13, -1, 4, -1, -1, 20, 4, -1, -1 };
+			more.insert(more.end(), flow_law.dispersion.begin(), flow_law.dispersion.end()); // (Stage 1380)
+			const int groups[] = { 13, -1, 4, -1, -1, 20, 4, -1, -1, 3 };
 			size_t at = 0;
 			for (const int group : groups) {
 				flow << (group > 0 ? ", { { " : ", ");
