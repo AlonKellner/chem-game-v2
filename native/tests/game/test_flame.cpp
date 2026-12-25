@@ -219,18 +219,17 @@ TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees i
 	CHECK(with[0] > 1.5 * with[2]);
 	CHECK(with[1] > 1.2 * with[2]);
 	// shown (Stage 82: brighter than the display, scaled by its brightest channel; Stage 1275: through the display's
-	// Bezold-Bruecke and shoulder first, as the screen shows it): a saturated orange-yellow, its red the display's
-	// brightest, green a fraction of it, no blue
+	// Bezold-Bruecke, whitening and shoulder first, as the screen shows it). Stage 82 held it a saturated orange-yellow
+	// (green 0.15 to 0.6 of red, blue under 0.05), its chroma kept; the user's choice C (request 1267: BT.2446-1's
+	// whitening) lowers a light's chroma past the room's white to a grey at 1000 room whites, and this pixel is 2700 (two
+	// drops at the feed's depth, Stage 1222): shown the display's white, a grey (Stage 1275: 1, 0.988, 0.968; before C
+	// its red 0.947)
 	lab::optics_display_light(with, 1.0, 1.0);
 	lab::gamut_map(with);
 	MESSAGE("shown: " << with[0] << " " << with[1] << " " << with[2]);
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, the pixel
-	// 2700 times the display's white (blue -125), shown 0.965 (Stage 1275: through the shoulder, 0.947); the limit
-	// kept, warned
-	WARN(with[0] == doctest::Approx(1.0).epsilon(0.01));
-	CHECK(with[1] > 0.15);
-	CHECK(with[1] < 0.6);
-	CHECK(with[2] < 0.05);
+	CHECK(with[0] == doctest::Approx(1.0).epsilon(0.01));
+	CHECK(with[1] > 0.9);
+	CHECK(with[2] > 0.9);
 }
 
 TEST_CASE("measured: a flame's lines are its sources' at the burner's temperature, its molecules' bands Meyerriecks and Kosanke's (Stage 82, 520)") {

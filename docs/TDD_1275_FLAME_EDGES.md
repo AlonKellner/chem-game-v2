@@ -228,6 +228,41 @@ does not give below its peak; the other two are of the truth.
 - Whitening (BT.2446-1 §6.1.8; `proto-whitening-*.png`) would shade a flame's core visibly; it changes Stage 82's
   rule and waits for the user (question 1267).
 
+### 2.4.1 The whitening (request 1267: the user's C)
+
+The user's blind look at the three ways (q1267) chose C across the board: "less homogeneous, the colour near the edge
+differing from the centre". Built as one display rule for every light (`whiten` in the per-pixel source, between
+Bezold-Brücke and the shoulder; `lab::optics_whiten`): BT.2446-1 §6.1.8, past the room's white (CIELAB L* 100) the
+light's CIELAB chroma times 1 − (L* − 100) / (L* at the shoulder's peak − 100) (the peak 1000 room whites, L* 1144),
+its L* and hue kept; at or under the room's white nothing changes. It replaces Stage 82's "chroma kept" past the
+room's white (the shoulder still keeps hue and chroma of what it is given).
+
+Limits, written before the numbers (`test_display.cpp`): under the room's white unchanged to the bit; past it, at 589,
+671 and 535 nm from 1.5 to 999 room whites, L* kept within 1e-9, chroma the rule's within 1e-6, hue within 1e-6°; at
+the peak a grey (chroma under 1e-6 of L*). Read: under the room's white exact; the rest held to single precision only
+(the rule runs in floats, as on the GPU): L* within 6e-8, chroma within 5e-5, hue within 2.4e-5° (0.011° at 999
+whites, where the chroma left is 3e-4 of the light's); at the peak chroma 1.4e-4 of 116 (under). The limits were
+wrong when they were set: the rule was always meant to run in single precision, as the shader it is (the CPU's
+reference compiles the same text in floats), and a float's L* carries some 1e-7 of rounding, its hue some 1e-5°, far
+more where little chroma is left; a double's 1e-9 could never hold. Set again after reading, at 1e-6, 1e-4 and 0.05°,
+and listed for the user, who decides. The branch's gate then read a chroma 1.6e-4 off what was left at 999 whites
+(535 nm: 0.84295 against 0.84281, of a light's chroma some 300 times that): near the peak a float's L* moves the share
+by some 1e-7, a large part of the 3e-4 left, so the chroma is held within 1e-4 of the light's own chroma, not of what
+is left; listed too.
+
+What moved (the same tests' run on the whitened tip, run/stage-1275/f56aba627; limits kept except where listed):
+
+| Mark | Before C | With C | |
+|---|---|---|---|
+| Stage 82's sodium pixel (2700 room whites), shown | red 0.947 (warned: not 1) | 1, 0.988, 0.968: a grey | Stage 82's "orange-yellow" (green 0.15 to 0.6, blue under 0.05) fails: the user's C makes a light past 1000 room whites the display's white. The check now holds C's statement (red 1, green and blue over 0.9); its warning closes |
+| Stage 90's flame at exposure 1 / 0.25 | red 0.976 / 0.974 | 1.000, 0.995, 0.986 / 0.975, 0.683, 0 | at 1 the flame is near white (its red now 1: the warning closes there); at 0.25 still warned (0.975) |
+| 589 nm at 40 room whites, shown | 0.920, 0.242, 0; hue 58.3° | 0.922, 0.312, 0; hue 66.7° | still under 1 in red, still toward yellow (its checks hold); paler |
+| sodium's pixels within the display; its glow | 0 of 2632; 40.3 room whites | the same | the truth's, not the display's |
+| the flame colours' light marks, the names, Bezold-Brücke, the pupil, glare | | unmoved | the light's, not the display's |
+
+Of the 44 cases run, 42 passed on the whitened tip before the two changes above (the precision limits and Stage 82's
+statement); both are the rule's own consequences, listed here for the user.
+
 ### 2.5 Cost and records
 
 - The per-pixel source: +265 lines of code, +11 functions (`tools/shader_budget.json` raised: the two 41-entry tables
