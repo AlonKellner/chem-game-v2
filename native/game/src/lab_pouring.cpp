@@ -226,9 +226,28 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	if (!still.liquid || !(free > 0.0) || !(deep > 0.0) || !(rise > 0.0) || !(rise > headroom - rises)) {
 		return;
 	}
+	// how deep it hangs a centimetre it lifts its rim: its free vortex's, or where that would stand over the lip (what lies
+	// holds no more than its glass: its rise is cut there) the largest that does not (the drawn vortex widens as it
+	// deepens, so a smaller one hangs deeper for its rise: the law's line through it lies over the drawn rises under it,
+	// and its rim keeps the margin)
+	double ref_deep = deep, ref_rise = rise;
+	if (!(turning.liquid_level < turning.lip_level)) {
+		double lo = 0.0, hi = free;
+		for (int pass = 0; pass < 16; ++pass) {
+			const double mid = 0.5 * (lo + hi);
+			const contents::Lying l = contents::lying(*g, turn, mixture, sediment, mid, 1);
+			(l.liquid_level < l.lip_level ? lo : hi) = mid;
+		}
+		const contents::Lying under = contents::lying(*g, turn, mixture, sediment, lo, 1);
+		ref_deep = under.vortex.height;
+		ref_rise = under.liquid_level - still.liquid_level;
+	}
+	if (!(ref_deep > 0.0) || !(ref_rise > 0.0)) {
+		return;
+	}
 	x.brim_near = true;
 	x.brim_margin_cm = margin;
-	x.brim_deep = deep / rise;
+	x.brim_deep = ref_deep / ref_rise;
 	x.brim_power = chem::portable::pow(std::min(1.0, std::max(std::max(headroom, 0.0) * x.brim_deep, margin) / deep), 1.5);
 }
 

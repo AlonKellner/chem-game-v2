@@ -282,8 +282,15 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	hand.frames(10 * 60); // (its vortex turned up)
 	REQUIRE(item(ui->lab(), "cup").stirred);
 	const lab::ItemView roomy = item(ui->lab(), "cup");
+	ui->key(lab::Ui::KeyEscape); // (the cup let go of as chosen: its details closed)
+	hand.rest();
 	float jug_x = 0, jug_y = 0;
-	REQUIRE(ui->locate("item:jug", jug_x, jug_y));
+	if (!ui->locate("item:jug", jug_x, jug_y)) {
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, "item:jug", hand.x, hand.y, false, way), "not on the screen: item:jug");
+		jug_x = way.back()[0];
+		jug_y = way.back()[1];
+	}
 	hand.click("item:jug");
 	hand.rest();
 	REQUIRE_FALSE(ui->hand_busy());
@@ -353,18 +360,3 @@ TEST_CASE("stir near the brim: puzzle 4 solved with cup A stirred all along: its
 	CHECK(met_s > 0.0); // (the limit, set before the reading: the puzzle's own test's ten minutes)
 }
 
-TEST_CASE("stir near the brim: probe: a 50 mL beaker's vortex by share, its rise and depth (Stage 1464)") {
-	const lab::glass::Vessel *g = lab::glass::find("beaker", 50.0);
-	REQUIRE(g != nullptr);
-	for (double ml : { 50.0, 55.0, 60.0, 65.0, 70.0 }) {
-		const lab::contents::Lying still = lab::contents::lying(*g, 0.0, ml, 0.0, 0.0, 1);
-		const lab::contents::Swirl free = lab::contents::swirl(*g, 0.0, ml, 0.0, ml, std::min(0.015, lab::contents::swirl(*g, 0.0, ml, 0.0, ml, 0.0).most));
-		std::ostringstream o;
-		o << ml << " mL: lip " << still.lip_level << ", still " << still.liquid_level << " (head " << still.head << "), free share " << free.share << ";";
-		for (double s : { 0.1, 0.2, 0.4, 0.6, 0.8, 1.0 }) {
-			const lab::contents::Lying t = lab::contents::lying(*g, 0.0, ml, 0.0, s, 1);
-			o << " s" << s << ": rise " << 10.0 * (t.liquid_level - still.liquid_level) << " mm, depth " << 10.0 * t.vortex.height << " mm, head " << 10.0 * t.head << ";";
-		}
-		MESSAGE(o.str());
-	}
-}
