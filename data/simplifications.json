@@ -1,6 +1,6 @@
 {
 	"format": "chem-simplifications/1",
-	"note": "The declared simplifications (GAME_SPEC \u00a720, written from this file by tools/simplifications.py; Stage 223, docs/TDD_223_TRUST_PAGE.md): each one's text and the size of its error, what it is about (model: what the lab computes; picture: what the optical pass draws; instrument: what an instrument reads), and the facts of an experiment it touches (any of them; a list: all of those): all, species:<id>, reaction:<id> ('*' any part), kind:<item kind>, glassware:<id>, phase:gas|liquid|solid|aqueous, tube, sides, scene:<name>. An experiment's trust page lists those that touch it (lab::trust).",
+	"note": "The declared simplifications (GAME_SPEC §20, written from this file by tools/simplifications.py; Stage 223, docs/TDD_223_TRUST_PAGE.md): each one's text and the size of its error, what it is about (model: what the lab computes; picture: what the optical pass draws; instrument: what an instrument reads), and the facts of an experiment it touches (any of them; a list: all of those): all, species:<id>, reaction:<id> ('*' any part), kind:<item kind>, glassware:<id>, phase:gas|liquid|solid|aqueous, tube, sides, scene:<name>. An experiment's trust page lists those that touch it (lab::trust).",
 	"simplifications": [
 		{
 			"id": "liquids_that_do",
@@ -10,7 +10,7 @@
 				"species:dodecane",
 				"species:mercury"
 			],
-			"text": "Liquids that do not mix (Stage 99): \u03c4 held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary, but a dissolved species that is one substance with a liquid (iodine, Stage 572), and that by its activity alone, no salt nor ion; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume",
+			"text": "Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary, but a dissolved species that is one substance with a liquid (iodine, Stage 572), and that by its activity alone, no salt nor ion; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume",
 			"error": "Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102)"
 		},
 		{
@@ -21,8 +21,8 @@
 				"glassware:pipette",
 				"glassware:separating_funnel"
 			],
-			"text": "A falling drop (Stage 1087, \u00a711): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it",
-			"error": "A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear"
+			"text": "A falling drop (Stage 1087, §11; Stage 1190): the body that hung at the tip, falling, an ellipsoid of its own liquid drawn long along its way by what it fell in the frame's lab time (as wide as it is, so that a drop on screen for a few frames is seen), a layer nearer the eye than its vessel, bending by the share of the frame its ball is over a place it crosses (its index 1 + (n - 1) 2r / its drawn length), not as a rod of its length would; it does not oscillate, it has no neck or satellite as it leaves, and it enters the liquid with no crater, jet or splash: its plume's first frame is the drop just under the surface",
+			"error": "A fast drop looks longer than it is (a 4.6 mm drop at 1 m/s some 2 cm long, as a person's eye smears it, not as a camera freezes it); a drop goes into the liquid as a ball, with no dimple or jet over it; under the vessel's rim it is drawn in front of the vessel's front wall, not bent by it (a wall seen straight on, as over the middle, shifts what is behind it by under a pixel); what is behind a streak is seen through a weaker lens, where a frame's light is the ball's image for 2r of its length and the place seen straight the rest (a blend, not a weaker lens: what lies behind is shifted and shrunk where it should be faded)"
 		},
 		{
 			"id": "picture_liquids_that",
@@ -32,7 +32,7 @@
 				"species:dodecane",
 				"species:mercury"
 			],
-			"text": "The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, \u00a712.3): layers that mix are one medium whose index runs through its bands (Stage 460: n\u00b2 linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4\u03c0k/\u03bb); a tube's liquids bend by one index",
+			"text": "The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium whose index runs through its bands (Stage 460: n² linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index",
 			"error": "Ethanol laid on water shows no reflection where they meet, only their gradient's bending; a ray slanting or bent through a graded column takes the colour of the height its pixel looks at for all its way; a ray bent past 24 chords in one vessel goes on straight; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102)"
 		},
 		{
@@ -46,7 +46,7 @@
 				"species:nitrate_ion",
 				"species:sulfate_ion"
 			],
-			"text": "A solution's index (Stage 460, \u00a712.3): Lorentz and Lorenz, its liquids' (n\u00b2 \u2212 1)/(n\u00b2 + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n\u00b2 \u2212 1)/(n\u00b2 + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO\u2084\u207b, HCO\u2083\u207b, the phosphates, MnO\u2084\u207b, S\u2082O\u2083\u00b2\u207b, the complexes) is left out, its volume too; the index is not a temperature's",
+			"text": "A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's",
 			"error": "Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; ethanol in water reads up to 0.001 high to 30 % by mass, more beyond; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one"
 		},
 		{
@@ -55,8 +55,8 @@
 			"touches": [
 				"species:sucrose_aq"
 			],
-			"text": "Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm\u00b3/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid",
-			"error": "Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm\u00b3/mol to 0.3 mol/kg (a density within 0.0004 g/cm\u00b3); a strong syrup is many times as viscous as water, and its sugar diffuses slower"
+			"text": "Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm³/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid",
+			"error": "Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm³/mol to 0.3 mol/kg (a density within 0.0004 g/cm³); a strong syrup is many times as viscous as water, and its sugar diffuses slower"
 		},
 		{
 			"id": "flexible_tubing_drawn",
@@ -83,7 +83,7 @@
 				"tube",
 				"glassware:thermometer"
 			],
-			"text": "A liquid's end in a tube (Stage 100): a meniscus is a cap of a sphere whatever the bore (right under a capillary length across, 2.7 mm for water; in a wider tube it flattens and pulls less); one angle of contact a liquid, its equilibrium one at 25 C, on glass whatever the tube is said to be made of; no hysteresis (mercury's advancing angle is 147\u00b0 and its receding one 122\u00b0: NASA CR-54708); the same angle at every temperature (mercury's rises 6.5\u00b0 to 150 C); what is dissolved does not change a liquid's tension; no step between two liquids; a vessel's own liquid lies level, with no meniscus at its wall",
+			"text": "A liquid's end in a tube (Stage 100): a meniscus is a cap of a sphere whatever the bore (right under a capillary length across, 2.7 mm for water; in a wider tube it flattens and pulls less); one angle of contact a liquid, its equilibrium one at 25 C, on glass whatever the tube is said to be made of; no hysteresis (mercury's advancing angle is 147° and its receding one 122°: NASA CR-54708); the same angle at every temperature (mercury's rises 6.5° to 150 C); what is dissolved does not change a liquid's tension; no step between two liquids; a vessel's own liquid lies level, with no meniscus at its wall",
 			"error": "A wide tube's water stands a little too high (a bore of 12 mm: 2.4 mm, where a flattened meniscus gives about half); a real thread of mercury sticks and jumps as it falls back; soapy water climbs as high as clean; a burette's reading has no meniscus to read the bottom of"
 		},
 		{
@@ -102,8 +102,8 @@
 			"touches": [
 				"glassware:thermometer"
 			],
-			"text": "A thermometer of mercury in glass (Stage 100): its glass's expansion is one number, the mean from 20 to 300 \u00b0C, the same at every temperature; the stem's bore does not grow; the stem's glass holds no heat of its own (the bulb's does); it has no chamber at its top; its divisions are not drawn",
-			"error": "Its even scale reads 49.84 at 50 \u00b0C, the mercury's own bend, where a real one's error there is by its glass's bend as well; 0.03 \u00b0C at mid-scale for the bore; its thread answers a change about its stem in a twentieth of a second, where a real stem takes a minute"
+			"text": "A thermometer of mercury in glass (Stage 100): its glass's expansion is one number, the mean from 20 to 300 °C, the same at every temperature; the stem's bore does not grow; the stem's glass holds no heat of its own (the bulb's does); it has no chamber at its top; its divisions are not drawn",
+			"error": "Its even scale reads 49.84 at 50 °C, the mercury's own bend, where a real one's error there is by its glass's bend as well; 0.03 °C at mid-scale for the bore; its thread answers a change about its stem in a twentieth of a second, where a real stem takes a minute"
 		},
 		{
 			"id": "thermometer_picture_metal",
@@ -195,7 +195,7 @@
 				"phase:aqueous"
 			],
 			"text": "A column's exchange of what is dissolved and its liquids that mix is one backward Euler step (Stage 452): each gap's drift, each layer's volume and temperature and the column's geometry as the step begins, read again at its end twice at most where the step moves far; a split vessel's sides and a tube's slugs exchange explicitly, each gap capped half the way to its rest (Stage 444)",
-			"error": "First order in the step: a mode faster than the step lands on its rest at once, its way there not followed (at the game's speeds a layer's own relaxation); the salt's mean height at steps ten times a layer's dz\u00b2/D within 7 % of Mason and Weaver's early, 3 % late"
+			"error": "First order in the step: a mode faster than the step lands on its rest at once, its way there not followed (at the game's speeds a layer's own relaxation); the salt's mean height at steps ten times a layer's dz²/D within 7 % of Mason and Weaver's early, 3 % late"
 		},
 		{
 			"id": "layer_profile_ideal",
@@ -250,8 +250,8 @@
 			"touches": [
 				"kind:refractometer"
 			],
-			"text": "An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 \u00b0C, whatever the drops' own temperature: the index's model is the table's at 20 \u00b0C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density",
-			"error": "A cloudy drop blurs a real Abbe's line, a sample far from 20 \u00b0C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6"
+			"text": "An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 °C, whatever the drops' own temperature: the index's model is the table's at 20 °C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density",
+			"error": "A cloudy drop blurs a real Abbe's line, a sample far from 20 °C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6"
 		},
 		{
 			"id": "density_meter_bulk",
@@ -268,8 +268,8 @@
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "A single ion's partial molar volume is the table's conventional one (H\u207a's nought): the sedimentation potential (Stage 444) is read on it",
-			"error": "A salt's own rest is the same on any convention (its ions' together); the potential's size, and for NaCl its sign, rests on it: the proton's absolute volume, some \u22125 cm\u00b3/mol, moves NaCl's buoyant difference by more than itself"
+			"text": "A single ion's partial molar volume is the table's conventional one (H⁺'s nought): the sedimentation potential (Stage 444) is read on it",
+			"error": "A salt's own rest is the same on any convention (its ions' together); the potential's size, and for NaCl its sign, rests on it: the proton's absolute volume, some −5 cm³/mol, moves NaCl's buoyant difference by more than itself"
 		},
 		{
 			"id": "liquid_surface_shape",
@@ -277,8 +277,8 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "A liquid's surface's shape (Stage 165, \u00a711): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; at every turn (Stage 215 upright, Stage 226 turned), one surface whose two feet slide apart along the inside's outline (a loop round the glass and across the mouth) from a mean of its lowest place weighted by the rise, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does), a mouth leaning over the liquid holding a foot at its lip and a mouth facing down a floor; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn",
-			"error": "The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h\u00b2 cot \u03b2; a real pool lies where it was put and runs to the low side when its floor tips past a degree or so (here it creeps from the first milliradian, Stage 226), past its side a real liquid stays in its hollow of the glass until it flows over the ridge (here it moves to the lowest hollow at once, as the level the simulation reads does), and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12\u00b0 receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, `docs/TDD_226_ONE_SHAPE_TURNED.md`, Open)"
+			"text": "A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; at every turn (Stage 215 upright, Stage 226 turned), one surface whose two feet slide apart along the inside's outline (a loop round the glass and across the mouth) from a mean of its lowest place weighted by the rise, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does), a mouth leaning over the liquid holding a foot at its lip and a mouth facing down a floor; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn",
+			"error": "The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips past a degree or so (here it creeps from the first milliradian, Stage 226), past its side a real liquid stays in its hollow of the glass until it flows over the ridge (here it moves to the lowest hollow at once, as the level the simulation reads does), and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, `docs/TDD_226_ONE_SHAPE_TURNED.md`, Open)"
 		},
 		{
 			"id": "pile_vortex_are",
@@ -319,7 +319,7 @@
 					"phase:liquid"
 				]
 			],
-			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 \u00b0C before it); each size of them by itself where they do not clump (Stage 513), a size's solids in a narrowing vessel over the widest section they fill, what lands on its wall sliding to the bed at once (Stage 522)",
+			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); each size of them by itself where they do not clump (Stage 513), a size's solids in a narrowing vessel over the widest section they fill, what lands on its wall sliding to the bed at once (Stage 522)",
 			"error": "Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; each size is slowed by all the solids there are, which runs fast for a crowded mixture; no grain takes time to slide down a wall, and no tilted tube clears faster"
 		},
 		{
@@ -331,7 +331,7 @@
 					"phase:liquid"
 				]
 			],
-			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s\u207b\u00b9) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds (Stage 513: grains that fall alone a front a size, every one hindered by all there are, over the vessel's mean section), and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316)",
+			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds (Stage 513: grains that fall alone a front a size, every one hindered by all there are, over the vessel's mean section), and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316)",
 			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and each deposit in its bed one share (the mean of a sludge packed more deeply than at its top; Stage 500: each its own); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
 		},
 		{
@@ -410,7 +410,7 @@
 				"kind:oven"
 			],
 			"text": "Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45)",
-			"error": "A bulk superheats only where nothing starts a bubble (Stage 802: water boiled and cooled, its hold Chang's 7 K whatever its glass and its heating); a chip or a stirrer keeps the floor's own onset (its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm\u00b2 is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
+			"error": "A bulk superheats only where nothing starts a bubble (Stage 802: water boiled and cooled, its hold Chang's 7 K whatever its glass and its heating); a chip or a stirrer keeps the floor's own onset (its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
 		},
 		{
 			"id": "steam_drawn",
@@ -418,7 +418,7 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured \u03b2), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's",
+			"text": "Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's",
 			"error": "A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has"
 		},
 		{
@@ -441,7 +441,7 @@
 				"species:acetone",
 				"species:mercury"
 			],
-			"text": "A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 \u00b5m grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals)",
+			"text": "A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals)",
 			"error": "The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made"
 		},
 		{
@@ -515,7 +515,7 @@
 					"phase:liquid"
 				]
 			],
-			"text": "A haze in a liquid sends the room's light by Kubelka and Munk's two fluxes over its depth, its grains' deep reflectance their row (a thin haze its grains' own light, paler; a deep one the row), its depth their Mie extinction at 550 nm \u03b4-scaled for what they throw forward; a powder under a liquid is darker, its grains' absorption from its dry row and their scattering against the liquid's index by Mie (Stage 457)",
+			"text": "A haze in a liquid sends the room's light by Kubelka and Munk's two fluxes over its depth, its grains' deep reflectance their row (a thin haze its grains' own light, paler; a deep one the row), its depth their Mie extinction at 550 nm δ-scaled for what they throw forward; a powder under a liquid is darker, its grains' absorption from its dry row and their scattering against the liquid's index by Mie (Stage 457)",
 			"error": "The room's light a haze diffuses is the room's, not a blurred picture of what lies behind it, and within 0.11 of a Monte Carlo slab's; a haze is grey in its depth; grains are spheres of one size, their index one number; a solid with no sourced index keeps its dry row, and an opaque grain's wet brightening (Zhang and Voss) is not drawn; a heap partly out of its liquid is its wet colour throughout (docs/TDD_457_THIN_HAZE.md)"
 		},
 		{
@@ -524,7 +524,7 @@
 			"touches": [
 				"phase:solid"
 			],
-			"text": "A bed of grains seen through where its grains turn aside little (Stage 490): a haze of them along the line of sight's chord through its heap, by Kubelka and Munk's two fluxes, its transport scattering 1.5 \u03c6 t / D (each grain's surface by Mie and its inner bubbles; one size, the grains' mean by count); its grains' absorption from their k where sourced (ice), else their dry row; its pores wet to the level its liquid fills them to, dry over it (no capillary fringe over that: a vessel does not drain)",
+			"text": "A bed of grains seen through where its grains turn aside little (Stage 490): a haze of them along the line of sight's chord through its heap, by Kubelka and Munk's two fluxes, its transport scattering 1.5 φ t / D (each grain's surface by Mie and its inner bubbles; one size, the grains' mean by count); its grains' absorption from their k where sourced (ice), else their dry row; its pores wet to the level its liquid fills them to, dry over it (no capillary fringe over that: a vessel does not drain)",
 			"error": "A bed's grains are a haze, not lenses: no glint or edge of a single piece of ice is drawn, and what lies behind a bed is seen as through a haze, not bent by each piece; the line of sight's chord is the pixel's straight one, not the ray's bent one; light trapped under a damp bed's free surface (Lekner and Dorf) is not drawn, as no bed is seen from above; a floating solid lies as a bed on the floor"
 		},
 		{
@@ -533,8 +533,8 @@
 			"touches": [
 				"kind:thermal"
 			],
-			"text": "The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8\u201314 \u00b5m",
-			"error": "A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO\u2082 and H\u2082O bands are lines, not grey"
+			"text": "The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm",
+			"error": "A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey"
 		},
 		{
 			"id": "thermal_camera_one",
@@ -542,8 +542,8 @@
 			"touches": [
 				"kind:thermal"
 			],
-			"text": "A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 \u00d7 5 font",
-			"error": "A real camera's 160 \u00d7 120 or 320 \u00d7 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: \"same resolution and frame rate as the rest of the rendered lab\")"
+			"text": "A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font",
+			"error": "A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: \"same resolution and frame rate as the rest of the rendered lab\")"
 		},
 		{
 			"id": "vessel_column_layers",
@@ -551,7 +551,7 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 \u00b0C; a layer's middle by volume (Stage 51)",
+			"text": "A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51)",
 			"error": "A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume"
 		},
 		{
@@ -652,8 +652,8 @@
 			"touches": [
 				"all"
 			],
-			"text": "Glass that cracks (Stage 714): a wall cell's stress the greatest of its steady slab's parabola, a sudden contact's step at the contact temperature (carried and fading over the slab's own time) and its hoop departure along a shell held to its neighbours; its strength its maker's rated quench step in water at 20 \u00b0C; a crack a fixed slit, drawn over 0.3 s",
-			"error": "The glass's own transient through its thickness (a slab of nodes) not solved: the onset's fade is its first mode's; the floor and its corner a cell's one temperature, so the hoop term starts half a wave over its foot; the maker's rating read as a quench into 20 \u00b0C water, its conditions unstated; one strength a material, no flaw statistics (every DURAN beaker cracks at the same step); a crack does not grow or join others"
+			"text": "Glass that cracks (Stage 714): a wall cell's stress the greatest of its steady slab's parabola, a sudden contact's step at the contact temperature (carried and fading over the slab's own time) and its hoop departure along a shell held to its neighbours; its strength its maker's rated quench step in water at 20 °C; a crack a fixed slit, drawn over 0.3 s",
+			"error": "The glass's own transient through its thickness (a slab of nodes) not solved: the onset's fade is its first mode's; the floor and its corner a cell's one temperature, so the hoop term starts half a wave over its foot; the maker's rating read as a quench into 20 °C water, its conditions unstated; one strength a material, no flaw statistics (every DURAN beaker cracks at the same step); a crack does not grow or join others"
 		},
 		{
 			"id": "pour_stream_free",
@@ -662,7 +662,7 @@
 				"phase:liquid"
 			],
 			"text": "A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2",
-			"error": "A stream a few centimetres long in a beaker is near its nozzle and confined, \u00b1 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could"
+			"error": "A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could"
 		},
 		{
 			"id": "stirring_column_mixing",
@@ -679,7 +679,7 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fo\u0159t and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage)",
+			"text": "Blending (Stage 697): a stirred vessel blends in Grenville and Nienow's time (a baffled tank's turbulent law at H/T about 1, from a book read as Fořt and Jirout quote it), the game's stir bar taken as an impeller of its length; a column's layers relax to their hub's mix, each layer whole; a reading takes its vessel's whole (a probe in one layer is a later stage)",
 			"error": "A stir bar in an unbaffled beaker swirls more than it blends: no measured blend time for one was found, and a real beaker likely blends slower; tall or squat liquids (H/T far from 1) blend in the same law's time; a pour's jet keeps its own law (Stage 51)"
 		},
 		{
@@ -715,8 +715,8 @@
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "Activity coefficients change with temperature to second order about 25 \u00b0C, fitted from 0 to 100 \u00b0C; pairs with no source keep their 25 \u00b0C values; CuSO\u2084(aq)'s `Hf`, `S\u00b0` and `Cp` are fitted to its solubility",
-			"error": "NaCl's ln \u03b3\u00b1 is within 0.012 (1 % in \u03b3\u00b1) of PHREEQC's pitzer.dat from 0 to 100 \u00b0C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO\u2084, ZnSO\u2084, (NH\u2084)\u2082SO\u2084, the acetates, most phosphates, the ammines) have no temperature source. CuSO\u2084's solubility is within 3 % of the handbook from 0 to 100 \u00b0C in water alone (rms 1.9 %)"
+			"text": "Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility",
+			"error": "NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %)"
 		},
 		{
 			"id": "activity_coefficients_are_extrapolated",
@@ -726,8 +726,8 @@
 				"species:sulfuric_acid_aq",
 				"species:copper_ion"
 			],
-			"text": "The activity coefficients are extrapolated beyond their data: CuSO\u2084's to 1.4 mol/kg, the acid's to 5",
-			"error": "In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO\u2084's C^\u03c6 is left out so that the water's activity falls at every strength"
+			"text": "The activity coefficients are extrapolated beyond their data: CuSO₄'s to 1.4 mol/kg, the acid's to 5",
+			"error": "In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO₄'s C^φ is left out so that the water's activity falls at every strength"
 		},
 		{
 			"id": "between_acid_salt",
@@ -738,8 +738,8 @@
 					"species:hydrogen_sulfate_ion"
 				]
 			],
-			"text": "Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its \u03b20 calibrated to one old measurement; no \u03b8 or \u03c8)",
-			"error": "The acid lowers the salt's solubility to 0.54 of it at 15 \u00b0C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only"
+			"text": "Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ)",
+			"error": "The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only"
 		},
 		{
 			"id": "neutral_solute_alone",
@@ -747,8 +747,8 @@
 			"touches": [
 				"species:sucrose_aq"
 			],
-			"text": "A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 \u00b0C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1)",
-			"error": "Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 \u00b0C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read)"
+			"text": "A neutral solute's activity by its own Pitzer terms alone (Stage 850): sucrose's lambda and mu at 25 °C at every temperature, no term with ions (lambda_nc, lambda_na), so in a salt solution it and the salt are each their own; every other neutral solute ideal (gamma 1)",
+			"error": "Sucrose's water activity within 0.0021 of three sets to 2.35 mol/kg at 25 °C (DATA_SOURCES, A neutral solute); off at other temperatures by its heat of dilution (not read); in salt water off by the salting-out its lambda_nc would give (not read)"
 		},
 		{
 			"id": "sulfuric_acid_pitzer",
@@ -758,7 +758,7 @@
 				"species:hydrogen_sulfate_ion"
 			],
 			"text": "Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own",
-			"error": "Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 \u00b0C). (Stage 64: its heat capacity NBS's at infinite dilution, \u2212293.8 J/K mol, no longer the pure liquid's; water's ionisation \u2212223.8, pKw from the tables 12.31 at 100 \u00b0C against IAPWS's 12.25, its heat capacity held constant)"
+			"error": "Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 °C). (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant)"
 		},
 		{
 			"id": "metals_precipitates_precipitate",
@@ -772,8 +772,8 @@
 				"species:silver",
 				"species:aluminium"
 			],
-			"text": "Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH\u00b2\u207a's absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 \u00b0C's",
-			"error": "Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 \u00b0C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 \u00b0C; zinc and aluminium hydroxides do not redissolve in excess base"
+			"text": "Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's",
+			"error": "Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base"
 		},
 		{
 			"id": "conductivity_one_ion",
@@ -781,8 +781,8 @@
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H\u207a, from KCl and HCl (OH\u207b and the rest assumed as K\u207a and Cl\u207b); a meter reads at the solution's temperature, uncompensated",
-			"error": "Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 \u00b0C, 6 % at 0 \u00b0C); a doubly charged ion's conductivity is less exact"
+			"text": "Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated",
+			"error": "Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact"
 		},
 		{
 			"id": "weak_acids_indicators",
@@ -795,7 +795,7 @@
 				"species:*phthala*",
 				"species:ammonium_ion"
 			],
-			"text": "The weak acids' and indicators' activity (Stage 64): neutral solutes ideal (no \u03bb); no Pitzer pair for K\u207a with hydrogen phthalate, for the indicators' ions or NH\u2084\u207a with acetate; no mixing terms (\u03b8, \u03c8)",
+			"text": "The weak acids' and indicators' activity (Stage 64): neutral solutes ideal (no λ); no Pitzer pair for K⁺ with hydrogen phthalate, for the indicators' ions or NH₄⁺ with acetate; no mixing terms (θ, ψ)",
 			"error": "IUPAC's phosphate and carbonate standards within 0.03, KHP's 0.02 low; bromothymol blue's apparent pKa at I = 0.1 within 0.02 of the measured; no salting out of a neutral solute"
 		},
 		{
@@ -848,8 +848,8 @@
 			"touches": [
 				"species:copper_ion"
 			],
-			"text": "Copper's hydrolysis to CuOH\u207a alone (Stage 63); no dimer Cu\u2082(OH)\u2082\u00b2\u207a; one basic copper sulfate, brochantite (Stage 256)",
-			"error": "0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu\u2084SO\u2084(OH)\u2086 (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables"
+			"text": "Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256)",
+			"error": "0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables"
 		},
 		{
 			"id": "past_ionic_strength",
@@ -858,7 +858,7 @@
 				"phase:aqueous"
 			],
 			"text": "Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256)",
-			"error": "A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 \u00b0C: 20 mol/kg, a real one 24 at 20 \u00b0C)"
+			"error": "A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 °C: 20 mol/kg, a real one 24 at 20 °C)"
 		},
 		{
 			"id": "copper_hydroxide_turns",
@@ -867,7 +867,7 @@
 				"species:copper_hydroxide"
 			],
 			"text": "Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44)",
-			"error": "In a strong base the real one dissolves as Cu(OH)\u2084\u00b2\u207b and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water"
+			"error": "In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water"
 		},
 		{
 			"id": "solution_ph_only",
@@ -895,8 +895,8 @@
 				"phase:aqueous",
 				"phase:liquid"
 			],
-			"text": "(Stage 427) Volumes that mix at 25 \u00b0C: the volume of mixing (the liquids' Redlich\u2013Kister excess, the electrolyte's Pitzer volume terms) taken at 25 \u00b0C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (\u03b8, \u03c8, E\u03b8's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H\u207a with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and H\u00fcckel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's \u0394V nought); what crosses between vessels is added at its own volume until its cell's next state",
-			"error": "Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol\u2013water's fit within 1.5e-4 g/mL at 25 \u00b0C, its excess at 80 \u00b0C about a tenth larger than 25 \u00b0C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm\u00b3/mol where it is about 35 (0.5 % of its volume); NaOH's own V\u00b0 is about \u22125 cm\u00b3/mol"
+			"text": "(Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state",
+			"error": "Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol"
 		},
 		{
 			"id": "hydrates_lose_their",
@@ -905,7 +905,7 @@
 				"reaction:*hydrate_dehydration"
 			],
 			"text": "The hydrates lose their water in three first-order steps",
-			"error": "Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 \u00b0C at 10 \u00b0C/min); the two sources' own prefactors agree within a factor of 1.3 to 5"
+			"error": "Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5"
 		},
 		{
 			"id": "ice_growth_into",
@@ -913,8 +913,8 @@
 			"touches": [
 				"species:ice"
 			],
-			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 \u00b5m grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 \u00b0C as their fit over 0 to 100 \u00b0C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere",
-			"error": "A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at \u221226 \u00b0C, not \u221221.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted"
+			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere",
+			"error": "A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted"
 		},
 		{
 			"id": "particles_solid_are",
@@ -931,7 +931,7 @@
 			"touches": [
 				"reaction:*_crystallization"
 			],
-			"text": "A crystal nucleus is one quantum, about 6 \u00b5m",
+			"text": "A crystal nucleus is one quantum, about 6 µm",
 			"error": "Real nuclei are a thousand times smaller"
 		},
 		{
@@ -968,7 +968,7 @@
 				"reaction:*"
 			],
 			"text": "Kinetic parameters measured, some second-hand or extrapolated (Stage 23)",
-			"error": "Malachite: Koga's main step, first order. The oxide's rate is second-hand (one table citing Majima), its activation energy the middle of the four acids' range, 52\u201386 kJ/mol; its order is in the acid's concentration, Majima's in the hydrogen ion's activity. Growth: Tanimoto's surface step from 20 to 40 \u00b0C, used at every temperature, and for the other hydrates too. Nucleation: fitted to Sheng's induction times as one nucleus each, at supersaturations under 1.09, extrapolated far beyond them; a lower bound, since a nucleus must grow to be seen (`docs/DATA_SOURCES.md`). Secondary nucleation (Stage 66) calibrated, not measured: its form the textbook's, its order Lyall's, its rate a seed's minutes"
+			"error": "Malachite: Koga's main step, first order. The oxide's rate is second-hand (one table citing Majima), its activation energy the middle of the four acids' range, 52–86 kJ/mol; its order is in the acid's concentration, Majima's in the hydrogen ion's activity. Growth: Tanimoto's surface step from 20 to 40 °C, used at every temperature, and for the other hydrates too. Nucleation: fitted to Sheng's induction times as one nucleus each, at supersaturations under 1.09, extrapolated far beyond them; a lower bound, since a nucleus must grow to be seen (`docs/DATA_SOURCES.md`). Secondary nucleation (Stage 66) calibrated, not measured: its form the textbook's, its order Lyall's, its rate a seed's minutes"
 		},
 		{
 			"id": "transport_diffusion_sphere",
@@ -986,7 +986,7 @@
 				"reaction:*"
 			],
 			"text": "A reverse reaction's rate is proportional to the same reactant as the forward one",
-			"error": "Malachite reforms from CuO, CO\u2082 and steam only where some malachite is left; fully decomposed, it never does"
+			"error": "Malachite reforms from CuO, CO₂ and steam only where some malachite is left; fully decomposed, it never does"
 		},
 		{
 			"id": "processes_applied_sequence",
@@ -1021,7 +1021,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "Air is 79% N\u2082 and 21% O\u2082",
+			"text": "Air is 79% N₂ and 21% O₂",
 			"error": "Argon (0.9%) and the rest are left out"
 		},
 		{
@@ -1044,7 +1044,7 @@
 				"species:steam"
 			],
 			"text": "Steam is an ideal gas with a constant heat capacity",
-			"error": "Water boils at 100.44 \u00b0C at 1 atm (373.124 K is 99.97 \u00b0C); its saturation pressure is within 2% from 25 to 100 \u00b0C"
+			"error": "Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C"
 		},
 		{
 			"id": "fast_phase_change",
@@ -1114,9 +1114,7 @@
 		{
 			"id": "air_heat_capacity_ideal",
 			"about": "model",
-			"touches": [
-				"all"
-			],
+			"touches": ["all"],
 			"text": "Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere",
 			"error": "Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside"
 		},
@@ -1229,8 +1227,8 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them",
-			"error": "The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's atoms all free and neutral in the flame (no ionisation, no hydroxide or chloride taking its atoms: their depth the feed's whole), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only)"
+			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them; (Stage 1296) only a metal's free, neutral atoms (its measured share in an air-acetylene flame) give and take back its lines, its bands keeping their share",
+			"error": "The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's free atoms its measured share in an air-acetylene flame (Stage 1296, flame_free_atoms: their depth that share of the feed's), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only)"
 		},
 		{
 			"id": "flame_salt_brightness",
@@ -1239,7 +1237,7 @@
 				"kind:burner"
 			],
 			"text": "(Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone",
-			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, all its atoms free, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off"
+			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off"
 		},
 		{
 			"id": "flame_loop_feed",
@@ -1249,6 +1247,15 @@
 			],
 			"text": "(Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found",
 			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
+		},
+		{
+			"id": "flame_free_atoms",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1296) A metal's free-atom fraction in the bench's methane flame at 2200 K is its measured one in an air-acetylene flame (some 2500 K); calcium's, measured only in a helium-oxygen-acetylene flame, scaled to air-acetylene by barium's two; strontium's taken as calcium's (none read: an alkaline earth whose monohydroxide binds it alike, Saturday and Hieftje's two within a tenth in the hotter flame by its report's abstract as a search quotes it)",
+			"error": "A cooler flame frees fewer of the alkaline earths' atoms (Verma 2006, Table 6: calcium's beta in a methane-oxygen flame falls ten times from 2400 to 2000 K by CEA), so their lines may be some times too bright here; calcium's two figures differ by half with the flame's mixture; the alkalis' near 1 (potassium's 0.85 holds its ionisation); one fraction for all of a metal's atoms, not by where in the flame"
 		},
 		{
 			"id": "discharge_lamp_lines",
@@ -1299,7 +1306,7 @@
 				"kind:analytical_ultracentrifuge"
 			],
 			"text": "A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none",
-			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3\u00b0 either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"
+			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"
 		},
 		{
 			"id": "front_of_dilute_solute",
@@ -1411,7 +1418,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "The picture is drawn with limits on a ray where its frame cannot afford none (Stage 465, the user's choice; Stage 484; \u00a712.3). It starts with five: no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. While frames keep the display's refresh they are lifted to the picture with none, as far as the frame affords; frames missed bring them back. The truth, the CPU's frames and `make run FULL=1` are the picture with none",
+			"text": "The picture is drawn with limits on a ray where its frame cannot afford none (Stage 465, the user's choice; Stage 484; §12.3). It starts with five: no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. While frames keep the display's refresh they are lifted to the picture with none, as far as the frame affords; frames missed bring them back. The truth, the CPU's frames and `make run FULL=1` are the picture with none",
 			"error": "With the five, under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner. A bench whose frame has room shows the picture with none half a second after its frames keep the refresh; a view whose frame is missed (vessels seen close and changing) keeps the five"
 		},
 		{
@@ -1420,7 +1427,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; \u00a712.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
+			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495, 511; §12.3): one with no kept rays and one whose rays moved are traced again in turns, a view just come to rest shows the picture carried until each pixel's turn, 32 frames at most, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
 			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
 		},
 		{
@@ -1438,7 +1445,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "On the screen, what a vessel holds is drawn as it was last drawn until it has moved visibly (Stage 496; \u00a712.3): its colours until the cube root of the light through its width would move by a 200th, its liquid's surface until some part of it has moved a 16th of a pixel. What an instrument reads is what is there",
+			"text": "On the screen, what a vessel holds is drawn as it was last drawn until it has moved visibly (Stage 496; §12.3): its colours until the cube root of the light through its width would move by a 200th, its liquid's surface until some part of it has moved a 16th of a pixel. What an instrument reads is what is there",
 			"error": "A colour at most 0.2 of L* from what it is (some 0.4 on the eye metric, where 8 is visible), a liquid's surface at most a 16th of a pixel: at a rim, where a ray lands far away for a hair's move of a level, some one pixel in 2,000 visibly otherwise, as near the truth as without"
 		},
 		{
@@ -1493,7 +1500,7 @@
 				"all"
 			],
 			"text": "The room's is the only light besides what glows; a hot solid's glow is seen through half a chord of the liquid it lies in",
-			"error": "No lamp or glowing gas lights the scene yet (\u00a712.2 is built for them); a glowing solid lights nothing else"
+			"error": "No lamp or glowing gas lights the scene yet (§12.2 is built for them); a glowing solid lights nothing else"
 		},
 		{
 			"id": "spectral_viewer_screen",
@@ -1587,7 +1594,7 @@
 				"glassware:filter_funnel"
 			],
 			"text": "A filter paper (Stage 59) keeps every grain, adds no resistance as its cake grows, and holds no water once drained: a residue is dry and clean",
-			"error": "Whatman grade 1 keeps grains over 11 \u00b5m and a fresh precipitate's 0.3 \u00b5m grains would pass it but for their flocs; a cake slows a filtration; a residue is washed and dried in an oven"
+			"error": "Whatman grade 1 keeps grains over 11 µm and a fresh precipitate's 0.3 µm grains would pass it but for their flocs; a cake slows a filtration; a residue is washed and dried in an oven"
 		},
 		{
 			"id": "precipitate_kept_pure",
@@ -1649,7 +1656,7 @@
 			"touches": [
 				"all"
 			],
-			"text": "The hand (Stage 50) misses a typed amount by a share uniform within \u00b110 %, whatever it pours or scoops, and never spills",
+			"text": "The hand (Stage 50) misses a typed amount by a share uniform within ±10 %, whatever it pours or scoops, and never spills",
 			"error": "A practised hand pours closer, and a scoop of a coarse solid misses by more"
 		},
 		{
@@ -1670,7 +1677,7 @@
 			"touches": [
 				"kind:electrode"
 			],
-			"text": "How a cell's reversible heat divides between its two electrodes (Stage 110): each half-reaction's \u2212T \u0394S from the tables' ion entropies (S\u00b0(H\u207a) = 0), an electron on the hydrogen scale (half a hydrogen molecule less a hydrogen ion: 65.3 J/(K mol)); an ion's transported entropy (thermal diffusion) not reckoned",
+			"text": "How a cell's reversible heat divides between its two electrodes (Stage 110): each half-reaction's −T ΔS from the tables' ion entropies (S°(H⁺) = 0), an electron on the hydrogen scale (half a hydrogen molecule less a hydrogen ion: 65.3 J/(K mol)); an ion's transported entropy (thermal diffusion) not reckoned",
 			"error": "The cell's whole reversible heat is exact; a single electrode's Peltier heat is not measurable, so its share is a convention (some tens of millikelvin a coulomb in a beaker)"
 		},
 		{
@@ -1680,7 +1687,7 @@
 				"kind:electrode"
 			],
 			"text": "A segment's diffusion potential (Stage 110) is Henderson's: over its ions' concentrations, not their activities, with a linear mixing between its two solutions; a liquid's ions in a layer are uniform (no diffusion layer at an electrode but its limiting current's)",
-			"error": "A single ion's activity is not measurable (its convention, MacInnes', is a choice); a junction's potential is some millivolts (Buckbee et al.'s KCl bridge: \u22120.4 mV; zinc sulfate against copper sulfate 0.2 mV), and its activity term a fraction of that"
+			"error": "A single ion's activity is not measurable (its convention, MacInnes', is a choice); a junction's potential is some millivolts (Buckbee et al.'s KCl bridge: −0.4 mV; zinc sulfate against copper sulfate 0.2 mV), and its activity term a fraction of that"
 		},
 		{
 			"id": "ion_transport_number",
@@ -1688,7 +1695,7 @@
 			"touches": [
 				"kind:electrode"
 			],
-			"text": "An ion's transport number (Stage 110) is its share of the limiting terms, `c \u03bb\u00b0` (Kohlrausch's), not of the conductivity's corrected ones; the conductivity itself is \u00a710's",
+			"text": "An ion's transport number (Stage 110) is its share of the limiting terms, `c λ°` (Kohlrausch's), not of the conductivity's corrected ones; the conductivity itself is §10's",
 			"error": "Stage 65's corrections for the ion atmosphere hold to some 0.1 mol/L; beyond, in a strong 2:2 salt (1 mol/kg zinc sulfate, ionic strength 4), they would leave the cations no share. At infinite dilution KCl's t+ is 0.491, KNO3's 0.507, CuSO4's 0.40: measured ones at 0.01 to 0.1 mol/L differ by some 0.01"
 		},
 		{
@@ -1727,8 +1734,8 @@
 					"species:copper"
 				]
 			],
-			"text": "Copper's exchange current in acid (Stage 139, the user's choice): two paths, Parsons' (neutral) and Mattsson and Bockris's first order in H\u207a, calibrated so their sum meets each source in its own solution",
-			"error": "What acid does to copper's kinetics is its anions' and the surface's (Cu\u207a adsorbed, sulfate's complexes), not a simple order in H\u207a; between neutral and 1 N acid the model's i\u2080 is an interpolation"
+			"text": "Copper's exchange current in acid (Stage 139, the user's choice): two paths, Parsons' (neutral) and Mattsson and Bockris's first order in H⁺, calibrated so their sum meets each source in its own solution",
+			"error": "What acid does to copper's kinetics is its anions' and the surface's (Cu⁺ adsorbed, sulfate's complexes), not a simple order in H⁺; between neutral and 1 N acid the model's i₀ is an interpolation"
 		},
 		{
 			"id": "no_oxygen_on",
@@ -1740,7 +1747,7 @@
 				]
 			],
 			"text": "No oxygen on graphite (Stage 139): its couple is not listed; an anode in iodide oxidises the iodide",
-			"error": "Graphite gives oxygen in a solution without iodide (with its own corrosion to CO\u2082), some 0.4 V over water's potential"
+			"error": "Graphite gives oxygen in a solution without iodide (with its own corrosion to CO₂), some 0.4 V over water's potential"
 		},
 		{
 			"id": "gas_electrode_makes",
@@ -1788,7 +1795,7 @@
 				"kind:electrode"
 			],
 			"text": "A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once",
-			"error": "A real bridge's ions take weeks to cross 10 cm (L\u00b2/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours"
+			"error": "A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours"
 		},
 		{
 			"id": "electrode_rod_uniform",
@@ -1808,100 +1815,46 @@
 					"reaction:*_displaces_*"
 				]
 			],
-			"text": "A metal in a solution of a more noble metal's ions both cements by its grains' surface law (\u00a77) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110)",
+			"text": "A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110)",
 			"error": "A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second"
 		},
-		{
-			"id": "liquid_mist_without_nuclei",
-			"about": "model",
-			"touches": [
-				"species:iodine_l",
-				"species:iodine_vapour"
-			],
-			"text": "(Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time",
-			"error": "Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step"
-		},
-		{
-			"id": "iodine_oil_one_temperature",
-			"about": "model",
-			"touches": [
-				"species:iodine_l"
-			],
-			"text": "(Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C)",
-			"error": "Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66"
-		},
-		{
-			"id": "starch_amylose_only",
-			"about": "model",
-			"touches": [
-				"species:starch_aq",
-				"species:starch_iodine_aq"
-			],
-			"text": "(Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse",
-			"error": "A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571)"
-		},
-		{
-			"id": "soap_films",
-			"about": "model",
-			"touches": [
-				"species:dodecyl_sulfate_ion",
-				"species:sodium_dodecyl_sulfate"
-			],
-			"text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled",
-			"error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"
-		},
-		{
-			"id": "soap_as_parts",
-			"about": "model",
-			"touches": [
-				"species:dodecyl_sulfate_ion",
-				"species:sodium_dodecyl_sulfate"
-			],
-			"text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates",
-			"error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"
-		},
+		{"id": "liquid_mist_without_nuclei", "about": "model", "touches": ["species:iodine_l", "species:iodine_vapour"], "text": "(Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time", "error": "Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step"},
+		{"id": "iodine_oil_one_temperature", "about": "model", "touches": ["species:iodine_l"], "text": "(Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C)", "error": "Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66"},
+		{"id": "starch_amylose_only", "about": "model", "touches": ["species:starch_aq", "species:starch_iodine_aq"], "text": "(Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse", "error": "A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571)"},
+		{"id": "soap_films", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled", "error": "A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it"},
+		{"id": "soap_as_parts", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates", "error": "Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace"},
 		{
 			"id": "magnesium_oxide_rate_secondhand",
 			"about": "model",
-			"touches": [
-				"reaction:magnesium_oxide_dissolution"
-			],
+			"touches": ["reaction:magnesium_oxide_dissolution"],
 			"text": "(Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um",
 			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
 		},
 		{
 			"id": "clay_by_salt",
 			"about": "model",
-			"touches": [
-				"species:kaolinite"
-			],
+			"touches": ["species:kaolinite"],
 			"text": "(Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out",
 			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
 		},
 		{
 			"id": "sand_inert",
 			"about": "model",
-			"touches": [
-				"species:quartz"
-			],
+			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
 		},
 		{
 			"id": "pink_salt_one_make",
 			"about": "model",
-			"touches": [
-				"reaction:pink_rock_salt_dissolution"
-			],
+			"touches": ["reaction:pink_rock_salt_dissolution"],
 			"text": "(Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together",
 			"error": "Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in"
 		},
 		{
 			"id": "copper_scale_black",
 			"about": "model",
-			"touches": [
-				"reaction:copper_oxidation"
-			],
+			"touches": ["reaction:copper_oxidation"],
 			"text": "(Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat",
 			"error": "Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools"
 		},
@@ -1938,41 +1891,19 @@
 		{
 			"id": "membrane_rigid",
 			"about": "model",
-			"touches": [
-				"sides"
-			],
+			"touches": ["sides"],
 			"text": "(Stage 785) A membrane between a split vessel's sides is rigid and flat down the vessel's middle: it neither stretches nor bulges under the head across it; one reflection coefficient for every solute that crosses it but those it lists (Stage 882: each its own, its permeability held at 25 C's), every unlisted solute through its one slab at its own D; no unstirred layers beside it (concentration polarisation) but what the sides' own layers hold",
 			"error": "A real membrane under some tens of centimetres of head bulges a little (a dialysis bag swells markedly); each solute's sigma is its own (Ginzburg and Katchalsky's for urea, glucose and sucrose differ); the unstirred layers either side slow a real osmometer's rate by some tens of per cent (polarisation: the BW30's calibration carries its element's mean)"
 		},
 		{
 			"id": "membrane_mouth_pair",
 			"about": "model",
-			"touches": [
-				"sides"
-			],
+			"touches": ["sides"],
 			"text": "(Stage 900) A membrane between two vessels crosses at one facing pair: the inner's lowest liquid layer and the outer's layer at the mouth's height, the mouth's area flat across the inner's floor; no heat crosses it, and the outer's own layers beside the mouth feel it only through that one",
 			"error": "A real thistle funnel's membrane is a little bag, bulging under the head; it meets the outer's liquid over its whole face and conducts heat (a few W/(m2 K) across a wet film); the unstirred layers either side slow its rate by some tens of per cent"
 		},
-		{
-			"id": "foam_from_a_lifetime",
-			"about": "model",
-			"touches": [
-				"species:dodecyl_sulfate_ion",
-				"species:sodium_dodecyl_sulfate"
-			],
-			"text": "(Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once",
-			"error": "A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam"
-		},
-		{
-			"id": "hydrogen_tartrate_ph_low",
-			"about": "model",
-			"touches": [
-				"species:hydrogen_tartrate_ion",
-				"species:tartaric_acid_aq"
-			],
-			"text": "(Stage 1112, known wrong, validation case saturated-hydrogen-tartrate-ph-25c, the inbox's question 985) Saturated potassium hydrogen tartrate in water at 25 C reads too acid",
-			"error": "pH 3.528 against the paper's 3.555 \u00b1 0.02 (E -1.34), run once on Stage 827's species and scored; reported to Chem, who owns the tartrates; not fitted"
-		},
+		{"id": "foam_from_a_lifetime", "about": "model", "touches": ["species:dodecyl_sulfate_ion", "species:sodium_dodecyl_sulfate"], "text": "(Stage 881) A soap's foam on a boiling liquid grows toward its steam's flow times one lifetime and collapses at that lifetime's rate (first order: Bikerman's foaminess is the lifetime); the lifetime is a nitrogen foam's of 1 wt% sodium dodecyl sulfate at 100 C under 100 psi (Thakore et al. 2021), taken for steam at the room's pressure; under its critical micelle concentration in proportion to its share of it, past it all of it; its CMC's parabola, fitted from 15 to 40 C, carried to boiling; its gas share their foams' injected quality; the foam the same all through, its films its liquid's, and what passes the brim runs over as its liquid's share of it at once", "error": "A foam at the room's pressure stands for less than one under 7 bar (their half-life rises with pressure, 6 to 15 min from 100 to 400 psi); steam in a foam also condenses on a cooler glass and in the air above it; a foam's lifetime is no straight line under the CMC (a frother's foams are fleeting); the CMC near 100 C may be a quarter lower (15 mM against 20); a foam's liquid drains to its foot and its bubbles coarsen up it; foam that runs over carries its gas away with it as a foam, not as a liquid; other soaps, starch and proteins hold no foam"},
+		{"id": "hydrogen_tartrate_ph_low", "about": "model", "touches": ["species:hydrogen_tartrate_ion", "species:tartaric_acid_aq"], "text": "(Stage 1112, known wrong, validation case saturated-hydrogen-tartrate-ph-25c, the inbox's question 985) Saturated potassium hydrogen tartrate in water at 25 C reads too acid", "error": "pH 3.528 against the paper's 3.555 ± 0.02 (E -1.34), run once on Stage 827's species and scored; reported to Chem, who owns the tartrates; not fitted"},
 		{
 			"id": "lead_and_tartrate_species",
 			"about": "model",
@@ -1983,8 +1914,8 @@
 				"species:hydrogen_tartrate_ion",
 				"species:tartaric_acid_aq"
 			],
-			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and H\u00fcckel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
-			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 \u00b0C 16 % too little (Lichty); cream of tartar at 80 \u00b0C 22 % too little (one old series)"
+			"text": "(Stage 827) Lead(II) in water is Pb2+, its four chloro complexes and PbOH+; lead's other salts and hydroxides, the complexes tartrate makes with metals and iodic acid's undissociated form are left out; hydrogen's pairs with PbCl3- and PbCl4 2- are sodium's, a stand-in; the other new ions have no interaction parameters (Debye and Hückel's law alone), iodate has no diffusion coefficient, and the tartrates take no room",
+			"error": "Lead ions meeting sulfate, iodide or carbonate stay clear, where real ones give a precipitate at once; in hydrochloric acid lead chloride dissolves 28 % too much at 0.5 N, 1.5 times too much at 1 N, 2.5 times at 2 N, 4 times at 3 N and over 12 times at 5 N (von Ende 1901); in water at 95 °C 16 % too little (Lichty); cream of tartar at 80 °C 22 % too little (one old series)"
 		},
 		{
 			"id": "salts_come_out_at_once",
@@ -2025,83 +1956,55 @@
 			"touches": [
 				"reaction:potassium_hydrogen_tartrate_crystallization"
 			],
-			"text": "(Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 \u00b0C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found",
+			"text": "(Stage 951) Cream of tartar's first crystal comes at the times Gerbaud (1996) measured in water with 12 % alcohol at 11.5 °C, stirred hard, taken for water at every temperature and stirring; its crystals grow by copper sulfate's surface step, assumed, no rate of its own having been found",
 			"error": "The times good to a factor of 10 or more: a second study (Bajul and Gerbaud 2017) saw crystals 40 to 160 times sooner than this law gives at its supersaturations; the growth held only to an order of magnitude"
 		},
 		{
 			"id": "sulfur_dioxide_species",
 			"about": "model",
-			"touches": [
-				"species:sulfur_dioxide_aq",
-				"species:bisulfite_ion",
-				"species:sulfite_ion"
-			],
+			"touches": ["species:sulfur_dioxide_aq", "species:bisulfite_ion", "species:sulfite_ion"],
 			"text": "(Stage 800) Sulfur(IV) in water is SO2(aq), HSO3- and SO3 2- alone, each species' heat capacity constant (Goldberg and Parker's own model, without the slope of the reactions' heat capacities they estimate to reach 100 C): the pyrosulfite ion S2O5 2- is left out, air does not oxidise sulfite to sulfate, and the three have no diffusion coefficient or Born radius of their own (none read)",
 			"error": "Their estimated slope would move pKa1 and pKa2 by 0.035 and 0.053 at 90 C; under one per cent of the sulfur(IV) is pyrosulfite at 0.1 mol/kg of hydrogen sulfite, some 6 per cent at 1 mol/kg; a sulfite solution open to air for hours keeps sulfite a real one loses slowly; the three do not spread through a still solution of themselves"
 		},
 		{
 			"id": "sulfur_unchanged",
 			"about": "model",
-			"touches": [
-				"species:sulfur"
-			],
+			"touches": ["species:sulfur"],
 			"text": "(Stage 800) Sulfur is rhombic (alpha) sulfur at every temperature, and inert: no reaction is listed for it",
 			"error": "Real sulfur turns monoclinic at 95.3 C, melts at 115 C and burns in air to sulfur dioxide; a heated jar of the game's stays a yellow powder"
 		},
 		{
 			"id": "aluminium_sulfate_heat_of_solution",
 			"about": "model",
-			"touches": [
-				"species:aluminium_sulfate",
-				"reaction:aluminium_sulfate_crystallization"
-			],
+			"touches": ["species:aluminium_sulfate", "reaction:aluminium_sulfate_crystallization"],
 			"text": "(Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row",
 			"error": "Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K)"
 		},
 		{
 			"id": "third_liquid_dielectric",
 			"about": "model",
-			"touches": [
-				"species:water",
-				"species:ethanol",
-				"species:acetone"
-			],
+			"touches": ["species:water", "species:ethanol", "species:acetone"],
 			"text": "(Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean",
 			"error": "Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4"
 		},
 		{
 			"id": "sediment_flat_residue",
 			"about": "picture",
-			"touches": [
-				"all"
-			],
+			"touches": ["all"],
 			"text": "(Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies",
 			"error": "A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is"
 		},
 		{
 			"id": "nickel_sulfate_dries_by_estimate",
 			"about": "model",
-			"touches": [
-				"reaction:nickel_hexahydrate_dehydration",
-				"reaction:nickel_tetrahydrate_dehydration",
-				"reaction:nickel_monohydrate_dehydration"
-			],
+			"touches": ["reaction:nickel_hexahydrate_dehydration", "reaction:nickel_tetrahydrate_dehydration", "reaction:nickel_monohydrate_dehydration"],
 			"text": "(Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out",
 			"error": "Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it"
 		},
 		{
 			"id": "effusion_unmeasured_gases",
 			"about": "model",
-			"touches": [
-				[
-					"species:helium",
-					"glassware:gas_syringe"
-				],
-				[
-					"species:methane",
-					"glassware:gas_syringe"
-				]
-			],
+			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
 			"text": "(Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards",
 			"error": "The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked"
 		},

@@ -290,6 +290,10 @@ struct Air {
 	int lands_into = -1;
 	int64_t aired = -1; // (the step it was last seen to at: not saved)
 	double drips_m3_s = 0.0, streams_m3_s = 0.0;
+	// (Stage 1190, GAME_SPEC §13.4; the user: "the landing plume must draw for every drop") what of it landed in the step,
+	// by how it left: as drops, and as anything else (a stream's lengths), m^3 of the liquid; a landing is a drop's by its
+	// own arrival, whatever its tip does after it let go. For the screen alone, worked out again at each step
+	double landed_drops_m3 = 0.0, landed_else_m3 = 0.0;
 	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
 	// (a drain's rate, and so what is owed and what is aloft, is of the liquid itself: what is dissolved goes with it.
 	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
@@ -591,7 +595,8 @@ struct Item : Air {
 	int landed_from = -1;
 	// (Stage 1027) a refractometer's or a density meter's: the vessel its sample was last drawn from ("": none)
 	std::string sampled_from;
-	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (its tip dripping)
+	// (Stage 716, GAME_SPEC §13.4) and that landing's speed (m/s), and whether it came as drops (Stage 1190: what landed
+	// was all drops when they left, Air::landed_drops_m3, not whether its tip drips as they land)
 	double landed_m_s = 0.0;
 	bool landed_drops = false;
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
@@ -997,6 +1002,7 @@ struct Lab::Impl {
 	// (a world's and a view's pointer to one stays good)
 	const SpeciesTable *opened_table = nullptr;
 	std::vector<Reaction> opened_reactions;
+	const chemdata::ModelName *opened_model = nullptr; // (Stage 1225) the model they are of (null: the official), the caller's as its table
 	std::vector<std::pair<SpeciesId, SpeciesId>> deposits; // (Stage 425) of them: a gas that settles on a cold wall, its solid there
 	std::vector<std::vector<int32_t>> deposits_of; // (Stage 441) by species: the places in `deposits` that name it, ascending
 	struct Models {
@@ -1042,8 +1048,8 @@ struct Lab::Impl {
 	static std::vector<Reaction> given(const SpeciesTable &table, const std::vector<Reaction> &r, const std::string &want);
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
-	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
-	Tables run_tables() const { return Tables{ own_table, own_reactions }; }
+	Tables tables() const { return Tables{ opened_table, opened_reactions, opened_model }; }
+	Tables run_tables() const { return Tables{ own_table, own_reactions, opened_model }; }
 	std::span<const Reaction> reactions() const { return own_reactions; }
 	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
 	LabView named_view() const {
@@ -2377,6 +2383,7 @@ struct Lab::Impl {
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
 	mutable bool contents_only = false; // (Stage 1041) a view asked for its contents alone (load_of): no slabs made
+	mutable bool unlit = false; // (Stage 1287) a view asked for a reading that is no colour (item_view's lit): no scan's colours made
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
 	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;

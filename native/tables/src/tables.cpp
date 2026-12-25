@@ -1277,8 +1277,9 @@ Files directory(const std::string &path) {
 	return files;
 }
 
-std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why) {
+std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why, ModelName model) {
 	auto set = std::make_shared<TableSet>();
+	set->model = std::move(model);
 	try {
 		read(files, *set);
 	} catch (const std::exception &e) {

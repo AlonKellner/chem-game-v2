@@ -721,7 +721,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		sim->step(step_trace);
 		after = now();
 		const StepTrace &trace = step_trace;
-		const Violations violations = check_all(table(), trace, sim->equilibria());
+		const Violations violations = check_all(table(), trace, sim->equilibria(), &sim->equilibria_by());
 		checked = now();
 		if (!violations.empty()) {
 			return stop(why, violations[0]);

@@ -987,6 +987,20 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 		cells.assign(chains[0].rbegin(), chains[0].rend());
 	}
 	cells.push_back(x.cell);
+	// (Stage 1287) what is read of it is its lumps' alone (floored_of, rests_of, slabs_of): a column whose solids are all
+	// grains, a powder or a suspension, has none to place, and its liquid's density by height is not asked
+	const CellState every = whole(x);
+	bool lumps = false;
+	for (const CellId c : cells) {
+		const CellState &state = world().snapshot_cell(c);
+		for (size_t s = state.amount.first(); !lumps && s < state.amount.size(); s = state.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			lumps = state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && lump(every, s);
+		}
+	}
+	if (!lumps) {
+		return out;
+	}
 	const size_t n = cells.size();
 	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
 	std::vector<double> solid; // each solid's own volume in the whole column, m^3
@@ -1008,7 +1022,6 @@ auto Lab::Impl::graded_of(const Item &x) const -> Graded {
 	// (Stage 1041, GAME_SPEC §6 "Cells and profiles") where each solid's density is the liquid's, from the floor up: its band in
 	// the first layer whose liquid's density by height (its profile's) meets it (chem::sediment::band), at that layer's foot
 	// where the one under it was lighter, or at the surface
-	const CellState every = whole(x);
 	Simulation &column = const_cast<Simulation &>(*sim); // (its shapes read: a memo, nothing of its state)
 	const size_t species = solid.size();
 	std::vector<double> mark(species, 0.0);
@@ -1650,7 +1663,8 @@ auto Lab::Impl::follow_landings() -> void {
 		for (const Item &from : items) {
 			if (from.kind == Kind::Vessel && (from.pours_into == to || from.drains_to == to)) {
 				x.landed_from = static_cast<int>(&from - items.data());
-				x.landed_drops = from.drips_m3_s > 0.0 && !(from.streams_m3_s > 0.0);
+				// (Stage 1190) by what arrived: drops that left as drops, though its tap was shut as they fell
+				x.landed_drops = from.landed_drops_m3 > 0.0 && !(from.landed_else_m3 > 0.0);
 				break;
 			}
 		}
@@ -3110,6 +3124,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	const bool lip = o.rim_cm < 0.0; // a pouring lip: no tip of its own, its liquid's own length the neck a drop leaves by
 	x.aired = now;
 	x.drips_m3_s = x.streams_m3_s = 0.0;
+	x.landed_drops_m3 = x.landed_else_m3 = 0.0;
 	// how long a fall from it to what is under it takes, for what leaves so: along its stream's own path (lab/stream.hpp)
 	// to the liquid there, as a pour's landing has it (set_landings)
 	const auto falls = [&](double all_ml_s, double from_cm_s) -> int64_t {
@@ -3348,6 +3363,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			part = first < now + step ? 1.0 : 0.0;
 		}
 		(a.solid ? due_solids : due) += a.m3 * part;
+		if (!a.solid) {
+			(a.drop ? x.landed_drops_m3 : x.landed_else_m3) += a.m3 * part; // (Stage 1190) by how it left
+		}
 		if (!a.open && last <= now + step && (last > first || part > 0.0)) {
 			x.let_go = a.drop ? x.let_go : a.ended;
 			x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i));
