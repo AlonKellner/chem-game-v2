@@ -45,6 +45,12 @@
 			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can go below −20 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
 		},
 		{
+			"id": "room",
+			"title": "How much room",
+			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
+			"explain": ""
+		},
+		{
 			"id": "base",
 			"title": "A base undoes acid",
 			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
@@ -367,12 +373,34 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "heavier_for_size",
+			"title": "Heavier for its size",
+			"summary": "Sort the five lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/heavier_for_size.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "chalk_with_acid",
 			"title": "The chalk out of the salt, with only acid",
 			"summary": "All of the chalk, with no salt left in it.",
 			"kind": "I",
 			"section": "base",
 			"bench": "puzzles/chalk_with_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "count_the_acid",
+			"title": "Count the acid",
+			"summary": "Dissolve both piles.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/count_the_acid.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

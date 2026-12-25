@@ -3375,9 +3375,13 @@ auto Lab::Impl::air_lands() -> void {
 		// floor under it, in the puddle there: Stage 265)
 		int under = x.lands_into;
 		if (x.lands.index >= 0 && !world().edges()[static_cast<size_t>(x.lands.index)].open) {
-			x.lands = EdgeId{};
 			const double at_cm = x.col >= 0 ? item_x_cm(x) : 0.5 * static_cast<double>(cols) * glass::square_cm();
-			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, puddle_at(at_cm), &x.lands) != Refusal::None) {
+			const CellId onto = x.aloft.empty() ? CellId{} : puddle_at(at_cm);
+			if (!x.aloft.empty() && onto.index < 0) {
+				continue; // (Stage 1319) its puddle is made at the next step's boundary: aloft till then
+			}
+			x.lands = EdgeId{};
+			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, onto, &x.lands) != Refusal::None) {
 				x.lands = EdgeId{};
 			}
 			under = -1;

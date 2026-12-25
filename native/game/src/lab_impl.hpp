@@ -1652,7 +1652,7 @@ struct Lab::Impl {
 	static constexpr double PUDDLE_W_M2K = 100.0; // a puddle's heat to the plate under it, per m^2 (a design number)
 	static constexpr double PUDDLE_LEAST_CM = 0.01; // a liquid that wets the floor wholly spreads no thinner (a design number)
 	// the puddle whose round holds `x_cm` (the nearest where several do), or one made there (none free: the nearest)
-	CellId puddle_at(double x_cm);
+	CellId puddle_at(double x_cm); // (Stage 1319) none where it would be a new one after a command's transfers: next step's
 	// a puddle's round on the floor, cm: its liquid's pool (Stage 165) of what it holds (0: nothing)
 	double puddle_radius_cm(const Puddle &p) const;
 	// where on the floor what leaves an item lands: its centre along the bench, and its right silhouette's foot
