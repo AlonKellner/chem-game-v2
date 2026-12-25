@@ -214,6 +214,7 @@
 		{"id": "spoilt_again", "since": 1209, "at": "one_cup_short", "does": "start a spoilt puzzle again from its card", "marks": ["click spoilt"]},
 		{"id": "compendium_page_scroll", "since": 1295, "at": "fizz", "does": "scroll a substance's page in the compendium", "marks": ["click compendium", "wheel"]},
 		{"id": "experiments_bar", "since": 78, "at": "fizz", "does": "scroll the list of experiments by its bar", "marks": ["click menu", "drag nothing"]},
-		{"id": "element_card", "since": 1254, "at": "fizz", "does": "press an element's name on a substance's card to look it up", "marks": ["click element"]}
+		{"id": "element_card", "since": 1254, "at": "fizz", "does": "press an element's name on a substance's card to look it up", "marks": ["click element"]},
+		{"id": "ideal_sides", "since": 301, "at": "free_lab", "does": "show the real lab and the ideal one side by side, and look at the ideal one", "marks": ["click shadow", "do shadow"]}
 	]
 }

@@ -1,0 +1,15 @@
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:knobs:presets>
+click
+move <settings:ideal:no_losses>
+click
+key escape
+move <shadow:both>
+click
+says button "both", on
+move <shadow:ideal>
+click
+says button "ideal", on
