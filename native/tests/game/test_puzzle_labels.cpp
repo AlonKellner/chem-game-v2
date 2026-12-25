@@ -10,6 +10,7 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <vector>
 
 namespace {
 
@@ -25,7 +26,7 @@ std::string read(const std::string &relative) {
 	return out.str();
 }
 
-std::map<std::string, std::string> labels_of(const std::string &bench) {
+std::map<std::string, std::string> labels_of(const std::string &bench, std::vector<std::string> *vessels = nullptr) {
 	std::string why;
 	auto ui = lab::Ui::open(read("data/puzzles/" + bench + ".json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
@@ -34,6 +35,13 @@ std::map<std::string, std::string> labels_of(const std::string &bench) {
 		ui->frame(1.0 / 60.0);
 	}
 	ui->draw();
+	if (vessels != nullptr) {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.kind == "vessel") {
+				vessels->push_back(v.id);
+			}
+		}
+	}
 	std::map<std::string, std::string> out;
 	for (const lab::a11y::Element &e : ui->elements()) {
 		if (e.name.rfind("label:", 0) == 0) {
@@ -69,8 +77,15 @@ TEST_CASE("puzzle labels: puzzle 2's cups say what they hold, and none says what
 
 TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels wears a label (Stage 1247)") {
 	for (const char *bench : BENCHES) {
-		const auto l = labels_of(bench);
+		std::vector<std::string> vessels;
+		const auto l = labels_of(bench, &vessels);
 		CHECK_MESSAGE(!l.empty(), bench);
+		// (Stage 1508) each vessel its own: a goal's label alone passed the bench
+		CHECK_MESSAGE(!vessels.empty(), bench);
+		for (const std::string &v : vessels) {
+			const auto own = l.lower_bound("label:" + v + ":");
+			CHECK_MESSAGE((own != l.end() && own->first.rfind("label:" + v + ":", 0) == 0), bench << ": " << v << " wears no label");
+		}
 	}
 }
 
