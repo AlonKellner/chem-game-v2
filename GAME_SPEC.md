@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1434.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1434.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8803,7 +8803,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   spoilt: ..."), and saved (history, not digested). The screen shows a card over the bench: "The bench is spoilt",
   the mistake, "Hint: ..." and two choices, never forced: **start again** (the bench as it was opened, as the clock's
   reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). Puzzle 2
-  declares its walkthrough's mistake, the acid onto the water.
+  declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
+  bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
+  met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
