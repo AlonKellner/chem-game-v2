@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1293; a salt's glow follows the flame's heat)
+
+- `docs/TDD_1293_SALT_GLOW.md`. A flame's fifth column: its burner's stream glowing by heat, its density times its share
+  of the gas times the Boltzmann factor of a 589 nm line at the gas's temperature (the soot's law, now one function).
+  A salt's light is drawn by it, a body of its own over the flame's box, not by the mantle's sheet: it fills the hot gas
+  inside the sheet and fades into the air as the temperature falls. The flame's own blue stays in the sheet.
+- The edge's width is declared (no measured profile across a seeded flame's edge was found): about a decade a
+  millimetre, held within 0.5 to 1.5 at mid-height. Every flame rung solved again.
+
 ## Unreleased (2026-12-25, Stage 1275; a flame's light past white rolled off, Bezold-Bruecke and glare)
 
 - `docs/TDD_1275_FLAME_EDGES.md`. Why a flame's edges look sharp, investigated (§1): the display flat past its white

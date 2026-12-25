@@ -6100,7 +6100,7 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
 
-- **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
+- **No factor set by eye**: a line's light where the flame's burner stream glows most (Stage 1293; before, where its mantle was thickest) is Planck's law at the flame's temperature
   times its equivalent width (a Voigt line's curve of growth), against the room's white (D65 at 100 cd/m²). Stage 82's
   `per_mol` (1.2e8, set to how a flame test looks) is gone. Gate: `brightness: a flame's lines are Planck's law at its
   temperature times each line's equivalent width, against the room's white (Stage 1222)`.
@@ -6154,3 +6154,23 @@ the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`
   the person half a metre from the bench (`data/simplifications.json` `display_glare`). Gate: `glare: the eye's veil of a
   small light past the display's white is CIE 135's total glare equation at 0.1 to 2 degrees, within a tenth (Stage
   1275)`.
+
+## A salt's glow across the hot gas (Stage 1293)
+
+GAME_SPEC §12.5 "A flame's fields" (`docs/TDD_1293_SALT_GLOW.md`). No number of data: a law and a declared edge.
+
+- **The law** (the soot's since Stage 313, now one function, `thermal` in `src/flame_solve.cpp`): what glows by heat is its
+  density times the Boltzmann factor of its light, exp(-hc/(lambda k T)) over its value at 2000 K (Wien's ratio, c2
+  14387.77 um K), at the gas's temperature (a methane flame's measured one by its mixture, Stage 535). The burner's
+  stream, which carries a salt fed through the burner, glows by its density times its share of the gas (the mixture
+  fraction) at sodium's 589 nm.
+- **No measured edge** (`data/simplifications.json` "flame_salt_edge"): looked for, a radial profile of a seeded flame's
+  emission or atoms across its edge with the air. Thorin, Paiva and Schmidt 2023 (`thorin2023potassium`, Anal. Chem. 95,
+  1140; open full text read through Europe PMC, 2026-12-25): atomic potassium by tomographic absorption at 770 nm over a
+  salt and a straw particle in a nitrogen-shrouded flat CH4/air flame (38 mm, phi 0.8); their images reach 14 mm of the
+  axis within an 18 mm flame, and no profile crosses the flame's edge with the air. A search for Abel-inverted sodium
+  emission across a Bunsen's edge found none. The edge is declared from the law: a 2.1 eV line's light falls a decade for
+  some 300 to 400 K near 1800 to 2200 K, so about a decade a millimetre across a mixing layer a few millimetres wide;
+  held within 0.5 to 1.5 decades a millimetre at mid-height. Gates: `salt glow: at a salt flame's mid-height its light
+  falls a decade a millimetre (0.5 to 1.5) into the air, ... (Stage 1293)` and `flame glow: a Bunsen's burner stream
+  glows where it is hot, ... (Stage 1293)`.

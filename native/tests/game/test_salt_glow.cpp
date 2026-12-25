@@ -87,45 +87,52 @@ Edge edge_of(lab::Ui &ui, double px_per_mm) {
 	return out;
 }
 
-} // namespace
-
-TEST_CASE("salt glow: at a salt flame's mid-height its light falls a decade a millimetre (0.5 to 1.5) into the air, and its shown edge takes 3 pixels or more at zoom 2, lit and at 1 % (Stage 1293)") {
-	for (const char *salt : { "sodium", "barium" }) {
-		INFO(salt);
-		std::string why;
-		auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
-		for (int i = 0; i < 120; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
-		for (int i = 0; i < 60; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-		float bx = 0.0f, by = 0.0f;
-		REQUIRE(ui->locate("item:burner", bx, by));
-		ui->zoom(bx, by - 40.0f, 2.0f);
-		for (int i = 0; i < 30; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-		// a millimetre of the bench in pixels (half a metre from the eye: Ui::eye_deg_per_px)
-		const double px_per_mm = 1.0 / (ui->eye_deg_per_px() * PI / 180.0 * 50.0) / 10.0;
-		MESSAGE(px_per_mm << " px a mm");
-		REQUIRE(px_per_mm > 1.0);
-		const Edge lit = edge_of(*ui, px_per_mm);
-		for (int c = 0; c < 4; ++c) {
+// a salt's flame in the flames bench, the room's lights at full or clicked down to 1 % (as the glare test does: four clicks,
+// each followed), the view zoomed 2 at its flame; its edge
+Edge session(const char *salt, bool dim) {
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/benches/flames.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	for (int i = 0; i < 120; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
+	for (int c = 0; c < 4; ++c) {
+		if (dim) {
 			float x = 0, y = 0;
 			REQUIRE(reach::locate(*ui, "lights", x, y));
 			ui->pointer(x, y, false);
 			ui->pointer(x, y, true);
 			ui->pointer(x, y, false);
-			for (int f = 0; f < 45; ++f) {
-				ui->frame(1.0 / 60.0);
-			}
 		}
-		REQUIRE(ui->room_level() == doctest::Approx(0.01));
-		const Edge dim = edge_of(*ui, px_per_mm);
+		for (int f = 0; f < 45; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+	}
+	REQUIRE(ui->room_level() == doctest::Approx(dim ? 0.01 : 1.0));
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->locate("item:burner", bx, by));
+	ui->zoom(bx, by - 40.0f, 2.0f);
+	// at rest at its view, the scene made at it (a view in motion keeps the scene it was made at)
+	for (int i = 0; i < 30 || (ui->view_moving() && i < 900); ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	(void)ui->optics(); // (made at rest, at the view now)
+	REQUIRE(ui->scene_view() == ui->view());
+	// a millimetre of the bench in pixels (half a metre from the eye: Ui::eye_deg_per_px)
+	const double px_per_mm = 1.0 / (ui->eye_deg_per_px() * PI / 180.0 * 50.0) / 10.0;
+	MESSAGE(std::string(salt) << ": " << px_per_mm << " px a mm (pass scale " << ui->pass_scale() << ", view scale " << ui->scene_view().scale << ")");
+	REQUIRE(px_per_mm > 1.0); // (zoomed: the bench at 2x its first view)
+	return edge_of(*ui, px_per_mm);
+}
+
+} // namespace
+
+TEST_CASE("salt glow: at a salt flame's mid-height its light falls a decade a millimetre (0.5 to 1.5) into the air, and its shown edge takes 3 pixels or more at zoom 2, lit and at 1 % (Stage 1293)") {
+	for (const char *salt : { "sodium", "barium" }) {
+		INFO(salt);
+		const Edge lit = session(salt, false), dim = session(salt, true);
 		// the flame's own light (at 1 %, where it stands far over the wall's): the declared fall
 		CHECK(dim.decades_per_mm >= 0.5);
 		CHECK(dim.decades_per_mm <= 1.5);

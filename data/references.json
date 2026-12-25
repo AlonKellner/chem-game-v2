@@ -6498,6 +6498,42 @@
 			"DOI": "10.1021/ed081p1341"
 		},
 		{
+			"id": "thorin2023potassium",
+			"type": "article-journal",
+			"title": "Quantitative Tomographic Laser Absorption Imaging of Atomic Potassium during Combustion of Potassium Chloride Salt and Biomass",
+			"author": [
+				{
+					"family": "Thorin",
+					"given": "Emil"
+				},
+				{
+					"family": "Paiva",
+					"given": "Eduardo M."
+				},
+				{
+					"family": "Schmidt",
+					"given": "Florian M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"container-title": "Analytical Chemistry",
+			"volume": "95",
+			"page": "1140",
+			"DOI": "10.1021/acs.analchem.2c03890",
+			"URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9850413/",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text (Europe PMC): a nitrogen-shrouded flat CH4/air flame, atomic potassium imaged within 14 mm of its axis over a salt and a straw particle; no profile across the flame's edge with the air (2026-12-25); Crossref"
+			}
+		},
+		{
 			"id": "toolbox2026airviscosity",
 			"type": "webpage",
 			"title": "Air - Dynamic and Kinematic Viscosity",
