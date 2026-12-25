@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1356; a reacting surface has a temperature of its own)
+
+- A surface reaction's own heat is given off **at the surface**, not spread through the cell that holds it, so a grain
+  or a lump burning in a gas stands hotter than that gas and its rate is reckoned where it happens (GAME_SPEC §7). A
+  balance and not a store: the heat the reaction makes against what the gas conducts away at Nusselt 2 and what the
+  surface radiates, solved each step, with nothing kept at the surface and the cell's energy untouched. Where the
+  balance has no solution the surface runs away, and the burning is then the gas's arrival alone -- the oxygen limit,
+  falling out of the arithmetic rather than written beside it.
+- `SpeciesDef` carries a solid's **total hemispherical emittance** by temperature (`data/species.json`'s `emittance`,
+  up to four rows, read between and held flat past their ends). Magnesium and its oxide have the oxide's, 0.55 at 227 C
+  to 0.20 at 826 C, from a maker's table whose three sources are named for the whole of it and not for the row: weak
+  data, marked so. A solid with no rows radiates nothing, which leaves it hotter than it is.
+- Over a 45 micron grain the radiation is worth a few per cent of the conduction; over a 17.5 mm lump it carries some
+  three quarters of the heat. One law, and the shape of the thing decides which term rules it.
+- **An endothermic surface does not yet cool** (`data/simplifications.json`, GAME_SPEC §20): Stage 1366 closes it, and a
+  test fails and names that stage the moment the clamp comes off.
+- `docs/TDD_1356_THE_FLARE.md`, which also records what this stage does **not** say: every figure for when a magnesium
+  ribbon lights was withdrawn, mine and Chem's both, and the mechanism that would set one waits on a measured source.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out

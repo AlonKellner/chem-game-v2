@@ -197,10 +197,29 @@ together, as the game will have them, a 2 mm piece in pure oxygen gives 528, 569
 the right direction to 1 atm and the **wrong** direction at 10, because the surface law is first order in oxygen and
 that order is "design, none read" in the reaction's own entry.
 
-So the Fassell test goes in **expected to fail at 10 atm**, with all three pressures and the 10 atm point not dropped,
-asserting only that each is higher than the one before and no temperatures at all. `driver_order` is not touched. If a
-measured order turns up it goes in and the test is expected to pass; until then it is held known-wrong with its numbers
-printed. A gate test written to fail is worth more than one written around the failure.
+So the Fassell test was to go in **expected to fail at 10 atm**, with all three pressures, the 10 atm point not dropped,
+and `driver_order` untouched.
+
+### Why it is not in this stage after all (written last, and it is a correction of the above)
+
+**It cannot be.** Everything above was agreed while this stage was still expected to say when magnesium lights. It no
+longer does: every ignition figure in it was withdrawn (§"Everything withdrawn"), and the vapour mechanism that would
+set one is held until the oxide's resistance to magnesium vapour has a measured source. Fassell's measurement is of an
+**ignition temperature** against oxygen pressure, so a test of it must read an ignition temperature out of the model --
+and this stage deliberately produces none.
+
+What this stage *could* assert instead is the temperature at which the balance folds, since the fold is the model's own
+ignition. I have not written that either, and the reason is worth stating plainly rather than leaving as an omission:
+**with the surface law alone the fold moves the wrong way at every pressure, not only at 10 atm.** The law is first
+order in oxygen, so more oxygen makes more heat and folds the surface sooner, where Fassell measured ignition getting
+*harder* as the pressure rose. A gate test written to fail is worth more than one written around the failure -- but a
+gate test written against a figure this stage has withdrawn is worth less than neither, because it would read as
+evidence about ignition from a stage that says nothing about ignition.
+
+**So the Fassell test belongs to the ignition stage**, beside the vapour, where there is an ignition temperature to hold
+it to and both mechanisms to hold it with. It is written down here so that the stage which lands the vapour inherits it
+as a condition and not as a good idea somebody had: *all three pressures, the 10 atm point not dropped, driver_order not
+touched, and expected to fail until a measured oxygen order exists.*
 
 ## The limit the user set, and what CAMEO's miss now means
 
