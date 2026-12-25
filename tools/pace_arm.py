@@ -71,11 +71,31 @@ def figures_of(text):
     return json.loads(m[1]) if m else {}
 
 
-def hold(main, only=(), run=run, keep=None):
+def uncounted(said, only=(), pace=None, ratios=None):
+    """(Stage 1272) Those that SAID, a hold's words, should have counted and did not: of ONLY (none named: every short
+    experiment) the ones the record and the ratios have a count of. check_pace passes over what it cannot count, and says so;
+    on the Mac main's own hold stands behind it, here a runner whose counter did not open would have been a green gate."""
+    if pace is None or ratios is None:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import check_pace
+        with open(os.path.join(ROOT, "data", "pace.json")) as f:
+            pace = check_pace.shorts(json.load(f)["experiments"])
+        with open(os.path.join(ROOT, check_pace.ARM)) as f:
+            ratios = json.load(f)["ratios"]
+    got = figures_of(said)
+    return [i for i in pace if i in ratios and (not only or i in only) and i not in got]
+
+
+def hold(main, only=(), run=run, keep=None, missing=uncounted):
     """0 where the branch's experiments (ONLY those; none named: every one) hold, or are no dearer than main's own (KEEP: this build's tool put aside)."""
     check = [sys.executable, "-I", "tools/check_pace.py", "--hold"]
     tool = f"{BUILD}/chem_tool"
     rc, said = run([*check, tool, *only, "--arm"])
+    lost = missing(said, only)
+    if lost:
+        print(f"pace_arm: {len(lost)} not counted on this runner, so nothing holds them: {', '.join(lost[:12])}"
+              + (", ..." if len(lost) > 12 else ""))
+        return 1
     ids = dearer_of(said)
     if rc == 0 or not ids:
         return rc  # (it held; or what failed is no count: a record to be made again, which main cannot excuse)
@@ -139,7 +159,7 @@ def self_test():
                     ("another beside it was not compared", (1, dear[1] + "  !! pace: b: not compared: x\n"), {}, 1, 1),
                     ("nothing dearer: a record to make again", (1, "  !! pace: b: not compared: x\n"), {}, 1, 0)):
                 r, asked = fake(first, **kw)
-                got = hold("main", run=r, keep=lambda: None)
+                got = hold("main", run=r, keep=lambda: None, missing=lambda *a: [])
                 assert got == want, (what, got)
                 assert sum(a[0] == "cmake" for a, _ in asked) == builds, (what, asked)
                 if builds:  # (the branch's tree is put back)
@@ -148,9 +168,19 @@ def self_test():
             ROOT = kept_root
     with contextlib.redirect_stdout(io.StringIO()):  # (Stage 1161) the first count is of those named alone
         r, asked = fake((0, "ok"))
-        assert hold("main", ["alum"], run=r, keep=lambda: None) == 0 and asked[0][0][-2:] == ["alum", "--arm"], asked
-        hold("main", run=(got := fake((0, "ok")))[0], keep=lambda: None)
+        assert hold("main", ["alum"], run=r, keep=lambda: None, missing=lambda *a: []) == 0 and asked[0][0][-2:] == ["alum", "--arm"], asked
+        hold("main", run=(got := fake((0, "ok")))[0], keep=lambda: None, missing=lambda *a: [])
         assert got[1][0][0][-2:] == [f"{BUILD}/chem_tool", "--arm"], got[1]
+
+    # (Stage 1272) nothing counted, or one missing, is no pass, whatever the hold returned; one with no ratio is the Mac's
+    ok = 'check_pace: figures {"alum": {"work_all": 1}, "ksp": {"work_all": 1}}\n'
+    short, rated = ["alum", "ksp", "new"], {"alum": 1, "ksp": 1}
+    assert uncounted(ok, (), short, rated) == [] and uncounted("Traceback", (), short, rated) == ["alum", "ksp"]
+    assert uncounted('check_pace: figures {"alum": {}}\n', (), short, rated) == ["ksp"]
+    assert uncounted('check_pace: figures {"alum": {}}\n', ["alum"], short, rated) == []
+    with contextlib.redirect_stdout(io.StringIO()):
+        for said, want in ((ok, 0), ("check_pace: figures {}\ncheck_pace: 0 of 2 held: ok\n", 1)):
+            assert hold("main", run=fake((0, said))[0], keep=lambda: None, missing=lambda s, o: uncounted(s, o, short, rated)) == want, said
 
     class Land:  # (tools/land.py's rule is its own self-test's; here what is made of its answer)
         git_json = staticmethod(lambda rev: rev)

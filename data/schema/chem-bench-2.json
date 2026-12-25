@@ -178,6 +178,10 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
+            },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
               "type": "string"
@@ -244,6 +248,18 @@
               "description": "(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut",
               "type": "boolean"
             },
+            "pinhole": {
+              "description": "(Stage 780) a gas syringe's pinhole plate on its nozzle (data/glassware.json: pinholes)",
+              "type": "string"
+            },
+            "weight_g": {
+              "description": "(Stage 780) a weight on a gas syringe's plunger, pressing it in [g]",
+              "type": "number"
+            },
+            "fill": {
+              "description": "(Stage 780) the gas that fills what its contents leave, its species by their mole fractions, where the room's air would (a syringe filled from a cylinder)",
+              "$ref": "#/$defs/fill"
+            },
             "membrane": {
               "description": "(Stage 900) a membrane tied over its mouth, by its name (data/walls.json's membranes): stood in another's liquid, its mouth there",
               "type": "string"
@@ -298,6 +314,10 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
@@ -398,6 +418,10 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "clamped": {
+              "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
+              "type": "boolean"
             },
             "wall": {
               "description": "its wall's species (one with a wall in data/species.json)",
@@ -1602,6 +1626,14 @@
         "conductance"
       ],
       "additionalProperties": false
+    },
+    "fill": {
+      "type": "object",
+      "description": "a gas's species by their mole fractions (any scale)",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
     },
     "goal": {
       "type": "object",

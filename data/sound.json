@@ -16,6 +16,7 @@
 	"limit": { "dbfs": -1.0, "release_s": 0.08 },
 	"full_scale_pa": 0.1,
 	"glide_s": 0.1,
+	"events_speed_most": 60,
 	"gain_glide_s": 0.03,
 	"air_sound_m_s": 343,
 	"air_kg_m3": 1.204,

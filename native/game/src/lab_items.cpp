@@ -42,6 +42,9 @@ auto Lab::Impl::tables_key() const -> std::string {
 		if (k.nuclei_share > 0.0) { // (Stage 914: an autocatalytic law's alone, so that the others' stand as they were)
 			put_u64(out, std::bit_cast<uint64_t>(k.nuclei_share));
 		}
+		if (k.film > 0.0) { // (Stage 1168: a scale's alone)
+			put_u64(out, std::bit_cast<uint64_t>(k.film));
+		}
 		if (k.catalyst_full > 0.0) { // (Stage 911: a catalysed law's alone)
 			put_u64(out, std::bit_cast<uint64_t>(k.catalyst_full));
 		}
@@ -215,10 +218,15 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			continue;
 		}
 		EdgeId joined;
-		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, &joined, e.conductance);
+		// (Stage 780) with its conduit and feet, as the template's: a syringe's nozzle and pinhole are no gas path
+		const uint8_t foot = static_cast<uint8_t>((e.port_a == 0.0 ? 1u : 0u) | (e.port_b == 0.0 ? 2u : 0u));
+		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, e.conduit, foot, &joined, e.conductance);
 		if (r != Refusal::None) {
 			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", sup.id } });
 			return -1;
+		}
+		if (e.conduit.count > 0) {
+			w.set_ports(joined, e.port_a, e.port_b); // (where its conduit meets each vessel, as the template's)
 		}
 		if (e.drain) {
 			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
@@ -516,6 +524,45 @@ auto Lab::Impl::goal_met(const Goal &g) const -> bool {
 	return g.for_s <= 0.0 || (g.since >= 0 && static_cast<double>(world().ticks() - g.since) >= g.for_s * TICKS_PER_SECOND - 0.5);
 }
 
+// (Stage 1227, GAME_SPEC §13.5 "A goal's progress") a term's way from where it was first read to what it compares with:
+// 1 where it is met; 0 where it has not moved toward it, or cannot (outside two values: met or not)
+static double term_progress(const GoalTerm &t, double v) {
+	if (meets(t.comparison, v, std::nullopt)) {
+		return 1.0;
+	}
+	const Comparison &c = t.comparison;
+	double target = c.a;
+	if (c.op == Comparison::Outside) {
+		return 0.0;
+	}
+	if (c.op == Comparison::Between) {
+		target = v < c.a ? c.a : c.b; // the nearer bound
+	}
+	const double way = target - t.from;
+	return way == 0.0 ? 0.0 : std::clamp((v - t.from) / way, 0.0, 1.0);
+}
+
+auto Lab::Impl::goal_progress(Goal &g) const -> void {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
+	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	for (GoalTerm &t : g.terms) {
+		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
+		if (v && !t.started) {
+			t.started = true;
+			t.from = *v;
+		}
+		least = std::min(least, v ? term_progress(t, *v) : 0.0);
+	}
+	if (g.met) {
+		g.progress = 1.0;
+	} else if (g.for_s > 0.0) { // (Stage 1169's held goals) half its terms, half its time
+		const double held = g.since >= 0 ? std::clamp(static_cast<double>(world().ticks() - g.since) / (g.for_s * TICKS_PER_SECOND), 0.0, 1.0) : 0.0;
+		g.progress = std::min(0.5 * least + 0.5 * held, 0.999);
+	} else {
+		g.progress = std::min(least, 0.999); // (1 only when met)
+	}
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (Goal &g : goals) {
 		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
@@ -529,6 +576,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 				note(now ? Notice::Event : Notice::Warning, g.id, (now ? "goal met: " : "goal no longer met: ") + g.name);
 			}
 		}
+		goal_progress(g); // (Stage 1227)
 	}
 }
 

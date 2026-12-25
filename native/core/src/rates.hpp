@@ -73,6 +73,6 @@ std::span<const Law *const> laws();
 const Law *law_of(Kinetics::Law law);
 
 // each law's row (the list's, rates.cpp)
-extern const Law FIRST_ORDER, SURFACE, SOLUTION, GAS, AUTOCATALYTIC;
+extern const Law FIRST_ORDER, SURFACE, SOLUTION, GAS, AUTOCATALYTIC, SCALE;
 
 } // namespace chem::rates
