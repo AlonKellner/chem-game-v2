@@ -541,6 +541,9 @@
         "hands": {
           "type": "integer"
         },
+        "air_changes_per_h": {
+          "type": "string"
+        },
         "lungs": {
           "type": "string"
         },
