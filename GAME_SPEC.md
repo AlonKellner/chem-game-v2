@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1422.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1422.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3915,7 +3915,9 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
   begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
   alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
-  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  coming, made liquid in it by its change run back. Going takes a solution no further than the activity model's range
+  (Stage 1381, X3, as the kernel's rated changes go): at its edge the step's settling dries it with its salt, and
+  what that frees goes on the next step. The puddle pays the heat of the change of phase, up to a fifth of
   what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
   in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
   puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
