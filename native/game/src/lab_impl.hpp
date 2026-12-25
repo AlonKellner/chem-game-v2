@@ -654,6 +654,7 @@ struct Item : Air {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
+	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -1271,6 +1272,7 @@ struct Lab::Impl {
 	int held_in(int slot) const;
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
+	void goal_progress(Goal &g) const; // (Stage 1227)
 	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
@@ -1401,6 +1403,7 @@ struct Lab::Impl {
 	int trash_at(const std::string &id) const;
 	// the first of a command's names that is in the trash
 	bool names_trashed(const json &c, std::string &id) const;
+	bool names_clamped(const json &c, std::string &id) const; // (Stage 1199) what the command would lift, clamped
 	// A part into the trash, with all it holds: out of the lab's parts, its settings kept. Its wires and rigs come
 	// off the lab and are kept beside it, those to anything outside it too (Stage 38: until then those were taken
 	// off for good, as `scrap` takes them). It signals nothing there: its signal off, an alarm quiet, a monitor's
@@ -2333,6 +2336,7 @@ struct Lab::Impl {
 	void layers_into(const Item &x, ItemView &v) const;
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
+	mutable bool contents_only = false; // (Stage 1041) a view asked for its contents alone (load_of): no slabs made
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
 	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
