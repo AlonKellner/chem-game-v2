@@ -5946,6 +5946,19 @@ the law is taken for it as for an impeller of the bar's length, so a beaker's bl
 real one's. The game's stirring power is its own (Stage 49), and the blend time reads it through the law. A pour's
 jet mixes by its own law (Stage 51), not by this one.
 
+## A boiling front widens (Stage 1380)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| A bubble column's liquid axial dispersion (`data/flow.json`, `kato`: 13, 6.5, 0.8) | u_G D_T / E_L = 13 Fr / (1 + 6.5 Fr^0.8), Fr = u_G / √(g D_T), the holdup factor (ε_G / ε_G*)^α taken as one (`axial_dispersion`, `native/core/src/strata.cpp`): the eddy diffusivity of a front the gas crosses | Kato and Nishiwaki 1971, "Longitudinal dispersion coefficient of liquid in bubble columns", *Kagaku Kogaku* 35, 912–916 (doi 10.1252/kakoronbunshu1953.35.912; J-STAGE's open scan, eq. 11 read from p. 915): their 6.6, 12.2 and 21.4 cm columns and others' to 90 cm, Fr 0.004 to 0.4, air and water | `measured: a bubble column's liquid axial dispersion is Kato and Nishiwaki's (Stage 1380)`: their Fig. 6 (12.2 cm, u_G 2 to 7 cm/s, E_L some 130 to 215 cm²/s) within 25 % | measured |
+
+Kato and Nishiwaki 1971 (cited above) is in its source's own range only in part: a beaker is some 6 to 10 cm across, within their
+columns', but a boil's gas crosses a front at a few cm/s for seconds, not a column's steady flow, and the front is a
+density step, which no bubble column has. The work bound (GAME_SPEC §6 A front between two layers) holds it to what
+the bubbles pay for at the blend's MIXING_EFFICIENCY (Linden's 0.2). Declared (GAME_SPEC §20
+`front_widened_by_bubbles_alone`): no source gives the thickness of a front a heated layer's convection erodes, so
+none is modelled.
+
 ## The lab's sounds (Stage 715)
 
 What a vessel's bubbles sound like (GAME_SPEC §13.22), made at runtime from §11's bubbles: `data/sound.json`, read
