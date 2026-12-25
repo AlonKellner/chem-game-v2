@@ -834,7 +834,7 @@ ask-wait:
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
-	@python3 -I tools/status.py clear
+	@python3 -I tools/status.py clear --who $(call text,WHO)
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 # (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
@@ -899,13 +899,14 @@ pace-parts: core
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+# (Stage 1459) WHOLE=1: one in parts whose play is another than its record's, accepted dearer: its whole, then its parts
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
 	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

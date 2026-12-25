@@ -582,6 +582,14 @@ def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, 
         except (ci.Offline, OSError, ValueError, KeyError) as e:
             say(f"remote: its failures not read ({e})")
         return 1
+    if state == "ok":  # (Stage 1458) what it left out is said, and kept by run (ci.run_failures)
+        try:
+            import gate_cache
+            said = gate_cache.left_said(failures(url).get("left") or {}, ci.run_id_of(url))
+            if said:
+                say(f"remote: {said}")
+        except (ci.Offline, OSError, ValueError, KeyError) as e:
+            say(f"remote: what it left out not read ({e})")
     return 0 if state == "ok" else (0 if no_wait else 1)
 
 
@@ -1420,6 +1428,14 @@ def self_test_417():
                                            sleep=lambda s: None, most=60, say=said.append, **kw)
     assert run({"h": [("queued", "u"), ("running", "u"), ("ok", "u")]}) == 0
     assert run({"h": ("failed", "u")}) == 1 and any("x.1" in t for t in said)
+    # (Stage 1458) a gate that passed says what it left out, and is not failed by it, nor by GitHub away as it is asked
+    def away(url):
+        raise ci.Offline("away")
+    for failures, word in ((lambda url: {"left": {"limit": ["a"], "cover": ["b"]}}, "2 tests the change reaches were NOT run"),
+                           (lambda url: {"entries": {}}, ""), (away, "not read")):
+        said.clear()
+        assert gate_outcome("h", "h", "ok", "u/actions/runs/7/job/8", False, None, failures, None, 1, said.append) == 0
+        assert len(said) == 1 + bool(word) and word in said[-1], said
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)

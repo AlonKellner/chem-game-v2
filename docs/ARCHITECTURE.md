@@ -714,7 +714,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 223) `trust.hpp`/`src/trust.cpp` (namespace `lab::trust`, GAME_SPEC §13.7, D16): `Simplification`, `read_simplifications` (`data/simplifications.json`, `chem-simplifications/1` in `schema_tables.cpp`), `Facts` and `facts_of` (a bench's and tutorial's kinds, glassware, species with a salt's ions and the air, the reactions' closure, phases, `tube`, `sides`, `scene`), `holds`, `touches`, `unknown_facts`; `Data` (simplifications, sources, instruments), `Experiment`, `page` (a `doc::Document`, `SECTIONS`). In the screen: `Ui::trust_page`; the experiments' list's "how far to trust it" (`trust_button`, `Impl::trust_asked`: the page queued as exports; `trust:ID` in `locate`, scrolled to by `lab::tap`); the catalogue's `Experiment` keeps its `bench_path` and `tutorial_path`, and `experiments` reads the trust data through its `read`.
 - (Stage 1170, GAME_SPEC §13.10) `limits.hpp`: `Limits::secret`; `Lab::Impl::secret_solved` (saved, not digested), `secret_now`, `LabView::secret`; `Item`'s and `ItemView`'s `second_label` (saved, not digested), the command `relabel`; `cmd_goal` refuses a substance on a secret bench; `ui_readout.cpp` (`told_of`, the readout's label button), `search.cpp`, `ui_lab_report.cpp`, the chips, pickers and notices: what a secret vessel holds withheld.
 - (Stage 1362, `docs/TDD_1362_PUZZLE_MYSTERIES.md`) the which-is-which puzzles' benches secret; `ui_readout.cpp`, `ui_reports.cpp`: no pH as told of a secret vessel; `test_puzzle_mysteries.cpp` holds what a chosen mystery tells
+- (Stage 1416, `docs/TDD_1416_MYSTERY_LABELS.md`) data only: `data/puzzles/hold_salt.json`'s cups wear mystery labels; `test_mystery_labels.cpp`
+- (Stage 1419, `docs/TDD_1419_PUZZLE_METER.md`) data only: five puzzles' limits; `test_puzzle_meter.cpp`
 - (Stage 1402, `docs/TDD_1402_SECRET_RULES.md`) `limits.hpp`: `Limits::SecretRule`, `secret_rules`, `hides(item, what)`; `ui_readout.cpp` and `ui_reports.cpp` ask it per vessel; `test_secret_walkthroughs.cpp` plays a secret puzzle by what the screen tells
+- (Stage 1424, `docs/TDD_1424_SECRET_WEIGHT.md`) `limits.cpp`'s `secret_default()`: volume in, mass out; `ui_readout.cpp` tells a secret vessel's weight by instrument too
 - (Stage 1245, GAME_SPEC §13.10) `label_types.hpp`: the label types, one entry each (a new type is an entry there); `lab.hpp`: `VesselLabel`, `ItemView::labels` (saved, not digested); `ui_labels.cpp`: the HUD labels placed, eased and painted; `a11y::Role::Label`.
 - (Stage 1246, GAME_SPEC §13.10) a label type's `actions`; the ring is Stage 738's (`Ui::Impl::ring_about`, shared with the pair's chips); `LabView::solved`.
 - (Stage 1292, GAME_SPEC §13.10) `lab.hpp`: `StartedSubstance`, `ItemView::started` (what a mystery's vessel held as its bench was opened; saved, not digested); `held_lines`, `held_words` (`ui_readout.cpp`) take a list of substances.
@@ -1695,6 +1698,7 @@ header. The clauses stage by stage follow, a section a layer.
   width; `lab::scroll_to` presses the tab that holds a supply or a part (`play.cpp`), as `Pupil::at` and the host's
   `reveal` do.
 - (Stage 245) `pack.hpp` (`src/pack.cpp`): a level pack, a zip of stored entries (`lab/zip.hpp`): `read_pack` (its
+- (Stage 1420, `docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`) `src/strata.cpp`: `weigh_column`'s row of a stirred column holds `unweighed`, as every other row does.
   name's characters, every path inside it and once, `experiments.json` by its schema, every file it names there; a
   compressed entry refused), `make_pack` (from `PackLevel`s: the catalogue, `<id>/bench.json`, `<id>/tutorial.json`,
   `replays/<id>-<n>.jsonl`, in a fixed order), `pack_id`. `ui`: `Ui::pack` (`Impl::pack_list`: `parse_catalogue` over
@@ -1816,6 +1820,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1405, `docs/TDD_1405_A_HOME_OF_ITS_OWN.md`) `run_tests_parallel.sh`: the Godot suite's `user://` is a home of its own, not the
   player's game folder
 - (Stage 1415, `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`) `tools/train.py` `MERGE`: a stage merged into the train without git's `rerere`
+- (Stage 1459, `docs/TDD_1459_A_SPLIT_PLAY_OWED.md`) `tools/check_pace.py` `whole_again`: a split experiment's whole and parts recorded, owed
+- (Stage 1457, `docs/TDD_1457_CARRIED_IS_LANDED.md`) `tools/alarms.py` `tips_on_main`: a branch on main under another stage's name
+- (Stage 1442, `docs/TDD_1442_MAINS_OLDER_RECORD.md`) `tools/merge_records.py` `newer`: main's record of now over an older one of main's
 - (Stage 1434, `docs/TDD_1434_NO_RETIRED_OWNER.md`) `tools/errors.py` `TOOL_OWNER`, `tools/alarms.py`: owners are sessions that are open
 - (Stage 1422, `docs/TDD_1422_STARTED_AGAIN.md`) `tools/train.py` `started_again`: a make starts the conductor of a queue nobody works
 - (Stage 1395, `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`) `tools/ci.py` `MAY_FAIL`: gate.yml's jobs that may fail, no failure of a run nor of a
@@ -1921,10 +1928,12 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
 - (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`) `Ui::covered` names an open side panel too (`Impl::panel_over`).
 - (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`) `HandPlayer::screen` tells `Ui::covered` of what it lists.
+- (Stage 1354, `docs/TDD_1354_STREAM_ON_ITS_LAYER.md`) `ui_compose`: `Impl::nearer_eye`, the one rule a vessel's glass and its stream are on the hand's layer by.
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).
 - (Stage 1349, `docs/TDD_1349_TOLD_WHILE_HELD.md`) `ui_a11y`: the vessel under a hand that carries something told through the one door (`carried_over`); a booknote's value its panel pinned or not.
 - (Stage 1371, `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`) `ui_a11y`: the item pointed at told through the one door whatever is chosen (`pointed_at`).
 - (Stage 1338, `docs/TDD_1338_POUR_WHERE_THE_HAND_IS.md`) `ui_controls`: a pour by hand begun (`begin_pour`) and, pressed over another vessel as it comes back, begun there once back (`pour_next`); `ui_reports`: another lab opened, the hand emptied.
+- (Stage 1409, `docs/TDD_1409_PUT_BACK_SAID.md`) `ui_press`: `drop` wraps the drop itself (`drop_to`); the thing as it was (`put_down`) until the lab answers, beside the frame too; a refusal `acted` takes that left it there adds where (`said_back`, `back_where`, from the view's relations).
 - (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`) `native/hosts/headless/`: `play` and `replay --screen` read `puzzles.json` beside the catalogue.
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.
