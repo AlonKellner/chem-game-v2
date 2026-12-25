@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1471; puzzles 22, 24 and 34 as round 3 has them)
+
+- `docs/TDD_1471_ROUND3_BENCHES.md`: 22 starts with its burner under the wrong cup; 24 has no burner; 34's four cups are clamped.
+  Each is still solved as before. No record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
