@@ -67,12 +67,11 @@ TEST_CASE("puzzle numbers: the list and the card show a puzzle's number before i
 	};
 	click("menu:experiments");
 	click("menu:puzzles");
-	CHECK(p.drawn("1. Three liquids, three cups"));
-	CHECK(p.drawn("48. Green"));
+	CHECK(p.drawn("1. Three liquids, three cups")); // the list's first row (a row far down is not in sight)
 	const auto listed = p.ui->puzzle_list();
 	const auto green = std::find_if(listed.begin(), listed.end(), [](const lab::PuzzleView &v) { return v.id == "green"; });
 	REQUIRE(green != listed.end());
 	CHECK(green->title == "48. Green");
-	click("experiment:green");
-	CHECK(p.drawn("48. Green")); // its card
+	click("experiment:blue_yellow_blue");
+	CHECK(p.drawn("43. Blue, yellow, blue")); // its help card
 }
