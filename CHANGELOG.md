@@ -6,7 +6,7 @@
   (run 51756889526): 49 rows of the screen's own at a step's start (Watch's group A), the Supplies or Storage opened at
   once as the tutorial's hand crossed or went to its booknote. A booknote opens once the pointer rests on it 0.15 s; the
   keys and a press open at once; the three edge panels slide in and out over 0.2 s, a press where they are drawn while
-  they slide. `Ui::hand_rests` for plays and tests that jump, journaled as an input (`in.r`) and replayed. No digest
+  they slide. `Ui::hand_rests` for plays and tests that jump, journaled as an input (`in.h`) and replayed. No digest
   moves; the person-paced plays' times do (`data/times.json`, made again).
 
 ## Unreleased (2026-12-22, Stage 779; the screen as the approved mockup)

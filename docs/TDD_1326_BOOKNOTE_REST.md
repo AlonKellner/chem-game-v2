@@ -37,7 +37,7 @@ and shows no jump."
    under it go by where it is drawn (`hit_open`, `hit_shift`); once it settles, by where the hand has it.
 4. **A jump rests without time.** A play or a test that jumps (no frames between its moves: `lab::bring_into_sight`,
    `way_by_note`'s glide, `scroll_to`, the tests' `reach::locate`) rests by `Ui::hand_rests(seconds)`: the rest passes
-   with the lab's time standing, and the panels are drawn where they settle. It is journaled as an input (`in.r`) and a
+   with the lab's time standing, and the panels are drawn where they settle. It is journaled as an input (`in.h`) and a
    screen replay rests there too. A person-paced hand (`verify`'s person, the text player) rests through frames, then
    waits out the slide before it goes on into the panel.
 5. **What does not slide.** The clock's menu (Stage 779: a card under its pill, the screen's own, outside SM1's bench)

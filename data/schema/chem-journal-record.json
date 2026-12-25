@@ -330,7 +330,7 @@
                 "type": "number"
               }
             },
-            "r": {
+            "h": {
               "description": "(Stage 1326) a jump's hand rested where it is, the lab standing (Ui::hand_rests): a booknote rested on opens [s]",
               "type": "array",
               "items": {
