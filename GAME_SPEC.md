@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -852,6 +852,8 @@ the upper cell's solids the liquid takes with it its own share of what it **carr
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
 solids run down **by themselves** at a rate of their own (their own volume a second: sediment over
 a lip), liquid or none. The rates and the share are set between steps by whoever owns the drain.
+What stays is a solution or nothing (Stage 1252): each species runs in whole quanta, rounded down, so where what would
+stay is so few quanta that this rounding alone carries it past the activity model's range (X3), they go with the rest.
 **A passing cell** (Stage 174: `CellMeta::passing`) is one its liquid only passes through: the air between a
 pouring lip or a tip and the vessel under it (§11, The air between), filled down one drain and emptied down
 another. What it holds as a step ends is the flow of those steps and no state of its own: the step's guide (§3)

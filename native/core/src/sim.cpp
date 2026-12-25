@@ -8,6 +8,7 @@
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
+#include "excess.hpp"
 #include "rates.hpp"
 
 #include <algorithm>
@@ -2496,6 +2497,48 @@ void Simulation::held_up(CellId layer, std::span<const SpeciesAmount> amounts, d
 	fell_.push_back(row);
 }
 
+namespace {
+
+// (GAME_SPEC §6 Drains, X2, X3; Stage 1252) whether what stays of a cell's liquid is still a solution where the share
+// `share` of it goes. Each species that runs is rounded down for itself and its ions to what is neutral (`neutral_part`,
+// as `transfer` has it), so some quanta of ions too many stay: nothing beside a film, but beside the last few quanta of
+// its water an ionic strength of hundreds. Held to MOST_IONIC_STRENGTH itself, or to what it was with X3's allowance
+// where it was past that already
+bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double share) {
+	std::vector<SpeciesAmount> runs;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table.species(id);
+		if (cell.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+			runs.push_back(SpeciesAmount{ id, Amount{ static_cast<int64_t>(static_cast<double>(cell.amount[s]) * share) } });
+		}
+	}
+	neutral_part(table, runs);
+	double liquid = 0.0, was_liquid = 0.0, charged = 0.0, was_charged = 0.0; // quanta; sum z^2 n
+	bool dissolved = false;
+	for (const SpeciesAmount &m : runs) {
+		const SpeciesDef &def = table.species(m.species);
+		const int64_t was = cell.amount[static_cast<size_t>(m.species.index)], stays = was - m.amount.quanta;
+		if (def.phase == Phase::Liquid) {
+			liquid += static_cast<double>(stays);
+			was_liquid += static_cast<double>(was);
+		} else {
+			const double z2 = static_cast<double>(def.charge) * static_cast<double>(def.charge);
+			charged += z2 * static_cast<double>(stays);
+			was_charged += z2 * static_cast<double>(was);
+			dissolved = dissolved || stays > 0;
+		}
+	}
+	if (!(liquid > 0.0)) {
+		return !dissolved;
+	}
+	const double per_kg = 0.5 * excess::SOLVENT_MOL_PER_UNIT;
+	const double ionic = per_kg * charged / liquid;
+	return ionic <= MOST_IONIC_STRENGTH || ionic <= per_kg * was_charged / was_liquid * (1.0 + std::max(1e-6, 1.0 / liquid));
+}
+
+} // namespace
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2549,6 +2592,9 @@ void Simulation::drain_liquids() {
 				const double left = room - fraction * runs;
 				own = std::min(own, left >= rests ? 1.0 : left > 0.0 ? left / rests : 0.0);
 			}
+		}
+		if (fraction > 0.0 && fraction < 1.0 && !stays_a_solution(table, upper, fraction)) {
+			fraction = 1.0; // (Stage 1252) its last few quanta go with the rest
 		}
 		// of each solid: the liquid's share of what it carries, and what runs by itself (Stage 482: of what runs by itself
 		// as given, the top of a sediment)
