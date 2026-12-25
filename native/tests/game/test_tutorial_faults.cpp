@@ -63,7 +63,10 @@ void each_labelled(const json &j, const std::function<void(const json &)> &f) {
 json bench_of(const std::filesystem::path &tutorial, const json &t) { return parsed(tutorial.parent_path() / t.at("bench").get<std::string>()); }
 
 const json *item_in(const json &bench, const std::string &id) {
-	for (const json &i : bench.value("items", json::array())) {
+	if (!bench.contains("items")) {
+		return nullptr;
+	}
+	for (const json &i : bench.at("items")) { // (the bench's own, not a copy: its address is returned)
 		if (i.value("id", std::string()) == id) {
 			return &i;
 		}
