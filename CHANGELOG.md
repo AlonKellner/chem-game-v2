@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1321; puzzle 76, three metals in one water)
+
+- Puzzle 76, three metals in one water: brown, blue and white handed in each alone, by too much caustic soda, acid
+  back, ammonia and strong caustic soda. Puzzle 67's acid cup holds enough to pass the white's thickest, so all of it
+  loses the white. `docs/TDD_1321_THREE_METALS.md`.
+
 ## Unreleased (2026-12-25, Stage 1320; puzzles 71, 72, 73 and 75, gases that hurt)
 
 - Four puzzles in a new section, "Gases that hurt, and the hood": the base that leaves (caustic soda pushes ammonia out
