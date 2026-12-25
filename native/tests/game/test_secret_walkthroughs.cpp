@@ -159,7 +159,7 @@ TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight
 			}
 			CAPTURE(v.id);
 			const std::string d = h.details(v.id);
-			const bool weight = !std::isnan(told(d, "g in it")), room = !std::isnan(told(d, "mL solids and liquids"));
+			const bool weight = !std::isnan(told(d, "g in it")), room = !std::isnan(told(d, "mL solids and liquids")) || d.find("+ mL") != std::string::npos; // (its room, or its record)
 			CHECK_MESSAGE(!(weight && room), d);
 			weighed = weighed || weight;
 		}

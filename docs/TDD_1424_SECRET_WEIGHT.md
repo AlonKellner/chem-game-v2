@@ -13,7 +13,8 @@ glass's rise), as PUZZLES.md has it ("a fair second road in 27, because 18 and 1
 - `ui_readout.cpp`: "N g in it" on a secret vessel whose weight is told, by instrument too (37, 38 and 41 read by
   instrument after Stage 1419; a cup's marks read "about N mL", not enough for a density).
 - Puzzle 18: its glass keeps its weight (a third rule), so it tells its level and nothing to divide it by; its lumps
-  tell their weight and keep their room, as before.
+  and its trays tell their weight and keep their room (a lump tipped into a tray told both: found by the guard).
+- `ui_reports.cpp`: the "+ mL" record is not offered where the room is kept (it was the room, recorded).
 - R-LESSON-2's row: the room is what a secret keeps.
 
 **Tests**
