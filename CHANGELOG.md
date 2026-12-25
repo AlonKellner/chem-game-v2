@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1206; a supply's stock)
-
-- `docs/TDD_1206_STOCK.md`. A supply may say `"stock": n`: the cabinet gives it at most n times, then refuses with
-  the reason, and says what is left under its picture (puzzle system 6: exact stocks, cup counts; with the limits'
-  `supplies`, no more water). The bench's and the catalogue's JSON Schemas gain the optional key (+92 lines each, one per kind of item) (a golden: the inbox's
-  1112, for the user after landing). No record moves (no bench in `data/` stocks a supply).
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -92,6 +85,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1291.1 (2026-12-24, Stage 1206; a supply's stock)
+
+- `docs/TDD_1206_STOCK.md`. A supply may say `"stock": n`: the cabinet gives it at most n times, then refuses with
+  the reason, and says what is left under its picture (puzzle system 6: exact stocks, cup counts; with the limits'
+  `supplies`, no more water). The bench's and the catalogue's JSON Schemas gain the optional key (+92 lines each, one per kind of item) (a golden: the inbox's
+  1112, for the user after landing). No record moves (no bench in `data/` stocks a supply).
 
 ## 0.1291.0 (2026-12-25, Stage 1291; a train made on one that ended is let go before its records begin, too)
 
