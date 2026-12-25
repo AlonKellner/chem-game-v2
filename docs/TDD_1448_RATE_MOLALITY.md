@@ -34,4 +34,4 @@ On the old arithmetic four of its checks fail, at the table's numbers. The 290 t
 
 ## 4. Records
 
-Listed here once the gate has run them (a rated reaction in a cell that holds a second liquid moves; in water alone none).
+None moved. Every experiment's record was held to this stage's build on the runners (`make remote CMD='make verify-check' OS=linux`, run 51846487604 on 5fea1b465f: every shard passed, no reading beyond its resolution). What the run lists is its base's own, the same in two other stages' runs of the same hour (1445's, 1456's): `entropy`'s 572 readings within 0.366 of their resolution, and the digests that moved with no reading moved. No experiment rates a reaction in a cell that holds a second liquid, so none could move; the law's change is held by its own tests (§3).
