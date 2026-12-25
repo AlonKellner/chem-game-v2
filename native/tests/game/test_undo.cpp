@@ -413,3 +413,17 @@ TEST_CASE("undo: puzzle 1 with a wrong pour undone, then its right pours: the jo
 	REQUIRE(labs->lab() != nullptr);
 	CHECK(labs->lab()->digest() == digest);
 }
+
+TEST_CASE("undo: U1, an undo followed by its redo gives the lab as it stood before the undo, digest and save; its self-test: the redo's lab corrupted (the undone lab given back) fires it (Stage 1436, GAME_SPEC §18 U1)") {
+	Person p(bench("data/puzzles/pour_apart.json"));
+	p.click("pause"); // (an action too: the clock still, so the lab before the undo is the lab the redo gives back)
+	p.place_elsewhere("acid");
+	const std::unique_ptr<lab::Lab> before = p.ui->lab().copy();
+	p.key(lab::Ui::KeyUndo);
+	const std::unique_ptr<lab::Lab> undone = p.ui->lab().copy();
+	p.key(lab::Ui::KeyRedo);
+	CHECK_MESSAGE(lab::check_u1(*before, p.ui->lab()).empty(), lab::check_u1(*before, p.ui->lab()));
+	// the self-test: a redo that gave the undone lab back (its entry corrupted) is found
+	const std::string fired = lab::check_u1(*before, *undone);
+	CHECK(fired.rfind("U1", 0) == 0);
+}
