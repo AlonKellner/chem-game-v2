@@ -456,6 +456,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				item.place = Place::Bench;
 				item.col = j.at("at").at(0).get<int>();
 				item.row = j.at("at").at(1).get<int>();
+				if (kind == "water_tap") { // (Stage 1386) a bench from before: its spout where it was
+					item.col += j.value("hangs", false) ? 0 : Impl::tap_shift_squares();
+					item.hangs = true;
+				}
 				if (!impl->on_grid(item.col, item.row, item.w, item.h) || impl->standing_in(item.col, item.row, item.w, item.h) >= 0) {
 					why = "item \"" + item.id + "\" stands off the bench's grid, or where something else stands";
 					return nullptr;
