@@ -204,6 +204,102 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1459.1 (2026-12-25, Stage 1453; a filtered check that ran no test fails)
+
+- **A check that ran nothing no longer passes** (QA, the findings ledger's Q-11; Watch's requirements;
+  `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`): `make remote-check TC= LSF=` built chem_tests and gave it lab_tests'
+  files, ran 0 test cases and said "every shard passed" (thirteen runs in a week, eight on branches not landed). A
+  filtered remote check whose shards together ran no case or entry fails, naming its filter; TC= with LTC= or LSF= is
+  refused (two checks, or RE=); `make check` by area fails on a regex that matches no entry.
+  - **No record moves**: tooling alone.
+
+## 0.1459.0 (2026-12-25, Stage 1459; a split play's debt, by a command)
+
+- **An experiment in parts, accepted dearer, is recorded by one command** (tooling; `docs/TDD_1459_A_SPLIT_PLAY_OWED.md`):
+  `make pace-work ONLY=id WHOLE=1 OWED='...'`, its whole and then its parts; a new debt keeps the old one's words.
+
+## 0.1458.0 (2026-12-25, Stage 1458; the gate says what it left out)
+
+- **The gate says what it left out** (tooling; `docs/TDD_1458_WHAT_THE_GATE_LEFT.md`): its last line counts the tests a change reaches that were
+  not run, kept by run (`ci.py left RUN`); a change to the species or the reactions runs every headless session.
+
+## 0.1457.11 (2026-12-25, Stage 1424; a secret vessel tells its weight and keeps its room)
+
+- `docs/TDD_1424_SECRET_WEIGHT.md`. The user's rule (R-LESSON-2): weight shown freely, secret or not; the room kept, so
+  no density is read off two numbers (q1472).
+
+## 0.1457.10 (2026-12-25, Stage 1431; puzzle 44's methyl orange)
+
+- Puzzle 44's second dye is methyl orange (Stage 1307), as its sodium salt: water and caustic soda take one yellow in it and
+  the acids red, held in a test by the eye metric (`docs/TDD_1431_TWO_DYES_ORANGE.md`). No record moves.
+
+## 0.1457.9 (2026-12-25, Stage 1416; the secret puzzles' mystery labels, first puzzle 27)
+
+- `docs/TDD_1416_MYSTERY_LABELS.md`. Puzzle 27's six cups each wear the mystery guess "salt water"; solved, the three
+  salt cups tick, the others cross with "it held H2O".
+
+## 0.1457.8 (2026-12-25, Stage 677; the puzzle lessons, designed with the user)
+
+- `docs/TDD_677_PUZZLE_LESSONS.md`. `docs/roadmap/PUZZLES.md` and `PUZZLE_WALKTHROUGHS.md` iteration 4 (the user's round 3, q1481
+  approved); four puzzle titles that point the way.
+
+## 0.1457.7 (2026-12-25, Stage 1409; a refused put-down says where the thing went back)
+
+- **A refused put-down says where the thing is** (Playtest round 3): a cuvette let go on m1's square said only `"m1"
+  stands there` and went back into the spectrophotometer's well unsaid. Now it adds `"m2" is back where it was, at
+  "spec"`, and the like for every place a thing goes back to (its square, its rack, the vessel it is on or in, Supplies).
+  - **No record moves**. docs/TDD_1409_PUT_BACK_SAID.md.
+
+## 0.1457.6 (2026-12-25, Stage 1419; the pH meter in puzzles 37, 38 and 41, none in 44 and 45)
+
+- `docs/TDD_1419_PUZZLE_METER.md`. The user's P16: the meter allowed where the lesson is not the dye.
+
+## 0.1457.5 (2026-12-25, Stage 1418; docs/TDD_1418_GRAIN_JOIN_LIMIT.md)
+
+- Saltpetre's grain join (Stage 1294) is held within the user's 15 % of the exact join (q1428: it reads 11 % at rest, 6 % stirred).
+
+## 0.1457.4 (2026-12-25, Stage 1354; a pour's stream on its vessel's own layer)
+
+- **A pour's stream is always on its own vessel's layer**: the glass and its stream took their layer by two rules, and in
+  sulfate's step 4 the pipette's stream was behind its own glass. Now one rule (`nearer_eye`). A behaviour change of the
+  screen only: no lab record moves. Sulfate's step 15 row, the backlog's lead, is not a layer's: it stands, its cause
+  narrowed in the TDD (Open).
+
+## 0.1457.3 (2026-12-25, Stage 1420; a stirred column's row holds what was left unweighed)
+
+- **The check of what gravity gave a stirred column reads the sum it was rounded from** (`docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`): its row in the trace left out the part that weighs nothing in the ledger, so Z1 fired where that part, a
+  fiftieth of a quantum, carried the sum over a half (`lab_tests.column_lab.5` on a train). No state, record or limit changes.
+
+## 0.1457.2 (2026-12-25, Stage 1358; the user's nickel crystals looked at again)
+
+- `docs/TDD_1358_NICKEL_CRYSTALS_LOOK.md`. A test from the user's save: their bottle of nickel sulfate boiling down draws its bubbles to its surface (mended in Stage 1357). Their flickering specks are the renderer's grain on the growing heap (Screen's); the flame's jump at the crystals' onset is Torch's 1413; the lab's stop was Stage 1381. No behaviour changes.
+
+## 0.1457.1 (2026-12-25, Stage 1374; a cup carried onto an unlit burner is told how a vessel is heated)
+
+- `docs/TDD_1374_ONTO_THE_BURNER.md`. Playtest (one_burner): a cup dropped on the gas burner said "the burner burner is
+  not lit"; now the burner is named once and how a vessel is heated follows. Lit, the flame test is done, unsaid (a message
+  is a refusal's). No record moves.
+
+## 0.1457.0 (2026-12-25, Stage 1457; carried is landed)
+
+- **A stage that landed inside another is no longer told as left out** (tooling; `docs/TDD_1457_CARRIED_IS_LANDED.md`): the alarms and
+  the errors' ledger ask whether its tip is on main, not only whether a merge there has its name.
+
+## 0.1447.0 (2026-12-25, Stage 1447; two experiments' points made again side by side)
+
+- **Two experiments' points made again side by side** (tooling; `docs/TDD_1447_POINTS_SIDE_BY_SIDE.md`): a train that makes both alum's and
+  solubility's again waits about 5 minutes less for them.
+
+## 0.1442.1 (2026-12-25, Stage 1441; a row a session in the main checkout)
+
+- **A row a session in the main checkout** (tooling; `docs/TDD_1441_ONE_ROW_A_SESSION.md`): `make status` there no longer writes over
+  another session's line, and `make sessions-status` hides landed stages' older rows (`ALL=1` shows them).
+
+## 0.1442.0 (2026-12-25, Stage 1442; main's record of now, not an older one)
+
+- **A merge no longer keeps an old record of main's** (tooling; `docs/TDD_1442_MAINS_OLDER_RECORD.md`): where a branch's golden record
+  or session is only one main had before, main's of now is taken, and nothing is marked to be made again.
+
 ## 0.1434.9 (2026-12-25, Stage 1386; the tap facing the player)
 
 - The water tap is drawn as the player faces it (`docs/TDD_1386_TAP_FACING.md`): its footprint is what hangs over its
