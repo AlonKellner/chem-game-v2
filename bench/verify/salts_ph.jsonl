@@ -1,9 +1,9 @@
-{"digest":"f465da29920b44a27f96dd72421955ea205b7641aad7c346a4640046a519b44c","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"f465da29920b44a27f96dd72421955ea205b7641aad7c346a4640046a519b44c","do":"step 2: Their pH","i":1,"step":0}
-{"digest":"5535117a4a8eb641424a2b64102dc06334698c440842c4d4720d450b5654b3fd","do":"step 3: The spectrophotometer","i":2,"step":0}
-{"digest":"aacc4d65709ec457ce118b4e80e4936b0e8eaceb0548eadbead647700df79328","do":"step 4: 616 nm","i":3,"step":0}
-{"digest":"50e19d98b0381d181c8c336baf0bdab7d99a561da782b38e8f5a3c359cf8f8a2","do":"step 5: The blank","i":4,"step":0}
-{"digest":"4ecef91455138edaca9526c35f911600d9791691c08e817a38e1d03d5d8406b2","do":"step 6: All yellow","i":5,"step":0}
-{"digest":"948d319c9e2d7776832647184fda0a19d4c736f9c307251bccdfc05e6440f115","do":"step 7: All blue","i":6,"step":0}
-{"digest":"0af53444896b940027aff4a5f3e49e2ee3b65e98e602bbf721a5ae012d843e52","do":"step 8: In the buffer","i":7,"step":0}
-{"digest":"0af53444896b940027aff4a5f3e49e2ee3b65e98e602bbf721a5ae012d843e52","do":"the report","i":8,"step":0}
+{"digest":"48b5674dea5de178d6d8adb623366568830e6a38674bfba29b2ec6735b2bf88c","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"48b5674dea5de178d6d8adb623366568830e6a38674bfba29b2ec6735b2bf88c","do":"step 2: Their pH","i":1,"step":0}
+{"digest":"ba341901518442a970fd2360a271e6f69c6a5b882f43f118512d407f8c365cb7","do":"step 3: The spectrophotometer","i":2,"step":0}
+{"digest":"8753be9af8a55a906b72d77a2c7b1f33d7cd890c777665d625f589e0ea3be7cf","do":"step 4: 616 nm","i":3,"step":0}
+{"digest":"726ac46515e0b883cab42286532f9d35606f274b35c79820c71d05c0171639f5","do":"step 5: The blank","i":4,"step":0}
+{"digest":"f3e636c40c21e5e48581cbc46c1fb7050d08afb4e1575af40fdd0df673110cbd","do":"step 6: All yellow","i":5,"step":0}
+{"digest":"95bde5a058df4b4ba426763a28c82e9f95b78b28f3f3f95cbe2c1c69ba13479a","do":"step 7: All blue","i":6,"step":0}
+{"digest":"7d09992a922ddf80a56d904948c07941dfb4cb3c2b2767bfaa442145130eb9d1","do":"step 8: In the buffer","i":7,"step":0}
+{"digest":"7d09992a922ddf80a56d904948c07941dfb4cb3c2b2767bfaa442145130eb9d1","do":"the report","i":8,"step":0}

@@ -1,28 +1,28 @@
-{"digest":"9dd09cc4abf0f428e0fe550b5a5780db3f83ac597f4f677e31dee184dd6bc253","do":"step 1: The empty crucible weighed","i":0,"step":0}
-{"digest":"9d1865ca31f6f4b20fe2d18729c1fa3ac9eb6280e5a18693b548cded4cb687e0","do":"step 2: Off the balance","i":1,"step":0}
-{"digest":"16af952f3278a0fec9d92ac8f271e970afb2f700accbdbda92b1791a61ca9abe","do":"step 3: 25.00 mL of the unknown","i":2,"step":1}
-{"digest":"6ab0cc70fd9ee21c27d834d26b3ece4c6b06d5bac0638d7275f806ef5bbc14e8","do":"step 4: Until it is empty","i":3,"step":2152}
-{"digest":"cbb3363b9a629ee2f2cb88dd65ce6959a9f5e25ed0e89998551532e706966a7e","do":"step 5: The pipette away","i":4,"step":2152}
-{"digest":"c044ffa061dbfbdf31297da799856ee30d213e77f420c8028a831cd5e348a0fb","do":"step 6: Barium chloride, in excess","i":5,"step":2321}
-{"digest":"0e01e13357a9563806f121ba6d885e7b1005b65ec55560f8e28e4bbddc2ca177","do":"step 7: The crucible on the suction flask","i":6,"step":2321}
-{"digest":"604281ea01356cca642c7f7f22e46c84ee3038095bb399b09336eb9e982703d4","do":"step 8: Pour it through","i":7,"step":2372}
-{"digest":"63bf7cab66408ea3a9ca7ea53f6bf5f41b4a097e0429e7e89726c9f836af2843","do":"step 9: Until it has run through","i":8,"step":2643}
-{"digest":"1706ce40b791e12ebf618472228cf16f7b73bcb1f909faa8b15d874ffb366a04","do":"step 10: Again","i":9,"step":2694}
-{"digest":"b9c4ba989ce20311739bcbff56705b5839dc5be100bb291ab1acccd5d3bebbdb","do":"step 11: Until it has run through","i":10,"step":2987}
-{"digest":"f3654e57dbd2d8c32b250e9257d79569c1652dda7d94419ce6c68e797b5a58c7","do":"step 12: Again","i":11,"step":3038}
-{"digest":"cb9c8c3e7012d567f634713a8b620aa43c1347787db9328f5776b74ae7e01aca","do":"step 13: Until it has run through","i":12,"step":3327}
-{"digest":"7a3eaa12c1385aa54502fdf87f1114d27854abe33836410dab75775f44743e33","do":"step 14: The rest of the solid","i":13,"step":3337}
-{"digest":"9dc54115bfebd3e610976841a604772a02588fdec23f002a3f716723843dbbab","do":"step 15: Until it has run through","i":14,"step":3452}
-{"digest":"3b3250cf6cc53f893d6bfd9b9258daf4f01e24472decb9440096165c1c5c143b","do":"step 16: Washed","i":15,"step":3496}
-{"digest":"b8faa23733755cbae56ef1b4a9d4aab4964dfe7430cc92aee56687c1c62250f5","do":"step 17: Until it has run through","i":16,"step":3684}
-{"digest":"f7eb6e49057a5d317830b77259174e29d5faf8594efc6d6f1457df4b217c1b69","do":"step 18: Washed again","i":17,"step":3721}
-{"digest":"6c72549f7f6e98f7cdfe05aaa64cd3bcd40384d2751dd5ed9c2ad31dadbb0a9b","do":"step 19: Until it has run through","i":18,"step":3887}
-{"digest":"77883dc2334947d116c4e68066a83f45a2dc68dd5579a268cbdd3000003fe7a2","do":"step 20: Into the oven","i":19,"step":3887}
-{"digest":"80b79f1b730417ca0cbaa8ebd90c64c2bad71ca806627cb52387d900eaa63cd6","do":"step 21: Until it is dry","i":20,"step":30314}
-{"digest":"d511bdbb4eb4b4670eeb0865f77729c837017c91b3a24bb573b6c82d8670001c","do":"step 22: Out, to cool","i":21,"step":36057}
-{"digest":"77af9f1a2ab677aba8802a7a4019f4036888ce70ee62db6cdb819409f4cd2e19","do":"step 23: Weighed","i":22,"step":36057}
-{"digest":"afcb0685b52f38ef1ea1606c5e044a35ce650e381b41a90bf61c30ed7f8b2499","do":"step 24: Again, to constant mass","i":23,"step":36057}
-{"digest":"0fdfdd39b5cba7366b0d5b98353681704c1a4e9191bf36217af9b0abcfd1ca63","do":"step 25: Warmed again","i":24,"step":36174}
-{"digest":"81431dfd811c044057df96146565de38c509f033d099a97491984e5ff50c5ee5","do":"step 26: Out, to cool again","i":25,"step":36884}
-{"digest":"2193d9eac9875dbbb9cd1d8461bda040d70523d1252c3af26d8515bb0b8b7fa3","do":"step 27: Weighed again","i":26,"step":36884}
-{"digest":"2193d9eac9875dbbb9cd1d8461bda040d70523d1252c3af26d8515bb0b8b7fa3","do":"the report","i":27,"step":36884}
+{"digest":"256055757dd3b035c8db4446acaf41a7093cefc9205af4d9f87951e9bccfa7fd","do":"step 1: The empty crucible weighed","i":0,"step":0}
+{"digest":"ed638add645ed28c68d637d8668efd61abef4cafd84e424546d2da490b1770f8","do":"step 2: Off the balance","i":1,"step":0}
+{"digest":"992077f62385bc41a36b4f4004143ba1bae059548d65970ba6d2c2ab982c8bda","do":"step 3: 25.00 mL of the unknown","i":2,"step":1}
+{"digest":"99f829bdc8ea9e0d86cc00be14e545c70d802cfff0347077052d37e1a8ff9757","do":"step 4: Until it is empty","i":3,"step":2152}
+{"digest":"7608b71d75726b7f340d053a4c6c9e4aec8071d68df3399937e3ba1259fd4c94","do":"step 5: The pipette away","i":4,"step":2152}
+{"digest":"b6aa94210ca8f1f45c05009bae578dd7237f8a466cb8d9358f5010b81c3ef40c","do":"step 6: Barium chloride, in excess","i":5,"step":2321}
+{"digest":"0afa02128e46b6377bb4932cdc07722313a354f671255122f01a0b7b5a326406","do":"step 7: The crucible on the suction flask","i":6,"step":2321}
+{"digest":"9cc95f2a93b21fe0c5899129caf156cf1d8fff6ad0ab590cae085f88cbea2dd1","do":"step 8: Pour it through","i":7,"step":2372}
+{"digest":"b364b87b8523c3d67540e478c0824927acce7425033fa2c5097aaeeaf118ddfa","do":"step 9: Until it has run through","i":8,"step":2643}
+{"digest":"45dd8f12a4305b5f2ad676c42f1241f5e90d76e5f0af6ba9c5c89eaad44164d3","do":"step 10: Again","i":9,"step":2694}
+{"digest":"eddc6995f8d7c044ec3b74b08ddea8fea166830b5bce20c5061577052533cfbe","do":"step 11: Until it has run through","i":10,"step":2987}
+{"digest":"5a6d15df0dca32b5f7212eb75a42abfbb0c959f82c8895d2ee13b8161c405cd2","do":"step 12: Again","i":11,"step":3038}
+{"digest":"767fc701c60be953a4f2f96edec649046ed3b56d1ea41377a1881214d202a6d3","do":"step 13: Until it has run through","i":12,"step":3327}
+{"digest":"0770c8f50fd50b5b260f402767e6d5c4288c8b2ffce5d0c57f56c36003e83002","do":"step 14: The rest of the solid","i":13,"step":3337}
+{"digest":"7d3d6c308300e7e844303b01be86c7910894fc3fdcc65db345adf782f3ea291d","do":"step 15: Until it has run through","i":14,"step":3452}
+{"digest":"1130444da99ee1e4d52834a8d6ceeb6896e6b862f5334de5873e824e42f60343","do":"step 16: Washed","i":15,"step":3496}
+{"digest":"5d9518d12283435871d8f1d9865f4e896cc8e7219b439dcf475bf7f99d0ed61d","do":"step 17: Until it has run through","i":16,"step":3684}
+{"digest":"05188d112d62d61fba026ceba5dcffb1fd5a6aba6864710dedb94ff4062a7acb","do":"step 18: Washed again","i":17,"step":3721}
+{"digest":"424a4ce2eed9568cd312abe0816897dc0451cb32c29cd7be735f62b42eb148b8","do":"step 19: Until it has run through","i":18,"step":3887}
+{"digest":"aeec0b676c831c6fd9328afb6f01ace3d27acd1ef66ee583a76bde1063c3ca4e","do":"step 20: Into the oven","i":19,"step":3887}
+{"digest":"60529be112c03a7642883fc9f679f369284fe5cde38cee131503614c6b1c3a4b","do":"step 21: Until it is dry","i":20,"step":30322}
+{"digest":"4540b3fd48deb66ab8a47ec98e5e3ac2ee19e312aecb45982025004a5fd8ad89","do":"step 22: Out, to cool","i":21,"step":36137}
+{"digest":"ed02edbd708d0b20d7ee724f506d49069240e9db4acdaa3e43a0b4c92c10a32e","do":"step 23: Weighed","i":22,"step":36137}
+{"digest":"dc36b1265f959897e87fd6f56c56ec394417401c0b1d1472e89c9f658e6a11d2","do":"step 24: Again, to constant mass","i":23,"step":36137}
+{"digest":"ed3700c93a38dca4187a05032a1ccec9343556e584261e731214404b54e60e20","do":"step 25: Warmed again","i":24,"step":36237}
+{"digest":"2388b5372b084fcab92283e55118e880b12abacc035f73af939a160a2c0e11bf","do":"step 26: Out, to cool again","i":25,"step":36930}
+{"digest":"0847d9857e4e5fdc1316354864412449f29b7b6a0a7555bb6ea38c8e15ab549c","do":"step 27: Weighed again","i":26,"step":36930}
+{"digest":"0847d9857e4e5fdc1316354864412449f29b7b6a0a7555bb6ea38c8e15ab549c","do":"the report","i":27,"step":36930}
