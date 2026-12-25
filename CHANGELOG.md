@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1306; a copied simulation's memos start empty)
-
-- `chem::Memo<T>`: Stage 1041's six memos (places, shapes, densities, tables, factors, ideals) start empty in a copy of the simulation. A lab rolled back to its copy after a refused command built them from its freed original's columns: a use after free in `Simulation::placed`, caught by main's sanitizers. A test plays a refused command mid-spin against a twin. docs/TDD_1306_MEMOS_START_EMPTY.md.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -95,6 +91,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1325.6 (2026-12-25, Stage 1306; a copied simulation's memos start empty)
+
+- `chem::Memo<T>`: Stage 1041's six memos (places, shapes, densities, tables, factors, ideals) start empty in a copy of the simulation. A lab rolled back to its copy after a refused command built them from its freed original's columns: a use after free in `Simulation::placed`, caught by main's sanitizers. A test plays a refused command mid-spin against a twin. docs/TDD_1306_MEMOS_START_EMPTY.md.
 
 ## 0.1325.5 (2026-12-24, Stage 1234; the water tap says what its main holds)
 
