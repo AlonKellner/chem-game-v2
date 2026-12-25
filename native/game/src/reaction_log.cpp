@@ -115,18 +115,24 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 	return true;
 }
 
-std::string table_formula(std::string_view written) {
+std::string table_formula(std::string_view written, const chem::SpeciesTable &table) {
 	if (written.empty() || (written.back() != '+' && written.back() != '-')) {
 		return std::string(written);
 	}
-	// each built-in ion's written form, to its table formula (made once)
-	static const std::map<std::string, std::string, std::less<>> known = [] {
-		std::map<std::string, std::string, std::less<>> m;
-		for (const chem::SpeciesDef &d : chem::builtin_species().all_species()) {
-			m.emplace(chem::written(d.formula), d.formula);
+	// each of the table's ions' written forms, to its table formula (made once a table: a row is laid each frame)
+	struct Known {
+		const chem::SpeciesTable *table = nullptr;
+		uint64_t serial = 0;
+		std::map<std::string, std::string, std::less<>> forms;
+	};
+	thread_local Known cache;
+	if (cache.table != &table || cache.serial != table.serial()) {
+		cache = Known{ &table, table.serial(), {} };
+		for (const chem::SpeciesDef &d : table.all_species()) {
+			cache.forms.emplace(chem::written(d.formula), d.formula);
 		}
-		return m;
-	}();
+	}
+	const auto &known = cache.forms;
 	if (const auto found = known.find(written); found != known.end()) {
 		return found->second;
 	}
@@ -148,7 +154,7 @@ std::string table_formula(std::string_view written) {
 	return std::string(body) + sign + (size.empty() ? std::string("1") : std::string(size));
 }
 
-std::vector<typeset::Run> equation_runs(std::string_view equation, uint32_t color) {
+std::vector<typeset::Run> equation_runs(std::string_view equation, uint32_t color, const chem::SpeciesTable &table) {
 	std::vector<typeset::Run> out;
 	const std::vector<std::string_view> sides = split(equation, " -> ");
 	for (size_t s = 0; s < sides.size(); ++s) {
@@ -188,7 +194,7 @@ std::vector<typeset::Run> equation_runs(std::string_view equation, uint32_t colo
 			if (!coefficient.empty()) {
 				out.push_back(text_run(std::string(coefficient), color));
 			}
-			std::vector<typeset::Run> f = typeset::formula_runs(table_formula(term), color, 0);
+			std::vector<typeset::Run> f = typeset::formula_runs(table_formula(term, table), color, 0);
 			if (!f.empty() && !coefficient.empty()) {
 				f.front().glued = true; // (a coefficient is never parted from its formula)
 				f.front().gap_em = 0.25f;

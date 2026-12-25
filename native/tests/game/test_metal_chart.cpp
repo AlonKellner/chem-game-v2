@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 
 namespace {
@@ -267,7 +268,9 @@ TEST_CASE("the metal chart: at a person's pace: the metals tab shows a row once 
 	CHECK(fourteen);
 	const nlohmann::json p = nlohmann::json::parse(ui->progress());
 	REQUIRE(p.contains("met")); // (the compendium's memory: the species met)
-	CHECK(std::find(p.at("met").begin(), p.at("met").end(), "copper_sulfate_aq") != p.at("met").end());
+	const std::set<std::string> kept_met = p.at("met").get<std::set<std::string>>(); // (what the beaker showed: its ions)
+	const std::vector<const lab::MetalRow *> kept_rows = lab::rows_met(lab::builtin_metal_chart(), kept_met, lab::builtin_table());
+	CHECK(std::any_of(kept_rows.begin(), kept_rows.end(), [](const lab::MetalRow *r) { return r->id == "copper_ion"; }));
 	// kept with progress: another screen given it shows copper's row with nothing handled; one given an older file
 	// (no "met") shows none
 	for (const bool kept : { true, false }) {

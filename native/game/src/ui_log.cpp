@@ -3,6 +3,8 @@
 #include "ui_impl.hpp"
 
 #include <algorithm>
+#include "chem/math.hpp"
+
 #include <cmath>
 
 namespace lab {
@@ -51,7 +53,7 @@ auto Ui::Impl::ease_lists(double seconds) -> void {
 	if (!(seconds > 0.0)) {
 		return;
 	}
-	const double keep = std::exp(-seconds / SCROLL_EASE_S);
+	const double keep = chem::portable::exp(-seconds / SCROLL_EASE_S);
 	for (Scrolled *s : { &log_scroll, &chart_scroll }) {
 		s->at = s->to + (s->at - s->to) * keep;
 		if (std::fabs(s->at - s->to) < 0.25) {
@@ -61,7 +63,7 @@ auto Ui::Impl::ease_lists(double seconds) -> void {
 }
 
 auto Ui::Impl::log_row_runs(const LoggedReaction &r) const -> std::vector<typeset::Run> {
-	return equation_runs(r.equation, INK);
+	return equation_runs(r.equation, INK, table_of(lab_view.table));
 }
 
 auto Ui::Impl::log_row_height(const LoggedReaction &r) const -> float {

@@ -3,6 +3,7 @@
 // newest first, scrolled with no frame's jump.
 #include "lab/lab.hpp"
 #include "lab/reaction_log.hpp"
+#include "lab/tables.hpp"
 #include "lab/text_spans.hpp"
 #include "lab/ui.hpp"
 #include "reach.hpp"
@@ -100,7 +101,7 @@ std::string progress_with(int n) {
 } // namespace
 
 TEST_CASE("the reaction log: an equation's runs, its arrow a mark whose width is part of the line's measured width; TX1 holds (Stage 1173)") {
-	const std::vector<Run> runs = lab::equation_runs("CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)", 0xffffffffu);
+	const std::vector<Run> runs = lab::equation_runs("CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)", 0xffffffffu, lab::builtin_table());
 	const auto arrow = std::find_if(runs.begin(), runs.end(), [](const Run &r) { return r.mark == Mark::Arrow; });
 	REQUIRE(arrow != runs.end());
 	CHECK(arrow->text.empty());
@@ -140,11 +141,11 @@ TEST_CASE("the reaction log: an equation's runs, its arrow a mark whose width is
 		CHECK(lab::typeset::width_of(line, size) <= 160.0 + lab::typeset::width_of(*arrow, size));
 	}
 	// an ion's charge as chem::written puts it, back in the table's spelling
-	CHECK(lab::table_formula("Ca2+") == "Ca+2");
-	CHECK(lab::table_formula("SO4 2-") == "SO4-2");
-	CHECK(lab::table_formula("H+") == "H+1");
-	CHECK(lab::table_formula("HCO3-") == "HCO3-1");
-	CHECK(lab::table_formula("CO2") == "CO2");
+	CHECK(lab::table_formula("Ca2+", lab::builtin_table()) == "Ca+2");
+	CHECK(lab::table_formula("SO4 2-", lab::builtin_table()) == "SO4-2");
+	CHECK(lab::table_formula("H+", lab::builtin_table()) == "H+1");
+	CHECK(lab::table_formula("HCO3-", lab::builtin_table()) == "HCO3-1");
+	CHECK(lab::table_formula("CO2", lab::builtin_table()) == "CO2");
 }
 
 TEST_CASE("the reaction log: kept with progress, written only when it holds a row; an old file is written back as it was; a broken one refused (Stage 1173)") {
