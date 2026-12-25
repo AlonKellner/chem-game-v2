@@ -26,7 +26,7 @@ size_t characters(const std::string &s) {
 	return static_cast<size_t>(std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xc0) != 0x80; }));
 }
 
-std::string shown_text(const labels::Type &t, const std::string &s) {
+std::string label_text(const labels::Type &t, const std::string &s) {
 	std::string out = s;
 	if (characters(out) > SHOWN_MOST) {
 		size_t n = 0, k = 0;
@@ -41,7 +41,7 @@ std::string shown_text(const labels::Type &t, const std::string &s) {
 }
 
 float width_of(const labels::Type &t, const std::string &s) {
-	const float text = CHAR * static_cast<float>(characters(shown_text(t, s)));
+	const float text = CHAR * static_cast<float>(characters(label_text(t, s)));
 	if (t.shape == labels::Shape::Disc) {
 		return std::max(H + 2.0f, text + 2.0f * PAD);
 	}
@@ -135,7 +135,7 @@ auto Ui::Impl::follow_labels() -> void {
 						if (!l.right) {
 							h.held = held_words(v, true);
 							const std::string under = "it held " + held_words(v, false);
-							h.w = std::max(h.w, SIGN + CHAR * static_cast<float>(characters(shown_text(t, under))) + PAD);
+							h.w = std::max(h.w, SIGN + CHAR * static_cast<float>(characters(label_text(t, under))) + PAD);
 							h.h += SECOND;
 						}
 					}
@@ -410,7 +410,7 @@ auto Ui::Impl::paint_labels() -> void {
 			break;
 		}
 		// its sign and its text
-		const std::string words = shown_text(t, l.text);
+		const std::string words = label_text(t, l.text);
 		float tx = x + SIGN;
 		switch (t.sign) {
 		case labels::Sign::Flask:
@@ -446,7 +446,7 @@ auto Ui::Impl::paint_labels() -> void {
 		text(tx, cy + 6, words, ink, TEXT);
 		if (!l.held.empty()) { // (Stage 1246) under a wrong guess, what was held
 			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))], false);
-			text(x + SIGN, cy + 6 + SECOND, shown_text(labels::TYPES[0], under), faded(t.ink, l.alpha * l.tick), TEXT);
+			text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], under), faded(t.ink, l.alpha * l.tick), TEXT);
 		}
 		if (l.answered) {
 			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
