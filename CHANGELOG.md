@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1359; the lab's sound at the clock's speed: higher and faster and fading to 10x, lower and slower to 0.1x, a cue in its place)
+
+- `docs/TDD_1359_SOUND_AT_THE_CLOCKS_SPEED.md`. The user's design (2026-12-25): the lab's sound is a tape played at the
+  clock's speed, its pitch and pace the speed's exactly, fading by its distance from 1x on a log scale to none at 10x and
+  0.1x; a soft pink noise rising above 1x and a deep brown noise sinking below take its place, tied to no event. At 1x
+  sample for sample as before. Stage 1182's and 1189's speed tests (denser at 10x, held at 60x, rarer in slow motion)
+  give way to the new law's.
+
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
 
 - Puzzle 35, fill the balloon, keep it full (the fizz of acid on chalk, the balloon on at once), and puzzle 74, red out

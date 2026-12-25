@@ -718,6 +718,11 @@ header. The clauses stage by stage follow, a section a layer.
   `ui_sound.cpp`'s `sound_scene`: the clock's speed, to it at the most. Tests: `test_sound.cpp`.
 - (Stage 1189, `docs/TDD_1189_HELD_PAST_60X.md`, GAME_SPEC §13.22) `test_sound.cpp`: the user's choice (q1104) held at
   a person's pace: past 60x as at 60x, slow motion at its own pitch.
+- (Stage 1359, `docs/TDD_1359_SOUND_AT_THE_CLOCKS_SPEED.md`, GAME_SPEC §13.22) `sound.hpp`: `Mixer::set_speed`, its
+  tape (`render` reads `render_lab`'s sound at the speed, a fourth-order low-pass under its Nyquist, Catmull-Rom between
+  samples) and the speed's cue (pink above 1x, brown below), `Data`'s `speed_*` and `cue_*`; `ui_sound.cpp`: the clock's
+  speed to the mixer; `chem_tool sound`'s `"speeds"`. Tests: `test_sound.cpp` (Stage 1182's and 1189's speed tests
+  replaced).
 - (Stage 894, GAME_SPEC §13.22) `sound.hpp`: `Data`'s crack (`crack_click_pa`, `crack_click_s`, `crack_ticks`, `crack_tick`); `ui_sound.cpp`: a crack's blow where it cracked, its click, its ticks on the screen's clock.
 - (Stage 684) `smells.hpp`, `src/smells.cpp`: the table of smells (`docs/roadmap/SMELL.md` step 4): `Smell` (words, look, threshold as a share of the air, pleasantness, irritant, `said`, `guessed`), `Smells::read` (a text to a table, or null and why: the library reads no file), `of_species`, `named`, `odourless`, `without`. `data/smell/` is a part a copy may leave out, under its own licence, never compiled in; `chem_tool smell` (`native/hosts/headless/smell.cpp`) reads it beside the program. `tools/smell_rows.py` holds it, `tools/check_sources.py` `PARTS` lets it be absent.
 - (Stage 1274, GAME_SPEC §13.18) `ui_impl.hpp`'s `details_foot`: the foot of the lowest control or drawing in the details; `paint_readout`'s `row` stands under it.
