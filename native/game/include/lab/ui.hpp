@@ -116,8 +116,11 @@ public:
 	// arrows within a grid's group, KeyMenu (Shift+Enter, the menu key) a right-click at the focus; Enter and a space
 	// press the focus (a field focused takes them as typed). A press so is the press a click at the focus makes, and
 	// recorded as the pointer's.
+	// (Stage 1436, GAME_SPEC §13.1 "Undo"; docs/TDD_1436_UNDO_REDO.md) KeyUndo (Ctrl+Z, Cmd+Z) the last action undone, the
+	// lab as it was before it; KeyRedo (Ctrl+Shift+Z, Cmd+Shift+Z) the action undone done again. A stub until the stage
+	// lands: KeyRedo is recorded and does nothing, KeyUndo is still Stage 34's trash's
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
-		KeyRight = 11, KeyMenu = 12 };
+		KeyRight = 11, KeyMenu = 12, KeyRedo = 13 };
 	void key(Key key, uint32_t codepoint = 0);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the bench and the wall above it (Stage 290: the
 	// cabinet and the outbox stay as they are, with the top bar, the readout's column and the panels), from 1x (all of

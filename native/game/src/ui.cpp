@@ -2141,6 +2141,9 @@ void Ui::key(Key key, uint32_t codepoint) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
+	if (key == KeyRedo) {
+		return; // (Stage 1436: a stub until the undo log, docs/TDD_1436_UNDO_REDO.md)
+	}
 	if (impl_->tutor_rec) {
 		// (Stage 234) as a typing writes it: text, and Enter, Backspace and Escape as "\n", "\b", "\x1b"
 		impl_->tutor_rec->typed(key == KeyText ? utf8_text(codepoint) : key == KeyEnter ? "\n" : key == KeyBackspace ? "\b" : key == KeyEscape ? "\x1b" : "");
