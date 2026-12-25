@@ -97,3 +97,26 @@ TEST_CASE("secret walk-throughs: 18, heavier for its size, by what the screen te
 	}
 	CHECK(h.solved());
 }
+
+TEST_CASE("secret walk-throughs: a bench's secret rules are read, written back and the stricter kept; a rule naming something unknown is refused (Stage 1402)") {
+	lab::Limits l;
+	std::string why;
+	REQUIRE(lab::limits_from(nlohmann::json::parse(R"({"secret": [{"hides": ["contents"]}, {"items": ["a"], "hides": ["volume"]}]})"), l, why));
+	CHECK(l.hides("a", "contents"));
+	CHECK(l.hides("a", "volume"));
+	CHECK(l.hides("b", "contents"));
+	CHECK_FALSE(l.hides("b", "volume"));
+	CHECK_FALSE(l.hides("a", "mass"));
+	lab::Limits again;
+	REQUIRE(lab::limits_from(lab::limits_json(l), again, why));
+	CHECK(again == l);
+	lab::Limits plain;
+	REQUIRE(lab::limits_from(nlohmann::json::parse(R"({"secret": true})"), plain, why));
+	CHECK(plain.hides("b", "mass")); // (true: contents, mass, ph, pressure, conductivity)
+	CHECK_FALSE(plain.hides("b", "volume"));
+	const lab::Limits both = lab::strictest(l, plain);
+	CHECK(both.hides("b", "mass"));
+	CHECK(both.hides("a", "volume"));
+	CHECK_FALSE(lab::limits_from(nlohmann::json::parse(R"({"secret": {"hides": ["colour"]}})"), l, why));
+	CHECK(why.find("colour") != std::string::npos);
+}

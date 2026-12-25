@@ -442,7 +442,9 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 	const auto told = [&](const std::string &s, uint32_t color = INK, float size = 17) { out.push_back(Told{ s, color, size, false }); };
 	// (Stage 1170, R-LESSON-2) the player's own label, under its own; a secret vessel tells no more than an eye and a
 	// thermometer find
-	const bool secret = lab_view.secret;
+	// (Stage 1402) what this vessel keeps, as its bench's data says, until the bench is solved
+	const auto keeps = [&](const char *what) { return lab_view.secret && lab_view.limits.hides(v.id, what); };
+	const bool secret = keeps("contents");
 	const auto told_second = [&] {
 		if (!v.second_label.empty()) {
 			told("your label: \"" + v.second_label + "\"", INK, 16);
@@ -489,12 +491,12 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 			// (Stage 405, I1b off: two places more)
 			told(joined({ v.read_c && !limits.withholds("celsius") ? text_of(v.read_exact ? "thermometer %.3f C" : "thermometer %.1f C", *v.read_c) : std::string(),
 					v.read_ph && !limits.withholds("ph") ? text_of(v.read_exact ? "pH meter %.4f" : "pH meter %.2f", *v.read_ph) : std::string(),
-					v.read_us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
+					v.read_us_cm && !keeps("conductivity") && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
 		} else {
 			told(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
-					v.kind == "vessel" && !secret && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
-					v.ph && !secret && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
-					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() })); // (Stage 1362: a secret vessel's pH as told, unmeasured, is its answer told; a meter's reading stays)
+					v.kind == "vessel" && !keeps("pressure") && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
+					v.ph && !keeps("ph") && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
+					v.us_cm && !keeps("conductivity") && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() })); // (Stage 1362: a secret vessel's pH as told, unmeasured, is its answer told; a meter's reading stays)
 		}
 		if (v.kind == "vessel") {
 			told("colour: " + (colour_said(i).empty() ? std::string("reading") : colour_said(i)), DIM, 15); // (Stage 273, §13.18)
@@ -565,8 +567,17 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 				told("a solid in it", DIM, 15);
 			}
 		} else {
-		told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
-							   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
+		if (!keeps("volume")) { // (Stage 1402: a bench may keep how much room a vessel's contents take)
+			told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
+								   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
+		}
+		if (secret && !keeps("mass")) { // (Stage 1402) what it holds kept, its weight told
+			double g = 0.0;
+			for (const SubstanceView &sv : v.contents) {
+				g += sv.wall || sv.phase == 'g' ? 0.0 : sv.g;
+			}
+			told(text_of("%.2f g in it", g), INK, 16);
+		}
 		for (const std::string &line : secret ? std::vector<std::string>() : held_lines(v)) { // (Stage 1170: not told)
 			told(line, DIM, 15);
 		}
@@ -894,7 +905,7 @@ auto Ui::Impl::paint_readout() -> void {
 		row("the right button on a supply: what it is", DIM, 15); // (Stage 246)
 	}
 	if (showing >= supply_base && showing < static_cast<int>(view.items.size()) && about_of == "item:" + id(showing)) {
-		if (!lab_view.secret) { // (Stage 1170) neither what it is nor where its numbers come from
+		if (!(lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(showing)].id, "contents"))) { // (Stage 1170) neither what it is nor where its numbers come from
 			described(about::of(view.items[static_cast<size_t>(showing)])); // (Stage 246) under what it holds
 			// (Stage 510, GAME_SPEC §4.1 Where a value comes from) and where the numbers of what it holds come from: each
 			// substance's own, the first three
