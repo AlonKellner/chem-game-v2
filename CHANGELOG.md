@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1413; crystals born through the liquid, and a film's bubbles thinned out)
-
-- `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`. The user's bottle of nickel sulfate boiling down no longer jumps (SM1)
-  as its crystals come out or as its water thins to a film: what a step makes is born through the liquid (the settling
-  cloud's top goes up by its share), and a film shallower than a bubble boils by the share of each bubble it holds,
-  x²(3 − 2x), where Stage 1192 stopped its bubbles in one frame.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -171,6 +164,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1459.11 (2026-12-25, Stage 1413; crystals born through the liquid, and a film's bubbles thinned out)
+
+- `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`. The user's bottle of nickel sulfate boiling down no longer jumps (SM1)
+  as its crystals come out or as its water thins to a film: what a step makes is born through the liquid (the settling
+  cloud's top goes up by its share), and a film shallower than a bubble boils by the share of each bubble it holds,
+  x²(3 − 2x), where Stage 1192 stopped its bubbles in one frame.
 
 ## 0.1459.10 (2026-12-25, Stage 1454; each thermal camera palette button says the palette it sets)
 
