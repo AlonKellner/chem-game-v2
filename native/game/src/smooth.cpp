@@ -124,6 +124,15 @@ bool is_display(const OpticsScene &scene, int body) {
 	return q[L::FORM * 4] == 3.0f && (q[L::MORE * 4 + 1] == 1.0f || q[L::MORE * 4 + 1] == 2.0f);
 }
 
+// (Stage 1466) whether a body is an indicator lamp: its signature one of the lamps' ("<item>/lamp", as ui_compose's)
+bool is_lamp(const SmoothMeasure &measure, const OpticsScene &scene, int body) {
+	if (body < 0 || body >= bodies_of(scene) || measure.lamp_tags.empty()) {
+		return false;
+	}
+	const float tag = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::IDS) * 4];
+	return std::find(measure.lamp_tags.begin(), measure.lamp_tags.end(), tag) != measure.lamp_tags.end();
+}
+
 } // namespace
 
 void smooth_first(const OpticsScene &scene, int x, int y, double rgb[3]) {
@@ -434,7 +443,7 @@ void samples_of(int x, int y, const SmoothMeasure &measure, std::vector<std::pai
 // that differs is held again to the earlier picture's pixels about it (`reach` pixels each way): a picture that shifts
 // by a pixel has moved, not changed.
 std::vector<SmoothMove::Tile> judged(SmoothPicture &before, SmoothPicture &after, const std::vector<std::pair<int, int>> &corners, const SmoothMeasure &measure, int *hot_x = nullptr, int *hot_y = nullptr,
-		int *on_displays = nullptr, bool held_about = true) {
+		int *on_displays = nullptr, bool held_about = true, int *on_lamps = nullptr) {
 	const int tile = std::max(1, measure.tile_px), cell = std::max(1, std::min(measure.cell_px, tile)), cells = tile / cell, per = cells * cells;
 	std::vector<std::pair<int, int>> at;
 	at.reserve(corners.size() * static_cast<size_t>(per));
@@ -454,6 +463,14 @@ std::vector<SmoothMove::Tile> judged(SmoothPicture &before, SmoothPicture &after
 			eye[n] = 0.0;
 			if (on_displays != nullptr) {
 				++*on_displays;
+			}
+		}
+		// (Stage 1466) an indicator lamp's pixels, where indicator lamps are declared: not judged, counted
+		if (eye[n] > measure.moved && !measure.lamps &&
+				(is_lamp(measure, before.scene(), body_at(before.scene(), at[n].first, at[n].second)) || is_lamp(measure, after.scene(), body_at(after.scene(), at[n].first, at[n].second)))) {
+			eye[n] = 0.0;
+			if (on_lamps != nullptr) {
+				++*on_lamps;
 			}
 		}
 	}
@@ -709,7 +726,7 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 		return move;
 	}
 	int hot_x = 0, hot_y = 0;
-	std::vector<SmoothMove::Tile> read = judged(before, after, corners, measure, &hot_x, &hot_y, &move.on_displays, about == SmoothAbout::All);
+	std::vector<SmoothMove::Tile> read = judged(before, after, corners, measure, &hot_x, &hot_y, &move.on_displays, about == SmoothAbout::All, &move.on_lamps);
 	if (about == SmoothAbout::Enough && measure.reach_px > 0) {
 		// which tiles differ by much is read; whether what differs moved is asked of those that differ most, eight at a time,
 		// until one of them moved by much. One that differs by no more than `most` samples moved by no more
@@ -846,6 +863,12 @@ void SmoothWalk::let_go(int mark) {
 SmoothMove SmoothWalk::moved(SmoothPicture &before, SmoothPicture &after, const std::vector<SmoothMove::Tile> *only, SmoothAbout about) {
 	const Timed timed(report_.read_s);
 	const size_t read = before.samples() + after.samples();
+	if (!measure_.lamps) { // (Stage 1466) the lamps of what is drawn now: a part taken out since has its own
+		measure_.lamp_tags.clear();
+		for (const std::string &id : timeline_.things()) {
+			measure_.lamp_tags.push_back(static_cast<float>(1 + (std::hash<std::string>{}(id + "/lamp") % ((1u << 20) - 1))));
+		}
+	}
 	const SmoothMove move = smooth_move(before, after, measure_, only, about);
 	report_.samples += static_cast<int64_t>(before.samples() + after.samples() - read);
 	report_.on_displays += move.on_displays;
