@@ -813,6 +813,7 @@ TEST_CASE("ui: the trash's box has a button that empties it, while something is 
 
 TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspace; the last put there stands in it and is taken up again, and the undo key brings it back where it stood (Stage 34)") {
 	Player p;
+	const std::string beaker_was = p.item("beaker").place; // (Stage 1436: where the bench opened with it)
 	p.click("pause");
 	p.drag("item:flask", "square:25,27");
 	p.drag("item:beaker", "square:33,27");
@@ -889,7 +890,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 		none = p.ui->message().find("Nothing to undo") != std::string::npos;
 	}
 	CHECK(none);
-	CHECK(p.item("beaker").place == "bench");
+	CHECK(p.item("beaker").place == beaker_was);
 	CHECK(in_trash() == 0);
 }
 
