@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1291; a train made on one that ended is let go before its records begin, too)
+
+- `docs/TDD_1291_LET_GO_BEFORE_ITS_RECORDS.md`. Tooling only: no behaviour of the lab and no record moves. A train still merging its branches when
+  the one below it ended made all its records, 17 min of them, to be dropped; now it makes none.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
