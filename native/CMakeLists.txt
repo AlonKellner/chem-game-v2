@@ -429,14 +429,15 @@ set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "g
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
 list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
-# (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
-string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
-string(REPLACE ";" "|" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
+# (Stage 1472, docs/TDD_1472_A_LONG_COMMAND.md) the lists read from a file, never the command's own words: Windows's cmd.exe
+# takes 8191 characters, and a new spectrum's two names passed them (ctest custom_command_length holds every such command)
+set(CHEM_RENDERER_LIST "${CHEM_GEN_DIR}/renderer_files.cmake")
+file(GENERATE OUTPUT "${CHEM_RENDERER_LIST}" CONTENT "set(NAMES [==[${CHEM_RENDERER_NAMES}]==])\nset(FILES [==[${CHEM_RENDERER_FILES}]==])\n")
 add_custom_command(
     OUTPUT "${CHEM_RENDERER_KEY}"
-    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DNAMES=${CHEM_RENDERER_NAMES_ARG}" "-DFILES=${CHEM_RENDERER_FILES_ARG}"
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DLISTS=${CHEM_RENDERER_LIST}"
             -P "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
-    DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
+    DEPENDS ${CHEM_RENDERER_FILES} "${CHEM_RENDERER_LIST}" "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     COMMENT "The renderer's key (the files a supply's picture is rendered by)"
     VERBATIM)
 # (Stage 242) the per-pixel source's per-thread globals set to their initialisers, as the GPU begins an invocation:
@@ -1396,6 +1397,11 @@ if(CHEM_BUILD_TESTS)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
+    # (Stage 1472) no generated command near the 8191 characters Windows's cmd.exe takes, its self-test first
+    if(CMAKE_GENERATOR MATCHES "Ninja")
+        add_test(NAME custom_command_length COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/command_length.py ${CMAKE_BINARY_DIR}/build.ninja)
+        set_property(TEST custom_command_length APPEND PROPERTY LABELS "reads:tools/command_length.py" "reads:native/CMakeLists.txt")
+    endif()
     # (Stage 1385) tools/gh_direct.py: no script asks GitHub but through tools/ci.py, its self-test first
     add_test(NAME gh_direct COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gh_direct.py check)
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
