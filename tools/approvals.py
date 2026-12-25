@@ -428,9 +428,9 @@ def head_at(head):
         got = None
         full = (_git("rev-parse", "-q", "--verify", f"{head}^{{commit}}") or "").strip() if head else ""
         if full and _git("merge-base", "--is-ancestor", full, main_ref()) is not None:
-            first = (_git("rev-list", "--first-parent", "--ancestry-path", "--reverse", f"{full}..{main_ref()}") or "").split()
-            on = {sha for sha, _, _ in line}
-            got = full if full in on else first[0] if first and first[0] in on else None
+            # (every descendant, then the earliest on the line: with --first-parent git finds a merge's own tip alone)
+            holds = set((_git("rev-list", "--ancestry-path", f"{full}..{main_ref()}") or "").split())
+            got = full if any(sha == full for sha, _, _ in line) else next((sha for sha, _, _ in line if sha in holds), None)
         _HEADS[key] = (full, got)
     return _HEADS[key]
 
@@ -517,12 +517,26 @@ def landings(entry):
     for s in stages:
         k = next((k for k, (_, t, n) in enumerate(line) if n == s and t >= at - 1), None)
         if k is None:
+            k = held_whole(s, at)
+        if k is None:
             waits.append(s)
         else:
             got.append(k)
     if first and first != full:  # (its own commit is on main, by its stage's merge or by another's that held it whole)
         return sorted(set(got) | {where_[first]}), []
     return sorted(set(got)), waits
+
+
+def held_whole(stage, at):
+    """Where on main's line another stage's land brought STAGE's branch whole (721 and 753 inside 1179, 2026-12-25: no merge
+    of their own names), after AT; None where main does not hold its tip."""
+    for ref in (f"refs/heads/stage-{stage}", f"refs/remotes/origin/stage-{stage}"):
+        full, first = head_at(ref)
+        if first and first != full:
+            k = next(k for k, (sha, _, _) in enumerate(main_line()) if sha == first)
+            if main_line()[k][1] >= at - 1:
+                return k
+    return None
 
 
 def moved_at(k, path):
@@ -558,7 +572,12 @@ def placed(entry):
     got, waits = landings(entry)
     if not got:
         if not stages:
-            return "shown", None, "whose it is, is not known"
+            branch, (full, first) = entry.get("branch") or "", head_at(entry.get("head") or "")
+            if branch in ("", "main", "(detached)") or first:
+                return "shown", None, "whose it is, is not known"
+            if _git("for-each-ref", "--format=%(refname)", f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"):
+                return "waits", None, branch  # (a trial's: try-693-1135's build never landed)
+            return "withdrawn", None, f"no branch {branch} is left, and its build never landed"
         if not any(there(s) for s in waits):
             return "withdrawn", None, f"no branch of Stage {', '.join(waits)} is left, and none landed"
         return "waits", None, ", ".join(waits)
@@ -583,15 +602,27 @@ def aside(path, entry, folder, why):
         os.replace(path, os.path.join(d, os.path.basename(path)))
 
 
+KEYED_SINCE = 1797984000  # 2026-12-23
+
+
 def taken_moves():
-    """The moves (placed()'s keys) the user has taken, as done() kept them: another list of one is not asked again."""
+    """The moves (placed()'s keys) the user has taken, as done() kept them: another list of one is not asked again. One
+    taken before Stage 1474, or put in done/ by hand, is given its key here, once (KEYED_SINCE: older ones' branches wait
+    no more)."""
     d, got = os.path.join(root(), "done"), set()
     for name in os.listdir(d) if os.path.isdir(d) else []:
+        path = os.path.join(d, name)
         try:
-            with open(os.path.join(d, name)) as f:
-                key = json.load(f).get("key")
+            with open(path) as f:
+                e = json.load(f)
+            key = e.get("key")
         except (OSError, ValueError, AttributeError):
             continue
+        if key is None and e.get("at", 0) >= KEYED_SINCE and main_line():
+            state, key, _ = placed(e)
+            if state == "shown":  # (its stage on main: else its move is not known yet, and looked for again)
+                key = list(key or [])
+                _keep(path, {**e, "key": key})
         if key:
             got.add(tuple(key))
     return got
@@ -793,12 +824,12 @@ def show(out=sys.stdout, full=False, every=False):
     if waiting:
         by = {}
         for _, e, stages in waiting:
-            by.setdefault(stages, []).append(id_of(e) or e.get("what"))
+            by.setdefault(f"Stage {stages}" if stages[:1].isdigit() else stages, []).append(id_of(e) or e.get("what"))
         print(f"approvals: {len(waiting)} more wait for their stage to land, not asked yet (ALL=1: which): "
-              + "; ".join(f"Stage {k} {len(v)}" for k, v in sorted(by.items(), key=lambda kv: -len(kv[1]))[:8])
+              + "; ".join(f"{k} {len(v)}" for k, v in sorted(by.items(), key=lambda kv: -len(kv[1]))[:8])
               + (f"; {len(by) - 8} more" if len(by) > 8 else ""), file=out)
         for k, v in sorted(by.items()) if every else ():
-            print(f"    Stage {k}: {', '.join(sorted(v))}", file=out)
+            print(f"    {k}: {', '.join(sorted(v))}", file=out)
     if not lists:
         print("approvals: nothing waits for the user", file=out)
         return 0
@@ -1144,6 +1175,40 @@ def self_test_1474():
         assert held("withdrawn") == set(five) and set(shown) == {fourth, nobody} and waiting == [gone], (text, shown, waiting)
         everything = held("pending") | held("superseded") | held("withdrawn") | held("done")
         assert everything >= {early, late, still, twin, old, again, fourth, gone, nobody, *five}  # (nothing deleted)
+        # a stage another's land brought whole: its list is the user's, not left waiting; one put in done/ by hand is taken
+        g("checkout", "-q", "-b", "stage-8", "main")
+        put("stage 8: its code", w=a)
+        g("checkout", "-q", "main")
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 11: w", "stage-8")
+        g("checkout", "-q", "stage-8")
+        put("stage 8: w", w=b)
+        g("checkout", "-q", "-b", "stage-9")
+        put("stage 9: on stage 8")
+        g("checkout", "-q", "stage-8")
+        inside = list_("stage-8", "w", "30 -> 35")
+        with open(os.path.join(lists, "pending", inside)) as f:
+            e = json.load(f)
+        _keep(os.path.join(lists, "pending", inside), {**e, "head": "0" * 9})  # (its branch made again since)
+        g("checkout", "-q", "main")
+        assert inside in seen()[2]
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 9: with stage 8", "stage-9")
+        text, shown, waiting = seen()
+        assert inside in shown and "moved by Stage 9 (its land" in text, (text, shown, waiting)
+        os.replace(os.path.join(lists, "pending", inside), os.path.join(lists, "done", inside))
+        nine = list_("stage-9, on the train", "w", "30 -> 35, its train's")
+        with open(os.path.join(lists, "pending", nine)) as f:
+            e = json.load(f)
+        _keep(os.path.join(lists, "pending", nine), {**e, "head": g("rev-parse", "stage-9"), "branch": "(detached)"})
+        assert nine not in seen()[1] and nine in held("superseded")
+        # a trial's branch, never landed: not the user's; withdrawn once it is gone
+        g("checkout", "-q", "-b", "try-1-2")
+        put("a trial: its code")
+        trial = list_("try-1-2", "y", "4")
+        g("checkout", "-q", "main")
+        text, shown, waiting = seen()
+        assert trial in waiting and trial not in shown and "    try-1-2: y" in text, (text, shown, waiting)
+        g("branch", "-D", "try-1-2")
+        assert trial not in seen()[1] and trial in held("withdrawn")
         # the banner works nothing out: the last number, and one count started for each change
         started = []
         said = io.StringIO()

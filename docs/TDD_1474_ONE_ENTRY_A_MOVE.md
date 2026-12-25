@@ -27,10 +27,12 @@ The user sees **what main's record moved by**, one entry for each experiment and
   landed, but main's record did not move with it; *withdrawn*, no branch of its stages is left.
 - **A branch's list of an experiment replaces its older ones.** Several lists of one move on main are one entry, the landing
   stage's own first. A move taken (`DONE=`) is not asked again by another list of it.
+- **A stage landed inside another** counts as landed: main holding its branch's tip is enough (`held_whole`).
 - **The mover** is the stage whose merge moved the record. Where a train's records commit did, the one stage among the
   train's that listed this very move, else all of them, as before (`BISECT=` finds it).
 - **Nothing is deleted**: `superseded/` and `withdrawn/` hold what is put aside, each with its reason (`aside`).
   `make approvals DROP=N WHY='...'` puts a given-up stage's there.
+- **A trial's branch** (no stage's: `try-693-1135`) waits as a stage's does, and is withdrawn once it is gone.
 - **In doubt it is shown**: a list no stage of which can be named, or main not readable.
 - `DONE=all` takes only what was shown. The sign-off's evidence (`make ask`) and the automatic signing still see a branch's
   own lists: those stay in `pending/`.
@@ -43,12 +45,14 @@ The user sees **what main's record moved by**, one entry for each experiment and
 again; the same move from two branches; a build that never landed; an older record brought back and made good; a list
 taken once; a branch given up, one gone, one nobody can name; every file still there at the end; the banner's one count.
 
-On a copy of the real lists (2026-12-25 22:13): 461 become **22 shown**, 243 waiting for 14 sets of stages, 196 superseded;
-every file kept. And the other way round: main's records moved beyond their resolution 60 times since 2026-12-19, and each
+On a copy of the real lists (2026-12-25 22:13): 461 become **22 shown** (one of them the trial's, waiting since), 243
+waiting, 196 superseded; every file kept. At 22:17 the Inbox, on the user's word, had taken or put aside the 88 of landed
+stages by hand; on a copy of that state **none** is shown, 234 wait: what
+was taken does not come back, 721's and 753's lists among it (both landed whole inside 1179, no merge of their names). And the other way round: main's records moved beyond their resolution 60 times since 2026-12-19, and each
 of the 60 is shown now or was taken before. Critic's four movers come out as Critic found them.
 
 ## 4. Left out
 
 - A session's record has no readings of its own here, so its lists are placed by the stage's land alone.
-- A list taken before this stage has no key kept: another list of the same move, still waiting, is shown once more.
+- A list taken before this stage is given its move's key at the first look, from 2026-12-23 on; an older one is not.
 - "Taken before", in the check above, is by the experiment and the stage or the time, not by reading each old list.
