@@ -1029,17 +1029,16 @@ Filter: rust and the spare flakes on the paper.
 **Run:** only written. Iteration 2's 46 ran blue flakes into the brownish water; making the flakes from a sample is new.
 
 ### 67. The white that vanishes (R)
-**Asked:** the white solid from this clear water. *Bench: 50 mL of clear water with zinc in it, 50 mL of caustic soda, a small cup of acid, a
+**Asked:** the white solid from this clear water. *Bench: 50 mL of clear water with zinc in it, 50 mL of caustic soda, 60 mL of thin acid, a
 funnel, a flask.*
 **First:** all of the caustic soda, as with the blue. White flakes come up thick, and while it pours on, they go away again.
 **Then:** it was there. So the base worked, and then there was too much. If too much base took it, what gives it back?
 **Solved:** a little acid, slowly, and stop when the white is thickest. Filter.
 *For some metals too much base is as bad as acid: their solid lives only in between.*
 
-On this bench the white is still growing when the acid cup runs out, so "stop at the thickest" is all of the acid.
-
-**Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): all of the caustic soda leaves 0.03 g; the acid given back 2 mL at a
-time, 0.40 g, and the 30 mL cup runs out there.
+**Run:** both. Built and run (Flow's Stage 1321, 2026-12-25; the acid 40 mmol in 60 g): all of the caustic soda leaves 0.03 g; the acid
+given back 2 mL at a time, 0.33 g at 20 mL, 0.49 at 40, thickest at 44 (0.50 g), then 0.46 at 46, 0.33 at 50 and none at 60. All of the
+acid: nothing on the paper. Stopping at the first step that thins it: 0.46 g, against the goal's 0.38 g, so one step too far is forgiven.
 
 ### 68. Too much, on purpose (R)
 **Asked:** the rust alone, then the white alone, each on its own paper. *Bench: one water with iron and zinc in it; plenty of caustic soda; acid;
@@ -1156,17 +1155,23 @@ leaves 0.30 g of magnesium and 14 mg of aluminium.
 
 ### 76. Three metals in one water (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
-caustic soda, acid, ammonia, the first dye, two funnels, three flasks, the hood and gear.*
-**First:** caustic soda with care: all three fall as one mud.
+caustic soda, acid, ammonia, the first dye, two funnels, three flasks; no burner.*
+**First:** caustic soda with care: the brown and the white fall together (the blue only near the end of the soda), one mud.
 **Solved:**
 1. Too much caustic soda, on purpose (68). The white goes in, brown and blue stay. Filter.
-2. Acid into the clear water, a little at a time, until the dye is green. All of the white is back, 0.23 g. Filter.
+2. Acid into the clear water, a little at a time, until the dye is green, or until the white stops thickening (67). The white is back,
+   0.21 g. Filter.
 3. Brown and blue off the paper into acid. Then plenty of ammonia (72): brown falls, the water turns deep blue. Filter: 0.32 g of brown.
 4. Strong caustic soda into the deep blue, which pushes the weak base aside (71). Blue flakes, 0.29 g.
 
 *Uses 65 to 72. Nothing is lost: all three come back whole.*
 
-**Run:** both, in one go. Only written: the dye as the signal in step 2.
+No burner: boiling after step 4 turns the blue black (as in 72). The hood and gear of the first draft wait for the safety track.
+
+**Run:** both, in one go. Only written: the dye as the signal in step 2. Built and run (Flow's Stage 1321, 2026-12-25): all the soda,
+0.32 g of rust and 0.29 g of blue on the paper; acid 9 mL then 1 mL at a time, 0.21 g of white (goal at least 0.19); all the ammonia,
+0.32 g of brown, the copper deep blue; strong soda, 0.29 g of blue at once. With care (25 mL of soda), 0.32 g of brown and 0.22 g of
+white together, no blue yet. All three handed in: met.
 
 ### 77. Copper all the way round (S)
 **Asked:** take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper. *Bench: copper dust, sulfuric acid,
