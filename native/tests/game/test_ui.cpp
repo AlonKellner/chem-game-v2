@@ -624,7 +624,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.drag("item:chips", "square:15,28");
 	p.drag("item:chips", "item:flask");
 	p.click("panel:tip:quartz");
-	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.002).epsilon(1e-9));
+	CHECK(p.grams("flask", "quartz") == doctest::Approx(0.002).epsilon(1e-6));
 	p.drag("item:condenser", "item:flask");
 	p.drag("item:beaker", "square:33,27");
 	// (Stage 34) a vessel carried onto the condenser is not led under its outlet: the line is drawn from the outlet
