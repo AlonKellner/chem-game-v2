@@ -1,85 +1,110 @@
 # TDD 1186: a drop's splash (Stage 1186)
 
-GAME_SPEC §11 (Drops, A splash), §18 SM1, §20 `drop_splash`. Phase 3 of TDD 1087 (its §2.1 the design). The inbox's
-answer to question 980, on the user's behalf: "measured shapes, declared, cheap"; "the splash lands at the very step the
-liquid takes the drop. Its shape is set by the drop's Weber and Froude numbers ... precomputed and played like the
-plumes." The screen alone: no kernel change, no record.
+GAME_SPEC §11 (Drops, A splash), §18 SM1, §20 `drop_splash`. TDD 1190 §6.3's first item. The inbox's answer to question
+980, on the user's behalf: "measured shapes, declared, cheap"; masks over the geometry there is, at about a flame's or a
+swirl's cost, no new 3D geometry; a splash where the drop meets the surface, then the plume, which "must draw for every
+drop as the user asked, across layers and whether or not they mix". The screen alone: no kernel change, no record.
 
-## 1. The shapes
+The stage was first built (to d7763d4462) as a flat drawing over the picture from fitted shapes at twice their size; it
+was held, 3 of its 4 tests failing, read as a thin spike. This is its rebuild on Stage 1190's one-body drop.
 
-`data/splash.json`, made by `tools/drop_splash.py`; each source and how it was read in docs/DATA_SOURCES.md, "A drop's
-splash".
+## 1. The law (`drops::splash`, `data/splash.json`)
 
-| part | shape | from |
-|---|---|---|
-| crater | a half ellipse, depth and half width against age | Bisighini et al. 2010's two equations (second-hand, Jain et al. 2019), solved for five falls, 1 to 20 cm; an extrapolation below their We and Fr |
-| its closing | the same shapes back, in the time it opened | declared |
-| ring | two crests: at the rim while it opens, then out at (4 g sigma / rho)^(1/4) | declared |
-| jet | a cone with its drop on top, H/D against Fr, none under We 5; up and down as thrown, once the crater has closed | Iqbal et al. 2026 Fig. 4a from Fr 75; in proportion to Fr below (declared); We 5 Yamamoto et al. 2018 |
-| size, time | twice the law's lengths; seen 0.18 s, fading over the last 0.07 s | declared |
+One law for any drop and liquid, by the drop's diameter D, its speed U = sqrt(2 g h) and the liquid's capillary length
+a = sqrt(sigma / rho g) (the drop's own: drop and pool taken of one density). How far each source was read, and each
+number, in docs/DATA_SOURCES.md "A drop's splash".
 
-A burette's 4.6 mm water drop fallen 5 cm (Fr 22, We 62), at the law's size: crater 6 mm deep and 14 mm wide at 21 ms,
-closed at 43 ms, jet 1.1 mm. Such a drop is at the edge of splashing: measurements count no jet past half a diameter
-under Fr 70, so the jet is small.
+- **The crater** (Lherm, Deguen, Alboussière and Landeau 2022, J. Fluid Mech. 937, A20; arXiv 2012.10273, its text
+  read): a hemisphere of radius R by the energy balance (their eq. 13, per unit density)
+  `1/4 g R^4 + g a^2 R^2 + xi R^3 R'^2 = 2/3 phi Ri^3 U^2`, `phi = Fr^-0.156` on the drop's radius (eq. 19),
+  `xi = 0.34`. Solved, not fitted: R_max from the quadratic in R^2, the time to any radius by the integral of
+  `dt = sqrt(xi R^3 / (E - 1/4 g R^4 - g a^2 R^2)) dR` (Simpson's, 48 parts, with `R = R_max (1 - w^2)` to take the
+  end's square-root singularity), and a radius at a time by bisection on it. The model test holds it to their eqs. 20,
+  23, 25 and 27 (the time to the deepest is eq. 23's scale times 5/8 B(1/2, 5/8) = 1.687, which I integrated to check).
+- **Declared about the crater**: its front no faster than U / 2 (the balance alone opens at an infinite rate, as
+  t^(2/5)); closing back along the way it opened, in the same time (the balance conserves; no measured closing found).
+- **The jet** (Iqbal et al. 2026, arXiv 2603.15896, its text read, its Fig. 4a read by eye by the stage's first build,
+  not read again by me): its greatest height H/D against Fr = U^2 / g D on clean water, eight points from Fr 75 (0.8) to
+  478 (7.2). **Declared**: taken at the drop's Weber number We = U^2 D / (g a^2), each point at its own We (We = Bo Fr,
+  their Bo 0.884), because the collapse that throws it is capillary (Michon, Josserand and Séon 2017, their text read:
+  "stay capillary driven") and Worthington's 5.1 mm drop from 8.1 cm (Fr 31, We 112) threw a column, which by Froude it
+  could not. No jet under We 60 (Michon et al.'s onset, where for their 2.7 mm water drop We and Fr are alike); between
+  We 60 and the first point, straight; past the last, the last.
+- **Declared about the jet**: from the crater's closing, thrown up to its height and back as a stone is
+  (`up = sqrt(2 g H)`, lasting `2 up / g`); half as wide as the drop; of the drop's own liquid (Worthington: "the
+  rebounding column ... consist[s] almost entirely of milk").
+- **Not drawn**: the crown (We over about 193 for clean water, Iqbal et al.), a rim, the ring wave, the trapped bubble
+  and its thin fast jet, droplets thrown, the column's break-up.
 
-Not drawn: the trapped bubble and its fast jet, the crown, thrown droplets. The surface itself stays flat.
+A burette's 4.6 mm water drop:
+
+| fall | We | crater R | its deepest at | closed by | jet height | jet's top at | over by |
+|---|---|---|---|---|---|---|---|
+| 2 cm | 25 | 4.2 mm | 13.4 ms | 26.9 ms | none | | 27 ms |
+| 5 cm | 63 | 5.5 mm | 14.7 ms | 29 ms | 1.8 mm | 49 ms | 68 ms |
+| 10 cm | 126 | 6.6 mm | 17 ms | 34 ms | 13.2 mm | 86 ms | 138 ms |
+| 20 cm | 252 | 7.9 mm | | | 27 mm | | 189 ms |
+
+Against Worthington's Series II (5.1 mm, 8.1 cm), which the model test holds: a hollow at 9.7 ms (more than half its
+deepest), "the hollow flattens out" by 39.2 ms (under a quarter), a column at 97.9 and 109.5 ms (over 2.5 mm, no
+hollow), all gone by 167 ms. My first reading had a column standing at 39 ms; the text has it rising after that frame,
+so the check was written again to what the text says, not loosened.
 
 ## 2. The screen
 
-While a drop is in the air (1087's account of it, `ItemView::aloft`) the screen keeps what its splash needs: when it
-left and how long it falls (so where and when it lands), its diameter, its speed g t, its capillary length and its
-mask's colour. In the first frame it is gone from the air and its fall is over, the splash is drawn, its age the lab's
-time since, the first frame's no younger than 1/120 s (the crater opens in under two frames). So it shows from the
-frame the liquid takes the drop, whether or not the tap still drips. It is played in the lab's time; at clock speeds
-where a whole fall passes between two frames there is no splash, as there is no falling drop.
-
-Only onto a liquid (over 0.5 mL), no deeper than it, no wider than the glass. The colour is 1087's: the drop's liquid
-at 3 times its absorbance, or a lens for a clear one; the crater's inside and the crests' feet are light, as air is.
-
-**Cost.** No line of the pass or its shader. Each splash at most seven polygons of 3 to 13 points (the falling drop:
-two of 18), on screen for about 11 frames; a plume costs 16 values of its grid and four mixes' sets in every pixel
-under it. The maths per splash and frame is a table read and a few products.
+- **The crater is a surface of the liquid**, the pass's tenth (`inside_crossing`, `inside_normal`, `inside_medium`, in
+  the per-pixel source and in the truth alike), beside the vortex's cone: an ellipsoid of air (here a hemisphere: half
+  width, depth, x across, depth under the level) taken out of the vessel's liquid. Its light is the pass's own: it bends,
+  turns back and is coloured as any surface of the liquid is, a clear liquid's as a coloured one's. It rides in the
+  vessel's shapes: `SHAPE_BLOCK` 21, `CRATER_LIE` 80 (the block was full at 80); a vessel with no crater has zeros there,
+  and its picture is the same to the bit (`in_crater` is false where the half width is 0).
+- **The jet is a body**, a blob (as the falling drop is, Stage 1190) of the drop's own liquid, upright on the crater's
+  place, a layer nearer the eye than the vessel.
+- **Where and when**: compose keeps a `SplashDue` for each drop in the air (its from, into, when it left and how long it
+  falls, its across and speed, the drop's capillary length, where across the vessel it falls, and its liquid); its age
+  from the lab's time the drop met the surface, so a frame between two ticks shows the splash's own state then (SM1). It
+  is placed at `lands_at` (a stirred liquid's cone there), its depth no more than 0.9 of the liquid under it, its width
+  no more than the vessel's. None in a vessel turned or flipped, and none where the supply's picture is drawn alone.
+  The plume under it is Stage 1190's, from the same frame: the two are drawn together.
+- `Ui::splashes()` tells each one (`DropSplash`: where, the crater's depth and half width, the jet's height and half
+  width, its age), for the tests.
 
 ## 3. Tests
 
-- `native/tests/game/test_drop_splash.cpp`, person-paced, on the drop plumes' bench, read off the draw list alone: the
-  tap opened by hand, shut as the first drop lands; a crater at the surface in that very frame, on the frames after,
-  gone within 0.18 s, faded at its last; a copper sulfate drop and a clear one.
-- `native/tests/game/test_drop_splash_model.cpp`: the table is the equations solved (solved again in the test); in
-  steps of 0.1 ms no length changes by more than a twentieth of its most, and it ends at nothing seen (SM1). SM1's
-  walk reads the pass's scene and does not see this overlay, as 1087's mask.
+`test_drop_splash_model.cpp` (the law, no screen; limits set before reading):
 
-## 4. Evidence
+- Lherm et al.'s R_max within 0.5 % (eq. 20; eq. 25 with tension), its time within 1 % (eq. 23 times 1.687).
+- Iqbal et al.'s points at their Weber numbers; none under Michon et al.'s onset (2.7 mm from 7.5 cm); a burette's drop
+  none from 2 cm and 2.9 D ± 10 % from 10 cm; ethanol (its capillary length smaller) more than 4 times water's from 5 cm.
+- Worthington's Series II, as above.
+- SM1 in the law: every 0.1 ms over falls of 1 to 40 cm, water and ethanol, nothing changes by more than 5 % of its most
+  in a step; it starts at 0 and is 0 once over.
 
-`~/Library/Caches/chem-game-v2/evidence/stage-1186/`: a copper sulfate drop's and a clear drop's fall and splash, frame
-by frame (the truth's picture with the draw list's polygons over it; `SPLASH_SHOTS=dir`).
+`test_drop_splash.cpp` (person-paced, the screen's own pass, a drop let fall and watched frame by frame at 60 Hz; the
+bench of `drop_bench.hpp`, shared with Stage 1190's `test_drop_body.cpp`): a copper sulfate drop into still water,
+one over stirred water, a clear ethanol drop. Each frame: the splash told, the crater in the vessel's shapes, the jet's
+body, and the pixels the crater changes (against the same scene with its crater taken out) and the jet changes. Held:
 
-## 5. Open
+- the frame it lands, the splash is there, its age under a frame, at the drop's column and the surface within 1 px;
+- what is told is what is drawn (within 0.5 px); a jet body exactly when the law has a jet;
+- its deepest within 20 % of the law (or 1 px); a jet within 60 to 120 % of the law where it is 2 px or more;
+- no crater opening again once closed, no jet while it is open; its last frame small, then none;
+- the crater changes a third of its pixels at its deepest, the jet half of its (a third, clear);
+- and all of Stage 1190's: the drop's hand-over into its plume, the plume's colour, and over stirred water the cone met.
 
-- For the user's look: the size (`times` 2) and the colour's strength.
-- The crater's closing and the jet's timing have no source read; high-speed footage of a burette drop would settle both.
+On the tip without the drawing (23941261c1) all three fail at the frame of landing ("no splash"); with it, see §4.
 
-## 6. Where it stands (2026-12-24): held, not to be landed
+## 4. Measured
 
-The user found 1087's falling drop flat and cartoonish (the 3x tint, the outline, a jump in colour and size from the
-hanging drop to the falling one and into the plume). That is fixed first, in Stage 1190, and a realism design goes to
-the user before more is built. So this stage waits for that design's answer:
+(filled from the runners' runs)
 
-- **The colour model must change**: §2's colour is 1087's. The splash must use the fixed drop's (its liquid's real
-  absorbance through its thickness, no flat tint, no outline); the dark rim and light inside of `paint_splashes` go.
-- The shapes (§1), when a splash starts and how long it lasts (§2), and the tests' person-paced part are independent of
-  the colour; the tint checks of the tests follow the new model.
-- Not done: the look's judgement, a water drop on water in the strips, `make remote-check` of the whole tree, sign-off.
+## 5. Evidence
 
-The last run of the splash's and the falling drop's tests (run/stage-1186/0720a7852,
-https://github.com/AlonKellner/chem-game-v2/actions/runs/51584024664): **3 of the splash's 4 tests fail**; 1087's two
-pass. The person-paced pair fails on main too (run/HEAD/d44756f48). Left so:
+(filled from the runners' frames)
 
-- **No crater is drawn** on the plume bench (no bowl at the surface; 1 px at most under it). Cause not looked for; the
-  depth's clamp to the liquid under `lands_at`'s row is the first place.
-- The clear drop's splash has hardly faded in its last frame drawn (alpha 0.46 of 0.51).
-- The model test is wrong twice: its re-solving misses `tau_max` by rounding in some rows (depth 0), and it holds the
-  depth within a fifth of D (Fr/3)^(1/4), where Fr 44 and 88 are 21 to 23 % under.
-- The strips (`evidence/stage-1186/copper_sulfate.png`, `ethanol.png`) **do not read as a splash**: a tall thin spike,
-  no crater, small ticks for the ring. The burette stands high on this bench, so the jet is far taller than a 5 cm
-  fall's.
+## 6. Not done
+
+- The crown, a rim, the ring wave, the bubble, thrown droplets (§1).
+- A measured closing of the crater; a measured jet width and its time course (Michon et al. give the jet's speed, not a
+  width).
+- Drops and pools of unlike density (Lherm et al.'s balance has both; ours takes one).
