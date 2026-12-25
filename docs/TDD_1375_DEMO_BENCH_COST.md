@@ -131,6 +131,20 @@ instrument's resolution.
 The ice baths' melt is the largest: a bath's ice melts by what its walls pass over the whole lesson, so a grid's bias
 there is summed over hours (above). Each moved record is made again at the land (`make records`), within resolution.
 
+### Tests
+
+- `chem_tool verify ID --modes strict --check` against the base build's own records (demo, separate, copper_cycle,
+  alum, activity_series, titration) and `chem_tool run data/sessions/NAME.json --check` (demo, pressure), each rule's
+  build: above.
+- `tools/check_lab_state.py` (ctest `lab_state_declared`): every new member declared (`puddle_shapes`, `profile_key`,
+  `knots_read`, `knots_read_of`, `strain_read_k`: derived, made again as a lab loads).
+- lab_tests on GitHub's runners (`make remote-check AREA=lab LSF=...`): test_rivulet, test_walls, test_shock,
+  test_puddles, test_over_brim, test_glassware, test_lying, test_bath, test_cold_deposits_lab, test_condensation_lab,
+  test_shell, test_crucible_lab, test_pressure_lab, test_copy, test_soot, test_resting_lab: 162 of 163 cases passed. The
+  one failed, test_puddles' "an acetone puddle ... in dry air it is gone within the hour" (gone in 4200 s, not 3600),
+  fails the same with the base's sources (1345's tip, built here: gone in 4200 s, its coldest -36.95 C): not this
+  stage's.
+
 ### Rule 3: not built
 
 In the counted steps `swell_liquids` is 0.35 % and `floor_now` none: a vessel under 60 C and not swollen already
