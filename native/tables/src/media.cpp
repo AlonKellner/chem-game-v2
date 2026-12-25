@@ -661,7 +661,7 @@ bool load_flow(const Files &files, chem::FlowLaw &out, bool &given, std::string 
 			fail(flow_file, "Grenville's constant is above 0 and its homogeneity between 0 and 1");
 		}
 		// (Stage 1380) Kato and Nishiwaki's axial dispersion: its Peclet constant, its Froude constant and power
-		const json &kato = f.at("kato");
+		const auto &kato = f.at("kato");
 		const double kato_pe = kato.at("pe").get<double>(), kato_froude = kato.at("froude").get<double>(), kato_power = kato.at("power").get<double>();
 		if (!(kato_pe > 0.0) || !(kato_froude >= 0.0) || !(kato_power > 0.0)) {
 			fail(flow_file, "Kato and Nishiwaki's constants are above 0");
