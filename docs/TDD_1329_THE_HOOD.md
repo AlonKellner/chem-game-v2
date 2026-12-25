@@ -172,3 +172,55 @@ leads nowhere back is not a model of the sky -- it is the statement that a hood'
 experiment's time, which is true of every lab built to code and false of a lab whose stack is short or whose intake is
 beside it. If the game ever models a yard, a wind or a window, the stack should discharge into it and a badly sited
 stack should foul the room, because that is a real mishap and this track is about real mishaps.
+
+## Five runs to find out what a hood is
+
+This stage was wrong five times before it was right, and every fault was in what I thought a fume hood was rather than
+in the code that built one. The runners found each in turn, and the sequence is worth keeping, because four of the five
+look like wiring faults and only the last one is.
+
+**One: a face that hands the fumes back.** The face and the duct began as `PHASES_GAS` edges with a `convection` of the
+room's draught. `Edge::convection` is documented as "the volume a second that crosses **each way**" -- it is two-way by
+construction, so the hood breathed its fumes back into the room as fast as it took the room's air in. Containment came
+out at 62x where the test asks 100x.
+
+**Two: a stack that discharges at the intake.** With the face made one-way, the duct still emptied into the shared
+`outdoors` cell -- the same cell the room's own vent draws its clean air from (Stage 1280). The hood was venting into
+its own supply. A `stack` cell was added, with a wide edge to the room, so what goes up the duct is gone.
+
+**Three: a pump with no work.** Both the face and the duct were then pumps, and both were refused in silence: a pump's
+work is a reservoir's along an edge of its own (Stage 101, the bell jar's is the mains'), and I had passed `EdgeId{-1}`
+for it and thrown away what `set_pump` returned. The hood stood there as a box with a hole in it. **The test caught
+this only because it printed a number**: "the hood holds 0.028705603395 mol and the stack 0" -- a stack holding exactly
+zero is not a leak, it is a fan that was never built. Without that `MESSAGE` I would have gone on reading the room's
+0.152 ppm as a containment failure, which is what I had been doing for two runs.
+
+**Four: an edge that names a cell the world does not have.** The work edges were added beside the hood, which is built
+at the bench's own place in the file; the mains reservoir is made some seven hundred lines later, with the bell jar's
+pump. One edge naming a cell that does not yet exist refuses the **whole bench**, so every test in the stage failed at
+`Lab::open` with "an edge names a cell the world does not have". They are added with the bell jar's now.
+
+**Five, and the real one: two fans in series is not a hood.** With both pumps working, `T3` failed at step 28731 --
+"cell 1 is not above 0 K". The face swept its volume in and the duct swept its volume out, and nothing in the world
+could balance them: the hood's own air was pumped down towards absolute zero. No amount of tuning the two rates fixes
+that, because the shape is wrong.
+
+**A hood is one fan and one opening.** The duct is the fan: a pump, one way, along an edge that is no gas path. The
+face is the open sash: a plain gas path, so the room's air flows in to replace exactly whatever the fan takes, and the
+hood can neither empty nor burst. The sash's diffusion is its own geometry -- the opening's area over one square's
+depth.
+
+What keeps the fumes in is then not a one-way face at all. It is what keeps them in in life: the fan carries the hood's
+air away far faster than anything diffuses back out of the sash. That is a Peclet number, not a valve, and a real hood
+at a face velocity of about half a metre a second has an enormous one. **Containment stopped being a thing I had to
+contrive and became a consequence of the device**, which is the sign that the shape is finally right.
+
+### What this cost, and the lesson I would keep
+
+Five remote round trips, about an hour and a half of waiting, for a device anyone can describe in a sentence. Two of
+them (three and four) were mine to avoid: a `set_pump` whose refusal I discarded, and an edge built before its cell.
+The shape faults (one, two, five) were not findable by reading the code, because the code did exactly what I asked.
+
+The thing that actually broke the deadlock was a test that **prints the quantities it is judging** rather than only
+asserting about them. "The hood holds 0.0287 and the stack 0" is a diagnosis; `CHECK(clean < 0.01 * fouled)` failing at
+0.152 against 0.0946 is only a complaint, and it sent me looking in the wrong place twice.
