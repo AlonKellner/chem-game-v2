@@ -565,6 +565,8 @@ header. The clauses stage by stage follow, a section a layer.
   `Lab::Impl::rise_seconds`, `yet_to_rise` (`src/lab_pouring.cpp`), `slabs_of` and `item_view`'s strata drawn by it;
   glassware's drawing scale `glass::PX_PER_CM`, `fit_px_per_cm` (`lab/glassware.hpp`, read by the screen's
   `glass_px_per_cm`, `BENCH`, `px_scale`).
+- (Stage 693, `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md`) A lift's picture moves neither heap's height by more than a pixel:
+  `contents::heap_passes` (`lab/contents.hpp`), `Item::Lift::allow` (not saved) set at each picture in `follow_strata`.
 - (Stage 683, `docs/TDD_683_FOUR_ALONG_A_LINE.md`) Four along a line of sight (GAME_SPEC §12.3): the shader's
   `gives_way`, `print_kept`, `layer_shown`, `met_without`; a kept print's slot kind under nought is how much of it is
   not drawn (`ray_met`; read in `beam_layer`, `slot_does`).

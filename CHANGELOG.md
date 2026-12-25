@@ -92,6 +92,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1343.3 (2026-12-21, Stage 693; a heap leaving its floor, a pixel a picture)
+
+- `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox, request 153). Ice coming off a bath's
+  floor is drawn rising so that no picture moves the heap left on the floor, or the heap afloat, by more than a pixel: a
+  heap's last part (and its first) over as many pictures as its height asks. It took freezing_ideal's step 8 row
+  (Stage 650's lift met by Stage 675's timing). The picture alone: no digest, reading or record moves.
+
 ## 0.1343.2 (2026-12-24, Stage 1277; the compendium's list)
 
 - `docs/TDD_1277_COMPENDIUM_LIST.md`, GAME_SPEC 0.1251.3: §13.27, §18 LB1, the progress format's new fields (the
