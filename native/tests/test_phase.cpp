@@ -66,6 +66,10 @@ double table_boiling_point() {
 double heat_of_vaporisation(double t) {
 	return (steam().hf - water().hf) + (steam().cp - water().cp) * (t - T0);
 }
+// (Stage 1042) and the latent heat into pure steam, a real gas: its residual enthalpy with it
+double heat_into_steam(double t) {
+	return heat_of_vaporisation(t) + steam().real_h0 + steam().real_cp * (t - T0);
+}
 
 double vapour_fraction(const World &world, CellId cell) {
 	double gas = 0.0;
@@ -90,7 +94,10 @@ TEST_CASE("phase: the data oracle: the table's saturation pressure and boiling p
 	} nist[] = { { 298.15, 3169.93, 43987.5 }, { 323.15, 12351.9, 42911.5 }, { 348.15, 38595.4, 41805.8 }, { 373.15, 101418.0, 40649.7 } };
 	for (const auto &row : nist) {
 		CAPTURE(row.kelvin);
-		CHECK(table_saturation(row.kelvin) == doctest::Approx(row.pascal).epsilon(0.02));
+		// (Stage 1042) the rows' own, steam's ideal part: its residual is taken at one bar, so under an atmosphere the whole is
+		// high (T-GEN-13a: 4 % at 25 C), and at 100 C within 0.05 K of NIST's boil (test_equilibrium)
+		CHECK(table_saturation(row.kelvin, 0.0) == doctest::Approx(row.pascal).epsilon(0.02));
+		MESSAGE(row.kelvin - 273.15 << " C: the rows' " << table_saturation(row.kelvin, 0.0) << " Pa, with steam's residual " << table_saturation(row.kelvin) << " (NIST " << row.pascal << ")");
 		CHECK(heat_of_vaporisation(row.kelvin) == doctest::Approx(row.vaporisation).epsilon(0.006));
 	}
 	// the table boils water within half a kelvin of 373.124 K (Stage 1042: steam's residual taken at the standard pressure)
@@ -196,7 +203,7 @@ TEST_CASE("phase: an open flask boils at the table's boiling point, as fast as t
 	const double boiled = before - sim.world().amount(flask, builtin::water).mol();
 	const double heat = flame_before - sim.world().energy(flame).joule();
 	CHECK(heat == doctest::Approx(0.2 * (2200.0 - boils) * 60.0).epsilon(1e-5)); // about 365 W
-	CHECK(boiled == doctest::Approx(heat / heat_of_vaporisation(boils)).epsilon(1e-5)); // power over latent heat
+	CHECK(boiled == doctest::Approx(heat / heat_into_steam(boils)).epsilon(1e-5)); // power over latent heat (Stage 1042: into real steam)
 	CHECK(totals(builtin_species(), sim.world().snapshot()) == genesis);
 	MESSAGE("boiling at " << boils - 273.15 << " C: " << heat / 60.0 << " W in, " << boiled * 18.015 << " g of water a minute");
 }
