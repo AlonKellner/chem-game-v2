@@ -1,0 +1,6 @@
+move <booknote:details>
+move <name:malachite>
+click
+move <element:Cu>
+click
+says atomic number 29

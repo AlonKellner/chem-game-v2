@@ -30,8 +30,7 @@
 		"compare": "two recorded runs compared: its list needs a recorded run, which a script has none of; tested in test_library.cpp",
 		"side": "two recorded runs side by side: its list needs a recorded run, which a script has none of; tested in test_library.cpp",
 		"test": "an author's lesson tried; tested by its own tests",
-		"summary": "a chapter's summary, given once all its puzzles are solved; tested in test_puzzle_help.cpp",
-		"element": "an element's name in a text's card: no experiment's text that a script opens has one; tested in test_name_cards.cpp"
+		"summary": "a chapter's summary, given once all its puzzles are solved; tested in test_puzzle_help.cpp"
 	},
 	"no_script": {
 		"compendium_scroll": "the wheel over the compendium's rows: a script meets too few substances to fill the page (compendium_page_scroll scrolls a page); Playtest's",
@@ -214,6 +213,7 @@
 		{"id": "circuit_inside", "since": 13, "at": "fizz", "does": "move a part about inside an open circuit", "marks": ["click circuit", "drag item", "do place"]},
 		{"id": "spoilt_again", "since": 1209, "at": "one_cup_short", "does": "start a spoilt puzzle again from its card", "marks": ["click spoilt"]},
 		{"id": "compendium_page_scroll", "since": 1295, "at": "fizz", "does": "scroll a substance's page in the compendium", "marks": ["click compendium", "wheel"]},
-		{"id": "experiments_bar", "since": 78, "at": "fizz", "does": "scroll the list of experiments by its bar", "marks": ["click menu", "drag nothing"]}
+		{"id": "experiments_bar", "since": 78, "at": "fizz", "does": "scroll the list of experiments by its bar", "marks": ["click menu", "drag nothing"]},
+		{"id": "element_card", "since": 1254, "at": "fizz", "does": "press an element's name on a substance's card to look it up", "marks": ["click element"]}
 	]
 }

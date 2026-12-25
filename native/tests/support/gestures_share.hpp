@@ -23,6 +23,7 @@ inline void play(int k, int of) {
 	std::set<std::string> families;
 	for (size_t i = static_cast<size_t>(k); i < list->rows.size(); i += static_cast<size_t>(of)) {
 		const lab::gestures::Row &row = list->rows[i];
+		INFO(row.id << " at " << row.at); // (an exception's too)
 		std::unique_ptr<lab::Ui> ui = lab::gestures::open(row.at, data, why);
 		REQUIRE_MESSAGE(ui != nullptr, row.id << " at " << row.at << ": " << why);
 		lab::HandPlayer player(std::move(ui), {}, "test");

@@ -274,7 +274,7 @@ TEST_CASE("hand player: pointed at, a vessel's label is told, not the bench's sq
 	const auto goal = std::find_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name == "label:cup_c:goal"; });
 	REQUIRE(goal != tree.end());
 	const std::string there = t.act("move " + std::to_string(static_cast<int>(goal->x + goal->w / 2)) + "," + std::to_string(static_cast<int>(goal->y + goal->h / 2)));
-	CHECK_MESSAGE(has(there, "over button \"cup c label, goal"), there);
+	CHECK_MESSAGE(has(there, "over label \"cup c label\", goal, not met"), there);
 	const std::string opened = t.act("click");
 	CHECK_MESSAGE(has(opened, "what counts"), opened);
 }
