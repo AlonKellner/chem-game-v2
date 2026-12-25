@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1477; the gate's quick checks before it is asked)
+
+- Tooling (docs/TDD_1477_QUICK_CHECKS_FIRST.md): a session's ask for a gate first runs the gate's checks that need no build, on its merge with
+  main, 13 s in the median; a fault is said with its mend and no gate asked. On a day's gates: 20 of 20 that had failed on these alone, none
+  of 40 that had passed. A gate asked meanwhile for the same commit is seen.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
