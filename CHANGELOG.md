@@ -4,6 +4,8 @@
 
 - `docs/TDD_1315_AN_ENTRY_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. The merge of the data's JSON
   (`tools/merge_tables.py`) no longer keeps an entry without a name twice where main moved it and the branch still had it.
+- Stage 1311's document put right (the run it was made for was cancelled by the conductor itself, rightly); its test holds
+  that such a run is never run once more, and the conductor logs at once that a train failed its local check.
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 

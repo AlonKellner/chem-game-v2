@@ -21,3 +21,7 @@ Test: ctest `merge_drivers` (`tools/test_merge_drivers.sh`); it fails with the d
 
 Not done: `check_sources` run by the conductor before a train's runners are booked (the Inbox's other thought). This fault is mended at
 its source; and the train's local tier runs `data_sources` already: it failed this train five minutes after its push, and its CI run was cancelled then.
+
+**Beside it: Stage 1311 put right.** 1311 landed at 04:16 with a wrong account of the case that led to it (`docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`, now
+corrected): the conductor had cancelled that run itself. Its code was right in this already; what is added is the test of it (`self_test_1311`) and
+one log line, "failed here ... its CI run cancelled", where the conductor had said nothing for 41 minutes.
