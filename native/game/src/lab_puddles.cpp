@@ -185,7 +185,16 @@ auto Lab::Impl::set_puddles() -> void {
 			const bool going = rates[n] > 0.0;
 			const CellId from = going ? p.cell : air;
 			const CellState &f = world().snapshot_cell(from);
-			const int64_t q = std::min<int64_t>(f.amount[static_cast<size_t>((going ? x.liquid : x.vapour).index)], static_cast<int64_t>(std::fabs(rates[n]) * step_s / MOL_PER_QUANTUM + 0.5));
+			int64_t q = std::min<int64_t>(f.amount[static_cast<size_t>((going ? x.liquid : x.vapour).index)], static_cast<int64_t>(std::fabs(rates[n]) * step_s / MOL_PER_QUANTUM + 0.5));
+			// (Stage 1381, GAME_SPEC §8, §18 X3; Stage 256) no further than the activity model's range, as the core's rated
+			// changes go: a solution its going takes past it stands at its edge, and one past it already (a quantum's
+			// rounding) goes no further. At the edge the step's settling dries it with its salt (Simulation::boiled_out), and
+			// what that frees goes on the next. The user's nickel salt boiled down: its floor's puddle went from 20 to 20.03
+			// as a step began, and the lab stopped (native/tests/game/test_puddle_dry.cpp)
+			if (going && q > 0 && strengthens(table(), x.terms, true)) {
+				const chem::CellMixtures mixed = cell_mixtures(table(), f);
+				q = mixed.ionic > chem::MOST_IONIC_STRENGTH ? 0 : within_range(table(), mixed, x.terms, true, q);
+			}
 			if (q <= 0) {
 				continue;
 			}

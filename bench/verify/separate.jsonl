@@ -1,16 +1,16 @@
-{"digest":"da77b2a8e178a8abc6d71fd9fa06a5f87da39103954252703c3cd159d5d95028","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"aca672b259d3bd3bcfa1ecf5355db169a7c729a15d2f3a76db9710a4c499508a","do":"step 2: Water, stirred","i":1,"step":161}
-{"digest":"35f4fb8fae2bfbb787dfa296ca309fd2c691c87bbf5187ed6d5a09e946b25257","do":"step 3: Until the crystals are gone","i":2,"step":322}
-{"digest":"877df9441d76ce9e528e3b8afd91e9d88d893d0e31d8aa236fcfa9e383eefd0c","do":"step 4: The funnel on the flask","i":3,"step":322}
-{"digest":"2aab331fcb6156095002834be4231098fc98259bc6a9d6f63d2bc1e364cd0bec","do":"step 5: Pour it through","i":4,"step":421}
-{"digest":"0738b4bf28ebd6b3a961f5b46402478467760f32421170eaaca1609413a697bc","do":"step 6: The rest of the powder","i":5,"step":421}
-{"digest":"a0e6bafeab50c6bf1e20b0e08628633650f21d16744db5a2ac9533860fcb1cc6","do":"step 7: Until it has drained","i":6,"step":641}
-{"digest":"0b794129cb4a106becbc85a792c3ea0c7ec875d2ebe3cead618f24b970b867cb","do":"step 8: Washed","i":7,"step":683}
-{"digest":"c73e1d8b30971f8c1a06c56c4c2a69d7398259e94cefb7efa50423b674f656a5","do":"step 9: Until it has drained again","i":8,"step":805}
-{"digest":"8a69cacabd1f949393ea9266721542d1ab2de1811b37cc79737b61ceca23a9cc","do":"step 10: The dish on the balance","i":9,"step":805}
-{"digest":"045e6c45b83f5b067a5cbd719cf0a1725df75b1de9ca46f730cc2b6e4ddef915","do":"step 11: The powder into the dish","i":10,"step":805}
-{"digest":"935d6325747010445d6a298dd4800daa48dc145f026ec939c6557b33e2ee76cf","do":"step 12: Into the oven","i":11,"step":805}
-{"digest":"f95beaa8e2a97f12dbcdf0b26efee69e986d1af3212705f22cc6b52302064522","do":"step 13: Until it is dry","i":12,"step":5149}
-{"digest":"4397fb51483adf1651df283084060c6ca63f4f97a90c0826082fba7dcc05f90d","do":"step 14: Out, to cool","i":13,"step":6873}
-{"digest":"8138c89a7cab9db8e87f522a8e184dbf7b473e1b95d3ba15e0ff8bdcfd15b417","do":"step 15: Its mass","i":14,"step":6873}
-{"digest":"8138c89a7cab9db8e87f522a8e184dbf7b473e1b95d3ba15e0ff8bdcfd15b417","do":"the report","i":15,"step":6873}
+{"digest":"f333a4f494e0c6898d54843063113caa310dd3a8a0522ab792319265f5e6abe1","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"2e63ae95946397b898fb47f67766f2416b09655cc6b7f8cde9b27b8ffbbc2849","do":"step 2: Water, stirred","i":1,"step":161}
+{"digest":"fac63cbac36f5f88d0f7d197896d6e4e25cfb62957cc7c57f4e3703eb05b2339","do":"step 3: Until the crystals are gone","i":2,"step":290}
+{"digest":"bea9f303bbbc21ab028a3e85f8e6cf0b8a0206d1ec75b2b4dbd333d1d83ec78b","do":"step 4: The funnel on the flask","i":3,"step":290}
+{"digest":"ee90ea69165dee126a99bae2fd5c43e273d164b5b70cfa6e36f0e8323b5317f0","do":"step 5: Pour it through","i":4,"step":389}
+{"digest":"cde062b56bc31f258bb51c8b87dcc2f200bc015dae31751b4dd1a367133b2068","do":"step 6: The rest of the powder","i":5,"step":389}
+{"digest":"1a2fd76c5f5c452b52eb119a510ce3574fe35c425391a0604418cc59aeb6fe24","do":"step 7: Until it has drained","i":6,"step":592}
+{"digest":"51cd843c8dddc5483346e84e93b4b42917d24b3c8ed347a4f82e90b5a71c3d5d","do":"step 8: Washed","i":7,"step":634}
+{"digest":"9eec941f949f20d1f37287a1a63fd5b35966017e4dd9e041c55b6123b27cc20e","do":"step 9: Until it has drained again","i":8,"step":756}
+{"digest":"a1ce46a16ce448a039d7515ee0d44d22dc62f8d76b01649adf1c705a6af4a4bf","do":"step 10: The dish on the balance","i":9,"step":756}
+{"digest":"4496618ef420674fad4e58c12dbe12596e429d29d4dfd2dc8817c093eb25890c","do":"step 11: The powder into the dish","i":10,"step":756}
+{"digest":"068c1deb4ddeb7086fa757b93a3d9f93e28d57e2a0f073fbd95832cfb5833e4b","do":"step 12: Into the oven","i":11,"step":756}
+{"digest":"72e78204ba52353e6867040d4e8744b3e99e1bcdd1f761cb4d6e68628a819756","do":"step 13: Until it is dry","i":12,"step":5101}
+{"digest":"71d1e3b3c95b4050e994033c705fec8a1ba37084b9e100e464ab41fe4745098c","do":"step 14: Out, to cool","i":13,"step":6671}
+{"digest":"a59976b082c5c87d9a30c508fc7e030b0e90a9ff1c83f67a05ce9cc566fdc9e9","do":"step 15: Its mass","i":14,"step":6671}
+{"digest":"a59976b082c5c87d9a30c508fc7e030b0e90a9ff1c83f67a05ce9cc566fdc9e9","do":"the report","i":15,"step":6671}

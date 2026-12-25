@@ -38,6 +38,7 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/predict.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -1080,7 +1081,9 @@ struct Ui::Impl {
 	static Rect page_back() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 104, 84, 28 }; }
 	bool page_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && !page_open.empty(); }
 	struct PagePart { // a part of the page, its rectangle on the page (x the screen's, y from the page's top)
-		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto };
+		// (Stage 1404) Runs: words in runs (a name's hover among them); a prediction's: Pred (its box, the result's
+		// state: working, the verdict), a toggle chip, a button, a line of its result
+		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working };
 		Kind kind = Words;
 		std::string name; // what locate finds it by ("" none)
 		Rect r;
@@ -1088,6 +1091,8 @@ struct Ui::Impl {
 		size_t index = 0;
 		uint32_t color = 0;
 		float size = 13.0f;
+		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
+		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases)
 	};
 	struct PageKept {
 		std::string key;
@@ -1098,13 +1103,19 @@ struct Ui::Impl {
 		std::vector<std::string> sources;
 		std::vector<PagePart> parts;
 		float height = 0.0f;
+		// (Stage 1404, §13.32) the prediction's: its result area's height as laid (what the parts under it stand on), its
+		// facts (each number's sources), the text the tree reads of it
+		float pred_h = 0.0f;
+		std::vector<page::Fact> pred_facts;
+		std::string pred_said;
+		bool pred_offered = false;
 	};
 	mutable PageKept page_kept;
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;
-	float page_most() const { return std::max(0.0f, page_now().height - PAGE_VIEW.h); }
+	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - PAGE_VIEW.h); }
 	void page_scroll_by(float by);
-	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll(), p.r.w, p.r.h }; }
+	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer == 2 ? pred_shift() : 0.0f), p.r.w, p.r.h }; }
 	float page_part_shown(const Rect &r) const; // 1 within the view, fading to 0 COMP_FADE_PX past its edge
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
@@ -1116,6 +1127,55 @@ struct Ui::Impl {
 	std::string page_cite_text(const std::string &fact) const; // a fact's sources, in words
 	Rect page_cite_rect() const; // where the open source's box is drawn
 	void paint_page();
+	// ---- (Stage 1404, §13.32; ui_predict.cpp) the calculator on a substance's page: what it does with another met,
+	// in conditions, run as a Job off the frame, its result eased in
+	std::string pred_with; // the second substance chosen ("" none)
+	bool pred_picking = false; // its search open, typed into
+	std::string pred_query;
+	float pred_pick_from = 0.0f; // the search's share when it last turned (it fades as a card)
+	double pred_pick_since = 0.0;
+	std::string pred_add; // "", "acid", "base"
+	std::unique_ptr<predict::Job> pred_job; // the one running
+	std::vector<std::unique_ptr<predict::Job>> pred_dropped; // asked again before done: let finish, never waited for
+	double pred_started = -1.0e9, pred_done = -1.0e9; // the screen's clock as it was asked, and as its answer came
+	std::optional<predict::Result> pred_result;
+	predict::Ask pred_asked; // what the job or the result was asked
+	std::string pred_for; // the page it was asked on
+	// the result area's height shown: eased from `pred_h_from` toward `pred_h_to` since `pred_h_since` (SM1)
+	float pred_h_from = 0.0f, pred_h_to = 0.0f;
+	double pred_h_since = 0.0;
+	static constexpr double PRED_WORKING_S = 0.3; // past this with no answer: "working" shown
+	static constexpr float PRED_PX_S = 420.0f; // the result area's height eases at most so fast (7 px a frame at 60 Hz)
+	static constexpr float PRED_LIST_W = 300.0f, PRED_ROW = 30.0f;
+	static constexpr int PRED_LIST_MOST = 8;
+	int pred_phase() const; // 0 none, 1 asked (under PRED_WORKING_S), 2 working shown, 3 the result
+	float pred_shown_h() const; // the result area's height now
+	float pred_shift() const; // what the parts under the result are moved by now: its height shown less as laid
+	float pred_share() const; // the result's fade in
+	bool pred_offered() const; // the calculator offered here: not in a puzzle unless the bench's "tools" say (§13.32)
+	predict::Ask pred_ask() const; // the conditions as typed (the 1391 defaults where none)
+	std::string pred_name(std::string_view species) const; // a substance's first name, as the list has it
+	std::vector<std::string> pred_choices() const; // the met substances the search offers, at most PRED_LIST_MOST
+	Rect pred_list_rect() const; // the search, over the page under its "with"
+	Rect pred_choice_rect(size_t k) const;
+	Rect pred_search_rect() const;
+	void pred_reset(); // a new page: the defaults, nothing chosen, nothing asked
+	void pred_run(); // the conditions asked of a Job
+	void pred_follow(); // with each frame: an answer taken, the height eased toward what is laid
+	bool pred_press(float x, float y); // the search's (over the page) first
+	bool pred_part_press(const PagePart &p); // a prediction's part pressed
+	bool pred_type(Ui::Key key, uint32_t codepoint); // the search typed into
+	void pred_lay(PageKept &k, float x0, float W, float &y) const; // its box and result, on the page
+	void pred_paint(const PageKept &k);
+	void pred_unmet_press(const std::string &species, const Rect &at); // a grey name: its card, opened and pinned; met
+	void pred_write(); // the result to the notebook
+	bool pred_moving() const; // a job running, or the height or the search easing
+	std::string pred_key() const; // what its layout stands on (page_now's key)
+	float pred_area_bottom() const; // the foot of its answer as shown, on the screen
+	bool pred_whole(const Rect &r) const; // a part of the answer (on the screen) shown whole: faded in, above the foot
+	mutable std::string pred_offer_key; // (pred_offered's, kept by the bench and whether a puzzle is shown)
+	mutable bool pred_offer = true;
+	std::map<std::string, Rect> pred_unmet_boxes; // each grey name's box as painted: its card's word once met
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it
@@ -1751,6 +1811,9 @@ struct Ui::Impl {
 	// 644): its axis off the whole pixel at each end, `whole_off`, and on its way between them by the way's own ease `e`
 	static float whole_off(const Rect &r) { return std::round(r.cx()) - r.cx(); }
 	static float axis_between(float from, float to, double e) { return from * static_cast<float>(1.0 - e) + to * static_cast<float>(e); }
+	// (Stage 1354) a vessel on the hand's layer, nearer the eye, drawn at r: in hand, held by the pour panel, held over
+	// another by a command to pour, or let go and not yet in its place; its glass and its stream alike
+	bool nearer_eye(int index, const Rect &r) const;
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
@@ -2414,6 +2477,7 @@ struct Ui::Impl {
 	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
+	static constexpr const char *CALC_TO_PAGE = "what one substance does with another: on its page (the "; // (Stage 1404)
 	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
 	static Rect notebook_rect(const std::string &what);
 	static Rect plot_area() { return Rect{ NOTEBOOK.x + 60, NOTEBOOK.y + 370, NOTEBOOK.w - 90, 330 }; }
@@ -2722,9 +2786,15 @@ struct Ui::Impl {
 	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
+	// (Stage 1363, Playtest: "Not now" said the whole step with its crucible already weighed, and a player weighed it again
+	// until they gave up) what the step asks still, said by every refusal: its text without the parts done (§13.2)
+	std::string asks_still() const {
+		const TutorialView &t = tutorial->view();
+		return t.left == t.text ? "The tutorial asks: " + t.text : "Still to do: " + t.left;
+	}
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
-		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. " + asks_still();
 		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
 			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
 		}
@@ -2737,7 +2807,7 @@ struct Ui::Impl {
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
 	bool not_free(int target) {
 		const std::string there = target < static_cast<int>(view.items.size()) ? "\"" + id(target) + "\" stands there" : "something stands there";
-		message = there + ": set it on a free square. The tutorial asks: " + tutorial->view().text;
+		message = there + ": set it on a free square. " + asks_still();
 		return false;
 	}
 	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
@@ -3276,6 +3346,13 @@ struct Ui::Impl {
 	void put_back();
 	void stop_pouring(bool tell = true); // (Stage 1338: tell=false, another lab opened: nothing to tell this one)
 	void drop(int index, float x, float y);
+	// (Stage 1409, Playtest: the cuvette refused on m1's square went back into its well unsaid) the drop itself; drop() says,
+	// after a refusal that left the thing where it was, that it is back there and where
+	void drop_to(int index, float x, float y);
+	std::string back_where(int index) const;
+	void said_back(); // (acted, on a refusal: the put-down's thing where it was, said)
+	std::optional<ItemView> put_down; // the thing let go as it was, until the lab answers its put-down (beside the frame too)
+	int dropping = 0;
 
 	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on
 	// its button. The bench's plane in centimetres (x from its left edge, z up from its lowest row's foot, where a

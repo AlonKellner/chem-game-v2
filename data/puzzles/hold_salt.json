@@ -24,6 +24,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 20
@@ -45,6 +52,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 25
@@ -63,6 +77,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 30
@@ -84,6 +105,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 35
@@ -102,6 +130,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 40
@@ -123,6 +158,13 @@
 				23
 			],
 			"label": "a clear cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "salt water",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 15

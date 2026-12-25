@@ -40,82 +40,107 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19923,
+			"all_steps": 19152,
 			"most_steps": 233,
-			"samples": 320,
+			"samples": 261,
 			"worst": 22.1,
 			"work_all": 365203832671,
 			"work_most": 4404937032,
 			"x100": {
 				"all_steps": 4440,
 				"most_steps": 215,
-				"samples": 320,
+				"samples": 261,
 				"worst": 26.5,
 				"work_all": 83360326170,
 				"work_most": 4287867074
 			},
 			"parts": [
 				{
-					"all_steps": 6525,
+					"all_steps": 5284,
 					"most_steps": 233,
-					"samples": 102,
-					"work_all": 111666213448,
+					"samples": 81,
+					"work_all": 89353960264,
 					"work_most": 4157611042,
 					"x100": {
-						"all_steps": 1784,
+						"all_steps": 1452,
 						"most_steps": 215,
-						"samples": 102,
-						"work_all": 28087228735,
+						"samples": 81,
+						"work_all": 22867752171,
 						"work_most": 3581120963
 					},
-					"points": "838d619fb79a73a140c03c590cdc400673b2"
+					"points": "4fadae4fae2287a234fbd3949fdcba68d991"
 				},
 				{
-					"all_steps": 4620,
+					"all_steps": 3360,
 					"most_steps": 60,
-					"samples": 77,
-					"work_all": 77401107828,
+					"samples": 56,
+					"work_all": 62884679545,
 					"work_most": 1156282869,
 					"x100": {
-						"all_steps": 775,
-						"most_steps": 15,
-						"samples": 77,
-						"work_all": 13350757206,
-						"work_most": 255047442
+						"all_steps": 513,
+						"most_steps": 13,
+						"samples": 56,
+						"work_all": 9479600450,
+						"work_most": 213815594
 					},
-					"points": "838d619fb79a73a140c03c590cdc400673b2"
+					"points": "4fadae4fae2287a234fbd3949fdcba68d991"
 				},
 				{
-					"all_steps": 3900,
-					"most_steps": 60,
-					"samples": 65,
-					"work_all": 62107790372,
+					"all_steps": 3543,
+					"most_steps": 63,
+					"samples": 59,
+					"work_all": 56895708164,
 					"work_most": 971846591,
 					"x100": {
-						"all_steps": 662,
-						"most_steps": 11,
-						"samples": 65,
-						"work_all": 11275726491,
+						"all_steps": 600,
+						"most_steps": 12,
+						"samples": 59,
+						"work_all": 10224053024,
 						"work_most": 186864990
 					},
-					"points": "838d619fb79a73a140c03c590cdc400673b2"
+					"points": "4fadae4fae2287a234fbd3949fdcba68d991"
 				},
 				{
 					"all_steps": 4758,
 					"most_steps": 159,
-					"samples": 74,
+					"samples": 64,
 					"work_all": 112663299198,
 					"work_most": 4400945408,
 					"x100": {
 						"all_steps": 1194,
 						"most_steps": 155,
-						"samples": 74,
+						"samples": 64,
 						"work_all": 30578680652,
 						"work_most": 4280019412
 					},
-					"points": "838d619fb79a73a140c03c590cdc400673b2"
+					"points": "4fadae4fae2287a234fbd3949fdcba68d991",
+					"owed": {
+						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1392)",
+						"all_steps": 6905,
+						"most_steps": 1520,
+						"work_all": 202588978804,
+						"work_most": 56904684225,
+						"x100": {
+							"all_steps": 3761,
+							"most_steps": 1509,
+							"work_all": 134910397765,
+							"work_most": 56597335754
+						}
+					}
 				}
-			]
+			],
+			"owed": {
+				"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1392)",
+				"most_steps": 1520,
+				"work_all": 412809905992,
+				"work_most": 56880566754,
+				"x100": {
+					"all_steps": 6341,
+					"most_steps": 1509,
+					"work_all": 177737173826,
+					"work_most": 56568472115
+				}
+			}
 		},
 		"ammine": {
 			"all_steps": 6557,
@@ -411,15 +436,23 @@
 			"most_steps": 663,
 			"samples": 21,
 			"worst": 18.0,
-			"work_all": 27466288650,
+			"work_all": 80684152093,
 			"work_most": 5107584908,
 			"x100": {
 				"all_steps": 2045,
 				"most_steps": 665,
 				"samples": 21,
 				"worst": 17.4,
-				"work_all": 19360313760,
+				"work_all": 32538559751,
 				"work_most": 4955295461
+			},
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
+			"owed": {
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"all_steps": 4633,
+				"x100": {
+					"all_steps": 2669
+				}
 			}
 		},
 		"crystal_violet": {
@@ -455,9 +488,14 @@
 			},
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
 			"owed": {
-				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work",
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted",
+				"all_steps": 10277,
+				"work_all": 93445429801,
+				"work_most": 2828918853,
 				"x100": {
-					"all_steps": 3261
+					"all_steps": 4738,
+					"work_all": 35027815410,
+					"work_most": 2587489118
 				}
 			}
 		},
@@ -1083,15 +1121,15 @@
 			"all_steps": 6814,
 			"most_steps": 247,
 			"samples": 109,
-			"worst": 218.1,
-			"work_all": 16052558378,
-			"work_most": 464673893,
+			"worst": 190.7,
+			"work_all": 15421084635,
+			"work_most": 463172910,
 			"x100": {
 				"all_steps": 1319,
 				"most_steps": 245,
 				"samples": 109,
-				"worst": 274.7,
-				"work_all": 2731022507,
+				"worst": 247.7,
+				"work_all": 2685209949,
 				"work_most": 412889915
 			}
 		},
@@ -1310,15 +1348,25 @@
 			"x100": {
 				"samples": 11,
 				"worst": 235.6,
-				"work_all": 1893107656,
-				"work_most": 400363808,
+				"work_all": 8552548828,
+				"work_most": 1025995689,
 				"all_steps": 451,
 				"most_steps": 72
 			},
-			"work_all": 3887589517,
-			"work_most": 490660027,
+			"work_all": 21332917437,
+			"work_most": 1167066533,
 			"all_steps": 787,
-			"most_steps": 88
+			"most_steps": 88,
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
+			"owed": {
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"all_steps": 3313,
+				"most_steps": 157,
+				"x100": {
+					"all_steps": 1462,
+					"most_steps": 157
+				}
+			}
 		},
 		"separating_funnel": {
 			"all_steps": 2981,
@@ -1424,13 +1472,13 @@
 					"work_all": 24378111655,
 					"work_most": 991105975,
 					"x100": {
-						"all_steps": 664,
+						"all_steps": 653,
 						"most_steps": 84,
 						"samples": 37,
 						"work_all": 5513402440,
 						"work_most": 662191002
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "cb1f7d2b0184a668ad9e25a0"
 				},
 				{
 					"all_steps": 2421,
@@ -1439,13 +1487,13 @@
 					"work_all": 22616109600,
 					"work_most": 612334581,
 					"x100": {
-						"all_steps": 484,
-						"most_steps": 20,
+						"all_steps": 456,
+						"most_steps": 13,
 						"samples": 39,
-						"work_all": 3839222296,
-						"work_most": 153381230
+						"work_all": 3681180309,
+						"work_most": 108675931
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "cb1f7d2b0184a668ad9e25a0"
 				},
 				{
 					"all_steps": 2298,
@@ -1454,13 +1502,13 @@
 					"work_all": 22691218567,
 					"work_most": 723158498,
 					"x100": {
-						"all_steps": 505,
+						"all_steps": 494,
 						"most_steps": 33,
 						"samples": 37,
-						"work_all": 4198775213,
+						"work_all": 4144938941,
 						"work_most": 265152016
 					},
-					"points": "31716cc87ade7a416b08758a"
+					"points": "cb1f7d2b0184a668ad9e25a0"
 				}
 			]
 		},
@@ -1789,15 +1837,25 @@
 			"most_steps": 85,
 			"samples": 16,
 			"worst": 143.0,
-			"work_all": 7470261161,
-			"work_most": 592485144,
+			"work_all": 60150585223,
+			"work_most": 6393924465,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 59,
 				"samples": 16,
 				"worst": 210.5,
-				"work_all": 3544103658,
-				"work_most": 406888897
+				"work_all": 32428457425,
+				"work_most": 6319357581
+			},
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
+			"owed": {
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"all_steps": 4588,
+				"most_steps": 383,
+				"x100": {
+					"all_steps": 2517,
+					"most_steps": 383
+				}
 			}
 		}
 	}
