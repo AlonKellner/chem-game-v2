@@ -41,7 +41,7 @@ struct Beaker {
 	CellId cell;
 	World world;
 };
-Beaker beaker(double copper, double ammonia, double sodium = 0.0, double scale = 1.0) {
+Beaker beaker(double copper, double ammonia, double sodium = 0.0, double scale = 1.0, SpeciesId other = SpeciesId{}, double other_mol = 0.0) {
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("beaker");
 	const CellId bath = b.add_reservoir("bath", 298.15);
@@ -49,6 +49,9 @@ Beaker beaker(double copper, double ammonia, double sodium = 0.0, double scale =
 	b.set_amount(cell, builtin::water, mol(55.508 * scale));
 	b.set_amount(cell, builtin::copper_ion, mol(copper * scale)).set_amount(cell, builtin::sulfate_ion, mol((copper + sodium / 2.0) * scale));
 	b.set_amount(cell, builtin::ammonia_aq, mol(ammonia * scale));
+	if (other_mol > 0.0) { // (Stage 1448) another liquid in the cell
+		b.set_amount(cell, other, mol(other_mol));
+	}
 	if (sodium > 0.0) {
 		b.set_amount(cell, builtin::sodium_ion, mol(sodium * scale));
 	}
@@ -83,6 +86,32 @@ TEST_CASE("solution kinetics: the rate is k(T) times each species' molality to i
 	// activities at each temperature)
 	CHECK(solution_rate(table, cell, first, 308.15) / solution_rate(table, cell, first, 298.15)
 			== doctest::Approx(std::exp(50e3 / GAS_CONSTANT * (1.0 / 298.15 - 1.0 / 308.15) + rate_activity(table, cell, first, 308.15) - rate_activity(table, cell, first, 298.15))).epsilon(1e-12));
+}
+
+TEST_CASE("solution kinetics: its molality is the activities' own, per kg of the liquids that dissolve: an oil in the cell moves no rate, ethanol counts by its mass (Stage 1448)") {
+	// a rate law's m is mol per kg of solvent (§7), the same molality the activities read (thermo.cpp's): a kg of the
+	// liquids that hold what is dissolved, each by its own mass. It was every liquid's moles times water's 18.015 g
+	const SpeciesTable &table = builtin_species();
+	const Kinetics first = solution(builtin::copper_ion, 2.0, 0.0, { { builtin::copper_ion, 1.0 }, { builtin::ammonia_aq, 1.0 } });
+	const double rt = GAS_CONSTANT * 298.15, h = 1.0 / 60.0;
+	const Beaker water = beaker(0.01, 0.2);
+	const CellState &alone = water.world.snapshot_cell(water.cell);
+	const double in_water = solution_rate(table, alone, first, 298.15, false);
+	CHECK(in_water == doctest::Approx(2.0 * 0.01 * 0.2).epsilon(1e-3));
+	// a mole of dodecane (170 g), which dissolves nothing: every molality and the rate as in the water alone, to the bit
+	const Beaker oiled = beaker(0.01, 0.2, 0.0, 1.0, builtin::dodecane, 1.0);
+	const CellState &oil = oiled.world.snapshot_cell(oiled.cell);
+	CHECK(molality(table, oil, builtin::copper_ion) == molality(table, alone, builtin::copper_ion));
+	CHECK(solution_rate(table, oil, first, 298.15, false) == in_water);
+	CHECK(solution_extent(table, oil, first, 1, rt, 1.0, true, h, false) == solution_extent(table, alone, first, 1, rt, 1.0, true, h, false));
+	// a kilogram of ethanol beside the kilogram of water: two kilograms of solvent, each molality a half, the rate a quarter
+	const Beaker mixed = beaker(0.01, 0.2, 0.0, 1.0, builtin::ethanol, 1000.0 / 46.068);
+	const CellState &both = mixed.world.snapshot_cell(mixed.cell);
+	const double cu = molality(table, both, builtin::copper_ion), nh3 = molality(table, both, builtin::ammonia_aq);
+	CHECK(cu == doctest::Approx(0.005).epsilon(1e-3));
+	CHECK(solution_rate(table, both, first, 298.15, false) == doctest::Approx(2.0 * cu * nh3).epsilon(1e-12));
+	const double per = static_cast<double>(both.amount[static_cast<size_t>(builtin::copper_ion.index)]) / cu; // quanta per mol/kg
+	CHECK(solution_extent(table, both, first, 1, rt, 1.0, true, h, false) == doctest::Approx(cu * (1.0 - std::exp(-2.0 * nh3 * h)) * per).epsilon(1e-12));
 }
 
 TEST_CASE("solution kinetics: a step's extent is the decay's own solution in its first reactant, at any rate (Stage 87)") {
