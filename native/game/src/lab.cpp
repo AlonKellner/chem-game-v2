@@ -398,7 +398,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// own speed (C.4(g)) and leaves up its duct, so what is given off inside it never reaches the room.
 		{
 			const double square_m = 0.01 * glass::square_cm();
-			int cells = static_cast<int>(std::lround(hood::face().space_per_person_m / square_m));
+			int cells = static_cast<int>(hood::face().space_per_person_m / square_m + 0.5); // (its squares, rounded)
 			int col = impl->cols - cells;
 			bool any = true;
 			if (bench.contains("hood")) {

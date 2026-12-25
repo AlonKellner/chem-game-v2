@@ -2,6 +2,8 @@
 // at its face and sending it outside up its duct. What is given off inside it never reaches the room, whatever path
 // took it into the air -- a vessel's mouth, a burner's zone, a puddle, a torn bag -- because the air at a place is the
 // hood's where the hood stands over it (q1334's part D: one rule by place, not four).
+#include "lab/glassware.hpp"
+#include "lab/hood.hpp"
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>
@@ -42,7 +44,7 @@ TEST_CASE("the hood: a bench has one over its rightmost cells, as wide as a pers
 	auto l = lab::Lab::open(bench_with(2), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	// the default is OSHA's own width for one person (C.4(b), 0.762 m), in the bench's own squares
-	const int cells = static_cast<int>(std::lround(lab::hood::face().space_per_person_m / (0.01 * lab::glass::square_cm())));
+	const int cells = static_cast<int>(lab::hood::face().space_per_person_m / (0.01 * lab::glass::square_cm()) + 0.5);
 	CHECK(cells == 22);
 	// it stands at the right edge: a cell of the hood is a cell of the bench
 	CHECK(l->save().find("\"hood\"") != std::string::npos);
