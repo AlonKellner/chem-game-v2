@@ -522,16 +522,16 @@
 			"all_steps": 820,
 			"most_steps": 86,
 			"samples": 12,
-			"worst": 255.1,
-			"work_all": 2282997834,
-			"work_most": 259388461,
+			"worst": 252.1,
+			"work_all": 2110833899,
+			"work_most": 253163990,
 			"x100": {
 				"all_steps": 325,
 				"most_steps": 64,
 				"samples": 12,
-				"worst": 357.9,
-				"work_all": 866491689,
-				"work_most": 168294051
+				"worst": 336.4,
+				"work_all": 840685095,
+				"work_most": 166459370
 			}
 		},
 		"electroplating": {
