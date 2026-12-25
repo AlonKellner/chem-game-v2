@@ -691,12 +691,29 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 		}
 	}
 	CHECK(said);
-	// its save loads on the set; on the build's tables it is refused: a species they have not
+	// its save loads on the set; on the build's tables (Stage 1225: warned, never refused) it opens with the species they
+	// have not left out and named, the rest as saved
 	const std::string save = l->save();
 	const std::unique_ptr<lab::Lab> again = lab::Lab::load(save, why, lab::tables_of(*set));
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == l->digest());
-	CHECK(lab::Lab::load(save, why) == nullptr);
+	std::string told;
+	const std::unique_ptr<lab::Lab> built = lab::Lab::load(save, why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(built != nullptr, why);
+	CHECK_MESSAGE(told.find("which this model has not: left out") != std::string::npos, told);
+	CHECK_MESSAGE(told.find("nitrogen_dioxide") != std::string::npos, told);
+	CHECK_MESSAGE(told.find("dinitrogen_tetroxide") != std::string::npos, told);
+	bool flask = false;
+	for (const lab::ItemView &v : built->view().items) {
+		if (v.id == "flask") {
+			flask = true;
+			for (const lab::SubstanceView &s : v.contents) {
+				CHECK(s.species != "nitrogen_dioxide");
+				CHECK(s.species != "dinitrogen_tetroxide");
+			}
+		}
+	}
+	CHECK(flask);
 }
 
 TEST_CASE("table set: the refractometer reads a set's own liquid by the set's index and its own solute by the set's molar refraction (Stage 504)") {

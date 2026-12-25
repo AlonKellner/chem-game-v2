@@ -257,6 +257,9 @@ READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over
 READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
 # (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
 # is 3,600 an hour, the rest the conductor's)
+# (Stage 1383, docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md; Watch, 2026-12-25 11:47) A wait doubles where GitHub still refuses once it is
+# over, not where the conductor, which asks on in it, meets the same limit again: it met one five times in 73 s, and every session
+# waited 15 min while GitHub had 4,200 questions left for the hour. An answer in a wait leaves the first wait of it at most.
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -419,8 +422,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
         if code != 0:
             if d and rate_limited(err):
                 was = _backoff(d)
-                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
-                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                if was.get("until", 0) > t:  # (Stage 1383) the same limit, met again by the conductor in its wait
+                    step = was.get("step", BACKOFF_FIRST_S)
+                else:
+                    step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                               if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
                 if cached and not fresh:
@@ -430,8 +436,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
             raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
         if d:
             _reads_log(d, "asked", args, t)
-            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+            was = _backoff(d)
+            if was.get("until", 0) and was["until"] <= t:
                 _set_backoff(d, {})
+            elif was.get("until", 0) > t + BACKOFF_FIRST_S:  # (Stage 1383) GitHub answers again: the first wait at most is left
+                _set_backoff(d, {**was, "until": t + BACKOFF_FIRST_S})
         if key:
             try:
                 with open(key + f".{os.getpid()}", "w") as f:
@@ -1346,9 +1355,24 @@ def self_test_626():
                 assert False
             except Offline:
                 pass
-            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            assert _backoff(d)["step"] == BACKOFF_FIRST_S                  # (Stage 1383) the same limit within it: not doubled
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S      # ... and waited out from here
+            for _ in range(3):
+                clock[0] += BACKOFF_FIRST_S + 1                            # refused once a wait was over: each doubled
+                answers.append((1, "", "HTTP 429: too many requests"))
+                try:
+                    gh("api", "repos/o/r/limited-again", now=now)
+                    assert False
+                except Offline:
+                    pass
+                step = _backoff(d)["step"]
+                clock[0] += step - BACKOFF_FIRST_S
+            assert step == 8 * BACKOFF_FIRST_S, step
+            clock[0] -= step - 2 * BACKOFF_FIRST_S                         # well inside the last: an answer, and a minute is left
+            assert gh("api", "repos/o/r/conductor2", now=now) == "a"
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S and _backoff(d)["step"] == step, _backoff(d)
             PRIORITY = False
-            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            clock[0] += BACKOFF_FIRST_S + 1
             assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
             assert _backoff(d) == {}
             # another failure is no backoff

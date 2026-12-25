@@ -187,6 +187,7 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 		return false;
 	}
 	own_table = opened_table = given.species;
+	opened_model = given.model; // (Stage 1225)
 	take_reactions(std::vector<Reaction>(given.reactions.begin(), given.reactions.end()));
 	opened_reactions = own_reactions;
 	for (const Reaction &r : opened_reactions) { // (Stage 425) the gases that settle on a cold wall, each with its solid there
@@ -308,8 +309,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// (Stage 65) the room's carbon dioxide, a share of its air by moles (`co2_ppm`): today's atmosphere's unless a
 		// bench says otherwise (0: none)
 		const double co2 = number(room, "co2_ppm", ROOM_CO2_PPM) * 1e-6;
-		if (!(co2 >= 0.0 && co2 < 0.1)) {
-			why = "a room's co2_ppm is from 0 to 100000";
+		if (!(co2 >= 0.0 && co2 <= 0.5)) { // (Stage 770: to half its air, a room a flame goes out in)
+			why = "a room's co2_ppm is from 0 to 500000";
 			return nullptr;
 		}
 		// (Stage 256, GAME_SPEC §6, The room's water) its air's water vapour, a share of it by moles: the relative
@@ -1499,6 +1500,7 @@ LabView Lab::view() const {
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
 	out.secret = m.secret_now(); // (Stage 1170)
+	out.solved = m.secret_solved; // (Stage 1246)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
