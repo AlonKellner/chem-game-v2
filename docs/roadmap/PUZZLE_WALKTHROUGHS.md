@@ -686,11 +686,15 @@ and water. Their heat can be used.
 ### 43. Blue, yellow, blue (I)
 **Asked:** make this cup blue, then yellow, then blue again. *Bench: a cup of water with a few drops of the first dye; a dropper of acid; a
 dropper of caustic soda. The dye's label: yellow below pH 6, green between, blue above 7.6.*
-**First:** which one makes blue? The label says above 7.6.
-**Solved:** base: blue, and the pH reads 11. Acid: yellow, and pH 3. Base again: blue. The colour follows the number, as often as they like.
+**First:** the cup is yellow already: pH 5.5, the air's carbon dioxide in the water. Which one makes blue? The label says above 7.6.
+**Solved:** base: blue, and the pH reads 12.8. Acid: yellow, and pH 1.4. Base again: blue. The colour follows the number, as often as they
+like.
 *A dye shows the pH by its colour, so a dye can tell what a cup is without a pH number.*
 
-**Run:** the solution, by which form the dye takes (iteration 2's 30).
+A goal is a state, not a history: the bench's goal is "blue again, with acid in it", so acid first and then base meets it too. The hints
+teach base, acid, base (Flow's Stage 1305).
+
+**Run:** the solution, by which form the dye takes (iteration 2's 30); built and run as above (Flow's Stage 1305, 2026-12-25).
 
 ### 44. Two dyes, six cups (R) (the user's 31)
 **Asked:** two cups of acid, two of water, two of caustic soda, each pair into its jug. *Bench: six clear cups at different heights; the
@@ -704,6 +708,11 @@ the rest.
 *A dye answers one question. Two dyes, each with a different question, box the answer in.*
 
 **Run:** both dyes, by which form each takes (iteration 2's 31). Only written: the colours as seen.
+
+As built (Flow's Stage 1305, 2026-12-25): the first dye as written, the four alike (0 and 0.9 % blue). The engine has no methyl orange, so
+the second dye is methyl red (red below pH 4.4, yellow above 6.2): water, at pH 5.3, reads orange-yellow (23 % red) against the acid's full
+red. It still splits acid from the rest, but it also tells water from base by a shade, which weakens "two dyes box it in". The puzzle as
+designed wants a dye that turns between pH 3 and 4.5, as methyl orange does (asked of Chem).
 
 ### 45. One dye, and a little base (R) (the user's idea in 31)
 **Asked:** two cups of acid and two of water into their jugs. *Bench: four clear cups; the first dye (it cannot tell acid from water: 44); a
