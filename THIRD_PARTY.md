@@ -10,6 +10,7 @@ Chem Game's own code is under the MIT licence ([LICENSE](LICENSE)). Its data is 
 | godot-cpp | `native/extern/godot-cpp` | 2017-present Godot Engine contributors | MIT, below | yes |
 | JSON for Modern C++ 3.11.3 | `native/extern/nlohmann` | 2013-2023 Niels Lohmann | MIT, below | yes |
 | fdlibm | `native/core/src/math.cpp`: its algorithms and constants, rewritten | 1993, 2004 Sun Microsystems, Inc. | its own notice, below | yes |
+| Open Sans 3.003 (SemiBold, Bold) | `data/fonts/`: the screen's font, the file the game draws with (Stage 1240) | 2020 The Open Sans Project Authors | SIL Open Font License 1.1, `data/fonts/OFL.txt` (packed beside the game as `FONT_LICENSE.txt`) | yes |
 | doctest 2.4.12 | `native/extern/doctest` | 2016-2023 Viktor Kirilov | MIT, below | no: tests alone |
 | GUT 9.6.0 | `engines/godot/addons/gut` | its `LICENSE.md` | MIT; its fonts the SIL Open Font License (`fonts/OFL.txt`) | no: tests alone |
 
