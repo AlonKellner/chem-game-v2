@@ -92,6 +92,9 @@ inline constexpr double GUIDE_SPENT = 0.8646647167633873;
 bool guide_spent(int64_t began_with, double took);
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
+// (Stage 1377) a rated reaction taking heat is foretold past this many RT of affinity: far from its balance, it goes as
+// the heat comes; nearer, its rate swings with the temperature's least change
+inline constexpr double FORETOLD_AFFINITY = 3.0;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
 struct StepFlows {

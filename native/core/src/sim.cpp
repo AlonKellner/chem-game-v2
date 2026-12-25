@@ -5438,7 +5438,7 @@ void Simulation::foretell_hidden() {
 		// J its transforms took, as the guide counts it (guide_after): a boil's, an evaporation's, a condensing's, which
 		// the cell's settling takes within the step the heat comes in; (Stage 1377) and a rated reaction's, a hydrate's
 		// water driven off, since Stage 178.3 asked again after the heat (react(true)) and so taken in the step the heat
-		// comes in as well, as it takes heat. Left out (Stage 178: "taken a step on, by react(): foretold, it read worse"), a dish's
+		// comes in as well, as it takes heat far from its balance. Left out (Stage 178: "taken a step on, by react(): foretold, it read worse"), a dish's
 		// dehydration was all hidden heat to the guide, and a dish tied to a wall ring held to 664 steps where 394 do
 		// at the same readings (docs/TDD_1377_RATED_HEAT_FORETOLD.md)
 		double taken = 0.0;
@@ -5452,10 +5452,18 @@ void Simulation::foretell_hidden() {
 				enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t.temperature - T0));
 			}
 			const double heat = enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
-			// (Stage 1377) a rated reaction's only as it takes heat (a hydrate's water driven off goes as the heat comes);
-			// one that gives it (magnesium's flare) goes at its own rate, not the heat's, and foretold so it held the
-			// flare to 875 steps where 555 did
-			taken += r < reactions_.size() && heat < 0.0 ? 0.0 : heat;
+			// (Stage 1377) a rated reaction's only as it takes heat, far from its balance (a hydrate's water driven off,
+			// past a few RT of affinity: it goes as the heat comes). One that gives it (magnesium's flare) goes at its own
+			// rate, not the heat's: foretold, it held the flare to 875 steps where 555 did. One at its balance's end (ice
+			// melting in a bath) swings with the temperature's least change: foretold, the salted ice bath read 1.10 of
+			// its resolution off short steps (Stage 178's "it read worse")
+			bool far = r >= reactions_.size();
+			if (!far && heat > 0.0) {
+				bool defined = false;
+				const double a = affinity(table, world_.snapshot_cell(CellId{ cell }), reaction.terms(), t.temperature, defined, &world_.meta(CellId{ cell }));
+				far = defined && (extent > 0 ? a : -a) > FORETOLD_AFFINITY * GAS_CONSTANT * t.temperature;
+			}
+			taken += far ? heat : 0.0;
 		}
 		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold
 		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
