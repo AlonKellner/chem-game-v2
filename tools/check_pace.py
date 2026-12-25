@@ -992,7 +992,7 @@ def self_test_1176():
 
 def self_test_1323():
 	"""(Stage 1323) A count near its ceiling, over or under, at either cap, is named; one well under or well over is not."""
-	rules = json.load(open(PACE))['rules']
+	rules = {'steps_over': 0.1, 'work_over': 0.25, 'cpu_share': 0.5}
 	top = 1.0 + rules['work_over']
 	row = {'all_steps': 100, 'most_steps': 10, 'all_cpu': 1000.0, 'least_cpu': 1000.0, 'work_all': 1000.0, 'work_most': 100.0}
 	rec = {**row, 'x100': dict(row)}
