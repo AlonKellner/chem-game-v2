@@ -1,0 +1,299 @@
+// A substance's page and an element's page (Stage 1295, GAME_SPEC §13.28): lab/compendium_page.hpp.
+#include "lab/compendium_page.hpp"
+
+#include "lab/calculator.hpp"
+#include "lab/compendium.hpp"
+#include "lab/name_cards.hpp"
+#include "lab/names.hpp"
+
+#include "chem/species.hpp"
+#include "chem/thermo.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace lab::page {
+
+namespace {
+
+std::string printed(const char *format, double x) {
+	char buf[64];
+	std::snprintf(buf, sizeof buf, format, x);
+	std::string s = buf;
+	if (!s.empty() && s[0] == '-') {
+		s = "\xE2\x88\x92" + s.substr(1); // (a minus, not a hyphen)
+	}
+	return s;
+}
+
+// "Wagman et al." / "Prohaska and Irrgeher" / the authority or publisher where a work has no authors
+std::string who(const nlohmann::json &item) {
+	std::vector<std::string> names;
+	if (item.contains("author") && item.at("author").is_array()) {
+		for (const nlohmann::json &p : item.at("author")) {
+			names.push_back(p.value("family", p.value("literal", std::string())));
+		}
+	}
+	if (names.empty()) {
+		return item.value("authority", item.value("publisher", std::string()));
+	}
+	return names.size() == 1 ? names[0] : names.size() == 2 ? names[0] + " and " + names[1] : names[0] + " et al.";
+}
+
+Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how = {}) {
+	Fact f{ std::move(id), std::move(label), std::move(value), std::move(how), {} };
+	for (std::string &p : paths) {
+		const chemdata::SourceEntry *e = sources != nullptr ? sources->of(p) : nullptr;
+		f.sources.push_back(Source{ std::move(p), e });
+	}
+	return f;
+}
+
+// a fact kept where every value it stands on is sourced; else its id and why, left off
+void keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off) {
+	for (const Source &s : f.sources) {
+		std::string why;
+		if (!sourced(s, works, &why)) {
+			left_off.push_back(f.id + ": " + why);
+			return;
+		}
+	}
+	facts.push_back(std::move(f));
+}
+
+std::string species_path(std::string_view species, std::string_view key) {
+	return "species.json/species/" + std::string(species) + "/" + std::string(key);
+}
+
+} // namespace
+
+const std::string *Works::of(std::string_view id) const {
+	const auto at = short_form.find(id);
+	return at == short_form.end() ? nullptr : &at->second;
+}
+
+bool read_works(std::string_view text, Works &out, std::string &why) {
+	out = Works{};
+	const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+	if (!j.is_object() || !j.contains("references") || !j.at("references").is_array()) {
+		why = "references.json is no {\"references\": [...]}";
+		return false;
+	}
+	for (const nlohmann::json &item : j.at("references")) {
+		if (!item.is_object() || !item.contains("id") || !item.at("id").is_string()) {
+			why = "references.json: a work with no id";
+			return false;
+		}
+		std::string year;
+		if (item.contains("issued") && item.at("issued").contains("date-parts") && !item.at("issued").at("date-parts").empty() && !item.at("issued").at("date-parts")[0].empty()) {
+			const nlohmann::json &y = item.at("issued").at("date-parts")[0][0];
+			year = y.is_number() ? std::to_string(y.get<int>()) : y.is_string() ? y.get<std::string>() : std::string();
+		}
+		std::string title = item.value("title", std::string());
+		while (!title.empty() && title.back() == '.') {
+			title.pop_back();
+		}
+		out.short_form[item.at("id").get<std::string>()] = who(item) + (year.empty() ? std::string() : " (" + year + ")") + ". " + title;
+	}
+	return true;
+}
+
+bool sourced(const Source &s, const Works &works, std::string *why) {
+	const auto no = [&](std::string w) {
+		if (why != nullptr) {
+			*why = std::move(w);
+		}
+		return false;
+	};
+	if (s.entry == nullptr) {
+		return no("no entry of data/sources.json names " + s.path);
+	}
+	if (s.entry->kind == chemdata::ValueClass::Design) {
+		return no(s.path + " is the game's own choice (design), no claim of a source");
+	}
+	if (s.entry->cites) {
+		if (s.entry->refs.empty()) {
+			return no(s.path + ": its entry cites no work");
+		}
+		for (const std::string &r : s.entry->refs) {
+			if (works.of(r) == nullptr) {
+				return no(s.path + ": its work " + r + " is not in data/references.json");
+			}
+		}
+		return true;
+	}
+	return s.entry->said.empty() ? no(s.path + ": its entry names no source") : true;
+}
+
+std::string cited(const chemdata::SourceEntry &e, const Works &works) {
+	std::string out = std::string(chemdata::name_of(e.kind)) + ": ";
+	if (!e.cites || e.refs.empty()) {
+		return out + e.said;
+	}
+	for (size_t k = 0; k < e.refs.size(); ++k) {
+		const std::string *w = works.of(e.refs[k]);
+		out += (k > 0 ? "; " : "") + (w != nullptr ? *w : e.refs[k]);
+	}
+	return out;
+}
+
+std::string check_PG1(std::span<const Fact> facts, const Works &works) {
+	for (const Fact &f : facts) {
+		if (f.sources.empty()) {
+			return "PG1: " + f.id + " (" + f.label + ") stands on no value of the data";
+		}
+		for (const Source &s : f.sources) {
+			if (std::string why; !sourced(s, works, &why)) {
+				return "PG1: " + f.id + " (" + f.label + ") is shown without its source: " + why;
+			}
+		}
+	}
+	return {};
+}
+
+std::string figures(double x) {
+	if (!std::isfinite(x)) {
+		return "?";
+	}
+	if (x == 0.0) {
+		return "0";
+	}
+	const double a = std::fabs(x);
+	if (a >= 1e-3 && a < 1e5) {
+		return printed("%.3g", x);
+	}
+	int power = static_cast<int>(std::floor(std::log10(a)));
+	double mantissa = x / std::pow(10.0, power);
+	if (std::fabs(std::stod(printed("%.2g", std::fabs(mantissa)))) >= 10.0) { // (9.97 is 1.0 of the next power)
+		mantissa /= 10.0;
+		++power;
+	}
+	return printed("%.2g", mantissa) + " \xC3\x97 10^" + printed("%.0f", power);
+}
+
+bool substance_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view species, SubstancePage &out) {
+	out = SubstancePage{};
+	const chem::SpeciesId id = table.find(species);
+	if (!table.has(id)) {
+		return false;
+	}
+	const chem::SpeciesDef &d = table.species(id);
+	out.species = std::string(species);
+	out.formula = std::string(d.formula);
+	out.phase = d.phase == chem::Phase::Solid ? 's' : d.phase == chem::Phase::Liquid ? 'l' : d.phase == chem::Phase::Gas ? 'g' : 'a';
+	if (const std::vector<compendium::Row> rows = compendium::rows(table, { std::string(species) }); !rows.empty()) {
+		out.first = rows[0].first;
+		out.scientific = rows[0].scientific;
+		out.labels = rows[0].labels;
+	} else {
+		out.first = std::string(species);
+		std::replace(out.first.begin(), out.first.end(), '_', ' ');
+	}
+	out.elements = elements_in(out.formula);
+	const std::string s(species);
+	// (§13.28) its molar mass, from its formula and the standard atomic weights (each element's own entry)
+	out.g_per_mol = static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+	std::vector<std::string> weights;
+	for (const std::string &e : out.elements) {
+		weights.push_back("elements.json/elements/" + e + "/mass");
+	}
+	keep(fact("molar_mass", "molar mass", printed("%.3f", out.g_per_mol) + " g/mol", weights, sources, "from its formula and the standard atomic weights"), works, out.facts, out.left_off);
+	// a condensed one's density (the table keeps its molar volume, from the density the data gives)
+	if ((out.phase == 's' || out.phase == 'l') && d.molar_volume > 0.0) {
+		keep(fact("density", "density", printed("%.4g", out.g_per_mol / (d.molar_volume * 1e6)) + " g/cm\xC2\xB3", { species_path(s, "density") }, sources), works, out.facts, out.left_off);
+	}
+	if (d.has_thermo) {
+		keep(fact("hf", "\xCE\x94" "fH\xC2\xB0", printed("%.6g", d.hf / 1000.0) + " kJ/mol", { species_path(s, "thermo/hf_kj") }, sources), works, out.facts, out.left_off);
+		keep(fact("s0", "S\xC2\xB0", printed("%.6g", d.s0) + " J/(mol\xC2\xB7K)", { species_path(s, "thermo/s0") }, sources), works, out.facts, out.left_off);
+		keep(fact("cp", "heat capacity", printed("%.5g", d.cp) + " J/(mol\xC2\xB7K)", { species_path(s, "thermo/cp") }, sources), works, out.facts, out.left_off);
+	}
+	if (d.conductivity > 0.0) {
+		keep(fact("conductivity", "heat conduction", printed("%.3g", d.conductivity) + " W/(m\xC2\xB7K)", { species_path(s, "conductivity") }, sources), works, out.facts, out.left_off);
+	}
+	if (out.phase == 'g' && d.viscosity[0].kelvin > 0.0) {
+		const double mu = chem::species_gas_viscosity(table, id, 298.15);
+		keep(fact("viscosity", "viscosity at 25 \xC2\xB0" "C", printed("%.4g", mu * 1e6) + " \xC2\xB5Pa\xC2\xB7s", { species_path(s, "viscosity/upa_s/#"), species_path(s, "viscosity/kelvin/#") }, sources,
+					 "read between its rows by temperature"),
+				works, out.facts, out.left_off);
+	}
+	// (§13.28) how it dissolves, the model's own: a solid's way into water, its solubility at 25 C and (into ions) its
+	// solubility product, each standing on every term's enthalpy and entropy (a salt given by its log K: that)
+	if (const chem::Reaction *r = calc::crystallization_of(table, reactions, id)) {
+		out.solubility = calc::solubility_of(table, *r, id, 298.15);
+		std::vector<std::string> paths;
+		bool ions = true;
+		for (const chem::Term &t : r->terms()) {
+			const chem::SpeciesDef &td = table.species(t.species);
+			const std::string ts(td.id);
+			if (sources != nullptr && sources->of(species_path(ts, "dissolves/log_k")) != nullptr) {
+				paths.push_back(species_path(ts, "dissolves/log_k"));
+			} else {
+				paths.push_back(species_path(ts, "thermo/hf_kj"));
+				paths.push_back(species_path(ts, "thermo/s0"));
+			}
+			ions = ions && (t.species.index == id.index || td.charge != 0 || ts == "water");
+		}
+		if (out.solubility > 0.0) {
+			keep(fact("solubility", "dissolves at 25 \xC2\xB0" "C", figures(out.solubility) + " mol per kg of water", paths, sources, "the model's own: where its crystals neither grow nor dissolve"), works, out.facts, out.left_off);
+		}
+		const double lk = calc::log10_k_dissolving(table, *r, id, 298.15);
+		if (ions && std::isfinite(lk)) {
+			keep(fact("ksp", "solubility product (Ksp)", figures(std::pow(10.0, lk)), paths, sources, "from its ions' and its own standard Gibbs energies"), works, out.facts, out.left_off);
+		}
+	}
+	return true;
+}
+
+bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view symbol, const std::set<std::string> &met, ElementPage &out) {
+	out = ElementPage{};
+	out.element = element_of(symbol);
+	if (out.element == nullptr) {
+		return false;
+	}
+	const std::string at = "elements.json/elements/" + std::string(symbol) + "/";
+	std::vector<std::string> left;
+	keep(fact("z", "atomic number", std::to_string(out.element->z), { at + "z" }, sources), works, out.facts, left);
+	keep(fact("mass", "standard atomic weight", out.element->mass, { at + "mass" }, sources), works, out.facts, left);
+	for (const compendium::Row &r : compendium::rows(table, met)) {
+		const std::vector<std::string> in = elements_in(r.formula);
+		if (std::find(in.begin(), in.end(), symbol) != in.end()) {
+			out.met.push_back(r.species);
+		}
+	}
+	return true;
+}
+
+std::vector<std::string> sources_of(std::span<const Fact> facts, const Works &works) {
+	std::vector<std::string> out;
+	const auto add = [&](const std::string &s) {
+		if (std::find(out.begin(), out.end(), s) == out.end()) {
+			out.push_back(s);
+		}
+	};
+	std::vector<std::string> own;
+	for (const Fact &f : facts) {
+		for (const Source &s : f.sources) {
+			if (s.entry == nullptr) {
+				continue;
+			}
+			if (s.entry->cites) {
+				for (const std::string &r : s.entry->refs) {
+					if (const std::string *w = works.of(r)) {
+						add(*w);
+					}
+				}
+			} else if (std::find(own.begin(), own.end(), s.entry->said) == own.end()) {
+				own.push_back(s.entry->said);
+			}
+		}
+	}
+	for (const std::string &s : own) {
+		add(s);
+	}
+	return out;
+}
+
+} // namespace lab::page
