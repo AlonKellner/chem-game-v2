@@ -171,3 +171,7 @@ histories' noise, not the fraction itself.
 **Frames over 120 Hz on motion** (Stage 1235, `docs/TDD_1235_CORRECTIONS_ON_MOTION.md`): a vessel whose liquid moves
 re-traces its whole rectangle each frame, its band corrections apart up to 6 ms (siphon waited on); the fix, beams
 re-traced only where they cross what moved.
+
+**The shimmer's tiles; the screen pass while a person acts** (Stage 1278, `docs/TDD_1278_SCREEN_PASS_OPEN.md`): dumas's
+heated bath keeps 26 % of the screen's tiles from rest (11.5 ms); the screen pass costs 2 to 3.5 ms while a person
+acts, about 1 ms otherwise, cause not found.
