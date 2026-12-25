@@ -116,4 +116,12 @@ thirteenth pair, or a finer cut), so both stay for the user.
 
 ## Records
 
-RECORDS_PLACEHOLDER
+- `bench/verify/flames.jsonl`, `flames.readings.jsonl`: made again on GitHub's runners (run 51724528097). The walk
+  ends at step 17 659 (13 571 before, 9 843 at 1195), the clears taking longer. 3390 readings moved; those beyond their
+  resolution are the beakers' pH (at most 5.531 to 5.499, 3.22 resolutions) and conductivity: carbon dioxide taken
+  up from the air over the longer run. Everything else is within its resolution. Listed for the user (`make
+  approvals`).
+- `bench/verify/qualitative.jsonl`: its flame test's digest moved (each metal's free atoms change the flame's light);
+  no reading moved.
+- `data/times.json`: flames' times made again: about 20 minutes (450 s on the screen, 761 s reading), 19 before.
+- `data/pace.json`: flames held: its instructions 1.032 of its record (`make pace-hold LOCAL=only REASON='records' ONLY=flames`), within its limit, the record kept.
