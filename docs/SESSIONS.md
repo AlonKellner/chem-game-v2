@@ -54,7 +54,9 @@ usage is off, so 100 % stops every session).
    by its owner at once; nothing is loosened; `make gates` or `AGAIN='why'` only when a stage wants them before it lands)
 6. The sign-off is asked of the inbox (Stage 599, the user, 2026-12-19), not of the user in the session: `make ask
    SUMMARY='...'` (what the stage does, what moved, what to look at: `LOOK='cd <worktree> && make run'`, `QUESTION=`,
-   `EVIDENCE=` pictures), then `make ask-wait` in the background. The inbox session signs it off on the user's behalf,
+   `EVIDENCE=` pictures), then `make ask-wait` in the background. (Stage 1323; the inbox, 2026-12-25) A behaviour stage's ask takes
+   the passed ARM pace job of its gate on the very commit asked for `make pace-hold`: ask once that gate has passed; it says
+   where the Mac's hold is still wanted (a close count, the week's sample). The inbox session signs it off on the user's behalf,
    rejects it (its why: fix and ask again), or brings it to the user, who tests interactively (or reviews the headless
    report). (Stage 737, the user, 2026-12-22: "Proceed with your recommendation about Flows proposals") One brought to
    the user with the inbox's provisional recommendation is gone on with at once: `make ask-wait` exits 0 and says
