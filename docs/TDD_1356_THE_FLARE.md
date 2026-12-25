@@ -525,3 +525,48 @@ The warnings arriving 32 s earlier follow from the same thing: a hotter crucible
 tool said "listed for the user: the stage goes on"). Per the standing rule the stage lands first and the approval
 follows. A reading that moved by 1703 times its resolution is exactly the kind the user should see, and I would rather
 it were seen than averaged into a sentence about the rate being "a little faster".
+
+## The balance case was wrong, and the kernel was right (2026-12-25)
+
+`test_surface_heat.cpp`'s invariant — that the surface's heat is a balance and not a store, so the
+heat it makes equals what it conducts away plus what it radiates — **reported a 64.7 % residual at
+661.85 C against its own 5 % limit**. The limit was set before any of these numbers were seen and has
+not been touched; what was wrong was the case.
+
+Two faults, both the test's, found by printing the three terms at every temperature instead of
+reasoning about them:
+
+- **The emittance was pinned at the first row.** Magnesium's falls with heat (0.55 at 500.15 K to
+  0.20 at 1099.15 K, `data/species.json`), and the kernel reads the rows straight, held flat past
+  their ends (`emittance_at`, `rate_surface.cpp:108-131`). At 935 K the kernel reads 0.296 where the
+  case used 0.55, so the case radiated nearly twice over. The arithmetic checks out exactly: the
+  emissivity needed to balance is 0.537 of the first row's and the interpolated one is 0.538, the same
+  to three digits.
+- **The gas's heat capacity was air's flat 29 J/mol K**, where the kernel takes the cell's own gases
+  (`cp_gas / gas_mol`, `rate_surface.cpp:234-251`).
+
+Mended, the residual falls 64.72 % -> 5.60 % -> 5.45 % -> **0.27 %**, and all seven of the stage's
+cases pass, 493 assertions. **The kernel's solve closes**; it was the case's independent arithmetic
+that did not.
+
+This branch had never been gated — no CI run exists for it at all — which is how an invariant case
+failed on it unnoticed. I had it recorded as "check and records both passed, ready to gate"; that was
+wrong, and the only reason I looked is that `-tc="*Stage 1356*"` matched **0 cases** against
+`lab_tests` (they live in `chem_tests`), and a filter that matches nothing reports a pass.
+
+It is not main's doing: the residual is **64.71841864262619 %, identical to sixteen digits** before
+and after main was merged (491 commits, cleanly). I had assumed the merge until I measured it.
+
+### What the emittance is read at
+
+The kernel reads the emittance at the CELL's temperature (`rate_surface.cpp:256` passes
+`temperature`), while its own comment beside it says "its emittance is the solid's own, by its
+temperature". The surface stands up to 38 K hotter than its gas here, and magnesium's emittance falls
+with heat, so `e(gas) > e(surface)`: **the solve lets a little more heat go than a surface at its own
+temperature would, and the surface therefore stands slightly cooler than the physics asks.** At the
+top of the range that is about 8 % of the radiated term.
+
+Left as it stands, deliberately, and said here rather than mended quietly: `emit` is computed once
+before a fixed four-step Newton (`R-CORE-3` wants every machine to walk it the same way), so moving it
+inside the loop changes both the iteration and the run-away fold, and would move `magnesium_oxide`'s
+records. That is the stage's call to put to the user with its records, not a thing for a test to force.

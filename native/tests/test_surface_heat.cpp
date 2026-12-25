@@ -204,11 +204,43 @@ TEST_CASE("the surface's temperature is solved to the same answer right up to wh
 		}
 		// the balance again, from the physics: the heat it makes against conduction at Nusselt 2 and what it radiates
 		const double made = s.surface * 1.2032e6; // W/m^2 (2 MgO per unit extent, 601.6 kJ each)
-		const double k_gas = P_ATMOSPHERE / (GAS_CONSTANT * kelvin) * 29.0 * gas_diffusion(builtin_species(), builtin::oxygen, kelvin);
+		// the gas's OWN mean molar heat capacity, as the kernel takes it (rate_surface.cpp:234-251: cp_gas / gas_mol over
+		// the cell's gases), and not air's flat 29 J/mol K, which this case used to assume. The two part company as the
+		// gas heats, and that parting was the last 5.6 % of the residual once the emittance was read properly.
+		const double share = 0.21; // look()'s own default, the air this case holds the lump in
+		const double cp_gas = share * builtin_species().species(builtin::oxygen).cp
+			+ (1.0 - share) * builtin_species().species(builtin::nitrogen).cp;
+		const double k_gas = P_ATMOSPHERE / (GAS_CONSTANT * kelvin) * cp_gas * gas_diffusion(builtin_species(), builtin::oxygen, kelvin);
 		const double conducted = 2.0 * k_gas / s.d * (surface_kelvin - kelvin);
+		// THE EMITTANCE THE KERNEL READS, by the rows straight and held flat past their ends (rate_surface.cpp:108-131,
+		// emittance_at), AT THE CELL'S OWN TEMPERATURE, which is where the kernel reads it (rate_surface.cpp:256 passes
+		// `temperature`) and so is what this case must use to ask whether its solve closes.
+		// Magnesium's emittance falls with heat -- 0.55 at 500.15 K to 0.20 at 1099.15 K -- and this case used to pin it
+		// at the first row, 0.55 everywhere. At 935 K the kernel reads 0.296, so the case radiated nearly twice over and
+		// reported 64.7 % where the kernel balances to 0.27 %. The test was wrong, not the kernel.
+		// A NOTE FOR THE STAGE, not for this case to settle: reading it at the CELL's temperature is a simplification.
+		// The surface stands up to 38 K hotter here, magnesium's emittance falls with heat, so e(gas) > e(surface) and
+		// the solve lets a little more heat go than a surface at its own temperature would. The TDD says so under "What
+		// the emittance is read at"; moving it would move magnesium_oxide's records and is the stage's call, not a test's.
 		double emit = 0.0;
 		if (!metal.emittance.empty()) {
-			emit = metal.emittance.front().e; // (its rows are read by the kernel; here only whether any heat leaves this way)
+			size_t rows = 0;
+			while (rows < metal.emittance.size() && metal.emittance[rows].kelvin > 0.0) {
+				++rows;
+			}
+			if (rows > 0) {
+				emit = metal.emittance[rows - 1].e;
+				if (kelvin <= metal.emittance[0].kelvin) {
+					emit = metal.emittance[0].e;
+				}
+				for (size_t i = 1; i < rows; ++i) {
+					const auto &lo = metal.emittance[i - 1], &hi = metal.emittance[i];
+					if (kelvin > lo.kelvin && kelvin <= hi.kelvin) {
+						const double f = (kelvin - lo.kelvin) / (hi.kelvin - lo.kelvin);
+						emit = lo.e + f * (hi.e - lo.e);
+					}
+				}
+			}
 		}
 		const double radiated = emit * 5.670374419e-8 * (std::pow(surface_kelvin, 4.0) - std::pow(kelvin, 4.0));
 		const double residual = std::abs(made - conducted - radiated) / made;
