@@ -26,3 +26,19 @@ Stephenson 1944, abstract). The law takes it as whole.
 **The rate.** No vaporization coefficient was found as a number. Chaiken and others 1962 (abstract) have the rate's activation energy at a third of the heat of
 sublimation and its frequency factor some 10^4 low, so the surface step may be slow. Kuzmin and others 2024 (read) fitted 20 mg under a closed lid: a rate of that
 pan. Which is used is decided before it is run, and written here.
+
+## 3. The sum on sourced rows: it misses, and why (2026-12-25)
+
+With the game's own rows for the salt and ammonia and NIST-JANAF's for hydrogen chloride (Chase 1998, Cl-026: −92.312 kJ/mol, 186.901 and 29.136 J/(mol K)), the pressure is over
+Smith and Calvert's by 15 % at 250 °C, 21 at 270, 25 at 300, 26 at 330 and 25 at 350. The limit is 4 %: **missed**. JANAF's row for ammonia in place of the game's changes it by under
+1 %. The heat of the reaction at 25 °C is 176.0 kJ/mol, measured 176.6.
+
+The cause is the salt's own heat. JANAF's whole table for it (Cl-029) has the change of crystal at 457.7 K, 3.93 kJ/mol, and a heat capacity that grows from 86 to 110 J/(mol K) below
+it. With the three whole tables the pressure at 500 and 600 K is 19.9 and 550 mmHg, where Smith and Calvert's law gives 21.6 (carried below their points) and 561: 2 % at 600 K. So the
+law is right, and the salt's one row, its heat capacity constant and its two crystals one, is what misses.
+
+Two ways, to choose between before anything is built:
+
+- **A**: the row as it is, the pressure listed as known wrong, 15 to 26 % over.
+- **B**: the salt's two crystals as two solids, their change at 184.5 °C a reaction of its own, each with its own sourced row: the general law, no special path, one more substance.
+  What the constant heat capacities still miss after that is worked out before it is chosen.
