@@ -132,3 +132,43 @@ One difference worth naming rather than discovering later: a save written **befo
 it loads as a lab with no hood, even where opening its bench afresh would now give it the default one. That is the
 right way round -- a save records the world as it was, not as a new bench would be built today -- but it does mean an
 old save does not grow a hood by being loaded.
+
+## What the runners found, and the two things it changed
+
+The hood passed its own reading of itself and failed on a bench. Both faults were in the same place -- how a hood's air
+is made to move -- and both are worth writing down, because each one was a general mechanism used wrongly rather than a
+missing special case.
+
+### A fan is not a draught (the face and the duct)
+
+The first run put a beaker of strong ammonia inside the hood and found **more** of it in the room than the same beaker
+with no hood at all: 15.2 ppm against 9.46. The cause is in `Edge::convection`'s own words -- "the volume a second that
+crosses **each way**". The room's vent (Stage 1280) is entitled to that, because either way is the same clean air; a
+hood's face is not, because the volume coming back carries exactly what the hood exists to take away.
+
+So the face and the duct are **pumps**, the bell jar's own mechanism (Stage 101): each sweeps its volume one way, and an
+edge a pump sweeps along is no gas path, so nothing diffuses back up it. Two in series at the same volume leave the
+hood's own air neither gathering nor emptying. No new mechanism was added and no rule written for hoods alone: a fan is
+a fan, and the engine already had one.
+
+### A stack does not discharge at the window
+
+With the face mended, the room still held **0.152 ppm against 9.46** -- the hood containing its fumes 62 times over,
+where the test asks for a hundred. **The limit does not move**: it was written before any number was seen, and the rule
+is that such a limit is never loosened. So the remainder had to be explained, and it was not a leak at the face.
+
+It was the room **breathing its own exhaust**. The duct discharged into the same `outdoors` cell that the room's vent
+exchanges with, so the path was hood -> duct -> outdoors -> vent -> room: diluted by the outdoors' hundred rooms of air,
+then carried back in at six air changes an hour. 9.46 / 100 is 0.095 ppm, and the room measured 0.152 -- the right order
+for that path and for no other.
+
+**A real building does not do this and is not permitted to.** A stack takes a hood's air above the roof and away from
+the building's fresh-air intake; that separation is what a stack's height is *for*. So the duct discharges into a
+`stack` cell of its own, and what goes up it stays there. The view carries `stack_mol`, and C1's reading test reads the
+stack where it read the outdoors.
+
+**What that simplifies, said plainly**: nothing in the game gives the outdoors weather, a wind, or a place. A stack that
+leads nowhere back is not a model of the sky -- it is the statement that a hood's exhaust does not return within an
+experiment's time, which is true of every lab built to code and false of a lab whose stack is short or whose intake is
+beside it. If the game ever models a yard, a wind or a window, the stack should discharge into it and a badly sited
+stack should foul the room, because that is a real mishap and this track is about real mishaps.
