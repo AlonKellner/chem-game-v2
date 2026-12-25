@@ -1,24 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1275; a flame's light past white rolled off, Bezold-Bruecke and glare)
-
-- `docs/TDD_1275_FLAME_EDGES.md`. Why a flame's edges look sharp, investigated (§1): the display flat past its white
-  first, the salt's light following the mantle's thin sheet second.
-- A light past the display's white rolls off on a shoulder (BT.2446-1 Method C's form, linear to a knee then
-  logarithmic, on the brightest channel: hue and chroma kept, Stage 82's rule): the room's white at 95 % of the signal
-  (BT.2408-9), 1000 room whites the display's white. Below the knee (0.86) nothing changes; the bench's wall is as it
-  was.
-- The whitening (BT.2446-1 §6.1.8; the user's C in request 1267): past the room's white a light's CIELAB chroma is
-  lowered toward a grey at the shoulder's peak (1000 room whites), its lightness and hue kept, before the shoulder;
-  one rule for every light (`whiten`, `lab::optics_whiten`).
-- Bezold-Brücke: a light the display cannot show as bright as it is shown of the hue the eye sees it at, by Purdy's
-  measured shifts across 100 to 1000 trolands (Iwai, Oikawa and Motokawa's replot; a pupil by Watson and Yellott's
-  unified formula), held past 1000; what is lit never moves. The salt flames' hues move by 2° of OKLab hue or less.
-- The eye's glare: a reference of CIE 135's veil (the total glare equation as Gaussians on a pyramid) is held to the
-  equation within a tenth, at 1 % of the lights too; it is not drawn (a stage of its own, which it now permits).
-- Known wrong, still: a salt flame's edge is as sharp as its light (the next stage: the salt's glow across the hot
-  gas); none of a sodium flame's pixels is within the display (the truth's, not the display's).
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -183,6 +164,25 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1459.3 (2026-12-25, Stage 1275; a flame's light past white rolled off, Bezold-Bruecke and glare)
+
+- `docs/TDD_1275_FLAME_EDGES.md`. Why a flame's edges look sharp, investigated (§1): the display flat past its white
+  first, the salt's light following the mantle's thin sheet second.
+- A light past the display's white rolls off on a shoulder (BT.2446-1 Method C's form, linear to a knee then
+  logarithmic, on the brightest channel: hue and chroma kept, Stage 82's rule): the room's white at 95 % of the signal
+  (BT.2408-9), 1000 room whites the display's white. Below the knee (0.86) nothing changes; the bench's wall is as it
+  was.
+- The whitening (BT.2446-1 §6.1.8; the user's C in request 1267): past the room's white a light's CIELAB chroma is
+  lowered toward a grey at the shoulder's peak (1000 room whites), its lightness and hue kept, before the shoulder;
+  one rule for every light (`whiten`, `lab::optics_whiten`).
+- Bezold-Brücke: a light the display cannot show as bright as it is shown of the hue the eye sees it at, by Purdy's
+  measured shifts across 100 to 1000 trolands (Iwai, Oikawa and Motokawa's replot; a pupil by Watson and Yellott's
+  unified formula), held past 1000; what is lit never moves. The salt flames' hues move by 2° of OKLab hue or less.
+- The eye's glare: a reference of CIE 135's veil (the total glare equation as Gaussians on a pyramid) is held to the
+  equation within a tenth, at 1 % of the lights too; it is not drawn (a stage of its own, which it now permits).
+- Known wrong, still: a salt flame's edge is as sharp as its light (the next stage: the salt's glow across the hot
+  gas); none of a sodium flame's pixels is within the display (the truth's, not the display's).
 
 ## 0.1459.2 (2026-12-25, Stage 1443; the docs cite only tests that exist)
 
