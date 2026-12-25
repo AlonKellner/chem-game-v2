@@ -86,6 +86,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.3 (2026-12-22, Stage 712; a liquid's trace held by its room)
+
+- `docs/TDD_712_TRACE_BY_ROOM.md` (GAME_SPEC §3, the guide; Stage 256's trace; the user's B, inbox request 198; its design
+  A, request 216). A liquid under 1 % of its cell is measured against the larger of the cell's matter and the liquid its
+  room would hold: dew in an empty measuring cylinder no longer holds the whole bench to 0.07 s steps at 100x.
+- specific_heat at 100x: 365 steps over the play (692: 556), 31 in its dearest frame (45). The cylinder's dew over ten
+  lab seconds: 0.47 mg at 100x, 0.75 mg at 10x, well within the balance's 0.01 g (as before Stage 692).
+
 ## 0.1297.2 (2026-12-24, Stage 1171; the puzzles' help)
 
 - `docs/TDD_1171_PUZZLE_HELP.md`. No behaviour of the lab changes and no record moves.
