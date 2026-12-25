@@ -1031,6 +1031,8 @@ header. The clauses stage by stage follow, a section a layer.
   `ui_impl.hpp`: `pref_minimised`, `mini_asking`, `mini_never`, `mini_release`, `mini_slept`, `mini_card`, `mini_button`,
   `mini_box`, `mini_press`, `paint_minimised` (`ui_sleep.cpp`); the names `minimised:yes`, `minimised:no`,
   `minimised:never`, `settings:minimised`. Test: `test_sleep.cpp`.
+- (Stage 1228, `docs/TDD_1228_DRAG_SAYS_HOW.md`, GAME_SPEC §13 Gestures) `ui_impl.hpp`: `CARRY_HOW`, said by the
+  pointer's release (`ui.cpp`) where an item is dragged and let go away from its place. Test: `test_puzzles.cpp`.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25) `text_metrics.hpp` (`lab::typeset`: `Face`, `width`,
   `advance`, `advance_units`, `holds`, `decode`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`

@@ -86,6 +86,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.6 (2026-12-24, Stage 1228; a drag let go away from its place says how an item is carried)
+
+- `docs/TDD_1228_DRAG_SAYS_HOW.md`. Playtest A: a beaker pressed, dragged onto a cup and let go there did nothing and
+  said nothing (a drag over an item moves nothing, Stage 27). Now such a release says how an item is carried and that,
+  clicked onto a vessel, it asks what to pour. A said word alone: no lab behaviour and no record moves.
+
 ## 0.1297.5 (2026-12-24, Stage 1265; puzzle 15, water three ways)
 
 - `docs/TDD_1265_WATER_THREE_WAYS.md`. A new section, "Ice, water and steam": a cup boiled empty and a tube frozen in ice

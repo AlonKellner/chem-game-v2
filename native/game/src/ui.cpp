@@ -878,6 +878,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				}
 			} else if (m.drag >= 0 && m.moved) {
 				m.lands(); // (Stage 547)
+				if (!m.own_place(m.drag, x, y)) {
+					m.message = m.CARRY_HOW; // (Stage 1228, Playtest: a beaker dragged onto a cup did nothing and said nothing)
+				}
 				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
 			} else if (m.drag >= 0) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the

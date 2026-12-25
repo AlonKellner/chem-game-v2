@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7927,7 +7927,9 @@ that, it goes back to pouring), and the right button opens the full
 menu. (Stage 691) One rule says what it pours into, for both buttons: any vessel but a condenser that stands in reach,
 on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a guided step the left button says that the
 step asks for the menu. Dragging is for wires, sensing,
-sliders and the selection's rectangle: a drag over an item moves nothing.
+sliders and the selection's rectangle: a drag over an item moves nothing. (Stage 1228, Playtest) Let go away from its place, it says so and how
+an item is carried: "Nothing is dragged: click an item to pick it up, then click where it goes. Clicked onto a vessel, it
+asks what to pour into it." A drag is never silent.
 
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip

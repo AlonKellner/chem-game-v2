@@ -2437,6 +2437,9 @@ struct Ui::Impl {
 	}
 	// (Stage 1028, Playtest: "putting a burner under a vessel works only by clicking the burner onto the vessel, and no
 	// refusal says so") said by every refusal about a burner and a vessel
+	// (Stage 1228, Playtest: a beaker pressed, dragged onto a cup and let go there did nothing and said nothing) said where
+	// an item is dragged and let go away from its place: a click carries it
+	inline static const std::string CARRY_HOW = "Nothing is dragged: click an item to pick it up, then click where it goes. Clicked onto a vessel, it asks what to pour into it.";
 	inline static const std::string HEAT_HOW = "To heat a vessel, pick up the burner and click it onto the vessel: it goes under it, on a stand.";
 	// (Stage 1047, Playtest: a part set on a taken square in a step that asks a free one answered "Not now" ~8 times) what
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
