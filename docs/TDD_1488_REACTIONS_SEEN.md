@@ -140,8 +140,10 @@ frame: the page is laid again only on a new key, and what was shown stands where
 None expected. The page is the screen's: no save, digest, export or record holds it (progress, the host's, holds the
 log; its new fields are written only where a row has them, so an older file is written back as it was). No verify digest
 moves: the lab is only read (`see` reads the view). The log's tab changes only for a row of a secret bench or one hiding
-its products: none of the verify records' benches is either (to check at the build: `grep -l '"secret"\|products_hidden'
-bench/ data/benches data/experiments*`), and none of the O4 screenshots opens the notebook. Checked at the design:
+its products: the benches with either are seven puzzles (`data/puzzles/`: four_clear_cups, acid_or_water,
+acid_water_base, sharp_or_deep, hold_salt, one_dye_a_little_base, two_dyes), and no record under `bench/` (verify,
+sessions, smooth) names any of them or the reactions tab (checked 2026-12-25); none of the O4 screenshots opens the
+notebook. Checked at the design:
 nothing in `bench/` holds "REACTIONS YOU HAVE SEEN", "not kept yet" or `page:reactions`; only `GAME_SPEC.md`, the 1295
 TDD, `test_compendium_pages.cpp` and `test_calculator_screen.cpp` name them.
 
