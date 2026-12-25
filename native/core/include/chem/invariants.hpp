@@ -98,7 +98,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace);
 // T2. The world's entropy does not decrease: the sum over the cells that
 // changed of (S_after - S_before), with what its columns gave up to lift their own weight as they
 // warmed (Weighed::lift, Stage 508), >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
-// the bound of the float64 rounding in the sum.
+// the bound of the float64 rounding in the sum. (Stage 1384) Each S is at the energy the cell holds: what its
+// temperature's rounding left out of that (heat_unread) is in it, over T.
 Violations check_T2(const SpeciesTable &table, const StepTrace &trace);
 // T3. Every cell has a temperature: thermodynamic data for every species it
 // holds, a positive heat capacity, and T > 0.
