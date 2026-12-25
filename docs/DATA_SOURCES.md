@@ -1779,8 +1779,8 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | Cu(NH₃)₄²⁺ | 12.362 | −92.11 | NBS (−111.07, −348.5) |
 | AgNH₃⁺ | 3.310 | −28.14 (calibrated: half the diammine's) | MINTEQ v4 line 3424 (−5.934 from NH₄⁺; NH₄⁺ ⇌ NH₃ + H⁺ 9.244, line 3416). MINTEQ's heats for the silver and copper ammines (−72, −160 kJ written from NH₄⁺) are not those reactions' (from NH₃ they would be −124 and −264 kJ, where NBS's diammine is −56.3): not used |
 | Ag(NH₃)₂⁺ | 7.245 (MINTEQ 7.220) | −56.29 | NBS's row, p. 2-162 (ΔfH° −111.29, S° 245.2), on the model's Ag⁺ and NH₃ (both NBS's) |
-| Zn(OH)₃⁻ | −28.091 (with 3 H₂O, 3 H⁺) | 0 (MINTEQ's: none measured) | MINTEQ v4 line 766 (NIST 46.3) |
-| Zn(OH)₄²⁻ | −40.488 (4 H₂O, 4 H⁺) | 0 | MINTEQ v4 line 774; NBS's ΔfG° −858.52 would give −41.53 |
+| Zn(OH)₃⁻ | −28.091 (with 3 H₂O, 3 H⁺) | 145.10 (a convention, Stage 1467; MINTEQ's 0: none measured) | MINTEQ v4 line 766 (NIST 46.3); the heat: Zincate's heat (Stage 1467) |
+| Zn(OH)₄²⁻ | −40.488 (4 H₂O, 4 H⁺) | 200.93 (a convention, Stage 1467) | MINTEQ v4 line 774; NBS's ΔfG° −858.52 would give −41.53; the heat: Zincate's heat (Stage 1467) |
 | Al(OH)₄⁻ | −22.688 (4 H₂O, 4 H⁺) | 173.24 | MINTEQ v4 line 710 (NIST 46.3); NBS's row (−1502.5, 102.9) beside the model's −1501.1, 104.8 |
 | FeSCN²⁺ | **3.1128, calibrated** (Stage 321, with the mixing terms; Stage 85's 2.8909; 2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, with Stage 321's mixing terms 0.118, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
 | Fe(SCN)₂⁺ | **5.0844, calibrated** (Stage 321, with the mixing terms; Stage 85's 4.5923; Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
@@ -1788,6 +1788,32 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | HCrO₄⁻ | 6.477 (MINTEQ 6.51) | 2.95 | NBS's rows, p. 2-197 (CrO₄²⁻ −881.15, 50.21; HCrO₄⁻ −878.2, 184.1); MINTEQ v4 line 4984 |
 | Cr₂O₇²⁻ (2 CrO₄²⁻ + 2 H⁺) | 14.51 (MINTEQ 14.56) | −13.83 | NBS's row (−1490.3, 261.9); MINTEQ v4 line 5000 |
 
+- **Zincate's heat (Stage 1467)** (`docs/TDD_1467_ZINCATE_HEAT.md`; the red team's C-3). Read 2026-12-25. No heat of
+  forming is measured for Zn(OH)₃⁻ or Zn(OH)₄²⁻: MINTEQ v4 writes 0 on Zn²⁺ + n H₂O ⇌ Zn(OH)ₙ + n H⁺ (lines 766,
+  774), llnl.dat gives no enthalpy, the NBS tables a ΔfG° alone. MINTEQ's 0 on that reaction, with water's own ionising
+  (55.8 kJ/mol each), made Zn(OH)₂ + 2 OH⁻ → Zn(OH)₄²⁻ give out 194 kJ/mol (Zn(OH)₃⁻: 138): ten times more zinc
+  dissolved at 0 °C than at 25 °C, and a beaker warmed by tens of kelvins. Aluminate, whose heat is measured, takes in
+  4.9 kJ/mol on the same step.
+  - **The convention, declared** (not a measurement): zinc oxide dissolving in a base, ZnO + H₂O + n OH⁻ →
+    Zn(OH)ₙ₊₂ (n = 1, 2), has no heat and no change of heat capacity. Its ground: Dirkse's evaluation (IUPAC Solubility
+    Data Series 23, 1986, p. 162; https://srdata.nist.gov/solubility/IUPAC/SDS-23/SDS-23-pages_156.pdf): "the
+    solubility of ZnO in aqueous KOH solutions is characterized by being temperature-independent over a wide range of
+    temperatures", his eq. 5 (C_ZnO = −0.145 + 0.0941 C_KOH + 0.0036 C_KOH², mol/kg, 243 to 318 K, s = 0.1355).
+  - **The numbers**: ZnO ΔfH° −350.46 ± 0.27 kJ/mol (CODATA key values, Cox, Wagman and Medvedev 1989), Cp° 40.25
+    J/(mol K) (NBS tables, Wagman et al. 1982); water and OH⁻ the table's (−285.83, 75.375; −229.994, 67.85). So
+    Zn(OH)₄²⁻ ΔfH° −1096.278, Cp° 251.325; Zn(OH)₃⁻ −866.284, 183.475; each S° the one that keeps its MINTEQ
+    log K at 25 °C (66.496, 46.609 J/(mol K); they were −607.4 and −440.0). The game holds no zinc oxide: from its
+    own Zn(OH)₂ (NBS, −643.25) either step takes in 6.96 kJ/mol.
+  - **Gate, on the game's own solid**: Dietrich and Johnston 1927 (J. Am. Chem. Soc. 49, 1419; SDS-23 p. 199; average
+    deviation under 0.5 %) dissolved Zn(OH)₂ in NaOH; R = mol Zn per mol NaOH: 0 °C, 1.204 M: 0.0470; 25 °C, 1.167 M:
+    0.0552, 2.700 M: 0.1253, 3.364 M: 0.1504; 35 °C, 0.962 M: 0.0493, 1.383 M: 0.0688. Compared by K′ = R / (1 − 2R)²
+    at one strength of base (each zinc takes two hydroxides; R at 25 °C read between its rows): K′(0 °C)/K′(25 °C) =
+    0.7904 in 1.204 M (+6.4 kJ/mol), K′(35 °C)/K′(25 °C) = 1.0755 in 1.383 M (+5.6). Held to 8.9 % and 3.4 %: zinc
+    oxide's own heat, CODATA's against the NBS tables' −348.28 (2.2 kJ/mol: 8.4 % and 2.9 % on the two ratios), and
+    the rows' 0.5 %; set before the model was run (`measured: zinc hydroxide dissolves in caustic soda a little more as
+    it warms, by Dietrich and Johnston's rows on the solid itself`). The 35 °C row in 0.962 M lies under the weakest
+    25 °C row and is not held. **Not held: the level.** At 25 °C the model dissolves 3 to 5 times the measured zinc
+    (by K′ 19 to 43 times): the ion's missing interaction with Na⁺ and K⁺ (the red team's C-16, its own stage).
 - **Thiocyanate, SCN⁻**: NBS p. 2-92 (Table 23:C), ΔfH° 76.44, ΔfG° 92.71, S° 144.3, Cp° −40.2. **Chromium**: CIAAW's
   abridged 51.996.
 - **Heat capacities and volumes of the chromates and thiocyanate**: OBIGT (CHNOSZ `inorganic_aq.csv`, fetched

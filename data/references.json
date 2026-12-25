@@ -1719,6 +1719,37 @@
 			}
 		},
 		{
+			"id": "cox1989codata",
+			"type": "book",
+			"title": "CODATA Key Values for Thermodynamics",
+			"author": [
+				{
+					"family": "Cox",
+					"given": "J. D."
+				},
+				{
+					"family": "Wagman",
+					"given": "Donald D."
+				},
+				{
+					"family": "Medvedev",
+					"given": "V. A."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1989
+					]
+				]
+			},
+			"publisher": "Hemisphere Publishing Corp., New York",
+			"custom": {
+				"access": "second-hand: values as the NIST-JANAF and NEA tables quote them",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "crc1988handbook",
 			"type": "book",
 			"title": "CRC Handbook of Chemistry and Physics, 69th edition",
@@ -1917,6 +1948,35 @@
 			}
 		},
 		{
+			"id": "dietrich1927zinc",
+			"type": "article-journal",
+			"title": "[Equilibrium between crystalline zinc hydroxide and solutions of sodium hydroxide]",
+			"author": [
+				{
+					"family": "Dietrich",
+					"given": "H. G."
+				},
+				{
+					"family": "Johnston",
+					"given": "J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1927
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "49",
+			"page": "1419",
+			"custom": {
+				"access": "second-hand: via Dirkse 1986 (IUPAC Solubility Data Series 23), p. 199",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "diki2021iron",
 			"type": "article-journal",
 			"title": "Mild steel corrosion inhibition by synthesized 7-(Ethylthiobenzimidazolyl) Theophylline",
@@ -1975,6 +2035,30 @@
 				"licence": "facts"
 			},
 			"URL": "https://www.crystallography.net/cod/2310561.html"
+		},
+		{
+			"id": "dirkse1986zinc",
+			"type": "book",
+			"title": "IUPAC Solubility Data Series, volume 23 (Copper, Silver, Gold and Zinc, Cadmium, Mercury Oxides and Hydroxides)",
+			"author": [
+				{
+					"family": "Dirkse",
+					"given": "T. P."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1986
+					]
+				]
+			},
+			"publisher": "Pergamon Press, Oxford",
+			"URL": "https://srdata.nist.gov/solubility/IUPAC/SDS-23/SDS-23-pages_156.pdf",
+			"custom": {
+				"access": "open copy (srdata.nist.gov)",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "djordjevic2013ternary",
