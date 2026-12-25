@@ -3926,13 +3926,18 @@ bool Simulation::project(CellId cell) {
 		const bool pressed = m.pressed && m.layer && (m.over != 0.0 || m.cushion > 0.0);
 		// (Stage 1345) a speck of liquid, fewer quanta than the guide's GUIDE_QUANTA (the dozen quanta of water a dried dish
 		// keeps on its salt, its ions a quantum each): no solution the activity model can say, and the solve crawled to it
-		// in 30 to 70 part steps a step. The step's own settling, a reaction at a time to its quanta, takes it
+		// in 30 to 70 part steps a step. The step's own settling, a reaction at a time to its quanta, takes it. Only a speck
+		// with ions in it: one of a liquid and neutral solutes the model says, and its solve takes its last quanta whole
+		// (an acetone puddle's on the plate, with the carbon dioxide it held: a reaction at a time, the gas let out into its
+		// cell, it stood 57 K under the room and was gone 1200 s late)
 		int64_t speck_liquid = 0;
+		bool ions = false;
 		for (size_t s2 = state.amount.first(); s2 < state.amount.size(); s2 = state.amount.after(s2)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
 			speck_liquid += d.phase == Phase::Liquid && !d.wall ? state.amount[s2] : 0;
+			ions = ions || (d.phase == Phase::Aqueous && d.charge != 0 && state.amount[s2] > 0);
 		}
-		const bool a_speck = speck_liquid > 0 && speck_liquid < GUIDE_QUANTA;
+		const bool a_speck = ions && speck_liquid > 0 && speck_liquid < GUIDE_QUANTA;
 		if (!thermal(cell).sealed && !pressed && !a_speck) {
 			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `place`: each
 			// of its solver's reactions' place among the flows
