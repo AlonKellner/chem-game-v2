@@ -690,3 +690,23 @@ TEST_CASE("a11y: a vessel's value in the tree is what the readout draws of it, t
 		CHECK(told > 0);
 	}
 }
+
+// (Stage 1403, Playtest on a01ebe8a8: standard_addition, "Fe = 0.05" written, the notebook's "export" read "export 0.05
+// (written)") the notebook's table begins under its erase and export buttons: no entry drawn over them, each told as it is
+TEST_CASE("a11y: a notebook entry is not drawn over its erase and export buttons: each is told by its own word (Stage 1403)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "note", "label": "Fe", "value": 0.05})", why), why);
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "note", "label": "conc", "value": 0.1, "unit": "M"})", why), why);
+	p.frames(2);
+	p.click("notebook");
+	p.frames(2);
+	int seen = 0;
+	for (const Element &e : p.ui->elements()) {
+		if (e.name == "notebook:export" || e.name == "notebook:erase") {
+			++seen;
+			CHECK_MESSAGE(e.label == e.name.substr(9), e.name << " reads \"" << e.label << "\"");
+		}
+	}
+	CHECK(seen == 2);
+}
