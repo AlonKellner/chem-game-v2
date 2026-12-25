@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1361.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1361.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4034,6 +4034,12 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     by its free cone's, h = (3 s² V / π)^(1/3) at its slope s, the steepest a heap's top rises with its bulk
     (`contents::heap_passes`). A heap's last part leaves, and its first arrives, over as many pictures as its height
     asks (the 110 g of ice of the tests: 90 pictures, 1.5 s at 1x).
+  - **A heap that goes** (Stage 701, `docs/TDD_701_A_HEAP_THAT_GOES.md`; the user, inbox request 164): a heap on a floor
+    that melts or dissolves is drawn going, its height (its free cone's, as above) falling by no more than SM1's reach a
+    picture, however much of it a step took: what a picture draws past what is real (`ItemView::going_ml`, its solids
+    as last drawn for their colour, its strata where none is left) is the picture's alone, in no reading, condition or
+    record; the vortex hangs over the heap as it is drawn. A heap poured or tipped out (what left took its mass with it)
+    is gone at once, where it lands; a level sludge is drawn as it is.
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,

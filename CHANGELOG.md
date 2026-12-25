@@ -109,6 +109,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1361.1 (2026-12-22, Stage 701; a heap that goes, a pixel a picture)
+
+- `docs/TDD_701_A_HEAP_THAT_GOES.md` (GAME_SPEC §11, §18 SM1; the user, inbox request 164). A heap on a floor that melts
+  or dissolves is drawn going, its height falling by no more than a pixel a picture, and the stirred vortex over it with
+  it: heating_curve's step 12 (the last ice, 21.0 since Stages 675 and 693; main 6.4) is gone. The picture
+  alone: no digest, reading or record moves.
+
 ## 0.1361.0 (2026-12-25, Stage 1361; specific_heat's step caps are back, what is owed beside them)
 
 - `docs/TDD_1361_STEP_DEBTS_MOVED.md`. One row of `data/pace.json`: the caps of before Stage 693 again, its accepted steps

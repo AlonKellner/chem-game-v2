@@ -1982,6 +1982,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
 			}
 		}
+		for (const SubstanceView &s : v.going) { // (Stage 701) what of its heap goes, drawn going: its colour as last drawn
+			const chem::SpeciesId id = species_table.find(s.species);
+			if (id.index >= 0 && s.g > 0.0) {
+				add_powder(lit, id, lit.kind(id), s.species, s.g, s.size_um, s.particles, reflectance, solid_lw, solid_g, grains);
+			}
+		}
 		if (solid_g > 0.0) { // a mixture of powders: by mass
 			for (size_t i = 0; i < reflectance.size(); ++i) {
 				reflectance[i] /= solid_g;
@@ -2256,7 +2262,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 				// (Stage 316, zone settling) a sludge of flocs is bulkier than a heap of grains: drawn as the heap its bulk would
 				// make (its liquid in its pores; what is condensed, and so the level, as it is)
-				const double sediment = v.sediment_ml() * bulky(v); // (Stage 485: what lies on its floor)
+				const double sediment = (v.sediment_ml() + v.going_ml) * bulky(v); // (Stage 485: what lies on its floor; Stage 701: and what of it goes, drawn going)
 				// (Stage 71) what stands in it displaces its liquid: the level the beaker alone would have with that more
 				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
@@ -2857,7 +2863,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
 				// (Stage 490) a bed seen through whose pores its liquid does not fill: wet under the level its liquid stands at in
 				// them (the bed's bulk that holds it), dry over it (an opaque bed hid the liquid wherever it was)
-				const double resting = v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
+				const double resting = (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml) + v.going_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
 				if (bed > 0.0 && made && !body.flipped && pores > 0.0 && v.liquid_ml < pores) {
 					// (its capillary fringe within that: in a vessel that does not drain, Jurin's rise is over a water table its
 					// pores' water stands over, not over this level; a drained bed's, a filter cake's, is its liquid's, the lab's)
@@ -2866,7 +2872,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
-			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - held_up) * solid_ml) * bulky(v); // (a sludge's bulk, above)
+			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = ((v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - held_up) * solid_ml) + v.going_ml) * bulky(v); // (a sludge's bulk, above; Stage 701: and what goes)
 			if (solid_ml > 0.0 && held_up > 0.0) {
 				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as
 				// their column's layers hold them: by height, each sample a share of their mean (to 3 % in its logarithm,

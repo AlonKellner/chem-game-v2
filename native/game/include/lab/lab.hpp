@@ -332,6 +332,11 @@ struct ItemView {
 	// place floating at its surface is under it by its solids' weight over what their volume of its liquid weighs
 	// (Archimedes), the rest over it. Its liquid's surface stands as its liquid and what is under it hold
 	double over_ml = 0.0;
+	// (Stage 701, GAME_SPEC §11 A heap that goes) the picture's alone: what of its floor's heap has gone since the picture
+	// before (melted, dissolved) and is drawn yet, cm^3 of its own, so the heap's height falls by no more than SM1's reach a
+	// picture; and its solids as they were last drawn (their colour). In no reading, no condition and no other part of it
+	double going_ml = 0.0;
+	std::vector<SubstanceView> going;
 	// what lies on its floor, cm^3 of its own
 	double sediment_ml() const {
 		if (!(off_ml > 0.0)) {
