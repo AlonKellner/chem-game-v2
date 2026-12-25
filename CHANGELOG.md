@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1476; a dissolved gas is held as closely as its ions count)
+
+- `docs/TDD_1476_GAS_BY_ITS_IONS.md`. In an acid, where carbon dioxide makes next to no ions, it no longer shortens the step as it does in water:
+  `qualitative` at 100x is back to its recorded 84 steps, and `antacid`'s dearest frame costs a fifth less.
+
 ## Unreleased (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
 
 - `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
