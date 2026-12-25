@@ -56,6 +56,16 @@ double percent_yield(double actual_g, double theoretical_g);
 // The model's own solubility (the reference's table): the molality of `dissolved` in water at which `crystallization`
 // (dissolved + water -> a solid) is at equilibrium, mol/kg; 0 if none is found up to 16 mol/kg
 double solubility(const chem::SpeciesTable &table, const chem::Reaction &crystallization, chem::SpeciesId dissolved, double kelvin);
+// (Stage 1295, GAME_SPEC §13.28) a solid's way into water in the model: of REACTIONS, the first whose one side is the solid
+// alone, once, and whose other is dissolved species (and liquid water); null where none is
+const chem::Reaction *crystallization_of(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, chem::SpeciesId solid);
+// the molality of the solid dissolved (each dissolved term at its count times it, in a kilogram of water) at which that
+// reaction is at equilibrium, mol/kg: the model's own solubility, sparing salts' too (searched from 1e-10 to 16 mol/kg);
+// 0 where none is found
+double solubility_of(const chem::SpeciesTable &table, const chem::Reaction &reaction, chem::SpeciesId solid, double kelvin);
+// its equilibrium constant at T from the standard Gibbs energies of its terms (dissolving: the solid a reactant); NaN
+// where a term has no thermodynamic data
+double log10_k_dissolving(const chem::SpeciesTable &table, const chem::Reaction &reaction, chem::SpeciesId solid, double kelvin);
 
 // A reaction's equation as the tables' formulas spell it: "CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)"
 // (Stage 63) a reaction's terms as a student writes it: its written equation in formula units (CuO + H2SO4 ->
