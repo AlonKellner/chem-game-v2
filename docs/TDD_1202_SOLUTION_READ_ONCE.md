@@ -3,7 +3,9 @@
 Stage 1053 (signed by the inbox, request 946, 2026-12-23) was built on Stages 830 and 890, Chem's, which are not on main
 yet (taken back on 2026-12-24 to make their records again); the train put it out on a conflict in their files. Its one
 change, the kernel's, applies to main as it is: Watch's suggestion, taken. Landed first, it is in main when 830 and 890
-are measured again, so the debts they bring (q879) are smaller. stage-1053 is not landed.
+are measured again, so the debts they bring (q879) are smaller. stage-1053 is not landed: withdrawn (the inbox, q1162,
+after 1202 landed at 81209f886: `make land-out B=stage-1053`, Stage 1224, which ends its alarm of a branch out of the
+queue).
 
 ## On main (2026-12-24, a853aaaf8; Mac instruction counts, `chem_tool pace`)
 

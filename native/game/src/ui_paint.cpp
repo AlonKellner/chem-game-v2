@@ -419,7 +419,13 @@ auto Ui::Impl::paint() -> void {
 		ruled(box.x, box.y, box.x, box.y + box.h);
 		ruled(box.x + box.w, box.y, box.x + box.w, box.y + box.h);
 	}
-	text(CABINET.x + 16, CABINET.y + 24, "supplies", WALL_INK); // (Stage 61: never runs out)
+	text(CABINET.x + 16, CABINET.y + 24, "supplies", WALL_INK); // (Stage 61: never runs out, but for a stock: Stage 1206)
+	for (int i = supply_base; i < static_cast<int>(view.items.size()) && capture_only.empty(); ++i) { // (Stage 1206) a stock's count
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (const std::optional<Rect> box = v.left >= 0 ? cabinet_box(slot(i, "cabinet")) : std::nullopt) {
+			text(box->x + 4, box->y + box->h - 6, v.left == 0 ? "none left" : std::to_string(v.left) + " left", v.left == 0 ? DIM : WALL_INK);
+		}
+	}
 	paint_search(1);
 	paint_parts(); // (Stage 241) its tabs, and the parts after its supplies
 	if (cabinet_most_from() > 0) {
