@@ -3734,6 +3734,8 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     local, logf = box["local"]
     if local != "ok":
         if state not in ("ok", "failed", "cancelled"):
+            # (Stage 1311) said: a stacked train is settled only after the train below it, and its log told nothing till then
+            log(f"the train {tip[:9]}: failed here ({logf}): its CI run cancelled {url}")
             cancel(url)
         return local, "failed", logf
     return local, state, url
@@ -5056,8 +5058,9 @@ def unstacked(tip, carried, gating, why):
 
 def newer_entries(names, which="game", lane_of=None):
     """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made; (Stage 375) of lane
-    WHICH alone."""
+    WHICH alone; (Stage 1318) nor another conductor's, one that ends with its trains (its lanes' locks)."""
     taken = claimed_elsewhere(which)  # (Stage 743) a second lane's branch rides no stacked train of the first's
+    taken |= {b for w in LANES if w != which for b in lane_elsewhere(w) or []}  # (read before the queue: Stage 855)
     with Queue() as q:
         items = [e for e in q.items if e["branch"] not in names and e["branch"] not in taken]
     return lane(in_lane(items, which, lane_of))  # (Stage 371) the highest priority's alone
@@ -9897,6 +9900,31 @@ def self_test_493():
 
 
 @beside
+def self_test_1318():
+    """(Stage 1318) A stacked train takes no branch of a train another conductor holds: written in its lane's lock."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = [{"branch": f"stage-{n}", "tip": "x"} for n in (1, 2, 3)]
+            names = lambda: [e["branch"] for e in newer_entries({"stage-1"}, "game", lambda e: "game")]
+            held = lane_taken("game-2", ["stage-2"])
+            assert not CLAIMED and names() == ["stage-3"], names()
+            held.close()  # (its train over: what the lock says still is nobody's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own = lane_taken("game", ["stage-1", "stage-2"])  # (its own lane's lock says nothing of another's)
+            assert names() == ["stage-2", "stage-3"], names()
+            own.close()
+        finally:
+            if saved is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved
+
+
+@beside
 def self_test_1311():
     """(Stage 1311) A train's run cancelled from outside is run once more on the same tip and its verdict taken; not twice,
     not for a branch taken out, not where its ref has moved on; settled cancelled, its branches are queued as they were.
@@ -9926,7 +9954,7 @@ def self_test_1311():
                          remote_heads=lambda refs: {moved: a, ref: d}, run_again=lambda u: reruns.append(u) or True,
                          carried_out=lambda names: [], outcome=lambda b, o, **k: outs.append((b, o)),
                          note_flakes=lambda *a: 1 / 0, RERUN_LEAVE_S=100.0)
-        moved = moved_ref(ref)  # (as 43432bbe0, on land/train-moved2)
+        moved = moved_ref(ref)  # (as a tip its records moved: land/train-moved2)
         EARLY.update({t: moved for t in (a, b, c, d)})
         # cancelled, read so once more until GitHub shows the re-run, then its own verdict; the look is made while queued
         L.ci_state = states("queued", "cancelled", "cancelled", "queued", "ok")
@@ -9934,6 +9962,13 @@ def self_test_1311():
         # cancelled again: given back so, never a third run
         L.ci_state = states("cancelled")
         assert ci_gate(a, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # stopped by the conductor itself (it failed here, as 43432bbe0 at 03:29:38): never run once more
+        CANCELLED_AGAIN.discard(a)
+        L.ci_state = states("cancelled")
+        assert ci_gate(a, entries, stop=lambda: True, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        said.clear()
+        got = gates("s", a, entries, lambda s, t: ("fail", "its log"), lambda t, e, stop, ref: ("stopped", url), ended.append, ref=ref)
+        assert got == ("fail", "failed", "its log") and ended[-1] == url and "failed here (its log)" in said[-1], (got, said)
         # its ref holds a newer tip: that push cancelled it
         L.ci_state = states("cancelled")
         assert ci_gate(b, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
