@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1433; the reference tables a bench gives, made from the data and the model)
+
+- `docs/TDD_1433_REFERENCE_TABLES.md`, GAME_SPEC §13.35, §18 RT1 (`docs/roadmap/REFERENCE_TABLES.md` stage RT-A, Puzzle's
+  iteration 4). Reference tables, each heading what its numbers are, each row a kind of substance, each number with its
+  unit and its source by the compendium page's rule (a value as given, or the model's own computation): densities
+  ("g in each mL, at 25 °C": every solid's and liquid's own sourced density to the data's own places; salt water at 5, 10
+  and 20 %, the bench's own `chem::liquid_density`) and solubility ("g in 100 g of water" at 0, 20, 60 and 100 °C, the
+  model's own equilibrium; Stage 58's copper sulfate one row). The dyes' and metals' tables are declared, empty until
+  Stages 1368's and 1173's charts land. A bench's `"tools"` takes `"reference:<table>"`, or `{"reference:<table>":
+  [rows]}`; one rule for every aid (a puzzle only what it gives). RT1, `chem_tool reference <table> [--bench FILE]`. No
+  screen yet (RT-B).
+- Found on the way: a salt given by its measured solubility (saltpetre, the nitrates, most sulfate hydrates) now shows
+  its solubility on its compendium page, standing on those rows (it was left off as unsourced); the model's solubility
+  is found up to 16 mol/kg (from 10 the search jumped to 100 and found none: caesium chloride, saltpetre hot). No record
+  moves: nothing the lab steps reads the tables, the pages or the solubility search.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

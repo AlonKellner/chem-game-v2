@@ -8058,7 +8058,10 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
   compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
   equation and law; copper sulfate's solubility every ten degrees from
-  0 to 90 C, the model's own equilibrium.
+  0 to 90 C, the model's own equilibrium. (Stage 1433, §13.35) The reference tables a bench gives: densities, how much
+  of each salt water takes cold and hot (of which copper sulfate's is one row), the dyes' colours and the metals'
+  willingness, each made from the data and the model (`notebook:ref:<densities|solubility|dyes|metals>`, the screen's
+  RT-B).
 - A tutorial's check `calculated` (§13.2): the calculator shows a result of that kind.
 - **The planner** (Stage 60, `lab/planner.hpp`; `docs/TDD_60_PLANNER.md`), the panel's fourth tab
   (`notebook:tab:planner`): a target's formula, grams and purity (`notebook:plan:target`, `:grams`, `:purity`); the
@@ -10805,7 +10808,8 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   of formation, entropy and heat capacity, a solid's or wall's heat conduction, a gas's own viscosity at 25 °C; and how it
   dissolves, the model's own (`calc::crystallization_of`, `calc::solubility_of`): where its crystals neither grow nor
   dissolve at 25 °C, in mol per kg of water, and, into ions, its solubility product from its terms' standard Gibbs
-  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K.
+  energies (`calc::log10_k_dissolving`), each standing on every term's enthalpy and entropy, or on a salt's given log K,
+  or (Stage 1433) on a salt's measured solubility rows and heats of dissolving where it is given by them.
   Melting and boiling, colour, hazards and a description are not in the rows the lab reads (left to rows d2 and f).
 - **Sources**: a fact is shown only where every value it stands on has a source: its entry in `data/sources.json` is a
   claim (measured, calibrated or estimated; a design is no claim) and names its source, each work it cites
@@ -10885,6 +10889,43 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   as the tube splits it, the second poured into the first (a solid tipped), run to the same time. With the same glassware
   it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
   solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
+
+### 13.35 Reference tables a bench gives
+
+Tables a player looks things up in, given by a bench as a tool (Stage 1433, `docs/TDD_1433_REFERENCE_TABLES.md`;
+`docs/roadmap/REFERENCE_TABLES.md`, stage RT-A, checked by Puzzle; the user: "tools ... with more technical info more
+often"). This section is the tables, the lab's side (`lab::reftab`, `lab/reference_tables.hpp`); the notebook's pages that
+show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
+
+- **Made, never typed in** (`lab::reftab::make`): each table from the data and the model, each heading saying what its
+  numbers are; each row a kind of substance (a species of the tables, or a solution of one at a stated strength), named
+  by its first name (§13.26); each number with its unit and standing on values of the data, each with its source, by the
+  compendium page's rule (§13.28, `lab::page::fact`, `keep`, PG1): a value as given, or the model's own computation from
+  such values (its `how` says so). A number whose values are not all sourced is left off, never filled in.
+  - **Densities**, "g in each mL, at 25 °C": each solid's and liquid's `density` (`data/species.json`; no gas, nothing
+    dissolved, no vessel's wall), to the data's own places (aluminium 2.7, iron 7.874, lead 11.34, water 0.997048); and
+    salt water at 5, 10 and 20 % by mass, the model's own: the density the bench gives such a liquid
+    (`chem::liquid_density` at 25 °C over the water and the salt's ions; it stands on water's density, the ions'
+    volumes and the elements' weights), within 3 % of the measured.
+  - **Solubility**, "g in 100 g of water" at 0, 20, 60 and 100 °C: each solid with a way into water in the model
+    (`calc::crystallization_of`), its equilibrium there (`calc::solubility_of`), in grams of what dissolves (a hydrate's
+    water counted with the water, as Stage 58's copper sulfate in g of CuSO4, which is one row of it); a temperature at
+    which the model finds none (past `calc::SOLUBILITY_MOST`, 16 mol/kg) is a dash. A salt given by its measured
+    solubility stands on those rows and its heats of dissolving (§13.28's rule names them since this stage).
+  - **Dyes' colours** (each indicator's colour in acid and in base, the pH it changes over) and **metals' willingness**
+    (the order metals go into water as ions, most willing first; a "why": the electrons each gives up and its standard
+    potential, sourced): declared, with their headings and columns, and empty until Stages 1368's acid chart and 1173's
+    metal chart are in the build (each table says what it waits for).
+- **Given by a bench** (`lab::reftab::given`): its `"tools"` (§13.32's field) takes `"reference:densities"`,
+  `"reference:solubility"`, `"reference:dyes"`, `"reference:metals"`, each a string (every row) or with the rows it
+  shows, by key (a species' id, a solution's name): `{"reference:densities": ["aluminium", "iron", "lead", "water", "salt
+  water"]}`, so a table gives no mystery away. One rule for every aid: a bench that says its tools gives those alone,
+  wherever it is; one that says none gives every aid in the free lab and the tutorials, and none in a puzzle
+  (`calculator_allowed` is the same reading). A row a bench names must be one the table has (`unknown_rows`).
+- **The headless tool**: `chem_tool reference <densities|solubility|dyes|metals> [--bench FILE] [--data DIR]` prints a
+  table with each number's source class (or "model"), then its works; with a bench, as that bench gives it in a puzzle.
+- **RT1** (§18): every row stands on sourced data or the model's own computation; a bench's table shows only the rows it
+  names; a row is a kind of substance, never one vessel's contents, so on a secret bench no row is the answer itself.
 
 ## 14. C API and hosts
 
@@ -11248,6 +11289,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
+| RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel and a row that is no substance (`reference tables: RT1 fires on ...`) | exact | 1433 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
