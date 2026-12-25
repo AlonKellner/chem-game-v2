@@ -608,7 +608,9 @@ Some puzzles make a measurement easy, others keep it behind an instrument; the b
 
 **Run:** both. Built and run (Flow's Stage 1334, 2026-12-25; 1 M salt water): 2 mL of each, boiled dry in a 50 mL dish, leaves 0.117 g
 of crust from each salt cup and nothing from the water. A whole cup boiled leaves 1.14 g, and that cup is lost. The tags: Stage 1416. Only
-written: the pipette, and the weights kept (a rule of the bench's own, Stage 1402).
+written: the weights kept (a rule of the bench's own, Stage 1402).
+With the pipette (a few drops) in their place (Flow's Stage 1451): 0.2 mL of each boiled dry leaves 11.5 mg of crust from a
+salt cup and none from water; the six cups gave 1.19 mL in all, not 12.
 
 ### 27a. Full or not (T) (new, the user's round 3)
 **Asked:** the cups of full salt water into one jug, the cups of water into the other. *Bench: four clear cups, alike in height; a pipette; a
@@ -775,6 +777,8 @@ different heights, crumbs of chalk, six test tubes.* A cup with anything added t
 *Chalk finds acid. Test a little, keep the rest.*
 
 **Run:** both: a crumb in acid and in water (iteration 2's 4 and 27).
+With the pipette (a few drops) (Flow's Stage 1451): 0.2 mL of each on a 5 mg crumb in its tube eats it all in the acid
+(1 M) and leaves it whole in water.
 
 **Round 3:** a pipette for the samples, a few drops each, nothing spilled (as in 27). The meter reads here (P16): the lesson is the
 sample, and the meter is one honest way to test it.
