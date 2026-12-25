@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -708,17 +709,35 @@ TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, 
 	const auto layer = [&](int body) { return p.ui->optics().table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::REFRACT) * 4 + 1]; };
 	int streams = 0;
 	std::string wrong;
+	std::map<std::string, std::string> seen_as;
 	p.on_frame = [&](double seconds) {
 		p.ui->frame(seconds);
 		const lab::OpticsScene &scene = p.ui->optics();
 		for (const lab::ItemView &v : p.ui->lab().view().items) {
-			const int stream = lab::optics_body(scene, v.id + "~stream"), glass = lab::optics_body(scene, v.id);
-			if (stream < 0 || glass < 0) {
+			const int glass = lab::optics_body(scene, v.id);
+			if (glass < 0) {
 				continue;
 			}
-			++streams;
-			if (layer(stream) != layer(glass) && wrong.empty()) {
-				wrong = v.id + "'s stream on layer " + std::to_string(layer(stream)) + ", its glass on " + std::to_string(layer(glass)) + ", at step " + std::to_string(p.ui->tutorial()->view().step + 1);
+			// its stream, the tails a pour left behind it, and a foot's streams (ui_compose's run_of names)
+			std::vector<std::string> names = { "~stream" };
+			for (int k = 0; k < 8; ++k) {
+				names.push_back("~tail" + std::to_string(k));
+				names.push_back("~footstream" + std::to_string(k));
+			}
+			for (const std::string &n : names) {
+				const int stream = lab::optics_body(scene, v.id + n);
+				if (stream < 0) {
+					continue;
+				}
+				++streams;
+				const std::string now = v.id + n + " " + std::to_string(static_cast<int>(layer(stream))) + "/" + std::to_string(static_cast<int>(layer(glass)));
+				if (std::getenv("LAYER_PRINT") != nullptr && seen_as[v.id + n] != now) {
+					MESSAGE("step " << p.ui->tutorial()->view().step + 1 << " at " << p.screen_s << " s: " << now << " (stream/glass)");
+					seen_as[v.id + n] = now;
+				}
+				if (layer(stream) != layer(glass) && wrong.empty()) {
+					wrong = v.id + n + " on layer " + std::to_string(layer(stream)) + ", its glass on " + std::to_string(layer(glass)) + ", at step " + std::to_string(p.ui->tutorial()->view().step + 1);
+				}
 			}
 		}
 	};
