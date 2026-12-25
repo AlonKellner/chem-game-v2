@@ -54,4 +54,5 @@ No reading of the lab moves. `data/pace.json` gains text only (`paid.why`), no n
 - The land's own hold (`land.py` on this Mac) prints the hold's lines as they are: the miss's "last owed by" reaches it
   through `hold`, with nothing more.
 - No threshold tuning: 3 % is the inbox's figure.
-- Parts' rows (`bench/verify/parts.json`'s `owed`) keep no `paid`: their alarms name the experiment, whose row has it.
+- Parts' rows (`bench/verify/parts.json`) gain `paid` as their debts are paid from now on (`lowered_row` is theirs too), with no
+  backfill from history.
