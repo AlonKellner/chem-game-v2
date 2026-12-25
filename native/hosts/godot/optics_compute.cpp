@@ -62,6 +62,9 @@ layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } 
 // pairs of halves (red and green, blue); and the picture with it, what the screen shows
 layout(set = 0, binding = 28, std430) restrict buffer GlareBuffer { float head[24]; uvec2 v[]; } glare_buffer;
 layout(set = 0, binding = 29, rgba8) uniform restrict writeonly image2D seen_image;
+// whether a pixel was past the white this frame (`any`, the meter's or the light's step's), what the steps took of it
+// (`on`), and each level's groups for the steps' indirect dispatches: none when nothing is past the white
+layout(set = 0, binding = 30, std430) restrict buffer GlareArgs { uint any; uint on; uint spare0; uint spare1; uvec4 groups[12]; } glare_args;
 layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; float phase; float phase_step; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
@@ -264,7 +267,11 @@ void main() {
 			}
 		}
 		if (params.apart != 0) {
-			glare_set(at.y * glare_w(0) + at.x, glare_excess(light * display_exposure()));
+			vec3 e = glare_excess(light * display_exposure());
+			glare_set(at.y * glare_w(0) + at.x, e);
+			if (e.x > 0.0 && glare_args.any == 0u) {
+				atomicMax(glare_args.any, 1u);
+			}
 		}
 	}
 	meter_sum[me] = clamp(y, 0.0, 250.0);
@@ -329,8 +336,9 @@ void main() {
 // (Stage 1332, GAME_SPEC §12.5) The eye's glare, a step of it over each pixel of a level (params.rect): mode 0, the light
 // past the display's white of each pixel (its own light at the exposure it is shown at, as the meter reads it: the wall's
 // none, past the white of the room it is never; while the view moves, params.listed, its anchor's state where the
-// resample carries it from); 1 a level's means, 2 across, 3 down (its veil); 4 the finest's veil, and the picture shown
-// with it into what the screen shows
+// resample carries it from); 5 armed (each level's groups, none if nothing was past the white: the steps after are
+// dispatched by them); 1 a level's means, 2 across, 3 down (its veil); 4 the finest's veil, and the picture shown with
+// it into what the screen shows (as the passes showed it, if nothing was past the white)
 void main() {
 #ifdef OPTICS_COLD_PROBE
 	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
@@ -361,7 +369,23 @@ void main() {
 				c = vec3(hst.x + prx.x, hst.y + prx.y, hst.z + prx.z);
 			}
 		}
-		glare_set(y * glare_w(0) + x, glare_excess(c * display_exposure()));
+		vec3 e = glare_excess(c * display_exposure());
+		glare_set(y * glare_w(0) + x, e);
+		if (e.x > 0.0 && glare_args.any == 0u) {
+			atomicMax(glare_args.any, 1u);
+		}
+	} else if (params.mode == 5) {
+		// (one invocation) armed: the steps' groups this frame, none if nothing was past the white
+		if (x == 0 && y == 0) {
+			uint on = glare_args.any;
+			glare_args.on = on;
+			glare_args.any = 0u;
+			for (int k = 0; k < 12; k++) {
+				uint gx = uint((glare_w(k) + OPTICS_GROUP_X - 1) / OPTICS_GROUP_X);
+				uint gy = uint((glare_h(k) + OPTICS_GROUP_Y - 1) / OPTICS_GROUP_Y);
+				glare_args.groups[k] = on != 0u && k < glare_levels() ? uvec4(gx, gy, 1u, 0u) : uvec4(0u, 0u, 0u, 0u);
+			}
+		}
 	} else if (params.mode == 1) {
 		glare_down(l, x, y);
 	} else if (params.mode == 2) {
@@ -370,6 +394,10 @@ void main() {
 		glare_upward(l, x, y);
 	} else {
 		ivec2 at = ivec2(x, y);
+		if (glare_args.on == 0u) {
+			imageStore(seen_image, at, imageLoad(shown_image, at)); // (nothing past the white: the picture as the passes showed it)
+			return;
+		}
 		vec3 veil = glare_veil(x, y);
 		if (params.apart != 0) {
 			glare_set(glare_u(glare_levels()) + y * glare_w(0) + x, veil); // (LAB_GLARE_PROBE: the veil kept, past the pyramid, to be read back)
@@ -1412,7 +1440,7 @@ void OpticsCompute::release() {
 		}
 	}
 	for (const godot::RID &rid : { corners_, kept_, growing_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, rest_, state_[0],
-				 state_[1], state_[2], state_[3], bubbles_[0], bubbles_[1], shown_, seen_, glare_ }) {
+				 state_[1], state_[2], state_[3], bubbles_[0], bubbles_[1], shown_, seen_, glare_, glare_args_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
 		}
@@ -1836,6 +1864,10 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		const int64_t colours = at + 3 * int64_t(width_) * height_ + (at - int64_t(width_) * height_); // (and the veil, LAB_GLARE_PROBE's)
 		glare_ = rd_->storage_buffer_create(static_cast<uint32_t>(4 * CG_OPTICS_GLARE_HEAD + 8 * colours));
 		glare_made_ = -1.0f;
+		godot::PackedByteArray zero;
+		zero.resize(16 + 16 * GLARE_MOST);
+		std::memset(zero.ptrw(), 0, static_cast<size_t>(zero.size()));
+		glare_args_ = rd_->storage_buffer_create(static_cast<uint32_t>(zero.size()), zero, RenderingDevice::STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT);
 	}
 	glare_deg_ = optics.eye_deg_per_px;
 	groups_ = optics.groups != 0; // (Stage 114)
@@ -2065,6 +2097,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 27, rest_); // (Stage 550)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 28, glare_); // (Stage 1332)
 		add(RenderingDevice::UNIFORM_TYPE_IMAGE, 29, seen_);
+		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 30, glare_args_);
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
@@ -2343,7 +2376,6 @@ void OpticsCompute::run(double budget, bool again) {
 	};
 	// (Stage 1332) the meter writes the eye's glare's light past the white too, once its head is made (glare())
 	const bool glare_metered = glare_on();
-	metered_ = glare_metered;
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
 		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { lift_share, 0, 0, 0 }, 0, room_level_, rect, 0, (pass == SCREEN && plain ? 1 : 0) | limit_bits, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : pass == METER ? int32_t(glare_metered) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
@@ -2366,6 +2398,8 @@ void OpticsCompute::run(double budget, bool again) {
 	// without, nothing and 1.56)
 	// (Stage 549) round what an open panel hides: the parts of the screen beside its boxes, as few as they cut it into
 	const std::vector<std::array<int32_t, 4>> seen = seen_parts();
+	glare_seen_moved_ = glare_seen_moved_ || seen != glare_seen_; // (Stage 1332: a panel opened or closed: the glare's light written over the whole screen again)
+	glare_seen_ = seen;
 	const auto pass_seen = [&](int pass) {
 		for (const std::array<int32_t, 4> &r : seen) {
 			pass_over(pass, r[0], r[1], r[2], r[3]);
@@ -2485,6 +2519,7 @@ void OpticsCompute::run(double budget, bool again) {
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
 	pass_seen(METER);
+	metered_ = glare_metered;
 	rd_->compute_list_add_barrier(list);
 	const int32_t open = covers_.empty() ? 0 : 1, gone = show_again_ ? 1 : 0; // (Stage 549: told in its place's stead, one group)
 	pass_over(EXPOSE, open, gone, open + 1, gone + 1);
@@ -2635,7 +2670,7 @@ void OpticsCompute::resample(const float now[4], const float from[4], const floa
 
 bool OpticsCompute::glare_on() const {
 	static const bool off = std::getenv("LAB_GLARE") != nullptr && std::string(std::getenv("LAB_GLARE")) == "0"; // (for timing, and the pictures without it)
-	return !off && glare_deg_ > 0.0f && glare_made_ == glare_deg_ && glare_levels_ > 0 && glare_.is_valid() && usable(GLARE);
+	return !off && glare_deg_ > 0.0f && glare_made_ == glare_deg_ && glare_levels_ > 0 && glare_.is_valid() && glare_args_.is_valid() && usable(GLARE);
 }
 
 void OpticsCompute::glare(const float now[4], const float from[4], const float room[4], bool moving) {
@@ -2666,7 +2701,7 @@ void OpticsCompute::glare(const float now[4], const float from[4], const float r
 	const double from_s = pass_times ? waited_s() : 0.0;
 	// (LAB_PASS_TIMES=glare: each step waited for, its milliseconds by its mode, a line a frame)
 	static const bool step_times = pass_times && std::string(std::getenv("LAB_PASS_TIMES")) == "glare";
-	double by_mode[5] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
+	double by_mode[6] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 	double step_from = from_s;
 	int64_t list = rd_->compute_list_begin();
 	rd_->compute_list_bind_compute_pipeline(list, pipeline(GLARE));
@@ -2686,7 +2721,13 @@ void OpticsCompute::glare(const float now[4], const float from[4], const float r
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 		const int w = (width_ + (1 << level) - 1) >> level, h = (height_ + (1 << level) - 1) >> level;
-		rd_->compute_list_dispatch(list, static_cast<uint32_t>((w + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((h + GROUP_Y - 1) / GROUP_Y), 1);
+		if (mode == 5) {
+			rd_->compute_list_dispatch(list, 1, 1, 1);
+		} else if (mode == 0 || mode == 4) {
+			rd_->compute_list_dispatch(list, static_cast<uint32_t>((w + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((h + GROUP_Y - 1) / GROUP_Y), 1);
+		} else {
+			rd_->compute_list_dispatch_indirect(list, glare_args_, static_cast<uint32_t>(16 + 16 * level)); // (none if nothing is past the white)
+		}
 		rd_->compute_list_add_barrier(list);
 		if (step_times) {
 			rd_->compute_list_end();
@@ -2700,10 +2741,12 @@ void OpticsCompute::glare(const float now[4], const float from[4], const float r
 	};
 	// (the per-pixel source's order: the light past white, the levels' means up, each level across and down from the last,
 	// then the finest's across, its veil and the picture)
-	if (moving || !metered_) {
-		step(0, 0); // (at rest the meter wrote it, from what it read)
+	if (moving || !metered_ || glare_seen_moved_) {
+		step(0, 0); // (at rest the meter wrote it, from what it read, where the screen is seen)
 	}
 	metered_ = false;
+	glare_seen_moved_ = false;
+	step(5, 0);
 	for (int l = 1; l < glare_levels_; ++l) {
 		step(1, l);
 	}

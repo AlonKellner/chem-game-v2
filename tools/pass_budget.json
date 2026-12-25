@@ -62,15 +62,15 @@
 		},
 		"GLARE": {
 			"functions": 54,
-			"instructions": 3488,
+			"instructions": 3619,
 			"reached": 54,
-			"written_out": 8823
+			"written_out": 8990
 		},
 		"METER": {
 			"functions": 22,
-			"instructions": 1324,
+			"instructions": 1346,
 			"reached": 22,
-			"written_out": 1858
+			"written_out": 1879
 		},
 		"RELAY": {
 			"functions": 306,

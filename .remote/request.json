@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1332",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "GLARE_SHOTS=$OUT native/build-core/lab_tests -sf=\"*test_glare_evidence.cpp\" 2>&1 | grep -E \"MESSAGE|ERROR|values|test cases|FATAL|written\"",
+ "kind": "cmd",
+ "made": 1798188282,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "GLARE_SHOTS=$OUT native/build-core/lab_tests -sf=\"*test_glare_evidence.cpp\" 2>&1 | grep -E \"MESSAGE|ERROR|values|test ca",
+ "worktree": "flame-glare"
+}
