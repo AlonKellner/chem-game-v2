@@ -4,6 +4,7 @@
 // the lab stopped. Their save played on (native/tests/data/nickel_crystals_specks.json, Stage 1358) to a resume point
 // 0.017 s of the lab before it (native/tests/data/nickel_puddle_dry_x3.json), played on at a person's pace. GAME_SPEC §8,
 // §18 X3 (Stage 256: a solution dried out at the model's range leaves the model).
+#include "chem/world.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 
@@ -28,7 +29,7 @@ std::string read_save(const std::string &relative) {
 
 TEST_CASE("puddle dry: the user's bottle boiled down at a person's pace goes on past its floor's puddle reaching the activity range: the lab never stops (Stage 1381)") {
 	const int64_t STOPPED_AT = 79857162088; // where it stopped on main (step 66575)
-	const int64_t ON_TICKS = 60LL * 1000000000LL; // a minute of the lab past it, at least
+	const auto ON_TICKS = static_cast<int64_t>(60.0 * chem::TICKS_PER_SECOND); // a minute of the lab past it, at least
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_save("native/tests/data/nickel_puddle_dry_x3.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
