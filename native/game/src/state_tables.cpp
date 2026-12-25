@@ -4,6 +4,7 @@
 #include "state_tables.hpp"
 #include "chem/lamm.hpp"
 #include "lab/declared.hpp"
+#include "lab/hood.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -1694,6 +1695,10 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
+	// (Stage 1280, GAME_SPEC §13.25) the room's vent: the times its air is changed an hour. A room that changes its air
+	// at the lab's own rate saves as before; a sealed room, or one of a bench's own rate, would otherwise open again
+	// changing its air at six, and an experiment that keeps what it gives off would quietly stop keeping it
+	f.push_back(num<M>("air_changes_per_h", LAB(air_changes_per_h)).when([](const M &m) { return m.air_changes_per_h != hood::room().changes_per_h; }).since(1280));
 	// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the level each bar has spoken at
 	// (the room's own is the air's, worked out again each step). A bench where nothing was breathed saves as before
 	f.push_back(num<M>("lungs", LAB(lungs)).when([](const M &m) { return m.lungs != 1.0; }).since(1220));

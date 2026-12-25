@@ -1,20 +1,20 @@
-{"digest":"da3217867d0572c0d3feae9e5547f2cd0803855df79a3bfa14d7e06474416a42","do":"step 1: The spectrophotometer","i":0,"step":0}
-{"digest":"c057a3ec7894f3b5b177a0b583b20b0a3fb388b3019111a91ba95ae4ae9fea26","do":"step 2: 460 nm","i":1,"step":0}
-{"digest":"31f859f0b8b0ac5ee704cd5e4f9877d8ba4ae1278435eaabf67173763b5baf50","do":"step 3: The blank","i":2,"step":0}
-{"digest":"264c00702818257a7c5ceb5506bcec9ff3812f810f0c318b0c87fd44cbed8d58","do":"step 4: 5 mL of the sample","i":3,"step":0}
-{"digest":"c024be42cffcb5c5765e877f0c57bb60ee58c856038fcd240689c5fda1c13a02","do":"step 5: Into the beaker","i":4,"step":1}
-{"digest":"28af162e12943e82bccf63e67ade15684f61dc90fd1523a6aa4061e0887e1de2","do":"step 6: Until it is empty","i":5,"step":1317}
-{"digest":"f87170cceb3fc710a8203293f607d4cea3728fc00595f3f7ad195ba84a8b89c0","do":"step 7: 5 mL of the spike","i":6,"step":1317}
-{"digest":"fab92b5da400298de91c58c5f483f3946ef507eb471112c7a1479aa45b9f902b","do":"step 8: The spike","i":7,"step":1318}
-{"digest":"4195f3a86ddd8ae8d5460a85a53d9ba61e069c1ffebdaaf46a3e9ca33d3a7983","do":"step 9: All in","i":8,"step":2703}
-{"digest":"926aaff752054bb25dd460dfbcfff6956eb348e349ce499f2b719c89213d1189","do":"step 10: Mixed","i":9,"step":2703}
-{"digest":"caca4e14b2d976c615fd46258e560c0ea44179bab393ab190b6e42aa23335231","do":"step 11: Into its cuvette","i":10,"step":2713}
-{"digest":"5f0713c2d6b951d9d4e3687c5d895ff0f9b6ff63e6dc04aacbb6039172b5a16d","do":"step 12: Standard 0.050 mM","i":11,"step":2713}
-{"digest":"bc75f604db0873225b88a1698eacf55f8f0e4355dfe473a9708be254406f4c9a","do":"step 13: Standard 0.100 mM","i":12,"step":2713}
-{"digest":"882b36b4bf6fe8f8045b6f7bd88c78672ca5be9e6320572937660e2da043c4c1","do":"step 14: Standard 0.150 mM","i":13,"step":2713}
-{"digest":"be6b1dd187cedec29e9a220252cb7d2e33ec3eb870371ae694333166348eaa38","do":"step 15: Standard 0.200 mM","i":14,"step":2713}
-{"digest":"0f89e98395587c37d18940149c12b79a1c6bafabeb0a24c6b04967583bc70a0b","do":"step 16: The sample as it is","i":15,"step":2713}
-{"digest":"47d569cedd798b1bfb1593b50cd69f9c878b1e9e3878c466816475861bf09b84","do":"step 17: Sample + 0.050 mM","i":16,"step":2713}
-{"digest":"c0dda94fe4758ad9842572dbd90379b9c6a70ced3e5d094b0df728dc05a9e6c7","do":"step 18: Sample + 0.100 mM, yours","i":17,"step":2713}
-{"digest":"89a0cc4563b9066c68df1a8e10ff91dab84079851d16e28b9a751d822c8596ba","do":"step 19: Sample + 0.150 mM","i":18,"step":2713}
-{"digest":"89a0cc4563b9066c68df1a8e10ff91dab84079851d16e28b9a751d822c8596ba","do":"the report","i":19,"step":2713}
+{"digest":"7009e483f9ad571120ed6a11ba07a94d256a2d3ffb09c3b756dc5880b684c419","do":"step 1: The spectrophotometer","i":0,"step":0}
+{"digest":"1878014aedc5d7f76d1c2a393198792208d3ee066f2ef2e2e79c29a149163bd2","do":"step 2: 460 nm","i":1,"step":0}
+{"digest":"f415a78fa172c20ba0c7e74728e90c4b536689bf6d78f31e974de789594967d6","do":"step 3: The blank","i":2,"step":0}
+{"digest":"f3c6fba9e77039cdfc7beb653065019c963c9b07e60df9042842380706901e69","do":"step 4: 5 mL of the sample","i":3,"step":0}
+{"digest":"50837888b67fa833495ae5411319a39448da771401423fc999cc0e0acc81eb62","do":"step 5: Into the beaker","i":4,"step":1}
+{"digest":"12c85efd197221e378d4762fb6fba192c2b51741a0f16b273c92805e542304fa","do":"step 6: Until it is empty","i":5,"step":1317}
+{"digest":"8e3fcb61656d8b589d668514b3cb3e148af852d3b17c3f9fbc1f4d0cb296d1d9","do":"step 7: 5 mL of the spike","i":6,"step":1317}
+{"digest":"4462bd8ec0c571d69555d9d9a35718e3b9ecc22bcc156ef16319a155106bffa5","do":"step 8: The spike","i":7,"step":1318}
+{"digest":"00cb5e5c88072b6dee8796dcf869f308eb6f38b61279473d2ea431d55689c059","do":"step 9: All in","i":8,"step":2703}
+{"digest":"03fde3ea9592ca306052d278c1a78bfec0b5f6e011e56620db5914a460a66a63","do":"step 10: Mixed","i":9,"step":2703}
+{"digest":"4a070544b14a3d678291389411f9e70e6705698751188d6bbbfcc63defaafd7e","do":"step 11: Into its cuvette","i":10,"step":2713}
+{"digest":"b36ac43741990728eed1c2550d57ae4d6f53d12fbdcbeff91920baca63e89fb0","do":"step 12: Standard 0.050 mM","i":11,"step":2713}
+{"digest":"65c0d33950cd8466311e0d0f64f68635d6113e9f7994364c9c086118f7c00154","do":"step 13: Standard 0.100 mM","i":12,"step":2713}
+{"digest":"726e97c9ed324a60c240afbfd087a4d15984f05a24d4b68fd2f96eb7d6f17d56","do":"step 14: Standard 0.150 mM","i":13,"step":2713}
+{"digest":"8e2476c3411d228ff18ae25ec93b745cfb53c581bc7235fcad0f340199c1cf6c","do":"step 15: Standard 0.200 mM","i":14,"step":2713}
+{"digest":"0fcdedbeccb0524a193717907a610d22ae473b29af648becf0b09f1545b58804","do":"step 16: The sample as it is","i":15,"step":2713}
+{"digest":"3634b498c032cd71bc3a1881bdda760c703ca779fdc5b333e15dfb035faf26f6","do":"step 17: Sample + 0.050 mM","i":16,"step":2713}
+{"digest":"e4f76f05c421a25a6e1605d4d296c589c01f975a6f8fcda56edfc5e555592352","do":"step 18: Sample + 0.100 mM, yours","i":17,"step":2713}
+{"digest":"abd8ab84144a0b0e1f92fafaa67563180f091369c6e2eb634b1bcf7d9958c9ab","do":"step 19: Sample + 0.150 mM","i":18,"step":2713}
+{"digest":"abd8ab84144a0b0e1f92fafaa67563180f091369c6e2eb634b1bcf7d9958c9ab","do":"the report","i":19,"step":2713}

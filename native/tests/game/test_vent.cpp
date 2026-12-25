@@ -119,3 +119,18 @@ TEST_CASE("the room's air: what leaves the room is outside it, not gone (Stage 1
 	CHECK(whole_mol(*l) == doctest::Approx(began).epsilon(0.001));
 	CHECK(ppm_of(*l, "ammonia") < 5.0); // (it did leave the room)
 }
+
+TEST_CASE("the room's air: a sealed room is still sealed when its lab is opened again (Stage 1280)") {
+	// (the save keeps a bench's own rate: a room that kept what it gave off would otherwise open changing its air six
+	// times an hour, and an experiment built on keeping it would quietly stop)
+	auto l = open(fouled(20.0, 0.0));
+	run(*l, 60.0);
+	const std::string saved = l->save();
+	REQUIRE(!saved.empty());
+	std::string why;
+	auto again = lab::Lab::open(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	const double held = ppm_of(*again, "ammonia");
+	run(*again, 3600.0);
+	CHECK(ppm_of(*again, "ammonia") == doctest::Approx(held).epsilon(0.02));
+}

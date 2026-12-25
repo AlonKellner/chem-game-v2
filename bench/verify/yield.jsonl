@@ -1,16 +1,16 @@
-{"digest":"b9cfa479a0a6aeb22f667a45a0d00837b158c75cf8bf91de47c25beb7ef43a8c","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"b9cfa479a0a6aeb22f667a45a0d00837b158c75cf8bf91de47c25beb7ef43a8c","do":"step 2: The plan","i":1,"step":0}
-{"digest":"1f3128cea99ddf4e6063a15ef647676742d42e8e2f21ce3074f897d0497678ee","do":"step 3: The beaker on the balance","i":2,"step":0}
-{"digest":"06b9fd0e3e0190f3aec19295542f36caf13b5a3593334a6dfdaea200a7626b4e","do":"step 4: About 1.54 g of the crystals","i":3,"step":0}
-{"digest":"06b9fd0e3e0190f3aec19295542f36caf13b5a3593334a6dfdaea200a7626b4e","do":"step 5: What the balance says","i":4,"step":0}
-{"digest":"2f3c9ef0ecf6b8361927a4e490766acd6fff0c1c69925a0d816068335ca675f2","do":"step 6: Dissolved","i":5,"step":217}
-{"digest":"7a02c910a02391af149a98f2a4e6ea45ea7a438a3c7ff4bdf3489321edd91951","do":"step 7: Until the crystals are gone","i":6,"step":369}
-{"digest":"d5e3f24046cd8b41a005e5fef1a14887f7fa3bc4dda9e38fed2ad5a336f57e33","do":"step 8: The base, in excess","i":7,"step":435}
-{"digest":"c90bab5a6be688d969de4d7ad07b64a1666ea8d47fd62211e3202411786e1b8d","do":"step 9: The funnel on the flask","i":8,"step":435}
-{"digest":"f660c9601ee49dde784d76ac86b90f7b901f5973980b63189ad173f8b9df995e","do":"step 10: Pour it through","i":9,"step":606}
-{"digest":"201e8d3b08dc50882c64baa8ceeb82035bd23ba13aa2b93d17591b8d295b707f","do":"step 11: The rest of the powder","i":10,"step":606}
-{"digest":"019c1c0c4158b848be72e3873c339c5de3a87729796869cdeba4985aa1c09de7","do":"step 12: Until it has drained","i":11,"step":909}
-{"digest":"8954548a42a58e89122611751d5eaa298dfc0b47b175a8c450775a88ba32ea91","do":"step 13: The dish on the balance","i":12,"step":909}
-{"digest":"430e81a4cc07256e9ed9db477f9bb3bf1f016f355f95eaa08dedc47b76758eb0","do":"step 14: The powder into the dish","i":13,"step":909}
-{"digest":"430e81a4cc07256e9ed9db477f9bb3bf1f016f355f95eaa08dedc47b76758eb0","do":"step 15: Its mass, and the yield","i":14,"step":909}
-{"digest":"430e81a4cc07256e9ed9db477f9bb3bf1f016f355f95eaa08dedc47b76758eb0","do":"the report","i":15,"step":909}
+{"digest":"757cc0f2ba01ae02046b0ab516502a56aba30df8ed0263cfae2b2ab757a0e2b8","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"757cc0f2ba01ae02046b0ab516502a56aba30df8ed0263cfae2b2ab757a0e2b8","do":"step 2: The plan","i":1,"step":0}
+{"digest":"cb9205b7675cef58c9874c27bc5dcc8c484c206c7660f4af3454ca128493cb33","do":"step 3: The beaker on the balance","i":2,"step":0}
+{"digest":"7ba481875ab1a446ac07cfa0561ab0ba10d1002a2fb8812727963c4a2a73c3b9","do":"step 4: About 1.54 g of the crystals","i":3,"step":0}
+{"digest":"7ba481875ab1a446ac07cfa0561ab0ba10d1002a2fb8812727963c4a2a73c3b9","do":"step 5: What the balance says","i":4,"step":0}
+{"digest":"a375dcf340d9f452a62c9ac324e19ea57ddebbd0ea2eddb4af7b611f9c1dd8f9","do":"step 6: Dissolved","i":5,"step":217}
+{"digest":"2688e05f9d2b9d479e795878a8fee33b4c3113790fe9f470abe13b4cf5e9d7df","do":"step 7: Until the crystals are gone","i":6,"step":369}
+{"digest":"8124d79c31e54dc88323e840ccabccc2bcaa5e96d519ddd27f76a20cacf1259a","do":"step 8: The base, in excess","i":7,"step":435}
+{"digest":"11596dc3db5d5bf49fc77db488a67d942e169235f6c585974aa2d6007a7b2270","do":"step 9: The funnel on the flask","i":8,"step":435}
+{"digest":"f766e955f3b91fbc42675a28f12da8024d175d4c7ea2af44d076cc7083af6832","do":"step 10: Pour it through","i":9,"step":606}
+{"digest":"bf6eb511ad7707c69de534bd0755781230df24fc639f3d51ecdbba45af615583","do":"step 11: The rest of the powder","i":10,"step":606}
+{"digest":"10a51e4bb80d398b7b017493ee35d56e14e4056790f2d2bc570a1ee3c49e7070","do":"step 12: Until it has drained","i":11,"step":909}
+{"digest":"90d893700df5aa9e7395350bc1c3c786a251a81c7eb1798c6e5f3226ef673a0b","do":"step 13: The dish on the balance","i":12,"step":909}
+{"digest":"64e8d8e83d8e4fd9d0ab7f543338ac4170cda684192eff992c1fe522aaf1cc06","do":"step 14: The powder into the dish","i":13,"step":909}
+{"digest":"64e8d8e83d8e4fd9d0ab7f543338ac4170cda684192eff992c1fe522aaf1cc06","do":"step 15: Its mass, and the yield","i":14,"step":909}
+{"digest":"64e8d8e83d8e4fd9d0ab7f543338ac4170cda684192eff992c1fe522aaf1cc06","do":"the report","i":15,"step":909}

@@ -79,6 +79,10 @@ in `data/` from its source, not from a summary of its source, and not from a sea
   and a bar resting on its floor says nothing about whether it fills.
 - a sealed room keeps what it holds, to within a fiftieth, over an hour.
 - a bench's rate outside the range is refused; 0 and the range's ends are taken.
+- a sealed room is still sealed when its lab is opened again. The rate is saved with the lab, as the room's pressure
+  and its seed are: without that, a room that kept what it gave off would open again changing its air six times an
+  hour, and an experiment built on keeping it would quietly stop keeping it. A room at the lab's own rate saves as
+  before.
 - conservation: the room's ammonia and the outdoors' together are what the bench began with, to a thousandth, while the
   room's own falls under a quarter of where it started.
 

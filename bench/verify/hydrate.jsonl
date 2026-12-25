@@ -1,11 +1,11 @@
-{"digest":"8c36db9ef28d8ef08388b36c2e5601f2ff2bf672ef7be3cfdf6820f7354d5714","do":"step 1: The dish on the balance","i":0,"step":0}
-{"digest":"3f36e9703498e27e727d758945ab054efb5ec2638550c4c40d44d2d41a24f618","do":"step 2: Tare","i":1,"step":0}
-{"digest":"32ae101b1c61fd0843685fa4d5ab20262326e6a09a168a3cafd9f16dac6a55b5","do":"step 3: About 2 g of the crystals","i":2,"step":0}
-{"digest":"86c3aef9f4f6cd8382933de47463a1ef29b83236712aaf474dbbaa884a0fa1a0","do":"step 4: Off the balance","i":3,"step":0}
-{"digest":"65d890ce2da15d10084fca3c0d79599ee2d1fca5cb7c9c4a933fd63372e08d2a","do":"step 5: A burner under it","i":4,"step":1}
-{"digest":"991bebc373772edab13507238c355d520bbd4e1ff274a721a5d48dc1d5a1d009","do":"step 6: Full flame","i":5,"step":1}
-{"digest":"684e083541bda130d7e9982b54c5151ff693c20b39de932b440a6cd3c76c9d5e","do":"step 7: Until it is white","i":6,"step":1484}
-{"digest":"2073f0bfcad12d083aa2c9df015a7c9212e94b2093ca613bd3bbaebbe06b658a","do":"step 8: Flame off, burner away","i":7,"step":1484}
-{"digest":"5609aafbdaee06c89f6dd9d87b360211558e969e4f900b0baebf74bd873622a9","do":"step 9: Cold again","i":8,"step":3757}
-{"digest":"5e95d02ed78b08fe08e7502a84c5f53a7a0f35fd49d7b49a1a13610ebbaa7749","do":"step 10: Back on the balance","i":9,"step":3757}
-{"digest":"5e95d02ed78b08fe08e7502a84c5f53a7a0f35fd49d7b49a1a13610ebbaa7749","do":"the report","i":10,"step":3757}
+{"digest":"4957d949e0260ce8285e08a0124c5f37143fec9a889facf5b3505ccc60a28567","do":"step 1: The dish on the balance","i":0,"step":0}
+{"digest":"207125ca5c859e71120c5b250733094683f2cbdfea353bdc1bc193bd862f2036","do":"step 2: Tare","i":1,"step":0}
+{"digest":"688ad1fda2cd744c2d310100db3891d4659b7f230155bbd30a68820ec5412097","do":"step 3: About 2 g of the crystals","i":2,"step":0}
+{"digest":"037d31e08c78ba8d415af34e048ed43df97ee1505cb760c8bcf1bca09c93b616","do":"step 4: Off the balance","i":3,"step":0}
+{"digest":"09a9ea38422e35058f111021f3058db2e368179abc2c2d5f3a318a883f196b0c","do":"step 5: A burner under it","i":4,"step":1}
+{"digest":"9238990846df3a0eb696fc2a6db163a784c107c4b401e8aa7f33b698625573b8","do":"step 6: Full flame","i":5,"step":1}
+{"digest":"54dd38c53c82f6344d3886d286c0e79c5d204cfcc914c78318a3112ba2ac22bf","do":"step 7: Until it is white","i":6,"step":1484}
+{"digest":"e53f0815d1b1fc36d46469fadc6b7ff31557bd63a28619a46c2d2af8af1f04d4","do":"step 8: Flame off, burner away","i":7,"step":1484}
+{"digest":"2d078b243726363b6553c583e26c06c5538599534871fdb5502cea45142a385b","do":"step 9: Cold again","i":8,"step":3757}
+{"digest":"b82365446d47aca672e96f5a07002ed3d51b86e88d4104b401591d091f32b1b1","do":"step 10: Back on the balance","i":9,"step":3757}
+{"digest":"b82365446d47aca672e96f5a07002ed3d51b86e88d4104b401591d091f32b1b1","do":"the report","i":10,"step":3757}
