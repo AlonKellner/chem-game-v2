@@ -235,6 +235,12 @@ TEST_CASE("calculator sources: shown words offer their numbers: a given label's,
 	CHECK(find_pick(g, Pick::Kind::Reading, "cup A weight") != nullptr);
 	Filled f{ moles.name, { *said, *fact } };
 	CHECK(check_CA2(moles, f, s).empty());
+	// nothing is offered that CA2 refuses
+	for (const auto &[calc, offered] : { std::pair{ conc, o }, std::pair{ moles, m }, std::pair{ moles, g } }) {
+		for (const Pick &p : offered) {
+			CHECK_MESSAGE(check_CA2(calc, Filled{ calc.name, { p } }, s).empty(), std::string(p.input + " from " + p.label));
+		}
+	}
 	const std::vector<Uncertain> u = evaluate_uncertain(table(), moles, f);
 	REQUIRE(u.size() == 1);
 	REQUIRE(u[0].shown.ok);
