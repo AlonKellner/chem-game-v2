@@ -271,7 +271,7 @@ KINDS = ("game", "tools")
 # lanes (2): while its first lane's train runs, a second lane takes the oldest boarding branch alone, made on main and
 # gated beside it (land/train-2, land/train-tools-2: CI's 12-shard gate). Whichever passes first lands; the other's
 # verdict carries over that land as any lane's does (carried_over), else it is made again on the new main and gated
-# again. A second lane stacks no train on its own; a branch is one lane's at a time (claim). 91 of the last 120 trains
+# again. A second lane stacks no train on its own (Stage 1347: but on its remade set, `second_stacks`); a branch is one lane's at a time (claim). 91 of the last 120 trains
 # rode alone: the second train beside is what each waited for.
 # (Stage 774) one lane a kind: a second lane's train split the 40 runners for one branch; its branches board the first's
 # (Stage 848, docs/TDD_848_TWO_GAME_LANES.md; the inbox for the user, 2026-12-22 23:50: productive efficiency first; the
@@ -924,7 +924,7 @@ def ceilings_hit(url, jobs=None, log_of=None):
     return False
 
 
-def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
+def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None, mended=None):
     """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
     'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
     answering, or not asked)."""
@@ -936,7 +936,8 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
         return got[1]  # (Stage 499: passed is kept: the API's hourly limit is every session's)
     try:
         import commit_gate
-        v, judged_sha, url = commit_gate.judged(api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()), tip)
+        ask = api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo())
+        v, judged_sha, url = commit_gate.judged(ask, tip)
     except (RuntimeError, OSError, ValueError, KeyError, ci.Offline) as e:
         v, judged_sha, url = None, None, None
         # (Stage 499) a commit GitHub does not know is an answer, not a silence (boarding: a silence is waited out)
@@ -950,8 +951,12 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None):
             got_f = (failures or ci.run_failures)(run_of(url or ""))
             entries = {n for vs in got_f.get("entries", {}).values() for n in vs}
             note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
-            if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), known if known is not None else main_known()):
+            now_known = known if known is not None else main_known()
+            if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), now_known):
                 v = "main"
+            elif forgiven(got_f.get("entries", {}), got_f.get("only_tests"),
+                          {**(mended or mended_since)(ask, run_of(url or "")), **(now_known or {})}):
+                v = "main"  # (Stage 1360) main's when that gate ran, mended since: the train's gate judges the merged build
             elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
                 # and its full gate checks them; a reading beyond its resolution is listed for the user (Stage 597)
@@ -1196,6 +1201,10 @@ def replaced_cancelled(b, tip, asked, cancel=None):
     return gone
 
 
+ASK_REFUSED = {}  # (Stage 1347) (branch, tip): when its gate's ask was refused; "push it, then ask" was asked and said 1,489 times
+ASK_REFUSED_S = 60.0
+
+
 def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
     """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was.
     (Stage 852, docs/TDD_852_ASKED_ONCE.md; Watch, 2026-12-22 23:55) once a tip across conductors too: OWN_GATE_ASKED
@@ -1204,6 +1213,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
     now = time.time() if now is None else now
     if LAND_OWN_GATE == "0" or DRY or tip in OWN_GATE_ASKED:
         return tip in OWN_GATE_ASKED
+    if now - ASK_REFUSED.get((b, tip), -ASK_REFUSED_S) < ASK_REFUSED_S:  # (Stage 1347) a new tip is another key: at once
+        return False
     kept = ask is None or bool(path)  # (Stage 1330: asked again below, where `ask` was set by then: nothing was ever kept)
     if kept:
         at = asked_on_disk(path, now).get(tip)
@@ -1220,6 +1231,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
     log(f"{b}: {got[3]}")
     if got[0] is None:
         on = signed_on(b, tip, got[3])  # (Stage 1116)
+        if not on:
+            ASK_REFUSED[(b, tip)] = now
         return ask_gate(b, on, api, ask, now, path, cancel) if on else False
     OWN_GATE_ASKED[tip] = now
     if kept:
@@ -1762,7 +1775,7 @@ def train_ref(n=0, lane="game"):
 def lane_of_ref(ref):
     """(Stage 375) The lane whose train REF is, and whether it is the stacked one: (lane, n)."""
     ref = ref or TRAIN_REF
-    m = re.match(re.escape(TRAIN_REF) + r"(-tools)?(?:-(\d+))?(2)?$", ref)
+    m = re.match(re.escape(TRAIN_REF) + r"(-tools)?(?:-(\d))?(2)?$", ref)  # (Stage 1347: one digit, "-22" is lane 2's stacked train)
     if not m:
         return ("tools" if ref.startswith(TRAIN_REF + "-tools") else "game"), (1 if ref.endswith("2") else 0)
     kind = "tools" if m.group(1) else "game"
@@ -2982,8 +2995,23 @@ def main_known(main_tip=None, known=None):
         info["expired"] = now - at > KNOWN_MOST_H * 3600
     if not known:  # (Stage 628) kept for the alarms (tools/alarms.py): they ask GitHub nothing themselves
         import alarms
-        alarms.note_known(got, main_tip)
+        alarms.note_known(got, main_tip, until=utc_s(ci.NEWEST_JUDGED))
     return got
+
+
+def utc_s(stamp):
+    """GitHub's STAMP in seconds, or None."""
+    try:
+        return time.mktime(time.strptime(stamp or "", "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+    except ValueError:
+        return None
+
+
+def mended_since(api, run):
+    """(Stage 1360, docs/TDD_1360_JUDGED_BY_ITS_TIME.md) What main failed when the gate RUN began and passes now."""
+    import alarms
+    got = alarms.load(alarms.known_path(), {})
+    return alarms.mended_then(got, utc_s((api(f"actions/runs/{run}") or {}).get("created_at"))) if run and got.get("mended") else {}
 
 
 def known_hand_path():
@@ -5146,6 +5174,30 @@ def unmade(made, why):
 HANDED = threading.Event()
 
 
+# (Stage 1347, docs/TDD_1347_BEHIND_THE_SECOND_LANE.md; the inbox, 2026-12-25 08:29: no game stage landed in an hour, 22 queued) a
+# set remade in the second lane is gated there, and while it is no first lane boards what is over it (Stage 1122): with a
+# set in the first lane those ride stacked behind it, but the second lane stacked nothing, so the first lane stood idle
+# (12-25 from 07:51). Now the second lane stacks them on its set while the first has no train. LAND_SECOND_STACKS=0: as before
+SECOND_STACKS = os.environ.get("LAND_SECOND_STACKS", "1")
+
+
+def second_stacks(which, newer, names, path=None, busy=None, boards=None):
+    """(Stage 1347) Of NEWER, the queued entries second lane WHICH stacks on its train of NAMES: where that train is WHICH's
+    remade set and the first lane of its kind has no train, those the first lane is refused for a remade set (Stage 1122)
+    and WHICH is not. One the first lane may board is left to it."""
+    if SECOND_STACKS != "1" or not newer or (busy or lane_elsewhere)(kind_of(which)) is not None:
+        return []
+    record = proven_read(path or protected_path()).get(which)
+    if not isinstance(record, dict) or not names or not set(names) <= set(record.get("names") or ()):
+        return []
+    if boards is None:
+        with Queue() as q:
+            queued = {e["branch"] for e in q.items}
+        boards = lambda lane_name, es: remade_apart(lane_name, es, queued, path)
+    free = {e["branch"] for e in boards(kind_of(which), newer)}
+    return [e for e in boards(which, newer) if e["branch"] not in free]
+
+
 def conduct_once(entries, which="game"):
     """One train for ENTRIES (in the queue's order): what landed, [branch]; the outcomes written. (Stage 309) While
     its gates run, the branches queued since are made a train on its tip and gated at once (land/train2): landed
@@ -5189,9 +5241,11 @@ def conduct_once(entries, which="game"):
             made2, making = making.result, None
             if made2:
                 stacked = gated(made2)
-        if stacked is None and making is None and LAND_STACK != "0" and "-" not in which and gating.alive() \
+        if stacked is None and making is None and LAND_STACK != "0" and gating.alive() \
                 and not HANDED.is_set():  # (Stage 821)
             newer = boarded(newer_entries(names, which), [e.get("stage") for e, _ in carried])  # (Stage 499: the queue's own rule, not past it)
+            if "-" in which:  # (Stage 1347)
+                newer = second_stacks(which, newer, names)
             got = claim(which, [e["branch"] for e in newer])  # (Stage 743: none a second lane took meanwhile)
             newer = [e for e in newer if e["branch"] in got]
             if newer:
@@ -5248,6 +5302,100 @@ def conduct_once(entries, which="game"):
         landed2 = settle(tip2, tip, carried2, [e["branch"] for e, _ in carried2], local2, state2, url2, train_ref(1, which))
         return landed + (landed2 or [])
     return landed
+
+
+@beside
+def self_test_1347():
+    """(Stage 1347) The game-2 lane's remade set gates and the game lane has no train: what the game lane is refused for that set
+    rides stacked on it, what it may board is left to it; the set failed, the stacked train is thrown away, its branches queued
+    again. No train is stacked with the game lane's own running, on a train that is no remade set, or with the mend off."""
+    import contextlib
+    import io
+    import tempfile
+    names = ("prepare", "gates", "settle", "cancel_run", "cancel_early", "outcome", "newer_entries", "scratch_dir", "STACK_POLL_S",
+             "LAND_STACK", "boarded", "protected_path", "changed", "apart", "lane_elsewhere", "SECOND_STACKS",
+             "HANDED", "LET_GO")
+    saved, saved_out, was = {k: globals()[k] for k in names}, L.out, os.environ.get("LAND_STATE_DIR")
+    own = {"a": ["native/a.cpp"], "over": ["native/a.cpp"], "apart": ["native/b.cpp"], "A" * 40: ["native/a.cpp"]}
+    waiting = [{"branch": "stage-3", "tip": "over"}, {"branch": "stage-4", "tip": "apart"}]
+
+    def run(state, busy=None, remade=True, on="1"):
+        order, said, cancelled = [], [], []
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["LAND_STATE_DIR"] = d
+            path = os.path.join(d, "p.json")
+            with Queue() as q:
+                q.items = [{"branch": "stage-1", "tip": "a"}] + [dict(e) for e in waiting]
+            if remade:
+                protect("game-2", ["stage-1"], "A" * 40, "M", path)
+
+            def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False):
+                order.append(f"{'stacked' if on else 'made'} {','.join(e['branch'] for e in entries)} {ref}")
+                if on:
+                    EARLY["B" * 40] = ref
+                return ("B" if on else "A") * 40, [(e, "c") for e in entries]
+
+            def fake_gates(scratch, tip, entries, ref=None, halt=None):
+                if tip[0] == "A":
+                    time.sleep(0.3)
+                    return "ok", state, "u1"
+                if state != "ok" and halt is not None:
+                    halt.wait(5)
+                return "ok", "ok", "u2"
+
+            def fake_settle(tip, main_tip, carried, names, local, state, url, ref):
+                order.append(f"{tip[0]} settled")
+                return names if state == "ok" else []
+            globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
+                             cancel_early=cancelled.append, outcome=lambda b, train, **more: said.append((b, train)),
+                             STACK_POLL_S=0.01, LAND_STACK="1", boarded=lambda es, aboard=(): es,
+                             scratch_dir=lambda n=0, which="game": f"s{n}{which}", newer_entries=lambda names, which="game": list(waiting),
+                             protected_path=lambda: path, changed=lambda a, b, three_dot=False: own[b],
+                             apart=lambda mine, theirs: not set(mine) & set(theirs), lane_elsewhere=lambda w: busy, SECOND_STACKS=on,
+                             HANDED=threading.Event(), LET_GO=[])
+            L.out = lambda *a, **k: "m" * 40
+            REMADE_SAID.clear()
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    got = conduct_once([{"branch": "stage-1", "tip": "a"}], "game-2")
+                for t in LET_GO:
+                    t.join(10)
+            finally:
+                unclaim("game-2")
+                EARLY.pop("B" * 40, None)
+        return got, order, said
+    first = f"made stage-1 {train_ref(0, 'game-2')}"
+    stacked = f"stacked stage-3 {train_ref(1, 'game-2')}"
+    try:
+        got, order, said = run("ok")
+        assert got == ["stage-1", "stage-3"] and order == [first, stacked, "A settled", "B settled"], (got, order)
+        got, order, said = run("failed")
+        assert got == [] and order == [first, stacked, "A settled"] and ("stage-3", "queued") in said, (got, order, said)
+        for more in ({"busy": ["stage-9"]}, {"remade": False}, {"on": "0"}):
+            got, order, said = run("ok", **more)
+            assert got == ["stage-1"] and order == [first, "A settled"], (more, got, order)
+    finally:
+        globals().update(saved)
+        L.out = saved_out
+        REMADE_SAID.clear()
+        if was is None:
+            os.environ.pop("LAND_STATE_DIR", None)
+        else:
+            os.environ["LAND_STATE_DIR"] = was
+    # a refused ask: asked again after a minute, a new tip at once
+    asked, kept = [], (dict(OWN_GATE_ASKED), globals()["LAND_OWN_GATE"], globals()["DRY"], globals()["log"])
+    refuse = lambda api, b, tip, wait=False: (asked.append(tip), (None, None, None, "not on origin: push it, then ask"))[1]
+    globals().update(LAND_OWN_GATE="1", DRY=False, log=lambda m: None)
+    try:
+        ASK_REFUSED.clear()
+        for at, tip in ((1000.0, "t1"), (1008.0, "t1"), (1016.0, "t2"), (1061.0, "t1")):
+            assert not ask_gate("stage-1", tip, api=object(), ask=refuse, now=at)
+        assert asked == ["t1", "t2", "t1"], asked
+    finally:
+        ASK_REFUSED.clear()
+        OWN_GATE_ASKED.clear()
+        OWN_GATE_ASKED.update(kept[0])
+        globals().update(LAND_OWN_GATE=kept[1], DRY=kept[2], log=kept[3])
 
 
 # (Stage 346) a flake (failed, then passed when run once more: gate_cache.py's GATE_RETRY) does not fail the train; it
@@ -9412,7 +9560,7 @@ def self_test_743():
     import tempfile
     assert LANES == ("game", "tools", "game-2", "tools-2"), LANES
     for w in LANES:
-        for n in ((0, 1) if "-" not in w else (0,)):
+        for n in (0, 1):  # (Stage 1347: a second lane's stacked one too)
             assert lane_of_ref(train_ref(n, w)) == (w, n), (w, n, train_ref(n, w))
     assert [train_ref(0, w) for w in LANES] == [TRAIN_REF, TRAIN_REF + "-tools", TRAIN_REF + "-2", TRAIN_REF + "-tools-2"]
     assert train_ref(1, "tools") == TRAIN_REF + "-tools2" and lane_of_ref(TRAIN_REF + "2") == ("game", 1)
@@ -10535,6 +10683,11 @@ def self_test_447():
         try:
             got = own_gate("t1", api=lambda p: {}, failures=mains, known=known)
             assert got[0] == "main", got
+            # (Stage 1360) main's when the gate ran, mended since: main's still; another entry beside it, or none kept: out
+            then = lambda api, run: {"lab_tests.k.1": {"since": "abc", "tree": None}} if run == "9" else {}
+            assert own_gate("m1", api=lambda p: {}, failures=mains, known={}, mended=then)[0] == "main"
+            assert own_gate("m2", api=lambda p: {}, failures=mine, known={}, mended=then)[0] == "failed"
+            assert own_gate("m3", api=lambda p: {}, failures=mains, known={}, mended=lambda api, run: {})[0] == "failed"
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}

@@ -1,0 +1,175 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 74 (Stage 1327; PUZZLE_WALKTHROUGHS.md, iteration 3): red out of black. 0.6 g of black copper oxide (7.5 mmol, a million grains); 10 mmol of sulfuric acid in 60 g of water; 0.6 g of fine iron dust (30 um, 5.4 million grains: more than the copper takes); 50 mmol of hydrochloric acid in 40 g of water; a funnel with paper over a flask, a second flask; a burner: the copper comes down on the iron with grey iron among it; warm acid eats the spare iron and leaves the copper (R12 a14 ran it with magnesium: 0.454 g, pure). Its goal is handed in.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.01
+				}
+			}
+		},
+		{
+			"id": "black",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "black copper powder",
+			"contents": {
+				"copper_oxide": {
+					"g": 0.6,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "iron",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "iron dust",
+			"contents": {
+				"iron": {
+					"g": 0.6,
+					"particles": 5400000
+				}
+			}
+		},
+		{
+			"id": "acid_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				15,
+				23
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.05
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				22,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				36,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "copper",
+			"name": "clean red copper",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.4
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				},
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				}
+			]
+		}
+	]
+}

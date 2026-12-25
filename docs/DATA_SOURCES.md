@@ -14,6 +14,14 @@ Na 22.990 (Stage 43, the same table); Cl 35.45, K 39.098, P 30.974, Br 79.904 (S
 Check: each molar mass the build derives is these summed by the formula (water 18.015, the
 pentahydrate 249.677): `sources: molar masses are IUPAC's atomic weights`.
 
+**Atomic numbers** (`data/elements.json`, `z`; Stage 1254, the element's hover card, GAME_SPEC §13.26): each element's
+atomic number and its name as the IUPAC Periodic Table of the Elements (dated 4 May 2022,
+iupac.org/what-we-do/periodic-table-of-elements/) gives them, the same as the standard atomic weights' own table (Prohaska
+et al. 2022, *Pure Appl. Chem.* 94, 573, Table 1): H 1, He 2, Li 3, C 6, N 7, O 8, Na 11, Mg 12, Al 13, Si 14, P 15, S 16,
+Cl 17, K 19, Ca 20, Cr 24, Mn 25, Fe 26, Co 27, Ni 28, Cu 29, Zn 30, Br 35, Sr 38, Ag 47, I 53, Cs 55, Ba 56, Hg 80,
+Pb 82; the names in IUPAC's spelling (aluminium, caesium, sulfur). Check: `sources: atomic numbers are IUPAC's periodic
+table's (Stage 1254)`, each element's number written out in the test against the file.
+
 **Every number in `data/` has an entry in `data/sources.json`** saying whether it is measured
 (with the tests that hold it to its source and the phrases of its row here), calibrated (why, and
 its row here) or a choice of the game's design; `tools/check_sources.py` (the ctest entries
@@ -544,9 +552,9 @@ Gated at its source's conditions in `native/tests/game/test_foam.cpp`; every ste
 
 ## Every landing drawn (Stage 1087)
 
-`data/drops.json` `fall_absorbance_times` (design, not measured): a falling drop's mask is drawn at 3 times its liquid's
-own absorbance over its width. A 4.6 mm drop is on screen for a few frames; at its own absorbance a dilute solution's is
-not seen. The inbox's answer to question 980 on the user's behalf; the user judges it at the look.
+`data/drops.json` `fall_absorbance_times` (design, not measured) was a falling drop's mask drawn at 3 times its
+liquid's own absorbance over its width. (Stage 1190: removed. The drop is the pass's own body, at its liquid's own
+absorbance through its own thickness, as it hung; the user found the darker mask "flat and cartoonish".)
 
 ## Nickel sulfate (Stage 47)
 
@@ -6327,6 +6335,27 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
 - **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
+## Free atoms in a flame (Stage 1296)
+
+GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
+`lab::flame::free_fraction`.
+
+- **Of a metal's atoms in the flame, those free and neutral** (beta) alone emit and take back its lines; the rest are in its
+  molecules (MOH, MO, MCl) or ions, whose bands keep their Stage 1195 share. Stage 1222 took every metal's atoms all free.
+- **Measured, air-acetylene**: sodium 0.98, potassium 0.85, lithium 0.26: D. J. Halls, Spectrochim. Acta B 32 (1977)
+  397–412 [@halls1977atomisation], **the abstract alone** (as a search quotes it); copper completely atomised: de Galan
+  and Winefordner, JQSRT 7 (1967) 251–260 [@degalan1967free], **the abstract alone** (copper their flame's reference);
+  barium 0.0035: Saturday and Hieftje, Anal. Chem. 52 (1980) 786–792 [@saturday1980free], **its report's abstract**
+  (DTIC ADA066153, refused to this machine; as a search quotes it).
+- **Measured, helium-oxygen-acetylene (2750 K)**: barium 0.0089 (the same abstract); calcium 0.22 and 0.15 at two
+  oxidant-to-fuel ratios, as Verma 2006 (NASA, NTRS 20060046631) [@verma2006free], **read in full**, quotes Saturday and
+  Hieftje in his Table 4. Calcium's in air-acetylene: their mean times barium's air-acetylene over its helium-oxygen-
+  acetylene (0.393): 0.073. Strontium: none read, taken as calcium's (`data/simplifications.json` `flame_free_atoms`).
+- **Not read**: de Galan and Winefordner's table (22 elements), de Galan and Samaey 1970 (27 elements), Alkemade et al.'s
+  Metal Vapours in Flames (1982): paywalled. The bench's methane flame at 2200 K is taken as air-acetylene's (some 2500
+  K): a cooler flame frees fewer of the alkaline earths' atoms (Verma's Table 6, CEA: calcium's beta ten times less at
+  2000 K than at 2400 K in methane-oxygen). Gate: `measured: each metal's free-atom fraction is its measured one in an
+  air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)`.
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).
@@ -6342,3 +6371,33 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+
+## The compendium's labels (Stage 1277)
+
+GAME_SPEC §13.27. Read 2026-12-24. `data/labels.json`; `lab::compendium::labels_of` (`lab/compendium.hpp`). No number:
+each label is a rule over facts `data/species.json` already holds with their sources (a species' phase, charge, atoms,
+ions and basis), never a label written against a substance; a label whose rule cannot be stated from them is left off.
+
+- **acid, base**: the Gold Book's *Brønsted acid* (a hydron donor, doi 10.1351/goldbook.B00744) and *Brønsted base* (a
+  hydron acceptor, 10.1351/goldbook.B00745), found by their *conjugate acid–base pair* in the table: a dissolved species
+  is an acid where another (or water, the solvent the bases are written over) has its basis less one or more hydrogen
+  ions, a base where another has it with more. A retired formula unit (Stage 63: its ions together, no one entity) is
+  labelled by its partners and is no partner itself. IUPAC, *Compendium of Chemical Terminology*, 5th ed., online
+  version 5.0.0, 2025, doi 10.1351/goldbook [@iupac2025goldbook]. *ion, cation, anion* (a charge, its sign) and *element*
+  (one element, no charge) are the Gold Book's terms.
+- **salt, hydroxide, oxide, hydrate** and the collective names **alkali metal, alkaline earth metal, halogen, noble gas**:
+  IUPAC, *Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005* (the Red Book), N. G. Connelly, T. Damhus,
+  R. M. Hartshorn, A. T. Hutton (eds.), RSC Publishing, 2005, ISBN 0-85404-438-8 [@connelly2005red]. A salt: a neutral
+  compound of the table's own cation and anion particles (no hydrogen ion, no hydroxide), a dissolved one by its ions, a
+  solid by its formula less its water of hydration (one or two kinds of cation, one of anion, their charges cancelling);
+  a hydroxide the same with hydroxide ions alone; an oxide a binary compound of oxygen and one element other than
+  hydrogen; a hydrate a compound written with its water after a centred dot (the Red Book's addition compounds). The
+  collective names' elements as IR-3.5 lists them: alkali metals Li, Na, K, Rb, Cs, Fr; alkaline earth metals Be, Mg,
+  Ca, Sr, Ba, Ra; halogens F, Cl, Br, I, At; noble gases He, Ne, Ar, Kr, Xe, Rn.
+- **Left off**: *metal* (which elements are metals is no fact of the tables; the collective names cover two groups of
+  them, not copper or zinc) and *organic* (a C–H bond is a structure's, and only 21 species have one, SMILES: row e's
+  structures will let it be stated).
+
+Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
+...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
+listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.

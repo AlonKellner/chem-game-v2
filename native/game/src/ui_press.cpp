@@ -207,6 +207,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		relabel_of.clear();
 	}
+	if (label_press(screen_px, screen_py)) {
+		return; // (Stage 1246) a HUD label, or a chip of its ring
+	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
@@ -458,26 +461,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (reset_rect().has(x, y)) {
 		std::string why;
-		// (Stage 148)
-		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
-		const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
-		const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
-		if (again) {
-			begin(std::move(again), "reset");
-			if (!paired.empty() && lab->ideal() == nullptr) {
-				json c = json::parse(paired);
-				c["do"] = "shadow";
-				act(c);
-			}
-			if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
-				show_ideal(were_ideal);
-				show_sides(were_sides);
-			}
-			if (tutorial) {
-				tutorial->restart();
-				clear_report(); // (Stage 54: a report anew)
-			}
-		}
+		open_again(lab->tables(), "reset", why); // (Stage 148)
 		return;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -655,6 +639,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (Rect r; !carrying && relabel_rect(selected, r) && r.has(x, y)) { // (Stage 1170) its own label, to type
 		if (allowed_click("relabel:" + id(selected))) {
 			relabel_of = id(selected);
+			relabel_at.clear();
 			relabel_text = view.items[static_cast<size_t>(selected)].second_label;
 		}
 		return;
@@ -670,13 +655,17 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (carrying && drag >= 0) {
 		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
 		// the full menu; anywhere else its release puts it down
-		if (pouring) {
-			return; // let go and pressed again before it was back in the hand: it tilts again
-		}
 		const int target = item_at(x, y, drag, true);
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		if (pouring) {
+			// let go and pressed again before it was back in the hand: over the vessel it poured into, it tilts again; (Stage
+			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on
+			// into the one it left
+			pour_next = target != pour_over && !own && !(mods & Ui::ModRight) && !guided() && pours_into(drag, target) ? target : -1;
+			return;
+		}
 		if (!own && pours_into(drag, target)) {
 			if (mods & Ui::ModRight) {
 				if (guided() && !guided_drop(drag, target, x, y)) {
@@ -697,13 +686,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				not_now(); // a tutorial pours by the menu, an amount
 				return;
 			}
-			const float mine = drawn(drag).cx(), its = rect(target).cx();
-			if (act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
-				pouring = true;
-				pour_over = target;
-				pour_side = its < mine ? -1 : 1;
-				tilt = eased = 0.0;
-			}
+			begin_pour(target);
 			return;
 		}
 		if (!(mods & Ui::ModRight)) {
@@ -816,6 +799,33 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 	} else if (d >= 0) {
 		drop_draining(d, x, y);
 	}
+}
+
+// The bench opened again, fresh, on `tables` (Stage 148: the reset's, on its lab's own; Stage 1207: a model chosen, on
+// its): its tutorial from its first step, its report anew; a pair a pair again (Stage 300), shown as it was (Stage 301).
+// False, with why, where the bench does not open on them: nothing changes.
+auto Ui::Impl::open_again(const Tables &tables, const char *why_placed, std::string &why) -> bool {
+	std::unique_ptr<Lab> again = Lab::open(bench, why, tables);
+	if (!again) {
+		return false;
+	}
+	const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
+	const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
+	begin(std::move(again), why_placed);
+	if (!paired.empty() && lab->ideal() == nullptr) {
+		json c = json::parse(paired);
+		c["do"] = "shadow";
+		act(c);
+	}
+	if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
+		show_ideal(were_ideal);
+		show_sides(were_sides);
+	}
+	if (tutorial) {
+		tutorial->restart();
+		clear_report(); // (Stage 54: a report anew)
+	}
+	return true;
 }
 
 } // namespace lab

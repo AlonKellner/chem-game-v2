@@ -257,8 +257,8 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 			details_by_right = !reach.has(x, y) || at_right_press(x, y) || !right_holds(x, y);
 			continue;
 		}
-		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y)) {
-			side.hover = Drawer::None;
+		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y) && !name_holds(side.hover, x, y)) {
+			side.hover = Drawer::None; // (Stage 1254: kept while a card of a name in it holds the pointer, or is pinned)
 		}
 	}
 }
@@ -565,6 +565,16 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 	for (const int i : group) {
 		if (i != drag && !(alongside.on && i == alongside.drag) && visible(i)) {
 			now.push_back(i);
+		}
+	}
+	if (const LabelRing *ring = open_ring()) { // (Stage 1246) a focused label's vessel
+		for (const HudLabel &l : hud_labels) {
+			if (l.name == ring->label) {
+				const int i = item_index(l.item);
+				if (i >= 0 && i != drag && std::find(now.begin(), now.end(), i) == now.end()) {
+					now.push_back(i);
+				}
+			}
 		}
 	}
 	return now;
