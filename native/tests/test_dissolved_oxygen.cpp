@@ -100,7 +100,7 @@ TEST_CASE("steps: oxygen going into water never sets the step's length, its gas 
 TEST_CASE("steps: a dissolved gas is held as closely as the ions it makes count: carbon dioxide at 1 % a step in water, at 2 % in an acid (Stage 1476)") {
 	using namespace builtin;
 	bool ok = false;
-	double share[2] = {}, moved[2] = {};
+	double share[2] = {}, moved[2] = {}, held[2] = {};
 	for (const bool acid : { false, true }) {
 		World::Builder b(builtin_species());
 		const CellId room = b.add_cell("room");
@@ -129,8 +129,13 @@ TEST_CASE("steps: a dissolved gas is held as closely as the ions it makes count:
 		const double is = sim.world().amount(flask, carbon_dioxide_aq).mol();
 		moved[acid] = std::fabs(is - 0.0017) / std::max(is, 0.0017);
 		share[acid] = sim.changed().share;
+		// its 1 % by as much as its ions are of the water's own two, never past any solute's 2 %
+		const double own = sim.world().amount(flask, hydrogen_ion).mol() + sim.world().amount(flask, hydroxide_ion).mol(), made = sim.world().amount(flask, bicarbonate_ion).mol();
+		held[acid] = std::min(0.02, 0.01 * own / made);
 	}
 	REQUIRE(moved[0] > 0.0);
-	CHECK(share[0] == doctest::Approx(moved[0] / 0.01).epsilon(1e-6));
-	CHECK(share[1] == doctest::Approx(moved[1] / 0.02).epsilon(1e-6));
+	CHECK(held[0] == doctest::Approx(0.01).epsilon(1e-3)); // in water its ions are all but all of them
+	CHECK(held[1] == 0.02); // in the acid a millionth
+	CHECK(share[0] == doctest::Approx(moved[0] / held[0]).epsilon(1e-6));
+	CHECK(share[1] == doctest::Approx(moved[1] / held[1]).epsilon(1e-6));
 }
