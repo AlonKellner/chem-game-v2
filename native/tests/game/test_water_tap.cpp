@@ -85,7 +85,7 @@ TEST_CASE("water tap: saved with it open, the lab loaded goes on as the one not 
 	CHECK(again->digest() == l->digest());
 }
 
-TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fillings poured away leave the main short of what they held (Stage 1164)") {
+TEST_CASE("water tap: left open over a dish it overflows into its sink (Stage 1373: was onto the floor), and fillings poured away leave the main short of what they held (Stage 1164)") {
 	auto l = bench();
 	const double main_was = item(*l, "tap").liquid_ml;
 	for (int i = 0; i < 5; ++i) {
@@ -109,7 +109,9 @@ TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fil
 	// capillary length, 5.4 mm, over a mouth 7 cm across
 	CHECK(full.liquid_ml - full.liquid_over_ml == doctest::Approx(full.volume_ml).epsilon(0.01));
 	CHECK(full.liquid_over_ml < 21.0);
-	CHECK(full.liquid_ml + floor_ml == doctest::Approx(500.0).epsilon(0.03)); // the rest is on the floor
+	const lab::ItemView tap = item(*l, "tap");
+	CHECK(floor_ml == doctest::Approx(0.0)); // (Stage 1373) the rest is in its sink, or gone down its drain
+	CHECK(full.liquid_ml + tap.sink_ml + tap.drained_ml == doctest::Approx(500.0).epsilon(0.03));
 }
 
 TEST_CASE("water tap: each rinse from it leaves of the salt the share its last drops are of the water (walkthrough 9; Stage 1164)") {
