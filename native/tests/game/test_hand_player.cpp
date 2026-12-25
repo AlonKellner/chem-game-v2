@@ -183,7 +183,8 @@ TEST_CASE("hand player: at a person's pace: with a pipette in hand, pointing at 
 	INFO("an empty hand on m5: " << empty);
 	REQUIRE(has(empty, "x = 0.5"));
 	b.say("move " + m1);
-	b.click("5 mL pipette for iron");
+	b.say("move " + middle("item:pfe")); // the iron's pipette taken up
+	b.say("click");
 	for (const auto &[at, words] : { std::pair{ m5, "x = 0.5" }, std::pair{ m1, "x = 0.1" } }) {
 		const std::string told = b.say("move " + at);
 		INFO("with the pipette, on " << words << ": " << told);
