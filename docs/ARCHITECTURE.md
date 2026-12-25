@@ -1799,6 +1799,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`) `HandPlayer::screen` tells `Ui::covered` of what it lists.
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).
 - (Stage 1349, `docs/TDD_1349_TOLD_WHILE_HELD.md`) `ui_a11y`: the vessel under a hand that carries something told through the one door (`carried_over`); a booknote's value its panel pinned or not.
+- (Stage 1371, `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`) `ui_a11y`: the item pointed at told through the one door whatever is chosen (`pointed_at`).
 - (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`) `native/hosts/headless/`: `play` and `replay --screen` read `puzzles.json` beside the catalogue.
 - (Stage 1005, `docs/TDD_1005_CCACHE_ROOM.md`) `native/CMakeLists.txt`: the shared ccache 80G, its size in its ccache.conf.
 - (Stage 1020, `docs/TDD_1020_SIGNED_BY_RULE.md`) `tools/auto_sign.py`: routine tooling stages signed by rule at the ask.

@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1371; the thing pointed at told by its label, whatever is chosen)
+
+- `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`. Playtest: once a cup had been put down, pointing at another said "Nothing that
+  can be told changed"; now the thing pointed at is told by its label whatever is chosen. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1349; what the hand is over while it holds something, and a panel pinned, told)
 
 - `docs/TDD_1349_TOLD_WHILE_HELD.md`. Playtest round 2: with something in the hand, the vessel under it is told as
