@@ -878,7 +878,11 @@ conductance. Each step, after the reactions and the heat:
 **Drains.** A drain is a liquid edge with a direction (a condenser's outlet over a beaker). Each
 step all of the upper cell's liquid, with what is dissolved in it, runs into the lower cell,
 carrying its enthalpy. A drain may have a **rate** (Stage 27: a pour, §13): then each step at most
-that volume of the upper cell's liquid runs down, with what is dissolved in it in proportion. Of
+that volume of the upper cell's liquid runs down, with what is dissolved in it in proportion. **The volume is the
+solution's** (Stage 1468, `docs/TDD_1468_SOLUTION_VOLUME.md`): its liquids, what is dissolved in them and their
+mixing's, as one mixture, as a spill's excess is (Stage 27) and as the lab measures every liquid (a pour of so many mL,
+a puddle, a tap's fill, a beaker's marks; `Lab::Impl::liquid_m3`, `lab/draw.hpp`'s `solution_m3`). Of the liquids
+alone, so many mL of a 26 % brine were so many of its water and the salt with it, an eighth more. Of
 the upper cell's solids the liquid takes with it its own share of what it **carries** (Stage 31: a
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
 solids run down **by themselves** at a rate of their own (their own volume a second: sediment over

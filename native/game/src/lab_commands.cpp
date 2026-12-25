@@ -2174,14 +2174,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		std::vector<SpeciesAmount> amounts;
 		if (what == "pour") {
 			// the liquid, with what is dissolved in it: a volume of it, or all
-			double volume = 0.0;
-			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
-				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-				if (source.amount[s] > 0 && def.phase == Phase::Liquid) {
-					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
-				}
-			}
-			volume += volume > 0.0 ? chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell), false) : 0.0; // (Stage 427)
+			const double volume = liquid_m3(source, volume_kelvin(items[static_cast<size_t>(from)].cell)); // (Stage 1468: the solution's, as one mixture)
 			double fraction = 1.0;
 			if (!c.value("all", false)) {
 				const double wanted = number(c, "ml", -1.0) * 1e-6;

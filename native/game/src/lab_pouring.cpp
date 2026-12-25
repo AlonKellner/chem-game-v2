@@ -14,15 +14,29 @@
 
 namespace lab {
 
-auto Lab::Impl::liquid_m3(const CellState &state, double kelvin) const -> double {
-	double volume = 0.0;
+// whether a cell holds any liquid of its own (what is dissolved alone is no liquid)
+static bool any_liquid(const SpeciesTable &table, const CellState &state) {
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
-		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-		if (state.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
-			volume += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall && def.molar_volume != 0.0) {
+			return true;
 		}
 	}
-	return volume != 0.0 ? chem::cell_liquid_volume(table(), state, kelvin, false) : 0.0; // (Stage 108: each liquid by its own)
+	return false;
+}
+
+// (Stage 1468) the room a cell's liquid takes: its liquids', what is dissolved in them and their mixing's, as one
+// solution (lab/draw.hpp's solution_m3, the pipette's and the mark's own measure; the picture's level). It was the
+// liquids' alone (Stage 108: each by its own): 10 mL of a 26 % brine asked for were 10 mL of its water and the salt with
+// it, 11.3 mL
+auto Lab::Impl::liquid_m3(const CellState &state, double kelvin) const -> double {
+	return any_liquid(table(), state) ? draw::solution_m3(table(), state, kelvin) : 0.0;
+}
+
+// the liquids alone, without what is dissolved in them: a view's layer's liquid_ml (LayerView), whose solution_ml adds
+// its solutes' own volumes and their mixing's
+auto Lab::Impl::liquids_alone_m3(const CellState &state, double kelvin) const -> double {
+	return any_liquid(table(), state) ? chem::cell_liquid_volume(table(), state, kelvin, false) : 0.0;
 }
 
 auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why) -> bool {
@@ -3272,14 +3286,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		for (int depth = 0; m3 > 0.0 && cell_id.index >= 0 && depth < 64; ++depth) {
 			const CellState &cell = world().snapshot_cell(cell_id);
 			const double t = kelvin(cell_id);
-			double runs = 0.0;
-			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
-				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-				if (cell.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
-					runs += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, t > 0.0 ? t : T0);
-				}
-			}
-			runs += runs > 0.0 ? chem::volume_of_mixing(table(), cell, t > 0.0 ? t : T0, false) : 0.0; // (Stage 427)
+			const double runs = liquid_m3(cell, t > 0.0 ? t : T0); // (Stage 1468: the solution's, as the drain reckons it)
 			const double share = runs > 0.0 ? std::min(m3 / runs, 1.0) : 0.0;
 			for (size_t s = cell.amount.first(); s < cell.amount.size() && share > 0.0; s = cell.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });

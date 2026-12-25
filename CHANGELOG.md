@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1468; a liquid measured in mL is its whole solution)
+
+- **So many mL of a solution poured are so many mL of the solution** (the red team's finding C-1). The lab measured a
+  liquid as its solvent alone, and the kernel's drain reckoned its rate the same way: "pour 10 ml" of a 26 % brine
+  moved 10 mL of its water and the salt with it, 13.49 g where 10 mL weigh 11.97 g; 50 mL of 8 mol/kg potassium
+  iodide asked were 68 mL.
+  - **Now**: one measure, the solution's (its liquids, what is dissolved in them and their mixing's; the pipette's and
+    the volumetric flask's own since Stage 427): a pour by volume, a stream's rate, a tap's fill, a puddle, a wetted
+    wall, and a drain's rate in the kernel.
+  - **A beaker's marks read the solution's level**: they read the liquids alone, 133 mL of a brine that stands, and is
+    drawn, to 150.
+  - **What moves**: every pour, stream and drain of a solution by its solutes' share of its volume (0.2 % at
+    0.1 mol/L, 2 % at 1 mol/L of a salt, an eighth for a saturated brine). Water and pure liquids: nothing. The
+    records it moved are in `docs/TDD_1468_SOLUTION_VOLUME.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

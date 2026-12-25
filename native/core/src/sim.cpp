@@ -2556,19 +2556,26 @@ void Simulation::drain_liquids() {
 		const bool solids = (edge.phases & phase_bit(Phase::Solid)) != 0;
 		// (a drain made before Stage 31 passes solids by its phases alone: all of them, with the liquid)
 		const double carried = !solids ? 0.0 : edge.carried > 0.0 || edge.solids_rate > 0.0 || !edge.carried_of.empty() ? edge.carried : 1.0;
-		double runs = 0.0, rests = 0.0; // m^3 of liquid, and of solids
-		bool known = true;
+		double runs = 0.0, rests = 0.0, dissolved = 0.0; // m^3 of liquid, and of solids; of what is dissolved
+		bool known = true, liquid = false;
 		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (upper.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
 				known = known && def.molar_volume > 0.0;
 				runs += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, thermal.temperature); // at its temperature (Stage 67)
+				liquid = true;
+			}
+			// (Stage 1468) and what is dissolved in it: a drain's rate is of the solution that runs, as a spill's excess
+			// is (Stage 27). Of the liquids alone, so many mL a second of a 26 % brine were so many of its water and the
+			// salt with it, an eighth more
+			if (upper.amount[s] > 0 && def.phase == Phase::Aqueous && !def.wall) {
+				dissolved += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, thermal.temperature);
 			}
 			if (edge.solids_rate > 0.0 && upper.amount[s] > 0 && def.phase == Phase::Solid && !def.wall && def.molar_volume > 0.0) {
 				rests += static_cast<double>(runs_by_itself(edge, upper, s)) * MOL_PER_QUANTUM * def.molar_volume;
 			}
 		}
-		runs += runs > 0.0 ? volume_of_mixing(table, upper, thermal.temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
+		runs += liquid && runs > 0.0 ? dissolved + volume_of_mixing(table, upper, thermal.temperature) : 0.0; // (Stage 427) as one mixture's; (Stage 1468) its solutes' too
 		// the solids that run by themselves (Stage 31): at most their rate's volume this step, liquid or none
 		double own = rests > 0.0 ? std::min(1.0, edge.solids_rate * step_seconds_ / rests) : 0.0;
 		if (!known || (!(runs > 0.0) && !(own > 0.0))) {

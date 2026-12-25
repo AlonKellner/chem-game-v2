@@ -1501,6 +1501,7 @@ struct Lab::Impl {
 	// the volume of a cell's liquid species at its temperature, m^3 (what a pour's amount is of; Stage 67: grown with it)
 	double liquid_m3(CellId cell) const { return liquid_m3(world().snapshot_cell(cell), volume_kelvin(cell)); }
 	double liquid_m3(const CellState &state, double kelvin) const;
+	double liquids_alone_m3(const CellState &state, double kelvin) const; // (Stage 1468: a layer's liquid_ml)
 	// the temperature a cell's volumes are read at: its own, or 25 C where it has none (an empty one)
 	double volume_kelvin(CellId cell) const {
 		const double t = kelvin(cell);

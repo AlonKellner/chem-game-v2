@@ -1008,7 +1008,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (g != nullptr && g->marks_ml > 0.0) {
 				v.marks_ml = g->marks_ml;
 				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
-				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+				// (Stage 1468) its solution's level: its liquids, what is dissolved in them and their mixing's (it read the
+				// liquids alone: 26.6 mL of a brine that stands, and is drawn, to 30.0)
+				double solution_ml = v.liquid_ml;
+				for (const SubstanceView &row : v.contents) {
+					solution_ml += v.liquid_ml > 0.0 && row.phase == 'a' && !row.wall ? row.ml : 0.0;
+				}
+				solution_ml = v.liquid_ml > 0.0 ? std::max(solution_ml + v.solutes_mixing_ml, 0.0) : 0.0;
+				v.read_ml = instruments::marks_ml(solution_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
 				if (v.boundary_ml >= 0.0) { // (Stage 560) and where its lowest liquid ends
 					v.read_boundary_ml = instruments::marks_ml(v.boundary_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
@@ -1722,7 +1729,7 @@ auto Lab::Impl::mixed(const Item &into, const Item &from, std::span<const double
 		mix.energy = static_cast<int64_t>(joules / JOULE_PER_QUANTUM);
 		const std::vector<double> real = sim->speciation(mix, world().meta(into_cell));
 		LayerView l;
-		l.liquid_ml = liquid_m3(mix, kelvin_b) * 1e6;
+		l.liquid_ml = liquids_alone_m3(mix, kelvin_b) * 1e6;
 		if (l.liquid_ml > 0.0) {
 			l.liquids_mixing_ml = chem::volume_of_mixing(t, mix, kelvin_b, false) * 1e6;
 			l.solutes_mixing_ml = chem::volume_of_mixing(t, mix, kelvin_b, true) * 1e6 - l.liquids_mixing_ml;
@@ -1766,7 +1773,7 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
 	LayerView l;
 	const CellState &state = world().snapshot_cell(c);
-	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
+	l.liquid_ml = liquids_alone_m3(state, volume_kelvin(c)) * 1e6;
 	if (l.liquid_ml > 0.0) { // (Stage 460)
 		l.liquids_mixing_ml = chem::volume_of_mixing(table(), state, volume_kelvin(c), false) * 1e6;
 		l.solutes_mixing_ml = chem::volume_of_mixing(table(), state, volume_kelvin(c), true) * 1e6 - l.liquids_mixing_ml;
