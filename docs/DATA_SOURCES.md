@@ -1854,12 +1854,12 @@ burner's temperature, its molecules' bands Meyerriecks and Kosanke's`.
   J. Pyrotechnics 18 (2003), Table 2: CaOH, SrOH, BaOH and CuOH, each band's peak and relative intensity (salt
   solutions in a propane flame); the peaks CaOH 625, SrOH 682, BaOH 513, CuOH 546 nm. Each band drawn as a Gaussian of
   4 nm FWHM (their spectra's widths).
-- **Calibrated** (not measured, to how a flame test looks): the light of a mole in the flame (`per_mol`: a fresh drop
-  of 0.1 M, about 2 µmol, far outshines the burner's own blue, as a sodium flame does), each molecule's bands' light against
+- **Calibrated** (not measured, to how a flame test looks): the light of a mole in the flame (`per_mol`, gone in Stage
+  1222: Planck's law times each line's width, "A salt flame's brightness (Stage 1222)"), each molecule's bands' light against
   sodium's atoms at the burner's 2200 K (Ca 0.56, Ba 4.3: 0.9 and 0.8 of their elements' light there; Sr 6.2, 0.97 of it, its atoms mostly
   bound as SrOH, its 460.7 nm line a trace and its flame crimson;
   Cu 0.5, its atoms barely excited at 2200 K, its green its CuOH's: their flames are their monohydroxides' colours,
-  Gaydon's and Meyerriecks and Kosanke's), at another temperature by Boltzmann's factor for each band's photon, a loop's drop (0.02 mL) and its metal's life in the flame (a 1/e time of 3 s).
+  Gaydon's and Meyerriecks and Kosanke's), at another temperature by Boltzmann's factor for each band's photon, a loop's drop (0.02 mL; Stage 1222: 0.01 mL, measured) and its metal's life in the flame (a 1/e time of 3 s; Stage 1222: an estimate).
 
 ## Filter crucible and drying oven (Stage 85)
 
@@ -3041,7 +3041,7 @@ line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's
   Confidence: high.
 - **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
   nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
-  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop (Stage 1222: 4 umol in a loop's 10 uL). In proportion to the chloride, the metal's light
   in all held. Confidence: low.
 - **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
@@ -6242,7 +6242,8 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
   within 0.02 in u'v' (CaOH 0.023, known wrong); drawn as Stage 82's 4 nm Gaussians at the peaks it gave CaOH 0.075 and
   CuOH 0.044 off. Gate: `measured: each molecule's bands, read as its spectrum at its peaks, have the colour Meyerriecks
   and Kosanke measured of it (Stage 1195)`.
-- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general): a line's light leaving the flame is
+- **Lines taken back** (measured, `taken_back`, Stage 498's `let_out` made general; Stage 1222: its fit is gone, the
+  depth is a photometer's feed through the bore, "A salt flame's brightness (Stage 1222)"): a line's light leaving the flame is
   its thin light times W(τ)/τ, a Doppler line's curve of growth; τ at its centre in proportion to the atoms in the flame,
   g_k A_ki λ³ exp(−hc E_i/kT) √(M/T) over the ground level's g; its one scale set so that potassium's two pairs
   together are Table 3's (0.676, 0.238) with a loop's drop of 0.1 M in the flame (τ of 766.5 nm about 11). It then
@@ -6262,6 +6263,35 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 - **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
   (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
   sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
+
+## A salt flame's brightness (Stage 1222)
+
+GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
+
+- **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
+  times its equivalent width (a Voigt line's curve of growth), against the room's white (D65 at 100 cd/m²). Stage 82's
+  `per_mol` (1.2e8, set to how a flame test looks) is gone. Gate: `brightness: a flame's lines are Planck's law at its
+  temperature times each line's equivalent width, against the room's white (Stage 1222)`.
+- **The depth from the flame as it is fed** (request 1217, the user's (1)): the feed below, all free and neutral at the
+  burner's 2200 K, through the bench burner's 13 mm bore: 3.5e14 atoms/cm² for a loop's drop of 0.1 M. Stage 1195's
+  depth, fitted to potassium's measured colour (1.3e12, 0.0037 of it), is gone: no salt's colour sets a scale.
+- **Voigt wings** (measured, `damping`): van Trigt, Hollander and Alkemade, "Determination of the a'-parameter of
+  resonance lines in flames", JQSRT 5 (1965) 813–833 [@vantrigt1965damping], **read** (the scanned full text, Utrecht's
+  repository): a' = √ln2 times the Lorentz over the Doppler full widths (the standard a). Table 2, p. 827: sodium 0.41
+  ± 0.02 (air-acetylene, 2389 K; 0.38 in CO-air at 2200 K), potassium 0.78 ± 0.04 and lithium 0.29 ± 0.02 (CO-air,
+  1964 K); a' as T to the −1.1 to −1.3 (p. 829; −1.2 taken). Every line of an element takes its resonance line's;
+  calcium, strontium, barium and copper take sodium's (none measured; `data/simplifications.json`). Hofmann and Kohn's
+  and Behmenburg's cross sections (quoted in their Table 3) are about twice theirs: an open factor of 2.
+- **A loop's drop** (measured, `drop_ml` 0.01): a calibrated loop delivers 0.01 mL (Albers and Fletcher, J. Clin.
+  Microbiol. 18 (1983) 40–42 [@albers1983loop], the abstract). Stage 82's 0.02 mL was set by eye.
+- **A photometer's feed** (measured, `feed`): Jenway's PFP7 manual, p. 7 [@jenway2011pfp7] (the full text, its copy of
+  2011-10-05): sample uptake 2 to 6 mL/min (4 taken), air 6 L/min; Harvey, Analytical Chemistry 2.1, §10.4
+  [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). Gate:
+  `measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's
+  bore, its damping van Trigt's (Stage 1222)`.
+- **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
+  (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
+  luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).
