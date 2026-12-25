@@ -1612,7 +1612,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		return false;
 	}
 	if (!(flame.valve > 0.0) || flame.gas.stands != Item::AT_MOUTH) { // (Stage 531: out, or down its barrel)
-		why = refuse("burner_not_lit", "the burner {id} is not lit", { { "id", flame.id } });
+		why = refuse("burner_not_lit", "\"{id}\" is not lit", { { "id", flame.id } }); // (Stage 1374: its name once, "the burner burner" before)
 		return false;
 	}
 	const CellId cell = items[static_cast<size_t>(from)].cell;
