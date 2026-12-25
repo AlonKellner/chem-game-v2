@@ -1,0 +1,58 @@
+{
+	"format": "chem-display/1",
+	"note": "(Stage 1275, GAME_SPEC §12.5 'A light past the display's white') What the display does with light past its white, after the spectrum and its colorimetry: the eye's hue shift of a bright light (Bezold-Bruecke) and the shoulder that rolls the light past the room's white off into the display's. Read by the tests (data/sources.json); the per-pixel source (native/game/shader/optics_pixel.glsl) carries the same numbers, held to these by them.",
+	"shoulder": {
+		"note": "BT.2446-1 Method C's form (linear to a knee, then logarithmic, continuous in slope), on a pixel's brightest channel (Stage 82's way: hue and chroma kept): the room's white shown at this share of the display's signal (sRGB), the peak (eye-whites: the room's white 1) at the display's white, past it flat",
+		"room_white_signal": 0.95,
+		"peak": 1000
+	},
+	"bezold_bruecke": {
+		"note": "Purdy's shifts of the wavelength a spectral light matches as its retinal illuminance rises tenfold, 100 to 1000 trolands (negative: the brighter matches a dimmer light of a shorter wavelength), read off Iwai et al. 1961's replot (Fig. 6, p. 85) to about 1 nm; where they cross nought (near 470, 505 and 570 nm) the hues that do not move, near Iwai et al.'s invariant 474, 506 and 571 nm (p. 86)",
+		"nm": [
+			460,
+			470,
+			480,
+			490,
+			500,
+			510,
+			520,
+			525,
+			530,
+			540,
+			550,
+			560,
+			570,
+			580,
+			590,
+			600,
+			610,
+			620,
+			640,
+			650,
+			660
+		],
+		"shift_nm": [
+			5,
+			0,
+			-2,
+			-3,
+			-5,
+			6,
+			18,
+			20,
+			15,
+			12,
+			8,
+			4,
+			0,
+			-3,
+			-6.5,
+			-6.5,
+			-8.5,
+			-12.5,
+			-18,
+			-29,
+			-33
+		]
+	}
+}
