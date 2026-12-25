@@ -152,6 +152,15 @@ double penetrative_power(double heat_w, double alpha, double height, double spec
 double split_offset(double share);
 double split_chord(double area, double share);
 
+// (Stage 1364, GAME_SPEC §7 Surface law) Gases a solid gives off, or that make it, carried between a grain d across (m) and the
+// still gas round it (Sh 2), each by its own diffusion: at a rate J of the reaction, mol/(m^2 s), a gas stands at the surface at
+// c + nu J d / (2 D), and J is where all of them there are at the equilibrium. `drive` is A / RT with the gases at `from`
+// (their `c`, or a trace where there is none), mol/m^3. |J|, its way the drive's
+struct SpreadingGas {
+	int32_t nu = 0;
+	double diffusion = 0.0, c = 0.0, from = 0.0;
+};
+double spreading_rate(std::span<const SpreadingGas> gases, double d, double drive);
 // (Stage 57) `dissipation`: the power stirring dissipates in the cell's liquid, W/kg: transport to a grain is Sano,
 // Yamaguchi and Adachi's (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3), 2 at rest
 // (Stage 71) A surface reaction that carries no dissolved species (a pure liquid freezing, a solid melting) is

@@ -1177,6 +1177,13 @@
 				"worst": 474.8,
 				"work_all": 965964040,
 				"work_most": 147472959
+			},
+			"owed": {
+				"why": "since Stage 1364; Chem owes the fix: the open acid bottle, its dissolved carbon dioxide followed in more steps now that the acid gives off its gas (read from what holds the steps, not traced; the inbox, question 1444, A, 2026-12-25)",
+				"x100": {
+					"all_steps": 92,
+					"most_steps": 14
+				}
 			}
 		},
 		"quota": {
@@ -1612,20 +1619,29 @@
 			}
 		},
 		"sulfate": {
-			"all_steps": 7729,
-			"most_steps": 186,
 			"samples": 82,
 			"worst": 60.9,
-			"work_all": 67243386201,
-			"work_most": 1312808910,
 			"x100": {
-				"all_steps": 5387,
-				"most_steps": 186,
 				"samples": 82,
 				"worst": 63.2,
 				"work_all": 36525902491,
-				"work_most": 1151677473
-			}
+				"work_most": 1151677473,
+				"all_steps": 5387,
+				"most_steps": 186
+			},
+			"owed": {
+				"why": "since Stage 1364; Speed owes the fix (Stage 1393: a joint solve quick on a cell of a few quanta): the dried crucible now holds a trace of the hydrogen chloride of its acid (the inbox, question 1427, A, 2026-12-25; at 100x question 1444, A: step 22, of which the joint solve is 27 %, so 1393 may win back only part; each work_most the x86 runner's, the Mac's 3.05 and 1.51 G; each work_all the Mac's)",
+				"work_all": 79442473894,
+				"work_most": 3250000000,
+				"x100": {
+					"work_all": 40928168646,
+					"work_most": 1590000000
+				}
+			},
+			"work_all": 67243386201,
+			"work_most": 1312808910,
+			"all_steps": 7729,
+			"most_steps": 186
 		},
 		"syringes": {
 			"all_steps": 317,
