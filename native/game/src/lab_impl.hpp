@@ -690,6 +690,7 @@ struct Item : Air {
 	// a balance (Stage 50): its model (data/instruments.json) and its tare, a conventional mass, g; a vessel's label
 	std::string model, label;
 	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
+	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything

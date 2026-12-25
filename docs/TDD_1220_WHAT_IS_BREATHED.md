@@ -65,6 +65,9 @@ The gate found three more faults of this stage, none of which a test of mine cou
   "keeping" at 1220 and all three recorder buttons (1120 to 1432). The top bar is full -- pause 270, speed 380, check
   704, reset 916, notebook 1006 to 1110, the clock and the recorder to 1432, lights 1550, debug 1670, notices 1790 --
   and its one free place is 1436 to 1546. The bars stand there now, 110 px each, with "you" and "air" written in them.
+- **The painted word was not said.** A fifth gate round: the tree holds the screen to saying every word it paints, and
+  "you" is no word of "your lungs' health". The bars say "lungs" and "air", which the tree's own labels contain. That
+  gap list, too, was left alone.
   **The place is provisional**: the design the user approved (q1149) showed wider bars with their words beside them, and
   there is no room for that in the top bar. Asked of the inbox.
 - **The line above four fifths was never drawn.** The user asked for it in q1149 and I had missed it; it is drawn now,
