@@ -341,7 +341,7 @@ auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = (v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock())))
 			|| (v.kind == "water_tap" && v.place == "bench"); // (Stage 1164)
-	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !(v.spirit && v.place == "in") && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -640,7 +640,7 @@ auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 		snuff = Rect{ READOUT.x + 190, air.y + 30, 90, 30 };
 		return v.valve > 0.0;
 	}
-	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under" && v.place != "in") || draft.edit != Draft::None) { // (Stage 783: stood in a vessel, lit and capped there too)
 		return false;
 	}
 	// (Stage 587) under its wick's slider
@@ -709,6 +709,14 @@ auto Ui::Impl::rests(const ItemView &v) -> bool {
 
 auto Ui::Impl::could_stand() const -> bool {
 	return chips_shown() && has_chip("stand");
+}
+
+auto Ui::Impl::offers_chips(int carried, int target) const -> bool {
+	if (carried < 0 || target < 0 || carried == target) {
+		return false;
+	}
+	const std::vector<PairAction> all = lab::actions(view.items[static_cast<size_t>(carried)], view.items[static_cast<size_t>(target)], view.instruments || lab_view.secret); // (Stage 1170: a secret bench's too)
+	return std::any_of(all.begin(), all.end(), [](const PairAction &a) { return a.chip; });
 }
 
 auto Ui::Impl::could_bridge() const -> bool {
@@ -930,9 +938,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {
-		for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments || lab_view.secret)) {
-			any = any || a.chip;
-		}
+		any = offers_chips(drag, t);
 	}
 	// shown once the hand has rested on it (CHIPS_REST_S): passed over on the way to another, none (they stood over the
 	// next element, and its press was theirs)
@@ -1025,6 +1031,10 @@ auto Ui::Impl::chip_hold_frame() -> void {
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
+	if (from >= 0 && view.items[static_cast<size_t>(from)].kind == "burner") { // (Stage 783: no amount to type)
+		panel = key != Ui::KeyEscape;
+		return;
+	}
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && amount.find('.') == std::string::npos)) && amount.size() < 9 &&
 			allowed_text(amount + static_cast<char>(codepoint))) {
 		amount += static_cast<char>(codepoint);
