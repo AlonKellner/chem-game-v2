@@ -4190,6 +4190,9 @@ def proven_taken(lane_name, entries, path=None):
 # (on disk, across a handover); valid while every branch of it is queued, PROTECT_MOST_S at most.
 PROTECT = os.environ.get("LAND_PROTECT", "1")
 PROTECT_MOST_S = float(os.environ.get("LAND_PROTECT_MOST_S") or 90 * 60)
+# (Stage 1414, docs/TDD_1414_PROTECTED_WHILE_IT_GATES.md) past PROTECT_MOST_S a set is protected on while its lane's train carries it,
+# to this age: 1389's set waited an hour for the train before it, its 90 minutes ended in its gate and 1397 landed over it
+PROTECT_RUN_MOST_S = float(os.environ.get("LAND_PROTECT_RUN_MOST_S") or 180 * 60)  # (90 * 60: as before)
 # (the Inbox, 04:06: "hold every direct land, tooling and docs too ... queue them behind it") every other lane's land
 # held, its files apart or not; LAND_PROTECT_ALL=0: those over the remade train's files alone (Watch's rule)
 PROTECT_ALL = os.environ.get("LAND_PROTECT_ALL", "0")  # (Stage 905; the inbox, q550: files only after 683)
@@ -4342,13 +4345,22 @@ def self_test_1148():
 OLDER_FIRST = os.environ.get("LAND_OLDER_FIRST", "1")
 
 
+def set_live(lane_name, p, now, runs=None):
+    """(Stage 1414) Whether LANE_NAME's remade set (its record P) is of an age to be protected: PROTECT_MOST_S, or up to
+    PROTECT_RUN_MOST_S while the train that lane runs now (RUNS(lane): its branches) carries all of it."""
+    age = now - p.get("at", 0)
+    if age <= PROTECT_MOST_S:
+        return True
+    return age <= PROTECT_RUN_MOST_S and bool(p.get("names")) and set(p["names"]) <= set((runs or lane_elsewhere)(lane_name) or ())
+
+
 def older_than(got, lane_name, names, queued, now):
     """(Stage 1226) Whether NAMES (a train's branches, or one branch) have a live record in GOT older than LANE_NAME's: that one
     does not hold them. The lanes' names part two made in the same moment."""
     if OLDER_FIRST == "0":
         return False
     live = [(p.get("at", 0), k) for k, p in got.items() if k != lane_name and isinstance(p, dict) and set(p.get("names") or ()) & set(names)
-            and all(n in queued for n in p["names"]) and now - p.get("at", 0) <= PROTECT_MOST_S]
+            and all(n in queued for n in p["names"]) and set_live(k, p, now)]
     return bool(live) and min(live) < (got[lane_name].get("at", 0), lane_name)
 
 
@@ -4391,7 +4403,7 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
     now, changed_of = now or time.time(), changed_of or changed
     got = proven_read(path)
     for lane_name, p in got.items():
-        if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
+        if lane_name == which or not isinstance(p, dict) or not set_live(lane_name, p, now):
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
             continue
@@ -4444,7 +4456,7 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
     sets = []
     got = proven_read(path)
     for lane_name, p in got.items():
-        if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
+        if lane_name == which or not isinstance(p, dict) or not set_live(lane_name, p, now):
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
             continue
@@ -4617,6 +4629,43 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
         if during is not None:
             during(hit[0], time.time() - t0)
         sleep(60)
+
+
+@beside
+def self_test_1414():
+    """(Stage 1414) A remade set is protected past PROTECT_MOST_S while its lane's train carries all of it (the lane's real lock),
+    from a land and from a boarding; not once that train is over, nor where it carries a part, nor past PROTECT_RUN_MOST_S."""
+    import contextlib
+    import io
+    import tempfile
+    was = os.environ.get("LAND_STATE_DIR")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            path = os.path.join(d, "set.json")
+            with open(path, "w") as f:
+                json.dump({"game": {"names": ["stage-1", "stage-2"], "tip": "T", "main": "M", "at": 1000.0}}, f)
+            files, q, e = lambda *a, **k: ["tools/ci.py"], {"stage-1", "stage-2", "stage-3"}, {"branch": "stage-3", "tip": "t3"}
+
+            def held(age):
+                against = protected_against("tools", {"tools/ci.py"}, q, path, 1000.0 + age, files) is not None
+                with contextlib.redirect_stdout(io.StringIO()):
+                    boards = remade_apart("tools", [e], q, path, 1000.0 + age, files, lambda a, b: False, "M")
+                assert against == (not boards), (age, against, boards)
+                return against
+            late = PROTECT_MOST_S + 1
+            assert held(late - 2) and not held(late), "no train of its lane: its 90 minutes"
+            for names, want in ((["stage-1", "stage-2", "stage-9"], True), (["stage-1"], False)):
+                lock = lane_taken("game", names)
+                assert held(late) == want, names
+                assert not held(PROTECT_RUN_MOST_S + 1), "bounded"
+                lock.close()
+            assert not held(late), "its train over"
+        finally:
+            if was is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = was
 
 
 @beside
