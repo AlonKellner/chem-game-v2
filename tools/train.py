@@ -2922,6 +2922,7 @@ def main_known(main_tip=None, known=None):
     """(Stage 337) Main's known failures (ci.known_failures) on main's tip: {entry: info}, each with "expired" where
     main first failed it over KNOWN_MOST_H hours ago; None when GitHub cannot be asked."""
     try:
+        main_tip = main_tip or (None if known else L.out("rev-parse", L.MAIN))  # (Stage 1289: the tip read is the tip noted)
         got = (known or ci.known_failures)(main_tip or L.out("rev-parse", L.MAIN))
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"main's known failures not had ({e})")
@@ -4847,6 +4848,9 @@ def failed_jobs(run, lookup=None):
 # main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
 # LAND_OUT_ENDS=0: only where every branch is out, as before
 OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+# (Stage 1291, docs/TDD_1291_LET_GO_BEFORE_ITS_RECORDS.md; Watch, 2026-12-25 00:24) the trains ended while one was being made on
+# them (their tips): one whose records had not begun had nothing to stop yet, and made them all (17 min) to be dropped
+LET_GONE = set()
 LET_GO = []  # (Stage 1090) the threads letting a stacked train being made go (self-tests join them)
 
 
@@ -4910,12 +4914,19 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     watching = threading.Event()
     if ref:
         def early(tip, carried):
+            if on is not None and on in LET_GONE:
+                L.STOPS[scratch] = threading.Event()
+                L.STOPS[scratch].set()
+                log(f"the train {on[:9]} below ended: {tip[:9]}, made on it, makes no records and no early run (Stage 1291)")
+                return
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
                 if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
                     L.STOPS[scratch] = threading.Event()
                     threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True,
                                      kwargs={"names": [e["branch"] for e, _ in carried]}).start()
+                    if on is not None and on in LET_GONE:  # (Stage 1291: it ended between the look above and here)
+                        L.STOPS[scratch].set()
     try:
         tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
                                         **({"carry": carry} if carry else {}))
@@ -5122,6 +5133,7 @@ def conduct_once(entries, which="game"):
         # (Stage 1090; Watch, 2026-12-24 00:05) a train being made on one that failed is let go now, not after the
         # failed one is made again (halved, bisected: a whole train's round, its early run running all the while):
         # its records stopped (Stage 1089's STOPS), its branches queued again as they were
+        LET_GONE.add(tip)  # (Stage 1291: before the look, so a stop asked for before its records begin is met there)
         e = L.STOPS.get(scratch_dir(1, which))
         if e is not None:
             e.set()
@@ -8724,6 +8736,41 @@ def self_test_1108():
         assert stacked_doomed("game", "S", "B", [], lambda: "M1", lambda a, b: True, d) is None
     finally:
         STACKED_MOVED = was
+
+
+@beside
+def self_test_1291():
+    """(Stage 1291) A train made on one that ended starts no early run and stops its records, also where the stop came
+    before they began; one made on a train still under way, or on main, is made as before."""
+    import contextlib
+    import io
+    import tempfile
+    saved_dir, saved_make, saved_watch = L.cache_dir, make_train, early_fatal_watch
+    pushes, stopped = [], []
+
+    def make(entries, base, scratch, early=None, **k):
+        carried = [(e, "c") for e in entries]
+        early("T" * 40, carried)
+        stopped.append(L.stopped(scratch))
+        return "T" * 40, carried, []
+    with tempfile.TemporaryDirectory() as d:
+        L.cache_dir = lambda: d
+        globals()["make_train"], globals()["early_fatal_watch"] = make, lambda *a, **k: None
+        try:
+            LET_GONE.add("B" * 40)
+            with contextlib.redirect_stdout(io.StringIO()):
+                for on, ends in (("B" * 40, False), ("C" * 40, False), (None, False), ("D" * 40, True)):
+                    def push(tip, entries, ref):
+                        pushes.append(on)
+                        if ends:  # (the train below ends just as the run is pushed)
+                            LET_GONE.add(on)
+                        return True
+                    prepare([{"branch": "stage-1", "tip": "a" * 40}], on or "M" * 40, d, on=on, ref="land/x", push=push)
+        finally:
+            L.cache_dir = saved_dir
+            globals()["make_train"], globals()["early_fatal_watch"] = saved_make, saved_watch
+            LET_GONE.difference_update({"B" * 40, "D" * 40})
+    assert pushes == ["C" * 40, None, "D" * 40] and stopped == [True, False, False, True], (pushes, stopped)
 
 
 def self_test_1090():

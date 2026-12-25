@@ -2751,6 +2751,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		m.place_on(i, u, v, x, y);
 		return true;
 	}
+	if (after("supply:", rest)) { // (Stage 1206) a supply in the cabinet, where a copy on the bench bears its id
+		for (int i = m.supply_base; i < static_cast<int>(m.view.items.size()); ++i) {
+			if (m.view.items[static_cast<size_t>(i)].id == rest) {
+				return m.visible(i) && !m.hidden(i) && centre(m.rect(i));
+			}
+		}
+		return false;
+	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);
 		return i >= 0 && m.view.items[static_cast<size_t>(i)].kind != "tray" && m.visible(i) && !m.hidden(i) && centre(m.rect(i)); // (not scrolled out of the cabinet's sight: Stage 48)
