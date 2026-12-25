@@ -401,11 +401,16 @@ What a vessel's heated floor does (GAME_SPEC §11): its natural convection, the 
 large they leave, how fast they rise, how fast they condense in a cooler bulk, and what they do to light.
 `data/boiling.json`, all of it read 2026-11-24.
 
-**Water's properties**: Lienhard, *A Heat Transfer Textbook* 6.00 (2024, ahtt.mit.edu), **Table A.3**,
-saturated liquid water, the rows from 0.01 to 147 °C as printed (ρ, cp, k, α, ν, Pr, β). Stage 45 kept them in
-`data/boiling.json`; from Stage 47 they are the core's, `data/solutions.json`'s `solvent` (`chem::solvent_at`),
-for a column's buoyancy and conduction as well as the bubbles. His water data are from
-IAPWS's formulations ("in agreement with IAPWS recommendations through 2007"). Read between rows.
+**Water's properties** (Stage 675, `tools/water_air.py`; ctest `water_air_rows`): saturated liquid water, 0.01 to 147 °C (ρ, cp, k,
+α, ν, Pr, β), computed from the releases of the International Association for the Properties of Water and Steam: **IAPWS-IF97**
+(R7-97(2012)), region 1's eq. (7), at region 4's saturation pressure, eq. (30); the viscosity's, 2008 (R12-08), eqs. (10) to
+(12); the thermal conductivity's, 2011 (R15-11), eqs. (15) to (25), its industrial form. Each says: "Publication in whole or in
+part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water
+and Steam". The tool is held to each release's own check values, to a part in a million. High confidence. The rows are the core's
+(`chem::solvent_at`), for a column's buoyancy and conduction as well as the bubbles. Read between rows.
+Until Stage 675 they were Lienhard, *A Heat Transfer Textbook* 6.00, Table A.3, whose terms do not let the game pass it on. The
+conductivity is up to 1 % lower (the 2011 formulation), the viscosity up to 0.5 %, the rest within 0.1 %; the expansion within
+2 % from 12 °C up, and by 0.03 × 10⁻⁴ a kelvin about 4 °C, where it passes through nought.
 
 **Surface tension**, `surface_tension`: Lienhard's **eq. 9.2a** (IAPWS), σ = 235.8 (1 − T/Tc)^1.256 [1 − 0.625
 (1 − T/Tc)] mN/m, Tc 647.096 K: 58.9 mN/m at 100 °C (his Example 9.2's 0.0589), 72.0 at 25 °C.
@@ -972,8 +977,8 @@ the liquid's surface, `sqrt(2 g h)`; a gentle pour runs down the wall and lands 
 | What | Value | Source | Held by |
 |---|---|---|---|
 | Borosilicate glass's thermal conductivity | 1.2 W/(m K) (`species.json`, `glass`) | SCHOTT, DURAN borosilicate glass 3.3, technical data: λ at 90 °C, 1.2 W/(m K); density at 25 °C 2.23 g/cm³ (read 2026-11-25). Confidence: a datasheet value, ± 5 % | `measured: a vessel's glass conducts at SCHOTT DURAN's 1.2 W/m K` |
-| Natural convection on a vertical wall | Nu = 0.68 + 0.670 Ra^¼ [1 + (0.492/Pr)^{9/16}]^{−4/9} to Ra = 10⁹ (8.13a); {0.825 + 0.387 Ra^{1/6} / [1 + (0.492/Pr)^{9/16}]^{8/27}}² above (8.13b), properties at the film temperature (`lab/walls.hpp`) | Churchill and Chu (1975, Int. J. Heat Mass Transfer 18, 1323–1329), as Lienhard and Lienhard, *A Heat Transfer Textbook*, 6th ed. (v6.00, 2024), §8.3, eqs. 8.13a–b, pp. 419–420 give them: within a few per cent of the data up to Ra ≈ 10⁸ | `measured: a vertical wall's natural convection is Churchill and Chu's (Lienhard eqs. 8.13a-b) and air is Lienhard's Table A.6`: the forms at their own Ra and Pr |
-| Air at 1 atm | ρ, cₚ, k, α, ν, Pr from 250 to 1000 K (`data/walls.json`) | Lienhard and Lienhard, Table A.6, p. 755 (the rows as printed) | the same test: 300 and 350 K as printed, 325 K between |
+| Natural convection on a vertical wall | Nu = 0.68 + 0.670 Ra^¼ [1 + (0.492/Pr)^{9/16}]^{−4/9} to Ra = 10⁹ (8.13a); {0.825 + 0.387 Ra^{1/6} / [1 + (0.492/Pr)^{9/16}]^{8/27}}² above (8.13b), properties at the film temperature (`lab/walls.hpp`) | Churchill and Chu (1975, Int. J. Heat Mass Transfer 18, 1323–1329), as Lienhard and Lienhard, *A Heat Transfer Textbook*, 6th ed. (v6.00, 2024), §8.3, eqs. 8.13a–b, pp. 419–420 give them: within a few per cent of the data up to Ra ≈ 10⁸ | `measured: a vertical wall's natural convection is Churchill and Chu's (Lienhard eqs. 8.13a-b) and air is Lemmon and Jacobsen's`: the forms at their own Ra and Pr |
+| Air at 1 atm | ρ, cₚ, k, α, ν, Pr from 250 to 1000 K (`data/walls.json`) | (Stage 675, `tools/water_air.py`) dry air as an ideal gas: the viscosity and the conductivity by Lemmon and Jacobsen 2004 (Int. J. Thermophys. 25, 21, a NIST author's fit, stated within 2 to 5 %), eqs. (1) to (6); cₚ by NASA Glenn's coefficients of N₂ and O₂ (NASA TP-2002-211556, as Cantera's `airNASA9.yaml` gives them), argon's 5/2 R. The tool is held to their Table V's dilute values. Within 0.3 % of the textbook's rows held before (Lienhard, Table A.6): cₚ, an ideal gas's, is 0.3 % lower at 250 K and 0.1 % at 300 K than air's at 1 atm | the same test: 300 and 350 K, 325 K between |
 | A powder bed's effective conductivity | Zehner and Schlünder's stagnant bed: k_e / k_f = 1 − √(1−ε) + 2√(1−ε)/(1−λB) [(1−λ)B/(1−λB)² ln(1/(λB)) − (B+1)/2 − (B−1)/(1−λB)], λ = k_f/k_s, B = C ((1−ε)/ε)^{10/9}, C = 1.40 for broken grains (`walls::bed_conductivity`) | Zehner and Schlünder (1970), as M. Kandula (NASA, "On the effective thermal conductivity of porous packed beds with uniform spherical particles") gives it, eqs. 9a–c and 10, pp. 6–7: C = 1.25 spheres, 1.40 broken particles, 2.5 cylinders; validated for conductivity ratios 8 to 1200 and solid fractions to about 0.8, below about 2000. The bed's porosity is the sediment's (1 − PACKING, 0.5, calibrated: above) | `measured: a powder bed conducts as Zehner and Schlünder's stagnant bed`: the form for twelve beds |
 | The grains' conductivities | malachite 3.59, the copper sulfate hydrates 1.32, anhydrous copper sulfate 5.91 W/(m K); copper oxide and hydroxide none | **Calibrated: searched and not found measured** (2026-11-25: malachite, tenorite, chalcanthite). Each is the nearest measured mineral as Robertson (USGS Open-File Report 88-441, 1988) tabulates it: calcite, a carbonate (8.58 CU, Horai 1971, p. 40); gypsum, a hydrated sulfate (3.15 CU, p. 30); anhydrite (14.12 CU, p. 30); 1 CU = 0.4184 W/(m K). A bed's grains are those of its solids that have one, weighted by volume; a bed with none conducts as its fluid. The bed's conductivity grows only as the logarithm of its grains' (about 1.6 times from a ratio of 100 to 1000) | the same test; and `walls: a powder on a flask's floor over a flame takes its heat through its bed` |
 
@@ -1138,15 +1143,15 @@ correlations and tables for atmospheric pressure and saturation reviewed and exp
 (1 + 16.879850e-3 t) kg/m³, t in °C (IPTS-68), 0 to 150 °C. Its coefficients as the correlation is widely
 reproduced; no readable copy of the paper itself was reached (NIST's reprints fetched as images), so they are held
 to independent measurements rather than to the printed page:
-- Lienhard's Table A.3 (above, Stage 45), every row: within 0.07 kg/m³ from 0.01 to 100 °C (his rows are printed
-  to 0.1), within 0.27 above (his are saturated liquid, at its vapour pressure, not at 1 atm);
+- IAPWS-IF97's rows (above), every one: within 0.1 kg/m³ from 0.01 to 100 °C (the rows are held
+  to 0.1), within 0.3 above (they are saturated liquid, at its vapour pressure, not at 1 atm);
 - the density's maximum: 999.972 kg/m³ at 3.98 °C, its slope there zero;
 - the table's own 25 °C water, 0.997048 g/cm³ (`data/species.json`): 997.045, within 3e-6.
 Beyond 0–150 °C the game extends it by its value and slope at the end, so it and its slope are continuous (a
 sealed cell's temperature is the root of its energy, which holds the slope).
 
 **Confidence: high** (to 1e-4 over 0–100 °C, what a level or a sealed flask's pressure can show). The test:
-`measured: water's density is Kell's, within Lienhard's rows (Stage 67)`.
+`measured: water's density is Kell's, within IAPWS-IF97's rows (Stage 67)`.
 
 **How it is used** (code, `chem::expansion`): a liquid's and a solute's molar volume at T is the table's (25 °C)
 times ρ(25 °C)/ρ(T); a solute's apparent molar volume is scaled as the solvent's, as Stage 47's buoyancy already
@@ -4296,13 +4301,24 @@ none. Class: design.
 |---|---|---|
 | polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET: 0 | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
 
-## Clay (Stage 1166)
+## Copper burning black (Stage 1168)
 
-Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
-`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
+`data/reactions.json` `copper_oxidation`, 2 Cu + O2 -> 2 CuO by the scale's law (GAME_SPEC §7). Read 2026-12-24.
 
 | Quantity | Value | Source | Class |
 |---|---|---|---|
+| Activation energy | 95 kJ/mol | Zhu, Mimura, Lim, Isshiki and Jiang (2006), Metall. Mater. Trans. A 37A, 1231, figure 3, 99.99 % copper, 600 to 900 °C, 0.1 MPa of oxygen | measured |
+| Parabolic constant's prefactor | 3.9e-4 g²/(cm⁴ s); as a depth of metal, 7.66e-9 m²/s | through that figure's points at 600, 700, 800 and 900 °C, each within 40 % | calibrated |
+| The skin before heating | 3 nm of metal | — | design |
+
+**Their printed prefactor is not used.** The figure prints 1.93e-3 for this line, five times its own points; the points agree with their
+figure 2 and with Wang and Cho (2009, ISIJ Int. 49, 1926, figure 5: 1.25e-10, 6.1e-10 and 2.33e-9 g²/(cm⁴ s) at 500, 600 and 700 °C in 0.2 atm of
+oxygen, read off the graph), and the line drawn through them meets its neighbours, which the printed one does not. The oxygen's pressure does not
+matter from 0.1 to 1 atm (Wang and Cho). Not used: a fifth work's cubic law and full CuO (Salas and others), against the thin CuO layers the rest find.
+
+## Clay (Stage 1166)
+Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and clump in salt (GAME_SPEC §11;
+`docs/TDD_1166_CLAY_STAYS_UP.md`). Read 2026-12-24.
 | Enthalpy of formation, S, Cp at 298.15 K | −4119.0 ± 1.5 kJ/mol; 200.4 ± 0.5, 243.37 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 (the University of North Texas library's copy, some p. 382) | measured |
 | Density | 2.63 g/cm³ | the Handbook of Mineralogy: D(calc.) 2.63, D(meas.) 2.61 to 2.68 | measured |
 | Grains' index | 1.563 | the same: n_α 1.553 to 1.565, n_β 1.559 to 1.569, n_γ 1.560 to 1.570, the mean of their middles | measured |
@@ -4311,11 +4327,20 @@ Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and c
 | Its fall with the ion's charge | z^−3.8 | the same: calcium chloride 0.034 to 0.052 mM; three charges carried on from the two (design) | measured |
 | The sticking's fall under it | (C / critical)^4.4 | Marques, Ribeiro, Othman and McKenna: polystyrene latex in sodium chloride, 4.3 and 4.4 (5 and 10 % solids), 6.7 (2 %); 1.8 to 18.5 over its other latexes | design (another colloid's) |
 | Colour | reflectance 0.85 | white, as the white powders (Stage 76) | design |
-
 The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
 sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
 (GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
-
+## Pink rock salt (Stage 1177)
+`data/species.json` `hematite` and `pink_rock_salt`, `data/reactions.json` `pink_rock_salt_dissolution`. Read 2026-12-24.
+| Hematite's enthalpy of formation, entropy, heat capacity | −826.2 ± 1.3 kJ/mol, 87.40 and 104.05 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 | measured |
+| Hematite's density | 5.275 g/cm³ | the same, from 30.27 cm³/mol | measured |
+| Iron in pink salts sold | 0 to 168 mg/kg, mean 64, 31 samples | Fayet-Moore and others (2020), Foods 9(10), 1490 | measured |
+| The lab's pink salt | 12,000 NaCl to one Fe2O3: 159 mg of iron a kg | within that range, towards its red end | design |
+| Hematite's colour | absorbs under 550 nm, little past 600 | Querry (1985), CRDC-CR-85034 | shape measured, amounts design |
+**In the crystal.** Stewart (1963, USGS Professional Paper 440-Y) describes hematite as minute plates and rods enclosed in salts, colouring them pink to blood
+red; common in potash salts, rare in the halite of Texas and New Mexico. No work was found that gives the size of the specks or ties a pink salt's iron to
+hematite by measurement: the specks' 1 µm is the game's. Hematite in cold dilute acid goes at some 4e-10 mol/(m² s) at pH 0 (Palandri and Kharaka 2004):
+nothing in a lab's hour, so no reaction with acid is given.
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
@@ -4394,7 +4419,7 @@ What crosses a wall's face to a gas, by the heat that face passes (GAME_SPEC §1
 ahtt.mit.edu), §11.6 and §11.7: at low rates of mass transfer a heat convection's solution is the mass convection's,
 Nu to Sh and Pr to Sc (eqs. 11.67–11.69, Table 11.2), and the two coefficients of one face are tied by the gas alone,
 `h / (g_m c_p) = Le^(2/3)` (eq. 11.73, p. 667; Chilton and Colburn 1934, as a Reynolds–Colburn analogy), `Le = α / D`.
-So `h_m = g_m / ρ = h / (ρ c_p Le^(2/3))`, with `ρ c_p = k / α` from air's Table A.6 (Stage 53's) and `D` the
+So `h_m = g_m / ρ = h / (ρ c_p Le^(2/3))`, with `ρ c_p = k / α` from air's rows (Stage 53's) and `D` the
 vapour's (iodine's, Stage 382's: 0.08 cm²/s at 25 °C, Le about 2.7 there). `h` is the face's own coefficient as the
 walls have it (Churchill and Chu on a ring's dry span, a dry floor's). The gate: Example 11.13 (p. 668), a wet bulb at
 15 °C in dry air, `c_p` 1006 J/(kg K), `h_fg` 2.466 MJ/kg, Le 0.847, `m_s` 0.01054: `T_e − T_wb = h_fg m_s / (c_p
@@ -4955,9 +4980,10 @@ advice, and a review by someone qualified comes before a public release** (`docs
 | `cc_by` | open | Gu, Cheng and Tang 2018 (R. Soc. Open Sci. 5, 171936): "published by the Royal Society under the terms of the Creative Commons Attribution License" 4.0 (Stage 674) | Fuller's diffusion volumes: its Table 1 has the same 19 constants, and air's; they had been read in COMSOL's manual, which may not be copied |
 | `cc_by_sa` | open | the CIE's own metadata for both files: "Creative Commons Attribution-ShareAlike 4.0 International" (Stage 674; cvrl.org, where they were read, did not answer; its archived pages state none) | the CIE 1931 observer and D65: every value the same as in the CIE's files. They stay under it |
 | `phreeqc` | open | PHREEQC's NOTICE.TXT: "You may, without any fee or cost, use, copy, modify, or distribute this software, and any derivative works thereof"; its notice goes with copies, changes are said (Stage 674; `THIRD_PARTY.md`) | the mixing terms; the parameters' change with temperature (some of them Silvester and Pitzer's, a Department of Energy report's whose record states no terms, and Höffler's, whose thesis refused reading) |
+| `iapws` | open | each release: "Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam" (Stage 675) | water's property rows, computed from its formulations |
 | `no_terms` | unsaid | nothing on reuse, at most a copyright line (Stage 674): RIT's Munsell page; OMLC's crystal violet and haemoglobin pages; Iowa State's record of Lindstrom 1959; the Danish academy's scan of Bjerrum 1932; *Acta Chemica Scandinavica*'s archived front page; J-STAGE's page of Ozutsumi et al. 1992 | the Munsell renotation and the names made from it, crystal violet, oxyhaemoglobin, eriochrome black T's forms, the copper ammines, tetrachlorocobaltate, iron's thiocyanates |
 | `asks` | unsaid | the publisher in general, nothing of these numbers (Stage 674): AIP asks permission to "republish content (e.g., excerpts, figures, tables)"; the *Journal of Pyrotechnics*: "you may not distribute articles outside your immediate organisation"; IOP and Gordon and Breach reserve all rights; the ACS asks permission for "charts and graphs" | the ions' volumes (Krumgalz, Pogorelsky and Pitzer), the flames' molecular bands (Meyerriecks and Kosanke), CO₂*'s continuum (Raposo et al.), a diffusion flame's temperature (Norton et al.), three indicators' forms (Tamura, Hoang, Tobey) |
-| `forbids` | restricted | McBeath et al.'s manuscript: CC BY-NC-ND 4.0. Pursell and Pursell's supporting information: CC BY-NC 4.0. The thesis that reprints Kojima et al.: "it is not permitted to download, forward or distribute the text or part of it". Lienhard's textbook: "for your personal use or for non-profit instructional use" (Stage 674) | permanganate, triiodide and iodine in water, C₂* against CH*, water's property rows, air's. **Kept only until an open source replaces each** (`docs/TDD_674_LICENCES.md` §3) |
+| `forbids` | restricted | McBeath et al.'s manuscript: CC BY-NC-ND 4.0. Pursell and Pursell's supporting information: CC BY-NC 4.0. The thesis that reprints Kojima et al.: "it is not permitted to download, forward or distribute the text or part of it". (Lienhard's textbook, "for your personal use or for non-profit instructional use", was the fourth: Stage 675 computes water's and air's rows instead) | permanganate, triiodide and iodine in water, C₂* against CH*. **Kept only until an open source replaces each** (`docs/TDD_674_LICENCES.md` §3) |
 
 The long-wave and the visible index of ice are cited from
 refractiveindex.info's CC0 copy: all 56 rows are the same as in the authors' file, whose page states no terms.
@@ -6119,3 +6145,57 @@ area rho0 J / (2 pi r m''); m'' the glass's density (2230 kg/m3, already here) t
 little quiet in its top octaves). No new number. (Stage 978) `ears_m` is at the experiment's opening view; zoomed from it, the ears stand at `ears_m` times the opening
 zoom over the zoom, as a camera of a fixed angle stands to show what is shown, between `near_m` 0.5 m (a face over the
 bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
+
+## Nickel sulfate's water (Stage 1196)
+
+NiSO₄·6H₂O loses its water in three steps, 6 → 4 → 1 → 0, as copper sulfate's. **The rates are an estimate, not a measured rate** (inbox q1120, q1121): no source
+that could be read gives a whole rate for one sample. Tests: `native/tests/test_nickel_dries.cpp`; `docs/TDD_1196_HYDRATES_LOSE_WATER.md`.
+
+- **Heats**: NBS 1982 (Wagman et al.), p. 2-167, read on the scanned page: NiSO₄·4H₂O(cr) −2104.1 kJ/mol, NiSO₄(cr) −872.91. The anhydrous salt's Cp 99.08 (Weller 1965)
+  and S° 101.3 J/(mol K) (Stuve, Ferrante and Ko 1978) as Archer 1999 (JPCRD 28, 1485), section 12, gives them, in place of NBS's 138 (of 1863) and 92 (an estimate).
+- **The tetrahydrate's entropy**, 207.6 J/(mol K), **calibrated** to the steam over it and the hexahydrate, log₁₀(p/Torr) = 9.34 − 2478 K/T, 313.15 to 327.15 K
+  (Köhler and Zäske 1964, as Archer's section 15 gives it).
+- **The monohydrate's heat is an estimate**: −1188.9 kJ/mol, the anhydrous salt's and the mean of what the first water adds in magnesium's (−317.2), zinc's (−321.69), copper's (−314.47),
+  manganese's (−311.25) and iron(II)'s (−315.29) sulfate, all NBS 1982 (pp. 2-139 to 2-263, read on the scanned pages): a standard deviation of 4 kJ/mol. Its entropy 134.6 likewise (Mg 34.8,
+  Zn 28.0, Cu 37); its Cp by copper's first water, 34; the tetrahydrate's Cp, 250, between its neighbours'.
+- **Densities**: the monohydrate 3.357 g/cm³, the synthetic crystal's cell (Handbook of Mineralogy, dwornikite); the anhydrous salt 4.01, Dimaras 1957's cell (COD 2310561); the
+  tetrahydrate 2.35 **estimated**, its molar volume between its neighbours'.
+- **Where each step peaks** (measured): DTG of powder at 5 °C/min, 134, 178 and 345 °C (Nandi, Deshpande and Kher 1979, as Manomenova, Rudneva and Voloshin 2016,
+  Russ. Chem. Rev. 85, 585, give it; they note that its atmosphere is not stated). Each prefactor is the first-order peak condition's.
+- **The energies**: the first 15 ± 2 kcal/mol (62.76 kJ/mol), of powder in vacuum at 35 to 50 °C (Thomas and Renshaw 1969, in the same review), measured there for the loss of
+  five waters. The others 117.0 and 179.0 kJ/mol, Tomaszewicz and Kotfica 2004, seen only as Hayat's thesis (PUC-Rio 2025, p. 66) quotes them, for "the respective stages": that these are
+  the dehydrations in order is **an assumption**. Near its peak a rate hardly depends on its energy; at room temperature it does.
+- **No independent check**: Hayat's own run contradicts itself (its curve loses 48 % of the mass by 190 °C, its table 35.7 % by 300; all the water is 41.1 %) and is not used.
+- **To replace when read**: Nandi 1979 (Thermochim. Acta 32, 143), Tomaszewicz and Kotfica 2004 (J. Therm. Anal. Calorim. 77, 25).
+- **Not modelled**: the solids taking water up from moist air; the dihydrate Koga and Tanaka 1994 (J. Phys. Chem. 98, 10521) found between the tetrahydrate and the monohydrate; the crystal wetting its own
+  surface as it dries; the oxide and sulfur trioxide it gives from some 700 °C.
+## Names of lights (Stage 1152)
+GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
+K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
+`https://nvlpubs.nist.gov/nistpubs/jres/31/jresv31n5p271_A1b.pdf`, **read** (8 pages). p. 272: 19 hue names and three of
+reduced saturation for self-luminous sources, no lightness modifiers, "intended to apply to a fairly wide range of
+intensities"; brown and olive "not appropriate for self-luminous sources". p. 273: the areas are of the ICI (CIE 1931)
+chromaticity diagram, their constant-hue boundaries through illuminant C, a middle around it unnamed. p. 274, figure 1:
+the areas. p. 275, Table 1, "Proposed system": each hue's dominant (or complementary) wavelength at the centre of its
+range.
+**Read from a figure (measured).** The boundaries, the middle and the pinks' area are read from figure 1 on the scan
+rendered at six times its size, to about 0.005 in x and y; the paper gives no coordinates. **The game's choice**: the
+middle, which he leaves unnamed, the game calls white.
+**Held to the source's own numbers** (`measured: a light of each of Kelly's dominant wavelengths is named its hue (Stage
+1152)`): Table 1's nineteen centre wavelengths, each as a light of that wavelength (its complement's mixture for the
+purples).
+## The screen's font (Stage 1240)
+GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
+`lab::typeset::width` (`lab/text_metrics.hpp`).
+Open Sans, version 3.003 (The Open Sans Project Authors; Monotype's design), the static TTFs `OpenSans-SemiBold.ttf`
+and `OpenSans-Bold.ttf` and the licence `OFL.txt` from `https://github.com/googlefonts/opensans` at commit
+bd7e37632246368c60fdcbd374dbf9bad11969b6 ("Fix version number to v3.003", 2023-11-16), copied as they are. Under the
+SIL Open Font License 1.1: bundled with the game, the licence beside it, the name unchanged. SemiBold is the face Godot
+4.7 itself falls back to (`ThemeDB.fallback_font`: "Open Sans SemiBold", "Version 3.003; ttfautohint (v1.8.4)"); its
+string widths, measured in Godot at sizes 11 to 36 on six sample lines, are the bundled file's to the pixel.
+**Read from the files (measured).** `tools/font_metrics.py` reads each face's `head` (2048 units per em), `hhea`
+(ascender 2189, descender 600) and `hmtx` through `cmap` (format 4 or 12): the advance of every character of the game's
+blocks the face holds, and its .notdef's (1229: what a character it lacks, the arrows among them, is measured by).
+ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
+check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
+face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
