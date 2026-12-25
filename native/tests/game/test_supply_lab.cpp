@@ -423,3 +423,28 @@ TEST_CASE("supply lab: potassium iodide split at 0.3 A for three minutes holds e
 	MESSAGE("at ", *item(*l, "psu").amps, " A");
 	CHECK(l->view().conserved);
 }
+
+TEST_CASE("supply lab: potassium iodide split with the supply asked for more than graphite passes, 1 A and 3 A at its 30 V: it runs at its voltage, every invariant held (Stage 1303)") {
+	// (its anode has iodine's couple alone, at its limit under 1 A: the supply's light says constant voltage. A solve left
+	// unsolved is an assertion, GAME_SPEC §9: the run would end there)
+	for (const char *asked : { R"({"do": "supply", "item": "psu", "volts": 30, "amps": 1})", R"({"do": "supply", "item": "psu", "volts": 30, "amps": 3})" }) {
+		CAPTURE(asked);
+		std::string why;
+		auto l = lab::Lab::open(pupil::read("data/benches/iodide_electrolysis.json"), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		ok(*l, R"({"do": "stand", "item": "anode", "in": "beaker"})");
+		ok(*l, R"({"do": "stand", "item": "cathode", "in": "beaker"})");
+		ok(*l, R"({"do": "divider", "vessel": "beaker", "on": true})");
+		ok(*l, R"({"do": "lead", "a": "psu.pos", "b": "anode"})");
+		ok(*l, R"({"do": "lead", "a": "psu.neg", "b": "cathode"})");
+		ok(*l, asked);
+		run(*l, 20.0);
+		const auto psu = reported(*l, "psu");
+		const double amps = psu.at("amps").get<double>(), set = psu.at("set_amps").get<double>();
+		MESSAGE("asked for ", set, " A: passes ", amps, " A, constant current ", psu.at("constant_current").get<bool>());
+		CHECK(amps > 0.0);
+		CHECK(amps < set);
+		CHECK_FALSE(psu.at("constant_current").get<bool>());
+		CHECK(l->view().conserved);
+	}
+}
