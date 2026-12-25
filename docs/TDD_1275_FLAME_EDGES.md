@@ -245,7 +245,10 @@ whites, where the chroma left is 3e-4 of the light's); at the peak chroma 1.4e-4
 wrong when they were set: the rule was always meant to run in single precision, as the shader it is (the CPU's
 reference compiles the same text in floats), and a float's L* carries some 1e-7 of rounding, its hue some 1e-5°, far
 more where little chroma is left; a double's 1e-9 could never hold. Set again after reading, at 1e-6, 1e-4 and 0.05°,
-and listed for the user, who decides.
+and listed for the user, who decides. The branch's gate then read a chroma 1.6e-4 off what was left at 999 whites
+(535 nm: 0.84295 against 0.84281, of a light's chroma some 300 times that): near the peak a float's L* moves the share
+by some 1e-7, a large part of the 3e-4 left, so the chroma is held within 1e-4 of the light's own chroma, not of what
+is left; listed too.
 
 What moved (the same tests' run on the whitened tip, run/stage-1275/f56aba627; limits kept except where listed):
 
