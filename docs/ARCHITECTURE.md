@@ -1924,6 +1924,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`) `lab/text_player`: `hold NAME SECONDS`, a button kept down.
 - (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`) `Ui::covered` names an open side panel too (`Impl::panel_over`).
 - (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`) `HandPlayer::screen` tells `Ui::covered` of what it lists.
+- (Stage 1354, `docs/TDD_1354_STREAM_ON_ITS_LAYER.md`) `ui_compose`: `Impl::nearer_eye`, the one rule a vessel's glass and its stream are on the hand's layer by.
 - (Stage 1231, `docs/TDD_1231_POUR_TOLD.md`) `ui_a11y`: a pour's bars in the tree (`bars_told`, as `paint_bar` last had them); `ui_controls`: its stop said (`say_poured`).
 - (Stage 1349, `docs/TDD_1349_TOLD_WHILE_HELD.md`) `ui_a11y`: the vessel under a hand that carries something told through the one door (`carried_over`); a booknote's value its panel pinned or not.
 - (Stage 1371, `docs/TDD_1371_TOLD_WHATEVER_CHOSEN.md`) `ui_a11y`: the item pointed at told through the one door whatever is chosen (`pointed_at`).
