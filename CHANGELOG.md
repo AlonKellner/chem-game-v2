@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1519; tooling: what every salt a bench can make dries into, as a list)
+
+- **A list of the salts with nowhere to go** (the red team's finding C-25; asked for by the Simulation group's lead as
+  the data gate behind C-14). A solution boiled down gives its ions up to a solid; a pair of ions with no solid in
+  `data/species.json` can only stay a liquid, at any heat (C-14's cobalt nitrate: liquid water at 491 °C).
+  `tools/dry_into.py` lists every cation and anion some bench's vessels can bring together and the solids of the pair
+  (its formula, with water of its own, or an oxide for a hydroxide). On this main: 190 pairs, 57 with a solid, 132
+  with none: sodium hydroxide (39 benches), potassium hydroxide (21), copper chloride (8), the nitrates and
+  thiocyanates of iron(III), copper and cobalt.
+  - **A list, not yet a gate**: ctest `dry_into` prints it and fails nothing; `--strict` is the failure it becomes once
+    each pair has a solid or a declared line (`data/dry_into.json`: a gas that leaves, a melt; ammonium hydroxide's is
+    its first). `dry_into_self_test`: a solid taken out of the data is found missing, a declared pair is not listed.
+  - **No behaviour changes**: no record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

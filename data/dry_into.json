@@ -1,0 +1,7 @@
+{
+	"format": "chem-dry-into/1",
+	"note": "Where a pair of ions goes when its solution dries, for a pair with no solid of its own in species.json (tools/dry_into.py, Stage 1519): a gas that leaves, a melt. One line a pair, with its reason. No number lives here.",
+	"declared": [
+		{"cation": "NH4+1", "anion": "OH-1", "into": "ammonia", "why": "ammonium hydroxide is ammonia in water: it leaves as the gas (species.json's ammonia), and no solid of it exists at a bench's temperatures"}
+	]
+}

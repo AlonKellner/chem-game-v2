@@ -1250,6 +1250,13 @@ if(CHEM_BUILD_TESTS)
     foreach(t simplifications_drift simplifications_drift_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
     endforeach()
+    # (Stage 1519) what every salt a bench can make dries into (tools/dry_into.py): a list, failing nothing yet; its
+    # self-test: a solid taken out of the data is found missing
+    add_test(NAME dry_into COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dry_into.py)
+    add_test(NAME dry_into_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dry_into.py --self-test)
+    foreach(t dry_into dry_into_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/dry_into.py" "reads:data/species.json" "reads:data/dry_into.json" "reads:data/benches")
+    endforeach()
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
     add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)

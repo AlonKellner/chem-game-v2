@@ -38,7 +38,7 @@ header. The clauses stage by stage follow, a section a layer.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments, puzzles (`puzzles.json`, `puzzles/`: Stage 1174); the screen's font (`fonts/`, Open Sans under the OFL; `font_metrics.json` its advances: Stage 1240);
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
-  golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`;
+  golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). `dry_into.json` (Stage 1519): where a pair of ions with no solid of its own goes as its solution dries, a declared line each (`tools/dry_into.py`, the list of the pairs with neither). Every number has an entry in `data/sources.json`;
   (Stage 1207) but a model's own folder's, `data/models/<id>/` (its `model.json`, chem-model/1), each in its own `sources.json`.
 - `docs/evaluation/` — (Stage 681) the engine's evaluation (`docs/EVALUATION.md`): `cases.json`, the development and
   validation cases; (Stage 690) `runs/`, each case's run (chem-evaluation-run/1, its session and bench beside it) and
