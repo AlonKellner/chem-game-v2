@@ -86,6 +86,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1291.2 (2026-12-24, Stage 1216; the Windows build compiles again)
+
+- `docs/TDD_1216_WINDOWS_COMPILES.md`. One comparison in the palette, ambiguous on Windows since Stage 1166. No behaviour of the lab
+  and no record moves.
+
 ## 0.1291.1 (2026-12-24, Stage 1206; a supply's stock)
 
 - `docs/TDD_1206_STOCK.md`. A supply may say `"stock": n`: the cabinet gives it at most n times, then refuses with
