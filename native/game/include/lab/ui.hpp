@@ -616,6 +616,7 @@ public:
 	//   nm:<spectrophotometer>@<nm> (its slider)   nm:<spectrophotometer>:<+|->   blank:<spectrophotometer>
 	//   predict:<n> (the n-th prediction's field)   predict:make (Stage 55)
 	//   cell:<spectrophotometer> (its cell holder's switch)   cell:<spectrophotometer>:<+|-> (Stage 56)
+	//   supply:<id> (Stage 1206: a supply in the cabinet, where a copy on the bench bears its id, as item:<id> names it)
 	//   menu:author:new (the list's "author a new bench")   menu:author:<id> (a row's "author", in sight)
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.

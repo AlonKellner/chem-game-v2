@@ -84,8 +84,9 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: first order, fitted by Kissinger's method to Trittschack, Grobety and Brodard 2014's DTG peaks (Phys. Chem. Minerals 41, Table 2: brucite under N2 at 1 to 32 K/min): Ea 145.5 kJ/mol (Butt et al. 1996 measured 146 isothermally), A 2.014e9 /s; every peak within 2 K
 - `optics/flame_ch.csv`: CH*'s A-X bands from Huber and Herzberg's constants (NIST WebBook), its vibration at 4600 K (Carinhana et al. 2008), made by tools/flame_light.py
 - `optics/flame_c2.csv`: C2*'s Swan bands from Brooke, Bernath, Schmidt and Bacskay's constants and Einstein coefficients (JQSRT 124, 11, 2013), rotation at 2000 K, vibration at 3000 K, made by tools/flame_light.py
-- `flame.json`: potassium's 404 nm pair against its 766.5 nm line in a propane flame at 1900 C: the share that gives their Table 3's colour for both, (0.676, 0.238) (Meyerriecks and Kosanke)
-- `flame.json`: copper(II) chloride in water in a propane flame: its chloride's band at 436 nm a quarter of its hydroxide's at 546 (Meyerriecks and Kosanke, Fig. 17, read off it), at 0.2 M (their copper nitrate's; its own not printed)
+- `flame.json`: (Stage 1195; Stage 498's let_out) potassium's two pairs, 404.4/404.7 and 766.5/769.9 nm, together (0.676, 0.238) in a propane flame at about 1900 C holding 0.1 M potassium nitrate (Meyerriecks and Kosanke, Table 3 and Table 1): the depth of every line's self-absorption is set by it
+- `flame.json`: (Stage 1195) CIAAW's abridged standard atomic weights (as elements.json's): what a line's Doppler width goes with
+- `flame.json`: copper(II) chloride in water in a propane flame: its chloride's band at 436 nm a quarter of its hydroxide's at 546 (Meyerriecks and Kosanke, Fig. 17, read off it), at 0.2 M (their copper nitrate's; its own not printed); (Stage 1195) taken for calcium's, strontium's and barium's chlorides too, none of whose is printed
 - `optics/media.json`: CH*, C2* and CO2* as a premixed methane flame's spectrum at phi 1.22 has them (Nori, Georgia Tech, 2008), a diffusion flame's by Giassi et al. (2016), C2* against CH* by Kojima et al.; each scale the luminance of the emitter before it
 - `species.json`: the carbinol's enthalpy and heat capacity its parts' (CV+ and OH-): the fading's reaction enthalpy and its change of heat capacity nought, none read (Stage 87); at the lab's hydroxide the fading goes to its end at any temperature
 - `species.json`: Ritchie 1986 (Can. J. Chem. 64, 2239), pK_R+ 9.39 for CV+ + H2O -> CVOH + H+ at 25 C, as Horn's thesis (LMU Munich 2011, Table 2.1) tabulates it: the entropy that gives it on the model's water and hydrogen ion (log K 4.615 from OH-, at the model's pKw 14.005)
@@ -500,6 +501,17 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: the second-order line of the pure salt at 480 C (Freeman and Rudloff 1968, AD0832051, Fig. 10, p. 51), its slope over its intercept read off the plot, 7.95e-5 /s, carried by 51 kcal/mol: 5.00e10 /s; nothing fitted to the runs it is checked against (Stage 1037)
 - `reactions.json`: a line by least squares through ln k of eight stretches at one temperature (260 to 339 C) in four of the five runs of Goldblatt's Table 4C (thesis, Brunel University, 1998, p. 4-19; 80 : 20 by weight, 7 to 9 mg, nitrogen), each read as first order between its two shares: 268.3 /s and 63.70 kJ/mol, the worst stretch 2.06 times off the line; its fifth run (316 C) left out, and its rate there is 0.64 of the line's (Stage 911)
 - `reactions.json`: from the temperatures at which half had gone, heated at 10 C a minute, with 0.14 to 4.05 mol % of the dioxide against 8 to 26 % (Goldblatt's Table 4A, p. 4-17): the constant that gives each, over the law's own, 0.30, 0.52, 0.95 and 2.05 at 0.14, 0.42, 1.55 and 4.05 %, and about 3.0 from 8 % up: a power of 0.56, level from 9.6 mol % (Stage 911)
+- `species.json`: (Stage 1196) the NBS tables (Wagman et al. 1982), p. 2-167, read on the scanned page: NiSO4.4H2O(cr) -2104.1 kJ/mol, NiSO4(cr) -872.91
+- `species.json`: (Stage 1196) to the measured steam over the hexahydrate and the tetrahydrate, log10(p/Torr) = 9.34 - 2478 K/T from 313.15 to 327.15 K (Koehler and Zaeske 1964, as Archer 1999, section 15, gives it), with the table's own hexahydrate
+- `species.json`: (Stage 1196) Weller 1965's heat capacity 99.08 J/(mol K) and Stuve, Ferrante and Ko 1978's entropy 101.3, as Archer 1999, section 12, gives them; NBS's own 138 and 92 are of 1863 and an estimate
+- `species.json`: (Stage 1196) no source read gives it: the anhydrous salt's and what the first water adds in five neighbours, -315.98 kJ/mol the mean of Mg -317.2, Zn -321.69, Cu -314.47, Mn -311.25 and Fe -315.29 (NBS 1982)
+- `species.json`: (Stage 1196) the monohydrate's entropy the anhydrous salt's and the first water's in Mg, Zn and Cu, 33.3 J/(mol K) the mean of 34.8, 28.0 and 37 (NBS 1982), its heat capacity the anhydrous salt's and copper sulfate's first water's 34; the tetrahydrate's heat capacity between the monohydrate's and the hexahydrate's 327.86, three fifths of the way
+- `species.json`: (Stage 1196) from the crystals' cells: the monohydrate's 3.357 g/cm3 from the synthetic crystal's (Handbook of Mineralogy, dwornikite: C2/c, 6.824, 7.594, 7.457 A, 117.79 degrees, Z 4); the anhydrous salt's 4.01 from Dimaras 1957's (COD 2310561: Cmcm, 256.217 A3, Z 4)
+- `species.json`: (Stage 1196) none read: its molar volume between the monohydrate's 51.5 cm3/mol and the hexahydrate's 126.6, three fifths of the way
+- `reactions.json`: (Stage 1196) 15 +- 2 kcal/mol, of powder in vacuum from 35 to 50 C (Thomas and Renshaw 1969, as Manomenova, Rudneva and Voloshin 2016, Russ. Chem. Rev. 85, 585, give it), measured there for the loss to the monohydrate; taken for the first two waters in air
+- `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
+- `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
+- `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
 
 ## Works of the United States government
 
@@ -624,6 +636,7 @@ Numbers from a publication whose publisher reserves its articles, figures or tab
 - `flame.json`: (Stage 535) a methane and air diffusion flame's temperature by its mixture, 9 mm up NIST's slot burner, the thermocouple's radiation corrected: 26 points read off Fig. 4 of Norton, Smyth, Miller and Smooke, Combust. Sci. Technol. 90, 1 (1993)
 - `optics/flame_co2.csv`: CO2*'s continuum, Raposo et al. (2021), Table S.1, at 2000 K, made by tools/flame_light.py
 - `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: copper monochloride's bands, nm and relative intensity
+- `flame.json`: (Stage 1195) Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: the alkaline earths' monochlorides' bands (their chlorides milled into perchloroethylene and sprayed into a propane flame), nm and relative intensity
 - `optics/phenolphthalein_dianion.csv`, `optics/bromothymol_blue_yellow.csv`, `optics/bromothymol_blue_blue.csv`, `optics/methyl_red_acid.csv`, `optics/methyl_red_base.csv`: read from published plots (Tamura et al. 1996 Fig. 1; Hoang et al. 2026 Fig. 2(d) scaled to the IChO 2017 absorptivities; Tobey 1958 Fig. 2), each file's header saying how; nought past each plot's end (Stage 64)
 - `smell/table.json`: (Stage 684) Abraham, Sanchez-Moreno, Cometto-Muniz and Cain 2012, Chem. Senses 37, 207: odour detection thresholds in air, log(1/ODT) with ODT in ppm by volume
 
@@ -657,6 +670,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [aoki2021malachite] Aoki; Yamamoto; Koga (2021). Thermal decomposition of spherically granulated malachite: physico-geometrical constraints and overall kinetics. Physical Chemistry Chemical Physics 23, 15107-15118. https://doi.org/10.1039/d1cp02519h
 - [aqion2026diffusion] aqion.de (2026). [aqion.de's table of ionic diffusion coefficients, after Vanysek]. https://www.aqion.de (accessed 2026-12-22)
 - [archer1990dielectric] Archer; Wang (1990). The Dielectric Constant of Water and Debye-Hückel Limiting Law Slopes. Journal of Physical and Chemical Reference Data 19, 371-411. https://doi.org/10.1063/1.555853
+- [archer1999nickel] Archer (1999). Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds. Journal of Physical and Chemical Reference Data 28, 1485-1507. https://doi.org/10.1063/1.556044
 - [assael2006metals] Assael; et al. (2006). Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron. Journal of Physical and Chemical Reference Data 35, 285-300. https://doi.org/10.1063/1.2149380
 - [assael2012viscosity] Assael; et al. (2012). Reference Data for the Density and Viscosity of Liquid Cadmium, Cobalt, Gallium, Indium, Mercury, Silicon, Thallium, and Zinc. Journal of Physical and Chemical Reference Data 41, 033101. https://doi.org/10.1063/1.4729873
 - [assael2013ethanol] Assael; et al. (2013). Reference Correlation of the Thermal Conductivity of Ethanol from the Triple Point to 600 K and up to 245 MPa. Journal of Physical and Chemical Reference Data 42, 023102. https://doi.org/10.1063/1.4797368
@@ -680,6 +694,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [brand2026stirbar] BRAND (2026). [PTFE-coated magnetic stirring bar 137120, 25 x 6 mm, listing].
 - [brown1998structural] Brown, C. P.; Duda, R. O. (1998). A structural model for binaural sound synthesis. IEEE Transactions on Speech and Audio Processing 6(5), 476-488. https://doi.org/10.1109/89.709673
 - [buck2002ph] Buck (2002). Measurement of pH. Definition, standards, and procedures (IUPAC Recommendations 2002). Pure and Applied Chemistry 74, 2169-2200. https://doi.org/10.1351/pac200274112169
+- [buckingham1920efflux] Buckingham, E.; Edwards, J. D. (1920). Efflux of gases through small orifices (359). Scientific Papers of the Bureau of Standards 15, 573. https://doi.org/10.6028/nbsscipaper.023
 - [bugajski1986magnesium] Bugajski; Gamsjäger (1986). Dissolution kinetics of MgO in aqueous, acidic media. Monatshefte für Chemie Chemical Monthly 117, 763-772. https://doi.org/10.1007/bf00810067
 - [burns1966persulfate] Burns (1966). [Thesis on the persulfate-iodide reaction]. Oregon State University.
 - [butt1996magnesium] Butt; et al. (1996). Kinetics of Thermal Dehydroxylation and Carbonation of Magnesium Hydroxide. Journal of the American Ceramic Society 79, 1892-1898. https://doi.org/10.1111/j.1151-2916.1996.tb08010.x
@@ -710,6 +725,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [darrall1968triiodide] Darrall; Oldham (1968). The diffusion coefficients of the tri-iodide ion in aqueous solutions. Journal of the Chemical Society A: Inorganic, Physical, Theoretical, 2584. https://doi.org/10.1039/j19680002584
 - [davis2025calorimetry] Davis; Hill; Hast (2025). Green Calorimetry through 3D Printing─Coffee Cup Calorimetry. Journal of Chemical Education 102, 1281-1284. https://doi.org/10.1021/acs.jchemed.4c01511
 - [diki2021iron] Diki; et al. (2021). Mild steel corrosion inhibition by synthesized 7-(Ethylthiobenzimidazolyl) Theophylline. Journal of Electrochemical Science and Engineering 11, 97. https://doi.org/10.5599/jese.952
+- [dimaras1957nickel] Dimaras (1957). [The crystal structure of anhydrous nickel sulfate (COD 2310561)]. Acta Crystallographica 10, 313-315. https://www.crystallography.net/cod/2310561.html
 - [dryer1973methane] Dryer; Glassman (1973). High-temperature oxidation of CO and CH4. Symposium (International) on Combustion 14, 987-1003. https://doi.org/10.1016/s0082-0784(73)80090-6
 - [dupont2020filmtec] DuPont (2020). DuPont FilmTec BW30-400 Product Data Sheet (45-D01505-en Rev. 4). https://cdn.shopify.com/s/files/1/0529/9529/3345/files/RO-FilmTec-BW30-400-PDS-45-D01505-en.pdf
 - [dwk2015duran] DWK Life Sciences (2015). DURAN technical information (DURAN 09, version 5.2.2). (version 5.2.2).
@@ -727,6 +743,8 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [foote1915copper] Foote (1915). [Solubility of copper sulfate in sulfuric acid (1915, 1919)].
 - [fowkes1964attractive] Fowkes, F. M. (1964). Attractive forces at interfaces. Industrial & Engineering Chemistry 56, 40-52. https://doi.org/10.1021/ie50660a008
 - [fpe2016sucrose] Elsevier (2016). [Water activity of sucrose solutions at 298.15 K]. Fluid Phase Equilibria. https://doi.org/10.1016/j.fluid.2016.12.024
+- [freeman1967oxides] Freeman, E. S.; Rudloff, W. K. (1967). The catalytic activity of metal oxides on thermal decomposition reactions (AD0814879). IIT Research Institute. https://archive.org/details/DTIC_AD0814879
+- [freeman1968catalysis] Freeman, E. S.; Rudloff, W. K. (1968). The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions (AD0832051). IIT Research Institute. https://archive.org/details/DTIC_AD0832051
 - [fukuda2019hydroxide] Fukuda; Favergeon; Koga (2019). Universal Kinetic Description for Thermal Decomposition of Copper(II) Hydroxide over Different Water Vapor Pressures. The Journal of Physical Chemistry C 123, 20903-20915. https://doi.org/10.1021/acs.jpcc.9b04704
 - [fuller1966method] Fuller; Schettler; Giddings (1966). New method for prediction of binary gas-phase diffusion coefficients. Industrial & Engineering Chemistry 58, 18-27. https://doi.org/10.1021/ie50677a007
 - [galleguillos2003solubility] Galleguillos; Taboada; Graber (2003). Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K. Journal of Chemical & Engineering Data 48, 405-410. https://doi.org/10.1021/je020173z
@@ -737,11 +755,13 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [goldberg1985thermodynamics] Goldberg, R. N.; Parker, V. B. (1985). Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions. Journal of Research of the National Bureau of Standards 90, 341. https://doi.org/10.6028/jres.090.024
 - [goldberg2002thermodynamic] Goldberg; Kishore; Lennen (2002). Thermodynamic Quantities for the Ionization Reactions of Buffers. Journal of Physical and Chemical Reference Data 31, 231-370. https://doi.org/10.1063/1.1416902
 - [goldblatt1998manganese] Goldblatt, N. Z. (1998). The characterisation of Manganese (IV) compounds and the study of the thermal decomposition of Potassium Chlorate alone and with Mn(IV) and other oxides and salts. Brunel University. http://bura.brunel.ac.uk/handle/2438/5260
+- [gottfried1932perchlorat] Gottfried, C.; Schusterius, C. (1932). Die Struktur von Kalium- und Ammoniumperchlorat. Zeitschrift für Kristallographie 84, 65-73. https://www.crystallography.net/cod/1010611.cif
 - [hagemann1999lead] Hagemann (1999). [Pitzer parameters and constants of lead(II) in salt solutions].
 - [hamer1970conductance] Hamer; DeWane (1970). Electrolytic conductance and the conductances of the halogen acids in water (NSRDS-NBS 33). https://nvlpubs.nist.gov
 - [hamer1972activity] Hamer; Wu (1972). Osmotic Coefficients and Mean Activity Coefficients of Uni-univalent Electrolytes in Water at 25°C. Journal of Physical and Chemical Reference Data 1, 1047-1100. https://doi.org/10.1063/1.3253108
 - [harper1913thermometer] Harper (1913). Thermometric lag. Bulletin of the Bureau of Standards 8(4), 659. https://doi.org/10.6028/bulletin.201
 - [harvie1984mineral] Harvie; Moller; Weare (1984). The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C. Geochimica et Cosmochimica Acta 48, 723-751. https://doi.org/10.1016/0016-7037(84)90098-x
+- [hayat2025sulfates] Hayat (2025). Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents. PUC-Rio. https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF
 - [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
 - [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
 - [heyrovska2016mercury] Heyrovska, R. (2016). Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves. Journal of The Electrochemical Society 163, H639-H641. https://doi.org/10.1149/2.0301608jes
@@ -782,6 +802,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [kimble2026centrifuge] Kimble (2026). KIMAX 0553832C, 50 mL conical centrifuge tube (Fisher Scientific's listing). (accessed 2026-12-12)
 - [king1931persulfate] King; Jacobs (1931). The oxidation of iodide ion by persulfate ion. IV. Kinetics of the reaction in highly dilute aqueous solution. Journal of the American Chemical Society 53, 1704-1714. https://doi.org/10.1021/ja01356a010
 - [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com
+- [kohler1964nickel] Köhler; Zäske (1964). [Steam pressures over nickel sulfate's hydrates]. Zeitschrift für anorganische und allgemeine Chemie 331, 1.
 - [korad2026ka3000] Korad (2026). Korad KA3000 series datasheet.
 - [koutian2017cyclohexane] Koutian; et al. (2017). Reference Correlation of the Thermal Conductivity of Cyclohexane from the Triple Point to 640 K and up to 175 MPa. Journal of Physical and Chemical Reference Data 46, 013102. https://doi.org/10.1063/1.4974325
 - [krumgalz1996volumetric] Krumgalz; Pogorelsky; Pitzer (1996). Volumetric properties of single aqueous electrolytes from zero to saturation concentration at 298.15 K represented by Pitzer's ion-interaction equations. Journal of Physical and Chemical Reference Data 25, 663-689. https://doi.org/10.1063/1.555981
@@ -803,6 +824,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [macinnes1939electrochemistry] MacInnes (1939). The Principles of Electrochemistry. Reinhold. https://archive.org/details/dli.ernet.474912
 - [majima1980copper] Majima (1980). Acid dissolution of cupric oxide. Metallurgical Transactions B 11, 209-214. https://doi.org/10.1007/bf02668403
 - [malmberg1956dielectric] Malmberg; Maryott (1956). Dielectric constant of water from 0 to 100 C. Journal of Research of the National Bureau of Standards 56(1), 1. https://doi.org/10.6028/jres.056.001
+- [manomenova2016nickel] Manomenova; Rudneva; Voloshin (2016). Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology. Russian Chemical Reviews 85, 585-609. https://doi.org/10.1070/RCR4530
 - [marcus1991ionic] Marcus (1991). Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K. J. Chem. Soc., Faraday Trans. 87, 2995-2999. https://doi.org/10.1039/ft9918702995
 - [marcus2012hydronium] Marcus (2012). Ions in water and biophysical implications. Springer. https://doi.org/10.1007/978-94-007-4647-3
 - [marelac2026] CRAN (2026). marelac (R package).
@@ -811,6 +833,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
+- [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
 - [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
@@ -843,6 +866,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [pitzer1991activity] Pitzer (1991). Activity Coefficients in Electrolyte Solutions, 2nd edition. CRC Press.
 - [porciuncula2012aluminium] Porciuncula; et al. (2012). Production of hydrogen in the reaction between aluminum and water in the presence of NaOH and KOH. Brazilian Journal of Chemical Engineering 29, 337-348. https://doi.org/10.1590/s0104-66322012000200014
 - [prohaska2022atomic] Prohaska; et al. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94(5), 573-600. https://doi.org/10.1515/pac-2019-0603
+- [prohaska2022weights] Prohaska, T. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94, 573-600. https://doi.org/10.1515/pac-2019-0603
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
 - [pytzer2026] pytzer (2026). pytzer.
 - [querry1985optical] Querry (1985). Optical constants. CRDC-CR-85034. https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o

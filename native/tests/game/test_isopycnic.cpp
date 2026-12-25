@@ -158,3 +158,28 @@ TEST_CASE("isopycnic: a micropipette's tip dipped at a height (depth:<vessel>:<m
 		CHECK(high.first < 0.002);
 	}
 }
+
+TEST_CASE("isopycnic: followed strictly out of the rotor, its tube is drawn as it was when the bench opened (no condenser's picture: its link to the chamber left with the rotor) and the step's dip at 40 mm draws from it (Stage 1041)") {
+	std::string why;
+	const std::unique_ptr<lab::Pupil> opened = lab::Pupil::open(read("data/benches/isopycnic.json"), read("data/tutorials/isopycnic.json"), true, why);
+	REQUIRE_MESSAGE(opened != nullptr, why);
+	lab::Pupil &p = *opened;
+	// the tube's height on the screen, px per cm, read of where its marks are
+	const auto px_cm = [&] {
+		float x = 0.0f, y0 = 0.0f, y40 = 0.0f;
+		REQUIRE(p.ui->locate("depth:tube_a:0", x, y0));
+		REQUIRE(p.ui->locate("depth:tube_a:40", x, y40));
+		return static_cast<double>(y0 - y40) / 4.0;
+	};
+	const double at_first = px_cm();
+	p.last_step = 3; // (out of the rotor)
+	REQUIRE_MESSAGE(lab::follow_through(p, 400000, why), why);
+	MESSAGE("at first " << at_first << " px/cm, out of the rotor " << px_cm());
+	CHECK(!p.item("tube_a")->condenser);
+	CHECK(px_cm() == doctest::Approx(at_first));
+	std::string missed;
+	REQUIRE_MESSAGE(p.drag("item:micro1", "depth:tube_a:40", missed), missed);
+	p.frames(30);
+	CHECK(p.ui->message().find("Not now") == std::string::npos);
+	CHECK(p.item("micro1")->condensed_ml > 0.1);
+}

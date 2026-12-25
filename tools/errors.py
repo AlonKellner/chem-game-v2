@@ -23,6 +23,8 @@ nothing). Kinds:
   main_fails      (Stage 1022) a test entry that failed on main alone when a train's search asked it (Stage 1021's
                   land/main_fails.jsonl): a row does not go when its fault does, so it is closed by hand (errors.py fixed),
                   and a later row opens it again, with the owner it had
+  main_entry      (Stage 1271) a test that fails on main now (land/main_known.json), its shards one row, since the commit it
+                  first failed on: a run's row (main_red) says one fails, and a new one hid behind a known one's note
   out_of_queue    a branch the train left out, not queued again
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   queued_behind   (Stage 1197) a branch queued at a commit its owner has pushed past, by BEHIND_S: the train takes the older
@@ -93,7 +95,7 @@ LOOP_LEAST = 4
 LONG_MIN = {"stage": 90, "preland": 75, "main": 90, "remote": 120, "impact": 360, "verify-main": 360, "smooth": 240, "platforms": 240}
 JOB_LONG_MIN = {"stage": 45, "preland": 45, "main": 45}   # a job itself (the Godot suite's hangs, 2026-12-22)
 JOBS_READ = 12               # runs whose jobs one read asks for, at most
-FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14}
+FINISH_H = {"verify-main": 12, "smooth": 30, "impact": 60, "platforms": 14, "smooth-blame": 30}  # (Stage 1268: seven of its runs cancelled at their limit, 60 h unseen)
 LAND_FINISH_H = {"main": 2}  # (Stage 935) a workflow each land starts: a land no finished run judges for longer than this
 HELD_S = 0.5 * HOUR          # (Stage 916) a branch held in the queue for a stage under it that nobody has queued
 SIGNED_IDLE_S = 1 * HOUR
@@ -129,7 +131,7 @@ BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed 
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
 TOOL_OWNER = {"train_failed": "Flow", "land_held": "Flow", "land_stalled": "Flow", "conductor_down": "Flow", "lane_idle": "Flow", "repo_upkeep": "Watch", "gate_loop": "Flow",
               "main_unverified": "Flow", "slots_refused": "Dev", "local_hung": "Dev", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
-MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms")  # (Stage 893: Windows, Linux, the web)
+MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 RENAMED = {"dev-cycle": "Dev", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 
@@ -218,11 +220,12 @@ def owed_records(lines):
 	marks, owed = [], {}
 	at = lambda t: calendar.timegm(time.strptime("2000-" + t, "%Y-%m-%d %H:%M:%S"))
 	for line in lines:
-		m = re.match(r"(\d\d-\d\d \d\d:\d\d:\d\d) train: (?:stage-\S+: its merge (?:marks|puts) (.+?)'s (?:records|points)|([0-9a-f]{9}) pushed to land/)", line)
-		if m and m[2]:
-			marks.append((at(m[1]), set(re.split(r",\s*", m[2]))))
+		m = re.match(r"(\d\d-\d\d \d\d:\d\d:\d\d) train: (?:stage-\S+: (?:its merge (?:marks|puts) (.+?)'s (?:records|points)"
+		             r"|its records of ([a-z0-9_, ]+) were made before main's|boarded on its gate's 'records' \(([a-z0-9_, ]+))|([0-9a-f]{9}) pushed to land/)", line)
+		if m and not m[5]:  # (Stage 1260) the last two: a branch's own records that the train makes again
+			marks.append((at(m[1]), set(re.split(r",\s*", (m[2] or m[3] or m[4]).strip(", ")))))
 		elif m:
-			owed[m[3]] = set().union(*(ids for t, ids in marks if 0 <= at(m[1]) - t <= OWED_S))
+			owed[m[5]] = set().union(*(ids for t, ids in marks if 0 <= at(m[1]) - t <= OWED_S))
 	return owed
 
 
@@ -249,6 +252,9 @@ def owed_alone(found, ids, known=()):
 	return bool(pairs) and not found.get("why") and all(ok(t, n) for t, n in pairs)
 
 
+KNOWN_ALONE = "main's known failures alone"
+
+
 def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=None, known=None):
 	"""GitHub's runs, the newest first as gh gives them. JOBS_OF(id) a run's jobs. EARLY: `early_runs`. OWED:
 	`owed_records`; FAILS_OF(id, its failed jobs) what a run failed on, asked only where something could excuse it: a train that
@@ -256,6 +262,10 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 	def excused(r, red):
 		ids = (owed or {}).get(r["headSha"][:9]) or None
 		return bool((ids or known) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, known or {})
+	def causes(r, red, else_):
+		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
+		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
+		return [KNOWN_ALONE] if known and fails_of and owed_alone(fails_of(r["databaseId"], red), None, known) else else_
 	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
 	out, by, asked = {}, {}, [0]
 
@@ -296,7 +306,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], [fin[0]["url"]])
+				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -341,7 +351,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
 					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
-					    [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]])
+					    causes(r, len(red), [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]]))
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
 			if age > bound or slow:
@@ -559,6 +569,22 @@ def of_main_fails(rows, closed):
 	for k, rs in by.items():
 		out[k] = error("main_fails", rs[0]["at"], f"{k.split(':', 1)[1]} fails on main alone ({len(rs)} times, last at "
 		    f"{str(rs[-1].get('main'))[:9]}; {rs[-1].get('log')})", last.get(k, {}).get("owner", "?"))
+	return out
+
+
+def of_known(got, now):
+	"""(Stage 1271) A row for each test of main's known failures (land/main_known.json, GOT), the trains' excuse over or not."""
+	if now - got.get("at", 0) > KNOWN_OLD_S or not isinstance(got.get("known"), dict):
+		raise ValueError("main_known.json is old or not whole")
+	by, out = {}, {}
+	for n, i in got["known"].items():
+		by.setdefault(re.sub(r"^([a-z_]+\.[a-z_0-9]+\.\d+)\.\d+$", r"\1", n), []).append((n, i))
+	for test, es in by.items():
+		since = min(iso_s(i["since_at"]) if i.get("since_at") else now for _, i in es)
+		trees = sorted({i.get("tree") or "?" for _, i in es})
+		out[f"main_entry:{test}"] = error("main_entry", since, f"{test} fails on main ({', '.join(trees)}; {len(es)} "
+		    f"entr{'y' if len(es) == 1 else 'ies'}, first seen at {str(es[0][1].get('since'))[:9]}; the last run {es[0][1].get('run')})"
+		    + (": the trains excuse it no longer" if any(i.get("expired") for _, i in es) else ""), causes=trees)
 	return out
 
 
@@ -792,6 +818,7 @@ def gather(now):
 	source("lanes", None, lambda: lanes_now(d, queue, states, now))
 	source("cycles", None, lambda: of_cycles(hold_cycles(queue), queue, own))
 	source("behind", None, lambda: of_behind(pushed_past(queue), now, own))
+	source("main_known", None, lambda: of_known(load(os.path.join(d, "main_known.json"), {}), now))
 	fails = os.path.join(d, "main_fails.jsonl")
 	source("main_fails", None, lambda: of_main_fails(lines_of(fails) if os.path.exists(fails) else [], closed_rows(now, now)))
 	source("inbox", None, lambda: of_inbox(asked := inbox.requests(), load(os.path.join(d, "alarms.json"), {}), queue, states, landed,
@@ -805,7 +832,7 @@ def gather(now):
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
-             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
+             "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
              "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
@@ -1106,6 +1133,12 @@ def self_test():
 	       "12-24 17:59:37 train: " + "b" * 9 + " pushed to land/train while its points are checked: CI's full gate runs on it"]
 	owed = owed_records(log)
 	assert owed == {"a" * 9: {"yield", "solubility", "alum"}, "b" * 9: set()}, owed
+	# (Stage 1260) 2026-12-24 19:58: 2da85d6da's oxygen_chlorate, said another way, raised the train
+	own_ = ["12-24 19:58:59 train: stage-1091: its records of oxygen_chlorate, job were made before main's game files moved: made on the train's tip",
+	        "12-24 19:59:00 train: stage-1092: boarded on its gate's 'records' (quota, vacuum): made on the train's tip before its CI",
+	        "12-24 19:59:01 train: stage-1093: its records of 40 experiments were made before main's game files moved: left to CI's gate (over 12 to make on the Mac); those CI finds moved made after",
+	        "12-24 19:59:04 train: " + "c" * 9 + " pushed to land/train while its points are checked: CI's full gate runs on it"]
+	assert owed_records(own_) == {"c" * 9: {"oxygen_chlorate", "job", "quota", "vacuum", "40 experiments"}}, owed_records(own_)
 	went = lambda *names, why=(): lambda i, red: {"entries": {"core": list(names)}, "why": list(why)}
 	going = [run("preland", "land/train", "", 40, status="queued")]
 	red = [job("shard (9)", "completed", "failure"), job("shard (4)", "queued")]
@@ -1120,6 +1153,12 @@ def self_test():
 	known = known_now(kf, now)
 	assert set(known) == {"lab_tests.kept.1", "lab_tests.recorder.1.2", "chem_tests.x.1"} and known_now(dict(kf, at=now - 7 * HOUR), now) == {} == known_now({}, now)
 	assert R([bad], known=known, fails_of=went("lab_tests.kept.1", "lab_tests.recorder.1.2")) == {}
+	# (Stage 1271) main's own run red by those alone: still a row, but one cause, whichever land's run it is
+	mr, rj = run("main", "main", "failure", 60, 30), [job("gate (full) / shard-linux (0)", "completed", "failure")]
+	mg = run("main", "main", "", 65, status="in_progress")
+	of = lambda *n, **k: [R(rs, js, known=known, fails_of=went(*n, **k))["main_red:main"]["causes"] for rs, js in (([mr], ()), ([mg], rj))]
+	assert of("lab_tests.kept.1") == [[KNOWN_ALONE]] * 2
+	assert all(KNOWN_ALONE not in c for c in of("lab_tests.kept.1", "lab_tests.new.1") + of("lab_tests.kept.1", why=["build: failure"]) + of())
 	for f_ in (went("lab_tests.kept.1", "lab_tests.inspector.3"), went("lab_tests.old.1"), went("chem_tests.x.1"), went(), went("lab_tests.kept.1", why=["build: failure"]),
 	           went("lab_tests.times.2"), went("verify_golden.alum.1")):
 		assert kinds(R([bad], known=known, fails_of=f_)) == ["gate_failed"], "its own, too old, another tree's, unread, a build's, or no train's to make"
@@ -1150,6 +1189,10 @@ def self_test():
 	      R([run("main", "main", "success", 600, 560)]), R(lands + [run("main", "main", "success", 15, 1)]))
 	fires("main_unverified", R([old] + [run("verify-main", "main", "cancelled", 20 * i) for i in range(1, 34)]),
 	      R([old, run("verify-main", "main", "success", 300, 100)]))
+	# (Stage 1268) a workflow after another's, cancelled at its limit each time; and the samples' weekly check
+	fires("main_unverified", R([run("smooth-blame", "main", "cancelled", 400 * i) for i in range(1, 7)] + [run("smooth-blame", "main", "success", 3600, 3500)]),
+	      R([run("smooth-blame", "main", "cancelled", 400), run("smooth-blame", "main", "success", 900, 800)]))
+	fires("main_red", R([run("samples", "main", "failure", 60, 30)]), R([run("samples", "main", "success", 60, 30)]))
 	q = [{"branch": "stage-1", "at": now - 5 * HOUR}]
 	tool = {"at": now - 60, "stages": [9], "subjects": {"9": "Tooling only: x"}}
 	game = lambda h: {"at": now - h * HOUR, "stages": [8], "subjects": {"8": "a tube"}}
@@ -1336,6 +1379,17 @@ def self_test():
 	# (Stage 1022) main's own failures: one entry each, open until closed by hand, opened again by a later row alone
 	rows = [{"at": now - 50, "main": "a" * 40, "entries": ["verify_golden.kc", "verify_golden.beer"], "log": "x.log"},
 	        {"at": now - 20, "main": "b" * 40, "entries": ["verify_golden.kc"], "log": "y.log"}]
+	kn = lambda **a: {"tree": "core", "since": "c" * 40, "since_at": "2026-12-24T18:27:36Z", "run": 5, **a}
+	ke = of_known({"at": now, "known": {"lab_tests.recorder.1.0": kn(), "lab_tests.recorder.1.7": kn(tree="asan"), "lab_tests.kept.1": kn(),
+	               "lab_tests.text_player.13": kn(tree="asan", expired=True), "chem_tests.x": kn(since_at="")}}, now)
+	assert sorted(ke) == ["main_entry:chem_tests.x", "main_entry:lab_tests.kept.1", "main_entry:lab_tests.recorder.1", "main_entry:lab_tests.text_player.13"], ke
+	assert "(asan, core; 2 entries" in ke["main_entry:lab_tests.recorder.1"]["what"] and "no longer" in ke["main_entry:lab_tests.text_player.13"]["what"]
+	assert ke["main_entry:lab_tests.kept.1"]["at"] == iso_s("2026-12-24T18:27:36Z") and of_known({"at": now, "known": {}}, now) == {}
+	try:
+		assert not of_known({"at": now - 7 * HOUR, "known": {}}, now), "an old file: not read, no row closed by it"
+		raise AssertionError("an old main_known.json read as none")
+	except ValueError:
+		fired.add("main_entry")
 	mf = of_main_fails(rows, [])
 	assert sorted(mf) == ["main_fails:verify_golden.beer", "main_fails:verify_golden.kc"] and mf["main_fails:verify_golden.kc"]["at"] == now - 50
 	assert "2 times, last at bbbbbbbbb; y.log" in mf["main_fails:verify_golden.kc"]["what"]
