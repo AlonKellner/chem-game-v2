@@ -1,0 +1,121 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 7 (Stage 1255; PUZZLE_WALKTHROUGHS.md, iteration 3): the cloud that never settles. 50 mL of water clouded with 0.2 g of fine clay (kaolinite of 1.5 um, Stage 1166: 4 g/kg, about 90 % still up after ten minutes), stirred up as the bench is set out; an empty cup and a funnel with paper over a flask: no wait clears it, paper does.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cloudy",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "cloudy water",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"kaolinite": {
+					"g": 0.2,
+					"sizes": [
+						{
+							"um": 1.5,
+							"share": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "empty",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				26,
+				22
+			],
+			"label": "empty"
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				36,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"setup": [
+		{
+			"do": "stir",
+			"vessel": "cloudy",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "stir",
+			"vessel": "cloudy",
+			"on": false
+		}
+	],
+	"goals": [
+		{
+			"id": "clear",
+			"name": "40 mL of clear water",
+			"slot": 1,
+			"item": "flask",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 40
+				},
+				{
+					"quantity": {
+						"what": "kaolinite",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.002
+				}
+			]
+		}
+	]
+}

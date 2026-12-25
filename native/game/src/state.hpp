@@ -543,7 +543,9 @@ Field<S> object(const char *key, std::vector<Field<S>> parts) {
 	f.put = [ps = f.parts](const S &s, const Ctx &ctx) {
 		json o = json::object();
 		for (const Field<S> &p : ps) {
-			o[p.key] = p.put(s, ctx);
+			if (!ctx.digest || p.digest == Digest::Digested) { // (Stage 1215: a part said not to be digested is not, as in `some`)
+				o[p.key] = p.put(s, ctx);
+			}
 		}
 		return o;
 	};

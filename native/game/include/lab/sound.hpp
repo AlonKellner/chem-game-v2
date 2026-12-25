@@ -40,7 +40,7 @@ struct Data {
 	double knock_cos = 0.57735; // (Stage 980) a knock's direction to the listener: every direction's rms cosine
 	double head_m = 0.175, ears_m = 2.0, shadow_least = 0.1, shadow_deg = 150.0, reverb_s = 0.6, reverb_wet = 0.12;
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
-	double events_speed_most = 60.0; // (Stage 1182) the clock's speed its events are heard at, at the most (q1104)
+	double events_speed_most = 60.0; // (Stage 1182) the clock's speed its events are heard at, at the most (q1104 B, Stage 1189)
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
 	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
