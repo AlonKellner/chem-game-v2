@@ -1476,15 +1476,15 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1327,
-			"most_steps": 104,
+			"all_steps": 1183,
+			"most_steps": 63,
 			"samples": 19,
 			"worst": 126.0,
 			"work_all": 11231322594,
 			"work_most": 712968360,
 			"x100": {
-				"all_steps": 557,
-				"most_steps": 93,
+				"all_steps": 293,
+				"most_steps": 22,
 				"samples": 19,
 				"worst": 450.9,
 				"work_all": 2460668569,
@@ -1492,15 +1492,18 @@
 			},
 			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
 			"owed": {
-				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record",
+				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record; its steps too (q1333, 2026-12-25), typed over the caps by hand until Stage 1361: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back.",
 				"work_all": 11231322594,
 				"work_most": 712968360,
 				"x100": {
 					"work_all": 4146511890,
-					"work_most": 623186584
-				}
-			},
-			"steps_why": "Stage 693: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back."
+					"work_most": 623186584,
+					"all_steps": 557,
+					"most_steps": 93
+				},
+				"all_steps": 1327,
+				"most_steps": 104
+			}
 		},
 		"spectra": {
 			"all_steps": 567,
