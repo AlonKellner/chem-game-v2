@@ -60,3 +60,15 @@ water: 2, 2.2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7) and the rows from 250 to 
 4. K' is a mixed constant at 0.10 mol/L. The game's own activities take it to zero ionic strength, as for the dyes it has.
 5. The constant is not exchanged for another, whatever it turns out to be. The gate holds the game to K' at the dataset's own conditions.
 6. The dye's strength is not in the file: if no source gives it, the shape of each spectrum is this file's and the scale another's, named.
+
+## 4. What the dataset gives (2026-12-25)
+
+By the steps of section 3: **pK' = 3.298** (25.0 C, 0.10 mol/L of NaCl, h by the pH). The residual is 0.0036 of absorbance in the mean square's root, 0.0058 in
+the worst column (pH 3.5), of 1.34 at the most. The halves of the range give 3.320 and 3.289; with a column left out, 3.297 to 3.303. So 3.29 to 3.32.
+The red form's peak is at 508 nm, the yellow one's at 464, their curves crossing at 471 (and near 351).
+
+**The same steps on the dataset's methyl red**, a check on the dye already there: pK' 4.80 (4.70 and 4.82 by halves, 4.73 to 4.88 with a column left out; the
+residual 0.026, seven times methyl orange's: two forms do not explain it as well). The game's 4.82 at zero ionic strength is near 4.71 at 0.10 mol/L: within that
+spread. No change is made to it.
+
+The dataset does not give the dye's concentration: the scale is open.
