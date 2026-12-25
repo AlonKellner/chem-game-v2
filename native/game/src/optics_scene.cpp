@@ -2720,7 +2720,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							const double flat = holds(slabs[k]->from_ml + contents::below(*made, lie[3], alone.solid_level)), lift = flat - alone.solid_level;
 							lie[SLABS_LIE + 2 * static_cast<int>(k) + 1] = drawn(flat);
 							lie[RAFT_LIE + 3] = drawn(flat);
-							lie[RAFT_LIE + 6] = drawn(flat); // (Stage 1208) the level it is drawn from: its base, but in a bed seen through
+							lie[RAFT_LIE + 6] = static_cast<double>(k);
 							lie[RAFT_LIE] = drawn(alone.pile.height);
 							lie[RAFT_LIE + 1] = drawn(alone.pile.across);
 							lie[RAFT_LIE + 2] = drawn(alone.pile.deep);
@@ -2734,21 +2734,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// air as the bed's top is. Drawn opaque under its surface too, ice rising from its bed turned white as it went
 				// (freezing_point 11)
 				// As its pores fill toward a block it goes white as its bed does (Stage 554: `heaps`, its haze shut by then): what of
-				// each slab under its surface is drawn grows with it, all of it once a block
+				// each slab under its surface is drawn grows with it, all of it once a block. Its share not drawn (`open`, in 64ths)
+				// in RAFT_LIE + 6's fraction, cut where it is drawn, by its surface as drawn (its levels held as before, Stage 553)
 				if (bed > 0.0 && l.liquid) {
-					const double open = std::clamp(v.heaps(), 0.0, 1.0);
-					for (size_t k = 0; k < slabs.size() && k < static_cast<size_t>(SLABS_MOST); ++k) {
-						double &lo = lie[SLABS_LIE + 2 * static_cast<int>(k)], &hi = lie[SLABS_LIE + 2 * static_cast<int>(k) + 1];
-						lo = lo < lie[15] ? drawn(lo + (std::min(lie[15], hi) - lo) * open) : lo; // (drawn: held while it moves by less than shows)
-						if (!(hi > lo)) {
-							lo = hi = 0.0;
-						}
-					}
-					// and so is its heap's cone, from as high as its slabs are
-					double &from = lie[RAFT_LIE + 6];
-					if (lie[RAFT_LIE] > 0.0 && from < lie[15]) {
-						from = drawn(from + (std::min(lie[15], lie[RAFT_LIE + 3] + lie[RAFT_LIE]) - from) * open);
-					}
+					lie[RAFT_LIE + 6] += 0.5 * std::round(std::clamp(v.heaps(), 0.0, 1.0) * 64.0) / 64.0;
 				}
 				if (!l.liquid) {
 					slabs.clear();
@@ -3440,6 +3429,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			if (!slabs.empty()) {
 				h = fnv(&lie[SLABS_LIE], 2 * SLABS_MOST * sizeof(double), h); // (Stage 485)
+				h = fnv(&lie[RAFT_LIE + 6], sizeof(double), h); // (Stage 1208: and how much of it is seen through)
 			}
 			if (const uint64_t its = held_up_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)]; its != 0) { // (Stage 568: past what it was but for where things lie)
 				h = fnv(&its, sizeof its, h);
@@ -4528,13 +4518,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 485) what lies off its floor: between the lowest and the highest each slab that moved stood and stands
 				for (int k = 0; k < SLABS_MOST; ++k) {
 					const double *a = was + SLABS_LIE + 2 * k, *b_now = lie + SLABS_LIE + 2 * k;
-					if (a[1] > a[0] && b_now[1] > b_now[0]) {
+					if (a[1] > a[0] && b_now[1] > b_now[0] && was[RAFT_LIE + 6] == lie[RAFT_LIE + 6]) { // (Stage 1208: cut alike)
 						// (Stage 553: one that was there and is, its edges that moved alone: a ray within it, or beside it, goes as it did)
 						for (int e = 0; e < 2; ++e) {
 							low = static_cast<float>(a[e]) != static_cast<float>(b_now[e]) ? std::min(low, std::min(a[e], b_now[e])) : low;
 							high = static_cast<float>(a[e]) != static_cast<float>(b_now[e]) ? std::max(high, std::max(a[e], b_now[e])) : high;
 						}
-					} else if (a[0] != b_now[0] || a[1] != b_now[1]) {
+					} else if (a[0] != b_now[0] || a[1] != b_now[1] || was[RAFT_LIE + 6] != lie[RAFT_LIE + 6]) {
 						for (const double *each : { a, b_now }) {
 							low = each[1] > each[0] ? std::min(low, each[0]) : low;
 							high = each[1] > each[0] ? std::max(high, each[1]) : high;

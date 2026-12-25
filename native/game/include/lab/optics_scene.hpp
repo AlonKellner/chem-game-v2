@@ -46,8 +46,9 @@ namespace optics_layout {
 // its top, 24 a number, the first and the last cell all beyond.
 // (Stage 645, GAME_SPEC §11 What floats) Its nineteenth and twentieth (RAFT_LIE): what floats at its surface, the heap it
 // stood as on its floor: its cone over its top slab's top (its height, half width and half depth; its middle (x, y), as
-// the sediment's pile's; a height of 0: none, the slab level as before), the level it is drawn from (its base; Stage
-// 1208: in a bed seen through, as its slabs, over its liquid's surface), and 1 where its slabs' levels are their own over its surface (something stands over it: else the top one's is drawn past it, cut by it).
+// the sediment's pile's; a height of 0: none, the slab level as before), its top slab's index (Stage 1208: and in its
+// fraction half the share of what floats under its surface not drawn, in a bed seen through: each slab and the cone cut
+// that much of the way up to its surface), and 1 where its slabs' levels are their own over its surface (something stands over it: else the top one's is drawn past it, cut by it).
 inline constexpr int SHAPE_BLOCK = 20;
 inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68, RAFT_LIE = 72;
 inline constexpr double TINT_CELL = 12.0, TINT_FROM = 24.0;

@@ -467,7 +467,17 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.raft_level = block[optics_layout::RAFT_LIE + 3];
 		inside.raft_x = block[optics_layout::RAFT_LIE + 4];
 		inside.raft_y = block[optics_layout::RAFT_LIE + 5];
-		inside.raft_from = block[optics_layout::RAFT_LIE + 6];
+		{ // (Stage 1208) in a bed seen through, what floats cut the share `open` of the way up to its surface (as the pass)
+			const double open = 2.0 * (block[optics_layout::RAFT_LIE + 6] - std::floor(block[optics_layout::RAFT_LIE + 6])), surface = block[15];
+			const auto cut = [&](double lo, double hi) { return lo < surface ? lo + (std::min(surface, hi) - lo) * open : lo; };
+			for (size_t k = 0; k < inside.slab_to.size(); ++k) {
+				inside.slab_from[k] = cut(inside.slab_from[k], inside.slab_to[k]);
+				if (!(inside.slab_to[k] > inside.slab_from[k])) {
+					inside.slab_from[k] = inside.slab_to[k] = 0.0;
+				}
+			}
+			inside.raft_from = cut(inside.raft_level, inside.raft_level + inside.raft);
+		}
 		inside.slabs_over = block[optics_layout::RAFT_LIE + 7] > 0.5;
 		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
 		// with its own index and k at this wavelength (its set's rows)

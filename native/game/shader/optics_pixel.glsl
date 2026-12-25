@@ -3946,9 +3946,24 @@ float edge_gap(vec4 b3, vec4 e1, vec4 e2, vec3 p) {
 // (Stage 485, GAME_SPEC §11 What floats) which of the slabs of solids in a body's liquid off its floor holds a level (-1:
 // none), and where a ray comes to the first of them nearer than `best` (the face it comes to: a slab's surfaces are level,
 // and nothing but its liquid is against them)
+// (Stage 1208, GAME_SPEC §11 What floats) in a bed seen through, what floats is seen through under its surface as its
+// bed is: each slab cut the share `open` of the way up to its surface (RAFT_LIE + 6's fraction, twice it), the heap's cone
+// as its slabs; all of it under its surface when 1, none when 0 (a block's, white)
+float seen_open(int block) {
+	return 2.0 * fract(shape_vec(block + 19).z);
+}
+float cut_of(float lo, float hi, float surface, float open) {
+	return lo < surface ? lo + (min(surface, hi) - lo) * open : lo;
+}
+vec2 slab_seen(vec2 s, float surface, float open) {
+	float lo = cut_of(s.x, s.y, surface, open);
+	return s.y > lo ? vec2(lo, s.y) : vec2(0.0);
+}
 int slab_at(int block, float level) {
-	vec4 a = shape_vec(block + 15);
-	vec4 b = shape_vec(block + 16);
+	float surface = shape_vec(block + 3).w;
+	float open = seen_open(block);
+	vec4 a = vec4(slab_seen(shape_vec(block + 15).xy, surface, open), slab_seen(shape_vec(block + 15).zw, surface, open));
+	vec4 b = vec4(slab_seen(shape_vec(block + 16).xy, surface, open), slab_seen(shape_vec(block + 16).zw, surface, open));
 	return level > a.x && level < a.y ? 0 : level > a.z && level < a.w ? 1 : level > b.x && level < b.y ? 2 : level > b.z && level < b.w ? 3 : -1;
 }
 vec2 slab_met(vec2 slab, float level, float rising, vec2 best) {
@@ -3971,7 +3986,7 @@ int inside_medium(int block, vec3 p) {
 	// stands on its top slab: over that, its cone in place of its floor's pile's (nothing of the floor's stands there)
 	vec4 r0 = shape_vec(block + 18);
 	vec4 r1 = shape_vec(block + 19);
-	bool raft = r0.x > 0.0 && level > max(r0.w, r1.z); // (Stage 1208: from r1's z, in a bed seen through)
+	bool raft = r0.x > 0.0 && level > cut_of(r0.w, r0.w + r0.x, b3.w, seen_open(block)); // (Stage 1208: cut, in a bed seen through)
 	float base = raft ? r0.w : b5.z;
 	float height = raft ? r0.x : b5.w;
 	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
@@ -4383,10 +4398,11 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	if (b3.z > 0.5 && abs(rising) > 1.0e-14) { // (Stage 485)
 		vec4 a = shape_vec(block + 15);
 		vec4 b = shape_vec(block + 16);
-		best = slab_met(vec2(a.x, a.y), level, rising, best);
-		best = slab_met(vec2(a.z, a.w), level, rising, best);
-		best = slab_met(vec2(b.x, b.y), level, rising, best);
-		best = slab_met(vec2(b.z, b.w), level, rising, best);
+		float open = seen_open(block); // (Stage 1208)
+		best = slab_met(slab_seen(vec2(a.x, a.y), b3.w, open), level, rising, best);
+		best = slab_met(slab_seen(vec2(a.z, a.w), b3.w, open), level, rising, best);
+		best = slab_met(slab_seen(vec2(b.x, b.y), b3.w, open), level, rising, best);
+		best = slab_met(slab_seen(vec2(b.z, b.w), b3.w, open), level, rising, best);
 	}
 	if (b3.z > 0.5 && b4.x > 0.0) {
 		vec2 meets = cone_meets(o, u, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x, rising / b4.x);
@@ -4403,10 +4419,11 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 		if (r0.x > 0.0) {
 			vec4 r1 = shape_vec(block + 19);
 			vec2 meets = cone_meets(o, u, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x, -rising / r0.x);
-			best = raft_met(meets.x, level - max(r0.w, r1.z), rising, r0.x - max(r1.z - r0.w, 0.0), best);
-			best = raft_met(meets.y, level - max(r0.w, r1.z), rising, r0.x - max(r1.z - r0.w, 0.0), best);
-			if (r1.z > r0.w && abs(rising) > 1.0e-14) { // (Stage 1208) where it is cut
-				best = inside_nearer(block, o, u, (r1.z - level) / rising, 1.0, best);
+			float cut = cut_of(r0.w, r0.w + r0.x, b3.w, seen_open(block)); // (Stage 1208)
+			best = raft_met(meets.x, level - cut, rising, r0.w + r0.x - cut, best);
+			best = raft_met(meets.y, level - cut, rising, r0.w + r0.x - cut, best);
+			if (cut > r0.w && abs(rising) > 1.0e-14) { // where it is cut
+				best = inside_nearer(block, o, u, (cut - level) / rising, 1.0, best);
 			}
 		}
 	}
@@ -6606,7 +6623,7 @@ float stratum_of(int body, vec3 p) {
 	// (Stage 485) a slab it came to the face of, from over it or from under it
 	int slab = max(slab_at(block, level - 2.0e-3), slab_at(block, level + 2.0e-3));
 	vec4 r0 = shape_vec(block + 18); // (Stage 645: the heap of what floats, its top slab's)
-	slab = slab < 0 && r0.x > 0.0 && level > r0.w - 2.0e-3 && level <= r0.w + r0.x + 2.0e-3 ? int(shape_vec(block + 19).z + 0.5) : slab;
+	slab = slab < 0 && r0.x > 0.0 && level > r0.w - 2.0e-3 && level <= r0.w + r0.x + 2.0e-3 ? int(floor(shape_vec(block + 19).z)) : slab; // (Stage 1208: its fraction the share seen through)
 	if (slab >= 0) {
 		return row_value(table + SEDIMENT_SLABS + slab);
 	}
