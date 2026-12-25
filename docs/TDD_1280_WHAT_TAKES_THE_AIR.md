@@ -318,8 +318,11 @@ real room ever is. That reading moved to where a first-year's own beaker sits.
 
 The flask is **the same chemistry hot, not a different chemistry**. At pH 5.773 a 25 C reader would expect 0.67 uS/cm
 and finds 1.203, which looks like something else dissolved in it; it is not. The flask holds nothing but water and the
-air's own gases -- the only ions the record reads there are the carbonic system, and its hydrogen (1.484e-7 mol) and
-bicarbonate (1.369e-7 mol) are equal, as carbonic acid by itself gives -- but it stands at 78.93 C, where those ions
+air's own gases -- the only ions the record reads there are the carbonic system, and **its charges balance**: hydrogen
+1.4841e-7 mol against bicarbonate 1.3694e-7 plus hydroxide 1.1460e-8, which comes to 1.4840e-7, closing to a part in ten
+thousand. (Hydrogen is 8 % over the bicarbonate alone, and that 8 % is the hydroxide, which at 79 C is no longer
+negligible: Kw is near 2e-13 there, so neutral water is pH 6.35 and this flask's 5.773 is mildly acid, as carbonic acid
+makes it. Watch's reading.) -- but it stands at 78.93 C, where those ions
 carry close to twice what they carry at 25. So the flask is not evidence that the vent lands on the book's water-in-air
 figure; it is consistent with it once its own temperature is allowed for. (Earlier in the same session, at 100.4 C, the
 flask reads pH 6.147: at that temperature 6.14 is NEUTRAL water, not an acid one.)

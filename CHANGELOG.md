@@ -35,8 +35,9 @@
   uS/cm). The beaker lands where water left in ordinary air actually reads: at its 19.77 C the hydrogen ions of pH
   5.5901 and their bicarbonate carry 0.939 uS/cm against the 0.9355 read. The pressure flask is the same chemistry hot
   and not a saltier one -- 1.2031 uS/cm at pH 5.773 would be too much at 25 C, but it stands at 78.93 C, and the only
-  ions in it are the carbonic system, its hydrogen and bicarbonate equal as that acid alone gives. Listed for the user
-  (`make approvals`).
+  ions in it are the carbonic system, whose charges balance there to a part in ten thousand (hydrogen 1.4841e-7 mol
+  against bicarbonate 1.3694e-7 plus hydroxide 1.1460e-8, the hydroxide no longer negligible at that temperature).
+  Listed for the user (`make approvals`).
 - A save's amounts are held to the load's **by species index**, and the migration an old save goes through is pinned by
   its own arithmetic: t1's save keeps sulfuric acid and copper sulfate as molecules where the lab keeps them as ions,
   and the case checks two hydrogen ions for each sulfuric acid, a copper for each copper sulfate and a sulfate from
