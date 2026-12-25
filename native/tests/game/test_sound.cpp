@@ -16,6 +16,8 @@
 #include <sstream>
 #include <vector>
 
+#include <algorithm>
+
 using namespace lab::sound;
 
 namespace {
@@ -1334,75 +1336,7 @@ TEST_CASE("sound: a vessel's events come as often as the clock makes them: ten t
 	CHECK(one == splash(10.0));
 }
 
-TEST_CASE("sound: at a person's pace, a fizzing beaker at 10x is heard as ten times its bubbles, its power as their rate; at 1/10x a tenth (Stage 1182)") {
-	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
-		"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})";
-	// each speed's power over the gas's rate as it was heard (its view's, a frame at a time): as the clock's speed
-	const auto heard = [&](const char *keys) {
-		std::string why;
-		auto ui = lab::Ui::open(bench, why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		for (const char *k = keys; *k != 0; ++k) {
-			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(*k));
-		}
-		std::vector<float> out(2 * 800);
-		double power = 0.0, gas = 0.0;
-		for (int k = 0; k < 150; ++k) {
-			ui->frame(1.0 / 60.0);
-			ui->sound(out.data(), 800, RATE);
-			if (k >= 30) { // (the rates glided in)
-				const double r = rms(out);
-				power += r * r;
-				for (const lab::ItemView &i : ui->lab().view().items) {
-					gas += i.id == "beaker" ? i.gas_per_s : 0.0;
-				}
-			}
-		}
-		REQUIRE(gas > 0.0);
-		return power / gas;
-	};
-	const double normal = heard(""), fast = heard("]"), slow = heard("[");
-	CAPTURE(normal);
-	CAPTURE(fast);
-	CAPTURE(slow);
-	CHECK(fast / normal == doctest::Approx(10.0).epsilon(0.35));
-	CHECK(slow / normal == doctest::Approx(0.1).epsilon(0.35));
-}
-
 namespace {
-
-// (Stage 1189) a fizzing beaker played at a person's pace from 1x by the clock's keys: each frame's sound, and its
-// gas's rate a lab second as the view gave it that frame
-struct FizzHeard {
-	std::vector<float> sound;
-	double gas = 0.0;
-};
-
-FizzHeard fizz_heard(const char *keys, int frames) {
-	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
-		"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})";
-	std::string why;
-	auto ui = lab::Ui::open(bench, why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	for (const char *k = keys; *k != 0; ++k) {
-		ui->key(lab::Ui::KeyText, static_cast<uint32_t>(*k));
-	}
-	FizzHeard h;
-	std::vector<float> out(2 * 800);
-	for (int k = 0; k < frames; ++k) {
-		ui->frame(1.0 / 60.0);
-		ui->sound(out.data(), 800, RATE);
-		if (k >= 30) { // (the rates glided in)
-			h.sound.insert(h.sound.end(), out.begin(), out.end());
-			for (const lab::ItemView &i : ui->lab().view().items) {
-				h.gas += i.id == "beaker" ? i.gas_per_s : 0.0;
-			}
-		}
-	}
-	return h;
-}
 
 // the power of the left ear's sound in a band about HZ (a band-pass of quality 2, Bristow-Johnson's biquad)
 double band_power(const std::vector<float> &lr, double hz) {
@@ -1422,44 +1356,199 @@ double band_power(const std::vector<float> &lr, double hz) {
 
 } // namespace
 
-TEST_CASE("sound: at a person's pace, past 60x a fizzing beaker is heard as at 60x: at 100x and 1000x its bubbles come 60 times a lab second's, six times 10x's (the user's choice, q1104 B; Stage 1189)") {
-	const auto per_gas = [](const FizzHeard &h) {
-		REQUIRE(h.gas > 0.0);
-		const double r = rms(h.sound);
-		return r * r / h.gas;
-	};
-	const double ten = per_gas(fizz_heard("]", 90)), hundred = per_gas(fizz_heard("]]", 90)), thousand = per_gas(fizz_heard("]]]", 90));
-	CAPTURE(ten);
-	CAPTURE(hundred);
-	CAPTURE(thousand);
-	CHECK(hundred / ten == doctest::Approx(6.0).epsilon(0.35));
-	CHECK(thousand / hundred == doctest::Approx(1.0).epsilon(0.35));
+namespace {
+
+// (Stage 1359) a mixer's sound of a scene heard at a speed, its events as often as the clock makes them (events_x), after
+// its speed and rates glided in
+std::vector<float> at_speed(const std::vector<Source> &sources, double speed, double seconds) {
+	Mixer m;
+	std::vector<Source> each = sources;
+	for (Source &s : each) {
+		s.events_x = speed;
+	}
+	m.set_scene(Scene{ each, {}, {}, {} });
+	m.set_speed(speed);
+	render(m, 1.5);
+	return render(m, seconds);
 }
 
-TEST_CASE("sound: at a person's pace, in slow motion a fizzing beaker's bubbles come rarer, each at its own pitch: at 1/10x a tenth of their power at their Minnaert pitch, none moved to a tenth of it (the user's choice, q1104 A's slow motion; Stage 1189)") {
-	// its bubbles' pitch: Minnaert's of the gas's bubbles in its water, their size as its view gives
-	double radius_cm = 0.0;
+// how often the left ear's sound crosses nought, a second: its pitch's measure
+double crossings(const std::vector<float> &lr) {
+	double n = 0.0;
+	for (size_t i = 2; i < lr.size(); i += 2) {
+		n += (lr[i] >= 0.0f) != (lr[i - 2] >= 0.0f) ? 1.0 : 0.0;
+	}
+	return n / (static_cast<double>(lr.size() / 2) / RATE);
+}
+
+} // namespace
+
+TEST_CASE("sound: at the clock's speed the lab's sound is a tape played at it: its pitch the speed's exactly, its loudness falling with the speed's distance from 1x on a log scale, none at 10x and at 0.1x (the user, 2026-12-25; Stage 1359)") {
+	// 3 mm bubbles, ringing near 1.1 kHz: at 5x still under what the ear hears
+	const double hz = ring(3e-3, 998.2, 1.0e-6, 101325.0).hz;
+	CAPTURE(hz);
+	Source big = fizzing(200.0);
+	big.gas_radius_m = 3e-3;
+	const std::vector<Source> fizz{ big };
+	// at 1x as it was: no speed set and 1x alike, sample for sample
 	{
-		std::string why;
-		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-			{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
-			"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})", why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		ui->frame(1.0 / 60.0);
-		for (const lab::ItemView &i : ui->lab().view().items) {
-			radius_cm = i.id == "beaker" ? i.gas_radius_cm : radius_cm;
+		Mixer a, b;
+		a.set_scene(Scene{ fizz, {}, {}, {} });
+		b.set_scene(Scene{ fizz, {}, {}, {} });
+		b.set_speed(1.0);
+		CHECK(render(a, 1.0) == render(b, 1.0));
+	}
+	const std::vector<float> one = at_speed(fizz, 1.0, 2.0);
+	// its bubbles' ring at the speed times their pitch: at 2x an octave up, at 0.5x an octave down
+	const std::vector<float> two = at_speed(fizz, 2.0, 2.0), half = at_speed(fizz, 0.5, 2.0);
+	CHECK(band_power(two, 2.0 * hz) > 3.0 * band_power(two, hz));
+	CHECK(band_power(half, 0.5 * hz) > 3.0 * band_power(half, hz));
+	CHECK(band_power(one, hz) > 3.0 * band_power(one, 2.0 * hz));
+	// its power at its own pitch, as (1 - |log10 speed|)^2 of 1x's: a tape played fast rings as often and as briefly, the
+	// same power
+	const auto lab_power = [&](double speed) {
+		const std::vector<float> x = at_speed(fizz, speed, 2.0);
+		return band_power(x, speed * hz) / band_power(one, hz);
+	};
+	for (const double speed : { 2.0, 5.0, 0.5, 0.2 }) {
+		const double g = 1.0 - std::abs(std::log10(speed));
+		CAPTURE(speed);
+		CHECK(lab_power(speed) == doctest::Approx(g * g).epsilon(0.4));
+	}
+	CHECK(lab_power(2.0) > lab_power(5.0));
+	CHECK(lab_power(0.5) > lab_power(0.2));
+	// at 10x and 0.1x none of its bubbles ring: its sound waits
+	for (const double speed : { 10.0, 0.1, 60.0, 0.01 }) {
+		Mixer m;
+		Source s = big;
+		s.events_x = speed;
+		m.set_scene(Scene{ { s }, {}, {}, {} });
+		m.set_speed(speed);
+		render(m, 2.5);
+		const uint64_t before = m.rings_made();
+		render(m, 1.0);
+		CAPTURE(speed);
+		CHECK(m.rings_made() == before);
+	}
+}
+
+TEST_CASE("sound: the clock's speed has a cue of no event: none at 1x; above it soft pink noise, higher and softer the faster past 10x; below it deep brown noise, lower the slower; in as the lab's sound fades (the user, 2026-12-25; Stage 1359)") {
+	const std::vector<Source> none;
+	CHECK(all_zero(at_speed(none, 1.0, 1.0)));
+	std::vector<double> up_level, up_pitch, down_level, down_pitch;
+	for (const double speed : { 2.0, 5.0, 10.0, 60.0, 600.0, 6000.0 }) {
+		const std::vector<float> x = at_speed(none, speed, 2.0);
+		up_level.push_back(rms(x));
+		up_pitch.push_back(crossings(x));
+	}
+	for (const double speed : { 0.5, 0.2, 0.1, 0.01, 0.001 }) {
+		const std::vector<float> x = at_speed(none, speed, 2.0);
+		down_level.push_back(rms(x));
+		down_pitch.push_back(crossings(x));
+	}
+	CAPTURE(up_level[0]);
+	CAPTURE(up_level[2]);
+	CAPTURE(up_level[5]);
+	CAPTURE(up_pitch[0]);
+	CAPTURE(up_pitch[5]);
+	CAPTURE(down_pitch[0]);
+	CAPTURE(down_pitch[4]);
+	// in as the lab's fades: louder to 10x (and 0.1x), then softer a decade at a time past them
+	CHECK(up_level[0] > 0.0);
+	CHECK(up_level[1] > up_level[0]);
+	CHECK(up_level[2] > up_level[1]);
+	CHECK(up_level[3] < up_level[2]);
+	CHECK(up_level[4] < up_level[3]);
+	CHECK(up_level[5] < up_level[4]);
+	CHECK(down_level[1] > down_level[0]);
+	CHECK(down_level[2] > down_level[1]);
+	CHECK(down_level[4] <= down_level[2]);
+	// higher the faster, lower the slower; the slow cue under the fast one's at every speed
+	for (size_t k = 1; k < up_pitch.size(); ++k) {
+		CHECK(up_pitch[k] > up_pitch[k - 1]);
+	}
+	for (size_t k = 1; k < down_pitch.size(); ++k) {
+		CHECK(down_pitch[k] < down_pitch[k - 1]);
+	}
+	CHECK(down_pitch[0] < up_pitch[0]);
+	// soft: under -30 dBFS at its loudest
+	CHECK(20.0 * std::log10(up_level[2]) < -30.0);
+	CHECK(20.0 * std::log10(down_level[2]) < -30.0);
+	// muted with the rest
+	Mixer m;
+	m.set_volume(1.0, true);
+	m.set_speed(10.0);
+	render(m, 1.0);
+	CHECK(all_zero(render(m, 1.0)));
+}
+
+TEST_CASE("sound: a dense fizz as the clock's speed goes from 1x to 10x and back, and to 0.1x and back: what is heard fades, a tenth of a second moving it by under a third of the fizz's level at 1x (from silence to full in no less than 0.3 s), never silent; at 10x and 0.1x the cue alone (SM1; the user, 2026-12-25; Stage 1359)") {
+	Mixer m;
+	Source s = fizzing(20000.0);
+	m.set_scene(Scene{ { s }, {}, {}, {} });
+	render(m, 1.0);
+	std::vector<double> windows; // (each tenth of a second's rms)
+	for (const double speed : { 10.0, 1.0, 0.1, 1.0 }) {
+		Source o = s;
+		o.events_x = speed;
+		m.set_scene(Scene{ { o }, {}, {}, {} });
+		m.set_speed(speed);
+		for (int k = 0; k < 20; ++k) {
+			windows.push_back(rms(render(m, 0.1)));
 		}
 	}
-	REQUIRE(radius_cm > 0.0);
-	const double hz = lab::sound::ring(radius_cm * 1e-2, 998.2, 1.0e-6, 101325.0).hz;
-	CAPTURE(hz);
-	const FizzHeard normal = fizz_heard("", 150), tenth = fizz_heard("[", 150);
-	REQUIRE(normal.gas > 0.0);
-	REQUIRE(tenth.gas > 0.0);
-	const double at = band_power(tenth.sound, hz) / tenth.gas / (band_power(normal.sound, hz) / normal.gas);
-	const double under = band_power(tenth.sound, hz / 10.0) / tenth.gas / (band_power(normal.sound, hz / 10.0) / normal.gas);
+	const double full = windows[39];
+	double worst = 0.0;
+	size_t at = 0;
+	for (size_t k = 1; k < windows.size(); ++k) {
+		const double moved = std::abs(windows[k] - windows[k - 1]) / full;
+		if (moved > worst) {
+			worst = moved;
+			at = k;
+		}
+	}
 	CAPTURE(at);
-	CAPTURE(under);
-	CHECK(at == doctest::Approx(0.1).epsilon(0.35)); // (rarer: a tenth of its rings, each as loud, at its pitch)
-	CHECK(under < 0.5); // (a recording played slow would put them here, ten times the power)
+	CAPTURE(full);
+	CAPTURE(windows[19]);
+	CAPTURE(windows[59]);
+	CHECK(worst < 1.0 / 3.0);
+	CHECK(*std::min_element(windows.begin(), windows.end()) > 0.0);
+	// at 10x and 0.1x, settled: the cue, at least 20 dB under the fizz at 1x
+	CHECK(windows[19] < 0.1 * full);
+	CHECK(windows[59] < 0.1 * windows[79]);
+}
+
+TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys go from 1x to 10x and back, and to 0.1x: heard at every frame, quieter at 10x and at 0.1x, as loud again at 1x (the user, 2026-12-25; Stage 1359)") {
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
+		"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})";
+	std::string why;
+	auto ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<float> out(2 * 800);
+	std::vector<double> power(5, 0.0);
+	// a key a second: 1x, then 10x, then back to 1x, then 0.1x, then 1x again
+	const char *keys = " ][[]";
+	for (int k = 0; k < 300; ++k) {
+		if (k % 60 == 0 && keys[k / 60] != ' ') {
+			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(keys[k / 60]));
+		}
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		REQUIRE(check_AU1(out.data(), 800, 800) == "");
+		const double r = rms(out);
+		if (k > 20) {
+			REQUIRE_MESSAGE(r > 0.0, "frame " << k << " silent");
+		}
+		if (k % 60 >= 40) { // (each second's last third: the speed glided in)
+			power[static_cast<size_t>(k / 60)] += r * r;
+		}
+	}
+	CAPTURE(power[0]);
+	CAPTURE(power[1]);
+	CAPTURE(power[3]);
+	CHECK(power[1] < 0.25 * power[0]);
+	CHECK(power[3] < 0.25 * power[2]);
+	CHECK(power[2] > 0.25 * power[0]);
+	CHECK(power[4] > 0.25 * power[0]);
 }
