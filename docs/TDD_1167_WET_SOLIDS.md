@@ -96,10 +96,7 @@ much, and would fail it. Its second test, with no bed, still wants exactly none,
 Stage 773 (Pack) builds on `bed_keeps_m3`: filter papers, strata's own packing, and the view's figure.
 On the runners: 12.634 mL left, 12.598 mL of pores.
 
-**The records beside 693**, every one made again on the merge. Against main 94 readings are past their resolution, none of them a
-report's: separate 8, copper_cycle 26, alum 28 and ammine 32 (demo has four steps more and is not compared). The most: copper_cycle's
-emptied beaker 44.28 to 54.91 °C; alum's bath 437.26 to 437.65 g of water; separate's funnel 37.75 to 37.55 g; ammine's bath 169.50 to
-169.59 g of water at step 27. Stage 693 alone does not move ammine (Pack
-made it again on 693's build: main's record, byte for byte), so its 9 resolutions are this stage's, on a newer main: on the main it was
-first made on it moved ammine by 0.8 at most. What in between makes the difference was not looked for. The merge had kept 693's older copies of six records (combustion, combustion_ideal, mixtures, bell_jar,
-torricelli, vacuum); made again, their readings are main's.
+**The records on the main that has 693 and 1205 (2026-12-25)**: 74 of 112,454 readings are past their resolution, none of them a report's (the most any of those moves is
+0.011 of its resolution); 54 traces are gone. copper_cycle 26 (the emptied beaker beside the dish, 44.3 to 54.9 °C), ammine 30 (its ice bath, 1.3 of its resolution, 0.01 g of
+170), heating_curve 8 (the jar the cubes came from, 4.21 to 5.57 °C), gravimetric 4 (59.17 to 59.10 g of water), separate 4 (37.75 to 37.55 g), alum 2 (18.14 to 18.10 g). demo has
+four steps more and is not compared. ammine's nine resolutions of the day before went with Stage 1205.
