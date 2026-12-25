@@ -439,19 +439,26 @@
 			}
 		},
 		"demo": {
-			"all_steps": 6011,
-			"most_steps": 374,
 			"samples": 72,
 			"worst": 95.0,
-			"work_all": 31065688956,
-			"work_most": 1052976803,
 			"x100": {
-				"all_steps": 2963,
-				"most_steps": 374,
 				"samples": 72,
 				"worst": 83.3,
-				"work_all": 10194689521,
-				"work_most": 886505631
+				"work_all": 13250060651,
+				"work_most": 886505631,
+				"all_steps": 2963,
+				"most_steps": 374
+			},
+			"work_all": 31065688956,
+			"work_most": 1052976803,
+			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
+			"all_steps": 6011,
+			"most_steps": 374,
+			"owed": {
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work",
+				"x100": {
+					"all_steps": 3261
+				}
 			}
 		},
 		"density_column": {
@@ -1298,20 +1305,20 @@
 			}
 		},
 		"separate": {
-			"all_steps": 787,
-			"most_steps": 88,
 			"samples": 11,
 			"worst": 154.2,
-			"work_all": 4229630067,
-			"work_most": 580615557,
 			"x100": {
-				"all_steps": 451,
-				"most_steps": 72,
 				"samples": 11,
 				"worst": 235.6,
-				"work_all": 2091012849,
-				"work_most": 400363808
-			}
+				"work_all": 1893107656,
+				"work_most": 400363808,
+				"all_steps": 451,
+				"most_steps": 72
+			},
+			"work_all": 3887589517,
+			"work_most": 490660027,
+			"all_steps": 787,
+			"most_steps": 88
 		},
 		"separating_funnel": {
 			"all_steps": 2981,
