@@ -601,6 +601,7 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
+	f.push_back(truth<Item>("hangs", ITEM(hangs)).when([](const Item &x) { return x.kind == Kind::WaterTap; }).since(1386));
 	f.push_back(ref<Item>("sink", ITEM(sink)).when([](const Item &x) { return x.sink.index >= 0; }).since(1373)); // (a water tap's)
 	f.push_back(ref<Item>("drain", ITEM(drain)).when([](const Item &x) { return x.drain.index >= 0; }).since(1373));
 	f.push_back(ref<Item>("sink_vapour", ITEM(sink_vapour)).when([](const Item &x) { return x.sink_vapour.index >= 0; }).since(1373));
@@ -2117,6 +2118,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
+	f.push_back(derived<M>({ "sign_total" }, "(Stage 1391) the calculator's whole run of extents, summed from each step's flows since Lab::keep_totals: none in a save or a copy's state"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
