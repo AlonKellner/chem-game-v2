@@ -173,7 +173,7 @@ Stage 1192), each compared with main's record:
   its kept target of 100.5 °C (q883), its water ending at 65.6 g, not 86.4. Their steps are written as owed (Stage 1344:
   steps rise by no other way) to no fix. heating_curve's work_most, 1.26 of its record (step 4, Stir the cup: every gas
   mixture carries its second virial residual), owed to Speed's Stage 1390 (per-step work). specific_heat's rise is the
-  known one owed to Stage 1049 (q1161).
+  known one owed to Stage 1049 (q1161), and some 7 % more of the same residual's, owed to Stage 1390 as heating_curve's.
 - **Times** at a person's pace: boiling_point 64.1 s to 67.8 s (step 9's target now asks more of the boil), mountain
   40.3 to 41.6, solubility 6303.7 to 6310.0, boiling 292.1 to 285.8; nine others within 3 s.
 
