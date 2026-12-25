@@ -86,6 +86,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.0 (2026-12-25, Stage 1297; the build output of worktrees nobody has touched for a day is cleared)
+
+- `docs/TDD_1297_BUILDS_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves. `tools/worktrees.py clear` says, and with `--yes`
+  clears, what builds left in worktrees not landed and untouched for a day; no source, branch or uncommitted work goes.
+
 ## 0.1291.8 (2026-12-22, Stage 843; Graham's law: gases effuse through a pinhole)
 
 - `docs/TDD_843_EFFUSION.md`. A new first-year experiment, `effusion` (experiment 31's effusion part): air, carbon
