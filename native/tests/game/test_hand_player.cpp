@@ -197,10 +197,10 @@ TEST_CASE("hand player: at a person's pace: the press on a booknote that pins it
 	REQUIRE_FALSE(at.empty());
 	const std::string over = b.say("move " + at);
 	INFO("the hand on it: " << over);
-	CHECK_FALSE(has(over, "pinned"));
+	CHECK_FALSE(has(over, "pinned open"));
 	const std::string pinned = b.say("click");
 	INFO("pressed: " << pinned);
-	CHECK(has(pinned, "pinned"));
+	CHECK(has(pinned, "pinned open"));
 	const std::string unpinned = b.say("click");
 	INFO("pressed again: " << unpinned);
 	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
