@@ -98,6 +98,110 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1317.1 (2026-12-24, Stage 1245; vessels wear typed labels, each shown large in the HUD at every zoom)
+
+- `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2, q1181. A bench's vessel may declare `"labels"` (given, mystery,
+  marker); a goal that judges a vessel puts its goal label on it, ticked once met; the player's own label is one too.
+- Each is a HUD label, the same size at every zoom, above its vessel and tied to it by a line, kept clear of the
+  others, going with a carried vessel; told by the element tree (`label:<item>:<type>`). No record moves.
+
+## 0.1317.0 (2026-12-25, Stage 1317; the ARM pace ratios made again)
+
+- `docs/TDD_1317_RATIOS_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/pace_arm.py ratios --write` makes `tools/ci/pace_arm.json` again from main's newest five tips counted on both machines.
+
+## 0.1315.0 (2026-12-25, Stage 1315; an entry of the data that main moved is there once after a merge)
+
+- `docs/TDD_1315_AN_ENTRY_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. The merge of the data's JSON
+  (`tools/merge_tables.py`) no longer keeps an entry without a name twice where main moved it and the branch still had it.
+- Stage 1311's document put right (the run it was made for was cancelled by the conductor itself, rightly); its test holds
+  that such a run is never run once more, and the conductor logs at once that a train failed its local check.
+
+## 0.1314.0 (2026-12-25, Stage 1314; LSF names several test files and each is run)
+
+- `docs/TDD_1314_EACH_FILE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make check` and `make remote-check`: every file of `LSF=a.cpp,b.cpp` runs, the files are printed, and a name that is no test file is said.
+
+## 0.1311.3 (2026-12-25, Stage 1283; the circuit's Newton solve damped)
+
+- **The circuit's nodal solve no longer stalls** where a rod's metal and terminal are tied to the rest only by
+  interfaces at their limits: its step is held to 4 R T / F across each interface and diode (not each node), and its
+  line search keeps to the co-content's fall (the residual against the step), not the squares' (`docs/TDD_1283_CIRCUIT_SOLVE.md`).
+  Stage 1179's step 23 of the supply lab's split ended unsolved; a circuit left unsolved is now an invariant's failure.
+
+## 0.1311.2 (2026-12-25, Stage 1290; puzzles 32, 37 and 38, a base undoes acid)
+
+- Three puzzles of part two, in two new sections: the chalk out of the salt with only acid (the caustic soda into the acid
+  first), acid or water (a little of each cup in a tube, a crumb of chalk), and acid, water or base (a second tube with
+  the jar's acid finds the base). `docs/TDD_1290_ACID_AND_BASE_PUZZLES.md`.
+
+## 0.1311.1 (2026-12-25, Stage 1310; the smoothness walk leaves five runners to the lands)
+
+- `docs/TDD_1310_WALK_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `smooth.yml`: four of its nine shards at once, the long one first.
+
+## 0.1311.0 (2026-12-25, Stage 1311; a train's cancelled run is no verdict)
+
+- `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`. Tooling only: no behaviour of the lab and no record moves. A train's CI run
+  cancelled from outside is run once more on the same tip; cancelled again, its branches are queued as they were (they were
+  halved as if they had failed). A train's early run is ended, and its failed build seen, while GitHub calls the run queued.
+
+## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
+
+- `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.
+- While a hand pours, its two bars are regions of the tree: what is in each, its liquids' boundaries, the target, the scale.
+- A pour by hand that stops is said once: how much went over, how much is left.
+
+## 0.1299.4 (2026-12-25, Stage 1285; hints and walk-throughs for puzzles 6, 7, 8 and 10 to 14)
+
+- Puzzles 6 (wait before you pour), 7 (the cloud that never settles), 8 (the swap), 10 (the wrong one kept), 11 (too
+  much salt), 12 (two solids, two small cups), 13 (the pink salt, washed) and 14 (save the pink salt) have three hints
+  and a walk-through each, and the sections "Wait, or stop it on the paper" and "A liquid gets full" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1285_PUZZLE_HINTS.md`.
+
+## 0.1299.3 (2026-12-24, Stage 1220; what the air does to the person at the bench)
+
+- `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design
+  q1149, its order q1171). The person at the bench breathes the room: two bars on the screen, their lungs' health and
+  what the room's air is worth. Each gas NIOSH gives limits for carries them (`data/breath.json`: ammonia, chlorine,
+  sulfur dioxide, bromine); a gas with none harms nothing. Over a gas's short-term limit the lungs fall by how far over
+  the air is, of the way to what is immediately dangerous, emptying in thirty seconds at it; under the long-term limits
+  they fill again over ten minutes. The room's bar is its air now, each gas's share of its own long-term limit, summed.
+  The bench says so as each bar passes half of itself and a fifth. The knob `safety.air` (W5) off: nobody breathes.
+  Nothing stops yet: the stop, its bench reset, the fume hood and the room's vent are the next stage (q1171).
+- The room's bar is read from the air itself whenever it is shown, never kept, so a bench saved while its air is foul
+  opens with it where it was; only the lungs' own worth is a person's history and saved. The knob reaches both bars.
+
+## 0.1299.2 (2026-12-24, Stage 1281; puzzle 4, no room for water)
+
+- `docs/TDD_1281_NO_ROOM_FOR_WATER.md`. Chalk under a brim-full cup of water, and a little acid: pour the water off into
+  the empty cup, then the acid onto the chalk. The chalk gone and all of the water kept clean. No record moves.
+
+## 0.1299.1 (2026-12-24, Stage 1222; a salt flame by its real brightness, its salt load, a room dimmer)
+
+- `docs/TDD_1222_FLAME_SHAPE.md`. A salt flame's light is Planck's law at its temperature times each line's equivalent
+  width where its mantle is thickest (sodium's drop 40 room whites). It falls from there as the mantle's column does, so
+  flames are translucent and shaped, the inner cone showing through the dimmer ones. No factor is set by eye: `per_mol`
+  is gone; a loop carries a calibrated loop's 10 µL (Albers and Fletcher); every line's depth is a photometer's feed
+  (Jenway's PFP7, Harvey's 5 %) through the bench burner's 13 mm bore, Stage 1195's fit to potassium's colour removed
+  (inbox request 1217); each line has Voigt wings at van Trigt, Hollander and Alkemade's measured dampings. Potassium
+  shows lilac (0.016 off the plain flame); its colour 0.073 off Meyerriecks and Kosanke's, known wrong (request 1217).
+  Calcium, strontium, strontium's bands' share, sodium's brightness and Stage 82's sodium pixel moved past their limits:
+  warned, awaiting the user (the TDD's §2.1.2). A flame's lines are cut where the eye takes a thousandth of their
+  colour, twelve pairs, so potassium's flame shows no grain.
+- The eye adapts to the room's light alone: the wall no longer darkens beside a sodium or barium flame.
+- The top bar's lights are a dimmer: dragged 1 % to 100 % (a decade per button's width), stepped by a click, the room
+  following over a quarter of a second. As it is dimmed the eye opens as Ferwerda et al.'s cones do (1 % shows the room
+  at 0.14 of its full light, against 0.08 before).
+- Known wrong: in a lit room a sodium flame's core is brighter than the display's white and drawn flat (281 of its 2632
+  pixels within the display); barium's and strontium's more so. This waits for a highlight roll-off for emitted light, a stage of its own with the Bezold-Brücke rule (request 1193).
+  The plain flame's own brightness and a loop's 3 s are still estimates (§20).
+
+## 0.1299.0 (2026-12-25, Stage 1299; a long test whose reach nobody can tell runs before a land, or is named)
+
+- `docs/TDD_1299_REACH_NOT_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- `gate_cache.py`: such entries run, the cheapest first within 300 s (`GATE_UNTOLD_MOST_S`); the rest are named in the plan's log.
+
 ## 0.1297.15 (2026-12-24, Stage 1276; puzzles 21, 29 and 30, heat makes room and cold from salt)
 
 - `docs/TDD_1276_HEAT_AND_COLD_FROM_SALT.md`. "Too little water" (heat makes room for saltpetre), and a new section,
