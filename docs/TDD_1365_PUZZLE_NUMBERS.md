@@ -22,3 +22,6 @@ one number.
 - `test_puzzles.cpp`'s list line now reads "next: 1. Three liquids, three cups" and "next: 2. One cup short".
 
 **Records**: none moves (no bench, no tutorial changes; a level's identity is its bench and tutorial).
+
+**Sources**: every number in `data/` has its entry (ctest `data_sources`): one entry names each puzzle's `number` by its
+id. A new puzzle's stage adds its number to `data/puzzles.json` and its path to that entry.
