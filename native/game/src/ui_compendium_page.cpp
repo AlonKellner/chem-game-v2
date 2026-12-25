@@ -1,0 +1,717 @@
+// A page of the compendium on the screen (Stage 1295, GAME_SPEC §13.28; docs/roadmap/COMPENDIUM.md row d, mock-ups D and
+// F): in the notebook's reference tab, in the list's place, opened from a name's card ("open the page ›"), a list's row's
+// "›" or a met substance on an element's page; "‹ back" (or Esc) to the page before, then to the list where it was. A
+// substance's page: its names, formula, labels (chips that filter the list), the formula large where row e's structure
+// goes, its facts each with its source's marker (its box the cited works' short forms), the calculators (grams and moles,
+// making a solution, dilution: lab/calculator.hpp, each written to the notebook), the reactions seen (a hook: Stage 1165's
+// signs are not on this base) and its sources. An element's page: name, symbol, its facts, the substances met with it.
+// Scrolled by the wheel and the arrows from where it is (SM1); a part faded at the view's edge, found only whole.
+#include "ui_impl.hpp"
+
+#include "lab/calculator.hpp"
+#include "lab/name_cards.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace lab {
+
+namespace {
+
+uint32_t faded(uint32_t colour, float share) {
+	const float a = static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f);
+	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(a));
+}
+
+bool starts(std::string_view s, std::string_view p) {
+	return s.substr(0, p.size()) == p;
+}
+
+constexpr uint32_t BOX_FILL = 0x30353cffu, BOX_EDGE = 0x4a5260ffu, CITE_FILL = 0x2b2f36ffu, CITE_EDGE = 0x5a6270ffu;
+constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
+
+// a value's text as runs: what follows a '^' raised (a power of ten)
+std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color) {
+	std::vector<typeset::Run> out;
+	const size_t hat = value.find('^');
+	typeset::Run base;
+	base.text = value.substr(0, hat);
+	base.color = color;
+	out.push_back(base);
+	if (hat != std::string::npos) {
+		typeset::Run up;
+		up.text = value.substr(hat + 1);
+		up.color = color;
+		up.level = 1;
+		up.raised = true;
+		up.glued = true;
+		out.push_back(up);
+	}
+	return out;
+}
+
+// the calculators' fields, in the order of the page
+constexpr const char *FIELDS[] = { "grams", "moles", "molarity", "volume", "stock", "wanted", "made" };
+
+std::string number_text(double x) {
+	return text_of("%.4g", x);
+}
+
+} // namespace
+
+auto Ui::Impl::sources_now() const -> const chemdata::Sources * {
+	if (!sources_read && !trust_data.sources.empty()) {
+		std::string why;
+		sources_read = chemdata::read_sources(trust_data.sources, chemdata::OFFICIAL, why);
+	}
+	return sources_read.get();
+}
+
+auto Ui::Impl::works() const -> const page::Works & {
+	if (!works_read) {
+		auto w = std::make_shared<page::Works>();
+		std::string why;
+		if (!references_text.empty() && !page::read_works(references_text, *w, why)) {
+			*w = page::Works{};
+		}
+		works_read = std::move(w);
+	}
+	return *works_read;
+}
+
+auto Ui::Impl::page_now() const -> const PageKept & {
+	const chem::SpeciesTable &table = table_of(view.table);
+	const chemdata::Sources *sources = sources_now();
+	const page::Works &w = works();
+	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(sources)) + "#" +
+			std::to_string(w.short_form.size());
+	PageKept &k = page_kept;
+	if (k.key == key) {
+		return k;
+	}
+	k = PageKept{};
+	k.key = key;
+	const float x0 = PAGE_VIEW.x, W = PAGE_VIEW.w;
+	float y = 0.0f;
+	const auto add = [&](PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
+		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size });
+	};
+	const auto heading = [&](const std::string &words) {
+		y += 18.0f;
+		add(PagePart::Heading, "", Rect{ x0, y, W, 22.0f }, words, 0, DIM, 13.0f);
+		y += 26.0f;
+	};
+	const auto words = [&](const std::string &text, uint32_t color, float size, size_t chars) {
+		for (const std::string &l : wrapped(text, chars)) {
+			add(PagePart::Words, "", Rect{ x0, y, W, size + 6.0f }, l, 0, color, size);
+			y += size + 6.0f;
+		}
+	};
+	const auto facts = [&](const std::vector<page::Fact> &all) {
+		heading("PROPERTIES");
+		for (size_t i = 0; i < all.size(); ++i) {
+			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
+			add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
+			y += ROW_H;
+		}
+		if (all.empty()) {
+			words("no property here has its source given yet", DIM, 13.0f, 60);
+		}
+	};
+	const auto sources_list = [&] {
+		heading("SOURCES");
+		k.sources = page::sources_of(k.facts, w);
+		for (size_t i = 0; i < k.sources.size(); ++i) {
+			words(std::to_string(i + 1) + ". " + k.sources[i], DIM, 12.0f, 76);
+		}
+		if (k.sources.empty()) {
+			words("none: the data's sources were not given to this screen", DIM, 12.0f, 76);
+		}
+		y += 12.0f;
+	};
+	if (starts(page_open, "element:")) {
+		// (§13.28) an element's page (mock-up F, without its shells: row d2's data)
+		k.element = true;
+		if (!page::element_page(table, sources, w, page_open.substr(8), memory.met, k.el)) {
+			return k;
+		}
+		k.facts = k.el.facts;
+		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.el.element->name + "\t" + k.el.element->symbol, 0, cards::ACCENT, 26.0f);
+		y += 44.0f;
+		add(PagePart::Picture, "", Rect{ x0, y, 120.0f, 120.0f });
+		y += 128.0f;
+		facts(k.facts);
+		heading("SUBSTANCES YOU HAVE MET WITH " + [&] {
+			std::string up = k.el.element->name;
+			std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+			return up;
+		}());
+		for (const std::string &s : k.el.met) {
+			add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, s);
+			add(PagePart::Goto, "page:goto:" + s, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, s);
+			y += 40.0f;
+		}
+		if (k.el.met.empty()) {
+			words("none met yet", DIM, 13.0f, 60);
+		}
+		sources_list();
+		k.height = y;
+		return k;
+	}
+	// (§13.28) a substance's page (mock-up D)
+	if (!page::substance_page(table, lab_reactions(), sources, w, page_open, k.sub)) {
+		return k;
+	}
+	k.facts = k.sub.facts;
+	add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.sub.first, 0, cards::ACCENT, 26.0f);
+	y += 36.0f;
+	if (!k.sub.scientific.empty()) {
+		add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, k.sub.scientific, 0, INK, 15.0f);
+		y += 24.0f;
+	}
+	add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, k.sub.formula, 0, INK, 20.0f);
+	y += 34.0f;
+	// its phase, then its labels as chips (a press: the list, filtered by it)
+	{
+		static const char *const PHASE[] = { "solid", "liquid", "gas", "dissolved" };
+		const std::string phase = PHASE[k.sub.phase == 's' ? 0 : k.sub.phase == 'l' ? 1 : k.sub.phase == 'g' ? 2 : 3];
+		float x = x0;
+		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
+		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
+		x += pw + 6.0f;
+		for (const std::string &l : k.sub.labels) {
+			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
+			if (x + cw > x0 + W) {
+				x = x0;
+				y += 28.0f;
+			}
+			add(PagePart::Chip, "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, 1, INK, 12.0f);
+			x += cw + 6.0f;
+		}
+		y += 32.0f;
+	}
+	if (!k.sub.elements.empty()) {
+		add(PagePart::MadeOf, "", Rect{ x0, y, W, 24.0f });
+		y += 28.0f;
+	}
+	add(PagePart::Picture, "", Rect{ x0, y, W, 110.0f }); // (row e's structure; the formula large until then)
+	y += 116.0f;
+	facts(k.facts);
+	heading("CALCULATORS");
+	// grams and moles
+	add(PagePart::Box, "", Rect{ x0, y, W, 96.0f }, "grams and moles");
+	add(PagePart::Field, "page:calc:grams", Rect{ x0 + 12.0f, y + 30.0f, 110.0f, FIELD_H }, "g =");
+	add(PagePart::Field, "page:calc:moles", Rect{ x0 + 160.0f, y + 30.0f, 130.0f, FIELD_H }, "mol");
+	add(PagePart::Note, "page:calc:note:moles", Rect{ x0 + 12.0f, y + 64.0f, 230.0f, 24.0f }, "moles");
+	y += 104.0f;
+	// making a solution
+	add(PagePart::Box, "", Rect{ x0, y, W, 120.0f }, "making a solution");
+	add(PagePart::Field, "page:calc:molarity", Rect{ x0 + 12.0f, y + 30.0f, 90.0f, FIELD_H }, "mol/L \xC3\x97");
+	add(PagePart::Field, "page:calc:volume", Rect{ x0 + 170.0f, y + 30.0f, 90.0f, FIELD_H }, "mL");
+	add(PagePart::Note, "page:calc:note:solution", Rect{ x0 + 12.0f, y + 88.0f, 230.0f, 24.0f }, "solution");
+	y += 128.0f;
+	// dilution
+	add(PagePart::Box, "", Rect{ x0, y, W, 120.0f }, "dilution");
+	add(PagePart::Field, "page:calc:stock", Rect{ x0 + 60.0f, y + 30.0f, 80.0f, FIELD_H }, "mol/L to");
+	add(PagePart::Field, "page:calc:wanted", Rect{ x0 + 210.0f, y + 30.0f, 80.0f, FIELD_H }, "mol/L,");
+	add(PagePart::Field, "page:calc:made", Rect{ x0 + 92.0f, y + 62.0f, 80.0f, FIELD_H }, "mL");
+	add(PagePart::Note, "page:calc:note:dilution", Rect{ x0 + 12.0f, y + 94.0f, 230.0f, 22.0f }, "dilution");
+	y += 128.0f;
+	// the reactions seen: a hook (Stage 1165's reaction signs are not on this base)
+	heading("REACTIONS YOU HAVE SEEN");
+	add(PagePart::Words, "page:reactions", Rect{ x0, y, W, 20.0f }, "not kept yet: the reactions you see will be listed here", 0, DIM, 13.0f);
+	y += 24.0f;
+	sources_list();
+	k.height = y;
+	return k;
+}
+
+auto Ui::Impl::page_scroll() const -> float {
+	const float most = page_most();
+	const float dur = FOCUS_FADE_S * std::clamp(std::fabs(page_to - page_from) / PAGE_STEP, 1.0f, 3.0f);
+	const float t = static_cast<float>(std::clamp((a11y_clock - page_since) / dur, 0.0, 1.0));
+	return std::clamp(page_from + (page_to - page_from) * t, 0.0f, most);
+}
+
+auto Ui::Impl::page_scroll_by(float by) -> void {
+	const float now = page_scroll();
+	page_from = now;
+	page_to = std::clamp(std::clamp(page_to, 0.0f, page_most()) + by, 0.0f, page_most());
+	page_since = a11y_clock;
+}
+
+auto Ui::Impl::page_part_shown(const Rect &r) const -> float {
+	const float out = std::max({ 0.0f, PAGE_VIEW.y - r.y, r.y + r.h - (PAGE_VIEW.y + PAGE_VIEW.h) });
+	return std::clamp(1.0f - out / COMP_FADE_PX, 0.0f, 1.0f);
+}
+
+auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
+	if (!page_shown()) {
+		return false;
+	}
+	if (what == "page:back") {
+		r = page_back();
+		return true;
+	}
+	if (what == "page:" + page_open) {
+		r = PAGE_VIEW; // (the page itself)
+		return true;
+	}
+	if (starts(what, "page:cite:")) {
+		r = page_cite_rect();
+		return page_cite_open && "page:cite:" + page_cite == what;
+	}
+	for (const PagePart &p : page_now().parts) {
+		if (!p.name.empty() && p.name == what) {
+			r = page_rect(p);
+			return r.y >= PAGE_VIEW.y - 0.5f && r.y + r.h <= PAGE_VIEW.y + PAGE_VIEW.h + 0.5f; // (all of it in the view)
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::page_names() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	if (!page_shown()) {
+		return out;
+	}
+	out.push_back("page:back");
+	out.push_back("page:" + page_open);
+	for (const PagePart &p : page_now().parts) {
+		if (!p.name.empty()) {
+			out.push_back(p.name);
+		}
+	}
+	if (page_cite_open) {
+		out.push_back("page:cite:" + page_cite);
+	}
+	return out;
+}
+
+auto Ui::Impl::open_page(const std::string &which, bool from_page) -> void {
+	const chem::SpeciesTable &table = table_of(view.table);
+	const bool element = starts(which, "element:");
+	if (element ? element_of(which.substr(8)) == nullptr : !table.has(table.find(which))) {
+		return;
+	}
+	if (element) {
+		if (memory.look(which.substr(8))) { // (q1211: an element's page opened is a look)
+			++memory_stamp;
+		}
+	} else {
+		meet(which); // (a page read is a card read: §13.27)
+	}
+	if (from_page && !page_open.empty() && page_open != which) {
+		page_trail.push_back(page_open);
+	} else if (!from_page) {
+		page_trail.clear();
+	}
+	page_open = which;
+	notebook_open = true;
+	notices_open = false;
+	debug_open = false;
+	notebook_tab = 2;
+	reference_page = 1;
+	comp_focus = false;
+	note_focus = 0;
+	calc_focus = -1;
+	page_focus.clear();
+	page_cite.clear();
+	page_cite_open = false;
+	page_fields.clear();
+	page_from = page_to = 0.0f; // (a new page from its top)
+	page_since = a11y_clock;
+}
+
+auto Ui::Impl::page_back_to() -> void {
+	page_focus.clear();
+	page_cite_open = false;
+	page_cite.clear();
+	page_fields.clear();
+	if (!page_trail.empty()) {
+		page_open = page_trail.back();
+		page_trail.pop_back();
+		page_from = page_to = 0.0f;
+		page_since = a11y_clock;
+		return;
+	}
+	page_open.clear(); // (the list, its scroll as it was left)
+}
+
+auto Ui::Impl::page_cite_text(const std::string &fact) const -> std::string {
+	const PageKept &k = page_now();
+	for (const page::Fact &f : k.facts) {
+		if (f.id != fact) {
+			continue;
+		}
+		std::string out = f.how.empty() ? std::string() : f.how + ". ";
+		std::vector<const chemdata::SourceEntry *> told;
+		for (const page::Source &s : f.sources) {
+			if (s.entry != nullptr && std::find(told.begin(), told.end(), s.entry) == told.end()) {
+				told.push_back(s.entry);
+				out += (told.size() > 1 ? " | " : "") + page::cited(*s.entry, works());
+			}
+		}
+		return out;
+	}
+	return {};
+}
+
+auto Ui::Impl::page_cite_rect() const -> Rect {
+	for (const PagePart &p : page_now().parts) {
+		if (p.kind == PagePart::Marker && p.text == page_cite) {
+			const Rect m = page_rect(p);
+			const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
+			const float h = 20.0f + 18.0f * static_cast<float>(lines);
+			const float top = m.y + m.h + 4.0f + h > PAGE_VIEW.y + PAGE_VIEW.h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+			return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
+		}
+	}
+	return Rect{};
+}
+
+auto Ui::Impl::page_compute() -> void {
+	const PageKept &k = page_now();
+	const double M = k.element ? 0.0 : k.sub.g_per_mol;
+	const auto number = [&](const char *f) -> std::optional<double> {
+		const std::string &t = page_fields[f];
+		char *end = nullptr;
+		const double v = std::strtod(t.c_str(), &end);
+		return !t.empty() && end != nullptr && *end == '\0' && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
+	};
+	if (M <= 0.0) {
+		return;
+	}
+	if (page_focus == "grams") {
+		const std::optional<double> g = number("grams");
+		page_fields["moles"] = g ? number_text(calc::moles(*g, M)) : std::string();
+	} else if (page_focus == "moles") {
+		const std::optional<double> n = number("moles");
+		page_fields["grams"] = n ? number_text(calc::grams(*n, M)) : std::string();
+	}
+}
+
+auto Ui::Impl::page_press(float x, float y) -> bool {
+	if (!page_shown()) {
+		return false;
+	}
+	page_focus.clear();
+	if (page_back().has(x, y)) {
+		page_back_to();
+		return true;
+	}
+	if (page_cite_open && page_cite_rect().has(x, y)) {
+		return true; // (its box read: it stays)
+	}
+	const double now = a11y_clock;
+	const auto shut_cite = [&] {
+		if (page_cite_open) {
+			page_cite_from = cards::share(page_cite_from, true, page_cite_since, now);
+			page_cite_since = now;
+			page_cite_open = false;
+		}
+	};
+	const PageKept &k = page_now();
+	for (const PagePart &p : k.parts) {
+		Rect r;
+		if (p.name.empty() || !page_locate(p.name, r) || !r.has(x, y)) {
+			continue;
+		}
+		if (p.kind == PagePart::Marker) {
+			const bool same = page_cite_open && page_cite == p.text;
+			shut_cite();
+			if (!same) { // (another's: this one's opened, faded in from nothing)
+				page_cite = p.text;
+				page_cite_open = true;
+				page_cite_from = 0.0f;
+				page_cite_since = now;
+			}
+			return true;
+		}
+		shut_cite();
+		if (p.kind == PagePart::Field) {
+			page_focus = p.name.substr(10);
+			page_fresh = true;
+			return true;
+		}
+		if (p.kind == PagePart::Chip) { // (§13.28) a label's chip: the list, filtered by it
+			comp_label = p.text;
+			comp_filter = 0;
+			comp_query.clear();
+			page_trail.clear();
+			page_back_to();
+			comp_changed();
+			return true;
+		}
+		if (p.kind == PagePart::Goto) {
+			open_page(p.text, true);
+			return true;
+		}
+		if (p.kind == PagePart::Note) { // written in the notebook, as the notebook's calculator writes
+			const std::string formula = k.sub.formula.substr(0, 22);
+			const auto number = [&](const char *f) -> std::optional<double> {
+				const std::string &t = page_fields[f];
+				char *end = nullptr;
+				const double v = std::strtod(t.c_str(), &end);
+				return !t.empty() && end != nullptr && *end == '\0' && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
+			};
+			if (p.text == "moles") {
+				if (const std::optional<double> n = number("moles")) {
+					act({ { "do", "note" }, { "label", "n " + formula }, { "value", *n }, { "unit", "mol" } });
+				}
+			} else if (p.text == "solution") {
+				if (const std::optional<double> c = number("molarity"), v = number("volume"); c && v) {
+					act({ { "do", "note" }, { "label", "m " + formula }, { "value", calc::solution_grams(*c, *v, k.sub.g_per_mol) }, { "unit", "g" } });
+				}
+			} else if (const std::optional<double> c1 = number("stock"), c2 = number("wanted"), v2 = number("made"); c1 && c2 && v2 && *c1 > 0.0) {
+				act({ { "do", "note" }, { "label", "V1 stock" }, { "value", calc::dilution_ml(*c1, *c2, *v2) }, { "unit", "mL" } });
+			}
+			return true;
+		}
+		return true;
+	}
+	shut_cite();
+	return PAGE_VIEW.has(x, y);
+}
+
+auto Ui::Impl::type_page(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!page_shown()) {
+		return false;
+	}
+	if (page_focus.empty()) {
+		if (key != Ui::KeyEscape) {
+			return false;
+		}
+		if (page_cite_open) { // (Esc: the source's box shut first, then back)
+			page_cite_from = cards::share(page_cite_from, true, page_cite_since, a11y_clock);
+			page_cite_since = a11y_clock;
+			page_cite_open = false;
+		} else {
+			page_back_to();
+		}
+		return true;
+	}
+	std::string &f = page_fields[page_focus];
+	const bool digit = (codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e';
+	const bool replacing = page_fresh;
+	page_fresh = false;
+	if (key == Ui::KeyText && digit) {
+		if (replacing) {
+			f.clear();
+		}
+		if (f.size() < 14) {
+			f += static_cast<char>(codepoint);
+		}
+		page_compute();
+	} else if (key == Ui::KeyBackspace) {
+		if (!f.empty()) {
+			f.pop_back();
+		}
+		page_compute();
+	} else if (key == Ui::KeyEnter || key == Ui::KeyEscape) {
+		page_focus.clear();
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_page() -> void {
+	const PageKept &k = page_now();
+	const double now = a11y_clock;
+	button(page_back(), "\xE2\x80\xB9 back", false, 14);
+	const std::string where = text_of("%.0f", static_cast<double>(memory.met.size()));
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": substances you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	const chem::SpeciesTable &table = table_of(view.table);
+	const auto number = [&](const char *f) -> std::optional<double> {
+		const auto it = page_fields.find(f);
+		if (it == page_fields.end()) {
+			return std::nullopt;
+		}
+		char *end = nullptr;
+		const double v = std::strtod(it->second.c_str(), &end);
+		return !it->second.empty() && end != nullptr && *end == '\0' && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
+	};
+	const auto runs_at = [&](const std::vector<typeset::Run> &runs, float x, float base, float size, float a) {
+		for (const typeset::Placed &q : typeset::lay(runs, x, base, size)) {
+			const typeset::Run &r = runs[q.run];
+			if (!r.text.empty()) {
+				text_in(q.x, q.y, r.text, faded(r.color, a), q.size, r.face);
+			}
+			if (!r.hover.empty() && a >= 1.0f) {
+				name_spots.push_back(NameSpot{ r.hover, hover_box(r, q), 0 });
+			}
+		}
+	};
+	for (const PagePart &p : k.parts) {
+		const Rect r = page_rect(p);
+		const float a = page_part_shown(r);
+		if (a <= 0.0f) {
+			continue;
+		}
+		switch (p.kind) {
+		case PagePart::Title: {
+			const size_t tab = p.text.find('\t');
+			const std::string name = p.text.substr(0, tab);
+			text_in(r.x, r.y + 28.0f, name, faded(cards::ACCENT, a), 26.0f, typeset::Face::Bold);
+			if (tab != std::string::npos) {
+				const float w = static_cast<float>(typeset::width(name, 26.0f, typeset::Face::Bold));
+				text_in(r.x + w + 14.0f, r.y + 28.0f, p.text.substr(tab + 1), faded(INK, a), 26.0f, typeset::Face::Bold);
+			}
+			break;
+		}
+		case PagePart::Formula:
+			runs_at(typeset::formula_runs(p.text, INK, 0), r.x, r.y + 22.0f, 20.0f, a);
+			break;
+		case PagePart::Chip:
+			if (p.name.empty()) {
+				outline(r, faded(GRID, a), 1);
+			} else {
+				rect_fill(r, faded(p.text == comp_label ? BUTTON_ON : BUTTON, a));
+			}
+			text_in(r.x + 7.0f, r.y + 17.0f, p.text, faded(p.color, a), 12.0f, typeset::Face::Regular);
+			break;
+		case PagePart::MadeOf: { // its elements, each a name (its card, nested in a card; its own page from there)
+			std::vector<typeset::Run> runs;
+			typeset::Run made;
+			made.text = "made of";
+			made.color = DIM;
+			runs.push_back(made);
+			for (const std::string &symbol : k.sub.elements) {
+				const ElementFacts *e = element_of(symbol);
+				typeset::Run n;
+				n.text = e != nullptr ? e->name : symbol;
+				n.face = typeset::Face::Bold;
+				n.color = cards::ACCENT;
+				n.gap_em = 0.3f;
+				n.hover = e != nullptr ? "element:" + symbol : std::string();
+				runs.push_back(n);
+			}
+			runs_at(runs, r.x, r.y + 17.0f, 14.0f, a);
+			break;
+		}
+		case PagePart::Picture:
+			rect_fill(r, faded(BOX_FILL, a));
+			if (k.element) { // its tile, as the element's card has it
+				const ElementFacts &e = *k.el.element;
+				text_in(r.x + 10.0f, r.y + 22.0f, std::to_string(e.z), faded(cards::DIM, a), 14.0f, typeset::Face::Regular);
+				const float sw = static_cast<float>(typeset::width(e.symbol, 44.0f, typeset::Face::Bold));
+				text_in(r.cx() - sw / 2.0f, r.cy() + 16.0f, e.symbol, faded(cards::ACCENT, a), 44.0f, typeset::Face::Bold);
+				const float mw = static_cast<float>(typeset::width(e.mass, 13.0f));
+				text_in(r.cx() - mw / 2.0f, r.y + r.h - 10.0f, e.mass, faded(cards::DIM, a), 13.0f, typeset::Face::Regular);
+			} else { // (row e's structure later: the formula, large, in its place)
+				const std::vector<typeset::Run> f = typeset::formula_runs(k.sub.formula, INK, 0);
+				const float fw = static_cast<float>(typeset::width_of(f, 34.0f));
+				runs_at(f, r.cx() - fw / 2.0f, r.cy() + 12.0f, 34.0f, a);
+			}
+			break;
+		case PagePart::Heading:
+			text_in(r.x, r.y + 16.0f, p.text, faded(DIM, a), 13.0f, typeset::Face::Bold);
+			line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
+			break;
+		case PagePart::FactRow: {
+			const page::Fact &f = k.facts[p.index];
+			text_in(r.x, r.y + 19.0f, f.label, faded(DIM, a), 13.0f, typeset::Face::Regular);
+			runs_at(value_runs(f.value, INK), r.x + 190.0f, r.y + 19.0f, 14.0f, a);
+			line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
+			break;
+		}
+		case PagePart::Marker: { // its source: a circled i and the word
+			const bool on = page_cite_open && page_cite == p.text;
+			const float cx = r.x + 8.0f, cy = r.y + r.h / 2.0f;
+			outline(Rect{ cx - 6.0f, cy - 6.0f, 12.0f, 12.0f }, faded(on ? cards::ACCENT : DIM, a), 1);
+			text_in(cx - 2.0f, cy + 4.0f, "i", faded(on ? cards::ACCENT : DIM, a), 11.0f, typeset::Face::Regular);
+			text_in(r.x + 20.0f, r.y + 15.0f, "source", faded(on ? cards::ACCENT : DIM, a), 12.0f, typeset::Face::Regular);
+			break;
+		}
+		case PagePart::Box: {
+			rect_fill(r, faded(BOX_FILL, a));
+			outline(r, faded(BOX_EDGE, a), 1);
+			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, a), 14.0f, typeset::Face::Bold);
+			const double M = k.sub.g_per_mol;
+			if (p.text == "making a solution") {
+				const std::optional<double> c = number("molarity"), v = number("volume");
+				if (c && v) {
+					text_in(r.x + 300.0f, r.y + 50.0f, "\xE2\x86\x92 " + number_text(calc::solution_grams(*c, *v, M)) + " g", faded(INK, a), 14.0f, typeset::Face::Bold);
+					// past what the water holds, where the model knows it (its solubility at 25 C, per kg of water)
+					if (k.sub.solubility > 0.0 && *c > k.sub.solubility) {
+						text_in(r.x + 12.0f, r.y + 78.0f, "only about " + text_of("%.2g", k.sub.solubility) + " mol per kg of water dissolves: this will not all go in", faded(WARN, a), 12.0f,
+								typeset::Face::Regular);
+					}
+				} else {
+					text_in(r.x + 12.0f, r.y + 78.0f, "type the concentration and the volume", faded(DIM, a), 12.0f, typeset::Face::Regular);
+				}
+			} else if (p.text == "dilution") {
+				text_in(r.x + 12.0f, r.y + 50.0f, "stock", faded(DIM, a), 13.0f, typeset::Face::Regular);
+				text_in(r.x + 12.0f, r.y + 82.0f, "made up to", faded(DIM, a), 13.0f, typeset::Face::Regular);
+				const std::optional<double> c1 = number("stock"), c2 = number("wanted"), v2 = number("made");
+				if (c1 && c2 && v2 && *c1 > 0.0) {
+					text_in(r.x + 210.0f, r.y + 82.0f, "\xE2\x86\x92 " + number_text(calc::dilution_ml(*c1, *c2, *v2)) + " mL of the stock", faded(INK, a), 13.0f, typeset::Face::Bold);
+				}
+			}
+			break;
+		}
+		case PagePart::Field: {
+			rect_fill(r, faded(rgba(24, 24, 24), a));
+			const std::string f = p.name.substr(10);
+			const bool typing = page_focus == f;
+			outline(r, faded(typing ? GUIDE : GRID, a), typing ? 2.0f : 1.0f);
+			const auto it = page_fields.find(f);
+			text_in(r.x + 8.0f, r.y + 19.0f, (it != page_fields.end() ? it->second : std::string()) + (typing ? "_" : ""), faded(INK, a), 14.0f, typeset::Face::Regular);
+			text_in(r.x + r.w + 6.0f, r.y + 19.0f, p.text, faded(DIM, a), 13.0f, typeset::Face::Regular);
+			break;
+		}
+		case PagePart::Note: {
+			const bool any = p.text == "moles" ? number("moles").has_value() : p.text == "solution" ? number("molarity") && number("volume") : number("stock") && number("wanted") && number("made");
+			rect_fill(r, faded(BUTTON, a));
+			text_in(r.x + 8.0f, r.y + r.h / 2.0f + 4.0f, any ? "write it in the notebook" : "nothing to write yet", faded(any ? INK : DIM, a), 12.0f, typeset::Face::Regular);
+			break;
+		}
+		case PagePart::Words:
+			text_in(r.x, r.y + p.size, p.text, faded(p.color, a), p.size, typeset::Face::Regular);
+			break;
+		case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
+			rect_fill(r, faded(BOX_FILL, a));
+			std::string first = p.text;
+			if (const std::vector<compendium::Row> rows = compendium::rows(table, { p.text }); !rows.empty()) {
+				first = rows[0].first;
+			}
+			typeset::Run name;
+			name.text = first;
+			name.face = typeset::Face::Bold;
+			name.color = cards::ACCENT;
+			name.hover = "name:" + p.text;
+			std::vector<typeset::Run> runs{ name };
+			for (typeset::Run f : typeset::formula_runs(table.species(table.find(p.text)).formula, cards::FORMULA, 1)) {
+				f.glued = true;
+				runs.push_back(f);
+			}
+			runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+			break;
+		}
+		case PagePart::Goto:
+			text_in(r.cx() - 4.0f, r.y + 22.0f, "\xE2\x80\xBA", faded(cards::ACCENT, a), 18.0f, typeset::Face::Bold);
+			break;
+		}
+	}
+	// the open source's box, over the page, faded as a card is (SM1)
+	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now);
+	if (share > 0.0f && !page_cite.empty()) {
+		const Rect c = page_cite_rect();
+		rect_fill(c, faded(CITE_FILL, share));
+		outline(c, faded(CITE_EDGE, share), 1);
+		float y = c.y + 22.0f;
+		for (const std::string &l : wrapped(page_cite_text(page_cite), 54)) {
+			text_in(c.x + 10.0f, y, l, faded(INK, share), 12.0f, typeset::Face::Regular);
+			y += 18.0f;
+		}
+	}
+	if (k.parts.empty()) {
+		text(PAGE_VIEW.x, PAGE_VIEW.y + 24, "no page for this", DIM, 14);
+	}
+}
+
+std::string Ui::compendium_page() const {
+	impl_->collect();
+	return impl_->page_shown() ? impl_->page_open : std::string();
+}
+
+} // namespace lab

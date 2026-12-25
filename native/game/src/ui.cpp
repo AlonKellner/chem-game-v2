@@ -1764,7 +1764,13 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	// (Stage 223) what the trust page reads beside the game's catalogue, where the reader has it
 	m.trust_data = trust::Data{};
 	m.sources_read.reset();
+	m.references_text.clear(); // (Stage 1295, §13.28) and the works the sources cite, for a page's source markers
+	m.works_read.reset();
+	m.page_kept.key.clear();
 	if (read) {
+		if (const std::optional<std::string> text = read("references.json")) {
+			m.references_text = *text;
+		}
 		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
 				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times },
 				 std::pair{ "shares.json", &m.trust_data.shares } }) { // (Stage 332: shares)
@@ -2153,6 +2159,12 @@ void Ui::zoom(float x, float y, float factor) {
 		return;
 	}
 	Impl &m = *impl_;
+	if (m.page_shown() && Impl::PAGE_VIEW.has(x, y)) { // (Stage 1295) a page: the wheel scrolls it, from where it is
+		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+			m.page_scroll_by(factor > 1.0f ? -40.0f : 40.0f);
+		}
+		return;
+	}
 	if (m.compendium_shown() && Impl::COMP_LIST.has(x, y)) { // (Stage 1277) the compendium's rows: the wheel scrolls them, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			m.comp_scroll_by(factor > 1.0f ? -Impl::COMP_ROW : Impl::COMP_ROW);
@@ -2188,6 +2200,12 @@ void Ui::pan(float dx, float dy) {
 	if (m.menu) { // and a trackpad's two fingers scroll it (Stage 78)
 		if (std::isfinite(dy)) {
 			m.menu_panned(dy);
+		}
+		return;
+	}
+	if (m.page_shown() && Impl::PAGE_VIEW.has(m.name_px, m.name_py)) { // (Stage 1295) and a trackpad's two fingers
+		if (std::isfinite(dy)) {
+			m.page_scroll_by(-dy);
 		}
 		return;
 	}
@@ -3107,7 +3125,22 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		Rect r;
+		if (rest.starts_with("open:")) { // (Stage 1295) a row's "›", at its right end
+			return m.comp_row_rect(rest.substr(5), r) && centre(Impl::comp_open_rect(r));
+		}
 		return rest.find(':') == std::string_view::npos && m.comp_row_rect(rest, r) && centre(r);
+	}
+	if (what.starts_with("page:open:")) { // (Stage 1295, §13.28) a card's "open the page", on the screen
+		for (const NameSpot &s : m.names_shown()) {
+			if (s.name == what) {
+				return centre(s.box);
+			}
+		}
+		return false;
+	}
+	if (what.starts_with("page:")) { // (Stage 1295) a page's part, all within its view; the page itself
+		Rect r;
+		return m.page_locate(what, r) && centre(r);
 	}
 	if (what == "notebook") { // (Stage 54)
 		return centre(Impl::notebook_button());

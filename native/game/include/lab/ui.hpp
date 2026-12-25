@@ -441,6 +441,9 @@ public:
 	std::vector<std::string> met_substances() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;
+	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
+	// (the list, or the compendium not shown)
+	std::string compendium_page() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
