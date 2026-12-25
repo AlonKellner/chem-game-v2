@@ -31,7 +31,7 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
 		// (Stage 679) a panel's: from its own space onto the screen where it is open (shut, it stays past the screen's edge)
 		const Drawer in = b.carried || by_view ? Drawer::None : stock ? Drawer::Supplies : drawer_in(bar ? 0.5f * (b.x0 + b.x1) : b.x + b.w / 2.0f);
-		const float shift = drawer_shown(in) ? space_of(in) : 0.0f;
+		const float shift = drawn_shown(in) ? drawn_shift(in) : 0.0f; // (Stage 1326: where it is drawn, sliding)
 		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x - shift); };
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
 		b.x = qx(b.x);
@@ -103,7 +103,7 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 			out.push_back({ l, t, right, b });
 		}
 	};
-	hides(drawer_shown(Drawer::Details), panel_open(Drawer::Details)); // (Stage 679: the details open over the room)
+	hides(drawn_shown(Drawer::Details), drawn_open(Drawer::Details)); // (Stage 679: the details open over the room; Stage 1326: as drawn)
 	hides(notebook_open, NOTEBOOK);
 	hides(notices_open, NOTICES);
 	hides(debug_shown(), DEBUG);

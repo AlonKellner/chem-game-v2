@@ -619,6 +619,7 @@ int64_t Ui::pointer_presses() const {
 
 void Ui::hand_rests(double seconds) {
 	impl_->booknotes_rest(seconds);
+	impl_->panels_slide(1e300); // (a jump: no frames between, its panels drawn where they settle)
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {

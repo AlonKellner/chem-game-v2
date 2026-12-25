@@ -103,6 +103,30 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	return r;
 }
 
+auto Ui::Impl::drawn_shown(Drawer d) const -> bool {
+	return slides(d) ? drawn_share[static_cast<size_t>(d)] > 0.0 : drawer_shown(d);
+}
+
+auto Ui::Impl::drawn_shift(Drawer d) const -> float {
+	if (!slides(d)) {
+		return space_of(d);
+	}
+	// (eased: smooth at both ends; the left's past the screen's left edge, the details' past its right, at 0)
+	const double t = std::clamp(drawn_share[static_cast<size_t>(d)], 0.0, 1.0), e = t * t * (3.0 - 2.0 * t);
+	const Rect open = panel_open(d);
+	const float away = on_left(d) ? open.x + open.w : open.x - 1920.0f;
+	return space_of(d) + static_cast<float>(1.0 - e) * away;
+}
+
+auto Ui::Impl::drawn_open(Drawer d) const -> Rect {
+	if (!drawn_shown(d)) {
+		return Rect{};
+	}
+	Rect r = panel_open(d);
+	r.x -= drawn_shift(d) - space_of(d);
+	return r;
+}
+
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
@@ -301,6 +325,15 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 			side->hover = side->resting;
 			side->resting = Drawer::None;
 		}
+	}
+	panels_slide(seconds);
+}
+
+auto Ui::Impl::panels_slide(double seconds) -> void {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		double &in = drawn_share[static_cast<size_t>(d)];
+		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
+		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
 	}
 }
 
@@ -836,19 +869,19 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 		DrawCommand c = painted.commands[k];
 		if (c.type == DrawCommand::Line) {
 			const Drawer a = drawer_in(c.x), b = drawer_in(c.w);
-			if (a != Drawer::None && b != Drawer::None && !drawer_shown(a) && !drawer_shown(b)) {
+			if (a != Drawer::None && b != Drawer::None && !drawn_shown(a) && !drawn_shown(b)) {
 				continue; // (all of it within shut panels)
 			}
-			if (a != Drawer::None) {
-				if (drawer_shown(a)) {
-					c.x -= space_of(a);
+			if (a != Drawer::None) { // (Stage 1326: where it is drawn, sliding)
+				if (drawn_shown(a)) {
+					c.x -= drawn_shift(a);
 				} else {
 					noted(a, c.x, c.y);
 				}
 			}
 			if (b != Drawer::None) {
-				if (drawer_shown(b)) {
-					c.w -= space_of(b);
+				if (drawn_shown(b)) {
+					c.w -= drawn_shift(b);
 				} else {
 					noted(b, c.w, c.h);
 				}
@@ -862,10 +895,10 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			out.commands.push_back(c);
 			continue;
 		}
-		if (!drawer_shown(d)) {
+		if (!drawn_shown(d)) {
 			continue;
 		}
-		const float dx = space_of(d);
+		const float dx = drawn_shift(d); // (Stage 1326: where it is drawn, sliding)
 		if (c.type == DrawCommand::Polygon) {
 			for (int32_t p = 0; p < c.count; ++p) {
 				out.points[2 * static_cast<size_t>(c.first + p)] -= dx;

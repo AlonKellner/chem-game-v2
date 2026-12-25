@@ -950,6 +950,14 @@ struct Ui::Impl {
 	static float space_of(Drawer d); // how far past the screen its space is (PANEL_SPACE times 1, 2, 3, 4, 5)
 	static Drawer drawer_in(float x); // the panel whose space a point of x is in; None: the screen's
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
+	// (Stage 1326) as drawn: a booknote's panel slides in from its edge and back over PANEL_SLIDE_S (the hand's at once:
+	// drawer_shown, panel_open, to_panel); drawn_share its share in, 0 shut to 1 open, stepped by booknotes_rest
+	std::array<double, 6> drawn_share{};
+	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage || d == Drawer::Details; }
+	bool drawn_shown(Drawer d) const; // any of it on the screen
+	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
+	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut
+	void panels_slide(double seconds); // (Stage 1326) each toward where the hand has it, by seconds (1e300: there)
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
 	bool to_panel(float &x, float &y, bool through_right = false) const;

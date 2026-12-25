@@ -33,6 +33,9 @@ namespace lab {
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
 // it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
 inline constexpr double BOOKNOTE_REST_S = 0.15;
+// (Stage 1326, SM1) how long a booknote's panel takes to slide in from its edge of the screen, or back: what it covers of
+// the bench is covered over frames, as a hand slides a drawer, never at once (it is where it opens for the hand at once)
+inline constexpr double PANEL_SLIDE_S = 0.2;
 
 struct DrawCommand {
 	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6 };
@@ -113,7 +116,8 @@ public:
 	enum Mod : int32_t { ModShift = 1, ModCtrl = 2, ModMeta = 4, ModAny = 7, ModRight = 8 };
 	void pointer(float x, float y, bool down, int mods = 0);
 	// (Stage 1326) a jump's hand resting where it is for `seconds` of the screen's own time, the lab's standing: a booknote
-	// rested on opens its panel (plays and tests that jump; a person-paced hand rests through frames)
+	// rested on opens its panel, and the panels are drawn where they settle (plays and tests that jump; a person-paced hand
+	// rests through frames)
 	void hand_rests(double seconds);
 	// A key for the part editor's focused field (GAME_SPEC §13.3): text (a
 	// character, by its code point), backspace, enter (set), escape (cancel; with

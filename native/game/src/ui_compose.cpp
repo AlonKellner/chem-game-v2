@@ -4304,7 +4304,7 @@ auto Ui::Impl::compose() -> void {
 	{
 		int k = 0;
 		for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) { // (where the pass leaves the wall to the screen's drawing; Stage 290: as they are at any view)
-			Rect box = drawer_shown(d) ? panel_open(d) : Rect{}; // (Stage 679: where it is open; none, shut)
+			Rect box = drawn_open(d); // (Stage 679: where it is open; none, shut. Stage 1326: as drawn, sliding)
 			if (d == Drawer::Storage && drawer_shown(Drawer::Circuit)) { // (and a circuit opened beside the cabinet: the two as one)
 				const Rect c = panel_open(Drawer::Circuit);
 				if (box.w <= 0.0f) {
@@ -4348,10 +4348,10 @@ auto Ui::Impl::compose() -> void {
 		};
 		const float sq = square();
 		for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Circuit }) {
-			if (!drawer_shown(d)) {
+			if (!drawn_shown(d)) {
 				continue; // (Stage 679: shut)
 			}
-			const Rect box = panel_open(d);
+			const Rect box = slides(d) ? drawn_open(d) : panel_open(d); // (Stage 1326: as drawn, sliding)
 			const float c0 = std::floor((box.x - BENCH.x) / sq), c1 = std::ceil((box.x + box.w - BENCH.x) / sq);
 			for (float c = c0; c <= c1; c += 1.0f) {
 				const float x = BENCH.x + c * sq;
@@ -4392,7 +4392,7 @@ auto Ui::Impl::compose() -> void {
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
-	const bool panel_open_now = drawer_shown(Drawer::Supplies) || drawer_shown(Drawer::Storage) || drawer_shown(Drawer::Details) || drawer_shown(Drawer::Circuit);
+	const bool panel_open_now = drawn_shown(Drawer::Supplies) || drawn_shown(Drawer::Storage) || drawn_shown(Drawer::Details) || drawer_shown(Drawer::Circuit); // (Stage 1326: as drawn)
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);

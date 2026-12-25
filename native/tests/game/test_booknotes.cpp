@@ -167,6 +167,50 @@ TEST_CASE("booknotes: a hand that brushes a booknote on its way, some 70 ms over
 	CHECK(rested <= lab::BOOKNOTE_REST_S + 1.0 / 60.0 + 1e-9);
 }
 
+// (Stage 1326, SM1; oxygen_chlorate's steps 4 and 7 on main: the balance covered at once by Storage as the hand went to it)
+// what a panel covers of the bench, the pass's own rectangle of it, comes and goes over frames at a person's pace
+TEST_CASE("booknotes: a panel opened slides in from its edge over frames, what it covers of the bench with it, and slides back as it shuts (Stage 1326)") {
+	std::unique_ptr<lab::Ui> ui = opened();
+	const auto right_edge = [&] { // (the seventh of the scene's vectors: Supplies' rectangle on the screen, Stage 61)
+		ui->frame(1.0 / 60.0);
+		const std::vector<float> &t = ui->optics().table;
+		return t[6 * 4 + 2] > 0.0f ? t[6 * 4] + t[6 * 4 + 2] : 0.0f;
+	};
+	REQUIRE(right_edge() == 0.0f);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("booknote:supplies", x, y));
+	ui->pointer(x, y, false);
+	std::vector<float> edges;
+	for (int k = 0; k < 90 && (edges.size() < 2 || edges.back() != edges[edges.size() - 2] || edges.back() == 0.0f); ++k) {
+		edges.push_back(right_edge());
+	}
+	REQUIRE(seen(*ui, "search:supplies"));
+	const float open = edges.back();
+	REQUIRE(open > 200.0f);
+	size_t moving = 0;
+	for (size_t k = 1; k < edges.size(); ++k) {
+		INFO("frame ", k, ": ", edges[k - 1], " to ", edges[k]);
+		CHECK(edges[k] >= edges[k - 1]);
+		CHECK(edges[k] - edges[k - 1] <= 0.2f * open);
+		moving += edges[k] > edges[k - 1] ? 1u : 0u;
+	}
+	CHECK(moving >= 10);
+	// shut: the hand gone to the bench, it slides back as it came
+	ui->pointer(960.0f, 600.0f, false);
+	CHECK_FALSE(seen(*ui, "search:supplies"));
+	std::vector<float> back{ open };
+	for (int k = 0; k < 90 && back.back() > 0.0f; ++k) {
+		back.push_back(right_edge());
+	}
+	CHECK(back.back() == 0.0f);
+	for (size_t k = 1; k < back.size(); ++k) {
+		INFO("frame ", k, ": ", back[k - 1], " to ", back[k]);
+		CHECK(back[k] <= back[k - 1]);
+		CHECK(back[k - 1] - back[k] <= 0.2f * open);
+	}
+	CHECK(back.size() >= 11);
+}
+
 TEST_CASE("booknotes: a press on a booknote pins its panel open whatever the pointer does; a press again lets it go (Stage 679)") {
 	std::unique_ptr<lab::Ui> ui = opened();
 	press(*ui, "booknote:storage");
