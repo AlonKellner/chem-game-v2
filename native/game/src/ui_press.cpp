@@ -207,6 +207,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		relabel_of.clear();
 	}
+	if (label_press(screen_px, screen_py)) {
+		return; // (Stage 1246) a HUD label, or a chip of its ring
+	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
@@ -636,6 +639,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (Rect r; !carrying && relabel_rect(selected, r) && r.has(x, y)) { // (Stage 1170) its own label, to type
 		if (allowed_click("relabel:" + id(selected))) {
 			relabel_of = id(selected);
+			relabel_at.clear();
 			relabel_text = view.items[static_cast<size_t>(selected)].second_label;
 		}
 		return;

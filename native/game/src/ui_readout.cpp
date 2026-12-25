@@ -396,6 +396,30 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 // (Stage 679, GAME_SPEC §13.1) What may be told of a vessel: the readout's lines under its controls, in their order; the
 // one door the readout draws through and the element tree reads its value from (no longer the drawn text read back).
 // false for an item whose readout its kind writes (an instrument's entry, a burner's, a stopper's)
+// a vessel's substances, a line each: its formula, phase and mass
+std::vector<std::string> Ui::Impl::held_lines(const ItemView &v) {
+	std::vector<std::string> out;
+	for (const SubstanceView &s : v.contents) {
+		if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
+			continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
+		}
+		for (std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
+			out.push_back(std::move(line));
+		}
+	}
+	return out;
+}
+
+// (Stage 1246) the same in one line, for a solved mystery's answer: with the masses, or the formulas alone
+std::string Ui::Impl::held_words(const ItemView &v, bool grams) const {
+	std::string out;
+	for (const std::string &line : held_lines(v)) {
+		const std::string one = grams ? line : line.substr(0, line.find("  "));
+		out += (out.empty() ? "" : ", ") + one;
+	}
+	return out.empty() ? std::string("nothing") : out;
+}
+
 bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 	out.clear();
 	if (i < 0 || i >= static_cast<int>(view.items.size())) {
@@ -533,16 +557,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		} else {
 		told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
 							   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
-		for (const SubstanceView &s : v.contents) {
-			if (secret) {
-				break; // (Stage 1170) what it holds is not told
-			}
-			if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
-				continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
-			}
-			for (const std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
-				told(line, DIM, 15);
-			}
+		for (const std::string &line : secret ? std::vector<std::string>() : held_lines(v)) { // (Stage 1170: not told)
+			told(line, DIM, 15);
 		}
 		}
 	}
@@ -702,7 +718,7 @@ auto Ui::Impl::paint_readout() -> void {
 	} else if (showing >= 0) {
 		const ItemView &v = view.items[static_cast<size_t>(showing)];
 		row(v.id + " (" + v.kind + (v.condenser ? ", condenser" : "") + ", " + v.place + ")", INK, 20);
-		if (Rect r; relabel_rect(showing, r)) { // (Stage 1170) the player's own label: its button, or its field
+		if (Rect r; (relabel_of != v.id || relabel_at.empty()) && relabel_rect(showing, r)) { // (Stage 1170) the player's own label: its button, or its field
 			if (relabel_of == v.id) {
 				rect_fill(r, rgba(30, 30, 30));
 				outline(r, GUIDE, 2);
