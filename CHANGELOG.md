@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-26, Stage 1521; the signing by rule can be paused for all)
+
+- **`make sign-pause MINUTES=60 WHY='...'`** (tooling): until then every routine tooling ask, from any session, waits for
+  the inbox's hand; 180 minutes at most, so one forgotten ends by itself; `OFF=1` ends it.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
