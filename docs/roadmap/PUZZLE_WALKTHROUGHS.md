@@ -443,12 +443,13 @@ bottom; a funnel with paper; the cold bath; a burner.*
 **First:** filter it. The few grains stay on the paper; the rest runs through, as dissolved things do. The burner only takes the last grains
 in.
 **Then:** the water is full, and heat makes room (21). Take room away, and what has no room left has to come out.
-**Solved:** stand the cup in the cold bath. Crystals grow from the grains until about 7 g lie there. Filter.
+**Solved:** stand the cup in the cold bath, and stir. Crystals grow from the grains until about 7 g lie there. Filter.
 *What has no room left comes out. Cold takes room away.*
 
 **Run:** only written for these amounts. Iteration 2 ran cooling a hot full cup by the room (`a21`). Held (Flow, 2026-12-25): in a
 1000 mL ice bath the cup reaches 0.3 °C, but the grains grow only from 0.30 to 0.60 g in an hour, where about 7 g should come out;
-it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding).
+it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On 1294 (built, not landed): still, 1.8 g in an
+hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
 ### 25. The first crystal (R) (the user's 19)
 **Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, full but with no grain left; the
@@ -466,6 +467,12 @@ Chem's answer: two faults, both to be fixed in its Stage 1294 (no date): saltpet
 25 to 0 °C, where saltpetre's own is 2.4 to 3.1 times), and the shared law breeds no new crystals in a stirred cup, the only source of a fast
 crop. So 25 and 28 stir after the seed, and give no minutes (a still cup that crashes would be a further law, with a source). They wait on
 1294. The cup comes out of the bath before it is poured.
+
+On Chem's Stage 1294 (built, not landed; Flow, 2026-12-25): still and cold, the cup stays clear (0.05 g in an hour); the saltpetre's pinch
+and a stir, about 7 g in 10 to 15 minutes. But stirred with no seed it crashes (2.6 g at 5 minutes, 6 g at 10), so the salt's pinch
+and a stir gives 6 g, and the riddle falls. Asked of Chem whether that crash is physical. If it is, the riddle is kept by less excess
+rather than by keeping the player's hands off: a bath or a fill that leaves the cup over-full enough to grow on a seed, not enough to
+crash when stirred (Flow to find it); only failing that, the pinches dropped in still, and the stir second.
 
 ### 26. Salt back, by the fire (R) (the user's 20)
 **Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
@@ -504,7 +511,8 @@ of crust from each salt cup and nothing from the water. A whole cup boiled leave
 
 *Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
 
-**Run:** both, as iteration 2 ran them. The seeded crop waits on Chem's Stage 1294, as 25 does; the grain is stirred in.
+**Run:** both, as iteration 2 ran them. The seeded crop waits on Chem's Stage 1294, as 25 does; the grain is stirred in. On Chem's Stage 1294 (built, not landed; Flow, 2026-12-25): the grain stirred in after cooling from 65 °C,
+12.6 g in 150 s and 14.5 g in 15 minutes, with no salt in it.
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
 crystal needs a first crystal of its own kind. A few drops tell about a whole cup.
