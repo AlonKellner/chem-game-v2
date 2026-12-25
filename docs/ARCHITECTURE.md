@@ -1770,6 +1770,8 @@ header. The clauses stage by stage follow, a section a layer.
   land on main's first-parent line, a branch's own build), `ranked` (record_compare's moves collapsed by reading: the
   answer, a notice newly fired, past ten of its resolution), `bisect` and `on_runners` (a train's merges searched on the
   runners); `brief`, the inbox's evidence.
+- (Stage 1474, `docs/TDD_1474_ONE_ENTRY_A_MOVE.md`) `tools/approvals.py`'s `movers` (the commits that moved a record of main's, none that
+  brought an older one back), `placed` (a list shown, waiting for its land, superseded or withdrawn), `view`; `drop`, `count`.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 606, `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md`) `native/datagen/flamegen.cpp`: the table's grids as `static const float flame_field_N[]`, each rung made in its list (`emplace_back`) and copied into: `built_kinds`'s frame no longer grows with the table.
@@ -1955,6 +1957,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
 - (Stage 1443, `docs/TDD_1443_DOCS_CITE_TESTS.md`) `tools/check_doc_tests.py` (ctest `doc_test_names` and its self-test): the living docs' backticked test names each start a TEST_CASE's name, and "The map" names every public header.
 - (Stage 1453, `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`) `tools/remote.py`: a filtered check (TC, LTC, LSF, RE) whose shards together ran no test case or entry fails, naming its filter; TC= with LTC=/LSF= refused.
+- (Stage 1479, `docs/TDD_1479_A_MERGE_TRIED_LEAVES_NO_MARK.md`) `tools/land.py`: `git()` gives every `merge-tree` it runs a
+  marks' file thrown away, unless the caller names its own; `conflicts` is `make conflicts`.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
