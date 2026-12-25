@@ -93,6 +93,12 @@ TEST_CASE("the hood: carried in, what a beaker gives off stops reaching the room
 		}
 	}
 	REQUIRE(beaker != nullptr);
+	float px = 0, py = 0;
+	p->ui->locate("item:beaker", px, py);
+	MESSAGE("the hood is at " << hx << ", " << hy << " (cols " << p->ui->lab().view().hood_from << " to "
+							  << p->ui->lab().view().hood_to << " of " << p->ui->lab().view().cols << ", " << p->ui->lab().view().rows
+							  << " rows); the beaker is at col " << beaker->col << " row " << beaker->row << ", on screen " << px
+							  << ", " << py << ", " << beaker->w << " squares wide");
 	CHECK(beaker->col >= p->ui->lab().view().hood_from); // it is standing inside it now
 
 	const double room_at_entry = room_ammonia(*p), hood_at_entry = hood_ammonia(*p);
