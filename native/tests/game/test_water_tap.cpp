@@ -85,7 +85,7 @@ TEST_CASE("water tap: saved with it open, the lab loaded goes on as the one not 
 	CHECK(again->digest() == l->digest());
 }
 
-TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fillings poured away leave the main short of what they held (Stage 1164)") {
+TEST_CASE("water tap: left open over a dish it overflows into its sink (Stage 1373: was onto the floor), and fillings poured away leave the main short of what they held (Stage 1164)") {
 	auto l = bench();
 	const double main_was = item(*l, "tap").liquid_ml;
 	for (int i = 0; i < 5; ++i) {
@@ -109,7 +109,9 @@ TEST_CASE("water tap: left open over a dish it overflows onto the floor, and fil
 	// capillary length, 5.4 mm, over a mouth 7 cm across
 	CHECK(full.liquid_ml - full.liquid_over_ml == doctest::Approx(full.volume_ml).epsilon(0.01));
 	CHECK(full.liquid_over_ml < 21.0);
-	CHECK(full.liquid_ml + floor_ml == doctest::Approx(500.0).epsilon(0.03)); // the rest is on the floor
+	const lab::ItemView tap = item(*l, "tap");
+	CHECK(floor_ml == doctest::Approx(0.0)); // (Stage 1373) the rest is in its sink, or gone down its drain
+	CHECK(full.liquid_ml + tap.sink_ml + tap.drained_ml == doctest::Approx(500.0).epsilon(0.03));
 }
 
 TEST_CASE("water tap: each rinse from it leaves of the salt the share its last drops are of the water (walkthrough 9; Stage 1164)") {
@@ -164,4 +166,20 @@ TEST_CASE("water tap: it says what its main still holds, and that is less by wha
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 2})");
 	CHECK(full - 0.001 * item(*l, "tap").liquid_ml == doctest::Approx(0.2).epsilon(0.05)); // 100 mL a second for two seconds
+}
+
+TEST_CASE("water tap: a trickle into a dry beaker breaks no law, from a drip to the full stream (Stage 1384)") {
+	// Flow's: at 0.02 and 0.05 of the way T2 stopped the lab at its first step, by the main's own rounding
+	for (const double cap : { 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.2, 0.5, 1.0 }) {
+		CAPTURE(cap);
+		std::string why;
+		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "tap", "kind": "water_tap", "at": [5, 18]},
+			{"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [10, 20]}]})", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		l->set_checking(true);
+		must(*l, R"({"do": "cap", "item": "tap", "to": )" + std::to_string(cap) + "}");
+		must(*l, R"({"do": "wait", "seconds": 5})");
+		CHECK(item(*l, "big").condensed_ml > 0.0);
+	}
 }

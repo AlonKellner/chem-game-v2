@@ -34,7 +34,13 @@
 						}
 					]
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "cloudy water"
+				}
+			]
 		},
 		{
 			"id": "empty",
@@ -47,7 +53,7 @@
 				26,
 				22
 			],
-			"label": "empty"
+			"label": "cup"
 		},
 		{
 			"id": "funnel",

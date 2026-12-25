@@ -1516,6 +1516,19 @@ def self_test_337():
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
         assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+    # (Stage 1395) 5757f3040's run, 2026-12-25 14:07: three compile jobs refused by GitHub's rate limit, which the run goes on
+    # without: nothing failed; and beside a shard's failed entries they are no failure of their own
+    refused = [job(f"g / compile ({k})", "failure", ["Run python3 -I tools/split_build.py due"]) for k in (1, 2, 3)]
+    for more, entries in (([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "success")], {}),
+                          ([job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "success")], {"core": ["b"]})):
+        api = {"runs/9/jobs": {"jobs": refused + more}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                           fetcher(shard_results if entries else [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}] * 2), cache=False)
+        assert got["why"] == [] and {t: v for t, v in got["entries"].items() if v} == entries and not got["infra"], got
+    gate = os.path.join(ROOT, ".github", "workflows", "gate.yml")
+    if os.path.exists(gate):  # (a checkout of tools/ alone has none)
+        jobs_ = re.split(r"(?m)^  (?=[a-z][a-z-]*:$)", open(gate).read().split("\njobs:\n", 1)[1])
+        assert {j.split(":", 1)[0] for j in jobs_ if re.search(r"(?m)^    continue-on-error: true$", j)} == MAY_FAIL
     # (Stage 415) a shard that failed making its runner ready (12-10: apt's mirror, exit 100) is the runner's; a build's
     # failure, a failed entry or a shard lost after its setup is not
     ok_results = [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}]
@@ -1925,6 +1938,9 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # unchanged, a shard's own set-up) is not an entry's
 QUICK_STEP = "the quick checks first"  # (Stage 938, gate.yml)
 ENTRY_STEPS = {"build-linux": {QUICK_STEP}, "shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+# (Stage 1395, docs/TDD_1395_JOBS_THAT_MAY_FAIL.md; Watch, 2026-12-25 14:08) gate.yml's jobs that may fail (continue-on-error on the
+# job: the run and its verdict go on without them): no failure of a run. The self-test holds them to gate.yml
+MAY_FAIL = {"compile"}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
 # (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
@@ -2763,7 +2779,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
             shards += 1
-        if j.get("conclusion") not in ("failure", "timed_out", "cancelled"):
+        if j.get("conclusion") not in ("failure", "timed_out", "cancelled") or kind in MAY_FAIL:
             continue
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
