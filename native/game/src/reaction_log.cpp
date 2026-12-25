@@ -50,7 +50,7 @@ size_t ReactionLog::see(const LabView &view, const std::string &bench) {
 				continue;
 			}
 			const std::optional<double> heat = s.heat_j_mol ? std::optional<double>(std::round(*s.heat_j_mol / 10.0) * 10.0) : std::nullopt; // (to 0.01 kJ/mol)
-			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks });
+			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks, {}, {}, Hidden::None }); // (Stage 1488: takes, makes, hidden to come)
 			++added;
 		}
 	}
@@ -216,6 +216,41 @@ std::string heat_said(const LoggedReaction &row) {
 	const double kj = *row.heat_j_mol * 1e-3;
 	std::snprintf(text, sizeof text, "%.1f kJ/mol", std::fabs(kj));
 	return (kj < 0.0 && std::fabs(kj) >= 0.05 ? std::string("\u2212") : std::string()) + text;
+}
+
+} // namespace lab
+
+namespace lab {
+
+// ---- (Stage 1488, GAME_SPEC §13.28) the reactions seen, on a substance's page: stubs, the stage's tests failing first
+// (docs/TDD_1488_REACTIONS_SEEN.md)
+
+Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done) {
+	(void)done;
+	return row.hidden;
+}
+
+void species_in(const LoggedReaction &row, const chem::SpeciesTable &table, std::vector<std::string> &takes, std::vector<std::string> &makes) {
+	(void)table;
+	takes = row.takes;
+	makes = row.makes;
+}
+
+std::vector<size_t> seen_with(const ReactionLog &log, std::string_view species, const std::set<std::string> &done, const chem::SpeciesTable &table) {
+	(void)log;
+	(void)species;
+	(void)done;
+	(void)table;
+	return {};
+}
+
+std::string check_PG2(const ReactionLog &log, std::string_view species, std::span<const size_t> listed, const std::set<std::string> &done, const chem::SpeciesTable &table) {
+	(void)log;
+	(void)species;
+	(void)listed;
+	(void)done;
+	(void)table;
+	return {};
 }
 
 } // namespace lab
