@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1379; branch gates and remote runs give way before a train's shards are made)
+
+- `docs/TDD_1379_BEFORE_THE_SHARDS.md`. Tooling only. A session's gate and a held remote run also wait, on the Mac and 10 min at most,
+  while a train's build that has run 5 min has not made its shards.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
