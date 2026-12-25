@@ -56,52 +56,52 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6104,
+					"all_steps": 5864,
 					"most_steps": 233,
-					"samples": 95,
-					"work_all": 107143302771,
-					"work_most": 4150963398,
+					"samples": 91,
+					"work_all": 102810740131,
+					"work_most": 4117351925,
 					"x100": {
-						"all_steps": 1655,
+						"all_steps": 1635,
 						"most_steps": 215,
-						"samples": 95,
-						"work_all": 26679741081,
-						"work_most": 3557034119
+						"samples": 91,
+						"work_all": 26112448357,
+						"work_most": 3502968852
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "57ff75707a2a6dea7a98a78ae2fef62e5881"
 				},
 				{
-					"all_steps": 4200,
+					"all_steps": 4080,
 					"most_steps": 60,
-					"samples": 70,
-					"work_all": 78080048503,
+					"samples": 68,
+					"work_all": 76811429304,
 					"work_most": 1288177844,
 					"x100": {
-						"all_steps": 743,
-						"most_steps": 15,
-						"samples": 70,
+						"all_steps": 758,
+						"most_steps": 16,
+						"samples": 68,
 						"work_all": 13860615138,
 						"work_most": 277414774
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "57ff75707a2a6dea7a98a78ae2fef62e5881"
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 4140,
 					"most_steps": 60,
-					"samples": 65,
+					"samples": 69,
 					"work_all": 66437991071,
-					"work_most": 1043181324,
+					"work_most": 1019844379,
 					"x100": {
-						"all_steps": 652,
-						"most_steps": 11,
-						"samples": 65,
+						"all_steps": 679,
+						"most_steps": 10,
+						"samples": 69,
 						"work_all": 11931363826,
-						"work_most": 197125304
+						"work_most": 193547305
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "57ff75707a2a6dea7a98a78ae2fef62e5881"
 				},
 				{
-					"all_steps": 5719,
+					"all_steps": 5720,
 					"most_steps": 159,
 					"samples": 90,
 					"work_all": 134252317949,
@@ -113,7 +113,7 @@
 						"work_all": 35022085921,
 						"work_most": 4466893637
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "57ff75707a2a6dea7a98a78ae2fef62e5881"
 				}
 			]
 		},
