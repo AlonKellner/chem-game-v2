@@ -243,17 +243,17 @@ auto Ui::Impl::help_follow(float x, float y) -> void {
 }
 
 auto Ui::Impl::paint_help() -> void {
-	const std::vector<HelpPart> now = help_layout();
-	if (now.empty()) {
+	const std::vector<HelpPart> help_now = help_layout();
+	if (help_now.empty()) {
 		return;
 	}
-	const bool folds = now.size() > 1 && now[1].name == "booknote:help";
+	const bool folds = help_now.size() > 1 && help_now[1].name == "booknote:help";
 	// (Stage 1382, SM1) a puzzle's card comes in and goes over HELP_FADE_S, its tab always there
-	const double share = folds ? std::clamp((a11y_clock - help_fold.since) / HELP_FADE_S, 0.0, 1.0) : 1.0;
-	const double seen = folds ? (help_fold.shown() ? share : 1.0 - share) : 1.0;
-	const std::vector<HelpPart> parts = folds && seen > 0.0 ? help_layout_as(true) : now;
-	const size_t from = list.commands.size();
-	if (!folds || seen > 0.0) {
+	const double fade = folds ? std::clamp((a11y_clock - help_fold.since) / HELP_FADE_S, 0.0, 1.0) : 1.0;
+	const double card_seen = folds ? (help_fold.shown() ? fade : 1.0 - fade) : 1.0;
+	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
+	const size_t card_from = list.commands.size();
+	if (!folds || card_seen > 0.0) {
 		rect_fill(parts.front().at, PANEL_FILL);
 		outline(parts.front().at, GRID, 1);
 		for (const HelpPart &p : parts) {
@@ -271,14 +271,14 @@ auto Ui::Impl::paint_help() -> void {
 			}
 		}
 	}
-	for (size_t k = from; k < list.commands.size() && seen < 1.0; ++k) {
+	for (size_t k = card_from; k < list.commands.size() && card_seen < 1.0; ++k) {
 		uint32_t &c = list.commands[k].color;
-		c = (c & ~0xffu) | static_cast<uint32_t>(std::lround(static_cast<double>(c & 0xffu) * seen));
+		c = (c & ~0xffu) | static_cast<uint32_t>(std::lround(static_cast<double>(c & 0xffu) * card_seen));
 	}
 	if (folds) {
-		button(now[1].at, now[1].label, help_fold.shown(), 16);
+		button(help_now[1].at, help_now[1].label, help_fold.shown(), 16);
 		if (help_fold.pinned) {
-			circle(now[1].at.x + now[1].at.w - 10.0f, now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
+			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
 		}
 	}
 }
