@@ -86,6 +86,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.2 (2026-12-24, Stage 1171; the puzzles' help)
+
+- `docs/TDD_1171_PUZZLE_HELP.md`. No behaviour of the lab changes and no record moves.
+- A puzzle's hints are asked for one at a time, its walk-through after a question; a section's summary comes up when its
+  puzzles are all solved, and the puzzles' list offers it again. Puzzle 1 has guided steps.
+
 ## 0.1297.1 (2026-12-24, Stage 1163; every substance has its names)
 
 - `docs/TDD_1163_SUBSTANCE_NAMES.md` (puzzle system 4). The screen's words alone: no golden record moves.

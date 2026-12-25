@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8716,6 +8716,14 @@ stand on.
   (not the experiments' green "done"). A puzzle is solved when every goal of its bench is met at once, and that is
   kept as an experiment's done is (chem-progress/1). The host reads `puzzles.json` beside the experiments' catalogue
   (`cg_ui_puzzles`).
+  **Their help** (Stage 1171, `docs/TDD_1171_PUZZLE_HELP.md`; the inbox's q1088). While a puzzle's bench is open a card
+  at the top of the room has "hint", which shows the next hint, in order, the shown ones staying ("hint 1 of 3: ..."),
+  and is gone after the last; and "walk-through", which first asks "This shows the solution. Show it?" ("show", "not
+  now"). Neither is offered where the puzzle has none, and nothing is counted. When the puzzle that finishes its section
+  is solved, a card gives the section's title and summary, "more" its longer explanation, "close" shuts it; in the
+  puzzles' list a finished section has a "summary" button on its first row. A puzzle may have guided steps (a
+  chem-tutorial/1 as an experiment's): they are always free (no strict switch), a held pour being taken, and only its
+  goals mark it solved.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
