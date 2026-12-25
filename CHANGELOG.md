@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1391; the calculator: what two substances do, asked of the engine itself)
+
+- `docs/TDD_1391_CALCULATOR.md`, GAME_SPEC §13.32, §18 CP1 (the user's item 51; the inbox's q1384). Given two substances
+  and conditions (as given 25 °C, 0.1 mol/kg of each in 1 kg of water, 10 lab minutes), a hidden test tube on the
+  bench's own kernel (a fresh lab from a bench, the second substance poured or tipped in): its net processes as the
+  reaction signs make them, over the whole run, each with its equation, how far it went, its heat and what it forms;
+  where none joins the two, why not: (a) the lab knows no process that joins them, (b) one would, slowly (an hour at 25
+  and 80 °C), (c) it goes back (K from its own Gibbs energy). Only what was met may be asked; a job off the frame;
+  `"tools": ["calculator"]` on a bench (off by default in a puzzle); `cg_predict_*`, `chem_tool predict`. No screen
+  yet. No record moves: a lab keeps a whole run's extents only where asked (`Lab::keep_totals`), and nothing else
+  changes.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
