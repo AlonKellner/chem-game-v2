@@ -2,6 +2,7 @@
 // Lab opened from a bench of one vessel and run on the bench's kernel, its net processes over the whole run read as the
 // reaction signs make them (§13.24); where none joins the two substances, why not, with its numbers and their sources.
 #include "lab/predict.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/calculator.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
@@ -819,11 +820,7 @@ std::vector<Pair> pairs_mixed(std::string_view tutorial_json, std::string_view b
 }
 
 bool calculator_allowed(std::string_view bench_json, Where where) {
-	const nlohmann::json bench = nlohmann::json::parse(bench_json, nullptr, false);
-	if (bench.is_object() && bench.contains("tools") && bench["tools"].is_array()) {
-		return std::any_of(bench["tools"].begin(), bench["tools"].end(), [](const nlohmann::json &t) { return t.is_string() && t.get<std::string>() == "calculator"; });
-	}
-	return where != Where::puzzle;
+	return reftab::given(bench_json, where).calculator; // (Stage 1433: one rule for every aid a bench gives)
 }
 
 // ---- the job: a worker thread of its own

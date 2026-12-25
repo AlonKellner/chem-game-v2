@@ -8,6 +8,7 @@
 // tube run an hour at 25 and at 80 C); (c) it goes back (its K from its own Gibbs energy). No screen: a later stage draws
 // it. Run off the frame: `Job` runs one on a worker thread of its own (start, poll, result).
 #include "lab/compendium.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
@@ -156,8 +157,8 @@ struct Pair {
 std::vector<Pair> pairs_mixed(std::string_view tutorial_json, std::string_view bench_json, std::string_view where);
 
 // ---- (§13.32, the inbox's condition e) whether a bench offers the calculator: its "tools" where it says ("calculator"
-// among them), else on everywhere but in a puzzle
-enum class Where { free_lab, tutorial, puzzle };
+// among them), else on everywhere but in a puzzle (Stage 1433: lab::reftab::given's rule, read for every aid alike)
+using Where = reftab::Where;
 bool calculator_allowed(std::string_view bench_json, Where where);
 
 // ---- a prediction run off the frame: started on a worker thread of its own (an 8 MB stack, as the stepper's), polled,
