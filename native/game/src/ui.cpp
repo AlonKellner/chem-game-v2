@@ -618,6 +618,7 @@ int64_t Ui::pointer_presses() const {
 }
 
 void Ui::hand_rests(double seconds) {
+	impl_->recorded("r", { seconds }); // (a screen replay rests where it was recorded)
 	impl_->booknotes_rest(seconds);
 	impl_->panels_slide(1e300); // (a jump: no frames between, its panels drawn where they settle)
 }
