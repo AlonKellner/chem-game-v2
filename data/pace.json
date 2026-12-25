@@ -1486,15 +1486,15 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1183,
-			"most_steps": 63,
+			"all_steps": 1327,
+			"most_steps": 104,
 			"samples": 19,
 			"worst": 126.0,
 			"work_all": 11231322594,
 			"work_most": 712968360,
 			"x100": {
-				"all_steps": 293,
-				"most_steps": 22,
+				"all_steps": 557,
+				"most_steps": 93,
 				"samples": 19,
 				"worst": 450.9,
 				"work_all": 2460668569,
@@ -1509,7 +1509,8 @@
 					"work_all": 4146511890,
 					"work_most": 623186584
 				}
-			}
+			},
+			"steps_why": "Stage 693: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back."
 		},
 		"spectra": {
 			"all_steps": 567,
