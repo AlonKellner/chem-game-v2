@@ -8,6 +8,7 @@
 #include "drop_bench.hpp"
 
 #include "lab/drops.hpp"
+#include "lab/optics_trace.hpp"
 
 using namespace drop_bench;
 
@@ -58,23 +59,81 @@ struct Refraction {
 		out.x = r.x, out.y = r.y;
 		return out;
 	}
-	void at(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y, const std::string &vessel = {}) {
+	// one pixel's ray, with the body and without it
+	struct Step {
+		bool displaced = false, turned = false, measured = false;
+		double moved = 0.0;
+	};
+	static Step step(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y, const std::string &vessel = {}) {
+		Step out;
 		lab::optics_turned_whole(10, true);
 		const lab::OpticsRay a = lab::optics_exact_ray(with, x + 0.5, y + 0.5, 550.0);
-		turned += lab::optics_turned_whole(10, true) > 0 ? 1 : 0;
+		out.turned = lab::optics_turned_whole(10, true) > 0;
 		const lab::OpticsRay b = lab::optics_exact_ray(without, x + 0.5, y + 0.5, 550.0);
 		const Behind ba = behind(with, a, vessel), bb = behind(without, b, vessel);
-		++px;
 		if (ba.on != bb.on || ba.on < 0) {
-			++displaced;
-			return;
+			out.displaced = true;
+			return out;
 		}
-		const double moved = std::hypot(ba.x - bb.x, ba.y - bb.y);
-		sum += moved, ++measured;
-		displaced += moved >= 1.0 ? 1 : 0;
+		out.measured = true;
+		out.moved = std::hypot(ba.x - bb.x, ba.y - bb.y);
+		out.displaced = out.moved >= 1.0;
+		return out;
+	}
+	void add(const Step &s) {
+		++px;
+		turned += s.turned ? 1 : 0;
+		displaced += s.displaced ? 1 : 0;
+		if (s.measured) {
+			sum += s.moved, ++measured;
+		}
+	}
+	void at(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y, const std::string &vessel = {}) {
+		add(step(with, without, x, y, vessel));
 	}
 };
 constexpr float WHOLE = 0.71f; // (a pixel wholly inside an outline: its middle at least half its diagonal in)
+
+// (TDD 1186 §7, the user, q1409 2026-12-25) the clear crater's total internal reflection at its source's own conditions: the
+// crater as drawn (its half width, depth, place across and under the level), bare, in a water cylinder 50 cm in radius
+// whose wall is of water's index, seen horizontally and straight at it by parallel rays, one through each pixel of its half
+// disc under the level (those its outline wholly covers, at the bench's pixels a cm), each ray's turns at the crater
+// counted by the truth's tracer. The cylinder's axis lies 49.5 cm behind the crater, so its front wall is 5 mm in front of
+// it (that wall, nearly flat, bends a ray 1 mm off the middle by under a micrometre on the way) and the rays meet its far
+// side at normal incidence.
+struct Bare {
+	int px = 0, turned = 0;
+};
+Bare bare_crater(double half, double depth, double x, double under, float px_per_cm) {
+	namespace T = lab::trace;
+	constexpr double RADIUS = 50.0, WALL = 0.2, AXIS_Z = 49.5, WATER = 1.333, LEVEL = 10.0; // (water's index at 550 nm)
+	T::Shape shape = T::cylinder(RADIUS + WALL, WALL);
+	for (T::Patch &p : shape.patches) { // (its axis moved back along z: (z - AXIS_Z)^2)
+		p.l.z = -2.0 * AXIS_Z;
+		p.c += AXIS_Z * AXIS_Z;
+	}
+	const std::array<double, T::MAX_MEDIA> index{ 1.0, WATER, WATER, 1.0 };
+	T::Inside in;
+	in.liquid = true;
+	in.liquid_level = LEVEL;
+	in.crater_half = half, in.crater_depth = depth, in.crater_x = x, in.crater_under = under;
+	const double per = static_cast<double>(px_per_cm), h = half * per, d = depth * per, w = static_cast<double>(WHOLE);
+	Bare out;
+	for (int j = 0; j <= static_cast<int>(std::ceil(d)); ++j) {
+		for (int i = -static_cast<int>(std::ceil(h)); i <= static_cast<int>(std::ceil(h)); ++i) {
+			const double dx = i + 0.5, dy = j + 0.5, q = dx / std::max(h - w, 0.1), v = dy / std::max(d - w, 0.1);
+			if (q * q + v * v > 1.0) {
+				continue;
+			}
+			T::turned_whole(10, true);
+			const T::Landing l = T::trace(shape, T::Vec3{ x + dx / per, LEVEL - under - dy / per, -10.0 }, T::Vec3{ 0.0, 0.0, 1.0 }, 200.0, index, &in);
+			(void)l;
+			++out.px;
+			out.turned += T::turned_whole(10, true) > 0 ? 1 : 0;
+		}
+	}
+	return out;
+}
 
 // what one frame of the splash is: the screen's note of it and the pass's scene (its crater in the vessel's lie), and how
 // much of what is seen it changes
@@ -82,9 +141,11 @@ struct Frame {
 	int since = 0; // frames since the liquid took the drop
 	bool noted = false; // the screen notes a splash for it (Ui::splashes)
 	lab::DropSplash s;
-	double crater_half_cm = 0.0, crater_depth_cm = 0.0; // as the scene has it
+	double crater_half_cm = 0.0, crater_depth_cm = 0.0, crater_x_cm = 0.0, crater_under_cm = 0.0; // as the scene has it
 	bool jet_body = false; // a jet's body in the scene
-	int crater_px = 0, crater_changed = 0; // pixels inside the crater's outline, and of them those it changes as seen
+	// pixels inside the crater's outline, and of them those it displaces: whose ray, by the truth's tracer, lands a pixel or
+	// more from where it would with no crater (the user, q1409 2026-12-25: a plain backdrop keeps a displaced pixel's colour)
+	int crater_px = 0, crater_changed = 0;
 	int jet_px = 0, jet_changed = 0; // pixels inside the jet's outline, and of them those it changes from the picture before
 	Refraction crater_bent, jet_bent; // (a clear drop's: TDD 1186 §7)
 	float column = 0.0f, surface_at = 0.0f, px_per_cm = 0.0f;
@@ -189,10 +250,12 @@ struct Watch {
 		const double *lie = &s.shapes_exact[static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4];
 		f.crater_half_cm = lie[L::CRATER_LIE];
 		f.crater_depth_cm = lie[L::CRATER_LIE + 1];
+		f.crater_x_cm = lie[L::CRATER_LIE + 2];
+		f.crater_under_cm = lie[L::CRATER_LIE + 3];
 		f.jet_body = lab::optics_body(s, d.burette + "~jet") >= 0;
 		if (f.noted && f.crater_half_cm > 0.0) {
-			// the crater seen: each pixel inside its outline (a half ellipse under where the drop met the surface) against the
-			// same scene with no crater, as the pass draws both
+			// the crater seen: each pixel inside its outline (a half ellipse under where the drop met the surface), its ray by
+			// the truth's tracer against the same scene's with no crater
 			lab::OpticsScene without = s;
 			for (std::vector<double> *v : { &without.shapes_exact, &without.lies }) {
 				if (v->size() >= static_cast<size_t>(b.body + 1) * L::SHAPE_BLOCK * 4) {
@@ -210,10 +273,11 @@ struct Watch {
 						continue;
 					}
 					++f.crater_px;
-					f.crater_changed += apart(shown(s, x, y), shown(without, x, y)) > SEEN ? 1 : 0;
+					const Refraction::Step st = Refraction::step(s, without, x, y);
+					f.crater_changed += st.displaced ? 1 : 0;
 					const float qi = (static_cast<float>(x) + 0.5f - f.s.x) / std::max(half - WHOLE, 0.1f), vi = (static_cast<float>(y) + 0.5f - f.s.y) / std::max(depth - WHOLE, 0.1f);
 					if (vi >= 0.0f && qi * qi + vi * vi <= 1.0f) { // (held of a clear drop's; told of every one's)
-						f.crater_bent.at(s, without, x, y);
+						f.crater_bent.add(st);
 					}
 				}
 			}
@@ -329,8 +393,9 @@ void held(const Watch &w, const Law &law, bool clear) {
 		CHECK(static_cast<double>(jet) >= std::min(0.6 * law.jet, law.jet - px) * static_cast<double>(first.px_per_cm));
 		CHECK(static_cast<double>(jet) <= std::max(1.2 * law.jet, law.jet + px) * static_cast<double>(first.px_per_cm));
 	}
-	// seen: at its deepest the crater changes over a third of the pixels inside it; the jet, where it stands, half of its
-	// (a clear drop's jet bends what is behind it, which changes less where little is behind: a third)
+	// seen: at its deepest the crater displaces over a third of the pixels inside it (by its rays: the user, q1409
+	// 2026-12-25); the jet, where it stands, changes half of its (a clear drop's jet bends what is behind it, which changes
+	// less where little is behind: a third)
 	REQUIRE(deepest_at >= 0);
 	const Frame &deep = w.frames[static_cast<size_t>(deepest_at)];
 	CHECK(deep.crater_px > 4);
@@ -360,7 +425,12 @@ void held(const Watch &w, const Law &law, bool clear) {
 	CHECK(aloft_read > 0);
 	CHECK(deep.crater_bent.px > 4);
 	CHECK(deep.crater_bent.share() >= 0.75);
-	CHECK(deep.crater_bent.turned * 4 >= deep.crater_bent.px);
+	// a quarter turned back, held at its source's own conditions (the user, q1409 2026-12-25): the drawn crater bare in a
+	// wide water cylinder, seen straight on; through the beaker's front wall, which bends the rays first, it is told
+	const Bare bare = bare_crater(deep.crater_half_cm, deep.crater_depth_cm, deep.crater_x_cm, deep.crater_under_cm, deep.px_per_cm);
+	MESSAGE("  clear: the crater bare, seen straight on: " << bare.turned << " of " << bare.px << " turned back; through the beaker's wall: " << deep.crater_bent.turned << " of " << deep.crater_bent.px << " (told, not held)");
+	CHECK(bare.px > 4);
+	CHECK(bare.turned * 4 >= bare.px);
 	// the jet at its highest, where it is three pixels wide or more: half of it displaced, by a pixel on the mean
 	if (jet_at >= 0 && 2.0f * w.frames[static_cast<size_t>(jet_at)].s.jet_half >= 3.0f) {
 		const Frame &up = w.frames[static_cast<size_t>(jet_at)];
