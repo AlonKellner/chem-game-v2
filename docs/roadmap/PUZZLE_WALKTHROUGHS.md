@@ -618,6 +618,9 @@ full ones are those it lies in.
 
 **Run:** only written.
 
+**Labels** (Stage 1416, q1464): each of the six cups wears a mystery tag, "salt water?", the same on each; solved, the three salt
+cups' tags tick, the others' cross with what they held.
+
 ### 28. Both of them, solid and alone (T)
 **Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
 40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
