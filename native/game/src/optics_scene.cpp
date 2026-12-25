@@ -3212,6 +3212,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + GLOW, c, rgb[c]); // its colour: a pixel's history follows it
 			}
 		}
+		if (std::getenv("CHEM_DEBUG1208") != nullptr && (v.id == "cup" || v.id == "bath")) { // PROBE
+			const double *lp = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
+			std::string sl;
+			for (int k = 0; k < SLABS_MOST; ++k) {
+				sl += "[" + std::to_string(lp[SLABS_LIE + 2 * k]) + "," + std::to_string(lp[SLABS_LIE + 2 * k + 1]) + "]";
+			}
+			std::string vs;
+			for (const lab::ItemView::Slab &q : v.slabs) {
+				vs += "{" + std::to_string(q.from_ml) + "-" + std::to_string(q.to_ml) + " s" + std::to_string(q.slope) + "}";
+			}
+			std::fprintf(stderr, "Q1208 %s off %.3f over %.3f sed %.3f liq %.3f heaps %.4f more1 %.1f l15 %.4f l19 %.3f raft %.4f/%.4f %s %s\n", v.id.c_str(), v.off_ml, v.over_ml, v.sediment_ml(), v.liquid_ml, v.heaps(), static_cast<double>(t[static_cast<size_t>(at + MORE) * 4 + 1]), lp[15], lp[19], lp[RAFT_LIE], lp[RAFT_LIE + 3], sl.c_str(), vs.c_str());
+		}
 		// which body this is, and a signature of what it holds and sees: a pixel's history follows them (GAME_SPEC §12.2)
 		put(at + IDS, 0, body.named != nullptr ? tag(fnv(body.named, std::strlen(body.named))) : tag(fnv(v.id.data(), v.id.size()))); // (Stage 61: its own name, a supply's box)
 		// (Stage 496, GAME_SPEC §12.3) its colours drawn as they were until they have moved visibly from those drawn (not from
