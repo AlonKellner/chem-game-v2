@@ -257,7 +257,9 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 				all += h.act(line);
 			}
 		}
-		all += h.act("wait 6");
+		for (int k = 0; k < 4; ++k) { // (what its lip keeps drips on a while: each play waits it out alike; a wait ends at a notice)
+			all += h.act("wait 6");
+		}
 		for (const lab::ItemView &v : h.ui().lab().view().items) {
 			c = v.id == "cup_c" ? v.liquid_ml : c;
 			b = v.id == "cup_b" ? v.liquid_ml : b;
