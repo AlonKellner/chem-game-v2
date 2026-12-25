@@ -40,6 +40,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -573,6 +574,7 @@ int pace(int argc, char **argv) {
 	int part = -1; // (Stage 299) --part K: the play from the golden record's point K - 1 to its point K's step
 	bool split = false; // (Stage 975) --split: the whole play, its samples split at the points' cut: a line a part
 	std::string corpus_file; // (Stage 149: --corpus FILE)
+	std::string points_file; // (Stage 1300: --points FILE)
 	int table_times = 0; // (Stage 525: --table N: the lab on a table N times the build's size, chemdata/padded.hpp)
 	std::vector<std::string> converge_scales; // (Stage 173: --converge SCALES)
 	nlohmann::json converge_rows = nlohmann::json::array();
@@ -587,6 +589,9 @@ int pace(int argc, char **argv) {
 		}
 		if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
 			part = std::atoi(argv[++i]);
+		}
+		if (std::strcmp(argv[i], "--points") == 0 && i + 1 < argc) { // (Stage 1300) the parts' points from this file, not the record's
+			points_file = argv[++i];
 		}
 		split = split || std::strcmp(argv[i], "--split") == 0;
 		if (std::strcmp(argv[i], "--corpus") == 0 && i + 1 < argc) {
@@ -661,7 +666,12 @@ int pace(int argc, char **argv) {
 			n = parts.value(id, 1);
 		}
 		std::vector<nlohmann::json> points;
-		std::istringstream points_in(n > 1 ? read_file("bench/verify/" + id + ".points.jsonl") : std::string());
+		std::string points_text = n > 1 ? read_file("bench/verify/" + id + ".points.jsonl") : std::string();
+		if (n > 1 && !points_file.empty()) {
+			std::ifstream given(points_file, std::ios::binary);
+			points_text.assign(std::istreambuf_iterator<char>(given), std::istreambuf_iterator<char>());
+		}
+		std::istringstream points_in(points_text);
 		for (std::string line; n > 1 && std::getline(points_in, line);) {
 			if (!line.empty()) {
 				points.push_back(nlohmann::json::parse(line));

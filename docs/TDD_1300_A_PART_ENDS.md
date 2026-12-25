@@ -32,6 +32,6 @@ made by the fault, and none is made again here.
 stock"), and main took them at 02:28: only CHANGELOG.md was read for markers. No text was lost; the two lines are taken out, and
 `tools/lint_changelog.py --markers` (ctest `no_conflict_markers`) reads every tracked file.
 
-**Tests.** ctest `chem_tool_pace_end` (`tools/pace_end_check.py`): a part whose end is a moment nobody stands at stops there and says so; given
+**Tests.** ctest `chem_tool_pace_end` (`tools/pace_end_check.py`, its cut given by `pace --points FILE`): a part whose end is a moment nobody stands at stops there and says so; given
 the very moment it stopped at, it stops there and says nothing; one whose end lies in a step already over stops. `check_pace.py --self-test`: a
 part that missed its end is not recorded; the sums of 946's and 1280's parts are refused, main's is not.
