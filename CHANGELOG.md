@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1349; what the hand is over while it holds something, and a panel pinned, told)
-
-- `docs/TDD_1349_TOLD_WHILE_HELD.md`. Playtest round 2: with something in the hand, the vessel under it is told as
-  with an empty hand (its label and what may be told of it); a booknote says whether its panel is pinned open, so the
-  press that pins or unpins is told. No record moves.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -170,6 +164,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1407.5 (2026-12-25, Stage 1349; what the hand is over while it holds something, and a panel pinned, told)
+
+- `docs/TDD_1349_TOLD_WHILE_HELD.md`. Playtest round 2: with something in the hand, the vessel under it is told as
+  with an empty hand (its label and what may be told of it); a booknote says whether its panel is pinned open, so the
+  press that pins or unpins is told. No record moves.
 
 ## 0.1407.4 (2026-12-25, Stage 1339; a guide that holds to its puzzle's goals)
 
