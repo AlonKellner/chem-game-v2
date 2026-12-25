@@ -1764,6 +1764,8 @@ header. The clauses stage by stage follow, a section a layer.
   land on main's first-parent line, a branch's own build), `ranked` (record_compare's moves collapsed by reading: the
   answer, a notice newly fired, past ten of its resolution), `bisect` and `on_runners` (a train's merges searched on the
   runners); `brief`, the inbox's evidence.
+- (Stage 1474, `docs/TDD_1474_ONE_ENTRY_A_MOVE.md`) `tools/approvals.py`'s `movers` (the commits that moved a record of main's, none that
+  brought an older one back), `placed` (a list shown, waiting for its land, superseded or withdrawn), `view`; `drop`, `count`.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 606, `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md`) `native/datagen/flamegen.cpp`: the table's grids as `static const float flame_field_N[]`, each rung made in its list (`emplace_back`) and copied into: `built_kinds`'s frame no longer grows with the table.
