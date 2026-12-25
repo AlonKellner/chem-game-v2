@@ -369,6 +369,11 @@ struct Person {
 	// Tab through what stands there; whether the focus came to `name`, and the squares it stood on that a panel covers
 	bool reaches(const std::string &name, int col, int row, int &covered) {
 		const auto on_square = [&]() { return ui.focused().rfind("square:", 0) == 0; };
+		// (Stage 779) into the squares by Tab from off them: a focus left on one from a walk before (as the stops round the
+		// screen fall) is not a way in, and a square an open panel covers is never Tab's way in
+		for (int i = 0; i < 80 && on_square(); ++i) {
+			key(lab::Ui::KeyTab);
+		}
 		for (int i = 0; i < 80 && !on_square(); ++i) {
 			key(lab::Ui::KeyTab);
 		}
