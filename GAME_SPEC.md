@@ -6731,6 +6731,13 @@ cabinet, unlimited). Items:
   an outlet's does (§11 Drops, The air between: in drops while little passes) into what stands under its spout: the
   highest open vessel on the bench whose squares it is over and which is no taller than its nozzle. Nothing is joined: a
   vessel is slid under it and away. With nothing open there its water is on the floor, a puddle. A save holds its handle.
+  (Stage 1373, the user's: "a sink under the tap catching excess liquid") **Its sink**: under its spout, set in the bench,
+  6 squares along it about the spout and 30 cm deep (a 1000 mL beaker stands in it); what would land on the floor over
+  it lands in it instead (the stream with nothing under it, a vessel standing in it running over, a spill there). A
+  vessel with a drain: its own cell, drained as an outlet is (Torricelli's through a 38 mm orifice under its water's
+  depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
+  room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
+  runs into its sink, not onto the floor.
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An

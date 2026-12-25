@@ -1330,6 +1330,18 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "sink": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "drain": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "sink_vapour": {
+          "type": "integer",
+          "minimum": -1.0
+        },
         "label": {
           "type": "string"
         },
