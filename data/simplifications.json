@@ -2007,6 +2007,15 @@
 			],
 			"text": "(Stage 1164) A water tap's water is pure, at the room's temperature. A town's tap water carries some hundreds of milligrams of salts a litre (calcium, sodium, hydrogencarbonate, chloride) and comes from its main colder than the room",
 			"error": "What is rinsed with it and dried is left without the few tenths of a gram of salts a litre that real tap water leaves; its conductivity is pure water's, not some hundreds of uS/cm"
+		},
+		{
+			"id": "magnesium_vapour_pressure",
+			"about": "model",
+			"touches": [
+				"species:magnesium_vapour"
+			],
+			"text": "(Stage 1356) Magnesium's vapour pressure follows from its heats and entropies at 25 C, the metal's heat capacity held constant (24.9 J/(mol K), where JANAF's grows to 32 at its melting point); its vapour spreads in air as measured in argon, scaled by cadmium's.",
+			"error": "Its vapour pressure 7 % over Alcock, Itkin and Horrigan's at 600 K, 13 % at 923 K: as if some 5 K hotter; no liquid magnesium, so the solid's law goes on above 650 C"
 		}
 	]
 }

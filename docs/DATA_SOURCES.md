@@ -6383,3 +6383,22 @@ temperature, not a flame's) to 3100 K (a thermodynamic adiabatic limit) and 3900
 attribute the gap to non-equilibrium and unknown emissivity). The widely quoted 3100 C is the calculation, not a
 measurement. The model's flame temperature is therefore reported as an output in `docs/TDD_1356_THE_FLARE.md` and
 bounded by nothing but the arithmetic of numbers already cited here.
+
+## Magnesium's vapour (Stage 1356)
+
+Hot magnesium's vapour, which burns beside the metal (`docs/TDD_1356_THE_FLARE.md`). Read 2026-12-25.
+
+**Thermochemistry (measured).** NIST-JANAF table Mg-005 (Mg(g), Chase 1998), the row at 298.15 K: ΔfH° 147.100 kJ/mol, S° 148.648 and Cp 20.786
+J/(mol K). The metal's own row is Wagman et al.'s (Stage 92). The vapour pressure is not a number of the game's: it follows from the two rows.
+
+**The vapour pressure it gives (a check, known wrong).** Alcock, Itkin and Horrigan 1984 (Can. Metall. Q. 23, 309; the constants read second-hand, from
+a table of Caltech's), solid magnesium: log10(p/atm) = 8.489 − 7813/T − 0.8253 log10 T, good to 5 %. The game's is 6.9 % over it at 600 K, 8.6 % at 700 K, 10.5 % at
+800 K and 12.5 % at 900 K, past those 5 %. JANAF's own ΔfG, its heat capacities following the temperature, is 4.4 to 2.2 % over: the rest is the metal's constant heat
+capacity, every species' in the game. The limit stays 5 %, listed as known wrong; no number is bent to meet it.
+
+**Diffusion in air (estimated: scaled).** Aref'ev, Guseva and Khomchenkov 1987 (Teplofiz. Vys. Temp. 25, 250, Stefan's method, full text read): magnesium in argon, P D = 15.7 ± 1.7 N/s
+at 1030 K (95 %), as T^1.73, their points from some 920 to 1200 K. They measured no magnesium in nitrogen; their cadmium's, 7.8 against 6.8 N/s at 780 K, gives the step to air. At 298.15 K and
+1 atm: 0.208 cm²/s, an extrapolation, no measurement. Confidence: medium at a flare's temperatures, low at a room's.
+
+**Its rate of leaving (design).** Hertz and Knudsen's, a sticking coefficient of one, as iodine's (Stage 382): 5.866e9 mol/(m² s) and 147.1 kJ/mol. The vapour's spreading through the
+gas is far slower and sets the pace.

@@ -180,7 +180,7 @@
 		{"scientific": "manganese(II) sulfate", "species": ["manganese_sulfate_aq"]},
 		{"scientific": "copper", "species": ["copper"]},
 		{"scientific": "zinc", "species": ["zinc"]},
-		{"scientific": "magnesium", "species": ["magnesium"]},
+		{"scientific": "magnesium", "species": ["magnesium", "magnesium_vapour"]},
 		{"scientific": "iron", "species": ["iron"]},
 		{"scientific": "silver", "species": ["silver"]},
 		{"scientific": "hydrogen", "species": ["hydrogen"]},

@@ -514,6 +514,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `species.json`: NIST-JANAF (Chase 1998; janaf.nist.gov Mg-005, the ideal gas at 298.15 K): dfH 147.100 kJ/mol, S 148.648, Cp 20.786 J/(mol K) (Stage 1356)
+- `species.json`: Aref'ev, Guseva and Khomchenkov 1987 measured magnesium's vapour in argon by Stefan's method: P D 15.7 +- 1.7 N/s at 1030 K, as T^1.73, read from some 920 to 1200 K; for air, times their cadmium's nitrogen over argon, 7.8/6.8 at 780 K, and carried down to 298.15 K by the same power: 0.208 cm2/s (Stage 1356)
 
 ## Works of the United States government
 
@@ -665,6 +667,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [aguilarpozo2025magnesium] Aguilar-Pozo (2025). Kinetic study of magnesium dissolution using a magnesium oxide industrial by-product. Separation and Purification Technology 353, 128406. https://doi.org/10.1016/j.seppur.2024.128406
 - [ahmed1979persulfate] Ahmed; Uddin; Jafri (1979). [Persulfate-iodide reaction: activation energy and ionic strength]. Pakistan J. Sci. Ind. Res. 22, 128.
 - [albers1983loop] Albers, A. C.; Fletcher, R. D. (1983). Accuracy of calibrated-loop transfer. Journal of Clinical Microbiology 18(1), 40-42. https://doi.org/10.1128/jcm.18.1.40-42.1983
+- [alcock1984vapour] Alcock; Itkin; Horrigan (1984). Vapour pressure equations for the metallic elements: 298-2500 K. Canadian Metallurgical Quarterly 23, 309.
 - [alluard1865solubility] Alluard (1865). [Solubility of potassium hydrogen tartrate with temperature].
 - [andrew1955diffusion] Andrew (1955). [Measurement of sulfur dioxide's diffusivity in air].
 - [ansiasa2010classroom] ANSI/ASA (2010). [ANSI/ASA S12.60-2010 Part 1: acoustical criteria for schools] (S12.60-2010 Part 1).
@@ -675,6 +678,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [aqion2026diffusion] aqion.de (2026). [aqion.de's table of ionic diffusion coefficients, after Vanysek]. https://www.aqion.de (accessed 2026-12-22)
 - [archer1990dielectric] Archer; Wang (1990). The Dielectric Constant of Water and Debye-Hückel Limiting Law Slopes. Journal of Physical and Chemical Reference Data 19, 371-411. https://doi.org/10.1063/1.555853
 - [archer1999nickel] Archer (1999). Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds. Journal of Physical and Chemical Reference Data 28, 1485-1507. https://doi.org/10.1063/1.556044
+- [arefev1987diffusion] Aref'ev; Guseva; Khomchenkov (1987). Determination of the coefficient of diffusion of cadmium and magnesium vapors in gases by the Stefan method. Teplofizika Vysokikh Temperatur 25, 250-255. https://www.mathnet.ru/eng/tvt4621
 - [assael2006metals] Assael; et al. (2006). Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron. Journal of Physical and Chemical Reference Data 35, 285-300. https://doi.org/10.1063/1.2149380
 - [assael2012viscosity] Assael; et al. (2012). Reference Data for the Density and Viscosity of Liquid Cadmium, Cobalt, Gallium, Indium, Mercury, Silicon, Thallium, and Zinc. Journal of Physical and Chemical Reference Data 41, 033101. https://doi.org/10.1063/1.4729873
 - [assael2013ethanol] Assael; et al. (2013). Reference Correlation of the Thermal Conductivity of Ethanol from the Triple Point to 600 K and up to 245 MPa. Journal of Physical and Chemical Reference Data 42, 023102. https://doi.org/10.1063/1.4797368

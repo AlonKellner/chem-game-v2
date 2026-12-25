@@ -12317,6 +12317,53 @@
 			],
 			"design": "the lungs' bar (Stage 1220): it empties in 30 s in air at a gas's IDLH, fills in 600 s under its long-term limit, and the bench says so at half and at a fifth of it; none read",
 			"refs": []
+		},
+		{
+			"data": [
+				"species.json/species/magnesium_vapour/thermo/*"
+			],
+			"measured": "NIST-JANAF (Chase 1998; janaf.nist.gov Mg-005, the ideal gas at 298.15 K): dfH 147.100 kJ/mol, S 148.648, Cp 20.786 J/(mol K) (Stage 1356)",
+			"licence": "facts",
+			"doc": [
+				"Magnesium's vapour (Stage 1356)"
+			],
+			"tests": [
+				"measured: magnesium's vapour is JANAF's, and spreads as Aref'ev et al. measured it in argon, scaled to nitrogen (Stage 1356)"
+			],
+			"refs": [
+				"chase1998janaf"
+			]
+		},
+		{
+			"data": [
+				"species.json/species/magnesium_vapour/air_diffusion/*"
+			],
+			"estimated": "Aref'ev, Guseva and Khomchenkov 1987 measured magnesium's vapour in argon by Stefan's method: P D 15.7 +- 1.7 N/s at 1030 K, as T^1.73, read from some 920 to 1200 K; for air, times their cadmium's nitrogen over argon, 7.8/6.8 at 780 K, and carried down to 298.15 K by the same power: 0.208 cm2/s (Stage 1356)",
+			"method": "scaled",
+			"error": "11 % in argon at 1030 K (95 %); cadmium's two are 21 and 16 % uncertain; the way down to 298 K unmeasured",
+			"licence": "facts",
+			"doc": [
+				"Magnesium's vapour (Stage 1356)"
+			],
+			"tests": [
+				"measured: magnesium's vapour is JANAF's, and spreads as Aref'ev et al. measured it in argon, scaled to nitrogen (Stage 1356)"
+			],
+			"refs": [
+				"arefev1987diffusion"
+			]
+		},
+		{
+			"data": [
+				"reactions.json/reactions/magnesium_sublimation/kinetics/{prefactor,activation_kj}"
+			],
+			"design": "the metal's surface step by Hertz and Knudsen with a sticking coefficient of one, as iodine's (Stage 382; none read for magnesium): P_sat / sqrt(2 pi M R T), P_sat from JANAF's dH 147.1 kJ/mol and dS 115.968 J/(mol K), the root at 298.15 K: 5.866e9 mol/m2/s. Its pace is the vapour's spreading through the gas, far slower; the pressure checked against Alcock, Itkin and Horrigan's fit, 7 to 12.5 % over it from 600 to 900 K, known wrong (Stage 1356)",
+			"doc": [
+				"Magnesium's vapour (Stage 1356)"
+			],
+			"refs": [
+				"chase1998janaf",
+				"alcock1984vapour"
+			]
 		}
 	]
 }

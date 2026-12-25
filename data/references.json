@@ -8305,6 +8305,69 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "arefev1987diffusion",
+			"type": "article-journal",
+			"title": "Determination of the coefficient of diffusion of cadmium and magnesium vapors in gases by the Stefan method",
+			"author": [
+				{
+					"family": "Aref'ev"
+				},
+				{
+					"family": "Guseva"
+				},
+				{
+					"family": "Khomchenkov"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1987
+					]
+				]
+			},
+			"container-title": "Teplofizika Vysokikh Temperatur",
+			"volume": "25",
+			"page": "250-255",
+			"URL": "https://www.mathnet.ru/eng/tvt4621",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
+			"id": "alcock1984vapour",
+			"type": "article-journal",
+			"title": "Vapour pressure equations for the metallic elements: 298-2500 K",
+			"author": [
+				{
+					"family": "Alcock"
+				},
+				{
+					"family": "Itkin"
+				},
+				{
+					"family": "Horrigan"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1984
+					]
+				]
+			},
+			"container-title": "Canadian Metallurgical Quarterly",
+			"volume": "23",
+			"page": "309",
+			"custom": {
+				"access": "second-hand",
+				"licence": "facts",
+				"checked": "second-hand"
+			}
 		}
 	]
 }

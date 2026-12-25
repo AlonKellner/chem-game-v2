@@ -12,6 +12,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <utility>
 #include <vector>
 
 using namespace chem;
@@ -238,4 +239,27 @@ TEST_CASE("measured: aluminium and lead reflect their measured n + k by Fresnel:
 	CHECK(at(builtin::aluminium, 550) == doctest::Approx(fresnel(0.789405353, 5.851936501)).epsilon(1e-6));
 	CHECK(at(builtin::aluminium, 550) == doctest::Approx(0.916).epsilon(0.005));
 	CHECK(at(builtin::lead, 550) == doctest::Approx(0.66).epsilon(0.02));
+}
+
+TEST_CASE("measured: magnesium's vapour is JANAF's, and spreads as Aref'ev et al. measured it in argon, scaled to nitrogen (Stage 1356)") {
+	const SpeciesDef &metal = builtin_species().species(builtin::magnesium), &gas = builtin_species().species(builtin::magnesium_vapour);
+	// NIST-JANAF Mg-005 at 298.15 K: dfG 112.522 kJ/mol
+	CHECK(gas.hf - metal.hf - T0 * (gas.s0 - metal.s0) == doctest::Approx(112522.0).scale(0.0).epsilon(0.001));
+	// P D = 15.7 N/s (T / 1030)^1.73 in argon; cadmium's nitrogen over argon 7.8 / 6.8
+	for (const double kelvin : { 950.0, 1030.0, 1150.0 }) {
+		CAPTURE(kelvin);
+		CHECK(gas_diffusion(builtin_species(), builtin::magnesium_vapour, kelvin) == doctest::Approx(15.7 / 101325.0 * std::pow(kelvin / 1030.0, 1.73) * 7.8 / 6.8).scale(0.0).epsilon(0.01));
+	}
+}
+
+TEST_CASE("measured, known wrong: magnesium's vapour pressure against Alcock, Itkin and Horrigan's 5 % (Stage 1356)") {
+	// the limit is the source's own, 5 %; past it is listed as known wrong, never a wider limit: the metal's heat capacity is constant
+	const SpeciesDef &metal = builtin_species().species(builtin::magnesium), &gas = builtin_species().species(builtin::magnesium_vapour);
+	const std::pair<double, double> known_wrong[] = { { 600.0, 1.069 }, { 700.0, 1.086 }, { 800.0, 1.105 }, { 900.0, 1.125 } };
+	for (const auto &[t, off] : known_wrong) {
+		const double dcp = gas.cp - metal.cp, dh = gas.hf - metal.hf + dcp * (t - T0), ds = gas.s0 - metal.s0 + dcp * std::log(t / T0);
+		const double ours = P_STANDARD * std::exp(-(dh - t * ds) / (GAS_CONSTANT * t)), theirs = 101325.0 * std::pow(10.0, 8.489 - 7813.0 / t - 0.8253 * std::log10(t));
+		MESSAGE("known wrong (magnesium_vapour_pressure): " << ours / theirs << " of Alcock's at " << t << " K, where 5 % is the limit");
+		CHECK(ours / theirs == doctest::Approx(off).scale(0.0).epsilon(0.002));
+	}
 }

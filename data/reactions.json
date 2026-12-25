@@ -2826,6 +2826,21 @@
 				"nucleation_order": 3.109,
 				"dissolution": "transport"
 			}
+		},
+		{
+			"id": "magnesium_sublimation",
+			"explain": "Hot magnesium gives off vapour while it is still solid: next to nothing at 400 C, but about a quarter of a millibar at 530 C and some 4 mbar where it melts, at 650 C. The vapour leaves the metal only as fast as it spreads away through the gas around it, and in air it burns there to white magnesium oxide.",
+			"notice": {
+				"level": "detail",
+				"says": "magnesium gives off vapour, or its vapour deposits as metal"
+			},
+			"equation": "Mg(s) -> Mg(g)",
+			"kinetics": {
+				"law": "surface",
+				"in": "Mg(s)",
+				"prefactor": 5866000000.0,
+				"activation_kj": 147.1
+			}
 		}
 	]
 }
