@@ -1,0 +1,12 @@
+{
+ "branch": "stage-779",
+ "kind": "check",
+ "lsf": "test_next_body.cpp",
+ "made": 1798207947,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_next_body.cpp",
+ "worktree": "stage-779"
+}
