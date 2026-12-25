@@ -463,7 +463,7 @@ auto Ui::Impl::guided_commit(const json &command) -> bool {
 	if (tutorial->would_pass(copy->view(), after, missing)) {
 		return true;
 	}
-	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().text;
+	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().left; // (Stage 1363) what is left of it
 	return false;
 }
 
@@ -476,7 +476,7 @@ auto Ui::Impl::allowed_text(const std::string &text) -> bool {
 			return true;
 		}
 	}
-	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().text;
+	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().left;
 	return false;
 }
 

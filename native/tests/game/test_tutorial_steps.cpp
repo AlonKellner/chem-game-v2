@@ -1,6 +1,7 @@
-// A step's words (GAME_SPEC §13.2), from a Playtest finding (Stage 1363): a step that opens an item's valve names the
-// gesture that shows the valve.
+// A step's words (GAME_SPEC §13.2), from two Playtest findings (Stage 1363): a step that opens an item's valve names
+// the gesture that shows the valve, and "Not now" says what is left of a step, not the parts already done.
 #include <doctest/doctest.h>
+#include "pupil.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -94,4 +95,84 @@ TEST_CASE("cards: a step that opens an item's valve names the gesture that shows
 	}
 	CHECK(steps > 500);
 	CHECK(opening > 30);
+}
+
+TEST_CASE("oxygen_chlorate: the crucible put on the balance, Not now says only what is left, the \"+ mass\" (Stage 1363)") {
+	pupil::Pupil p("data/benches/oxygen_chlorate.json", "data/tutorials/oxygen_chlorate.json");
+	// the lid on the crucible, then the crucible on the balance, as a person carries them: each step's own first gesture
+	REQUIRE(p.tutorial().title == "The lid on the crucible");
+	p.person(p.ui->tutorial()->gestures().at(0));
+	REQUIRE(p.tutorial().title == "Weighed empty");
+	const lab::TutorialGesture weighed = p.ui->tutorial()->gestures().at(0);
+	REQUIRE(weighed.what == "item:crucible");
+	REQUIRE(weighed.to == "item:scale");
+	p.person(weighed);
+	REQUIRE(p.tutorial().title == "Weighed empty");
+	REQUIRE(p.tutorial().checks.size() == 2);
+	REQUIRE(p.tutorial().checks[0].done);
+	REQUIRE_FALSE(p.tutorial().checks[1].done);
+	// the card keeps its whole step; what is left of it leaves out the weighing done
+	CHECK(p.tutorial().text.starts_with("Pick up the crucible"));
+	CHECK(p.tutorial().left == "Right-click the balance and click \"+ mass\": the first weighing.");
+	// a gesture the step does not ask for, as a person makes it: refused, saying only the "+ mass"
+	lab::TutorialGesture other; // the manganese dioxide set on a free square: the drop is refused
+	other.drag = true;
+	other.what = "item:dioxide";
+	other.to = "square:46,28";
+	p.person(other);
+	const std::string said = p.ui->message();
+	CHECK_MESSAGE(said.starts_with("Not now"), said);
+	CHECK_MESSAGE(said.find("+ mass") != std::string::npos, said);
+	CHECK_MESSAGE(said.find("Pick up the crucible") == std::string::npos, said);
+	CHECK_MESSAGE(said.find("click the balance.") == std::string::npos, said);
+	CHECK(p.tutorial().title == "Weighed empty");
+}
+
+TEST_CASE("a step's parts: what is left leaves out a part only where every check it asks for holds (Stage 1363)") {
+	// a step of three parts, each named by its check's words: the burner chosen, its valve open, the clock at 60x
+	lab::ItemView burner;
+	burner.id = "burner";
+	burner.kind = "burner";
+	lab::LabView bench;
+	bench.items = { burner };
+	std::string why;
+	const std::unique_ptr<lab::Tutorial> t = lab::Tutorial::open(R"({"format": "chem-tutorial/1", "steps": [
+		{"title": "Heat", "text": "Right-click the burner to choose it. Then drag its valve fully open; click 60x on the clock.",
+		 "checks": [{"text": "the burner chosen", "when": {"selected": "burner"}}, {"text": "the valve fully open", "when": {"item": "burner", "valve_at_least": 0.9}},
+			{"text": "the clock at 60x", "when": {"speed_at_least": 60}}],
+		 "play": [{"click": "item:burner"}, {"click": "valve:burner@1"}, {"click": "speed:60"}]},
+		{"title": "Done", "text": "Wait.", "checks": [{"text": "never", "when": {"speed_at_least": 1000}}]}]})",
+		bench, why);
+	REQUIRE_MESSAGE(t != nullptr, why);
+	const auto left = [&](bool chosen, double valve, double speed) {
+		lab::LabView v = bench;
+		v.items[0].valve = valve;
+		lab::TutorialScreen screen;
+		screen.selected = chosen ? "burner" : "";
+		screen.speed = speed;
+		t->restart();
+		t->follow(v, screen);
+		return t->view().left;
+	};
+	const std::string all = "Right-click the burner to choose it. Then drag its valve fully open; click 60x on the clock.";
+	CHECK(left(false, 0.0, 1.0) == all); // nothing done: all of it
+	CHECK(left(true, 0.0, 1.0) == "Then drag its valve fully open; click 60x on the clock.");
+	CHECK(left(true, 1.0, 1.0) == "Click 60x on the clock."); // its first letter a sentence's
+	CHECK(left(false, 1.0, 1.0) == "Right-click the burner to choose it. Click 60x on the clock.");
+	CHECK(left(false, 0.0, 60.0) == "Right-click the burner to choose it. Then drag its valve fully open."); // a clause's ";" ends it
+	CHECK(t->view().text == all); // the card keeps its whole step
+	// a part no check names stays; a check that names two parts as much keeps both while it is open (the burner chosen,
+	// its valve shut)
+	const std::unique_ptr<lab::Tutorial> u = lab::Tutorial::open(R"({"format": "chem-tutorial/1", "steps": [
+		{"title": "Heat", "text": "The flask stands on the bench. Right-click the burner and set its valve open. Then drag its air collar, under the valve, open.",
+		 "checks": [{"text": "the valve open", "when": {"item": "burner", "valve_at_least": 0.5}}, {"text": "the burner chosen", "when": {"selected": "burner"}}],
+		 "play": [{"click": "item:burner"}, {"click": "valve:burner@1"}]},
+		{"title": "Done", "text": "Wait.", "checks": [{"text": "never", "when": {"speed_at_least": 1000}}]}]})",
+		bench, why);
+	REQUIRE_MESSAGE(u != nullptr, why);
+	lab::TutorialScreen chosen;
+	chosen.selected = "burner";
+	u->follow(bench, chosen); // chosen, its valve shut: the valve's two parts stay, and the first, that names no check
+
+	CHECK(u->view().left == "The flask stands on the bench. Right-click the burner and set its valve open. Then drag its air collar, under the valve, open.");
 }

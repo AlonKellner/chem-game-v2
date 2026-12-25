@@ -2564,9 +2564,15 @@ struct Ui::Impl {
 	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
+	// (Stage 1363, Playtest: "Not now" said the whole step with its crucible already weighed, and a player weighed it again
+	// until they gave up) what the step asks still, said by every refusal: its text without the parts done (§13.2)
+	std::string asks_still() const {
+		const TutorialView &t = tutorial->view();
+		return t.left == t.text ? "The tutorial asks: " + t.text : "Still to do: " + t.left;
+	}
 	bool not_now() {
 		const TutorialView &t = tutorial->view();
-		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. " + asks_still();
 		if (carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(drag)].kind == "burner") {
 			message += " " + HEAT_HOW; // (Stage 1028, Playtest: a burner set on the square under a crucible)
 		}
@@ -2579,7 +2585,7 @@ struct Ui::Impl {
 	// a step asked to be set on a free square, set on one something stands on: what stands there, and the step's ask
 	bool not_free(int target) {
 		const std::string there = target < static_cast<int>(view.items.size()) ? "\"" + id(target) + "\" stands there" : "something stands there";
-		message = there + ": set it on a free square. The tutorial asks: " + tutorial->view().text;
+		message = there + ": set it on a free square. " + asks_still();
 		return false;
 	}
 	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
