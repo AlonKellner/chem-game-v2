@@ -54,6 +54,9 @@ struct FlowLaw {
 	// (Stage 697, GAME_SPEC §6 Blending) Grenville and Nienow's blend time in a stirred vessel: n theta Po^(1/3) (D/T)^2 =
 	// `blend` to the homogeneity `blend_homogeneity` (a share), the liquid as deep as the vessel is wide
 	double blend = 0.0, blend_homogeneity = 0.0;
+	// (Stage 1380, GAME_SPEC §6 A front between two layers) Kato and Nishiwaki's liquid axial dispersion in a bubble column:
+	// u_G D_T / E_L = [0] Fr / (1 + [1] Fr^[2]), Fr = u_G / sqrt(g D_T)
+	std::array<double, 3> dispersion = {};
 };
 const FlowLaw &builtin_flow();
 

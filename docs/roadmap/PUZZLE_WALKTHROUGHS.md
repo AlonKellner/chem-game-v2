@@ -620,6 +620,9 @@ full ones are those it lies in.
 
 **Run:** only written.
 
+**Labels** (Stage 1416, q1464): each of the six cups wears a mystery tag, "salt water?", the same on each; solved, the three salt
+cups' tags tick, the others' cross with what they held.
+
 ### 28. Both of them, solid and alone (T)
 **Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
 40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
@@ -893,6 +896,17 @@ As built (Flow's Stage 1305, 2026-12-25): the first dye as written, the four ali
 the second dye is methyl red (red below pH 4.4, yellow above 6.2): water, at pH 5.3, reads orange-yellow (23 % red) against the acid's full
 red. It still splits acid from the rest, but it also tells water from base by a shade, which weakens "two dyes box it in". The puzzle as
 designed wants a dye that turns between pH 3 and 4.5, as methyl orange does (Chem's Stage 1307; its acid cups at pH 2.5 or below, where it is over 85 % red).
+Built with methyl orange (Flow's Stage 1431, 2026-12-25; `docs/TDD_1431_TWO_DYES_ORANGE.md`), 2 µmol as its sodium salt, each tube
+2 mL of its cup and 0.5 mL of a dye, its colour as the screen shows it, two told apart above the eye metric's 8:
+
+| Tube | pH | The first dye | Methyl orange |
+|---|---|---|---|
+| acid | 0.2 | yellow (L*a*b* 76.5 17.6 79.8) | red (63.0 62.8 12.0) |
+| water | 5.4 to 5.6 | yellow (78.0 14.4 80.7) | yellow (83.9 5.8 73.7) |
+| caustic soda | 13.9 | blue (13.1 47.5 −64.5) | yellow (84.1 5.2 74.3) |
+
+In the first dye acid and water are 2.2 apart (alike), in methyl orange water and caustic soda 0.4 (alike); every other pair
+is 34 to 128 apart. Neither dye alone sorts the six; both together do.
 
 **Round 3** *(approved, q1481)*: "Wouldn't water be greenish?" No (Chem, on the engine): water open to the air is pH 5.6, where only 1 % of the first
 dye is blue, so water and acid are the same yellow, and bases blue. The first dye shows two colours, not three. The weak spot is the second
