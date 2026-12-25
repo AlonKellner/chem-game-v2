@@ -16,20 +16,49 @@ same, and its rim stood over the lip, where the pour's own logic spills it.
 
 ## 2. The rule
 
-- **The cap.** The vortex's rim stands no nearer the pouring lip than its liquid's capillary length (sqrt(σ / ρ g), 2.7 mm
-  of water: what its surface bends over). `contents::brim_share` finds the largest share whose rim does, by halving
-  (16 halvings); the drawn vortex is no larger (`Lab::Impl::vortex`), worked out again at every picture as the cup fills,
-  so its rim never steps.
-- **The power.** A vortex hangs as its speed squared and a bar gives as its speed cubed, so the bar's power is the free
-  vortex's times (share / free share)^1.5: its heat in the liquid, its blend and what it holds up alike (`brim_power`).
-  Where the cap starts the two are the same.
-- **The floor.** A cup too full for any vortex is stirred as a vortex one capillary length deep (`contents::floor_share`)
-  would be, which its surface's tension holds flat: puzzle 4's brim-full cup turns at about a hundredth of the full
-  stir's power (0.11 mW), its surface flat.
-- **With room** nothing changes: the power's share is 1 and the cap is the whole vortex, and neither is asked again
-  until the vortex comes within the margin (and a part in a hundred of the liquid's rise) of the lip.
-- The share and the power are worked out with `swirl_most` (as the liquid's volume changes by a part in two hundred,
-  Stage 36's signature), and saved with it where the brim is near (`brim`, since 1464): a save resumes as the run went on.
+A bar turned slower makes its vortex's dip and its rim's rise shallower together, both as its speed squared (a free
+surface's ω² r² / 2 g), and a turbulent stirrer gives as its speed cubed.
+
+- **The depth.** Near the brim the vortex hangs no deeper than its free one does in the share of the room left (the
+  still surface's distance under the lip less the margin) to the rise its free one makes (`contents::depth_share`, by
+  halving the share). Where the free vortex's rim would stand over the lip, what is drawn is cut there (`lying` takes the
+  brim when even the brim cannot hold it), so the ratio is the largest vortex's under the lip. Linear in the room, the
+  drawn vortex shallows smoothly to the brim.
+- **The rim.** And its rim stands no nearer the lip than one capillary length of its liquid (sqrt(σ / ρ g), 2.7 mm of
+  water; `contents::rim_share`): the drawn vortex is a cone that widens as it deepens, and near its whole share the level
+  it lifts runs up faster than its depth grows, past the law's line. The share drawn is the smaller of the two
+  (`Lab::Impl::brim_cap`, at every picture as the cup fills, asked again past a part in a hundred thousand of what it
+  holds).
+- **The power.** The free power times (depth / free depth)^1.5 (`brim_power`): its heat in the liquid, its blend and what
+  it holds up alike. Where the cap starts the two are the same.
+- **The floor.** Never less than a vortex one capillary length deep would take, though its drawn dip may be shallower:
+  depth and power no longer belong to one speed there. The game's choice, declared (§20): a bar that still mixes without
+  disturbing its surface, the user's words. It is continuous where it takes over (a largest of two).
+- **Near.** All of this is asked only where the whole vortex's rise comes within the margin (and a part in a hundred of
+  the liquid's rise) of the lip: the drawn share can lead the free one's of the moment as a cup fills. Elsewhere the
+  power's share is 1 and the cap the whole vortex. Worked out with `swirl_most` (as the liquid's volume changes by a part
+  in two hundred, Stage 36's signature), and saved with it where the brim is near (`brim`, since 1464): a save resumes as
+  the run went on.
+
+### Two earlier versions, and why each failed
+
+1. **The rim alone** (the design first agreed): the largest share whose rim keeps the margin, and the power as that share
+   to the one and a half. Puzzle 4's cup A kept its rim 2.73 mm under the lip, but a 13 mm narrow vortex hung in it, and
+   the user asked for a surface not disturbed. And capped by its rise (the drawn cone's rise as its share cubed), the
+   depth went as the cube root of the room left: on the last 0.2 mL before the margin it fell from 9.5 mm to nought in a
+   frame.
+2. **The depth alone**: smooth to the brim, but where the free vortex's rim is cut at the lip its rise read too small, and
+   near the whole share the drawn rise outran the law's line: the rim came within 1.7 mm of the lip, then to it. Hence the
+   ratio from the largest vortex under the lip, the rim's own bound besides, and "near" judged by the whole vortex.
+
+### A finding of its own (ledger C-23)
+
+The stir drives the turning toward 0.01 W × 1.5 s = 0.015 J, more than any small cup's largest cone holds (W·depth/3: 12.6
+mJ for 70 g in this beaker), so its free vortex is always the largest that fits: a cone the cup's width, its tip on the
+floor, lifting the level by half the still depth (a cylinder's L = D / (1 − s³/3)). A 50 mL beaker over some 64 % full
+has its drawn vortex standing at the lip on main today (cut there; no water is lost). Whether a 25 mm bar at 10 mW makes
+a vortex that large is not sourced; a measured vortex depth against a bar's speed would settle it. Where this stage
+softens the stir rests on it: a smaller true vortex would soften later than 64 %. Not mended here.
 
 ## 3. Blending at the floor
 
@@ -43,18 +72,35 @@ known until a law for that flow is sourced: no primary source for one could be r
 
 ## 4. Tests
 
-`test_stir_near_brim.cpp`; limits set before the numbers were read:
+`test_stir_near_brim.cpp`; limits set before the numbers were read. Two were set again, each time before its new numbers,
+and the reasons are said here: the slow fill's first limit was on the vortex's share (0.05 a frame), which is of its
+energy and goes to nought as the root of the room left while what is drawn goes as the room; it failed, and what is drawn
+was held instead, then (Chem) SM1 over a pour at a person's pace became the check that counts, the depth and rim figures
+said beside it. Cup A's first case assumed it stood at its brim; it stands 2.96 mm under the lip, so the flat case is a cup
+filled to its true brim, and cup A is held to the user's words: nothing over the lip, its rim keeping the margin, its chalk
+up in a minute.
 
-- puzzle 4's cup A, full to its brim and stirred a minute: its water no less than 0.05 g short (a minute's evaporation
-  is milligrams), its vortex's share under 1e-3, its turning holding energy.
-- a 50 mL cup of 40 g of water, stirred 10 s, then filled from a jug 0.2 mL at a time, a quarter second of frames of
-  1/60 s after each, to 74 g: its vortex over half the largest with room, none at the brim, its share stepping by under
-  0.05 in a frame, and no pour's quarter second losing 0.01 g.
+1. **Cup A as set** (70 g of water over 1 g of chalk, 2.96 mm under the lip), stirred two minutes at frames of 1/60 s: no
+   more than 0.05 g of its water gone (two minutes' evaporation is milligrams), its rim at least 2.5 mm under the lip, half
+   its chalk up within 60 s.
+2. **A cup at its true brim** (40 g, then 34.2 mL poured in), stirred a minute: nothing lost, its vortex's share under
+   1e-3, its turning holding energy.
+3. **A cup filled slowly while stirred** (40 g, stirred 10 s, then 0.2 mL at a time, a quarter second of frames after
+   each, to 74 g): its vortex over half the largest with room, none at the brim, its rim's climb never past the margin
+   (or the still surface, where that is over it), no pour's quarter second losing 0.01 g; the per-frame steps of its
+   share, depth and rim said.
+4. **On the screen, SM1** (the check that counts): a cup of 64 g stirred by its control, filled from a jug held over it at
+   a person's pace to 74 g, then the jug put back and the cup poured into it to 64 g, within a minute each: SM1 finds
+   nothing, nothing over the lip, flat at the brim.
+5. **Puzzle 4 solved** with cup A stirred all along (its water poured off into B, the acid onto the chalk): both goals
+   within the puzzle test's ten minutes.
+6. **Said, not held**: a 50 mL beaker at 60, 75 and 90 % of its 74.5 mL, its blend time, vortex and rim.
 
-| | cup A: water after a minute | its vortex | filled: largest step | lost in a pour | at 74 g |
-|---|---|---|---|---|---|
-| main (branch `stage-1464-before`) | to be read | | | | |
-| with the rule | to be read | | | | |
+| | cup A: rim climb | its chalk half up | true brim | fill: rim past the margin | SM1 found | puzzle 4 |
+|---|---|---|---|---|---|---|
+| main (branch `stage-1464-before`) | to the lip (2.96 mm) | 1.05 s | share 1 | to the lip | to be read | to be read |
+| the rim cap (first version) | 0.23 mm (a 13 mm vortex) | 1.17 s | share 0 | none (a 9.5 mm drop in a frame) | not run | met |
+| the depth cap, as built | 0.001 mm (share 0.045) | 4.55 s | share 0 | to be read | to be read | met, 1 s after the acid |
 
 ## 5. Records
 
