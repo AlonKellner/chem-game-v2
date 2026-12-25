@@ -662,10 +662,15 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		// (Stage 779) the clock's menu, a panel of its own chosen there: shut as the hand moves on (not at the click's
 		// release, which is the choice's own), until the hand is back on the clock's pill or
 		// gone from the menu's space
-		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y) || Impl::drawer_in(x) != Impl::Drawer::Menu) {
-			m.menu_chosen = false; // (on the pill again, or gone from the menu's space: as before)
-		} else if (m.right_notes.pinned != Impl::Drawer::Menu && m.right_notes.hover == Impl::Drawer::Menu) {
-			m.right_notes.hover = Impl::Drawer::None;
+		if (Impl::booknote_rect(Impl::Drawer::Menu).has(x, y)) {
+			m.menu_chosen = false; // (on the pill again: as before)
+		} else {
+			if (m.right_notes.pinned != Impl::Drawer::Menu && m.right_notes.hover == Impl::Drawer::Menu) {
+				m.right_notes.hover = Impl::Drawer::None;
+			}
+			if (Impl::drawer_in(x) != Impl::Drawer::Menu) {
+				m.menu_chosen = false; // (shut, and gone from the menu's space: its space opens it again)
+			}
 		}
 	}
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
