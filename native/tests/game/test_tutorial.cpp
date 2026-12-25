@@ -278,6 +278,29 @@ TEST_CASE("tutorial: a failure ends the run until a restart (Stage 12)") {
 	}
 }
 
+TEST_CASE("tutorial: the demo's crystals are handed in in the crucible: the flask, the suction flask, a wet crucible and an empty one each fail with their own line (Stage 773)") {
+	std::string why;
+	const auto failure = [&](std::initializer_list<const char *> commands) {
+		std::unique_ptr<lab::Lab> l = lab::Lab::open(read("data/benches/lab.json"), why);
+		REQUIRE(l != nullptr);
+		std::unique_ptr<lab::Tutorial> t = lab::Tutorial::open(read("data/tutorials/demo.json"), l->view(), why);
+		REQUIRE_MESSAGE(t != nullptr, why);
+		for (const char *c : commands) {
+			REQUIRE_MESSAGE(l->command(c, why), c << ": " << why);
+			t->follow(l->view(), 1.0, l->failed());
+		}
+		REQUIRE(t->view().state == TutorialView::Failed);
+		return t->view().failure;
+	};
+	CHECK(failure({ R"({"do": "place", "item": "flask", "at": [10, 8]})", R"({"do": "submit", "item": "flask"})" }).find("the crucible of crystals go in") != std::string::npos);
+	CHECK(failure({ R"({"do": "place", "item": "suction", "at": [10, 8]})", R"({"do": "submit", "item": "suction"})" }).find("the crucible of crystals go in") != std::string::npos);
+	CHECK(failure({ R"({"do": "place", "item": "crucible", "at": [10, 8]})", R"({"do": "place", "item": "water_bottle", "at": [18, 8]})",
+				  R"({"do": "pour", "from": "water_bottle", "to": "crucible", "ml": 2})", R"({"do": "submit", "item": "crucible"})" })
+				  .find("before its crystals were dry") != std::string::npos);
+	CHECK(failure({ R"({"do": "place", "item": "crucible", "at": [10, 8]})", R"({"do": "submit", "item": "crucible"})" }).find("crucible was handed in without its crystals") !=
+		  std::string::npos);
+}
+
 TEST_CASE("tutorial: a report whose answer the notebook is too short for yet opens, as a game kept half way does; one that names what is not there does not (Stage 529)") {
 	ItemView beaker;
 	beaker.id = "beaker";

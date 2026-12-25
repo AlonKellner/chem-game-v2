@@ -371,17 +371,19 @@
 			"when": {"item": "balloon", "submitted": true, "species": "carbon_dioxide", "below_g": 0.5}},
 		{"text": "The beaker was handed in holding more than water. Press reset to start again.",
 			"when": {"item": "beaker", "submitted": true, "not": {"item": "beaker", "holds_only": ["water", "steam", "nitrogen", "oxygen", "carbon_dioxide"]}}},
-		{"text": "The flask was handed in with its liquor not poured off. Press reset to start again.",
-			"when": {"item": "flask", "submitted": true, "drained": false}},
-		{"text": "The flask was handed in without its crystals. Press reset to start again.",
-			"when": {"item": "flask", "submitted": true, "species": "copper_sulfate_pentahydrate", "below_g": 5}},
-		{"text": "Only the balloon, the beaker of water and the flask of crystals go in the outbox. Press reset to start again.",
+		{"text": "The crucible was handed in before its crystals were dry. Press reset to start again.",
+			"when": {"item": "crucible", "submitted": true, "not": {"item": "crucible", "species": "water", "below_g": 0.005, "walls": true}}},
+		{"text": "The crucible was handed in without its crystals. Press reset to start again.",
+			"when": {"item": "crucible", "submitted": true, "species": "copper_sulfate_pentahydrate", "below_g": 5}},
+		{"text": "Only the balloon, the beaker of water and the crucible of crystals go in the outbox. Press reset to start again.",
 			"when": {"any": [
 				{"item": "jar", "submitted": true},
 				{"item": "acid", "submitted": true},
 				{"item": "waste", "submitted": true}, {"item": "funnel", "submitted": true},
 				{"item": "condenser", "submitted": true},
-				{"item": "burner", "submitted": true}
+				{"item": "burner", "submitted": true},
+				{"item": "flask", "submitted": true}, {"item": "suction", "submitted": true},
+				{"item": "bath", "submitted": true}, {"item": "wash", "submitted": true}
 			]}}
 	],
 	"goal": [
