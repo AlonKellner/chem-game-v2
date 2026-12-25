@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1417.0 (2026-12-25, Stage 1417; the ARM pace ratios made again)
+
+- **The ARM pace ratios made again** (tooling; `docs/TDD_1417_ARM_RATIOS_AGAIN.md`): spectra's was 0.777 where the machines read 0.627 since
+  Stage 1287; the rest by 1 to 3 %.
+
 ## 0.1414.0 (2026-12-25, Stage 1414; a remade train is protected while it gates)
 
 - **A remade train is protected while it gates** (tooling; `docs/TDD_1414_PROTECTED_WHILE_IT_GATES.md`): past its 90 minutes a set
