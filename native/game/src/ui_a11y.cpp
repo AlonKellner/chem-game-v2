@@ -927,7 +927,7 @@ auto Ui::Impl::reveal(const std::string &name) -> void {
 	float ax0 = area.x, ay0 = area.y, ax1 = area.x + area.w, ay1 = area.y + area.h;
 	to_screen(ax0, ay0);
 	to_screen(ax1, ay1);
-	const bool fits = ax1 - ax0 <= VIEWED.w && ay1 - ay0 <= VIEWED.h;
+	const bool fits = name.rfind("square:", 0) == 0 && ax1 - ax0 <= VIEWED.w && ay1 - ay0 <= VIEWED.h; // (a square of the bench: what stands on it is the keys' next stop)
 	const bool whole = !(area.w > 0.0f && area.h > 0.0f) || !fits || (ax0 >= VIEWED.x && ay0 >= VIEWED.y && ax1 <= VIEWED.x + VIEWED.w && ay1 <= VIEWED.y + VIEWED.h);
 	if (in_view(sx0, sy0) && whole && !under_panel(sx0, sy0)) {
 		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
