@@ -86,6 +86,21 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1291.6 (2026-12-24, Stage 1195; salt flames held to their spectra)
+
+- `docs/TDD_1195_FLAME_COLOURS.md`. Each salt's flame is held to Meyerriecks and Kosanke's measured colours (J.
+  Pyrotechnics 18, 2003, Table 3) within 0.02 in u'v', its picture drawn on a dark ground within 0.03.
+- A flame's lines are taken back by their own atoms (a Doppler curve of growth, its one scale potassium's measured
+  colour): the resonance lines of calcium (422.7), strontium (460.7) and barium (553.5 nm) fall to a third or less
+  against sodium's, so strontium is no longer pinked by its blue line nor calcium by its violet one.
+- A molecule's bands are its measured peaks read as its spectrum (straight between neighbours), not 4 nm spikes: calcium's
+  flame is an orange-red (0.077 off before, 0.023 now), copper's a yellowish green (0.044 off before, a neon bluer green).
+- Calcium's, strontium's and barium's chlorides show their bands beside their hydroxides' (CaCl, SrCl, BaCl), as copper's
+  did; a drop of their chloride carries its chlorine into the flame (the burner's flame load, so the flames and qualitative
+  experiments' digests move, no reading).
+- Known wrong: potassium's lilac does not show over the burner's blue; calcium's flame 0.023 off and copper's 0.020 (their
+  hydroxides' bands as read); the flames are still drawn flat at the display's brightest (`docs/TDD_1195_FLAME_COLOURS.md`).
+
 ## 0.1291.5 (2026-12-24, Stage 1218; a puzzle played by text is a puzzle)
 
 - `docs/TDD_1218_PUZZLES_BY_TEXT.md`. The headless tools alone: no behaviour of the lab and no record moves.

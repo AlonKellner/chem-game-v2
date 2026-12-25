@@ -84,8 +84,9 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: first order, fitted by Kissinger's method to Trittschack, Grobety and Brodard 2014's DTG peaks (Phys. Chem. Minerals 41, Table 2: brucite under N2 at 1 to 32 K/min): Ea 145.5 kJ/mol (Butt et al. 1996 measured 146 isothermally), A 2.014e9 /s; every peak within 2 K
 - `optics/flame_ch.csv`: CH*'s A-X bands from Huber and Herzberg's constants (NIST WebBook), its vibration at 4600 K (Carinhana et al. 2008), made by tools/flame_light.py
 - `optics/flame_c2.csv`: C2*'s Swan bands from Brooke, Bernath, Schmidt and Bacskay's constants and Einstein coefficients (JQSRT 124, 11, 2013), rotation at 2000 K, vibration at 3000 K, made by tools/flame_light.py
-- `flame.json`: potassium's 404 nm pair against its 766.5 nm line in a propane flame at 1900 C: the share that gives their Table 3's colour for both, (0.676, 0.238) (Meyerriecks and Kosanke)
-- `flame.json`: copper(II) chloride in water in a propane flame: its chloride's band at 436 nm a quarter of its hydroxide's at 546 (Meyerriecks and Kosanke, Fig. 17, read off it), at 0.2 M (their copper nitrate's; its own not printed)
+- `flame.json`: (Stage 1195; Stage 498's let_out) potassium's two pairs, 404.4/404.7 and 766.5/769.9 nm, together (0.676, 0.238) in a propane flame at about 1900 C holding 0.1 M potassium nitrate (Meyerriecks and Kosanke, Table 3 and Table 1): the depth of every line's self-absorption is set by it
+- `flame.json`: (Stage 1195) CIAAW's abridged standard atomic weights (as elements.json's): what a line's Doppler width goes with
+- `flame.json`: copper(II) chloride in water in a propane flame: its chloride's band at 436 nm a quarter of its hydroxide's at 546 (Meyerriecks and Kosanke, Fig. 17, read off it), at 0.2 M (their copper nitrate's; its own not printed); (Stage 1195) taken for calcium's, strontium's and barium's chlorides too, none of whose is printed
 - `optics/media.json`: CH*, C2* and CO2* as a premixed methane flame's spectrum at phi 1.22 has them (Nori, Georgia Tech, 2008), a diffusion flame's by Giassi et al. (2016), C2* against CH* by Kojima et al.; each scale the luminance of the emitter before it
 - `species.json`: the carbinol's enthalpy and heat capacity its parts' (CV+ and OH-): the fading's reaction enthalpy and its change of heat capacity nought, none read (Stage 87); at the lab's hydroxide the fading goes to its end at any temperature
 - `species.json`: Ritchie 1986 (Can. J. Chem. 64, 2239), pK_R+ 9.39 for CV+ + H2O -> CVOH + H+ at 25 C, as Horn's thesis (LMU Munich 2011, Table 2.1) tabulates it: the entropy that gives it on the model's water and hydrogen ion (log K 4.615 from OH-, at the model's pKw 14.005)
@@ -634,6 +635,7 @@ Numbers from a publication whose publisher reserves its articles, figures or tab
 - `flame.json`: (Stage 535) a methane and air diffusion flame's temperature by its mixture, 9 mm up NIST's slot burner, the thermocouple's radiation corrected: 26 points read off Fig. 4 of Norton, Smyth, Miller and Smooke, Combust. Sci. Technol. 90, 1 (1993)
 - `optics/flame_co2.csv`: CO2*'s continuum, Raposo et al. (2021), Table S.1, at 2000 K, made by tools/flame_light.py
 - `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: copper monochloride's bands, nm and relative intensity
+- `flame.json`: (Stage 1195) Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: the alkaline earths' monochlorides' bands (their chlorides milled into perchloroethylene and sprayed into a propane flame), nm and relative intensity
 - `optics/phenolphthalein_dianion.csv`, `optics/bromothymol_blue_yellow.csv`, `optics/bromothymol_blue_blue.csv`, `optics/methyl_red_acid.csv`, `optics/methyl_red_base.csv`: read from published plots (Tamura et al. 1996 Fig. 1; Hoang et al. 2026 Fig. 2(d) scaled to the IChO 2017 absorptivities; Tobey 1958 Fig. 2), each file's header saying how; nought past each plot's end (Stage 64)
 - `smell/table.json`: (Stage 684) Abraham, Sanchez-Moreno, Cometto-Muniz and Cain 2012, Chem. Senses 37, 207: odour detection thresholds in air, log(1/ODT) with ODT in ppm by volume
 
@@ -829,6 +831,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
+- [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
 - [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
@@ -861,6 +864,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [pitzer1991activity] Pitzer (1991). Activity Coefficients in Electrolyte Solutions, 2nd edition. CRC Press.
 - [porciuncula2012aluminium] Porciuncula; et al. (2012). Production of hydrogen in the reaction between aluminum and water in the presence of NaOH and KOH. Brazilian Journal of Chemical Engineering 29, 337-348. https://doi.org/10.1590/s0104-66322012000200014
 - [prohaska2022atomic] Prohaska; et al. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94(5), 573-600. https://doi.org/10.1515/pac-2019-0603
+- [prohaska2022weights] Prohaska, T. (2022). Standard atomic weights of the elements 2021 (IUPAC Technical Report). Pure and Applied Chemistry 94, 573-600. https://doi.org/10.1515/pac-2019-0603
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
 - [pytzer2026] pytzer (2026). pytzer.
 - [querry1985optical] Querry (1985). Optical constants. CRDC-CR-85034. https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o
