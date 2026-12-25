@@ -85,7 +85,15 @@ is the lower), none refused.
 
 ## Records
 
-No reading moves and no digest: every change reads the same numbers (`make verify-record`, below). Tests (Stage 1287,
-`native/tests/test_sediment_shapes.cpp`): a rest whose sigma reads no concentration is the same read once at each depth,
-bit for bit; the weak form's matrices made as a step first needs them read the same as made at once, linear or not, and
-its mass's first row the same amount held.
+This stage moves no digest. `make verify-record` on main merged (d5561a9e2) made five records again, every reading the
+same (0 of their readings moved): beer, divider, kc, salts_ph and spectra, each from its first step. They are main's
+own: main at d5561a9e2, built alone, makes the same five digests, byte for byte the branch's (`chem_tool verify ID
+--record`), and spectra holds no liquid this stage's changes reach. They are made again here and listed, within
+resolution.
+
+A first build read a weak form's held amount (`galerkin_held`) by summing again where the mass's first row was not made
+yet, the last figure of an amount apart; it now reads the row's entries made and sums the rest as `weak_fill` sums them.
+
+Tests (Stage 1287, `native/tests/test_sediment_shapes.cpp`): a rest whose sigma reads no concentration is the same read
+once at each depth, bit for bit; the weak form's matrices made as a step first needs them read the same as made at once,
+linear or not; a held amount the same with six modes' entries made and ten read.
