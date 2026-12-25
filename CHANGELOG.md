@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1431; puzzle 44's methyl orange)
+
+- Puzzle 44's second dye is methyl orange (Stage 1307), as its sodium salt: water and caustic soda take one yellow in it and
+  the acids red, held in a test by the eye metric (`docs/TDD_1431_TWO_DYES_ORANGE.md`). No record moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

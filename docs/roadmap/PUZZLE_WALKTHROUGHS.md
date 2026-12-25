@@ -762,6 +762,17 @@ As built (Flow's Stage 1305, 2026-12-25): the first dye as written, the four ali
 the second dye is methyl red (red below pH 4.4, yellow above 6.2): water, at pH 5.3, reads orange-yellow (23 % red) against the acid's full
 red. It still splits acid from the rest, but it also tells water from base by a shade, which weakens "two dyes box it in". The puzzle as
 designed wants a dye that turns between pH 3 and 4.5, as methyl orange does (Chem's Stage 1307; its acid cups at pH 2.5 or below, where it is over 85 % red).
+Built with methyl orange (Flow's Stage 1431, 2026-12-25; `docs/TDD_1431_TWO_DYES_ORANGE.md`), 2 µmol as its sodium salt, each tube
+2 mL of its cup and 0.5 mL of a dye, its colour as the screen shows it, two told apart above the eye metric's 8:
+
+| Tube | pH | The first dye | Methyl orange |
+|---|---|---|---|
+| acid | 0.2 | yellow (L*a*b* 76.5 17.6 79.8) | red (63.0 62.8 12.0) |
+| water | 5.4 to 5.6 | yellow (78.0 14.4 80.7) | yellow (83.9 5.8 73.7) |
+| caustic soda | 13.9 | blue (13.1 47.5 −64.5) | yellow (84.1 5.2 74.3) |
+
+In the first dye acid and water are 2.2 apart (alike), in methyl orange water and caustic soda 0.4 (alike); every other pair
+is 34 to 128 apart. Neither dye alone sorts the six; both together do.
 
 ### 45. One dye, and a little base (R) (the user's idea in 31)
 **Asked:** two cups of acid and two of water into their jugs. *Bench: four clear cups; the first dye (it cannot tell acid from water: 44); a
