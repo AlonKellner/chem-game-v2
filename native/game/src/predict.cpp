@@ -386,6 +386,38 @@ std::map<std::string, double> held(const Lab &lab, std::span<const std::string> 
 	return out;
 }
 
+// (Stage 890) each species' substance: the forms a fast equilibrium with water and its ions alone turns into one another,
+// one for one (Fe2+ and FeOH+; carbon dioxide dissolved, hydrogencarbonate and carbonate), named by one of them
+std::vector<int32_t> forms_in_water(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions) {
+	std::vector<int32_t> form(static_cast<size_t>(table.species_count()));
+	for (size_t s = 0; s < form.size(); ++s) {
+		form[s] = static_cast<int32_t>(s);
+	}
+	for (const chem::Reaction &r : reactions) {
+		if (r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None) {
+			continue; // (one with a rate)
+		}
+		int32_t of[2] = { -1, -1 };
+		bool one = true;
+		for (const bool reactants : { true, false }) {
+			for (const auto &[sp, n] : side(r, reactants)) {
+				if (hub_id(table, sp)) {
+					continue;
+				}
+				int32_t &mine = of[reactants ? 0 : 1];
+				one = one && mine < 0 && n == 1 && table.species(SpeciesId{ sp }).phase == Phase::Aqueous;
+				mine = sp;
+			}
+		}
+		if (!one || of[0] < 0 || of[1] < 0) {
+			continue;
+		}
+		const int32_t keep = form[static_cast<size_t>(of[0])], drop = form[static_cast<size_t>(of[1])];
+		std::replace(form.begin(), form.end(), drop, keep);
+	}
+	return form;
+}
+
 std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> items, const std::map<std::string, double> &start, const compendium::Memory *met) {
 	std::vector<Process> out;
 	const Lab::Kept totals = lab.kept(items);
@@ -395,6 +427,7 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 		const auto i = m.find(k);
 		return i != m.end() ? i->second : 0.0;
 	};
+	const std::vector<int32_t> form_of = forms_in_water(table, lab.tables().reactions);
 	for (const ReactionSign &sign : totals.processes) {
 		Process p;
 		p.equation = sign.equation;
@@ -424,18 +457,54 @@ std::vector<Process> processes_of(const Lab &lab, std::span<const std::string> i
 		}
 		// how far: of each reactant of its equation (a term of its key: a trace it took on the way is none), what it took
 		// over what it took and what is left (or what was there, the more)
-		double took_most = 0.0;
+		// (Stage 890) told by what the vessels held of it as they began, in every form water makes of it (iron(II) and its
+		// FeOH+), and enough for what it took: one made on the way, or come from the air (the hydroxide an iron's rusting
+		// takes, its oxygen), is used up as fast as it comes, and its share says nothing of how far. Where none was held so,
+		// each by itself tells
+		struct Pool {
+			double took = 0.0, start = 0.0, most = -1.0;
+			std::string id; // its form there was the most of
+		};
+		std::map<int32_t, Pool> pools;
 		for (const auto &[id, mol] : p.changes) {
 			const std::string formula(table.species(table.find(id)).formula);
-			if (mol >= 0.0 || id == "water" || std::find(p.took.begin(), p.took.end(), formula) == p.took.end()) {
-				continue;
+			if (mol < 0.0 && id != "water" && std::find(p.took.begin(), p.took.end(), formula) != p.took.end()) {
+				pools[form_of[static_cast<size_t>(table.find(id).index)]].took -= mol;
 			}
-			const double there = std::max(at(start, id), -mol + at(end, id));
-			const double share = there > 0.0 ? std::min(1.0, -mol / there) : 1.0;
-			if (share > p.share) {
+		}
+		for (const auto &[id, mol] : start) {
+			const SpeciesId s = table.find(id);
+			const auto pool = table.has(s) ? pools.find(form_of[static_cast<size_t>(s.index)]) : pools.end();
+			if (pool != pools.end()) {
+				pool->second.start += mol;
+				if (mol > pool->second.most) {
+					pool->second.most = mol;
+					pool->second.id = id;
+				}
+			}
+		}
+		double took_most = 0.0;
+		for (const auto &[form, pool] : pools) {
+			const double share = pool.start > 0.0 ? std::min(1.0, pool.took / pool.start) : 0.0;
+			if (pool.took <= pool.start * (1.0 + SEEN_SHARE) && share > p.share) {
 				p.share = share;
-				p.scarcer = id;
-				took_most = -mol;
+				p.scarcer = pool.id;
+				took_most = pool.took;
+			}
+		}
+		if (p.scarcer.empty()) {
+			for (const auto &[id, mol] : p.changes) {
+				const std::string formula(table.species(table.find(id)).formula);
+				if (mol >= 0.0 || id == "water" || std::find(p.took.begin(), p.took.end(), formula) == p.took.end()) {
+					continue;
+				}
+				const double there = std::max(at(start, id), -mol + at(end, id));
+				const double share = there > 0.0 ? std::min(1.0, -mol / there) : 1.0;
+				if (share > p.share) {
+					p.share = share;
+					p.scarcer = id;
+					took_most = -mol;
+				}
 			}
 		}
 		p.seen = p.share >= SEEN_SHARE && took_most >= SEEN_MOL;

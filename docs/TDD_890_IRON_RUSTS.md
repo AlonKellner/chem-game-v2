@@ -215,3 +215,14 @@ Every test file this stage and 1364 change or reach, run by name (3b211d86b, htt
 filter named two kinds at once, which until Stage 1453 selects nothing and says "passed" (Watch's finding). The first true one failed ten of 293: the drying film above, and the demo's record with the eight saves held to it, which was from
 before Stage 1167. The sessions were made again from main's records: `demo` within its instruments' resolution (the most 0.24 of one), `pressure` with one reading beyond, the bottle's temperature just after it bursts, 104.71 to 104.51 °C
 (1.99).
+
+## The calculator's word on how far (2026-12-25)
+
+The gate on 693389d28 (run 51852692185) failed two things, both this stage's.
+
+1. `lab_tests.predict.4` (Stage 1391): zinc in iron(II) sulfate "would go, but slowly", 63 % in an hour at 25 °C where it had been 0.04 %. The bench was right, the measure was not: how far a process went was told by whichever of its reactants was used up the most,
+   and with the air's oxygen rusting the iron(II) the tube's one process takes hydroxide and oxygen too, each used up as fast as it comes. The rule now (`predict.cpp`, `processes_of`): a reactant tells how far by what the vessels held of it at the start, in every form
+   a fast equilibrium with water and its ions alone makes of it (Fe2+ with FeOH+; `forms_in_water`), and only if that was enough for what it took. Where none was, each by itself, as before. A first form of the rule, by species and not by forms, told it by FeOH+
+   (29 %) and is not kept. Now 0.056 % at 25 °C and 0.8 % at 80 °C. Its test asks zinc in iron(II) sulfate and iron in hydrochloric acid; all the calculator's cases pass (run 51858767429, on the runners).
+2. `qualitative`'s dearest frame at 100x, 1.29 of its record's instructions. Paid by the larger memory of a solution's excess, which 1364 brings (its TDD, section 8): on this branch it takes `qualitative` from 1.30 to 1.19 and `rates` from 1.29 to 1.18
+   (the Mac's counts), the steps the same.

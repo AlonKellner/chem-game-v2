@@ -132,6 +132,25 @@ TEST_CASE("calculator: (b) zinc in iron(II) sulfate goes, but slowly: an hour at
 	}
 }
 
+TEST_CASE("calculator: how far a process went is told by what the vessels held of it at the start, never by what came on the way: rusting's hydroxide and the air's oxygen (Stage 890)") {
+	// zinc in iron(II) sulfate, and iron in hydrochloric acid: the air's oxygen dissolves and rusts the iron(II), so the
+	// tube's processes take oxygen and hydroxide too, each used up as fast as it comes, and FeOH+, a form of the iron(II)
+	for (const auto &[a, b] : { std::pair{ "iron_ii_sulfate_aq", "zinc" }, std::pair{ "hydrochloric_acid_aq", "iron" } }) {
+		const Result r = ask(a, b);
+		REQUIRE(!r.processes.empty());
+		for (const Process &p : r.processes) {
+			MESSAGE(std::string(b), ": ", p.ionic, "; the scarcer ", p.scarcer, ", ", p.share);
+			if (!p.joins) {
+				continue;
+			}
+			for (const char *no : { "hydroxide_ion", "oxygen", "oxygen_aq", "iron_ii_hydroxo_ion" }) {
+				CHECK_MESSAGE(p.scarcer != no, b);
+			}
+			CHECK(p.share < lab::predict::SEEN_SHARE); // (slow, both: its own law's few parts in ten thousand)
+		}
+	}
+}
+
 TEST_CASE("calculator: (c) table salt and saltpetre: potassium chloride would go back, its K from its own Gibbs energy (Stage 1391)") {
 	const Result r = ask("sodium_chloride", "potassium_nitrate_aq", nullptr, &sources());
 	MESSAGE(lab::predict::to_json(r));
