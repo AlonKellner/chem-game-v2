@@ -3466,7 +3466,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			const int block = SOURCE_BASE + sources * SOURCE_VECS;
 			for (int c = 0; c < 4; ++c) {
-				t[static_cast<size_t>(block + S_RECT) * 4 + static_cast<size_t>(c)] = t[static_cast<size_t>(at + RECT) * 4 + static_cast<size_t>(c)];
+				// (Stage 721: or its own box, a tipped vessel's lip)
+				t[static_cast<size_t>(block + S_RECT) * 4 + static_cast<size_t>(c)] = body.shimmer_box[2] > 0.0f ? body.shimmer_box[static_cast<size_t>(c)] : t[static_cast<size_t>(at + RECT) * 4 + static_cast<size_t>(c)];
 				put(block + S_PLUME, c, body.shimmer[static_cast<size_t>(c)]);
 				put(block + S_MORE, c, body.shimmer[static_cast<size_t>(4 + c)]);
 			}
@@ -3480,6 +3481,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(block + S_SIDE, 3, body.shimmer[14]);
 			for (int c = 0; c < 4; ++c) {
 				put(block + S_TINT, c, body.shimmer_tint[static_cast<size_t>(c)]);
+				put(block + S_GROUND, c, body.shimmer_ground[static_cast<size_t>(c)]);
 			}
 			++sources;
 		}

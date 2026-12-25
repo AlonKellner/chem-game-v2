@@ -1006,6 +1006,38 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.stirrer", "meta.landing" }, "a stirrer's power and length and a stream's landing: set before each step by whoever acts (Stage 49, 697, 51)"));
+	// (Stage 753) a gas's layer's gases, its gas's height, its mouth's and its mixing: set by whoever holds the vessel
+	// before a step, but only where they moved past what it reads (and not at all for a vessel stoppered, or tipped into
+	// another): what the step reads of them is what was set last, so saved, not made again. Written while it has a layer's
+	// gases (none: nothing reads the rest)
+	f.push_back(custom<C>(
+		"gas_layer_at", { "meta.layer_species", "meta.gas_height", "meta.gas_mouth", "meta.gas_mixing" }, schema::ARRAY,
+		[](const C &c) { return c.meta.layer_species[0] >= 0; },
+		[](const C &c, const Ctx &ctx) {
+			json out = json::array();
+			for (const int32_t s : c.meta.layer_species) {
+				out.push_back(s);
+			}
+			for (const double v : { c.meta.gas_height, c.meta.gas_mouth, c.meta.gas_mixing }) {
+				out.push_back(ctx.exact ? json(bits(v)) : json(v));
+			}
+			return out;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			const size_t n = c.meta.layer_species.size();
+			bool read = j.is_array() && j.size() == n + 3;
+			for (size_t i = 0; read && i < n; ++i) {
+				read = j.at(i).is_number_integer() && j.at(i).get<int64_t>() >= -1;
+				c.meta.layer_species[i] = read ? j.at(i).get<int32_t>() : -1;
+			}
+			return read && from_bits(j.at(n), c.meta.gas_height) && from_bits(j.at(n + 1), c.meta.gas_mouth) && from_bits(j.at(n + 2), c.meta.gas_mixing);
+		}));
+	f.back().since(753);
+	// (Stage 753, GAME_SPEC §6 Gas layers) a gas's layer: what lies as it, how long since, and what of its gases there were as
+	// the last exchange began: a save with none saves and digests as before
+	f.push_back(tuple<C>("gas_layer", { num<C>("layered", META(layered)), num<C>("age", META(layer_age)), num<C>("seen", META(layer_seen)) })
+			.when([](const C &c) { return c.meta.layered != 0.0 || c.meta.layer_age != 0.0 || c.meta.layer_seen != 0.0; })
+			.since(753));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.swell" }, "the room a boiling liquid's vapour takes in it: set by the lab before each step from its item's swell (Stage 768)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
@@ -1154,6 +1186,27 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
+	// (Stage 721) a wet vessel's own gases, crossing by buoyancy at all of it, every other at a share (Edge::buoyant,
+	// damped_share)
+	f.push_back(custom<E>(
+		"buoyant", { "buoyant" }, schema::ARRAY, [](const E &e) { return e.damped_share < 1.0; },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const int32_t d : e.buoyant) {
+				out.push_back(d);
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			bool read = j.is_array() && j.size() == e.buoyant.size();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				read = j.at(i).is_number_integer() && j.at(i).get<int64_t>() >= -1;
+				e.buoyant[i] = read ? j.at(i).get<int32_t>() : -1;
+			}
+			return read;
+		}));
+	f.back().since(721);
+	f.push_back(num<E>("damped_share", EDGE(damped_share)).when([](const E &e) { return e.damped_share < 1.0; }).since(721));
 	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(num<E>("soot", EDGE(soot)).when([](const E &e) { return e.soot > 0.0; }).since(538)); // (a wall in a flame, mol/s of carbon)
 	f.push_back(truth<E>("glass", EDGE(glass)).when([](const E &e) { return e.glass; }).since(591)); // (along one wall's glass: its split moved by it)
@@ -2047,6 +2100,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "opened", "arranged", "arranged_made" }, "the bench a lab was opened from, the commands it took before any time passed (Stage 198) and what each made (Stage 220): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
+	f.push_back(derived<M>({ "fuels_known", "critical_known" }, "(Stage 770) each spirit's fuel as its liquid's vapour, and the critical flame temperature: worked out once from the tables (caches)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));

@@ -8,6 +8,62 @@
   The bench's, the catalogue's and the save's JSON Schemas gain the key (a golden: the inbox's 1112, for the user after
   landing). No record moves (no experiment's bench declares a spoil).
 
+## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
+
+- **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
+  q346 A, on the user's behalf): carried over a beaker and let go with the right button, a panel offers to stand it in
+  or to heat (a plain drop heats, as before). Its flame draws the beaker's gas, read at its height; its plume leaves by
+  the mouth.
+  - **The candle**: carbon dioxide poured from a 2 L beaker into the 1 L beaker it burns in puts it out at once (a new
+    experiment, "A flame put out by carbon dioxide").
+  - **No record moves**: no bench stood a burner in a vessel before.
+
+## Unreleased (2026-12-22, Stage 813; T-SMELL-6, the smell at a point)
+
+- **The plumes' reader** (`lab/gas_share.hpp`; SMELL.md decision 32): each gas at any point of the bench, the room's
+  air's and every open mouth's share of its excess there: its mean plume, or a weak mouth's gas spread in a still room's
+  eddies (Cheng et al. 2011's K), and a heavy gas's pool, which now keeps its mouth's gas. A vessel's gas at its mouth's
+  height (§6's layer) goes with it. The inbox answered A in all three of q395, on the user's behalf.
+- **The smell there** (`lab/smell.hpp`): the mixture's rule in the game, term for term `tools/smell/smell/mixture.py`
+  (a parity test to 13 digits); `Ui::gases_at`, `Ui::smell_at`. The invariants `SM-R1`, `SM-N1`, `SM-M1` to `SM-M3`
+  (GAME_SPEC §18), each with a self-test.
+- **Nothing shown yet** (the cursor, the panel and the overlay are T-SMELL-7 and 8); no record moves: no picture reads
+  what was added.
+
+## Unreleased (2026-12-22, Stage 770; a flame put out by the gas it draws)
+
+- **A flame goes out where the gas it draws cannot keep it** (plumes, the candle's law; the inbox's q317/q321 A2, on the
+  user's behalf): its fuel burnt with that gas, from the gas's temperature, short of a critical flame temperature
+  (2333 K, taken from methane's and heptane's measured carbon dioxide limits, never ethanol's). Ethanol's limit by it
+  is 19.0 % against the measured 20.8 % (the gate's band 4 %, stated first).
+  - **A spirit burner** in a room of carbon dioxide past it goes out, its zone cold; a match does not light it there.
+    Standing a burner in a vessel of carbon dioxide is the next stage. A bench's room may now hold carbon dioxide to
+    half its air (`co2_ppm` to 500000; before, a tenth).
+  - **No record moves**: in ordinary air the flame is 500 K over it.
+
+## Unreleased (2026-12-22, Stage 753; a gas's layer, one cell with a profile by height)
+
+- **A heavy gas lies in a layer** (plumes P3, T-SEP-14; the inbox's q286, on the user's behalf): a vessel's own gases
+  beyond the room's air lie at its floor (heavy) or under its top (light), one cell with a profile by height, the user's
+  rule for gradients. Its mouth reads the gas at its height: carbon dioxide in a beaker stays while air is over it, and
+  spills once it reaches the rim; hydrogen at the top leaves at once.
+  - **Poured into another**: a jar tipped over a beaker opens into it, and what it pours lands in the beaker and lies
+    there (before, a poured gas went to the room's air, though it was drawn falling into the beaker).
+  - **Mixed** by a vessel's warmth (convection) and a stirrer; its edge widens by diffusion.
+  - **Records** of vessels holding a gas of their own move (listed for the user after the land).
+
+## Unreleased (2026-12-22, Stage 721; a heavy gas poured, and spread over the bench)
+
+- `docs/TDD_721_POURED_GAS.md` (GAME_SPEC §4 a vessel's mouth, §12.5 A mouth's gas, §18 SM1; plumes P2, the inbox's q223
+  and the user's answer to its second question).
+  - **A heavy gas pours out of a tipped vessel** (carbon dioxide from a beaker tipped over another): its mouth exchanges
+    with the room as a tilted opening does, Linden's doorway at its side. Upright it keeps its gas as before.
+  - **A wet vessel's own gases leave as from a dry one** (the user, 2026-12-22: "narrow the wet vessel rule as
+    recommended"): hydrogen over water is gone in seconds, not minutes; the water's own vapour and the vessel's air
+    still leave as before (a hot beaker's air is not swapped for the room's). Fizzing flasks' records move.
+  - **Seen**: the poured gas falls from the lip into what it is poured into; a heavy gas that reaches the bench spreads
+    over it as a gravity current (Britter's), and the room's draughts mix it away.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -116,6 +172,22 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1388.1 (2026-12-24, Stage 1179; Stage 783 on main without 693)
+
+- No behaviour of its own: Stage 783 (a burner stood in a vessel) and its stack carried to a branch without Stage 693's merge (`docs/TDD_1179_783_ON_MAIN_WITHOUT_693.md`).
+- (2026-12-25) Today's main and Stage 1283 merged: the supply lab's split at 0.3 A, unsolved at step 23 on two trains, solves; copper_cycle's and alum's records made again past their resolution as Stage 721's (listed for the user).
+- (2026-12-25) Its sources' entries cite their works (`data/references.json`): Britter 1979, Cheng et al. 2011, Takahashi, Linteris and Katta 2005 and 2006, Senecal 2003, Preece, Mackay and Chattaway 2003, Prosen and Rossini 1945; its design entries none. No number moved.
+
+## 0.1388.0 (2026-12-25, Stage 1388; a held train is gated again while it waits)
+
+- `docs/TDD_1388_GATED_WHILE_HELD.md`. Tooling only. A passed train held over 5 min for another lane's remade set is made again on that
+  set's train and gated there meanwhile; its first pass is kept in case the set does not land. `LAND_HELD_GATED=0`: as before.
+
+## 0.1383.0 (2026-12-25, Stage 1383; one rate limit of GitHub's is one wait)
+
+- `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`. Tooling only. A limit met six times in 73 s no longer keeps every session waiting 15
+  minutes. A text with line breaks given to make (`make ask QUESTION=...`) reaches its tool whole.
 
 ## 0.1379.1 (2026-12-25, Stage 1357; a boiling two-layer beaker's front widens, its bubbles drawn to its surface)
 
