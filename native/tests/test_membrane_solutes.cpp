@@ -313,6 +313,13 @@ TEST_CASE("a membrane's crossing, pinned: a split vessel's every quantum after 4
 	// (Stage 1307: by the species' ids, no longer their places in the table; read alike on main's table and on three stages' with
 	// species added, where the three numbers by place, 1676811..., 799383... and 1380087..., still held on main's)
 	CHECK(folded(a) == 7955602694360152168ull);
-	CHECK(folded(b) == 1300218545333918446ull);
-	CHECK(folded(c) == 14121148713665144103ull);
+	// (Stage 1463, docs/TDD_1463_MEMBRANE_SIGNS.md §5) b and c pinned again, a's bits the same (a membrane that holds all
+	// carries nothing). b, Visking's sucrose at its reflection 0.163: carried at the upstream side's strength and no longer
+	// the two sides' mean, the right ends with 3.641895e-5 mol of the sugar (3.490197e-5 before, 1.5e-6 mol more crossed)
+	// and 0.805188995 mol of water (0.800108966: 0.0051 mol less drawn to the strong side). c, a membrane with no list that
+	// holds nothing: its crossing sugar is carried now (2.1e-8 mol, a ten-thousandth of the right's; water 1.2e-7 mol).
+	// The same numbers on the Mac and on Linux's runners (run 51852447447). Before: 1300218545333918446 and
+	// 14121148713665144103
+	CHECK(folded(b) == 13157156174101071333ull);
+	CHECK(folded(c) == 2690774666373104573ull);
 }

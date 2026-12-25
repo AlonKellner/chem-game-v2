@@ -50,7 +50,7 @@ peroxide at σ 0.1 in the left. The water drawn into the right in one step, over
 Limits written with the tests, before the mend was run:
 
 - `test_membrane_solutes.cpp`, "each by its own difference across, with its sign": the table of §1, to 2 %, every
-  invariant on the step. Before: 0.0005, −0.40, −1.14 (run 0c29dae26 on the runners). After: listed here once run.
+  invariant on the step. Before: 0.0005, −0.40, −1.14 (run 0c29dae26 on the runners). After: the three hold to 2 % (the file's and the link's 18 cases: 17 pass on 4f2584863e, the eighteenth Stage 900's pin, §5).
 - the same file, "carried at the upstream side's strength": sucrose at σ 0.163 and no permeability, tenfold across:
   the sucrose carried to the water carried is 0.837 of the upstream side's own, to 2 % (the sucrose's own volume,
   0.2 %). By hand before: 5.5 times that.
@@ -61,4 +61,24 @@ Limits written with the tests, before the mend was run:
 
 ## 5. Records
 
-Listed here once the gate has run them.
+**No experiment's record moved** (the branch's gate, run 51852447447 on 4f2584863e: every shard reached and finished
+the golden comparison and held; the run's one failure was the pin below).
+
+**One pin moved, a golden of the tests' own** (`test_membrane_solutes.cpp`, "a membrane's crossing, pinned", Stage 900:
+three split tubes' every quantum after 400 steps, folded to one number each). It was written to hold the crossing's
+bits while Stage 900 moved the code; this stage changes the crossing's law, so two of the three move. Read with a probe
+on main's kernel and on this stage's (the Mac; the same three numbers on Linux's runners):
+
+| Tube | Membrane | Before | After | What moved |
+|---|---|---|---|---|
+| a | holds all (no list, σ 1) | 7955602694360152168 | the same | nothing: what is held is not carried, and one side's share is 1 as before |
+| b | Visking, sucrose σ 0.163, P 9.7e-7 m/s | 1300218545333918446 | 13157156174101071333 | the right's sucrose 3.490197e-5 → 3.641895e-5 mol (1.5e-6 mol more crossed, 4.3 %); the right's water 0.800108966 → 0.805188995 mol (0.0051 mol, 0.092 mL, less drawn to the strong side) |
+| c | no list, σ 0, 1 nm | 14121148713665144103 | 2690774666373104573 | the right's sucrose 2.201962e-4 → 2.202170e-4 mol (2.1e-8 mol, 0.009 %); water 1.2e-7 mol |
+
+Why b moves so: its water runs from the weak side to the strong, against the sugar's own crossing. The old drag carried
+the sugar back at the two sides' mean strength, several times the weak (upstream) side's own (§2, the entropy's
+failure); Spiegler and Kedem's law carries it at nearly the upstream side's. Less sugar is carried back, more stays
+crossed, the difference across is smaller and less water is drawn. Why c moves: a membrane without a list carried
+nothing before (§2's third point); its water barely runs (σ 0), so the carried sugar is a ten-thousandth.
+
+The new pins are a golden: written with this stage's number beside them, and asked of the user through the Inbox.
