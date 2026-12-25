@@ -85,3 +85,17 @@ solutions"). Only that file's name and size have been seen.
 3. c is from the median of the standards' sums; their spread is its uncertainty. A standard is left out only if it is not one of the two forms' mixtures by its
    residual, over 5 % of its peak, and is named here.
 4. What each form absorbs is its shape over c. If the spread is over 10 %, the scale is called an estimate.
+
+## 6. That scale is not taken (2026-12-25)
+
+By section 5's steps, all eleven standards fit (the residual 0.9 % of the peak at most) and their sums agree within 1.8 %: c = 9.46e-6 mol/L. The shapes of the two
+laboratories agree, and near its middle the dye turns at the same pH (3.29 at pH 3.5, 3.24 and 3.32 on either side; farther out the share of the lesser form is
+too small to tell, and in the strongest acid it drifts to 2.8).
+
+But the red form would then absorb 142,000 L/mol/cm at 508 nm and the yellow one 81,000 at 464, oscillator strengths of 2.2 and 1.9 over the visible band. The
+dyes the game has, methyl red's two forms among them, are at 0.4 to 0.7. **The rule of section 5 did not foresee this, and it is departed from after its number
+was seen**: the concentration the paper states (1.0e-5 mol/L, diluted from 3.8e-3 in ethanol) cannot be the solution's; some three times that would be ordinary.
+It is not corrected by guess: no factor of three is applied, and nothing of that paper's scale is used. Its agreement in shape and in pH stands.
+
+So the scale needs a source that measured it: a calibration line, or the concentration of the first dataset's own article. The same oscillator strength is asked
+of whatever is found, as a check: 0.3 to 1.2 for each form's visible band, written here before any is read.
