@@ -270,7 +270,8 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
-	static const Object water_tap{ .name = "a water tap on its main" }; // (Stage 1164)
+	static const Object water_tap{ .name = "a water tap on its main", // (Stage 1164)
+		.keys = { K("hangs", BOOL).d("(Stage 1386) its \"at\" is where what hangs over its sink is, its nozzle at its middle; none: a bench from before, its \"at\" its foot's, its spout reach_squares past it, placed so its spout stays there") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -432,6 +433,7 @@ const Object &bench() {
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
+			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
