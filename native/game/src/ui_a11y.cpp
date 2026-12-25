@@ -405,6 +405,9 @@ bool Ui::Impl::a11y_grid(std::string_view group) {
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
+	// (Stage 1349) the vessel the hand is over while it carries something (on the bench, never what it carries)
+	// (Stage 1349) what the hand is over while it carries something; (Stage 1371) or with nothing in it, whatever is chosen
+	const int pointed_at = carrying && drag >= 0 ? item_at(px, py, drag, true) : hover;
 	std::vector<a11y::Element> out;
 	std::set<std::string> seen;
 	const int layer = a11y_layer();
@@ -534,7 +537,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			// (Stage 273) what the readout's first line under its title says, where it shows this item; (Stage 679) a
 			// vessel's through the one door, what may be told of it (`told_of`), with its label first
-			if (std::vector<Told> told; told_shown == i && told_of(i, told)) {
+			// (Stage 1349, Playtest round 2) and what the hand is over while it carries something: told as with an empty
+			// hand (the readout tells what is carried; the hand chooses where it goes)
+			// (Stage 1371, Playtest) and what the hand points at while another is chosen (the readout tells the one chosen)
+			if (std::vector<Told> told; (told_shown == i || i == pointed_at) && told_of(i, told)) {
 				std::string label;
 				for (const Told &t : told) {
 					if (t.spectrum || t.text.empty()) {
@@ -706,6 +712,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
+		if (starts(name, "booknote:")) { // (Stage 1349, Playtest round 2) its panel pinned open or not, told: a pin is a press's own
+			for (const bool left : { true, false }) {
+				for (const Drawer d : booknotes(left)) {
+					if (name.substr(9) == booknote_name(d)) {
+						e.value = side_of(d).pinned == d ? "pinned open: a press unpins it" : drawer_shown(d) ? "open, not pinned" : "shut, not pinned";
+					}
+				}
+			}
+		}
 		e.actions = { "press" };
 		if (starts(name, "label:") && name.ends_with(":answer")) {
 			e.actions.clear(); // (Stage 1246: shown, not pressed)
