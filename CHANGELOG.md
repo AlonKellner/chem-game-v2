@@ -1,22 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1332; the eye's glare)
-
-- `docs/TDD_1332_GLARE.md`. The eye's glare drawn (§12.5, `display_glare`): CIE 135's veil of the light past the
-  display's white over what the passes show, one rule for any light (flames, lamps, glints): each pixel's excess past
-  its brightest channel's 1, written by the meter's pass, on a pyramid (each level taken by 1, 3, 3 and 1 eighths each
-  way, so a light's place within a coarse pixel is kept), each level blurred by a Gaussian of 1.2 of its pixels (the
-  finest by 0.5 too), taken up bilinearly, the levels' weights fitted by least squares to Stage 1275's reference
-  (`lab::optics_glare_fit`, `optics_glare_drawn`, `optics_glare_shown`; the GPU's `GLARE` pass, its pyramid in a
-  storage buffer in half precision). Where nothing is past white the picture is the same to the byte.
-- `make glare-check`: the GPU's veil read back and held to the reference (within a tenth at 0.1 to 2 degrees), and the
-  lit bench with its burner out held the same to the byte (`data/plays/glare.json`, `tools/glare_check.py`;
-  `LAB_GLARE_PROBE`, `LAB_GLARE=0`, `LAB_PASS_TIMES=glare` each step's milliseconds).
-- C API: `cg_optics.eye_deg_per_px`, `cg_optics_glare_head`, `cg_optics_glare_held`.
-- Tests: `test_glare_drawn.cpp` (the pass against the reference for a small light and a barium flame at 1 %; the lit
-  bench, its burner out, the same to the byte; a plain flame lit measured; the lights dragged over a lit sodium flame
-  frame by frame, no jump).
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -181,6 +164,23 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1459.8 (2026-12-25, Stage 1332; the eye's glare)
+
+- `docs/TDD_1332_GLARE.md`. The eye's glare drawn (§12.5, `display_glare`): CIE 135's veil of the light past the
+  display's white over what the passes show, one rule for any light (flames, lamps, glints): each pixel's excess past
+  its brightest channel's 1, written by the meter's pass, on a pyramid (each level taken by 1, 3, 3 and 1 eighths each
+  way, so a light's place within a coarse pixel is kept), each level blurred by a Gaussian of 1.2 of its pixels (the
+  finest by 0.5 too), taken up bilinearly, the levels' weights fitted by least squares to Stage 1275's reference
+  (`lab::optics_glare_fit`, `optics_glare_drawn`, `optics_glare_shown`; the GPU's `GLARE` pass, its pyramid in a
+  storage buffer in half precision). Where nothing is past white the picture is the same to the byte.
+- `make glare-check`: the GPU's veil read back and held to the reference (within a tenth at 0.1 to 2 degrees), and the
+  lit bench with its burner out held the same to the byte (`data/plays/glare.json`, `tools/glare_check.py`;
+  `LAB_GLARE_PROBE`, `LAB_GLARE=0`, `LAB_PASS_TIMES=glare` each step's milliseconds).
+- C API: `cg_optics.eye_deg_per_px`, `cg_optics_glare_head`, `cg_optics_glare_held`.
+- Tests: `test_glare_drawn.cpp` (the pass against the reference for a small light and a barium flame at 1 %; the lit
+  bench, its burner out, the same to the byte; a plain flame lit measured; the lights dragged over a lit sodium flame
+  frame by frame, no jump).
 
 ## 0.1459.7 (2026-12-25, Stage 1444; an invariant's id is its alone)
 
