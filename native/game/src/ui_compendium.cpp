@@ -229,7 +229,11 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 		if (e.head || !comp_row_rect(k.rows[e.row].species, r) || !r.has(x, y)) {
 			continue;
 		}
-		// a row pressed pins its substance's card, beside its name (row d's page will open from here)
+		if (comp_open_rect(r).has(x, y)) { // (Stage 1295, §13.28) its "›": its page
+			open_page(k.rows[e.row].species);
+			return true;
+		}
+		// a row pressed pins its substance's card, beside its name
 		const std::string name = "name:" + k.rows[e.row].species;
 		for (const NameSpot &s : name_spots) {
 			if (s.name == name && COMP_LIST.has(s.box.cx(), s.box.cy())) {
@@ -330,7 +334,8 @@ auto Ui::Impl::paint_compendium() -> void {
 		}
 		const std::vector<typeset::Run> formula = typeset::formula_runs(row.formula, INK, 0);
 		const float fw = static_cast<float>(typeset::width_of(formula, 15.0f));
-		const float fx = r.x + r.w - 10.0f - fw;
+		const float fx = r.x + r.w - 34.0f - fw; // (Stage 1295: its "›" after it)
+		text_in(r.x + r.w - 18.0f, base, "\xE2\x80\xBA", faded(cards::ACCENT, a), 18.0f, typeset::Face::Bold);
 		if (!row.scientific.empty()) {
 			const float sx0 = placed[0].x + placed[0].w + 10.0f;
 			std::string sci = row.scientific;

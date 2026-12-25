@@ -689,8 +689,40 @@ void drain_sink(Lab::Impl &m, Item &x) {
 	m.world().set_drain(edge, std::min(rate, over / m.sim->step_seconds()), 0.0, 0.0);
 }
 
+// (Stage 1378, GAME_SPEC §13 water tap: filling to a volume) as a hand does it: full open (or as far as asked) while far
+// from it, eased over its last second, never more in a step than is still wanted, what is in the air from it counted;
+// shut within FILL_WITHIN_ML. The vessel under it gone (moved, or another): shut, and said
+constexpr double FILL_EASE_S = 1.0, FILL_LEAST = 0.01, FILL_WITHIN_ML = 0.05;
+
+void step_fill(Lab::Impl &m, Item &x) {
+	if (!(x.fill_to_ml > 0.0)) {
+		return;
+	}
+	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
+	if (under < 0 || under != x.fill_into) {
+		x.cap = 0.0;
+		x.fill_to_ml = 0.0;
+		x.fill_into = -1;
+		m.note(Notice::Event, x.id, x.id + ": shut, nothing to fill under its spout");
+		return;
+	}
+	// (what is in the air between: its cell's, the matter; `aloft` keeps what has landed a while, for the screen)
+	const double aloft = x.owed_m3 + (x.aloft_cell.index >= 0 ? m.liquid_m3(x.aloft_cell) : 0.0);
+	const Item &v = m.items[static_cast<size_t>(under)];
+	const double left = x.fill_to_ml - (m.liquid_m3(v) + aloft) * 1e6, full = instruments::water_tap().full_ml_s;
+	if (left <= FILL_WITHIN_ML) {
+		x.cap = 0.0;
+		m.note(Notice::Event, x.id, v.id + text_of(" filled to %.0f mL from ", x.fill_to_ml) + x.id);
+		x.fill_to_ml = 0.0;
+		x.fill_into = -1;
+		return;
+	}
+	x.cap = std::min({ x.fill_most, std::max(left / (full * FILL_EASE_S), FILL_LEAST), left / (full * m.sim->step_seconds()) });
+}
+
 void step_tap(Lab::Impl &m, Item &x) {
 	drain_sink(m, x);
+	step_fill(m, x);
 	if (!(x.cap > 0.0) || x.place != Place::Bench || x.col < 0) {
 		return; // (what is in the air still lands: air_lands)
 	}
@@ -872,6 +904,43 @@ int Lab::Impl::tap_shift_squares() {
 double Lab::Impl::sink_floor_cm2() {
 	const instruments::WaterTap t = instruments::water_tap();
 	return t.sink_squares * glass::square_cm() * t.sink_deep_cm;
+}
+
+bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
+	int tap = -1;
+	if (!item(c, "tap", Kind::WaterTap, tap, why)) {
+		return false;
+	}
+	Item &t = items[static_cast<size_t>(tap)];
+	const double to_ml = number(c, "to_ml", -1.0), most = number(c, "rate", 1.0);
+	if (!(to_ml > 0.0) || !std::isfinite(to_ml)) {
+		why = refuse("fill_to_ml_volume", "\"to_ml\" is the volume to fill to, mL, more than nought");
+		return false;
+	}
+	if (!(most > 0.0 && most <= 1.0)) {
+		why = refuse("fill_rate_share", "\"rate\" is how far the tap opens at most, a share of full: more than nought, at most 1");
+		return false;
+	}
+	const int under = t.place == Place::Bench ? under_tap(t) : -1;
+	if (under < 0) {
+		why = refuse("tap_nothing_under_spout", "nothing open stands under the spout of \"{id}\"", { { "id", t.id } });
+		return false;
+	}
+	const Item &v = items[static_cast<size_t>(under)];
+	const CellMeta &meta = world().meta(v.cell);
+	const double holds_ml = (meta.column_volume > 0.0 ? meta.column_volume : meta.volume) * 1e6, has_ml = liquid_m3(v) * 1e6;
+	if (to_ml > holds_ml) {
+		why = refuse("fill_over_brim", "\"{id}\" holds {ml} mL to its brim", { { "id", v.id }, { "ml", text_of("%.0f", holds_ml) } });
+		return false;
+	}
+	if (to_ml <= has_ml) {
+		why = refuse("fill_has_already", "\"{id}\" has {ml} mL already", { { "id", v.id }, { "ml", text_of("%.0f", has_ml) } });
+		return false;
+	}
+	t.fill_to_ml = to_ml;
+	t.fill_most = most;
+	t.fill_into = under;
+	return true;
 }
 
 CellId Lab::Impl::sink_at(double x_cm) const {
