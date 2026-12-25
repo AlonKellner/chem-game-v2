@@ -236,6 +236,29 @@ TEST_CASE("blending: the knob M12 off, stirred layers of one density are one as 
 	CHECK(wet(off).size() == 1);
 }
 
+TEST_CASE("blending: a stirred column's row of what gravity gave holds what was left unweighed, so Z1 reads the sum it was rounded from (Stage 1420)") {
+	// green over blue with M9 off: what diffuses between them weighs nothing in the ledger while the stirrer raises the rest
+	Bench b = beaker(0.064, 0.112);
+	REQUIRE(b.sim->world().set_ideal(b.top, ideal_bit(Ideal::Sedimentation)) == Refusal::None);
+	run(b, 2);
+	REQUIRE(b.sim->world().set_stirring(b.top, 0.01) == Refusal::None);
+	REQUIRE(b.sim->world().set_stirrer(b.top, BAR) == Refusal::None);
+	int rows = 0;
+	double most = 0.0;
+	for (int s = 0; s < 40; ++s) {
+		const StepTrace trace = run(b, 1); // (every invariant, Z1 among them)
+		for (const Weighed &w : trace.weighed) {
+			if (w.weight < 0 && w.cells.size() == 1 && w.cells.front() == b.sim->world().stirs_cell()) {
+				++rows;
+				most = std::max(most, std::fabs(w.unweighed) / JOULE_PER_QUANTUM);
+			}
+		}
+	}
+	MESSAGE(rows << " steps paid by the stirrer; left unweighed at most " << most << " quanta");
+	CHECK(rows > 10);
+	CHECK(most > 0.0); // (none in any row before: Z1 then fires where that part carries the sum over a half)
+}
+
 TEST_CASE("blending: a stirred column's potential energy rises by no more than Linden's 0.2 of the work, and by most of it where the work is what holds it back (Stage 697)") {
 	// green over blue, the blue the denser: the work, not the time, holds the blending back
 	Bench b = beaker(0.064, 0.112);

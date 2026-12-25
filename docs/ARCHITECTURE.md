@@ -1670,6 +1670,7 @@ header. The clauses stage by stage follow, a section a layer.
   width; `lab::scroll_to` presses the tab that holds a supply or a part (`play.cpp`), as `Pupil::at` and the host's
   `reveal` do.
 - (Stage 245) `pack.hpp` (`src/pack.cpp`): a level pack, a zip of stored entries (`lab/zip.hpp`): `read_pack` (its
+- (Stage 1420, `docs/TDD_1420_UNWEIGHED_IN_ITS_ROW.md`) `src/strata.cpp`: `weigh_column`'s row of a stirred column holds `unweighed`, as every other row does.
   name's characters, every path inside it and once, `experiments.json` by its schema, every file it names there; a
   compressed entry refused), `make_pack` (from `PackLevel`s: the catalogue, `<id>/bench.json`, `<id>/tutorial.json`,
   `replays/<id>-<n>.jsonl`, in a fixed order), `pack_id`. `ui`: `Ui::pack` (`Impl::pack_list`: `parse_catalogue` over
