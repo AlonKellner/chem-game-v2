@@ -2996,10 +2996,21 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 				grains += grains_of(d.solids, std::string(def.id));
 			}
 			left = lying;
+			static const bool probe = std::getenv("SEP_PROBE") != nullptr;
 			for (const chem::Grade &g : chem::grades_of(state, id)) {
 				const double m3 = g.quanta * MOL_PER_QUANTUM * def.molar_volume, of = std::min(m3, left);
 				widest += m3 > 0.0 ? static_cast<double>(g.count) * of / m3 : 0.0;
 				left -= of;
+				if (probe) {
+					std::fprintf(stderr, "SEP grade %s %s: count %lld m3 %.6g of %.6g\n", x.id.c_str(), std::string(def.id).c_str(), static_cast<long long>(g.count), m3, of);
+				}
+			}
+			if (probe) {
+				std::fprintf(stderr, "SEP cap %s %s: lying %.6g grains %.6g widest %.6g by %.6g;", x.id.c_str(), std::string(def.id).c_str(), lying, grains, widest, grains > widest ? widest / grains : 1.0);
+				for (const Item::Stratum &d : x.strata) {
+					std::fprintf(stderr, " [%.6g m3 %.6g grains]", amount_of(d.solids, std::string(def.id)), grains_of(d.solids, std::string(def.id)));
+				}
+				std::fprintf(stderr, "\n");
 			}
 			for (Item::Stratum &d : x.strata) {
 				for (auto &in : d.solids) {
