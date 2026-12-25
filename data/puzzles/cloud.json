@@ -34,7 +34,13 @@
 						}
 					]
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "cloudy water"
+				}
+			]
 		},
 		{
 			"id": "empty",

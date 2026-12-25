@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1395.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1422.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2159,7 +2159,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     order (`"driver_order"`, 1 unless the data says otherwise: ½ for copper oxide in sulfuric
     acid, and for magnesium oxide in hydrochloric acid (Stage 786, `docs/TDD_786_MGO_IN_ACID.md`: Segall, Smart and
     Turner's 1.2e-4 mol/m²/s at pH 1 and 30 °C, 57 kJ/mol; in water, its hydrogen ions a ten-millionth, it barely
-    goes));
+    goes)); (Stage 1294, `docs/TDD_1294_SALTPETRE_GROWS.md`) a crystal growing by a measured law of its own order,
+    `G = k σ^g`, takes `f(A)^g` (`"growth_order"`, 1 unless the data says otherwise: saltpetre's 1.32, Miller and
+    Rawlings 1994); its dissolving stays first order. In series with transport (`s t / (s + t)`) the join is then
+    approximate: for a 0.2 mm saltpetre grain at 1 % over saturation, 11 % over the exact join at rest, 6 % stirred;
   - **by transport** through the liquid, to the surface or away from it,
     `t = (Sh · D / d) · |C − C_eq| / ν`: `D` the carried species' diffusion coefficient, `d` the
     particles' diameter, `C` its concentration (mol per m³ of the solvent), `ν` its coefficient
@@ -3533,6 +3536,15 @@ any angle about the eye's axis:
   inverse of the stability ratio). So kaolinite's 1.5 µm grains stay up in clean water, falling as grains, a few
   millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
   stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
+- **A wet solid** (Stage 1167; `flocs::drained_share`, `Lab::Impl::bed_keeps_m3`). What lies on a vessel's floor keeps
+  the liquid in its pores when the rest is poured off, by a hand's tilt or a script's amount alike: its pores stay full to
+  the height the liquid's tension holds against its weight, `0.275 σ cos θ / (ρ g √K)` (some 0.2 m in 0.2 mm sand), and past
+  that keep a film, `(K ρ g / σ cos θ)^−0.264 / 86.3` of them (Brownell and Katz); K is Kozeny and Carman's of the heap,
+  its grains' size by their surface. So fine sand keeps half its bulk of liquid, with what is dissolved in it, and
+  pebbles a part; a liquid that does not wet (mercury) runs off whole. A piece alone, or what is held up, keeps none. Tipped out, a wet
+  solid takes its share of that liquid with it (but off a filter's paper or frit). Many
+  small rinses take a salt out, each leaving its pores' share. A filter paper and a filter crucible keep their own rules
+  (§13) until they take this one.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -3903,7 +3915,9 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
   begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
   alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
-  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  coming, made liquid in it by its change run back. Going takes a solution no further than the activity model's range
+  (Stage 1381, X3, as the kernel's rated changes go): at its edge the step's settling dries it with its salt, and
+  what that frees goes on the next step. The puddle pays the heat of the change of phase, up to a fifth of
   what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
   in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
   puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
@@ -8317,6 +8331,11 @@ gestures, and a run with a tutorial is the same lab as one without.
   `wait` when the lab is waited on for it rather than a gesture; every check of a step that asks
   for no gesture is waited on. One that names an item the bench
   does not have, or a species the tables do not, is refused when the tutorial is opened.
+  (Stage 1339, `docs/TDD_1339_KEPT_CHECKS.md`; Playtest's fault in puzzle 1) A check marked `kept` must hold to the end:
+  if, after its step has passed, it no longer holds, the tutorial goes back to that step, its text led by "No longer so:
+  <the check>.", and follows on from there as before; a step's other checks may come and go once it has passed. A
+  tutorial whose kept checks are its puzzle's goals (`{"goal": id}`) therefore never ends on a puzzle that is not
+  solved. Not saved: a resumed tutorial finds the lost check again at its next look.
 - **Strict or free** (Stage 41; asked for by the user, 2026-11-24). A switch on the card,
   "strict", on as the screen opens, is the player's at any time, like the clock: strict, the
   tutorial holds the player to its steps, as the next two points say; free, it only guides. Free,
@@ -8348,6 +8367,16 @@ gestures, and a run with a tutorial is the same lab as one without.
   other stop the player that tests the tutorial, as they stop a person. (Stage 1342) Where several alike vessels stand,
   a card names the one it means by its given label as the screen shows it (`the cuvette labelled "for x = 0.5"`), never
   by a state that changes ("the empty cuvette"); a record button it names by the button's own text ("+ A", "+ mass").
+- **What is left of a step** (Stage 1363, Playtest: "Not now" said the whole step with its crucible already on the
+  balance, and a player weighed it again until they gave up). A step's text is in parts, its sentences and the clauses a
+  ";" ends; each check is asked for by the parts that share the most of its words (each of them where two share as many,
+  none where none shares any). A part is done where it asks for a check and every check it asks for holds. What the
+  screen says when it refuses a gesture ("Not now", "Not that", a thing in the way cleared, a square taken) and when the
+  clock waits for the player names what is left: the text without its parts done ("Still to do: ..."), the whole text
+  while none is done. The card itself keeps the whole step, its checks ticked.
+- **A valve's gesture is named** (Stage 1363, Playtest: three players could not find the valve the demo's step 30 asked
+  them to open). A step whose play opens an item's valve says the gesture that shows the valve, today "right-click" the
+  item (its details hold the valve's slider), in its text; a check over every tutorial holds it.
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -8761,6 +8790,14 @@ does not judge the player: it says what is wanted, and whether what is there mee
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
   liquid. A goal's term asks it with `at_least 1` (is) or `below 1` (is not); its slot says "is purplish blue" or "is not
   yellowish pink", and with a vessel in it, the colour it is now. Another name is refused, naming the 29.
+- **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
+  ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may
+  list `"spoils"`: mistakes it declares, each with a goal's terms, `item` and `for_s`, no slot, and a `"hint"`. Once
+  one is met the bench is spoilt for good (pouring back does not mend it), said once as a warning ("the bench is
+  spoilt: ..."), and saved (history, not digested). The screen shows a card over the bench: "The bench is spoilt",
+  the mistake, "Hint: ..." and two choices, never forced: **start again** (the bench as it was opened, as the clock's
+  reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). Puzzle 2
+  declares its walkthrough's mistake, the acid onto the water.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9587,7 +9624,10 @@ be edited): a level edited is another challenge (T-COM-1).
   or Enter on it (Tab reaches it), opens the pair's ring of chips about it, fading over 0.15 s; its vessel is outlined.
   It stays until the pointer leaves both, or Escape. The player's own label: edit (typed where it stands), remove. A
   goal's: what counts, progress (a percent, "met"). A mystery: "a guess, to check" until the secret bench is solved;
-  then the label shows a tick, or a cross and what the vessel held. A given label and a marker have none.
+  then the label shows a tick, or a cross and what it held when the bench was opened (Stage 1292,
+  `docs/TDD_1292_LABEL_FOLLOW_UP.md`; saved, not digested), whatever it holds by then. A given label and a marker have
+  none. A mystery label on a bench that is not secret is never checked: the bench opens, with a warning naming the
+  vessel.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
@@ -11351,7 +11391,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's | Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base |
 | Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated | Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact |
 | The weak acids' and indicators' activity (Stage 64): neutral solutes ideal (no λ); no Pitzer pair for K⁺ with hydrogen phthalate, for the indicators' ions or NH₄⁺ with acetate; no mixing terms (θ, ψ) | IUPAC's phosphate and carbonate standards within 0.03, KHP's 0.02 low; bromothymol blue's apparent pKa at I = 0.1 within 0.02 of the measured; no salting out of a neutral solute |
-| The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64) | Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
+| The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64); how deep methyl orange's colour is, an estimate (Stage 1307) | Their colours do not move with temperature; methyl orange's depth is −20 to +30 % sure; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
 | Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898) | Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low |
@@ -11365,7 +11405,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted |
 | A solid's grains are spheres, of eight sizes at most in a cell (Stage 509); a solid that forms by a fast equilibrium, and one that grows as a mush (ice), is of one size | A crystal's shape and its faces' own rates are not kept; grains neither break nor grow together, and fine ones do not go to feed coarse ones (Ostwald ripening by curvature: under a micrometre); past eight sizes two neighbours are one, the area within a per cent |
 | A crystal nucleus is one quantum, about 6 µm | Real nuclei are a thousand times smaller |
-| Complete decanting | Real crystals keep a film of liquid |
+| Complete draining: a filter paper's and a crucible's cake keeps no liquid (a vessel's bed does: Stage 1167) | Real crystals keep a film of liquid |
 | Tipping is instantaneous; a pour's stream falls straight, with no splash; a held pour's tilt is the player's, not its liquid's | A stream lands where it falls; the rate is not the lip's flow, but the vessel's calibrated pouring rate by its tilt |
 | The bench opens out of equilibrium | The acid's water wets the air above it and the condenser cools to its coolant in the first seconds |
 | Kinetic parameters measured, some second-hand or extrapolated (Stage 23) | Malachite: Koga's main step, first order. The oxide's rate is second-hand (one table citing Majima), its activation energy the middle of the four acids' range, 52–86 kJ/mol; its order is in the acid's concentration, Majima's in the hydrogen ion's activity. Growth: Tanimoto's surface step from 20 to 40 °C, used at every temperature, and for the other hydrates too. Nucleation: fitted to Sheng's induction times as one nucleus each, at supersaturations under 1.09, extrapolated far beyond them; a lower bound, since a nucleus must grow to be seen (`docs/DATA_SOURCES.md`). Secondary nucleation (Stage 66) calibrated, not measured: its form the textbook's, its order Lyall's, its rate a seed's minutes |
@@ -11467,6 +11507,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |
 | (Stage 786) Magnesium oxide dissolves in acid at one powder's rate per area: Segall, Smart and Turner's at pH 1 and 30 C, half order in the hydrogen ions, 57 kJ/mol, read second-hand; the grains' area is geometric, from the table's 10 um | Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here |
 | (Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out | The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's |
+| (Stage 1167) What a poured vessel's bed keeps is a drained bed's at rest, as if it had stood level as long as it needs: Brownell and Katz's height and film, of a heap half solid whatever its deposits, its grains one size by their surface | A tipped vessel's bed stands higher than level, and coarse gravel then keeps less than here; draining past what its pores hold takes minutes, here none; a fresh sludge keeps more than a heap's pores; a siphon, a pipette and a filter paper still take a bed's liquid whole; gas first enters a sand at half the height taken here as full; the film is a fifth to a third low in sands over 1 mm |
 | (Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures | Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals |
 | (Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together | Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in |
 | (Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat | Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools |
@@ -11492,3 +11533,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular | A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air |
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
+| (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
