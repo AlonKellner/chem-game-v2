@@ -3742,7 +3742,10 @@ void Simulation::stratify(const Column &col) {
 	{
 		const size_t top_at = static_cast<size_t>(col.top.index);
 		const bool streamed = top_at < landed_m3_.size() && landed_m3_[top_at] > 0.0 && world_.meta(col.top).landing > 0.0;
-		stirred_up = world_.meta(col.top).stirring > 0.0 || shaken || streamed || bubbled > 0.0; // (Stage 1192: bubbles stir)
+		// (Stage 1357) a boil's bubbles blend its layers (Stage 1192) but make none of them again: each front they rise
+		// through goes on ageing, wider as it boils (the user's play: made again each step, it stood a sharp step for as
+		// long as the beaker boiled)
+		stirred_up = world_.meta(col.top).stirring > 0.0 || shaken || streamed;
 		if (stirred_up) {
 			for (size_t i = 0; i < n; ++i) {
 				if (who[i].was != Was::None) {
