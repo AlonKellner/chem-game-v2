@@ -968,6 +968,17 @@ how long a liquid left alone keeps turning, 1.5 s.
 The work the turning dissipates is the game's (above: 0.01 W while it turns, its energy decaying over 1.5 s
 after); the mixing reads that dissipation, so a column mixes as the turning builds and dies away.
 
+## Boiling and heating mix a layered column (Stage 1192)
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Gas rising through a liquid layer: its work on the layer | `rho g V h` a layer it rises through, V its volume there (`R T / P` a mole), h the layer's height; 0.2 of it raises the column's potential energy (Linden 1979, as a stirrer's: above, Stage 49) | W.-D. Deckwer, 1992, *Bubble Column Reactors* (Wiley): the power input of a bubble column, `P / V_L = rho_L g u_G` (u_G the gas's superficial velocity), the gas's buoyant work on the liquid it rises through (a statement of energy, as later reviews give it; the book not read). Confidence: the work exact (an energy balance); the share that mixes Linden's, ± 25 % | `column: gas rising through a layered column stirs it as a stirrer's work, Linden's 0.2 of rho g V h in each layer it rises through`: 1 mL of nitrogen through 60 mL of water over 80 mL of copper sulfate, within 10 % |
+| A layer heated from below entraining the layer over it across their density step | `w_e / w* = A / Ri*`, A = 0.25 (`PENETRATIVE_ENTRAINMENT`, `native/core/src/strata.cpp`); `w* = (B h)^(1/3)`, `B = g alpha F / (rho c_p)`, `Ri* = g' h / w*^2`: the column's potential energy rises by `A / 2 g alpha Q h / c_p` a second (`penetrative_power`) | J. W. Deardorff, G. E. Willis and B. H. Stockton, 1980, "Laboratory studies of the entrainment zone of a convectively mixed layer", *J. Fluid Mech.* 100, 41–64: "For typical Ri* values occurring in the atmosphere, the dimensionless entrainment rate is found to be given satisfactorily by 0·25 (Ri*)^-1, although an (Ri*)^(-3/2) dependence cannot be ruled out by the present data" (the abstract, read 2026-12-24; the full text not read, so the range of Ri* it spans is not known here); a two-layer set-up, a mixed layer under a buoyancy step (as later authors describe it). The ratio of the interface's buoyancy flux to the floor's, the same A, is about 0.2 in the atmosphere (Ball 1960; Tennekes 1973; as reviews report them). Confidence: low for a beaker: H. Jonker's review (2008) reports saline two-layer tanks giving A near 0.02, a tenth of this, and the law's range in Ri* is not known; a heated layer's entrainment here may be some ten times too fast. Boiling's bubbles, a hundred thousand times stronger in the user's beaker, mix it first | `measured: a layer heated from below entrains the layer over it at Deardorff, Willis and Stockton's w_e / w* = 0.25 / Ri*`: `penetrative_power` against the law's own form for three heights, three fluxes and two steps, to 1e-12 |
+
+Neither acts on a column that is neither heated nor bubbling: a cold column's layers stay as diffusion leaves them. The
+entrainment acts in a uniform field only (the law's tank; a spun tube's gradient stands unstirred), and raises no more than
+the heat through the layer can pay for, `q (1 - T / T_other)` a link (Carnot).
+
 ## A pour's stream: a jet's entrainment and how far it plunges (Stage 51)
 
 | What | Value | Source | Held by |
