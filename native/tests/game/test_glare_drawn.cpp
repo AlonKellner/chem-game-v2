@@ -206,7 +206,9 @@ TEST_CASE("glare drawn: the lights dragged at a person's pace over a lit salt's 
 	zoomed(*ui);
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
-	const int w = 96, h = 48, x0 = static_cast<int>(bx) - w / 2, y0 = static_cast<int>(by) - 200 - h / 2;
+	// a strip across the flame, the veil 0.3 degrees beside it within it (1,024 truths a frame, 150 frames: 96 x 48 ran
+	// past the gate's 900 s on a runner)
+	const int w = 64, h = 16, x0 = static_cast<int>(bx) - w / 2, y0 = static_cast<int>(by) - 200 - h / 2;
 	const double deg_per_px = ui->eye_deg_per_px();
 	const lab::OpticsGlare g = lab::optics_glare_fit(deg_per_px, w, h);
 	const int y = h / 2, edge = first_past_white(region(*ui, x0, y0, w, h), w, y);
