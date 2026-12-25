@@ -52,4 +52,17 @@ found, and the lab may not stop.
 
 ## 5. Records
 
-To be read from the branch's gate: a boil down to a film (an evaporation to dryness) and a crystallising cloud may move.
+The commit gate compared 74 experiments' digests on b488dacc9: none moved. At Chem's ask, the 29 that hold most of the
+crystals and settling precipitates were made again on the runners (`make verify-record`, run 51836813503, on main
+da959a7ec merged): 27 records were written again and **no reading moved beyond its resolution**.
+
+- **19 move with main alone**, the same bytes on Stage 1426's branch (another change, a later main): antacid,
+  batch_settling, battery, crystal_violet, dumas, electroplating, emulsion, entropy (and its readings), extraction,
+  flames, hydrogen_volume, iodine_clock, ksp, peroxide, separating_funnel, size_by_settling, soap, spin_law, triiodide.
+  Every one differs from main's record from its first step, before anything boils or comes out.
+- **7 move by a precipitate's birth** (they differ from 1426's at the step where one comes out, and from main's at the
+  first): activity_series (step 7, what comes out), alum (step 17, washed again: its one moved line), ammine (step 14),
+  copper_cycle (step 2, base in excess), gravimetric (step 6, silver nitrate in excess), hardness (step 4, the buffer),
+  sulfate (step 6, barium chloride in excess). `born_through` moves a settling cloud's top as its precipitate comes out.
+- solubility's record is unchanged; its points and alum's (the Mac's) are kept: "the record's kept" for solubility,
+  alum's chosen again by the runners' second run.
