@@ -83,5 +83,9 @@ The walk's helpers read the viewer's readout once (`readout`), its lines where i
 verify-record ID=flames`, run 51705633486): its digests move from step 6, the first "The flame clears", on; the walk's
 end from step 9843 to 13571 (each of the nine clears some 414 steps, 6.9 s, longer: ln 10 of the 3 s fade). 3396
 readings moved, 23 beyond their resolution, listed for the user (`make approvals`): the open beakers' pH, some 0.035 lower
-at the unknowns (5.566 to 5.531, 3.5 of its 0.01 resolution), from the room's carbon dioxide taken up over the minute
-more the lesson now takes; nothing else in the beakers moves but by that time.
+at the unknowns (5.566 to 5.531, 3.5 of its resolution), and their conductivity (3.3 of its), from the room's carbon
+dioxide taken up and the water lost over the minute more the lesson now takes; every other reading within its resolution
+(the most, a beaker's temperature, 0.08 of it).
+
+Pace (`LOCAL=only REASON='records' make pace-hold ONLY=flames`): held, 1.016 of its record (the pace's run is the bench's
+own, not the lesson's waits).
