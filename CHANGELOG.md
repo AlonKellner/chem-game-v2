@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1287; the rotor experiments' pace, the same numbers)
+
+- `docs/TDD_1287_ROTOR_PACE.md`. Stage 1041's three rotor experiments made cheaper, every number read as it was:
+  `graded_of` asks no density by height where no solid is a lump (its places are read for lumps alone); a layer's
+  shapes and densities kept within a tick through a brim's revision (`Simulation::LayerReads`); a species' exponent
+  table's rows made as first read (`TableRows`); a dilute species' rest read once at each depth; the weak form's entries
+  made as a step first needs them; a reading's view makes no scan's colours; the step's check reads the kept equilibria
+  index. Instructions (G, all / most): spin_law 11.30 / 0.50 to 10.08 / 0.412, settle_or_spin 5.95 / 0.71 to
+  5.449 / 0.614, sedimentation_velocity 8.49 / 0.228 to 7.843 / 0.205; each within a quarter of its record before 1041.
+  Ceilings written down (`make pace-work`). No record moves.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
