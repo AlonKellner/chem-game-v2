@@ -3074,6 +3074,7 @@ void Simulation::stratify(const Column &col) {
 	// settling condenses it, its liquid and its latent heat the layer's. A boiling lower layer's steam passed every cooler
 	// layer over it to the top in one pass, warming none (the user's two layers, 2026-12-24)
 	std::vector<int32_t> condenses;
+	std::vector<double> condensing_at; // (Stage 838) each one's saturation share there
 	std::vector<double> rose(n, 0.0); // (Stage 1192) mol of gas each liquid layer passed up across the interface over it
 	for (size_t i = n - 1; i >= 1; --i) {
 		const CellState &here = state(i);
@@ -3081,6 +3082,7 @@ void Simulation::stratify(const Column &col) {
 			continue;
 		}
 		condenses.clear();
+		condensing_at.clear();
 		if (i + 1 < n && liquid(i)) { // (what a layer made itself rises: its own boiling is its settling's)
 			const Thermal &t = thermal(col.cells[i]);
 			const double pa = t.defined && t.pressure > 0.0 ? t.pressure : world_.meta(col.top).room;
@@ -3093,6 +3095,43 @@ void Simulation::stratify(const Column &col) {
 				const double holds_at = saturation_fraction(table, terms, t.temperature, pa, &world_.meta(col.cells[i])) * activity(table, here, its, &world_.meta(col.cells[i]));
 				if (holds_at < 1.0 - SUBCOOLED_SHARE) {
 					condenses.push_back(vapour.index);
+					condensing_at.push_back(holds_at);
+				}
+			}
+		}
+		// (Stage 838, GAME_SPEC §11) a bubble of a gas that does not condense (the carbon dioxide an acid frees from a
+		// carbonate) carries its vapours with it at their saturation, each its share holds_at / (1 - holds_at) of the rest:
+		// only what is past that stops and condenses. Kept whole, a fizzing layer's speck of steam stood beside its acid
+		// and its carbonate, and its settling's solve could not come to the balance of both (qualitative's P1)
+		if (!condenses.empty()) {
+			double others = 0.0;
+			for (size_t g = here.amount.first(); g < here.amount.size(); g = here.amount.after(g)) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(g) });
+				if (here.amount[g] > 0 && d.phase == Phase::Gas && !d.wall && std::find(condenses.begin(), condenses.end(), static_cast<int32_t>(g)) == condenses.end()) {
+					others += static_cast<double>(here.amount[g]);
+				}
+			}
+			std::vector<SpeciesAmount> carried;
+			for (size_t k = 0; k < condenses.size() && others > 0.0; ++k) {
+				const double share = condensing_at[k] / (1.0 - condensing_at[k]);
+				const int64_t has = here.amount[static_cast<size_t>(condenses[k])];
+				const auto q = std::min(has, static_cast<int64_t>(std::floor(share * others)));
+				if (q > 0) {
+					carried.push_back(SpeciesAmount{ SpeciesId{ condenses[k] }, Amount{ q } });
+				}
+			}
+			if (!carried.empty()) {
+				if (liquid(i) && liquid(i - 1)) {
+					for (const SpeciesAmount &m : carried) {
+						rose[i] += static_cast<double>(m.amount.quanta) * MOL_PER_QUANTUM;
+					}
+				}
+				const Energy energy = carried_from(i, carried, kelvin(i));
+				const double part_m3 = moved_m3;
+				const Refusal refused = transfer(col.up[i - 1], col.cells[i], carried, energy);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				if (refused == Refusal::None) {
+					moved_with(i, i - 1, part_m3);
 				}
 			}
 		}
