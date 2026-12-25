@@ -524,6 +524,14 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "outdoors": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "vent": {
+          "type": "integer",
+          "minimum": -1.0
+        },
         "room": {
           "type": "integer",
           "minimum": -1.0
