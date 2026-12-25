@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1338",
+ "kind": "check",
+ "lsf": "test_puzzle_help.cpp,*test_pour.cpp,*test_ui.cpp,*test_text_player.cpp,*test_hand_player.cpp,*test_puzzles.cpp,*test_over_brim.cpp,*test_drops.cpp,*test_rekey.cpp,*test_smooth_screen.cpp,*test_a11y.cpp,*test_a11y_gaps.cpp,*test_recorder.cpp,*test_cabinet_tabs.cpp",
+ "made": 1798185152,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_puzzle_help.cpp,*test_pour.cpp,*test_ui.cpp,*test_text_player.cpp,*test_hand_player.cpp,*test_puzzles.cpp,*test_over_brim.cpp,*test_drops.cpp,*test_rekey.cpp,*test_smooth_screen.cpp,*test_a11y.cpp,*test_a11y_gaps.cpp,*test_recorder.cpp,*test_cabinet_tabs.cpp",
+ "worktree": "stage-1338"
+}
