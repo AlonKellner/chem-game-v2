@@ -462,7 +462,7 @@ TEST_CASE("periodic table: progress round-trips byte for byte, an older file sti
 	CHECK(hand.slot(29).fresh);
 	CHECK(hand.slot(17).open);
 	CHECK_FALSE(hand.slot(17).fresh);
-	// the old elements' page clears nothing now: a slot is seen in the table
+	// (Stage 1487) the reference's elements entry shows the table and clears nothing: a slot is seen by a rest on it
 	hand.open_compendium();
 	hand.press("notebook:ref:elements");
 	hand.pause(0.3);

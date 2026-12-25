@@ -92,8 +92,9 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	float x = 0, y = 0;
 	CHECK_FALSE(p.ui->locate("notebook:calc:mass", x, y)); // the notebook's own tab first
 	p.click("notebook:tab:reference");
-	p.click("notebook:ref:elements");
-	CHECK(p.drawn("Cu  63.546 g/mol"));
+	p.click("notebook:ref:elements"); // (Stage 1487: the compendium's periodic table, Stage 58's page of weights gone)
+	CHECK(p.drawn("Compendium: periodic table"));
+	CHECK_FALSE(p.drawn("Cu  63.546 g/mol"));
 	p.click("notebook:ref:compendium"); // (Stage 1277: the species' table became the compendium, the substances met)
 	CHECK(p.drawn("substances not yet met stay hidden"));
 	p.click("notebook:ref:reactions");

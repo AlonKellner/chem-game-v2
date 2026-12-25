@@ -1111,6 +1111,11 @@ struct Ui::Impl {
 	float comp_view_share() const; // the table's share shown now
 	std::vector<std::pair<std::string, Rect>> comp_switch() const; // "compendium:view:substances", "compendium:view:table"
 	bool comp_switch_press(float x, float y);
+	// (Stage 1487) the list or the table chosen, by the switch or the reference's "compendium" and "elements" entries: eased
+	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
+	void comp_choose(bool table, bool gently);
+	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
+	bool ref_chosen(int k) const { return k <= 1 ? reference_page == 1 && comp_table == (k == 0) : reference_page == k; }
 	void paint_comp_views(); // the list, the table and the switch, the one going faded out as the other fades in
 	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
 	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
@@ -2495,7 +2500,7 @@ struct Ui::Impl {
 	bool calc_fresh = false;
 	std::array<std::string, 8> calc_fields{};
 	// the reference: its page; the model's solubility, worked out once it is shown
-	int reference_page = 0;
+	int reference_page = 1; // (Stage 1487) 1 the compendium (its list, or its table: the "elements" entry's), 2 reactions, 3 solubility; 0 no page now
 	std::vector<std::pair<double, double>> solubility_rows; // C, mol/kg
 	// (Stage 60) the planner: its target's fields, its route (each step's reaction and its yield's field), what is typed in
 	std::string plan_target, plan_grams, plan_purity = "99";

@@ -230,8 +230,10 @@ TEST_CASE("elements page: at a person's pace, the reference's elements entry is 
 	hand.remember(progress_of({}, { "Cl", "Cu" }, {}));
 	hand.press("notebook");
 	hand.press("notebook:tab:reference");
-	// (the reference opens on its first entry, as it has since Stage 58: now the table)
-	CHECK(hand.ui->compendium_view() == "periodic table");
+	// (the reference opens on the compendium's list, its "compendium" chosen: Stage 58's page is no more)
+	CHECK(hand.ui->compendium_view() == "substances");
+	CHECK(on(hand.ui->elements(), "notebook:ref:compendium"));
+	CHECK_FALSE(on(hand.ui->elements(), "notebook:ref:elements"));
 	hand.press("notebook:ref:elements");
 	hand.pause(0.5);
 	CHECK(hand.ui->compendium_view() == "periodic table");

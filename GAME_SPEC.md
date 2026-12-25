@@ -8085,8 +8085,9 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   c1; a reaction (chosen with `notebook:calc:prev`, `:next`): a mass for each term, each reactant's extent, the limiting
   one, what each term uses or makes, and from what was got of its first product, the yield. `notebook:calc:note`
   writes its main result in the notebook under its label (M, n, m, V1, theoretical, yield).
-- **The reference** (`notebook:ref:<elements|compendium|reactions|solubility>`), from the simulation's own tables: the
-  periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
+- **The reference** (`notebook:ref:<elements|compendium|reactions|solubility>`), from the simulation's own tables: (Stage
+  1487) the compendium's periodic table (§13.33), where Stage 58's page lit the first four periods' elements the tables
+  hold, with their weights, and so showed what the hidden slots hide; (Stage 1277, §13.27) the
   compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
   equation and law; copper sulfate's solubility every ten degrees from
   0 to 90 C, the model's own equilibrium.
@@ -10932,7 +10933,12 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   fades from its "?" to its element over `ptable::OPEN_FADE_S` (0.5 s); one seen before is open at once.
 - **New until seen** (q1211, 3): a slot looked at has a "new" dot (`looked_new`) until the pointer, or the keys' focus,
   rests on it `REST_S`, or its page is opened from it (`compendium::Memory::seen`); the dot then fades out over
-  `FOCUS_FADE_S`. No sound. The reference's "elements" page (periods 1 to 4, the tables' elements) sees no slot.
+  `FOCUS_FADE_S`. No sound. Opening the view sees no slot.
+- **Reached from the reference** (Stage 1487, `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`; the inbox's answer to
+  q1473): its "elements" entry (`notebook:ref:elements`) opens this view, one view and one state with the switch: the
+  entry is chosen while the compendium shows the table, "compendium" while it shows the list; turned while the views
+  show it eases as the switch does (SM1), from another page it is at once. A page opened from the table goes back to it.
+  The reference opens on the list.
 - **Pressed**: a rest on an open slot opens its element's card (§13.26: the slot a name of the screen, its card beside
   the notebook); a press, or Enter, opens its page (`page:element:<symbol>`, §13.28) and sees it. A hidden slot does
   nothing.

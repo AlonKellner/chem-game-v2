@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1487; the reference's "elements" page is the periodic table)
+
+- `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1 (the reference), §13.33, §18 PT1 (the inbox's answer to
+  q1473). The notebook reference tab's "elements" entry no longer draws Stage 58's page, which lit every element the
+  tables hold in periods 1 to 4 with its weight, and so showed what the periodic table's hidden slots hide. It opens the
+  compendium's periodic table of Stage 1411: the same view, slots, memory and PT1. The tab bar and the compendium's
+  switch are one state: "elements" is chosen while the table shows, "compendium" while the list does, and a turn while
+  they show eases (SM1). The reference opens on the compendium's list. A hidden slot is "?" there too, and nothing of a
+  hidden element is drawn on the page or told by its tree. No record moves.
+
 ## Unreleased (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
 
 - `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;

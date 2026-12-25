@@ -1191,6 +1191,10 @@ header. The clauses stage by stage follow, a section a layer.
   `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch; `compendium_shown` the list alone; an open
   slot's element spot no name of `names_now`; the slots in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group
   `periodic table`, a grid). Tests: `test_periodic_table.cpp`.
+- (Stage 1487, `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1, §13.33) `ui_impl.hpp`: `comp_choose` (the
+  list or the table, eased or at once: from `comp_switch_press` and the reference's "elements" and "compendium" entries
+  in `notebook_press`), `ref_chosen` (the tab bar's chosen entry, from the one state); `reference_page` starts at the
+  compendium, 0 no page. `paint_reference`'s Stage 58 page of elements gone. No header or directory added.
 - (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, GAME_SPEC §13.32) `predict.hpp`: `refused`, `how_added`, `terms_of`
   (`Term`), `facts_of` (each number a `page::Fact`), `shown`, `note_of` (`Note`). `ui_impl.hpp`: the calculator's state
   (`pred_with`, its search `pred_picking`/`pred_query`, `pred_add`, `pred_job`, `pred_dropped`, `pred_result`, the

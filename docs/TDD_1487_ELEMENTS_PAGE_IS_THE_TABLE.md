@@ -38,9 +38,11 @@ since Stage 58, and would change the tab bar (four entries to three) and the pla
 - **A page open closes.** As a press on "compendium" does since Stage 1295 (`page_trail.clear(); page_back_to()`), a
   press on "elements" with an element's or a substance's page open goes back to the table. A page opened from the table
   goes back to it (`page:back`), the "elements" entry still chosen.
-- **Where the reference opens.** Its first entry, as it has since Stage 58: the table (`reference_page = 1`,
-  `comp_table = true` at the start). The first press on "compendium" then eases to the list. (If the inbox would rather
-  the reference opened on the list, only the first case's first check changes; see the questions.)
+- **Where the reference opens.** On the compendium's list (`reference_page = 1`, `comp_table = false` at the start,
+  1411's start), where Stage 58 opened it on its "elements" page. Not on the table: `page_back_to` returns to the
+  compendium's views as the switch was left, so with the table as the start a page opened from a card on the bench (the
+  notebook never turned to the table) would go back to the table, where Stage 1295 sends it to the list ("from a card
+  elsewhere: back is to the list"), and 1295's back cases would move. (The other way is a question for the inbox, low.)
 - **Nothing else moves.** `ptable_shown()`, `pt_frame`, `pt_press`, `pt_locate`, `pt_said`, `paint_ptable`, the tree's
   `ptable:<z>` group, the cards and the pages are 1411's, untouched: the table is still drawn only by
   `paint_comp_views`. Memory: a slot is seen only by a rest on it, the keys' focus on it, or its page opened from it;
@@ -73,7 +75,7 @@ code (the entry draws Stage 58's page; `compendium_view()` stays "substances"; n
 
 | Case | What it holds |
 |---|---|
-| `elements page: at a person's pace, the reference's elements entry is the periodic table: a hidden slot is "?", a found one open, and Stage 58's list of weights is gone (Stage 1487)` | the reference opens on the table; the entry shows it ("Compendium: periodic table", "2 of 118 found"); the tab's "elements" On and "compendium" not, the switch's "periodic table" On; `ptable:29` (looked: open, "Cu" drawn) and `ptable:11` (hidden: "? " alone) located; the old page's line and weights not drawn |
+| `elements page: at a person's pace, the reference's elements entry is the periodic table: a hidden slot is "?", a found one open, and Stage 58's list of weights is gone (Stage 1487)` | the reference opens on the compendium's list ("compendium" On); the entry shows the table ("Compendium: periodic table", "2 of 118 found"); the tab's "elements" On and "compendium" not, the switch's "periodic table" On; `ptable:29` (looked: open, "Cu" drawn) and `ptable:11` (hidden: "? " alone) located; the old page's line and weights not drawn |
 | `elements page: at a person's pace, an element looked at in the compendium opens on the elements page too, the same slot with its new dot, seen by a rest, its page by a press, and back to the table (Stage 1487)` | a rest on malachite's name in the list looks at Cu, H, C, O; the entry then shows Cu's slot open, new, faded in, its dot; the switch's table gives slot for slot the same view (open, new, symbol, rectangle); a rest on the slot opens its card and clears its dot; a press opens `element:Cu`; back comes to the table, "elements" still chosen |
 | `elements page: a hidden element's name, symbol and weight are drawn nowhere on the elements page and told by none of its tree, PT1 on the screen (Stage 1487)` | every element of the file looked at but Na, Fe, He, Cs; reached by the entry; each slot's words (drawn and the tree's) pass `check_PT1`, each hidden slot draws "? " alone; then the whole notebook's drawn words and the tree's notebook, compendium and table elements tell none of the four |
 
@@ -84,7 +86,7 @@ code (the entry draws Stage 58's page; `compendium_view()` stays "substances"; n
 | `test_calculator.cpp`: `calculator screen: the notebook's tabs, the reference's pages from the tables, a formula refused saying why (Stage 58)` | presses `notebook:ref:elements`, `CHECK(p.drawn("Cu  63.546 g/mol"))` | **fails**: the line is gone. Changed to `CHECK(p.drawn("Compendium: periodic table"))` and `CHECK_FALSE(p.drawn("Cu  63.546 g/mol"))`; the case's words "the reference's pages from the tables" stay true of reactions and solubility |
 | `test_compendium.cpp`: the 1277 progress case (`... a slot is new until it is seen in the periodic table ...: the reference's elements' page sees nothing`, line ~314) | presses `notebook:ref:elements`, checks `looked_elements()` and `progress()` unchanged | passes unchanged (the pointer rests on the tab bar, not on a slot), but its comment names a page that no longer exists: reworded to "the elements entry shows the table, and opening it sees no slot: a slot is seen by a rest on it" |
 | `test_periodic_table.cpp`: `periodic table: progress round-trips byte for byte, ... a slot seen is kept seen (Stage 1411)` | "the old elements' page clears nothing now", presses `notebook:ref:elements` then `ref:compendium` then the switch's table | passes unchanged (the entry now shows the table, but sees no slot); comment reworded, and the three presses may become the one entry press |
-| reached by the start's change (the reference opens on the table), expected to hold: `test_acid_chart.cpp` (every tab's close button overlaps no element of its group: the slots are the group `periodic table`), `test_calculator_screen.cpp` (`open_page`, and the frame-by-frame case at line ~463: `ref:compendium` sets `comp_table` at once, so the list's `compendium:open:<id>` is located in the next frame though its fade has 0.15 s to go), every 1277/1295/1404/1411 case that calls `open_compendium` (presses `ref:compendium`: the list) | | run all of `test_compendium.cpp`, `test_compendium_page.cpp`, `test_periodic_table.cpp`, `test_calculator.cpp`, `test_calculator_screen.cpp`, `test_acid_chart.cpp`, `test_name_cards.cpp`, `test_elements_page.cpp` before the ask |
+| reached by the start's change (the reference opens on the compendium's list, not Stage 58's page), expected to hold: `test_acid_chart.cpp` (every tab's close button overlaps no element of its group: the slots are the group `periodic table`), `test_calculator_screen.cpp` (`open_page`, and the frame-by-frame case at line ~463, which presses `ref:compendium` and looks for a row in the next frame: the list is already shown), every 1277/1295/1404/1411 case that calls `open_compendium` (presses `ref:compendium`: the list) | | run all of `test_compendium.cpp`, `test_compendium_page.cpp`, `test_periodic_table.cpp`, `test_calculator.cpp`, `test_calculator_screen.cpp`, `test_acid_chart.cpp`, `test_name_cards.cpp`, `test_elements_page.cpp` before the ask |
 
 No GUT test of the Godot host names the page (`engines/godot/tests`: none), nor does the host (`native/hosts/godot`:
 `ChemLab::elements` is the accessibility tree's, Stage 262).
@@ -117,15 +119,16 @@ No GUT test of the Godot host names the page (`engines/godot/tests`: none), nor 
   cannot disagree). Should a later stage retire the switch (the tab bar then the one switch of q1211's fourth point), or
   should the tab's word become "periodic table"? Neither is built here: either changes 1411's tests and the search
   field's width.
-- **For the inbox (low)**: the reference opens on its first entry, now the table, where it opened on Stage 58's page.
-  Recommended as written (a player meets the hidden slots where they always met the elements); the other way, the
-  list first, changes one check of the first case.
+- **For the inbox (low)**: the reference now opens on the compendium's list, where it opened on Stage 58's page.
+  Recommended as written (no 1295 case moves: a card's page goes back to the list). The other way, the table first,
+  needs `open_page` from a card elsewhere to choose the list (at once) so that back still comes to it, and changes one
+  check of the first case.
 
 ## Phases
 
 | Phase | What | Test |
 |---|---|---|
-| 1 | `comp_choose` out of `comp_switch_press`; the tab presses (ui_notebook.cpp), the tab bar's chosen from the one state (ui_aids.cpp), the start (`reference_page = 1`, `comp_table = true`, ui_impl.hpp); the old page's branch deleted | the three cases |
+| 1 | `comp_choose` out of `comp_switch_press`; the tab presses (ui_notebook.cpp), the tab bar's chosen from the one state (ui_aids.cpp), the start (`reference_page = 1`, ui_impl.hpp; `comp_table` stays false); the old page's branch deleted | the three cases |
 | 2 | the changed tests above; GAME_SPEC, COMPENDIUM.md, ARCHITECTURE.md, CHANGELOG | the reached files, one run |
 
 **Tests run**: see the stage's report.

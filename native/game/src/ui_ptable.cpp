@@ -77,16 +77,25 @@ auto Ui::Impl::comp_switch_press(float x, float y) -> bool {
 		if (!r.has(x, y)) {
 			continue;
 		}
-		const bool table = name == SWITCH_NAMES[1];
-		if (table != comp_table) { // (turned while it eases: from where it is, SM1)
-			comp_view_from = comp_view_share();
-			comp_view_since = a11y_clock;
-			comp_table = table;
-			comp_focus = false;
-		}
+		comp_choose(name == SWITCH_NAMES[1], true);
 		return true;
 	}
 	return false;
+}
+
+auto Ui::Impl::comp_choose(bool table, bool gently) -> void {
+	if (table == comp_table) {
+		return;
+	}
+	if (gently) { // (turned while it eases: from where it is, SM1)
+		comp_view_from = comp_view_share();
+		comp_view_since = a11y_clock;
+	} else { // (Stage 1487: from another page or a page over the views, at once, as the reference's pages swap)
+		comp_view_from = table ? 1.0f : 0.0f;
+		comp_view_since = -1.0e9;
+	}
+	comp_table = table;
+	comp_focus = false;
 }
 
 auto Ui::Impl::fade_commands(size_t first, float share) -> void {
