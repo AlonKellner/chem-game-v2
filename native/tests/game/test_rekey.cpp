@@ -374,6 +374,7 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%)
 	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);
 	CHECK(beside == 0);
+	FAIL_CHECK("probe: show the messages");
 }
 
 TEST_CASE("rekey: each body's content tag before is its own as the scene before had it, where bodies of one thing share an id (thermometer's, Stage 347)") {
