@@ -50,8 +50,8 @@ in the rows the lab reads at all, and so not on the page: melting and boiling po
 liquid's row at build; boiling is the model's own vapour pressure, a search not made here), "phase at 25 °C" as a claim
 (the page shows the species' own phase, which is what it is, not a measurement: steam is a gas), a liquid's viscosity and
 an electrolyte's conductivity (`data/liquids.json`, `solutions.json`: a later row), colour, hazards and a description
-(row f), the element's shells and configuration (row d2). The counts of facts shown and left off over every species are
-printed by the PG1 case (Runs).
+(row f), the element's shells and configuration (row d2). Over every species and element the build knows, the PG1
+case counts 1269 facts shown and 588 left off for want of a source (run 51710370437).
 
 **Calculators.** grams and moles (either field typed, the other worked out by `calc::moles` or `calc::grams` with the
 table's molar mass), making a solution (`calc::solution_grams`), warned "only about X mol per kg of water dissolves: this
@@ -80,3 +80,17 @@ moves 24 px left, a card a line ("open the page ›") under its facts, neither o
 
 ## Runs
 
+On GitHub's runners (`tools/remote.py check --os linux --lsf FILE`, one file a run; this machine's slots were full):
+
+| File | Cases | Assertions | Run |
+|------|-------|------------|-----|
+| `test_compendium_pages.cpp` | 10 passed | 5145 passed | [51712443561](https://github.com/AlonKellner/chem-game-v2/actions/runs/51712443561) |
+| `test_compendium.cpp` | 10 passed | 3405 passed | [51712537253](https://github.com/AlonKellner/chem-game-v2/actions/runs/51712537253) |
+| `test_ui.cpp` | 55 passed | 17321 passed | [51714484316](https://github.com/AlonKellner/chem-game-v2/actions/runs/51714484316) |
+| `test_calculator.cpp` | 5 passed | 53 passed | [51714417011](https://github.com/AlonKellner/chem-game-v2/actions/runs/51714417011) |
+| `test_a11y.cpp` | 12 passed | 1615 passed | [51714355367](https://github.com/AlonKellner/chem-game-v2/actions/runs/51714355367) |
+| `test_name_cards.cpp` | 11 passed | 2529 passed | [51722764104](https://github.com/AlonKellner/chem-game-v2/actions/runs/51722764104) |
+
+`test_name_cards.cpp` failed three times first (runs 51712506707, 51713997508, 51716631115): Stage 1254's "left without a press" step moved
+its pointer 200 px below the word, and a card taller by its "open the page" line still spans that point (a card is held
+over the span of its word and itself), and leaving sideways out of the details panel shut the panel. The step now leaves down the panel past the card's bottom; nothing else of it changed.

@@ -16,6 +16,8 @@
   with it, each opening its page.
 - `data/references.json` is read beside the catalogue, as `data/sources.json`; a source entry keeps its `refs`. The
   calculator finds a solid's way into water and its solubility, a sparing salt's too.
+- Stage 1254's card test leaves a card past its far side (a card is a line taller); a reader names whose page an "open
+  the page" opens.
 
 ## Unreleased (2026-12-24, Stage 1277; the compendium's list)
 
