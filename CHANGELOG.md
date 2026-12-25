@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1450; what a branch changes in data/ it says in sources.json)
+
+- **A row under a sourced list needs its source said** (QA, the findings ledger's Q-5; Gate's and Watch's design, Chem's
+  form; `docs/TDD_1450_SOURCES_OF_CHANGES.md`): `data_sources` counted a list's rows, and a CSV, as one value, so a row
+  added or changed asked nothing. `tools/check_source_changes.py`, in every branch's commit gate (the verdict job),
+  compares data/ with main's merge base: a changed list, table or value under a measured, calibrated or estimated entry
+  needs that entry's text changed too, its rows printed beside it. Its self-test is a ctest; `make source-changes`.
+  - **No record moves**: tooling alone.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

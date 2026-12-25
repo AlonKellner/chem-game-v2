@@ -450,6 +450,11 @@ alarms:
 # (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
 # WAIT=1: until one asks for something (in the background; MOST= seconds)
 .PHONY: errors
+# (Stage 1450) what this branch changes in data/ against its merge base with main, and whether its sources.json entries
+# say so (tools/check_source_changes.py; held in the commit gate's verdict job: BASE=rev to compare with another)
+source-changes:
+	@python3 -I tools/check_source_changes.py $(if $(BASE),--base $(BASE),)
+.PHONY: source-changes
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next

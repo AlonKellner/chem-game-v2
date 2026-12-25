@@ -107,7 +107,10 @@ def judge(base_files, base_registry, head_files, head_registry):
     """(failures, notes): each a list of lines."""
     bu, hu = units(base_files), units(head_files)
     bo, ho = owners(base_registry, base_files), owners(head_registry, head_files)
-    base_text = {key: spaced(text) for key, _, text in bo.values()}
+    base_text = {}
+    for e in base_registry.get("entries", []):
+        kind = next((k for k in cs.KINDS if k in e), None)
+        base_text[canonical(e.get("data", []))] = spaced(e.get(kind) if isinstance(e.get(kind), str) else canonical(e.get(kind)))
     fails, notes = [], []
     for unit in sorted(set(bu) | set(hu)):
         if bu.get(unit) == hu.get(unit):
@@ -138,12 +141,14 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
 
 
-def files_at(rev):
-    """data/'s JSON (parsed) and CSV (text) files at rev, and its sources.json: read in one git cat-file."""
+def files_at(rev, only=None):
+    """data/'s JSON (parsed) and CSV (text) files at rev (those of `only`, if given), and its sources.json: read in one
+    git cat-file (on a runner's partial clone, its blobs fetched as read)."""
     listing = git("ls-tree", "-r", "--name-only", rev, "--", "data/")
     if listing.returncode:
         raise RuntimeError(listing.stderr.strip())
-    paths = [p for p in listing.stdout.split() if p.endswith((".json", ".csv"))]
+    paths = [p for p in listing.stdout.split() if p.endswith((".json", ".csv"))
+             and (only is None or p in only or p == "data/" + cs.REGISTRY)]
     got = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True,
                          input="".join(f"{rev}:{p}\n" for p in paths).encode())
     if got.returncode:
@@ -240,12 +245,22 @@ def main(argv):
               "failed; fetch main's history (git fetch --unshallow, or --base REV)")
         return 1
     head = git("rev-parse", "HEAD").stdout.strip()
+    head_files, head_registry = files_now()
+    # the files that differ from the base (committed or not), read at the base; the rest are the same on both sides
+    diff = git("diff", "--name-only", base, "--", "data/")
+    untracked = git("ls-files", "--others", "--exclude-standard", "--", "data/")
+    if diff.returncode or untracked.returncode:
+        print(f"data_source_changes: !! data/ could not be compared with {base[:9]} ({diff.stderr.strip()}): failed")
+        return 1
+    changed = set(diff.stdout.split()) | set(untracked.stdout.split())
     try:
-        base_files, base_registry = files_at(base)
+        base_files, base_registry = files_at(base, changed)
     except (RuntimeError, ValueError) as e:
         print(f"data_source_changes: !! data/ at the base {base[:9]} could not be read ({e}): failed")
         return 1
-    head_files, head_registry = files_now()
+    for rel, parsed in head_files.items():
+        if "data/" + rel not in changed:
+            base_files.setdefault(rel, parsed)
     fails, notes = judge(base_files, base_registry, head_files, head_registry)
     if notes:
         print("data_source_changes: changed, and said (or design):\n" + "\n".join(notes))

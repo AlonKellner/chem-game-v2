@@ -1921,6 +1921,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1111, `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`) `tools/merge_tables.py` `WRITTEN_FROM`: a data file merged from both sides marks the document written from it (§20).
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
+- (Stage 1450, `docs/TDD_1450_SOURCES_OF_CHANGES.md`) `tools/check_source_changes.py`: data/ against main's merge base, by unit (a list of unnamed rows, a CSV, a value); a change under an entry that is no design needs that entry's text changed (gate.yml's verdict job; ctest `data_source_changes_self_test`; `make source-changes`).
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
