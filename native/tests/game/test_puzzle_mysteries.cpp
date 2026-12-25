@@ -129,3 +129,35 @@ TEST_CASE("puzzle mysteries: each which-is-which puzzle's bench is secret (Stage
 		CHECK(ui->lab().view().secret);
 	}
 }
+
+TEST_CASE("puzzle mysteries: at a person's pace: puzzle 37's acid cup, the hand gliding to it and right-clicking, shows no pH and no name in its details (Stage 1362)") {
+	std::unique_ptr<lab::Ui> ui = open_puzzle("acid_or_water");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("item:c2", x, y)); // (c2 holds the acid)
+	const float from_x = 960.0f, from_y = 700.0f;
+	for (int f = 1; f <= 30; ++f) {
+		const float s = static_cast<float>(f) / 30.0f;
+		ui->pointer(from_x + (x - from_x) * s, from_y + (y - from_y) * s, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(x, y, true, lab::Ui::ModRight);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false, lab::Ui::ModRight);
+	for (int f = 0; f < 20; ++f) {
+		ui->frame(1.0 / 60.0);
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("supplies", 0) == 0 || e.name.rfind("tab:", 0) == 0 || e.name.rfind("supply:", 0) == 0) {
+				continue; // (the cabinet's own list of what it offers)
+			}
+			const std::string words = lower(e.label + " " + e.value);
+			CHECK_MESSAGE(words.find("hydrochloric") == std::string::npos, e.name << ": " << e.value);
+			CHECK_MESSAGE(words.find("chloride") == std::string::npos, e.name << ": " << e.value);
+			CHECK_MESSAGE(!std::regex_search(e.value, std::regex("pH -?[0-9]")), e.name << ": " << e.value);
+		}
+	}
+	bool details = false;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		details = details || (e.name == "readout:rows" && e.value.find("c2") != std::string::npos);
+	}
+	CHECK(details); // its details are up: what they tell is its label, colour and temperature
+}
