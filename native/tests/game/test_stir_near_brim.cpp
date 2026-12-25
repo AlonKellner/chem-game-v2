@@ -312,7 +312,10 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 	hand.glide_to(jug_x, jug_y); // (the jug put back where it stood)
 	hand.frames(PacedHand::PRESS);
 	hand.click_here();
-	hand.rest();
+	for (int k = 0; k < 10 * 60 && ui->hand_busy(); ++k) { // (set down as a hand does: some frames)
+		hand.frames(1);
+	}
+	MESSAGE("the jug put back: " << item(ui->lab(), "jug").place << ", the hand " << (ui->hand_busy() ? "busy" : "free"));
 	REQUIRE_FALSE(ui->hand_busy());
 	hand.click("item:cup");
 	hand.rest();

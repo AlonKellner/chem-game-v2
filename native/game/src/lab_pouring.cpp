@@ -214,8 +214,10 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	}
 	const surface::Liquid of = surface::of(table(), layered(x) ? whole(x) : world().snapshot_cell(x.cell), kelvin(x));
 	const double margin = std::isfinite(of.length) && of.length > 0.0 ? of.length : 0.0;
-	// what the bar would turn it to with room enough, and whether that vortex's rise comes near the margin: within what the
-	// liquid's level rises by before this is asked again (a part in a hundred of its volume over its surface)
+	// what the bar would turn it to with room enough, and whether a vortex's rise could come near the margin: the whole
+	// one's, within what the liquid's level rises by before this is asked again (a part in a hundred of its volume over its
+	// surface). (The whole one: what is drawn is its turning's as last worked out, which a vessel filling or a bar spinning
+	// up may hold over the free one's of the moment)
 	const contents::Swirl most = contents::swirl(*g, turn, mixture, sediment, mass, 0.0);
 	const double free = contents::swirl(*g, turn, mixture, sediment, mass, std::min(STIR_WATTS * SWIRL_SECONDS, most.most)).share;
 	const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
@@ -223,7 +225,8 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	const double rises = still.surface_area > 0.0 ? 1e-2 * mixture / still.surface_area : 0.0;
 	const double headroom = still.lip_level - margin - still.liquid_level, rise = turning.liquid_level - still.liquid_level;
 	const double deep = turning.vortex.height;
-	if (!still.liquid || !(free > 0.0) || !(deep > 0.0) || !(rise > 0.0) || !(rise > headroom - rises)) {
+	const double whole = contents::lying(*g, turn, mixture, sediment, 1.0, 1).liquid_level - still.liquid_level;
+	if (!still.liquid || !(free > 0.0) || !(deep > 0.0) || !(rise > 0.0) || !(whole > headroom - rises)) {
 		return;
 	}
 	// how deep it hangs a centimetre it lifts its rim: its free vortex's, or where that would stand over the lip (what lies
@@ -258,7 +261,9 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 	double mixture = 0.0, sediment = 0.0;
 	lying_in(x, mixture, sediment);
 	const double turn = turn_of(x);
-	if (mixture + sediment != x.cap_cm3 || turn != x.cap_turn) { // (as it fills, every picture: its vortex shallows smoothly)
+	// (as it fills, every picture: its vortex shallows smoothly; asked again past a part in a hundred thousand of what it
+	// holds, a level some microns)
+	if (!(std::fabs(mixture + sediment - x.cap_cm3) <= 1e-5 * (mixture + sediment)) || turn != x.cap_turn) {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		double share = 1.0;
 		if (g != nullptr) {
