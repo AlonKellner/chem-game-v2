@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1330; a replaced tip's gate is cancelled)
+
+- `docs/TDD_1330_A_REPLACED_GATE_ENDS.md`. Tooling only. A branch queued at a newer tip no longer keeps its older gate
+  running, nor waits for it. The conductor's list of gates asked is kept on disk now, as Stage 852 meant.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
