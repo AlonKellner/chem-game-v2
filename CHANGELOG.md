@@ -17,6 +17,9 @@
   controls first); the details' panel in full behind its booknote and in the debug view.
 - **The bench's front down to the screen's foot.** The draw list's Rect has rounded corners and a shadow, its Text bold
   and upright styles (the same ABI: `width` and `count`, unused for them before).
+- A choice in the clock's menu that opens a panel of its own shuts the menu on the hand's next move. A hand goes for
+  the seen part of an item whose middle lies under a booknote's tab. The first view keeps what is placed clear of the
+  booknotes' columns. 779's bold is drawn in Stage 1240's bundled bold face. (TDD §11)
 
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 

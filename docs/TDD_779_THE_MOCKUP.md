@@ -163,3 +163,27 @@ loosened; the fault stays open on the ledger under Screen.
   fizz 1, calorimeter 3, titration 2 and galvanic_cell 1 more. Main's 1120 had moved "#:#" into the fizz, titration
   and calorimeter lists; with 779 it is told everywhere, so those lines go.
 - **1054's self-test** opens the clock's menu before it takes the tree, since pause is in that menu.
+
+## 11. After main merged again (Stages 1028, 1151, 1180, 1191, 1206, 1240 on main)
+
+- **A choice in the clock's menu that opens a panel of its own** (the notices, the notebook, debug) shuts the menu
+  on the hand's next move, wherever the hand goes. The menu is a card that would otherwise lie over what it opened.
+  `lab_tests.text_player.12` (Stage 1151) found the case: the close press on the notices went to the menu's
+  experiments button. The menu does not shut at the click itself, because the release belongs to the choice: the
+  recorder named a click on "notebook" released over the bench a drag (about 30 tutorials, `lab_tests.recorder.1`).
+  The menu does not open again until the hand is back on the pill, or has left the menu's space. The experiments'
+  list belongs to the menu, so choosing it keeps the menu open.
+- **The first view** (`default_view`) fits what is placed between the booknotes' columns, so the storage tab, at the
+  bench's height, does not cover the bench's edge.
+- **A hand goes for the part of an item that is seen** where a booknote's tab is named at its middle (`Ui::locate`,
+  the same search as under the right button's details, Stage 1191). Beer's cuvettes stand at the screen's left edge,
+  under the storage tab's corner; `lab_tests.recorder.1.3` dragged the tab. Only a booknote triggers this, so the
+  keyboard's order, which `locate` gives, is as before.
+- **1180's list test** opens the clock's menu (`booknote:clock`) before it presses the experiments' button, and it
+  requires both presses: the button is drawn only in that menu, and a press by name on something not shown does
+  nothing.
+- **1240's fonts**: a text's `w` names its face (1240) and its `width` its style (779). 779's bold is drawn in the
+  bundled bold face rather than the fallback emboldened, and the painter's kept looks are the cards and outlines.
+- **1206's stock counts** are written in the cabinet's boxes; 779's cabinet has no ruled edges.
+- **The a11y gaps**: the focus card paints neither the range nor the cell's line, so "not told: #-# nm" (titration,
+  calorimeter) and "not told: *  # C" (galvanic_cell) leave the gaps' lists.
