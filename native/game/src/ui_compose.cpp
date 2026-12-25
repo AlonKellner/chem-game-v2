@@ -3365,10 +3365,10 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 1147) how far its grains fall as they are drawn: from its foot over what it is held over; one not over it, from a
 			// lip's gap over that vessel's mouth (as its stream is drawn, below) down to the surface they land on. Timed by its
 			// foot's height alone, a residue tipped from the bench fell 2 cm in its time, and the rest of its drawn fall was cut
-			// as its tip ended (separate 7, by 80.9)
+			// as its tip ended (separate 7, by 80.9). (Stage 1190) on the surface under the column it falls from, a stirred one's cone
 			const Rect into_r = seen(into);
 			const float from_row = h.held_over ? seen(i).y + seen(i).h : into_r.y - LIP_GAP;
-			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r) - from_row) / ppc, 2.0);
+			const double fall_cm = std::max(static_cast<double>(lands_at(into, into_r, seen(i).cx()) - from_row) / ppc, 2.0);
 			ItemView::Aloft a;
 			a.solid = true;
 			a.falls_s = std::sqrt(2.0 * fall_cm / contents::GRAVITY); // (Stage 1147: GRAVITY is in cm/s^2; a metre's fall was taken, a tenth as long)
