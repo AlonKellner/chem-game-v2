@@ -323,9 +323,11 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			if (except >= 0) {
 				continue;
 			}
-			Rect pillar = tap_pillar(rect(i));
+			Rect pillar = tap_pillar(rect(i)); // (its margin on every side, as the rects in front of it have theirs: those win)
 			pillar.x -= m;
+			pillar.y -= m;
 			pillar.w += 2 * m;
+			pillar.h += 2 * m;
 			bool covered = false;
 			for (int o = 0; o < static_cast<int>(view.items.size()) && !covered && pillar.has(x, y); ++o) {
 				const std::string &op = view.items[static_cast<size_t>(o)].place;

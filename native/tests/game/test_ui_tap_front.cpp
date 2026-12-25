@@ -115,6 +115,24 @@ TEST_CASE("tap facing: the vessel standing in its sink takes a press over its pi
 	CHECK(b.ui->locate("valve:water_tap@0.5", vx, vy));
 }
 
+TEST_CASE("tap facing: by the keys, a square of what hangs over the sink is the tap, the menu key chooses it, and the sink's square with a beaker in it is the beaker (Stage 1386, §13.18)") {
+	Bench b({ vessel("beaker_250ml", 250, 21, 16) });
+	b.ui->focus("square:21,13"); // (what hangs over the sink: its footprint's lower row)
+	b.frames(4);
+	CHECK(b.ui->focus_means() == "item:water_tap");
+	b.ui->key(lab::Ui::KeyRight); // along it, the arrows' way
+	b.frames(4);
+	CHECK(b.ui->focused() == "square:22,13");
+	CHECK(b.ui->focus_means() == "item:water_tap");
+	b.ui->key(lab::Ui::KeyMenu); // the menu key: a right press at the focus, the tap chosen
+	b.frames(8);
+	float vx = 0.0f, vy = 0.0f;
+	CHECK(b.ui->locate("valve:water_tap@0.5", vx, vy));
+	b.ui->focus("square:22,18"); // (in the sink, on the beaker)
+	b.frames(4);
+	CHECK(b.ui->focus_means() == "item:beaker_250ml");
+}
+
 TEST_CASE("tap facing: a beaker carried at a person's pace, held down, onto the squares under the tap stands there and is filled from it (Stage 1386)") {
 	Bench b({ vessel("beaker_1000ml", 1000, 6, 16) });
 	const lab::hand::Point from = b.where("item:beaker_1000ml");

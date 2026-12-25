@@ -19,8 +19,21 @@ load so its spout stays where it was, the user's own tap bench never edited by h
 - **The screen** (`ui_kinds.cpp`): `body_water_tap` front-on: its pillar and foot down to the bench at the sink's back,
   at a positive depth (behind, as the black card's); its neck seen end on, nearer than the pillar; its nozzle at its
   middle; its lever on the pillar's side, level shut, a quarter turn up at full. Carried, only what hangs is drawn.
+- **Its size on the screen, and its squares** (session Screen's question): the tap is drawn as every instrument and every
+  piece of glass is, at its own size (11.75 pixels a cm: its kind's 160 by 80 pixels, what hangs, and its pillar 41 cm
+  down, within a laboratory gooseneck's 30 to 45 cm), standing on its footprint's floor at its footprint's middle; its 4
+  by 2 squares are the grid's: where it stands, which squares are free under it, and its spout's column (the lab's).
+  The drawing rules what is seen and pressed; the squares rule where things stand. They are not scaled to each other
+  (a beaker's 250 mL body is not its 7 rows either): at the screen's default view a square is about 60 pixels, so what
+  hangs is 160 of the footprint's 240 pixels wide, centred on the spout.
 - **A press** (`ui_controls.cpp`, `item_at`): over its pillar, the tap is taken only where no item's area is in front of
-  it there (the vessel standing in the sink takes the press, never the pillar).
+  it there (the vessel standing in the sink takes the press, never the pillar), and with nothing carried (what is
+  carried over the pillar is over the sink's squares: dropped there, it stands there). The pillar's margin is on every
+  side, as the rects in front of it have theirs. `name_at` names the tap where `item_at` takes it, so a hover's name and
+  a screen reader's are the press's.
+- **The keys** (§13.18): the footprint's squares are the bench grid's stops, and Enter or the menu key there is the tap
+  (`kb_square_point`, unchanged: the item a press takes at the square's middle); a square in the sink is what stands on
+  it.
 
 ## Tests
 
@@ -32,6 +45,8 @@ load so its spout stays where it was, the user's own tap bench never edited by h
   the pillar, the pillar takes it where nothing stands before it, and pressed there the tap is chosen; a beaker carried
   at a person's pace, held down, onto the squares under the tap stands there and is what the tap runs into; water
   carried over the beaker under the tap, at its pillar, is offered to and poured into that beaker, never the tap; the
+  tap by the keys: a footprint square means the tap, the arrows along it too, the menu key chooses it, and a square in
+  the sink means the beaker standing there; the
   tap opened by a hand dragging its control turns and runs over frames (no frame's turn more than a quarter, no frame's
   fill more than 1.5 frames of its flow) (SM1).
 - Unchanged and passing: `test_water_tap.cpp`, `test_tap_sink.cpp`, `test_ui_kinds.cpp`, `test_schema.cpp`.
