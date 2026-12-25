@@ -6316,3 +6316,33 @@ blocks the face holds, and its .notdef's (1229: what a character it lacks, the a
 ctest `font_metrics_source` holds the file to the fonts (their SHA-256 too); `font_metrics_source_self_test` proves the
 check fires. **Held to the host** (`engines/godot/tests/test_text_widths.gd`): the native widths of sample lines in each
 face and size are Godot's `get_string_size` within a pixel, as the host draws them (kerning off).
+
+## The compendium's labels (Stage 1277)
+
+GAME_SPEC §13.27. Read 2026-12-24. `data/labels.json`; `lab::compendium::labels_of` (`lab/compendium.hpp`). No number:
+each label is a rule over facts `data/species.json` already holds with their sources (a species' phase, charge, atoms,
+ions and basis), never a label written against a substance; a label whose rule cannot be stated from them is left off.
+
+- **acid, base**: the Gold Book's *Brønsted acid* (a hydron donor, doi 10.1351/goldbook.B00744) and *Brønsted base* (a
+  hydron acceptor, 10.1351/goldbook.B00745), found by their *conjugate acid–base pair* in the table: a dissolved species
+  is an acid where another (or water, the solvent the bases are written over) has its basis less one or more hydrogen
+  ions, a base where another has it with more. A retired formula unit (Stage 63: its ions together, no one entity) is
+  labelled by its partners and is no partner itself. IUPAC, *Compendium of Chemical Terminology*, 5th ed., online
+  version 5.0.0, 2025, doi 10.1351/goldbook [@iupac2025goldbook]. *ion, cation, anion* (a charge, its sign) and *element*
+  (one element, no charge) are the Gold Book's terms.
+- **salt, hydroxide, oxide, hydrate** and the collective names **alkali metal, alkaline earth metal, halogen, noble gas**:
+  IUPAC, *Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005* (the Red Book), N. G. Connelly, T. Damhus,
+  R. M. Hartshorn, A. T. Hutton (eds.), RSC Publishing, 2005, ISBN 0-85404-438-8 [@connelly2005red]. A salt: a neutral
+  compound of the table's own cation and anion particles (no hydrogen ion, no hydroxide), a dissolved one by its ions, a
+  solid by its formula less its water of hydration (one or two kinds of cation, one of anion, their charges cancelling);
+  a hydroxide the same with hydroxide ions alone; an oxide a binary compound of oxygen and one element other than
+  hydrogen; a hydrate a compound written with its water after a centred dot (the Red Book's addition compounds). The
+  collective names' elements as IR-3.5 lists them: alkali metals Li, Na, K, Rb, Cs, Fr; alkaline earth metals Be, Mg,
+  Ca, Sr, Ba, Ra; halogens F, Cl, Br, I, At; noble gases He, Ne, Ar, Kr, Xe, Rn.
+- **Left off**: *metal* (which elements are metals is no fact of the tables; the collective names cover two groups of
+  them, not copper or zinc) and *organic* (a C–H bond is a structure's, and only 21 species have one, SMILES: row e's
+  structures will let it be stated).
+
+Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
+...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
+listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.

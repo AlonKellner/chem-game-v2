@@ -149,7 +149,8 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving()); // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame)
+		room_level != room_set || names_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame)
+		(comp_from != comp_to && a11y_clock - comp_since < 0.5)); // (Stage 1277: the compendium's rows scrolling)
 }
 
 void Ui::Impl::collect() {
@@ -1160,6 +1161,7 @@ void Ui::frame(double seconds) {
 	}
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
 	m.names_follow(); // (Stage 1254) a name rested on opens its card; left, it goes
+	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
@@ -1982,7 +1984,27 @@ std::string Ui::progress() const {
 	for (const std::string &id : impl_->done) {
 		done.push_back(id);
 	}
-	return nlohmann::json{ { "format", "chem-progress/1" }, { "done", done } }.dump();
+	nlohmann::json out{ { "format", "chem-progress/1" }, { "done", done } };
+	// (Stage 1277, §13.27) the compendium's memory, each field only once it holds one: a file of an older game, or of one
+	// that met nothing, is as it was
+	const compendium::Memory &mem = impl_->memory;
+	if (!mem.met.empty()) {
+		out["met"] = mem.met;
+	}
+	if (!mem.looked.empty()) {
+		nlohmann::json looked = nlohmann::json::array(), fresh = nlohmann::json::array();
+		for (const auto &[symbol, is_new] : mem.looked) {
+			looked.push_back(symbol);
+			if (is_new) {
+				fresh.push_back(symbol);
+			}
+		}
+		out["looked"] = looked;
+		if (!fresh.empty()) {
+			out["looked_new"] = fresh;
+		}
+	}
+	return out.dump();
 }
 
 bool Ui::set_progress(std::string_view progress_json, std::string &why) {
@@ -2000,7 +2022,28 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 		}
 		done.insert(id.get<std::string>()); // (an id the catalogue has not is kept: another catalogue may)
 	}
+	// (Stage 1277, §13.27) the compendium's memory, where the file has it (an older one has not: nothing met); an id the
+	// table has not is kept, as a done one is (another table may)
+	compendium::Memory memory;
+	for (const char *key : { "met", "looked", "looked_new" }) {
+		if (!j.contains(key)) {
+			continue;
+		}
+		if (!j.at(key).is_array() || !std::all_of(j.at(key).begin(), j.at(key).end(), [](const nlohmann::json &v) { return v.is_string(); })) {
+			why = std::string("progress's \"") + key + "\" holds " + (key[0] == 'm' ? "species' ids" : "elements' symbols");
+			return false;
+		}
+		for (const nlohmann::json &v : j.at(key)) {
+			if (key[0] == 'm') {
+				memory.met.insert(v.get<std::string>());
+			} else {
+				memory.looked[v.get<std::string>()] = std::string_view(key) == "looked_new" || memory.looked[v.get<std::string>()];
+			}
+		}
+	}
 	impl_->done = std::move(done);
+	impl_->memory = std::move(memory);
+	++impl_->memory_stamp;
 	return true;
 }
 
@@ -2124,6 +2167,12 @@ void Ui::zoom(float x, float y, float factor) {
 		return;
 	}
 	Impl &m = *impl_;
+	if (m.compendium_shown() && Impl::COMP_LIST.has(x, y)) { // (Stage 1277) the compendium's rows: the wheel scrolls them, a row a notch
+		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+			m.comp_scroll_by(factor > 1.0f ? -Impl::COMP_ROW : Impl::COMP_ROW);
+		}
+		return;
+	}
 	m.booknotes_hover(x, y); // (Stage 679: the wheel's point is the pointer's)
 	m.to_panel(x, y);
 	if (CABINET.has(x, y) && factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
@@ -2153,6 +2202,12 @@ void Ui::pan(float dx, float dy) {
 	if (m.menu) { // and a trackpad's two fingers scroll it (Stage 78)
 		if (std::isfinite(dy)) {
 			m.menu_panned(dy);
+		}
+		return;
+	}
+	if (m.compendium_shown() && Impl::COMP_LIST.has(m.name_px, m.name_py)) { // (Stage 1277) and a trackpad's two fingers
+		if (std::isfinite(dy)) {
+			m.comp_scroll_by(-dy);
 		}
 		return;
 	}
@@ -3086,6 +3141,21 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		const int n = std::atoi(std::string(rest).c_str());
 		return n >= 0 && n < static_cast<int>(m.predicted_items().size()) && centre(Impl::guess_field(n));
+	}
+	if (after("compendium:", rest)) { // (Stage 1277, §13.27) the compendium's, while its page is shown: a row all in its list
+		if (!m.compendium_shown()) {
+			return false;
+		}
+		if (rest == "search") {
+			return centre(Impl::comp_search());
+		}
+		for (const auto &[name, r] : m.comp_chips()) {
+			if (name == what) {
+				return centre(r);
+			}
+		}
+		Rect r;
+		return rest.find(':') == std::string_view::npos && m.comp_row_rect(rest, r) && centre(r);
 	}
 	if (what == "notebook") { // (Stage 54)
 		return centre(Impl::notebook_button());

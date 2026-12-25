@@ -121,6 +121,16 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			}
 		}
 	}
+	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
+	if (compendium_shown()) {
+		add("compendium:search");
+		for (const auto &[name, r] : comp_chips()) {
+			add(name);
+		}
+		for (const compendium::Row &r : comp().rows) {
+			add("compendium:" + r.species);
+		}
+	}
 	// a tutorial's report and predictions
 	if (tutorial) {
 		for (int k = 0; k < static_cast<int>(tutorial->report().size()); ++k) {

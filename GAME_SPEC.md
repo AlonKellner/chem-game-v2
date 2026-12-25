@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1343.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1343.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7887,9 +7887,10 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   c1; a reaction (chosen with `notebook:calc:prev`, `:next`): a mass for each term, each reactant's extent, the limiting
   one, what each term uses or makes, and from what was got of its first product, the yield. `notebook:calc:note`
   writes its main result in the notebook under its label (M, n, m, V1, theoretical, yield).
-- **The reference** (`notebook:ref:<elements|species|reactions|solubility>`), from the simulation's own tables: the
-  periodic table's first four periods with the elements the tables hold lit and their weights; every species' formula,
-  phase, molar mass, ΔfH, S°, Cp; every reaction's equation and law; copper sulfate's solubility every ten degrees from
+- **The reference** (`notebook:ref:<elements|compendium|reactions|solubility>`), from the simulation's own tables: the
+  periodic table's first four periods with the elements the tables hold lit and their weights; (Stage 1277, §13.27) the
+  compendium of the substances met, where every species' formula, phase, molar mass, ΔfH, S°, Cp were; every reaction's
+  equation and law; copper sulfate's solubility every ten degrees from
   0 to 90 C, the model's own equilibrium.
 - A tutorial's check `calculated` (§13.2): the calculator shows a result of that kind.
 - **The planner** (Stage 60, `lab/planner.hpp`; `docs/TDD_60_PLANNER.md`), the panel's fourth tab
@@ -7915,7 +7916,11 @@ is kept as typed, and the report shows it beside the result ("you predicted ..."
 **Progress** (Stage 55): the experiments list marks each completed experiment "done" and the first not done in the
 catalogue's order, with a tutorial, "next". `Ui::progress`, `set_progress` (`chem-progress/1`: `{"format", "done":
 [ids]}`; an id the catalogue has not is kept); the C API's `cg_ui_progress`, `cg_ui_set_progress`; the Godot host
-keeps it in `progress_path` (`user://progress.json`), written whenever it changes.
+keeps it in `progress_path` (`user://progress.json`), written whenever it changes. (Stage 1277, §13.27) The same format
+keeps what the player has met, each field written only when it holds something, so an older file reads as it did and is
+written as it was: `"met"` the substances met (species' ids, sorted), `"looked"` the elements looked at (symbols,
+sorted) and `"looked_new"` those of them not yet seen in the elements' table. A file without them is nothing met; one
+whose fields are not arrays of strings is refused, as a malformed one always was; an id the table has not is kept.
 
 **By instruments** (Stage 50) a vessel's readout shows its label, its thermometer's, its pH meter's and (Stage 65) its
 conductivity meter's readings and
@@ -10499,6 +10504,41 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   open card gives the nearest part of it the card leaves seen and `Ui::name_at` names (Stage 1191's search, as for the
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
 
+### 13.27 The compendium
+
+The notebook's reference tab lists the substances the player has met, and only those (Stage 1277,
+`docs/TDD_1277_COMPENDIUM_LIST.md`; `docs/roadmap/COMPENDIUM.md` row c, its mock-up C; the user's answers to q1179 and
+q1211). Its second page, once the table of every species, is the compendium: the properties of each belong to its own
+page (row d), and a list of all would tell what the player has not met.
+
+- **Met** (`lab::compendium::Memory`, `lab/compendium.hpp`): a substance is met when it is in a vessel on the bench the
+  player handles (held, carried, poured from or into, or picked out), as the readout would tell it (a wall, or a
+  dissolved trace under 0.05 mg, is not), or when its name is on a card the player reads (a card opened, by rest or
+  press; and the names the card shows). An element is looked at when a card of a substance whose formula has it opens, or
+  the element's own; looked at, it is new until the elements' page is seen (row d2's). Both are kept with progress
+  (§13.1's Progress, `chem-progress/1`). A substance not met is in no row and no count; a name of it in a lesson still
+  opens its card.
+- **The page** (`Ui::compendium_rows`, `ui_compendium.cpp`): its title "Compendium: substances you have met (N)"; a search
+  field, as the notebook's (every search's `lab::search`: words of the everyday and scientific names, the formula as
+  written and in lower case, the labels); filter chips, all · solids · liquids · gases · dissolved · elements, one at a
+  time, and a chip for each label the met substances have, pressed to hold and pressed again to let go. The rows,
+  sorted by their first name, are grouped under its first letter: the name in the accent (a name of §13.26, resting on it
+  opens its card), the scientific name, the formula in runs (§13.25) and a small mark of its phase; under them, its
+  labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
+  eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
+  part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
+  A press on a row pins its substance's card (row d's page will open from it).
+- **Labels** (`data/labels.json`, `lab::compendium::labels_of`): each a rule over the species table's own facts, never a
+  label written against a substance; the rules are the file's, in its order, from the IUPAC Gold Book (acid, base by the
+  conjugate pair; ion, cation, anion, element) and Red Book (salt, hydroxide, oxide, hydrate; the collective names alkali
+  metal, alkaline earth metal, halogen, noble gas, IR-3.5). Metal and organic are left off until a rule can be stated
+  (`docs/DATA_SOURCES.md`, "The compendium's labels"). LB1.
+- **Accessible**: the field (`compendium:search`, a text field), the chips (`compendium:filter:<f>`,
+  `compendium:label:<l>`, buttons, On when held) and the rows (`compendium:<species>`, the group `compendium rows`, one
+  stop of Tab, the arrows between them, scrolling the list at its edge) are elements of the tree; a row's label is its
+  name and its value the scientific name, formula, phase and labels in words; Enter on a row pins its card.
+  `Ui::locate` finds each where it is wholly in the list.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -10853,6 +10893,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel, a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
+| LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

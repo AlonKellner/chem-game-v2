@@ -66,11 +66,14 @@ a11y::Role role_of(std::string_view name) {
 	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
-	for (const char *f : { "search:", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
+	for (const char *f : { "search:", "compendium:search", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
 		     "notebook:plan:grams", "notebook:plan:purity", "library:filter", "settings:name", "edit:name", "edit:says", "edit:seconds", "edit:value", "volts:", "amps:" }) {
 		if (starts(name, f)) {
 			return Role::TextField;
 		}
+	}
+	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
+		return Role::Row; // (Stage 1277) a compendium's row
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:")) {
 		return Role::Row;
@@ -330,6 +333,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:")) {
 		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them
 	}
+	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
+		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
 		if (at.has(x, y)) {
@@ -368,7 +374,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs" || group == "names";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows";
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
@@ -616,6 +622,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.value = content.said;
 			for (const NameCard &c : name_cards) {
 				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
+			}
+		}
+		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
+			for (const compendium::Row &row : comp().rows) {
+				if (name == "compendium:" + row.species) {
+					e.label = row.first;
+					e.value = compendium::said(row);
+				}
 			}
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
@@ -1514,6 +1528,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			const int was = cabinet_from;
 			cabinet_scroll(dy);
 			spoken = cabinet_from == was ? std::string(dy > 0 ? "the cabinet's end" : "the cabinet's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (e.group == "compendium rows" && dy != 0) {
+			// (Stage 1277) past the compendium's last row in sight (or its first): it scrolls a row, as the wheel does
+			const float was = comp_to;
+			comp_scroll_by(static_cast<float>(dy) * COMP_ROW);
+			spoken = comp_to == was ? std::string(dy > 0 ? "the list's end" : "the list's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		}
 		return true;
 	}

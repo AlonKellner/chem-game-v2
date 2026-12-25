@@ -431,8 +431,17 @@ public:
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
+	// (Stage 1277, GAME_SPEC §13.27) it keeps, too, the substances met ("met": species ids) and the elements looked at
+	// ("looked": symbols; "looked_new": those not yet seen in the elements' table), each written only once it has one, so
+	// a file without them (an older one) reads as nothing met yet.
 	std::string progress() const;
 	bool set_progress(std::string_view progress_json, std::string &why);
+	// (Stage 1277, GAME_SPEC §13.27) the compendium: the species met (a vessel the player handled held it on the bench, or a
+	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
+	// as its search and chips have them now, in its order
+	std::vector<std::string> met_substances() const;
+	std::vector<std::pair<std::string, bool>> looked_elements() const;
+	std::vector<std::string> compendium_rows() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
