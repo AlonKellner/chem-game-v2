@@ -24,10 +24,21 @@
 					"lump_2",
 					"lump_3",
 					"lump_4",
-					"lump_5"
+					"lump_5",
+					"tray_al",
+					"tray_fe",
+					"tray_pb"
 				],
 				"hides": [
 					"volume"
+				]
+			},
+			{
+				"items": [
+					"cylinder"
+				],
+				"hides": [
+					"mass"
 				]
 			}
 		]
