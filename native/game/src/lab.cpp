@@ -1574,6 +1574,14 @@ LabView Lab::view() const {
 	out.unsafe = m.unsafe();
 	{
 		const auto gases_of = [&](chem::CellId cell, std::map<std::string, double> &into) {
+			// (Stage 1280) a cell this lab has not got holds nothing. A save from before a cell existed leaves its id
+			// at CellId's own -1, and snapshot_cell indexes its vector with no check at all (world.hpp:1101), so
+			// `cells_[static_cast<size_t>(-1)]` reads just before the array: rubbish on a Mac, where the memory
+			// happens to be readable, and SIGSEGV on a Linux runner. Found by Watch on 061ef2755, in the gate's
+			// lab_tests.layers_boil_line.2, which opens the user's own two-layer save -- a save from before this stage.
+			if (cell.index < 0) {
+				return;
+			}
 			const chem::CellState &held = m.world().snapshot_cell(cell);
 			for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
 				if (held.amount[s] > 0) {

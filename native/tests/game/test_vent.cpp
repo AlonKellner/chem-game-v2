@@ -2,6 +2,7 @@
 // OSHA's own rate, so what is breathed into it goes out of the building instead of standing in it for ever.
 #include "lab/hood.hpp"
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
@@ -184,4 +185,36 @@ TEST_CASE("the room's air: a supply taken out of the cabinet brings no second ou
 	REQUIRE_MESSAGE(l->command(R"({"do":"place","item":"burner","at":[8,11]})", why), why);
 	CHECK(outsides(*l) == before);
 	CHECK(l->save().find(".outdoors") == std::string::npos);
+}
+
+TEST_CASE("the vent: a save from before this stage opens, can be looked at and can be stepped (Stage 1280)") {
+	// Watch's finding on 061ef2755, and the case that would have caught it. The gate's lab_tests.layers_boil_line.2
+	// crashed with SIGSEGV where it opens the user's own two-layer save: a save from before this stage carries no
+	// `outdoors` and no `vent` field, so both ids stay at CellId's own -1, and Lab::view() handed that -1 to
+	// snapshot_cell, which indexes its vector with no check and read off the front of it. Undefined, so it returned
+	// rubbish on a Mac and faulted on a Linux runner -- which is why eight of this file's cases, all of them saving and
+	// loading a lab THIS stage made, could not have found it: both fields are in a file that 1280 wrote.
+	// What matters here is not the vent's rate but that an old save opens, shows itself and runs at all.
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/two_layers_boil_hard_line.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+
+	// looked at: this is the call that crashed, and `outdoors_mol` is simply empty where there is no outdoors
+	const lab::LabView view = ui->lab().view();
+	CHECK(view.outdoors_mol.empty());
+	CHECK_FALSE(view.air_mol.empty()); // (the room's own air is there, as it always was)
+
+	// and stepped: a minute of it, looked at every second, which is what a player would do with it
+	for (int f = 1; f <= 60 * 60; ++f) {
+		ui->frame(1.0 / 60.0);
+		if (f % 60 == 0) {
+			const lab::LabView each = ui->lab().view();
+			REQUIRE(each.outdoors_mol.empty());
+			REQUIRE_FALSE(each.air_mol.empty());
+		}
+	}
 }
