@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1283",
+ "kind": "check",
+ "made": 1798157452,
+ "os_split": {
+  "linux": null
+ },
+ "tc": "circuit: the supply lab*",
+ "version": 1,
+ "what": "check tc=circuit: the supply lab*",
+ "worktree": "circuit-damp"
+}
