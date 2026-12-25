@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1247; the puzzles' benches wear typed labels)
-
-- Puzzles 1, 2, 3, 5 and 22 wear Stage 1245's typed labels: a cup that is only a place wears a marker ("A") and its goal's own
-  label; what a vessel holds is a given label; no label says what is wanted. Data only. `docs/TDD_1247_PUZZLE_LABELS.md`.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -169,6 +164,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1388.3 (2026-12-24, Stage 1247; the puzzles' benches wear typed labels)
+
+- Puzzles 1, 2, 3, 5 and 22 wear Stage 1245's typed labels: a cup that is only a place wears a marker ("A") and its goal's own
+  label; what a vessel holds is a given label; no label says what is wanted. Data only. `docs/TDD_1247_PUZZLE_LABELS.md`.
 
 ## 0.1388.2 (2026-12-25, Stage 1351; hints and walk-throughs for fifteen more puzzles)
 
