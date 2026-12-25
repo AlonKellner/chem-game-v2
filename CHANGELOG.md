@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1419; the pH meter in puzzles 37, 38 and 41, none in 44 and 45)
+
+- `docs/TDD_1419_PUZZLE_METER.md`. The user's P16: the meter allowed where the lesson is not the dye.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
