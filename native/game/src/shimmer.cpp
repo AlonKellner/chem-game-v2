@@ -33,6 +33,7 @@ const Constants &constants() {
 		o.layer_speed = j.at("layer").at("speed").get<double>();
 		o.draught_m_s = j.at("gases").at("draught_m_s").get<double>();
 		o.aid_per_m = j.at("aid").at("per_m").get<double>();
+		o.britter = j.at("gases").at("britter").get<double>();
 		return o;
 	}();
 	return c;
@@ -408,6 +409,88 @@ Shape of_mouth(const Wall &w, double room_kelvin, const Mouth &m) {
 }
 
 } // namespace
+
+// (Stage 721) its plume's (as of_mouth's: its weight's, from its foot as wide as it) fall_m on
+Landing landing_of(const Wall &w, double room_kelvin, const Mouth &m, double fall_m) {
+	Landing l;
+	const plume::Constants &pc = plume::constants();
+	const double heat = w.convective_w + m.heat_w;
+	const double heavy = m.heavy_kg_s - heat / (pc.cp * room_kelvin);
+	if (!m.any() || !(heavy > 0.0) || !(room_kelvin > 0.0)) {
+		return l;
+	}
+	const plume::Plume p{ -heavy * pc.cp * room_kelvin, room_kelvin };
+	const double zeta_m = plume::zeta_for_radius(p, std::max(w.foot_m, 1e-4));
+	if (!(zeta_m > 0.0)) {
+		return l;
+	}
+	const plume::Slice at = plume::at(p, zeta_m + std::max(fall_m, 0.0));
+	const double rho = ATM / (pc.r_air * room_kelvin);
+	// (what it carries: its weight a second over its deficit there, so that what lands weighs what left)
+	l.delta = at.delta;
+	l.q_m3_s = at.delta < 0.0 ? heavy / (rho * -at.delta) : 0.0;
+	l.sent_m3_s = l.q_m3_s > 0.0 ? std::min(m.out_m3_s, l.q_m3_s) : 0.0; // (Stage 813)
+	l.radius_m = at.radius_m;
+	const Shape s = of_mouth(w, room_kelvin, m);
+	const plume::Slice first = plume::at(p, zeta_m);
+	l.shown = first.excess != 0.0 ? std::clamp(s.excess / first.excess, 0.0, 1.0) : 0.0;
+	return l;
+}
+
+double front_froude() {
+	// R = (4 Fr / 3)^(1/2) pi^(-1/4) (g' Q)^(1/4) t^(3/4) = britter (g' Q)^(1/4) t^(3/4)
+	const double k = constants().britter;
+	return 0.75 * k * k * std::sqrt(3.14159265358979323846);
+}
+
+double Pool::depth_m() const {
+	return radius_m > 0.0 ? volume_m3 / (3.14159265358979323846 * radius_m * radius_m) : 0.0;
+}
+
+double Pool::delta() const {
+	return volume_m3 > 0.0 ? -weight / (plume::constants().g * volume_m3) : 0.0;
+}
+
+void spread(Pool &pool, const Landing &l, double dt_s) {
+	if (!(dt_s > 0.0)) {
+		return;
+	}
+	constexpr double PI = 3.14159265358979323846;
+	const double g = plume::constants().g, fr = front_froude(), draught = constants().draught_m_s;
+	const bool lands = l.q_m3_s > 0.0 && l.delta < 0.0;
+	if (lands) {
+		pool.shown = pool.any() ? std::max(pool.shown, l.shown) : l.shown;
+	}
+	if (!lands && !pool.any()) {
+		pool = Pool{};
+		return;
+	}
+	// (in steps short against how fast it spreads: a fiftieth of a second, or as many as 64 over a long frame)
+	const int n = std::clamp(static_cast<int>(dt_s / 0.02) + 1, 1, 64);
+	const double h = dt_s / n;
+	for (int i = 0; i < n; ++i) {
+		if (lands) {
+			pool.volume_m3 += l.q_m3_s * h;
+			pool.weight += l.q_m3_s * h * g * -l.delta;
+			pool.sent_m3 += l.sent_m3_s * h; // (Stage 813: its mouth's own gas among it)
+			pool.radius_m = std::max(pool.radius_m, l.radius_m);
+		}
+		if (!pool.any()) {
+			continue;
+		}
+		const double front = fr * std::sqrt(pool.weight / (PI * pool.radius_m * pool.radius_m));
+		pool.radius_m += front * h;
+		if (front < draught) {
+			const double kept = pm::exp(-h * draught / pool.radius_m);
+			pool.weight *= kept; // (the room's draughts mixing it)
+			pool.sent_m3 *= kept; // (Stage 813: and what it holds of its mouth's gas, as much)
+		}
+	}
+	// (gone once nothing it bends is seen: its deficit under a millionth)
+	if (pool.any() && -pool.delta() < 1e-6 && !lands) {
+		pool = Pool{};
+	}
+}
 
 Shape of_wall(const Wall &w, double room_kelvin, const Mouth &mouth) {
 	if (!(w.half_width_m > 0.0) || !(w.height_m > 0.0) || !(w.wall_k > 0.0) || !(room_kelvin > 0.0)) {

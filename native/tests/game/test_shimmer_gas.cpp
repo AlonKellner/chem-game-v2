@@ -188,11 +188,12 @@ TEST_CASE("shimmer: a mouth's gas goes smoothly from rising to falling as its we
 }
 
 TEST_CASE("shimmer: the aid tints a mouth's gas faintly where it goes and nowhere else, as its column of the pure gas has it (Stage 706)") {
-	// a dry beaker of hydrogen, its gas leaving it at some 40 mL/s: drawn with the aid and without, its tint is seen over
-	// its mouth and is faint (1 - exp(-18 x), x metres of the pure gas: no pixel more than half the way to its colour)
+	// a dry flask of hydrogen, its gas leaving its neck: drawn with the aid and without, its tint is seen over its mouth
+	// and is faint (1 - exp(-18 x), x metres of the pure gas: no pixel more than half the way to its colour). (Stage 753:
+	// a beaker's, lying under its top, is gone in under a second)
 	const auto drawn = [](bool aid, std::vector<double> &out, int &x0, int &y0) {
 		std::string why;
-		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "pot", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [28, 22], "contents": {"hydrogen": {"mol": 0.008}}}]})", why);
+		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "pot", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [28, 22], "contents": {"hydrogen": {"mol": 0.008}}}]})", why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		REQUIRE_MESSAGE(ui->set_settings(aid ? R"({"format": "chem-settings/1", "gas_aid": true})" : R"({"format": "chem-settings/1"})", why), why);
 		for (int i = 0; i < 54; ++i) {
