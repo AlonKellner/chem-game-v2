@@ -1439,7 +1439,7 @@
 						"seconds": 10
 					}
 				],
-				"by density (the pipette's 0.2 mL weighed in the dish)": [
+				"by density (the pipette's 0.2 mL of each, weighed)": [
 					{
 						"do": "fill",
 						"item": "pipette",
@@ -1450,6 +1450,10 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "pipette",
+						"as": "cup_1"
+					},
+					{
 						"do": "pour",
 						"from": "pipette",
 						"to": "dish",
@@ -1458,10 +1462,6 @@
 					{
 						"do": "wait",
 						"seconds": 5
-					},
-					{
-						"weigh": "dish",
-						"as": "cup_1"
 					},
 					{
 						"do": "pour",
@@ -1483,6 +1483,10 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "pipette",
+						"as": "cup_2"
+					},
+					{
 						"do": "pour",
 						"from": "pipette",
 						"to": "dish",
@@ -1491,10 +1495,6 @@
 					{
 						"do": "wait",
 						"seconds": 5
-					},
-					{
-						"weigh": "dish",
-						"as": "cup_2"
 					},
 					{
 						"do": "pour",
@@ -1516,6 +1516,10 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "pipette",
+						"as": "cup_3"
+					},
+					{
 						"do": "pour",
 						"from": "pipette",
 						"to": "dish",
@@ -1524,10 +1528,6 @@
 					{
 						"do": "wait",
 						"seconds": 5
-					},
-					{
-						"weigh": "dish",
-						"as": "cup_3"
 					},
 					{
 						"do": "pour",
@@ -1549,6 +1549,10 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "pipette",
+						"as": "cup_4"
+					},
+					{
 						"do": "pour",
 						"from": "pipette",
 						"to": "dish",
@@ -1557,10 +1561,6 @@
 					{
 						"do": "wait",
 						"seconds": 5
-					},
-					{
-						"weigh": "dish",
-						"as": "cup_4"
 					},
 					{
 						"do": "pour",
@@ -1582,6 +1582,10 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "pipette",
+						"as": "cup_5"
+					},
+					{
 						"do": "pour",
 						"from": "pipette",
 						"to": "dish",
@@ -1590,10 +1594,6 @@
 					{
 						"do": "wait",
 						"seconds": 5
-					},
-					{
-						"weigh": "dish",
-						"as": "cup_5"
 					},
 					{
 						"do": "pour",
@@ -1615,6 +1615,10 @@
 						"seconds": 5
 					},
 					{
+						"weigh": "pipette",
+						"as": "cup_6"
+					},
+					{
 						"do": "pour",
 						"from": "pipette",
 						"to": "dish",
@@ -1623,10 +1627,6 @@
 					{
 						"do": "wait",
 						"seconds": 5
-					},
-					{
-						"weigh": "dish",
-						"as": "cup_6"
 					},
 					{
 						"do": "pour",
