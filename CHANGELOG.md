@@ -215,6 +215,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1479.12 (2026-12-25, Stage 1448; a rate law's molality is the activities' own)
+
+- **A reaction in solution reads its molalities per kilogram of the liquids that dissolve, each by its own mass** (the
+  red team's finding C-7), as the activities always did. It counted every liquid's moles as 18.015 g of water: in equal
+  masses of water and ethanol each molality came out 1.44 times too high (a second-order rate 2.07 times), and an oil
+  or mercury in the cell slowed every rate.
+  - **In water alone nothing moves**, to the bit. The records it moved are in `docs/TDD_1448_RATE_MOLALITY.md`.
+
 ## 0.1479.11 (2026-12-25, Stage 1450; what a branch changes in data/ it says in sources.json)
 
 - **A row under a sourced list needs its source said** (QA, the findings ledger's Q-5; Gate's and Watch's design, Chem's

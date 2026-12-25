@@ -7,15 +7,15 @@ namespace chem {
 namespace rates {
 
 // (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
-double liquid_quanta(const SpeciesTable &table, const CellState &cell) {
-	double liquid = 0.0;
+double solvent_quanta(const SpeciesTable &table, const CellState &cell) {
+	double solvent = 0.0;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] > 0) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			liquid += def.phase == Phase::Liquid && !def.wall ? static_cast<double>(cell.amount[s]) : 0.0;
+			solvent += def.phase == Phase::Liquid && !def.wall && def.dissolves ? static_cast<double>(cell.amount[s]) * def.solvent_weight : 0.0;
 		}
 	}
-	return liquid;
+	return solvent;
 }
 
 double order_of(const Kinetics &kinetics, SpeciesId species) {
