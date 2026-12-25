@@ -1024,6 +1024,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			if (!(kept > 0.0)) {
 				continue;
 			}
+			if (now_s < p.landed_s) {
+				continue; // (Stage 1186, SM1: its drop drawn in the air yet, the lab having taken it in a step the frame is in)
+			}
 			if (now_s < p.from_s) {
 				// (Stage 1186; Worthington: the hollow lined with the drop's milk) its drop lines its crater yet: its liquid a
 				// film over the crater's wall, all of it, between the crater's hemisphere and the one outside it that holds the
@@ -3447,7 +3450,24 @@ auto Ui::Impl::compose() -> void {
 		const double its_ahead = tipped != nullptr ? 0.0 : ahead;
 		const bool tap = v.kind == "water_tap"; // (Stage 1164) its nozzle's: a tip with no glass of its own
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-		if ((made == nullptr && !tap) || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
+		// (Stage 1186, SM1) its drops the lab has taken in a step whose end the frame has not reached: drawn on in the air
+		// till they land, as they were (the lab takes a drop at the end of the whole step its fall ends in, and a frame
+		// shorter than a step can come before that end)
+		std::vector<ItemView::Aloft> with_landing;
+		if (records_falls) {
+			const double lab_s = seconds_of_ticks(view.ticks);
+			for (const SplashDue &l : splashes_due) {
+				if (l.from == v.id && !l.aloft && l.kept && lab_s >= l.left && lab_s + its_ahead < l.left + l.falls) {
+					with_landing.push_back(l.was);
+					with_landing.back().began_s = with_landing.back().ended_s = lab_s - l.left;
+				}
+			}
+			if (!with_landing.empty()) {
+				with_landing.insert(with_landing.end(), v.aloft.begin(), v.aloft.end());
+			}
+		}
+		const std::vector<ItemView::Aloft> &in_air = with_landing.empty() ? v.aloft : with_landing;
+		if ((made == nullptr && !tap) || hidden(i) || (in_air.empty() && !(v.hangs_ml > 0.0))) {
 			continue;
 		}
 		// what it lets go into: the vessel its air lands in; with none aloft, the one it is held or stands over
@@ -3570,8 +3590,8 @@ auto Ui::Impl::compose() -> void {
 		}
 		// --- what is aloft, the last to leave first
 		int drops_seen = 0;
-		for (size_t k = v.aloft.size(); k-- > 0;) {
-			const ItemView::Aloft &a = v.aloft[k];
+		for (size_t k = in_air.size(); k-- > 0;) {
+			const ItemView::Aloft &a = in_air[k];
 			const bool lip = a.turn > 0.0;
 			const float exit_row = row_at(a.turn);
 			const double exit_z = bench_cm_z(exit_row), under_cm = static_cast<double>(land - exit_row) / ppc;
@@ -3636,6 +3656,9 @@ auto Ui::Impl::compose() -> void {
 						l = splashes_due.end() - 1;
 						l->made = its != nullptr ? std::make_shared<const LayerView>(*its) : nullptr;
 					}
+					if (!l->kept) {
+						l->was = a, l->kept = true;
+					}
 					l->from = v.id, l->into = onto.id, l->left = left, l->falls = a.falls_s, l->across_cm = 2.0 * whole;
 					// (its speed as it meets the surface: from rest, as far as it falls drawn, from hanging at the tip to touching
 					// the surface where it lands, a stirred liquid's cone there; GRAVITY in cm/s^2)
@@ -3697,8 +3720,8 @@ auto Ui::Impl::compose() -> void {
 			// stream's as its vessel has it now (from the lip where the lip is); in the air, as its last bit left
 			size_t first = k;
 			while (first > 0) {
-				const ItemView::Aloft &before = v.aloft[first - 1];
-				if (before.drop || before.solid || (before.turn > 0.0) != lip || std::fabs(before.ended_s - v.aloft[first].began_s) > 1.0e-9) {
+				const ItemView::Aloft &before = in_air[first - 1];
+				if (before.drop || before.solid || (before.turn > 0.0) != lip || std::fabs(before.ended_s - in_air[first].began_s) > 1.0e-9) {
 					break;
 				}
 				--first;
@@ -3711,12 +3734,12 @@ auto Ui::Impl::compose() -> void {
 			const Way w = way_of(run, lip, run_row);
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
 			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + its_ahead), a.falls_s, -1.0);
-			const ItemView::Aloft &oldest = v.aloft[first];
+			const ItemView::Aloft &oldest = in_air[first];
 			// (Stage 353) how long ago a bit of it left, at the frame's clock: landed early (front_s) only where it is its first,
 			// the bit with none ahead of it in the air; one behind another is where the frame's time has it, so the colour
 			// where one layer gives way to the next does not jump to the surface while what poured before it is still
 			// falling below it
-			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + its_ahead; };
+			const auto in_air_s = [&](size_t j) { return j == first ? front_s(in_air[j]) : in_air[j].began_s + its_ahead; };
 			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
@@ -3731,7 +3754,7 @@ auto Ui::Impl::compose() -> void {
 			// where its first bit is, along its path (cm)
 			std::vector<Along> along;
 			for (size_t j = k + 1; j-- > first;) {
-				const ItemView::Aloft &bit = v.aloft[j];
+				const ItemView::Aloft &bit = in_air[j];
 				const LayerView *its = made_of(bit);
 				if (its == nullptr) {
 					along.clear(); // (what left before Stage 208 says not: its vessel's)
@@ -3768,7 +3791,7 @@ auto Ui::Impl::compose() -> void {
 				const double from_s = w.back + top, to_s = w.back + whole_to;
 				std::vector<std::array<double, 3>> bits; // where, mL/s, head: the last to leave first
 				for (size_t j = k + 1; j-- > first;) {
-					const ItemView::Aloft &bit = v.aloft[j];
+					const ItemView::Aloft &bit = in_air[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
 					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + its_ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, in_air_s(j), bit.falls_s, -1.0);

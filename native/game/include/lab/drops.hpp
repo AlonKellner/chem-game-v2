@@ -58,10 +58,11 @@ double thread_drop_cm(double radius_cm);
 // (Stage 1186, GAME_SPEC §11 A splash) A drop's splash on a deep pool of its liquid, `age_s` after the pool took it
 // (data/splash.json; docs/DATA_SOURCES.md, A drop's splash). Its crater: a hemisphere of radius R by Lherm, Deguen,
 // Alboussiere and Landeau 2022's energy balance (measured), 1/4 g R^4 + (sigma / rho) R^2 + xi R^3 R'^2 = 2/3 phi Ri^3 U^2,
-// phi = Fr^-0.156 (Fr = U^2 / g Ri), its front no faster than half the drop's speed; closing back along the way it came,
-// in the time it took to open (the balance's own, nothing lost: declared). Then its Worthington jet: as high as Iqbal et
-// al. 2026 measured at its Weber number, none under We 60 (Michon, Josserand and Seon 2017), thrown up and falling back
-// as a thing thrown to that height (declared), half as wide as the drop (declared). Pure: the drop's diameter
+// phi = Fr^-0.156 (Fr = U^2 / g Ri), its front no faster than half the drop's speed; closing in twice the time it took
+// to open, its depth slowing evenly to rest at the level (declared: Worthington's hollow is there yet, flattened, at 2.2
+// times its time to open). Then its Worthington jet: as high as Iqbal et al. 2026 measured at its Weber number, none
+// under We 60 (Michon, Josserand and Seon 2017), up and back in the time a thing thrown to that height takes, from rest
+// to rest as a sine's square (declared), half as wide as the drop (declared). Pure: the drop's diameter
 // `across_cm`, its speed as it lands and its liquid's capillary length sqrt(sigma / rho g); lengths in cm.
 struct Splash {
 	double depth = 0.0, half = 0.0; // the crater under the surface: how deep, and half as wide

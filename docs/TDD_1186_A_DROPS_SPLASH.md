@@ -22,7 +22,11 @@ number, in docs/DATA_SOURCES.md "A drop's splash".
   end's square-root singularity), and a radius at a time by bisection on it. The model test holds it to their eqs. 20,
   23, 25 and 27 (the time to the deepest is eq. 23's scale times 5/8 B(1/2, 5/8) = 1.687, which I integrated to check).
 - **Declared about the crater**: its front no faster than U / 2 (the balance alone opens at an infinite rate, as
-  t^(2/5)); closing back along the way it opened, in the same time (the balance conserves; no measured closing found).
+  t^(2/5)); closing in twice the time it took to open, its depth `R_max (1 - s)^2` at a share `s` of that time, slowing
+  evenly to rest at the level (no measured closing found). This replaced a closing back along the way it opened, in the
+  same time, after the 1/120 s frames (§4.1): that one ended at half the drop's speed, so a frame of 1/120 s could
+  hold half its deepest and the next none; and it had Worthington's hollow gone at 39.2 ms, where his text has it
+  there, flattened (now 16 % of its deepest).
 - **The jet** (Iqbal et al. 2026, arXiv 2603.15896, its text read, its Fig. 4a read by eye by the stage's first build,
   not read again by me): its greatest height H/D against Fr = U^2 / g D on clean water, eight points from Fr 75 (0.8) to
   478 (7.2). **Declared**: taken at the drop's Weber number We = U^2 D / (g a^2), each point at its own We (We = Bo Fr,
@@ -30,8 +34,9 @@ number, in docs/DATA_SOURCES.md "A drop's splash".
   "stay capillary driven") and Worthington's 5.1 mm drop from 8.1 cm (Fr 31, We 112) threw a column, which by Froude it
   could not. No jet under We 60 (Michon et al.'s onset, where for their 2.7 mm water drop We and Fr are alike); between
   We 60 and the first point, straight; past the last, the last.
-- **Declared about the jet**: from the crater's closing, thrown up to its height and back as a stone is
-  (`up = sqrt(2 g H)`, lasting `2 up / g`); half as wide as the drop; of the drop's own liquid (Worthington: "the
+- **Declared about the jet**: from the crater's closing, up to its height and back in the time a stone thrown that
+  high takes (`up = sqrt(2 g H)`, lasting `T = 2 up / g`), its height `H sin^2(pi t / T)`, from rest to rest (it was
+  thrown as the stone is until §4.1: that one ends at its speed thrown, a third of its height in a frame of 1/120 s); half as wide as the drop; of the drop's own liquid (Worthington: "the
   rebounding column ... consist[s] almost entirely of milk").
 - **Not drawn**: the crown (We over about 193 for clean water, Iqbal et al.), a rim, the ring wave, the trapped bubble
   and its thin fast jet, droplets thrown, the column's break-up.
@@ -40,10 +45,10 @@ A burette's 4.6 mm water drop:
 
 | fall | We | crater R | its deepest at | closed by | jet height | jet's top at | over by |
 |---|---|---|---|---|---|---|---|
-| 2 cm | 25 | 4.2 mm | 13.4 ms | 26.9 ms | none | | 27 ms |
-| 5 cm | 63 | 5.5 mm | 14.7 ms | 29 ms | 1.8 mm | 49 ms | 68 ms |
-| 10 cm | 126 | 6.6 mm | 17 ms | 34 ms | 13.2 mm | 86 ms | 138 ms |
-| 20 cm | 252 | 7.9 mm | | | 27 mm | | 189 ms |
+| 2 cm | 25 | 4.2 mm | 13.4 ms | 40.3 ms | none | | 40 ms |
+| 5 cm | 63 | 5.5 mm | 14.7 ms | 44.4 ms | 1.5 mm | 62 ms | 80 ms |
+| 10 cm | 126 | 6.6 mm | 17.2 ms | 51.8 ms | 13.1 mm | 103 ms | 155 ms |
+| 20 cm | 252 | 7.9 mm | 19.7 ms | 59.3 ms | 27.1 mm | 134 ms | 208 ms |
 
 Against Worthington's Series II (5.1 mm, 8.1 cm), which the model test holds: a hollow at 9.7 ms (more than half its
 deepest), "the hollow flattens out" by 39.2 ms (under a quarter), a column at 97.9 and 109.5 ms (over 2.5 mm, no

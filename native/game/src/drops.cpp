@@ -147,9 +147,15 @@ Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s) 
 	const double balance_s = b.time_to(b.most), front = c.front * u;
 	const double open_s = std::max(balance_s, b.most / front); // (to its greatest, its front no faster than half the drop)
 	const auto opening = [&](double t) { return std::min(front * t, b.radius_at(std::min(t, balance_s))); };
+	// closing: in twice the time it took to open, its depth's way back slowing to rest at the level as a thing slowed
+	// evenly comes to rest (declared; Worthington's hollow is still there, flattened, at 2.2 times its time to open)
+	const double closes_s = 2.0 * open_s, closed_s = open_s + closes_s;
 	double r = 0.0;
-	if (age_s < 2.0 * open_s) {
-		r = opening(age_s <= open_s ? age_s : 2.0 * open_s - age_s);
+	if (age_s <= open_s) {
+		r = opening(age_s);
+	} else if (age_s < closed_s) {
+		const double left = (closed_s - age_s) / closes_s;
+		r = b.most * left * left;
 	}
 	// the jet: as high as measured at its Weber number (the source's Froude number at its Bond number), from the crater's
 	// closing, thrown up and falling back
@@ -171,13 +177,16 @@ Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s) 
 			}
 		}
 	}
-	const double height = std::max(h, 0.0) * d, up = std::sqrt(2.0 * G * height), lasts = 2.0 * up / G, into = age_s - 2.0 * open_s;
+	// up and back down in the time a thing thrown to its height would take, rising from rest and coming to rest as a
+	// sine's square (declared: its time course is not measured)
+	const double height = std::max(h, 0.0) * d, up = std::sqrt(2.0 * G * height), lasts = 2.0 * up / G, into = age_s - closed_s;
 	double jet = 0.0;
 	if (into > 0.0 && into < lasts) {
-		jet = up * into - 0.5 * G * into * into;
+		const double s = chem::portable::sin(PI * into / lasts);
+		jet = height * s * s;
 	}
-	out.over = age_s >= 2.0 * open_s + lasts;
-	out.closed_s = 2.0 * open_s;
+	out.over = age_s >= closed_s + lasts;
+	out.closed_s = closed_s;
 	out.depth = 100.0 * r;
 	out.half = 100.0 * r;
 	out.jet = 100.0 * std::max(jet, 0.0);

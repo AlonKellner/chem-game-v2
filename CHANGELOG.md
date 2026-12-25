@@ -7,7 +7,7 @@
   tick it landed, and once that has closed throws a Worthington jet of its own liquid; then nothing. One measured law
   for any drop and liquid by its Froude and Weber numbers: the crater by Lherm et al.'s energy balance, the jet as high
   as Iqbal et al. measured, none under Michon et al.'s onset (We 60). A burette's water drop from 10 cm: a crater 6.6 mm
-  deep, closed by 34 ms, a jet 13 mm high at 86 ms; from 2 cm, a crater 4.2 mm deep and no jet.
+  deep, closed by 52 ms, a jet 13 mm high at 103 ms; from 2 cm, a crater 4.2 mm deep and no jet.
 - Drawn by the pass, not over it: the crater is a surface of the liquid (it bends and turns back light as the vortex's
   cone does, a clear liquid's as a coloured one's), the jet a body of the drop's liquid as the falling drop is.
 

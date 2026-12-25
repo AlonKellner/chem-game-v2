@@ -6174,8 +6174,10 @@ bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
   radius: **an extrapolation** below 7 cm. Their crater is "nearly hemispherical" early, not purely so later.
 - **Its front** (declared): no faster than half the drop's speed (the balance alone opens from a point at an infinite
   rate, as t^(2/5)); this binds for the first millisecond or so.
-- **Its closing** (declared): back along the way it opened, in the same time: the balance's own, nothing lost. No
-  measured closing was found. Worthington's drawing (below) has the hollow flattened out by 39 ms, which this keeps.
+- **Its closing** (declared): in twice the time it took to open, its depth `R_max (1 - s)^2` at a share `s` of that time
+  (slowing evenly to rest at the level). No measured closing was found. Worthington's text (below) has the hollow still
+  there, flattened, at 39.2 ms, 2.2 times his drop's time to open: a closing in the time it opened had it gone by then;
+  this has it at 16 % of its deepest. And at frames of 1/120 s the last of it is small (Stage 1186's screen tests).
 - **The jet's height** (measured): Iqbal, Castrejón-Pita, Castrejón-Pita and Quetzeri-Santiago 2026, arXiv 2603.15896
   (**text read**; its Fig. 4a **figure read** by eye, within 0.2, by the stage's first reading): a 2.55 mm water drop,
   0.39 to 3.46 m/s; H_J/D on clean water against Fr = U^2 / g D from Fr 75 (0.8) to 478 (7.2); a jet counted where it passes
@@ -6189,8 +6191,8 @@ bench) and `far_m` 4 m: design numbers, the inbox's q670 A and request 672.
   as they show the cavity's retraction and its jet "stay capillary driven", and as Worthington's 5.1 mm drop from 8.1 cm
   (Fr 31, We 112) threw a column. Iqbal's heights are taken at their own Weber numbers (We = Bo Fr, Bo 0.884) by the same
   choice; between We 60 and their first point, straight.
-- **The jet's time and width** (declared): from the crater's closing, up and back as a thing thrown to its height; half
-  as wide as the drop.
+- **The jet's time and width** (declared): from the crater's closing, up and back in the time a thing thrown to its
+  height takes (`2 sqrt(2 g H) / g`), its height `H sin^2(pi t / T)`, from rest to rest; half as wide as the drop.
 - **Held to a drawing**: Worthington 1895, *The Splash of a Drop* (SPCK; Project Gutenberg 27125, **text read**, its
   drawings not seen), Series II: a drop of 1/5 inch fallen 3 1/5 inches, milk into water. At 9.7 ms its hollow; at
   39.2 ms "the hollow flattens out", the drop "near, but still below the surface"; then "rising as a column" (97.9 and

@@ -888,6 +888,10 @@ struct Ui::Impl {
 		float aside = 0.0f; // its column, of its vessel's middle
 		std::shared_ptr<const LayerView> made; // what it brings (none: its vessel's liquid)
 		bool aloft = true;
+		// (SM1, frames shorter than a step) the drop as the lab last had it in the air: the lab takes it at the end of the
+		// whole step it lands in, which a frame drawn before that step's end can show first; drawn on from this till it lands
+		ItemView::Aloft was;
+		bool kept = false;
 	};
 	std::vector<SplashDue> splashes_due;
 	std::vector<DropSplash> splashes;

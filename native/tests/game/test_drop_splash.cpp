@@ -15,23 +15,33 @@ namespace {
 
 constexpr double G_CM = 980.665;
 
-// (TDD 1186 §7, q1312 b) what a clear body bends: over the pixels its outline wholly covers, where each pixel's ray meets
-// the wall by the exact tracer, against where it meets it with the body not there; a ray turned back counts as displaced
+// (TDD 1186 §7, q1312 b) what a clear body bends: over the pixels its outline wholly covers, where each pixel's ray ends
+// by the exact tracer (on the wall, or a face of the room), against where it ends with the body not there, in the
+// screen's pixels. A ray that ends on another surface than it would (another face, or out of the room) is displaced, and
+// has no distance to average; `turned`: those a drop's crater turned back whole (total internal reflection)
 struct Refraction {
-	int px = 0, displaced = 0, turned = 0;
+	int px = 0, displaced = 0, turned = 0, measured = 0;
 	double sum = 0.0;
 	double share() const { return px > 0 ? static_cast<double>(displaced) / px : 0.0; }
-	double mean() const { return px > 0 ? sum / px : 0.0; }
+	double mean() const { return measured > 0 ? sum / measured : 0.0; }
+	// which surface a ray's end is on: -1 out of the room, 0 the wall, 1 + a face's index
+	static int surface_of(const lab::OpticsRay &r) {
+		namespace L = lab::optics_layout;
+		return !r.lands ? -1 : r.x >= 0.5 * L::FACE_X ? 1 + static_cast<int>(std::floor((r.x - L::FACE_X + 0.5 * L::FACE_STRIDE) / L::FACE_STRIDE)) : 0;
+	}
 	void at(const lab::OpticsScene &with, const lab::OpticsScene &without, int x, int y) {
-		const lab::OpticsRay a = lab::optics_exact_ray(with, x + 0.5, y + 0.5, 550.0), b = lab::optics_exact_ray(without, x + 0.5, y + 0.5, 550.0);
+		lab::optics_turned_whole(10, true);
+		const lab::OpticsRay a = lab::optics_exact_ray(with, x + 0.5, y + 0.5, 550.0);
+		turned += lab::optics_turned_whole(10, true) > 0 ? 1 : 0;
+		const lab::OpticsRay b = lab::optics_exact_ray(without, x + 0.5, y + 0.5, 550.0);
 		++px;
-		if (!a.lands && b.lands) {
-			++turned, ++displaced;
-		} else if (a.lands && b.lands) {
-			const double moved = std::hypot(a.x - b.x, a.y - b.y);
-			sum += moved;
-			displaced += moved >= 1.0 ? 1 : 0;
+		if (surface_of(a) != surface_of(b) || surface_of(a) < 0) {
+			++displaced;
+			return;
 		}
+		const double moved = std::hypot(a.x - b.x, a.y - b.y);
+		sum += moved, ++measured;
+		displaced += moved >= 1.0 ? 1 : 0;
 	}
 };
 constexpr float WHOLE = 0.71f; // (a pixel wholly inside an outline: its middle at least half its diagonal in)
@@ -108,13 +118,14 @@ struct Watch {
 			if (fd.id.rfind(d.burette + "~", 0) != 0) {
 				continue;
 			}
+			// (as compose draws it: an ellipsoid about the middle of its head and tail, as long as the two apart and its
+			// width more, as wide as the drop; a tip's falls upright)
 			Refraction out;
-			const float ax = fd.tail_x, ay = fd.tail_y, bx = fd.x, by = fd.y, len2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
-			for (int y = static_cast<int>(std::floor(std::min(ay, by) - fd.r)); y <= static_cast<int>(std::ceil(std::max(ay, by) + fd.r)); ++y) {
-				for (int x = static_cast<int>(std::floor(std::min(ax, bx) - fd.r)); x <= static_cast<int>(std::ceil(std::max(ax, bx) + fd.r)); ++x) {
-					const float px = static_cast<float>(x) + 0.5f, py = static_cast<float>(y) + 0.5f;
-					const float t = len2 > 0.0f ? std::clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / len2, 0.0f, 1.0f) : 0.0f;
-					if (std::hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay))) <= fd.r - WHOLE) {
+			const float cx = 0.5f * (fd.x + fd.tail_x), cy = 0.5f * (fd.y + fd.tail_y), along = fd.r + 0.5f * std::fabs(fd.tail_y - fd.y);
+			for (int y = static_cast<int>(std::floor(cy - along)); y <= static_cast<int>(std::ceil(cy + along)); ++y) {
+				for (int x = static_cast<int>(std::floor(cx - fd.r)); x <= static_cast<int>(std::ceil(cx + fd.r)); ++x) {
+					const float q = (static_cast<float>(x) + 0.5f - cx) / std::max(fd.r - WHOLE, 0.1f), v = (static_cast<float>(y) + 0.5f - cy) / std::max(along - WHOLE, 0.1f);
+					if (q * q + v * v <= 1.0f) {
 						out.at(s, empty, x, y);
 					}
 				}
