@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1325.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1331.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -122,7 +122,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     reaction or more: a reaction near its balance has a driver that is a small difference, changing by all of
     itself, and an extent of nothing; Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`: a solid of the reaction by a
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
-    trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
+    trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there;
+    Stage 1205, `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`: such grains that shrank in the step beside a liquid are
+    held, here and in their amount, by a ten-thousandth of their cell at least: they are on their way to none; a metal
+    burning away keeps its own share, for its heat is read),
     and its nuclei a second alike, by how many the step's were of the particles
     there (Stage 585, `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md`: the nuclei a step bears are its rate as it began
     over the step and, as the step ends, half the rate's change more, the trapezoid an extent already had; so their
@@ -2998,7 +3001,8 @@ no cell is ever charged.
   (Stage 1283) it moves no interface's or diode's voltage more than 4 R T / F a round (a node's own potential is not
   held: a part of the network moves whole), and is halved while it passes the co-content's least along it (the
   residual, its gradient, still against the step); a round with no such step ends the solve, and a circuit left
-  unsolved is an invariant's failure. (Stage
+  unsolved is an invariant's failure. (Stage 1303) That hold doubles after each round it held whole and halves with a
+  step halved, never under 4 R T / F: a supply asked for more than its electrodes pass runs at its voltage. (Stage
   155) Its tolerance is also 10⁻¹⁰ of the largest branch's current, and a solve that stalls is taken within 10⁻⁸ of
   it; a segment's remainders are placed a unit at a time, first to ions still within their share.
 
@@ -10179,6 +10183,8 @@ takes one line for what a hand does and answers with what the screen then shows.
   `bar:pour` and `bar:into`, each a region where its bar stands: the mL in it, its liquids' boundaries, the target ("to be left: 51 mL", "after
   the pour: 28 mL", "the pour would spill 4 mL"), and its scale: what the foot and the top of its part on the screen read. Once a pour stops (at its target, emptied, or let
   go), it is said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers".
+- **What lies under a side panel is said to** (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`): by name, a press on a thing a pinned
+  panel lies over answers which panel, as one under the notices does (Stage 1151).
 - **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
   as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
