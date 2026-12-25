@@ -208,3 +208,10 @@ leaves as many charges as it found, so it strengthens the film; Fe2+'s lowers it
 
 The tests, as approved (question 1500, A, by the inbox, 2026-12-25): the guard keeps its limit of 1 nmol and is run without hydrogen chloride's gas (0 nmol); a second case, with the gas, holds the iron oxidised to no more than 1.05 of
 the law (one-sided; the readings were seen before the 5 % was written). In the known limits as `iron_rust_at_range_edge`.
+
+## Tests and sessions on the merged tip (2026-12-25)
+
+Every test file this stage and 1364 change or reach, run by name (3b211d86b, https://github.com/AlonKellner/chem-game-v2/actions/runs/51847227390): 297 of 297 pass. An earlier run of this stage's (14:10) had run no test at all: its
+filter named two kinds at once, which until Stage 1453 selects nothing and says "passed" (Watch's finding). The first true one failed ten of 293: the drying film above, and the demo's record with the eight saves held to it, which was from
+before Stage 1167. The sessions were made again from main's records: `demo` within its instruments' resolution (the most 0.24 of one), `pressure` with one reading beyond, the bottle's temperature just after it bursts, 104.71 to 104.51 °C
+(1.99).
