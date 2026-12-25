@@ -97,7 +97,7 @@ TEST_CASE("phase: the data oracle: the table's saturation pressure and boiling p
 		// (Stage 1042) the rows' own, steam's ideal part: its residual is taken at one bar, so under an atmosphere the whole is
 		// high (T-GEN-13a: 4 % at 25 C), and at 100 C within 0.05 K of NIST's boil (test_equilibrium)
 		CHECK(table_saturation(row.kelvin, 0.0) == doctest::Approx(row.pascal).epsilon(0.02));
-		MESSAGE(row.kelvin - 273.15 << " C: the rows' " << table_saturation(row.kelvin, 0.0) << " Pa, with steam's residual " << table_saturation(row.kelvin) << " (NIST " << row.pascal << ")");
+		MESSAGE((row.kelvin - 273.15) << " C: the rows' " << table_saturation(row.kelvin, 0.0) << " Pa, with steam's residual " << table_saturation(row.kelvin) << " (NIST " << row.pascal << ")");
 		CHECK(heat_of_vaporisation(row.kelvin) == doctest::Approx(row.vaporisation).epsilon(0.006));
 	}
 	// the table boils water within half a kelvin of 373.124 K (Stage 1042: steam's residual taken at the standard pressure)

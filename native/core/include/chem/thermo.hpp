@@ -328,7 +328,9 @@ double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temper
 inline constexpr double VIRIAL_KELVIN_LEAST = 250.0, VIRIAL_KELVIN_MOST = 2000.0; // (Stage 1042) where B(T) is read
 double second_virial(const SpeciesDef &def, double kelvin);
 // (Stage 1042) a gas's residual at the standard pressure, of B(T) = sum a (T / 100 K)^b (m^3/mol) taken as a constant
-// heat capacity about at_k: H = P (B - T B') and S = -P B' at at_k, Cp = -P T B'' there; anchored at T0
+// heat capacity: H = P (B - T B') and S = -P B' at at_k, and its heat capacity the one whose Gibbs energy meets P B at the
+// range's top, VIRIAL_KELVIN_MOST (not -P T B'' at at_k, the tangent's: run on to a flame's 2100 K it took steam's residual
+// to -4.4 kJ/mol of Gibbs energy and +4.4 kJ/mol of enthalpy, where steam is all but ideal); anchored at T0
 struct RealGas {
 	double h0 = 0.0, cp = 0.0, s0 = 0.0; // J/mol, J/(mol K), J/(mol K)
 };

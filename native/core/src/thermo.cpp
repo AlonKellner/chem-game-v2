@@ -1802,16 +1802,21 @@ bool liquid_density(const SpeciesTable &table, const CellState &cell, double tem
 }
 
 RealGas real_gas_of(const std::array<double, MAX_VIRIAL> &a, const std::array<double, MAX_VIRIAL> &b, double at_k) {
-	double bv = 0.0, slope = 0.0, curve = 0.0; // B, dB/dT, d2B/dT2 at at_k
+	double bv = 0.0, slope = 0.0; // B and dB/dT at at_k
 	for (size_t k = 0; k < MAX_VIRIAL && a[k] != 0.0; ++k) {
 		const double term = a[k] * chem::pow(at_k / 100.0, b[k]);
 		bv += term;
 		slope += term * b[k] / at_k;
-		curve += term * b[k] * (b[k] - 1.0) / (at_k * at_k);
 	}
-	// H = P (B - T B'), S = -P B', Cp = -P T B'' at at_k; anchored at T0: H0 = H + Cp (T0 - at_k), S0 = S + Cp ln(T0 / at_k)
-	const double cp = -P_STANDARD * at_k * curve;
-	return RealGas{ P_STANDARD * (bv - at_k * slope) + cp * (T0 - at_k), cp, -P_STANDARD * slope + cp * chem::log(T0 / at_k) };
+	// H = P (B - T B') and S = -P B' at at_k; Cp such that G = H + Cp (T - at_k) - T (S + Cp ln(T / at_k)) is P B at the
+	// range's top, where B(T) is near nought; anchored at T0: H0 = H + Cp (T0 - at_k), S0 = S + Cp ln(T0 / at_k)
+	double top = 0.0;
+	for (size_t k = 0; k < MAX_VIRIAL && a[k] != 0.0; ++k) {
+		top += a[k] * chem::pow(VIRIAL_KELVIN_MOST / 100.0, b[k]);
+	}
+	const double h = P_STANDARD * (bv - at_k * slope), s = -P_STANDARD * slope, far = VIRIAL_KELVIN_MOST;
+	const double cp = (P_STANDARD * top - h + far * s) / ((far - at_k) - far * chem::log(far / at_k));
+	return RealGas{ h + cp * (T0 - at_k), cp, s + cp * chem::log(T0 / at_k) };
 }
 
 double real_gibbs_of(const SpeciesDef &def, double kelvin) {

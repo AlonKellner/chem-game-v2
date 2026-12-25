@@ -118,6 +118,28 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
   that, `"boiling": true` (the lab's own: its floor at its boiling point, bubbles), takes its place. No threshold moved;
   boiling_point's targets (99.5, 100.5, 101.2 °C) stand (the inbox's answer B).
 
+- **The full suites** (sharded, `make remote-check THOROUGH=1`; filtered runs had not reached them) found what the
+  model moved and what read steam as ideal:
+  - **The residual's heat capacity at a flame.** Taken as the tangent at 373.15 K (`Cp = -P T B''`, 2.69 J/(mol K)), steam's
+    residual ran on to -4.4 kJ/mol of Gibbs energy and +4.4 kJ/mol of enthalpy at 2100 K, where `B(T)`'s is near nought:
+    the spirit wick's methanol flame stood 28 K under its adiabatic temperature. Its heat capacity is now the one whose
+    Gibbs energy meets `p B` at the range's top, 2000 K (0.40 J/(mol K)); at 373.15 K its G, H and S are `B(T)`'s as
+    before (the boil the same). From 353 to 393 K its ln phi is within 5e-4 of `B(T)`'s (1e-4 before) and its enthalpy
+    within 60 J/mol (10); at 1500 to 2100 K its G within 85 J/mol, its H within 480.
+  - **The room's humidity** (`lab.cpp`) took the lab's saturation of pure steam, its residual whole: humid air held some
+    3 % more vapour than Hu and Larson's measured 23.2 g/m^3 at 25 C. In air steam's residual is y (2 - y) of its own, the
+    kernel's rule: `bubbles::saturation_pressure_in(kelvin, total_pa)` gives the saturation there, the room's humidity of it.
+  - **Tests that read steam as ideal**: their oracles now take its residual as the kernel does (y (2 - y) of its own in a
+    mixture, `-sum y_i^2 g_i` for a gas with none, the latent heat into real steam): the phase, room, combustion, give,
+    pressure and tube tests, the brown gas's equilibrium in the set's own tables, the bubbles' and the room lab's boil.
+    Below an atmosphere, pure steam's saturation is high by the residual taken at one bar (T-GEN-13a): the gates there
+    hold the table's own and print NIST's beside it.
+  - **The corpus** (`native/tests/data/corpus/settled.jsonl`): 1336 of its 1534 settlings leave another state (humid air's
+    steam a real gas, its residual reaching every gas beside it); each line's outcome made again from the same cell, as
+    Stages 539, 850 and 1135 did. Ten no longer move at all, their cells at rest as they stand: dropped. The solve's floors
+    on it: within two quanta of the settling 900 of 1364 (901 of 1360 before, 66.0 % against 66.3 %), and ammonia over
+    warm water takes 7 rounds from its settled state (6): both listed for the inbox.
+
 ## Open
 
 - **The solve at a phase boundary's last microkelvin** (found above): a cell held within a few microkelvin of its own
