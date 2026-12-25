@@ -86,6 +86,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1297.1 (2026-12-24, Stage 1163; every substance has its names)
+
+- `docs/TDD_1163_SUBSTANCE_NAMES.md` (puzzle system 4). The screen's words alone: no golden record moves.
+- A substance is told by its everyday name, its scientific one and its formula: in a vessel's readout ("table salt (sodium
+  chloride), NaCl(s)"), in the search, on a vessel nobody labelled, and in a lesson that writes `{name:sodium_chloride}`.
+
 ## 0.1297.0 (2026-12-25, Stage 1297; the build output of worktrees nobody has touched for a day is cleared)
 
 - `docs/TDD_1297_BUILDS_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves. `tools/worktrees.py clear` says, and with `--yes`
