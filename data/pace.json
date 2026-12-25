@@ -855,20 +855,20 @@
 			}
 		},
 		"job": {
-			"all_steps": 1356,
-			"most_steps": 89,
 			"samples": 20,
 			"worst": 71.3,
-			"work_all": 26879784959,
-			"work_most": 1438708479,
 			"x100": {
-				"all_steps": 504,
-				"most_steps": 80,
 				"samples": 20,
 				"worst": 86.5,
-				"work_all": 7642107157,
-				"work_most": 1133725318
-			}
+				"work_all": 7647212749,
+				"work_most": 1134063048,
+				"all_steps": 504,
+				"most_steps": 80
+			},
+			"work_all": 26887211093,
+			"work_most": 1439624404,
+			"all_steps": 1356,
+			"most_steps": 89
 		},
 		"kc": {
 			"all_steps": 441,
@@ -1089,20 +1089,20 @@
 			}
 		},
 		"partial_molar_volume": {
-			"all_steps": 572,
-			"most_steps": 156,
 			"samples": 6,
 			"worst": 143.4,
-			"work_all": 2664989792,
-			"work_most": 759857481,
 			"x100": {
-				"all_steps": 320,
-				"most_steps": 132,
 				"samples": 6,
 				"worst": 190.0,
-				"work_all": 1467385609,
-				"work_most": 631555531
-			}
+				"work_all": 1469281316,
+				"work_most": 632553740,
+				"all_steps": 320,
+				"most_steps": 132
+			},
+			"work_all": 2667749283,
+			"work_most": 760379829,
+			"all_steps": 572,
+			"most_steps": 156
 		},
 		"peroxide": {
 			"all_steps": 508,
@@ -1379,20 +1379,20 @@
 			}
 		},
 		"soap": {
-			"all_steps": 5391,
-			"most_steps": 783,
 			"samples": 15,
 			"worst": 4.9,
-			"work_all": 103199458170,
-			"work_most": 18014454414,
 			"x100": {
-				"all_steps": 5004,
-				"most_steps": 783,
 				"samples": 15,
 				"worst": 5.2,
 				"work_all": 91037174658,
-				"work_most": 17459680723
-			}
+				"work_most": 17463243726,
+				"all_steps": 5004,
+				"most_steps": 783
+			},
+			"work_all": 103199458170,
+			"work_most": 18014454414,
+			"all_steps": 5391,
+			"most_steps": 783
 		},
 		"solubility": {
 			"all_steps": 7235,
@@ -1556,20 +1556,20 @@
 			}
 		},
 		"standard_addition": {
-			"all_steps": 1295,
-			"most_steps": 87,
 			"samples": 19,
 			"worst": 84.3,
-			"work_all": 22519413499,
-			"work_most": 1280566069,
 			"x100": {
-				"all_steps": 500,
-				"most_steps": 83,
 				"samples": 19,
 				"worst": 85.7,
 				"work_all": 6727376567,
-				"work_most": 1057130015
-			}
+				"work_most": 1058079671,
+				"all_steps": 500,
+				"most_steps": 83
+			},
+			"work_all": 22527270838,
+			"work_most": 1281141559,
+			"all_steps": 1295,
+			"most_steps": 87
 		},
 		"standardise": {
 			"all_steps": 1422,
@@ -1701,20 +1701,20 @@
 			"work_why": "Stage 780: the air comes back through the stopcock, not a hole: +36 % work, +45 % at 100x, accepted at its real cost (the user, 2026-12-23; inbox q544, request 597)"
 		},
 		"triiodide": {
-			"all_steps": 5889,
-			"most_steps": 673,
 			"samples": 49,
 			"worst": 0.6,
-			"work_all": 366780186857,
-			"work_most": 187361983717,
 			"x100": {
-				"all_steps": 4005,
-				"most_steps": 673,
 				"samples": 49,
 				"worst": 0.6,
 				"work_all": 305183466032,
-				"work_most": 186592678142
-			}
+				"work_most": 186599617485,
+				"all_steps": 4005,
+				"most_steps": 673
+			},
+			"work_all": 366793063178,
+			"work_most": 187383794578,
+			"all_steps": 5889,
+			"most_steps": 673
 		},
 		"vacuum": {
 			"all_steps": 4248,

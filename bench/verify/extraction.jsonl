@@ -1,53 +1,53 @@
-{"digest":"a5be23a041107765c24b6729d9b1b7a27896ebd58c786e92498101382343a562","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"2663423a31159e91c675e353b9ba85c222649f25784032e69a08e4ade33624cb","do":"step 2: The iodine water in","i":1,"step":408}
-{"digest":"87ba7643c78bce491c39503342dd2435b7701d5e4b90f41c1f97c162d212d392","do":"step 3: 10 mL of oil on it","i":2,"step":434}
-{"digest":"ea8b575425857b012515101fde1a3248b96c51b2663f343212d0bcb5b73425d4","do":"step 4: Stopper it","i":3,"step":434}
-{"digest":"3122547bb99feec6e25f41926a97b9646a2b401f86a0d816ba6ce5a5d1bcad33","do":"step 5: Shake it","i":4,"step":730}
-{"digest":"d28eea3ae6aa20387e22a3c241b224e692c897e9b16571a21879af88532f2e79","do":"step 6: Let it clear","i":5,"step":1472}
-{"digest":"6f1e62d86414939abd33b9d9003efc66510fea119faf6a07d52f4f6894bc18cd","do":"step 7: Over beaker A","i":6,"step":1472}
-{"digest":"9762302f9dab7eb439e6f2ec0529d9477d98c5822f94df2c7818a4997323ccd8","do":"step 8: The stopper out","i":7,"step":1472}
-{"digest":"e4276e0464f681dc57a1db0d0db232f316bbb1d08c23d182921ff7e71382a52e","do":"step 9: Open the tap","i":8,"step":2790}
-{"digest":"04d14ea8a8ff988b0db3edca311ae0a70546fc02209333d59a3e25eda4ce0369","do":"step 10: Slowly now","i":9,"step":2790}
-{"digest":"b03edec2522cb88d63cdd39d0048a5c6c774bdd444e76e9e4123a92cb5177ef2","do":"step 11: Watch the line","i":10,"step":4665}
-{"digest":"8e694be62fab828d1c719e3bae0b289d512ce29b3e68e8cbec28bbae731031ca","do":"step 12: Shut it","i":11,"step":4665}
-{"digest":"8780a4eec110296c9806ccf44926eb62eae68fc077853939181a29aff99c599d","do":"step 13: Iodine water again","i":12,"step":5081}
-{"digest":"7fcab6f6550ec4979fb463fb163b886bcdb4789451952470dce660949d3d2e12","do":"step 14: 5 mL of oil on it","i":13,"step":5093}
-{"digest":"112d3b1ce606f353a77de19ae3d2bf29870db75457848f9cf1e149eabaf1858b","do":"step 15: Stopper it","i":14,"step":5093}
-{"digest":"78c626b39b31774111f44a1f5ba461486dc21c294cea6f0b8e6a7265ba6f8597","do":"step 16: Shake it","i":15,"step":5369}
-{"digest":"4205d4477adf8d10e3dab444d219f695d9f9c2bb3a3b306505087aabd9243a90","do":"step 17: Let it clear","i":16,"step":5891}
-{"digest":"33ad2c36d4feeb14cbaf22c44a52921569083295b1be0709d6a15a1305619a2c","do":"step 18: Over beaker B","i":17,"step":5891}
-{"digest":"641f3393b78360418b1745828468bd6a365305deb3b885b88df1a43b17beb7ca","do":"step 19: The stopper out","i":18,"step":5891}
-{"digest":"01e9e29da2ffde54679f7def8ade8757b32d5c57c57ac68d5c5dfea4bb06c9fc","do":"step 20: Open the tap","i":19,"step":7265}
-{"digest":"d6aba83002743dab31efbdf68be1b734fcea02238bb7b67eee1e1b1e977f1bd8","do":"step 21: Slowly now","i":20,"step":7265}
-{"digest":"6d5e13d92b46810d6ed408d1207a12967018d5f17dad79fbed3e4698b3408353","do":"step 22: Watch the line","i":21,"step":9332}
-{"digest":"190a1a56ed117cc7a3718542df3c4344534aabf47b65e6a28f9dc519b56f9dbd","do":"step 23: Shut it","i":22,"step":9332}
-{"digest":"f091c3bbc996918ef71634df84c6c8c11c3d938c97bac7460ed5a1df581350a4","do":"step 24: Funnel 2 aside","i":23,"step":9332}
-{"digest":"4c0ddaf8adf6274ef8ea5f88513563db13f697d577d8cb2aaeb5b093cfa701c5","do":"step 25: The water into funnel 3","i":24,"step":9582}
-{"digest":"3357ec2f5c1b7ae37a807987d2e959d5242d39a27d0db44289d19cdbfcbc573d","do":"step 26: 5 mL of fresh oil","i":25,"step":9594}
-{"digest":"5ca6f026cddc86461e163e1587a11d679a9aa0e5e14cdd53723c3dd4096bc42e","do":"step 27: Stopper it","i":26,"step":9594}
-{"digest":"e6a39e2002131b578aa00d18d8717439f8e4491f8f7306964f6ef8a965a65f6a","do":"step 28: Shake it","i":27,"step":9870}
-{"digest":"a747b43970d2009c868e0264c975781d4a76364775213a659a87c3cc71528975","do":"step 29: Let it clear","i":28,"step":10392}
-{"digest":"de77a558f202c9fd329ed596381df397f78a1b1481c2126d4f68debf182f5848","do":"step 30: Over beaker B","i":29,"step":10392}
-{"digest":"ca47a51aa21577c05e001235852f8397693d4be8add12af4ddfcbdfcd113740e","do":"step 31: The stopper out","i":30,"step":10392}
-{"digest":"2b60c241bdbc6057e96dc6ec65649cd37eb2c1522ee5c9bcc46d6c137a3a4e1f","do":"step 32: Open the tap","i":31,"step":11744}
-{"digest":"02fa789f3078329ec2146e89c452d4b2f6ce215b5750274428cb0ca7e425ceb9","do":"step 33: Slowly now","i":32,"step":11744}
-{"digest":"398d42e79e9c9b5b6708f8b5b4ba4c8c63b65f349787ce17db23c373caa65baa","do":"step 34: Watch the line","i":33,"step":13805}
-{"digest":"ed519fd7063703a7a501f971afa216e2d18fad672cabbad8fe5628828d851d58","do":"step 35: Shut it","i":34,"step":13805}
-{"digest":"3af74289fd3e8a6ee36979da87028ffecc8fc4a9ec8afde28c158059e749af31","do":"step 36: Fill the burette","i":35,"step":14006}
-{"digest":"93571773b06d39630d3b5652e3e3f78a9031cb94e0ed86b4cebc825c4619d66f","do":"step 37: 25 mL of beaker A","i":36,"step":14006}
-{"digest":"cea5c8d2e68b54c5e3ac211259b7b6dcce92baaad754fb2caf0befb12efa67d1","do":"step 38: Into flask 1","i":37,"step":14007}
-{"digest":"ba80a9ff61d4604789b7d45fd5e3a25de0e8494b455f066c46e969a21c4bf80e","do":"step 39: Until it is empty","i":38,"step":16164}
-{"digest":"d2cb5ce790d78e9a34d7824b10a90ccf628c448b83c53c899f37c587a7e196fc","do":"step 40: A little starch","i":39,"step":16167}
-{"digest":"3607d3b9396c881c559f6e6cba9f00d0620a2789d8c36e6a9e83a144ae268793","do":"step 41: The burette over the flask, stirred","i":40,"step":16167}
-{"digest":"d51aecd3b65c1062ea0c27b5c692a89132dcfcb139562474da62b263c64d4dd5","do":"step 42: Drop by drop","i":41,"step":16167}
-{"digest":"9bb4157f58c1e81e34e899289e018ad5c2df59ddab9100b64a079ba355c4284b","do":"step 43: The end point","i":42,"step":20912}
-{"digest":"1803edcd214b070b40b1bb251e33dcaa8547002862b0f4588df8dfaf4b8f0e98","do":"step 44: Shut it, read it","i":43,"step":20912}
-{"digest":"0a4504eadb4a86d33f23663ff380f6ae7a038e738e5f313c92cd1fa70af8dad6","do":"step 45: 25 mL of beaker B","i":44,"step":20912}
-{"digest":"87fab1095e451539bec329291a3c386c498d7eb69eadd9f251f3e9cead4efd9e","do":"step 46: Into flask 2","i":45,"step":20913}
-{"digest":"c795ee1d962eca9436e25d363c4c73a4aa336c7fc8658049a48a74d1f1ce19ac","do":"step 47: Until it is empty","i":46,"step":23068}
-{"digest":"c12042a0bccded12fdefd514eb467c55603b51c1975204127b5db3135cf53d72","do":"step 48: A little starch","i":47,"step":23071}
-{"digest":"f10482342fbce932a32047573d67eadf764662992069d546aa1e85fa95362bab","do":"step 49: The burette over the flask, stirred","i":48,"step":23071}
-{"digest":"047be6fed86eec0b220361dd7d95ae62d97ed2a1b9c9a751b6448c7859e21d95","do":"step 50: Drop by drop","i":49,"step":23071}
-{"digest":"3672ac3affe7e1b15882443dd99527203ee7e345cc5f5cd43d994f864e55ac72","do":"step 51: The end point","i":50,"step":25627}
-{"digest":"4a2a55525c00814d125631f86544bc198ddb5803a09a9783d815a9456f17faf0","do":"step 52: Shut it, read it","i":51,"step":25627}
-{"digest":"4a2a55525c00814d125631f86544bc198ddb5803a09a9783d815a9456f17faf0","do":"the report","i":52,"step":25627}
+{"digest":"f452c1272cf7ab7c8b1b93cc75c30fc76222bb7f741e936e1e0666e2605d62b6","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"116b3753005e36f9b8f89949ced0dd37423c19194fd096bfff18a5c3fb5cfce9","do":"step 2: The iodine water in","i":1,"step":408}
+{"digest":"1026d05d1d5eb17c74e1955d5c4d8b1dad197d896ae198e4c982ac6c98852297","do":"step 3: 10 mL of oil on it","i":2,"step":434}
+{"digest":"33ff568a360c19ea3b226be65a4319c42ad4a2e1f9a5d1ced386fa6da9e8a51c","do":"step 4: Stopper it","i":3,"step":434}
+{"digest":"2637dbdb84c8997a29d981d316f025c2dab47d3d2cc5dda6e80d7726d23eef05","do":"step 5: Shake it","i":4,"step":730}
+{"digest":"69f7f4e1c30ea45de16807366cb667c5852578d550da4605dd963e1bbe5f1c8e","do":"step 6: Let it clear","i":5,"step":1578}
+{"digest":"00fdfe1e43f523dd2f5252ea706843bb7114a07748db7bb1f32dd1db7c98a7c1","do":"step 7: Over beaker A","i":6,"step":1578}
+{"digest":"8cc4935e42f00a8c06cd7d6c7adb7aeacf7209577fbda1b6e81ebf83ab0993c4","do":"step 8: The stopper out","i":7,"step":1578}
+{"digest":"f51c3e9b183467c4e0b2884301da60462fddcb92e9b4ec9d715612f0fedbc342","do":"step 9: Open the tap","i":8,"step":2896}
+{"digest":"a73576ea67f4379d1a8e0334f464f37b49a9cdd462f698010a42cd5b3a174edd","do":"step 10: Slowly now","i":9,"step":2896}
+{"digest":"fcb4baec64ab0c69d548b42abe9d280b75ebf30d511ad4c616983e6d413c2d54","do":"step 11: Watch the line","i":10,"step":4771}
+{"digest":"be86145a197cd4eead6aa3ad6bd5cd35377352fbfc206b862f65422ab11c353f","do":"step 12: Shut it","i":11,"step":4771}
+{"digest":"c223a6259e3ccd01db1fbddc81b3737a5e850f841b6eeb33c7d50ffa71db2886","do":"step 13: Iodine water again","i":12,"step":5187}
+{"digest":"1599082f4113960a8a8a9cc1626aee953acf264bb09eeea72917490a6918643d","do":"step 14: 5 mL of oil on it","i":13,"step":5199}
+{"digest":"39dbfac7c1b0fb6745dd0816ec3b1ad3908aad26e1ec6fa42fb8cb7a007a6432","do":"step 15: Stopper it","i":14,"step":5199}
+{"digest":"537b1d9de1f5908794a89ceaeb4528c9f3923bdd93b0b1ff62ac469286da99fc","do":"step 16: Shake it","i":15,"step":5475}
+{"digest":"bcc26b715757b9719354111bb5ecfac9b2f7416e2d9b9116d50a4b39723c50c9","do":"step 17: Let it clear","i":16,"step":6101}
+{"digest":"6a8f3a6b95dceb26be905401e62bcf1e88c9943b9997d6444bee185f98af93cf","do":"step 18: Over beaker B","i":17,"step":6101}
+{"digest":"1e81d217ad5ce68c42a7a989830cc806ad15e95d44f7b7e26f10e0a1f9857af8","do":"step 19: The stopper out","i":18,"step":6101}
+{"digest":"fa0e37df751b4958acee4ba55de31ef92055ccf787de16cfbdf05f2b1ce8162a","do":"step 20: Open the tap","i":19,"step":7475}
+{"digest":"ce1d52b1e147f503b6640f69b2ba5a83e5e2c5b4370ece4f98e49259f85aec65","do":"step 21: Slowly now","i":20,"step":7475}
+{"digest":"414cabb1bf570915f77b62396c6b6fc12ccd9bdbc6af55164af5b81a5da67775","do":"step 22: Watch the line","i":21,"step":9542}
+{"digest":"f626f05d9946a2407acd0dbfac951d4808dbf6daa631f3bb74bffc5596a4c759","do":"step 23: Shut it","i":22,"step":9542}
+{"digest":"f74f136e9ec3f4f6b40f011f42d7af2ce1c4de99542ba879f93b874d7cc74915","do":"step 24: Funnel 2 aside","i":23,"step":9542}
+{"digest":"2512a846e9283a459f6f7aef7308edda8bcddae8d4b6f804b7cb121587d39ac3","do":"step 25: The water into funnel 3","i":24,"step":9792}
+{"digest":"dc29ee3bec12af838b67630bab6745798280917e6e04031161a5f15d1ee86c24","do":"step 26: 5 mL of fresh oil","i":25,"step":9804}
+{"digest":"bc2e5054fe22c0ec8c59f5ac7fca2600f5e5537fa76ba342b9b0fbe9fb013563","do":"step 27: Stopper it","i":26,"step":9804}
+{"digest":"cfd51e58674d81c8cf224d9196f585472d0788812756f97e2870ff54e9fb8701","do":"step 28: Shake it","i":27,"step":10080}
+{"digest":"20dca6e8ddf1babffdca754623fa618e555440dccc59ea6ed993d68a55683a38","do":"step 29: Let it clear","i":28,"step":10706}
+{"digest":"b62798c43334cd166293dc0a2a130d5b2c633ac524c0428bad9a16052d13d9a4","do":"step 30: Over beaker B","i":29,"step":10706}
+{"digest":"be370f5abbd345d703f87bcbda8e6adaa7105862536191045bdda33dadd3d8a1","do":"step 31: The stopper out","i":30,"step":10706}
+{"digest":"3be3b652833819dfb70e7818402509335328c9e07c50fe882d3c22d3bbeefa86","do":"step 32: Open the tap","i":31,"step":12058}
+{"digest":"7ca23b10d1d1ad6321c3e10d8c0a5db3bf5e2a44814f3595e5453bdcb3bd078d","do":"step 33: Slowly now","i":32,"step":12058}
+{"digest":"c510064be91947c4376ff761db1c9b2f455a5f02f5b4ab82be17b3423bf52364","do":"step 34: Watch the line","i":33,"step":14119}
+{"digest":"f53d6a0348064ff4bd0503ac988fe567cad29ea69b9a3173fd2bda81cfdb7645","do":"step 35: Shut it","i":34,"step":14119}
+{"digest":"d0dd0848192896f17672b4da458021b6f03cc639192732780a149458c4f3c6be","do":"step 36: Fill the burette","i":35,"step":14320}
+{"digest":"5ee717473143573ef0cffd12514208c58f30717fb3089f698a965e1baa2b28a2","do":"step 37: 25 mL of beaker A","i":36,"step":14320}
+{"digest":"c2fdff789bb1ce39ddcb5335d6b76c54dd17fa9c302406d94735684324f7097a","do":"step 38: Into flask 1","i":37,"step":14321}
+{"digest":"474419cef4b38a1adec9c626c236e43727301d631905b4ff545f332cf978424f","do":"step 39: Until it is empty","i":38,"step":16478}
+{"digest":"8ec50dfd123de6555db1cfd46431471db2e6c85e801b6d3dde4b4018ebcebb21","do":"step 40: A little starch","i":39,"step":16481}
+{"digest":"5a46b03009188aaeacd08be635adf9c654524a1028daa4c1e8f3c3d6dc9213e1","do":"step 41: The burette over the flask, stirred","i":40,"step":16481}
+{"digest":"b9dd2c792fa10f5af23230fb8769c68cc5688afd58ead5756a148aafd8f2e718","do":"step 42: Drop by drop","i":41,"step":16481}
+{"digest":"db0951d1a7482b2ee183957fb0416b369f463027c9eadd77703514b1406573ff","do":"step 43: The end point","i":42,"step":21226}
+{"digest":"105c1762dd81bb52914001e446df8cdb7d8dc426ebe607015f447fddf824d00d","do":"step 44: Shut it, read it","i":43,"step":21226}
+{"digest":"959e8864a2dac4e862dcc1b1b7bf8e403106a6af162cb61cb0ae2c57e8b7f8d5","do":"step 45: 25 mL of beaker B","i":44,"step":21226}
+{"digest":"906fbd7ad229a59f41da7d1bbb95ec998c083b2015d61e632e85869931b7fea2","do":"step 46: Into flask 2","i":45,"step":21227}
+{"digest":"1b63f3afd0a917b1268ccb0d8f81cfc37bf799f49cf58fb05ccb50bf976e505d","do":"step 47: Until it is empty","i":46,"step":23382}
+{"digest":"00071198cfeeeb2f1640849bb940209af6760340ba2087eea1907e468b1194e6","do":"step 48: A little starch","i":47,"step":23385}
+{"digest":"072217e1c432447418fee9745ad8180672de1125d372132372ac665c4152775b","do":"step 49: The burette over the flask, stirred","i":48,"step":23385}
+{"digest":"958d6130b1b3d604a4216773b2e1440c0faaac7d3243e49063da923b1301272f","do":"step 50: Drop by drop","i":49,"step":23385}
+{"digest":"a271b3a182d5f67e2e7bf094f9623d60d09baeb15e3b48445d606e967b88ee57","do":"step 51: The end point","i":50,"step":25941}
+{"digest":"66eb7c8e9fbba7e85f4ae028686ec0442a9d92b7ff0e72122c02f04dd160cb45","do":"step 52: Shut it, read it","i":51,"step":25941}
+{"digest":"66eb7c8e9fbba7e85f4ae028686ec0442a9d92b7ff0e72122c02f04dd160cb45","do":"the report","i":52,"step":25941}
