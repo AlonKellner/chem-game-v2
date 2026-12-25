@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1283; the circuit's Newton solve damped)
+
+- **The circuit's nodal solve no longer stalls** where a rod's metal and terminal are tied to the rest only by
+  interfaces at their limits: its step is held to 4 R T / F across each interface and diode (not each node), and its
+  line search keeps to the co-content's fall (the residual against the step), not the squares' (`docs/TDD_1283_CIRCUIT_SOLVE.md`).
+  Stage 1179's step 23 of the supply lab's split ended unsolved; a circuit left unsolved is now an invariant's failure.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped

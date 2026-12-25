@@ -37,8 +37,8 @@ CircuitBranch supply(size_t p, size_t q, double ohms, double volts, double amps)
 	return b;
 }
 
-// (each at 298.15 K, both transfer coefficients a half: graphite's couples, data/electrodes.json)
-CircuitBranch interface(size_t p, size_t q, double e_eq, double i0, double area, double limit_c, double limit_a) {
+// (both transfer coefficients a half: graphite's couples, data/electrodes.json)
+CircuitBranch interface(size_t p, size_t q, double e_eq, double i0, double area, double limit_c, double limit_a, double kelvin) {
 	CircuitBranch b;
 	b.kind = CircuitBranch::Kind::Interface;
 	b.p = p;
@@ -48,33 +48,34 @@ CircuitBranch interface(size_t p, size_t q, double e_eq, double i0, double area,
 	b.area = area;
 	b.limit_c = limit_c;
 	b.limit_a = limit_a;
+	b.kelvin = kelvin;
 	return b;
 }
 
 // nodes 0 and 1 the anode's and the cathode's metal, 2 and 3 the supply's terminals, 4 to 6 the liquid's cells, 7 to 10
-// the rods' surfaces (the probe's numbers, to nine figures)
+// the rods' surfaces (the probe's numbers, every bit: 17 figures)
 std::vector<CircuitBranch> step_23() {
 	return {
-		resistor(7, 4, 1.55588, 0.0),
-		interface(0, 7, -0.336220407, 1.16722e-08, 0.000644553, 0.0289627, 0.0),
-		interface(0, 7, -0.336216475, 0.0001, 0.000644553, NO_LIMIT, 0.0),
-		interface(0, 7, 0.420834072, 41.6664, 0.000644553, 0.0137337, 1259.71),
-		resistor(8, 5, 106.418, 0.0),
-		interface(0, 8, -0.394425959, 3.16456e-09, 9.42466e-06, 0.0225794, 0.0),
-		interface(0, 8, -0.394433373, 0.0001, 9.42466e-06, NO_LIMIT, 0.0),
-		interface(0, 8, 0.428978601, 57.1954, 9.42466e-06, 0.0744154, 3621.99),
-		resistor(9, 6, 1.55585, 0.0),
-		interface(1, 9, -0.394207274, 3.16456e-09, 0.000644553, 0.00785241, 0.0),
-		interface(1, 9, -0.394208873, 0.0001, 0.000644553, NO_LIMIT, 0.0),
-		interface(1, 9, 0.3365068, 13.6471, 0.000644553, 0.0014733, 1259.74),
-		resistor(10, 5, 106.418, 0.0),
-		interface(1, 10, -0.394425959, 3.16456e-09, 9.42466e-06, 0.0225794, 0.0),
-		interface(1, 10, -0.394433373, 0.0001, 9.42466e-06, NO_LIMIT, 0.0),
-		interface(1, 10, 0.428978601, 57.1954, 9.42466e-06, 0.0744154, 3621.99),
-		resistor(4, 6, 1.56569, -1.93196e-07),
-		supply(2, 3, 0.001, 5.98558, 0.302714),
-		resistor(2, 0, 0.0336, 0.0),
-		resistor(3, 1, 0.0336, 0.0),
+		resistor(7, 4, 1.5558770022021753, 0),
+		interface(0, 7, -0.33622040678362669, 1.1672155698519051e-08, 0.00064455308761702092, 0.028962732643381027, 0, 298.15034956295608),
+		interface(0, 7, -0.33621647544958422, 0.0001, 0.00064455308761702092, NO_LIMIT, 0, 298.15034956295608),
+		interface(0, 7, 0.42083407164450892, 41.666379285174592, 0.00064455308761702092, 0.0137336540510824, 1259.7092884887957, 298.15034956295608),
+		resistor(8, 5, 106.41841583681564, 0),
+		interface(0, 8, -0.39442595945384173, 3.1645569620253176e-09, 9.4246564338972209e-06, 0.022579387799014701, 0, 298.14557288455381),
+		interface(0, 8, -0.39443337336860163, 0.0001, 9.4246564338972209e-06, NO_LIMIT, 0, 298.14557288455381),
+		interface(0, 8, 0.42897860098658358, 57.195404863298613, 9.4246564338972209e-06, 0.074415399857330131, 3621.9872828181283, 298.14557288455381),
+		resistor(9, 6, 1.5558537866888542, 0),
+		interface(1, 9, -0.39420727437476477, 3.1645569620253176e-09, 0.00064455282723469552, 0.0078524077087813084, 0, 298.15079611491757),
+		interface(1, 9, -0.3942088727065946, 0.0001, 0.00064455282723469552, NO_LIMIT, 0, 298.15079611491757),
+		interface(1, 9, 0.33650679968398628, 13.64713479879398, 0.00064455282723469552, 0.0014733029695249351, 1259.7384727172116, 298.15079611491757),
+		resistor(10, 5, 106.41841583681564, 0),
+		interface(1, 10, -0.39442595945384173, 3.1645569620253176e-09, 9.4246564338972209e-06, 0.022579387799014701, 0, 298.14557288455381),
+		interface(1, 10, -0.39443337336860163, 0.0001, 9.4246564338972209e-06, NO_LIMIT, 0, 298.14557288455381),
+		interface(1, 10, 0.42897860098658358, 57.195404863298613, 9.4246564338972209e-06, 0.074415399857330131, 3621.9872828181283, 298.14557288455381),
+		resistor(4, 6, 1.5656884731307057, -1.9319623747397798e-07),
+		supply(2, 3, 0.001, 5.9855818476642231, 0.30271380791875463),
+		resistor(2, 0, 0.033600000000000005, 0),
+		resistor(3, 1, 0.033600000000000005, 0),
 	};
 }
 
@@ -108,13 +109,13 @@ TEST_CASE("circuit: the supply lab's split at step 23 is solved, its cathode's m
 		into[b.p] -= i;
 		into[b.q] += i;
 	}
-	const double through = current(branches[17], v);
+	const double through = current(branches[17], v), limit = branches[17].amps;
 	MESSAGE("the supply passes ", through, " A at ", v[2] - v[3], " V; the cathode's metal at ", v[1], " V");
-	CHECK(std::abs(through + 0.302714) < 1e-6 * 0.302714);
-	CHECK(std::abs(current(branches[18], v) - 0.302714) < 1e-6 * 0.302714); // (the leads carry it)
-	CHECK(std::abs(current(branches[19], v) + 0.302714) < 1e-6 * 0.302714);
+	CHECK(std::abs(through + limit) < 1e-6 * limit);
+	CHECK(std::abs(current(branches[18], v) - limit) < 1e-6 * limit); // (the leads carry it)
+	CHECK(std::abs(current(branches[19], v) + limit) < 1e-6 * limit);
 	for (size_t n = 1; n < into.size(); ++n) { // (node 0 held at its first guess: what it passes is the rest's)
-		CHECK(std::abs(into[n]) < 1e-10 * 0.302714);
+		CHECK(std::abs(into[n]) < 1e-10 * limit);
 	}
 }
 
