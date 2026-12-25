@@ -7,6 +7,7 @@
 #include "lab/signals.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
+#include "pupil.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -697,4 +698,32 @@ TEST_CASE("stream: a burette opened wide: its stream's front falls from its tip 
 	CHECK(falling >= 2);
 	CHECK(gone);
 	CHECK_FALSE(ui->lab().failed());
+}
+
+// (Stage 1354, SM1: sulfate's step 15 walked, a pour's thin stream from the beaker still in hand over the crucible went
+// from faint, behind the glass of the hand's layer, to bright, on it, all at once) a pour's stream is on its vessel's
+// layer at every frame, whatever the hand does: held and moved, held and still, let go, poured by a command
+TEST_CASE("stream: a pour's stream is on its vessel's own layer at every frame, sulfate played as a person plays it to its washing (Stage 1354)") {
+	pupil::Pupil p("data/benches/sulfate.json", "data/tutorials/sulfate.json");
+	const auto layer = [&](int body) { return p.ui->optics().table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::REFRACT) * 4 + 1]; };
+	int streams = 0;
+	std::string wrong;
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		const lab::OpticsScene &scene = p.ui->optics();
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			const int stream = lab::optics_body(scene, v.id + "~stream"), glass = lab::optics_body(scene, v.id);
+			if (stream < 0 || glass < 0) {
+				continue;
+			}
+			++streams;
+			if (layer(stream) != layer(glass) && wrong.empty()) {
+				wrong = v.id + "'s stream on layer " + std::to_string(layer(stream)) + ", its glass on " + std::to_string(layer(glass)) + ", at step " + std::to_string(p.ui->tutorial()->view().step + 1);
+			}
+		}
+	};
+	p.last_step = 14; // (its 15th: washed)
+	pupil::play_as_person(p, 3600.0);
+	CHECK(streams > 10);
+	CHECK_MESSAGE(wrong.empty(), wrong);
 }
