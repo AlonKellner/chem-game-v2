@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1507; a quick check that main fails too is main's fault)
+
+- Tooling (docs/TDD_1507_MAINS_OWN_FAULT.md): where a session's ask for a gate is refused by a quick check that main's own tip fails too, it
+  says that the fault is main's, and whom to tell.
+
 ## Unreleased (2026-12-25, Stage 1477; the gate's quick checks before it is asked)
 
 - Tooling (docs/TDD_1477_QUICK_CHECKS_FIRST.md): a session's ask for a gate first runs the gate's checks that need no build, on its merge with
