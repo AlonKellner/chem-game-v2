@@ -224,5 +224,5 @@ The gate on 693389d28 (run 51852692185) failed two things, both this stage's.
    and with the air's oxygen rusting the iron(II) the tube's one process takes hydroxide and oxygen too, each used up as fast as it comes. The rule now (`predict.cpp`, `processes_of`): a reactant tells how far by what the vessels held of it at the start, in every form
    a fast equilibrium with water and its ions alone makes of it (Fe2+ with FeOH+; `forms_in_water`), and only if that was enough for what it took. Where none was, each by itself, as before. A first form of the rule, by species and not by forms, told it by FeOH+
    (29 %) and is not kept. Now 0.056 % at 25 °C and 0.8 % at 80 °C. Its test asks zinc in iron(II) sulfate and iron in hydrochloric acid; all the calculator's cases pass (run 51858767429, on the runners).
-2. `qualitative`'s dearest frame at 100x, 1.29 of its record's instructions. Paid by the larger memory of a solution's excess, which 1364 brings (its TDD, section 8): on this branch it takes `qualitative` from 1.30 to 1.19 and `rates` from 1.29 to 1.18
+2. `qualitative`'s dearest frame at 100x, 1.29 of its record's instructions. Paid by the larger memory of a solution's excess, which 1364 brings (its TDD, section 8): on this branch it takes `qualitative` from 1.30 to 1.18 and `rates` from 1.29 to 1.18
    (the Mac's counts), the steps the same.
