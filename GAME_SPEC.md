@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1392.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1392.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6828,6 +6828,11 @@ cabinet, unlimited). Items:
   depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
   room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
   runs into its sink, not onto the floor.
+  (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
+  than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
+  while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
+  air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
+  shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An

@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1392.8 (2026-12-25, Stage 1378; a tap fills to a volume)
+
+- `fill {tap, to_ml, rate}` fills the vessel under a tap's spout to a volume and shuts it, eased as a hand does, what is
+  in the air counted, so no overshoot (`docs/TDD_1378_TAP_FILL.md`). No record moves.
+
 ## 0.1392.7 (2026-12-25, Stage 1362; the which-is-which puzzles keep their answers)
 
 - `docs/TDD_1362_PUZZLE_MYSTERIES.md`. Puzzles 18, 27, 37, 38, 41, 44, 45 and 52 are secret (Stage 1170's limit), and

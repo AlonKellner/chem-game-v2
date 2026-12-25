@@ -27,8 +27,9 @@ spout and 30 cm deep front to back (a 1000 mL beaker stands in it, 10.5 cm acros
 A stream landing in a cell that only ever gains water fails T2 (the world's entropy fell by 1.56e-9 J/K against a
 tolerance of 1.27e-9): the same with the sink's cells built at the bench's making or made as a puddle's, with or without
 heat to the room, and whatever its drain did. A puddle evaporates; the sink at first did not. With its evaporation the
-check holds. So a landing leaves a deficit of about 1e-9 J/K a step that evaporation has covered until now (every cell a
-stream lands in so far is open and evaporates); noted here for a cell that would not. Its film: with the drain taking all,
+check holds. (Stage 1378: the deficit is the tap's main's, a 90 L cell whose entropy T2 takes as a difference of two
+numbers of about 3.5e5 J/K; water moved between cells at one temperature makes too little entropy to cover its rounding
+unless something else does, a fall or an evaporation: a tap open 2 to 5 % over a dry beaker fails it too. Told to Chem.) Its film: with the drain taking all,
 evaporation took the last water from a sink holding salt (X2: a dissolved species and no liquid).
 
 ## Tests
