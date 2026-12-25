@@ -27,7 +27,7 @@ left out where the solid is gone by then (23, 66, 72, 74, 75, 76, 77). The first
 
 - Once Stage 1424 (a vessel's weight told) and Stage 1451 (the pipette on 27 and 37) land: 27 carries two solutions, by
   the crust and by density (the inbox, 2026-12-25). A "told" step will check the screen's words along a route.
-- q1478's two owed checks in `test_puzzle_mysteries.cpp`, once Stage 1416 lands: one guess a bench, and the
+- q1478's two owed checks, done here (Stage 1416 landed): in `test_puzzle_mysteries.cpp` one guess a bench, and the
   `without_guesses` self-test.
 - Playtest's items 6 and 7 (a report a puzzle at close, a journal a puzzle), after Stage 1435.
 
