@@ -67,3 +67,36 @@ dries that film, and the step guide follows its dissolved species through it: pa
 record's longest command and 1.7 times its whole. With the tip made dry, alum is main's 233 steps and 4.1 G again. A
 general trial (species under the guide's floor not holding the step) moved nothing. The debt is owed to an optimisation
 stage: a film that is only a trace of its vessel held by the vessel's measure, its dissolved species too.
+
+## The pace, split (the inbox's q1310)
+
+Watch read the gate's pace check: besides alum, yield, separate, copper_cycle and the demo were dearer than their records.
+Measured on 773's build against main's (`chem_tool pace`), each added command set against main's own steps a lab second
+at the 10x cap (about 6.0 to 6.3) and main's cost a step:
+
+- **The mend** (`sim.cpp` `guide_after`, a general kernel rule): a solution under `trace` (1 %) of its cell's matter is
+  held by the cell's measure, what is dissolved in it and the grains it grows too, as a liquid already is (Stage 256).
+  A drained bed's 0.017 mL of liquor drying on a hot gauze held yield's step at its least (0.0042 s) by the micrograms of
+  hydroxide, carbonate and sodium's salts it carried: its pour went from 1105 steps a sample to 387, its dearest command
+  from 30.6 G to 8.4 G. As a kernel rule it moves digests in many experiments; they are made again.
+- **(a), the longer lessons** at main's speed: yield about 15 G, separate 12, copper_cycle 22, the demo 21 (the washes,
+  the oven, drying on the pump, cooling). Accepted as 773's own cost (q1310).
+- **(b), truly slower**, a debt (q1310): yield about 50 G, separate 26, copper_cycle 178, the demo 50; and alum's part 3
+  (14 times its dearest command). All of it is the micrograms of brine a wet cake now carries into a dish: their
+  equilibria settled every step in 57 to 75 rounds (copper_cycle's dish, 48 ug of water with 1e-7 mol each of
+  bisulfate, magnesium, nitrate, chloride and four salts: 109 M instructions a step against main's 10 M), and in alum a
+  film over the trace's 1 %. Owed by the next stage, the trace film's settle, which brings it back.
+
+At 1x the four keep the real time with room (`chem_tool pace -v`, their slowest stretch; this Mac does some 15 G
+instructions a second):
+
+| Experiment | Slowest stretch | Lab s a CPU s | A core at 1x |
+|---|---|---|---|
+| yield | step 22, Out, to cool | 131 | 0.8 % |
+| separate | step 15, Its mass | 94 | 1.1 % |
+| copper_cycle | step 21, Out, to cool | 7.7 | 13 % |
+| demo | step 51, Hand in the crystals | 151 | 0.7 % |
+
+copper_cycle's dearest step, 109 M instructions, is some 7 ms on the steps' thread (Stage 225's), under a 60 Hz frame's
+16.7 ms even were it the frame's own.
+
