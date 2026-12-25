@@ -876,6 +876,15 @@
 			"error": "Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known"
 		},
 		{
+			"id": "iron_rust_at_range_edge",
+			"about": "model",
+			"touches": [
+				"reaction:iron_ii_hydroxo_oxidation"
+			],
+			"text": "At the edge of the activity model's range (an ionic strength of 20 mol/kg) no reaction may make a solution stronger (Stages 85, 130), so there iron(II) is oxidised by the bare ion alone: the faster route, by FeOH+, stops (Stage 890)",
+			"error": "Too slow, never too fast: a film of iron(II) chloride drying at 60 C for 300 s oxidises 346 nmol of its iron where the rate law comes to 683"
+		},
+		{
 			"id": "zinc_in_acid_purity",
 			"about": "model",
 			"touches": [

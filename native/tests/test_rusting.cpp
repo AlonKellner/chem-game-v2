@@ -156,11 +156,15 @@ TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casian
 	}
 }
 
-TEST_CASE("rusting: a film drying at the edge of the activity model's range rusts at the solution's own rate, not at once (Stage 890)") {
-	// iron(II) chloride, near neutral, dried to a film in dry air: the crystals' solve takes what crystallizes to its balance,
-	// and rust is no crystallization of it. Before, each pass at the edge took the oxygen dissolved there, 441 nmol of rust
-	// in all; in acid none could form, by either
-	const double acid = 1e-7; // mol, in a gram of water
+namespace {
+
+// iron(II) chloride, near neutral, dried to a film in dry air at 60 C for 300 s: 1 g of water, 2 mmol of iron
+struct Film {
+	double ionic, rust, oxidised, law; // mol/kg; mol of Fe(OH)3, of iron(III) in all, and what the sourced rate law comes to, summed apart a second at a time
+};
+
+Film dried_film(bool acid_leaves) {
+	const double acid = 1e-7; // mol
 	World::Builder b(builtin_species());
 	bool ok = false;
 	const CellId cell = b.add_cell("dish"), bath = b.add_reservoir("bath", 333.15);
@@ -172,14 +176,51 @@ TEST_CASE("rusting: a film drying at the edge of the activity model's range rust
 	std::string why;
 	auto world = b.build(&why);
 	REQUIRE_MESSAGE(world, why);
-	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	std::vector<Reaction> reactions;
+	for (const Reaction &r : builtin_reactions()) {
+		if (acid_leaves || r.nu(hydrogen_chloride) == 0) {
+			reactions.push_back(r);
+		}
+	}
+	REQUIRE((acid_leaves || reactions.size() < builtin_reactions().size()));
+	Simulation sim(std::move(*world), std::move(reactions));
 	sim.set_step_seconds(1.0);
+	Film film{};
 	for (int step = 0; step < 300; ++step) {
+		double kelvin = 0.0;
+		REQUIRE(sim.world().temperature(cell, kelvin));
+		const CellState now = sim.world().snapshot_cell(cell);
+		for (const int index : { reaction::iron_ii_oxidation, reaction::iron_ii_hydroxo_oxidation, reaction::iron_ii_alkaline_oxidation, reaction::iron_ii_carbonate_oxidation, reaction::iron_ii_mixed_oxidation }) {
+			film.law += 4.0 * solution_rate(builtin_species(), now, builtin_reactions()[static_cast<size_t>(index)].kinetics(), kelvin, true) * sim.world().amount(cell, water).mol() * 0.018015;
+		}
 		sim.step();
 	}
-	const double ionic = cell_mixtures(builtin_species(), sim.world().snapshot_cell(cell)).ionic;
-	const double rust = sim.world().amount(cell, iron_iii_hydroxide).mol();
-	MESSAGE("ionic strength " << ionic << " mol/kg, rust " << rust * 1e9 << " nmol of 2 mmol of iron in 300 s");
-	CHECK(ionic > 19.0); // (at the edge)
-	CHECK(rust < 1e-9);
+	film.ionic = cell_mixtures(builtin_species(), sim.world().snapshot_cell(cell)).ionic;
+	film.rust = sim.world().amount(cell, iron_iii_hydroxide).mol();
+	for (const SpeciesId s : { iron_iii_hydroxide, iron_iii_ion, iron_iii_chloride_aq, iron_hydroxo_ion }) {
+		film.oxidised += sim.world().amount(cell, s).mol();
+	}
+	return film;
+}
+
+} // namespace
+
+TEST_CASE("rusting: a film drying at the edge of the activity model's range rusts at the solution's own rate, not at once (Stage 890)") {
+	// the crystals' solve takes what crystallizes to its balance, and rust is no crystallization of it. Before, each pass at the
+	// edge took the oxygen dissolved there, 441 nmol of rust in all; in acid none could form, by either. So its acid stays here:
+	// run without hydrogen chloride's gas (question 1500)
+	const Film film = dried_film(false);
+	MESSAGE("ionic strength " << film.ionic << " mol/kg, rust " << film.rust * 1e9 << " nmol of 2 mmol of iron in 300 s");
+	CHECK(film.ionic > 19.0); // (at the edge)
+	CHECK(film.rust < 1e-9);
+}
+
+TEST_CASE("rusting: a drying film whose acid leaves as gas rusts no faster than its rate law (Stage 890)") {
+	// (question 1500; Stage 1364's gas) less acid as it dries, it does rust. KNOWN WRONG, said and not held: at the range's edge
+	// one of the two routes stops, and the iron oxidised is about half the law's (docs/TDD_890_IRON_RUSTS.md)
+	const Film film = dried_film(true);
+	MESSAGE("iron oxidised " << film.oxidised * 1e9 << " nmol, the law's " << film.law * 1e9 << ", rust " << film.rust * 1e9);
+	CHECK(film.ionic > 19.0);
+	CHECK(film.rust > 0.0);
+	CHECK(film.oxidised < 1.05 * film.law);
 }
