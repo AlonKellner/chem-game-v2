@@ -61,18 +61,21 @@ TEST_CASE("tap fill: full open it fills the beaker under it to the volume asked,
 	CHECK(item(*l, "tap").drained_ml < 1.0); // none missed it
 }
 
-// (at 10 mL a second: a tap open 2 to 5 % over a dry beaker fails T2 at its first step, Stage 1164's tap and the
-// kernel's check, Chem's stage of its own; the 5 mL a second case is held for it, docs/TDD_1378_TAP_FILL.md)
-TEST_CASE("tap fill: at a trickle it fills as close, slower (Stage 1378)") {
-	auto l = bench();
-	must(*l, R"({"do": "fill", "tap": "tap", "to_ml": 40, "rate": 0.1})"); // 10 mL a second at most
-	must(*l, R"({"do": "wait", "seconds": 2})");
-	CHECK(item(*l, "tap").cap <= 0.1 + 1e-9);
-	must(*l, R"({"do": "wait", "seconds": 20})");
-	const double got = item(*l, "big").liquid_ml;
-	CHECK(got == doctest::Approx(40.0).epsilon(0.01));
-	CHECK(got <= 40.2);
-	CHECK(item(*l, "tap").cap == doctest::Approx(0.0));
+// (at 10 mL a second, and since Chem's Stage 1384 mended T2 for a tap open 2 to 5 % over a dry beaker, at 5 mL a
+// second too: Stage 1406, docs/TDD_1378_TAP_FILL.md; the limits the 10 mL a second case's, set before either ran)
+TEST_CASE("tap fill: at a trickle it fills as close, slower (Stage 1378, 1406)") {
+	for (const double rate : { 0.1, 0.05 }) { // 10 and 5 mL a second at most
+		CAPTURE(rate);
+		auto l = bench();
+		must(*l, R"({"do": "fill", "tap": "tap", "to_ml": 40, "rate": )" + std::to_string(rate) + "}");
+		must(*l, R"({"do": "wait", "seconds": 2})");
+		CHECK(item(*l, "tap").cap <= rate + 1e-9);
+		must(*l, R"({"do": "wait", "seconds": 20})");
+		const double got = item(*l, "big").liquid_ml;
+		CHECK(got == doctest::Approx(40.0).epsilon(0.01));
+		CHECK(got <= 40.2);
+		CHECK(item(*l, "tap").cap == doctest::Approx(0.0));
+	}
 }
 
 TEST_CASE("tap fill: with nothing under it, or a vessel over it already, it is refused; the beaker taken away shuts it; turned by hand, the fill is let go (Stage 1378)") {

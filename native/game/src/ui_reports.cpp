@@ -479,7 +479,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 
 auto Ui::Impl::step_once() -> void {
 	if (held()) {
-		message = "The clock waits for you: " + tutorial->view().text;
+		message = "The clock waits for you: " + tutorial->view().left; // (Stage 1363) what is left of the step
 		return;
 	}
 	paused = true;
