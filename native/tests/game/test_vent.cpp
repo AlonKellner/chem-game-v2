@@ -6,6 +6,8 @@
 
 #include <doctest/doctest.h>
 
+#include <nlohmann/json.hpp>
+
 #include <cmath>
 #include <fstream>
 #include <memory>
@@ -203,18 +205,98 @@ TEST_CASE("the vent: a save from before this stage opens, can be looked at and c
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(text.str(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 
-	// looked at: this is the call that crashed, and `outdoors_mol` is simply empty where there is no outdoors
+	// looked at: this is the call that crashed. The save is given its vent as it opens (q1429), so there IS an
+	// outdoors to read, holding a hundred rooms of the same atmosphere and none of the experiment's fumes.
 	const lab::LabView view = ui->lab().view();
-	CHECK(view.outdoors_mol.empty());
 	CHECK_FALSE(view.air_mol.empty()); // (the room's own air is there, as it always was)
+	REQUIRE_FALSE(view.outdoors_mol.empty());
+	CHECK(view.outdoors_mol.count("nitrogen") == 1);
+	CHECK(view.outdoors_mol.at("nitrogen") == doctest::Approx(view.air_mol.at("nitrogen") * 100.0).epsilon(1e-9));
 
 	// and stepped: a minute of it, looked at every second, which is what a player would do with it
 	for (int f = 1; f <= 60 * 60; ++f) {
 		ui->frame(1.0 / 60.0);
 		if (f % 60 == 0) {
 			const lab::LabView each = ui->lab().view();
-			REQUIRE(each.outdoors_mol.empty());
+			REQUIRE_FALSE(each.outdoors_mol.empty());
 			REQUIRE_FALSE(each.air_mol.empty());
 		}
 	}
+}
+
+TEST_CASE("the vent: a save from before this stage is ventilated from the moment it opens (Stage 1280)") {
+	// q1429's own choice, and its reason: the vent is the room's equipment, so a bench's save is ventilated whatever
+	// day it was written. What a player would notice is that the room clears: an old save's room held its fumes for
+	// ever, and now it does not.
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/two_layers_boil_hard_line.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+
+	// the outside is a hundred rooms of the atmosphere and NONE of the fumes: fill it with the room's own air instead
+	// and the mole fractions would match, so nothing would cross and the vent would do nothing at all
+	const lab::LabView opened = ui->lab().view();
+	for (const auto &[gas, mol] : opened.air_mol) {
+		const bool atmosphere = gas == "nitrogen" || gas == "oxygen" || gas == "carbon_dioxide" || gas == "steam";
+		const auto outside = opened.outdoors_mol.find(gas);
+		if (atmosphere) {
+			REQUIRE_MESSAGE(outside != opened.outdoors_mol.end(), gas << " is the atmosphere and is not outside");
+			CHECK_MESSAGE(outside->second == doctest::Approx(mol * 100.0).epsilon(1e-9), gas);
+		} else if (mol > 0.0) {
+			CHECK_MESSAGE(outside == opened.outdoors_mol.end(), gas << " is the experiment's and went outside with it");
+		}
+	}
+
+	// AND IT REALLY VENTILATES, put as something that fails if it does not. The room's own total is no test at all:
+	// this save is boiling, so its air GROWS whatever the vent does (1000.67 mol to 1030.37 over half an hour, measured
+	// -- an assertion that the total falls would fail on a working vent, and one that it rises passes on a dead one).
+	// What only a working vent can do is put the experiment's OWN gases outside, where at load there were none: the
+	// outdoors is filled with atmosphere alone. So: after half an hour, something the beaker made is out there.
+	const auto fumes_outside = [&] {
+		double mol = 0.0;
+		for (const auto &[gas, held] : ui->lab().view().outdoors_mol) {
+			if (gas != "nitrogen" && gas != "oxygen" && gas != "carbon_dioxide") {
+				mol += held;
+			}
+		}
+		return mol;
+	};
+	const double outside_at_load = fumes_outside();
+	for (int f = 0; f < 60 * 60 * 30; ++f) { // half an hour, three air changes at six an hour
+		ui->frame(1.0 / 60.0);
+	}
+	MESSAGE("outside, of what the experiment made: " << outside_at_load << " mol at load, " << fumes_outside()
+													<< " after half an hour");
+	CHECK(fumes_outside() > outside_at_load);
+	CHECK(fumes_outside() > 0.0);
+}
+
+TEST_CASE("the vent: a save from before this stage, saved again, reloads to the same digest (Stage 1280)") {
+	// lab.14.x's own rule, which q1429 asked for by name: once an old save has been given its vent, saving and loading
+	// it again must come back to the very same lab. This is what would catch a vent added at load that the save itself
+	// does not then record.
+	// (that file is a chem-resume/1: the screen's own wrapper round the lab's save, which is what Ui::open reads. Its
+	// "save" is a STRING of the lab's own save, not an object, so it is taken out with get<std::string>() -- dumping it
+	// hands Lab::load a quoted string and it rightly refuses it.)
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/two_layers_boil_hard_line.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	const nlohmann::json resume = nlohmann::json::parse(text.str());
+	REQUIRE(resume.contains("save"));
+	std::string why;
+	const std::unique_ptr<lab::Lab> old_save = lab::Lab::load(resume.at("save").get<std::string>(), why);
+	REQUIRE_MESSAGE(old_save != nullptr, why);
+	REQUIRE_MESSAGE(old_save->advance(60 * 60, why), why); // a minute, so the vent has done something
+	const std::string once = old_save->save();
+
+	const std::unique_ptr<lab::Lab> again = lab::Lab::load(once, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->save() == once);
+	REQUIRE_MESSAGE(again->advance(60 * 60, why), why);
+	REQUIRE_MESSAGE(old_save->advance(60 * 60, why), why);
+	CHECK(again->save() == old_save->save()); // and they go on in step
 }

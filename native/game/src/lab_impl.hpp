@@ -991,6 +991,11 @@ inline std::string named(const SpeciesTable &table, SpeciesId s) {
 
 } // namespace
 
+// (Stage 1280) how much outside there is: the outdoors holds this many roomfuls of air, enough that venting a room
+// into it does not measurably foul it. Named once because Lab::build makes the outdoors for a bench and Lab::load
+// makes it for a save written before the vent, and the two must agree.
+inline constexpr int64_t OUTSIDE_ROOMS = 100;
+
 struct Lab::Impl {
 	// (Stage 108) whether what is on a vessel's mouth joins it to something: a stopper in its mouth moves with it (a
 	// stoppered flask is carried), what else is on it (a balloon, a syringe, tubing) holds it where it is

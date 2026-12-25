@@ -2,6 +2,7 @@
 
 #include "chem/quantity.hpp"
 #include "chem/conduit.hpp"
+#include "chem/error.hpp"
 #include "chem/path.hpp"
 #include "chem/sparse_counts.hpp"
 #include "chem/species.hpp"
@@ -1098,7 +1099,14 @@ public:
 	// changes whenever an edge is added, opened or closed (what is cached per topology is keyed on it)
 	uint64_t topology_version() const { return topology_version_; }
 	// one cell's state, to read (the processes derive temperatures from it)
-	const CellState &snapshot_cell(CellId cell) const { return cells_[static_cast<size_t>(cell.index)]; }
+	const CellState &snapshot_cell(CellId cell) const {
+		// (Stage 1280) a cell this world has not got is a fault in the caller, not a cell of rubbish: an unset CellId
+		// is -1, and static_cast<size_t>(-1) reads off the front of the vector -- rubbish on one machine and SIGSEGV on
+		// another, which is how a save from before a cell existed crashed a Linux runner and passed on a Mac. A debug
+		// build says so at once, where the fault is, instead of leaving it to whichever machine faults.
+		CHEM_ASSERT(cell.index >= 0 && static_cast<size_t>(cell.index) < cells_.size(), "a cell the world has not got");
+		return cells_[static_cast<size_t>(cell.index)];
+	}
 	// (Stage 75) A cell's revision: a number that changes whenever its state or its meta does, drawn from one counter
 	// for every world of the process, so the same number is the same state and meta in a world and in its copies.
 	// What is derived from a cell (its thermal state, its rest) is kept by it. Not state: not saved, not digested.

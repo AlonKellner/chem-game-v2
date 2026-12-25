@@ -6,6 +6,7 @@
 #include "schema_check.hpp"
 #include "state_tables.hpp"
 
+#include "chem/builtin_ids.hpp"
 #include "chemdata/model.hpp"
 
 #include <algorithm>
@@ -676,6 +677,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	state::SavedLab top;
 	state::Staging stage;
 	const state::Ctx ctx{ 2, true, &stage };
+	bool vent_made = false; // (Stage 1280) whether this load had to make the vent, which decides whether its flow is set
 	std::optional<World> world;
 	try {
 		if (!state::saved_record().read(saved, top, ctx, why) || !saved.contains("bench") || !state::bench_record().read(saved.at("bench"), *impl, ctx, why)) {
@@ -736,6 +738,39 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		}
 		if (!build_cells(b, top, ids.species.size(), why)) {
 			return nullptr;
+		}
+		// (Stage 1280, q1429) A SAVE FROM BEFORE THE ROOM'S VENT is given one as it opens, at the lab's own rate.
+		// Such a save carries no `outdoors` and no `vent` field, and a save does not go through Lab::build, which makes
+		// them for every bench: Lab::load builds the world from the save's own cells. The inbox chose this over leaving
+		// an old save sealed, on the rule it set for the tap (q1399, old benches migrated at load): the vent is the
+		// room's own equipment, as a sink is the tap's, and a save records the state of the bench, not a different
+		// room. A player who wants the room as it was picks the model, not the day they saved.
+		// The outside is a hundred rooms of THE SAME ATMOSPHERE AND NONE OF THE FUMES: nitrogen, oxygen, carbon dioxide
+		// and water as the room holds them, and nothing the experiment has added. That is what makes a vent clear the
+		// room rather than stir it -- fill the outside with the room's own air and the mole fractions match, so
+		// nothing crosses and the vent does nothing at all.
+		if (impl->outdoors.index < 0 && impl->air.index >= 0 && impl->room.index >= 0 &&
+				static_cast<size_t>(impl->air.index) < top.cells.size() && static_cast<size_t>(impl->room.index) < top.cells.size()) {
+			const state::SavedCell &indoors = top.cells[static_cast<size_t>(impl->air.index)];
+			// the room is a reservoir (lab.cpp:307), so the save carries the temperature it was made at, exactly
+			const double room_kelvin = top.cells[static_cast<size_t>(impl->room.index)].meta.reservoir_temperature;
+			impl->outdoors = b.add_cell("outdoors");
+			double air_mol = 0.0;
+			for (const SpeciesId s : { builtin::nitrogen, builtin::oxygen, builtin::carbon_dioxide, builtin::steam }) {
+				const auto at = static_cast<size_t>(s.index);
+				const int64_t held = s.index >= 0 && at < indoors.state.amount.size() ? indoors.state.amount[at] : 0;
+				if (held > 0) {
+					b.set_amount(impl->outdoors, s, Amount{ held * OUTSIDE_ROOMS });
+					air_mol += static_cast<double>(held) * chem::MOL_PER_QUANTUM;
+				}
+			}
+			b.set_temperature(impl->outdoors, room_kelvin);
+			b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 1000.0);
+			impl->vent = b.add_edge(impl->air, impl->outdoors, PHASES_GAS, 0.0);
+			// its volume, as Lab::build works it out: the room's air at its own pressure and temperature
+			const double room_pa = stage.room_pa ? *stage.room_pa : P_ATMOSPHERE;
+			impl->room_m3 = room_pa > 0.0 ? air_mol * chem::GAS_CONSTANT * room_kelvin / room_pa : 0.0;
+			vent_made = true;
 		}
 		b.set_step(top.step);
 		b.set_ticks(top.ticks);
@@ -835,6 +870,14 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			impl->stood.push_back(Impl::Stood{ s.item, s.x, s.base });
 		}
 		impl->spilled_ml = impl->liquid_m3(impl->world().snapshot_cell(impl->air), impl->kelvin(impl->air)) * 1e6; // (told of already)
+	}
+	if (vent_made) {
+		// (Stage 1280) the flow of the vent this load has just made, and ONLY of that one. A save that already carries
+		// its vent carries the edge's convection with it, which is saved state and is the authority: `room_m3` is
+		// derived and saved nowhere, so it stands at 0 for such a save, and calling set_vent() for all of them would
+		// work a flow out of that 0 and stop the vent of every save ever written by this stage. Checked rather than
+		// assumed: the save/load rule (lab.14.x) is what would have caught it, and it is a case in test_vent.cpp.
+		impl->set_vent();
 	}
 	for (size_t c = 0; c < top.cells.size(); ++c) { // (Stage 79) the pistons
 		const Piston &p = top.cells[c].meta.piston;

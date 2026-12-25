@@ -393,7 +393,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// finding on spectra, 1.9 times main's, 2026-12-25)
 		impl->room_m3 = room_pa > 0.0 ? air_mol * chem::GAS_CONSTANT * room_kelvin / room_pa : 0.0;
 		impl->outdoors = b.add_cell("outdoors");
-		air_of(impl->outdoors, 100.0 * air_mol);
+		air_of(impl->outdoors, static_cast<double>(OUTSIDE_ROOMS) * air_mol);
 		b.set_temperature(impl->outdoors, room_kelvin);
 		b.add_edge(impl->outdoors, impl->room, PHASES_NONE, 1000.0);
 		impl->vent = b.add_edge(impl->air, impl->outdoors, PHASES_GAS, 0.0);
