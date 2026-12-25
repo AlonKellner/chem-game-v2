@@ -34,7 +34,8 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 		if (ui.locate(what, x, y)) {
 			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side)
 			// (Stage 779: the clock's menu opens under its pill: into it downward)
-			way = y > note.y + note.h ? std::vector<std::array<float, 2>>{ { bx, by }, { bx, note.y + note.h + 12.0f }, { x, y } } : std::vector<std::array<float, 2>>{ { bx, by }, { ex, by }, { x, y } };
+			// (Stage 1326: rested on, a leg standing on it, until its panel opens)
+			way = y > note.y + note.h ? std::vector<std::array<float, 2>>{ { bx, by }, { bx, by }, { bx, note.y + note.h + 12.0f }, { x, y } } : std::vector<std::array<float, 2>>{ { bx, by }, { bx, by }, { ex, by }, { x, y } };
 			ui.pointer(from_x, from_y, down);
 			return true;
 		}

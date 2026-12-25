@@ -953,7 +953,7 @@ struct Ui::Impl {
 	// (Stage 1326) as drawn: a booknote's panel slides in from its edge and back over PANEL_SLIDE_S (the hand's at once:
 	// drawer_shown, panel_open, to_panel); drawn_share its share in, 0 shut to 1 open, stepped by booknotes_rest
 	std::array<double, 6> drawn_share{};
-	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage || d == Drawer::Details; }
+	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage; } // (the details open for a thing chosen, its readout: as before)
 	bool drawn_shown(Drawer d) const; // any of it on the screen
 	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
 	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut

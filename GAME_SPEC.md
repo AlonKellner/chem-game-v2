@@ -7726,11 +7726,11 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
 - **A booknote rested on, a panel slid in** (Stage 1326, `docs/TDD_1326_BOOKNOTE_REST.md`, `SM1`; the inbox,
   2026-12-25: "a brushed tab should not snap open ... a real person's pointer brushes tabs"): the pointer opens a
   booknote's panel once it has rested on the booknote `lab::BOOKNOTE_REST_S` (0.15 s, the screen's own clock, every
-  frame's): a hand that brushes it on its way elsewhere opens nothing. The keys' focus and a press open at once. Supplies,
-  Storage and the details slide in from their edge of the screen over `lab::PANEL_SLIDE_S` (0.2 s, eased) and back as
+  frame's): a hand that brushes it on its way elsewhere opens nothing. The keys' focus and a press open at once (the keys'
+  with no slide). Supplies and Storage slide in from their edge of the screen over `lab::PANEL_SLIDE_S` (0.2 s, eased) and back as
   they shut, what they cover of the bench with them (the pass's panels, their ruled glass, what they hide); a press goes
-  where the panel is drawn while it slides, where it is once it settles. The clock's menu (the screen's own, under its
-  pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
+  where the panel is drawn while it slides in, where it is once it settles (sliding shut it is shut). The details, the
+  clock's menu (the screen's own, under its pill) and an opened circuit do not slide. A play or a test that jumps rests by `Ui::hand_rests` (the lab's time
   standing; journaled, replayed); a person-paced hand rests through frames.
 - **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) on the screen's left, the
   lab's middle clear between them; Supplies or Storage open over it hides it while they are open.

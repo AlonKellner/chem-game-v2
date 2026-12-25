@@ -27,20 +27,21 @@ and shows no jump."
    `lab::BOOKNOTE_REST_S` (0.15 s). The rest is timed by the screen's own clock (`notes_clock`), stepped at the top of
    every frame, a frame kept for the lab's batch or run beside it too. While the pointer rests on another side's
    booknote, the panel open on that side stays. The keys' focus on a booknote or a name in its panel, and a press on a
-   booknote, open at once: they are no brush.
-2. **A panel slides.** Supplies, Storage and the details slide in from their edge of the screen over
+   booknote, open at once: they are no brush. The keys' focus leaves the panels where it put them at once (no slide).
+2. **A panel slides.** Supplies and Storage slide in from their edge of the screen over
    `lab::PANEL_SLIDE_S` (0.2 s, eased by smoothstep) and slide back as they shut. What they cover of the bench moves with
-   them: the pass's panels (`room.panels`), their ruled glass, the details' cover of the pass (`covers`), the panels'
-   own bodies and drawing (`onto_screen`). As the walker halves its frame, the change of a tile at the panel's edge
+   them: the pass's panels (`room.panels`), their ruled glass, the panels' own bodies and drawing (`onto_screen`). As the walker halves its frame, the change of a tile at the panel's edge
    halves too: no row.
-3. **A press means what is drawn** (Screen's review). While a panel slides, a press, the panel's names and what lies
-   under it go by where it is drawn (`hit_open`, `hit_shift`); once it settles, by where the hand has it.
+3. **A press means what is drawn** (Screen's review). While a panel slides in, a press, the panel's names and what lies
+   under it go by where it is drawn (`hit_open`, `hit_shift`); once it settles, by where the hand has it. Sliding shut it
+   is shut: drawn going, nothing of it pressed or named (a shut panel's elements are not in the tree, §13.1).
 4. **A jump rests without time.** A play or a test that jumps (no frames between its moves: `lab::bring_into_sight`,
    `way_by_note`'s glide, `scroll_to`, the tests' `reach::locate`) rests by `Ui::hand_rests(seconds)`: the rest passes
    with the lab's time standing, and the panels are drawn where they settle. It is journaled as an input (`in.h`) and a
    screen replay rests there too. A person-paced hand (`verify`'s person, the text player) rests through frames, then
    waits out the slide before it goes on into the panel.
-5. **What does not slide.** The clock's menu (Stage 779: a card under its pill, the screen's own, outside SM1's bench)
+5. **What does not slide.** The details (opened for a thing chosen, its readout: every control of an item's, opened as it is
+   chosen, would have waited a fifth of a second to be pressed; the walks' rows were the cabinet's), the clock's menu (Stage 779: a card under its pill, the screen's own, outside SM1's bench)
    and an opened circuit (opened by a press, beside the cabinet) open and shut as before.
 
 The hand's path is unchanged: a person's pointer brushes tabs, and the screen does not open for it.

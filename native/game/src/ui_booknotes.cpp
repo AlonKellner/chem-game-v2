@@ -127,12 +127,13 @@ auto Ui::Impl::drawn_open(Drawer d) const -> Rect {
 	return r;
 }
 
+// (sliding shut it is shut: nothing of it pressed or named, as a shut panel's; it is only drawn going)
 auto Ui::Impl::hit_open(Drawer d) const -> Rect {
-	return sliding(d) ? drawn_open(d) : drawer_shown(d) ? panel_open(d) : Rect{};
+	return !drawer_shown(d) ? Rect{} : sliding(d) ? drawn_open(d) : panel_open(d);
 }
 
 auto Ui::Impl::hit_shift(Drawer d) const -> float {
-	return sliding(d) ? drawn_shift(d) : space_of(d);
+	return drawer_shown(d) && sliding(d) ? drawn_shift(d) : space_of(d);
 }
 
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
@@ -338,7 +339,7 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 }
 
 auto Ui::Impl::panels_slide(double seconds) -> void {
-	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
 		double &in = drawn_share[static_cast<size_t>(d)];
 		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
 		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
