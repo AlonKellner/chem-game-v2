@@ -1632,6 +1632,18 @@ struct Lab::Impl {
 	double item_x_cm(const Item &x) const;
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
 	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
+	// (Stage 1375) the same of all the liquid it holds (liquid_m3)
+	void puddle_shape(CellId cell, double &radius_cm, double &thick_cm) const;
+	// (Stage 1375) the last shape each puddle's cell was given: by its revision (its state and meta), the table (a knob's
+	// own) and the volume asked
+	struct PuddleShape {
+		int32_t cell = -1;
+		uint64_t revision = 0;
+		const SpeciesTable *table = nullptr;
+		double ml = 0.0, radius_cm = 0.0, thick_cm = 0.0;
+		bool all = false; // (asked of all its liquid)
+	};
+	mutable std::vector<PuddleShape> puddle_shapes;
 	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;
 	// each puddle's heat to the plate by its area
 	void follow_puddles();

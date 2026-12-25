@@ -68,8 +68,7 @@ auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
 		out.lift_cm = lift > 0.0 ? lift : -1.0;
 		// (Stage 265) on the floor, under where its way ends: its right silhouette's foot
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
-		const std::vector<rivulet::Place> way = g != nullptr ? rivulet::down(*g) : std::vector<rivulet::Place>{};
-		out.floor_cm = item_x_cm(x) + (way.empty() ? 0.0 : way.back().r);
+		out.floor_cm = item_x_cm(x) + (g != nullptr ? rivulet::foot(*g) : 0.0); // (Stage 1375: its way kept by its shape)
 	}
 	return out;
 }

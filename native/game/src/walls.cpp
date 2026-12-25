@@ -361,6 +361,29 @@ double inside_between(const glass::Vessel &v, double from, double to) {
 	return to > from ? integrate(v, from, to).inside : 0.0;
 }
 
+double knot_inside(const glass::Vessel &v, size_t j) {
+	if (j >= KNOTS) {
+		return 0.0;
+	}
+	if (!glass::kept(&v)) {
+		return inside_between(v, knot_from(v, j), knot_from(v, j + 1));
+	}
+	// (GAME_SPEC §6 "The wall", Stage 1375) pure geometry: each knot's area worked out once for each of glass::find's shapes
+	// and kept for the thread, as knots_of is
+	thread_local std::vector<std::pair<const glass::Vessel *, std::array<double, KNOTS>>> kept;
+	for (const auto &[at, areas] : kept) {
+		if (at == &v) {
+			return areas[j];
+		}
+	}
+	std::array<double, KNOTS> areas{};
+	for (size_t k = 0; k < KNOTS; ++k) {
+		areas[k] = inside_between(v, knot_from(v, k), knot_from(v, k + 1));
+	}
+	kept.emplace_back(&v, areas);
+	return areas[j];
+}
+
 double nusselt(double rayleigh, double prandtl) {
 	const double ra = std::max(rayleigh, 0.0);
 	const double shape = 1.0 + chem::portable::pow(0.492 / prandtl, 9.0 / 16.0);

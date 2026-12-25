@@ -62,7 +62,10 @@ double flux_full(const Liquid &liquid, double tension, double a, double alpha) {
 	return b * b * b * liquid.density * G * chem::portable::sin(alpha) * f / (9.0 * liquid.viscosity * m * m * m * m);
 }
 
-std::vector<Place> down(const glass::Vessel &g, double stop) {
+namespace {
+
+// the way from the brim to its foot (no stop), walked from the vessel's outside
+std::vector<Place> down_now(const glass::Vessel &g) {
 	std::vector<glass::Point> up; // the outside from the axis at the base to the brim
 	for (const glass::Piece &p : g.outside) {
 		for (int k = up.empty() ? 0 : 1; k <= SAMPLES; ++k) {
@@ -86,15 +89,55 @@ std::vector<Place> down(const glass::Vessel &g, double stop) {
 			break; // the outside rises again, or goes no lower: its foot was the last
 		}
 		const double len = chem::portable::hypot(b.r - a.r, b.y - a.y);
-		const double sine = len > 0.0 ? (a.y - b.y) / len : 1.0;
-		if (stop >= 0.0 && b.y <= stop) {
-			const double t = a.y > b.y ? (a.y - stop) / (a.y - b.y) : 1.0;
-			out.push_back(Place{ a.r + (b.r - a.r) * t, stop, sine });
-			break;
-		}
-		out.push_back(Place{ b.r, b.y, sine });
+		out.push_back(Place{ b.r, b.y, len > 0.0 ? (a.y - b.y) / len : 1.0 });
 	}
 	return out;
+}
+
+// (GAME_SPEC §11 Over the brim, Stage 1375) the way to the foot, pure geometry: walked once for each of glass::find's
+// shapes (they live as long as the program) and kept for the thread; another shape's walked again
+const std::vector<Place> &down_kept(const glass::Vessel &g, std::vector<Place> &own) {
+	if (!glass::kept(&g)) {
+		own = down_now(g);
+		return own;
+	}
+	thread_local std::vector<std::pair<const glass::Vessel *, std::vector<Place>>> ways;
+	for (const auto &[v, way] : ways) {
+		if (v == &g) {
+			return way;
+		}
+	}
+	ways.emplace_back(&g, down_now(g));
+	return ways.back().second;
+}
+
+} // namespace
+
+std::vector<Place> down(const glass::Vessel &g, double stop) {
+	std::vector<Place> own;
+	const std::vector<Place> &way = down_kept(g, own);
+	if (!(stop >= 0.0) || way.empty()) {
+		return way;
+	}
+	// (Stage 1375) the way to its foot cut where it meets `stop`: each place's sine is its piece's from the one above, as
+	// the walk made it
+	std::vector<Place> out{ way.front() };
+	for (size_t i = 1; i < way.size(); ++i) {
+		const Place &a = way[i - 1], &b = way[i];
+		if (b.y <= stop) {
+			const double t = a.y > b.y ? (a.y - stop) / (a.y - b.y) : 1.0;
+			out.push_back(Place{ a.r + (b.r - a.r) * t, stop, b.sin_alpha });
+			break;
+		}
+		out.push_back(b);
+	}
+	return out;
+}
+
+double foot(const glass::Vessel &g) {
+	std::vector<Place> own;
+	const std::vector<Place> &way = down_kept(g, own);
+	return way.empty() ? 0.0 : way.back().r;
 }
 
 Along along(const std::vector<Place> &way) {

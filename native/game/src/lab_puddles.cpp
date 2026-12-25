@@ -91,7 +91,7 @@ auto Lab::Impl::set_puddles() -> void {
 			continue;
 		}
 		double radius_cm = 0.0, thick_cm = 0.0;
-		puddle_shape(p.cell, liquid_m3(p.cell) * 1e6, radius_cm, thick_cm);
+		puddle_shape(p.cell, radius_cm, thick_cm);
 		if (!(radius_cm > 0.0)) {
 			continue;
 		}
@@ -222,11 +222,40 @@ auto Lab::Impl::puddle_shape(CellId cell, double ml, double &radius_cm, double &
 	if (cell.index < 0 || !(ml > 0.0)) {
 		return;
 	}
+	// (Stage 1375) its cell unchanged and the same volume asked: the shape it was given (a puddle is read by every vessel's
+	// dew that runs to the floor, every step)
+	const uint64_t revision = world().revision(cell);
+	auto kept = std::find_if(puddle_shapes.begin(), puddle_shapes.end(), [&](const PuddleShape &k) { return k.cell == cell.index; });
+	if (kept != puddle_shapes.end() && kept->revision == revision && kept->table == &table() && kept->ml == ml) {
+		radius_cm = kept->radius_cm;
+		thick_cm = kept->thick_cm;
+		return;
+	}
 	// its liquid's pool (Stage 165): as thick as its puddle, its rim the law's arc; a liquid that wets the floor wholly
 	// spreads no thinner than PUDDLE_LEAST_CM
 	const surface::Pool pool = surface::pool(surface::of(table(), world().snapshot_cell(cell), kelvin(cell)), ml);
 	thick_cm = pool.any ? pool.thickness : PUDDLE_LEAST_CM;
 	radius_cm = pool.any ? pool.radius : std::sqrt(ml / (PUDDLE_PI * PUDDLE_LEAST_CM));
+	if (kept == puddle_shapes.end()) {
+		kept = puddle_shapes.insert(puddle_shapes.end(), PuddleShape{ cell.index });
+	}
+	*kept = PuddleShape{ cell.index, revision, &table(), ml, radius_cm, thick_cm };
+}
+
+auto Lab::Impl::puddle_shape(CellId cell, double &radius_cm, double &thick_cm) const -> void {
+	const auto kept = std::find_if(puddle_shapes.begin(), puddle_shapes.end(), [&](const PuddleShape &k) { return k.cell == cell.index; });
+	if (kept != puddle_shapes.end() && kept->all && kept->revision == world().revision(cell) && kept->table == &table()) {
+		radius_cm = kept->radius_cm;
+		thick_cm = kept->thick_cm;
+		return;
+	}
+	const double ml = liquid_m3(cell) * 1e6;
+	puddle_shape(cell, ml, radius_cm, thick_cm);
+	for (PuddleShape &k : puddle_shapes) {
+		if (k.cell == cell.index) {
+			k.all = k.revision == world().revision(cell) && k.table == &table() && k.ml == ml; // (the one just kept: of all it holds)
+		}
+	}
 }
 
 auto Lab::Impl::puddle_radius_cm(const Puddle &p) const -> double {
@@ -234,7 +263,7 @@ auto Lab::Impl::puddle_radius_cm(const Puddle &p) const -> double {
 		return 0.0;
 	}
 	double radius = 0.0, thick = 0.0;
-	puddle_shape(p.cell, liquid_m3(p.cell) * 1e6, radius, thick);
+	puddle_shape(p.cell, radius, thick);
 	return radius;
 }
 

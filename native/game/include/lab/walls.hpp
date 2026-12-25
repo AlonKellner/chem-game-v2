@@ -52,6 +52,8 @@ const std::vector<Ring> &rings_kept(const glass::Vessel &vessel);
 
 // the inside wall's area between two heights over the base, cm^2 (2 pi r dy, the wall's slope aside)
 double inside_between(const glass::Vessel &vessel, double from, double to);
+// (Stage 1375) the same over the j-th knot (knot_from(j) to knot_from(j + 1)), kept by the shape as knots_of is
+double knot_inside(const glass::Vessel &vessel, size_t j);
 
 // Churchill and Chu's mean Nusselt number of a vertical wall (Lienhard eq. 8.13a below Ra = 1e9, laminar; eq. 8.13b
 // above it)

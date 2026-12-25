@@ -810,7 +810,36 @@ bool kept(const Vessel *v) {
 	return found;
 }
 
+namespace {
+const Vessel *find_kept(std::string_view kind, double nominal_ml);
+} // namespace
+
 const Vessel *find(std::string_view kind, double nominal_ml) {
+	// (Stage 1375) the last few found, on each thread: a vessel `find` made is kept as long as the program, so what it
+	// found stands found (every pass of every step asks for each vessel's glass, and a search holds the lock)
+	struct Found {
+		std::string kind;
+		double ml = 0.0;
+		const Vessel *v = nullptr;
+	};
+	thread_local std::array<Found, 16> found{};
+	thread_local size_t next_found = 0;
+	for (const Found &f : found) {
+		if (f.v != nullptr && f.ml == nominal_ml && f.kind == kind) {
+			return f.v;
+		}
+	}
+	const Vessel *v = find_kept(kind, nominal_ml);
+	if (v != nullptr) {
+		found[next_found] = Found{ std::string(kind), nominal_ml, v };
+		next_found = (next_found + 1) % found.size();
+	}
+	return v;
+}
+
+namespace {
+
+const Vessel *find_kept(std::string_view kind, double nominal_ml) {
 	std::vector<std::unique_ptr<Vessel>> &made = kept_made();
 	const std::lock_guard<std::mutex> hold(kept_lock());
 #ifndef CHEM_GLASSGEN
@@ -837,6 +866,8 @@ const Vessel *find(std::string_view kind, double nominal_ml) {
 	made.push_back(std::make_unique<Vessel>(std::move(*v)));
 	return made.back().get();
 }
+
+} // namespace
 
 namespace {
 

@@ -389,7 +389,11 @@ auto Lab::Impl::set_knots() -> void {
 			}
 		}
 		const double split_cm = wall_split(x, g); // (its cells' glass says where: the profile's may be a step behind)
-		const auto knot_from = [&](size_t j) { return walls::knot_from(*g, j); };
+		std::array<double, N + 1> knots{}; // (Stage 1375: its knots' heights, worked out once)
+		for (size_t j = 0; j <= N; ++j) {
+			knots[j] = walls::knot_from(*g, j);
+		}
+		const auto knot_from = [&](size_t j) { return knots[std::min(j, N)]; };
 		const auto owner = [&](size_t j) { return 0.5 * (knot_from(j) + knot_from(j + 1)) < split_cm ? size_t{ 1 } : size_t{ 2 }; };
 		// what lies at the knots, brought to what each cell holds besides its glass: scaled where it lay; spread by area
 		// where none of it lay (what a strip of glass brought, a save's first step)
@@ -422,7 +426,7 @@ auto Lab::Impl::set_knots() -> void {
 				}
 				const bool laid_outside = weights > 0.0; // (a flame's soot, by its weights: on the outside)
 				for (size_t j = 0; j < N && !(weights > 0.0); ++j) {
-					weight[j] = owner(j) == k ? walls::inside_between(*g, knot_from(j), knot_from(j + 1)) : 0.0;
+					weight[j] = owner(j) == k ? walls::knot_inside(*g, j) : 0.0;
 					weights += weight[j];
 				}
 				// what it holds over what lay there: a gain laid by the weights, a loss taken from each knot by its share, each
@@ -477,7 +481,7 @@ auto Lab::Impl::set_knots() -> void {
 			for (size_t j = 0; j < N; ++j) {
 				const double a = std::max(from, knot_from(j)), b = std::min(to, knot_from(j + 1));
 				if (owner(j) == k && b > a) {
-					const double area = walls::inside_between(*g, a, b);
+					const double area = a == knot_from(j) && b == knot_from(j + 1) ? walls::knot_inside(*g, j) : walls::inside_between(*g, a, b); // (Stage 1375: a whole knot's kept)
 					const double mid = 0.5 * (a + b);
 					out.knots.push_back(FaceKnot{ area, std::max(x.profile.at((mid - x.profile_from) * 1e-2), 1.0) });
 					which.push_back(j);
@@ -543,12 +547,12 @@ auto Lab::Impl::knots_held(const Item &x, size_t k, SpeciesId species, double mo
 			const double outside = outs != x.lying_out.end() ? std::clamp(outs->second[j], 0.0, all) : 0.0;
 			weight[j] = side < 0 ? all : (side == 1 ? outside : all - outside);
 			there += weight[j];
-			area += walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1));
+			area += walls::knot_inside(*g, j);
 		}
 	}
 	for (size_t j = 0; j < walls::KNOTS; ++j) {
 		if (owns(j)) {
-			out[j] = there > 0.0 ? mol * weight[j] / there : (area > 0.0 ? mol * walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1)) / area : 0.0);
+			out[j] = there > 0.0 ? mol * weight[j] / there : (area > 0.0 ? mol * walls::knot_inside(*g, j) / area : 0.0);
 		}
 	}
 	return out;
@@ -675,12 +679,12 @@ auto Lab::Impl::follow_knots() -> std::string {
 			for (size_t j = 0; j < N; ++j) {
 				if ((0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k) {
 					const double side = outside ? (*outs)[j] : (*all)[j] - (*outs)[j];
-					weight[j] = q < 0.0 ? std::max(side, 0.0) : walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1));
+					weight[j] = q < 0.0 ? std::max(side, 0.0) : walls::knot_inside(*g, j);
 					weights += weight[j];
 				}
 			}
 			for (size_t j = 0; j < N && !(weights > 0.0); ++j) { // (given back where none lies on its side: by area)
-				weight[j] = (0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k ? walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1)) : 0.0;
+				weight[j] = (0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k ? walls::knot_inside(*g, j) : 0.0;
 				weights += weight[j];
 			}
 			for (size_t j = 0; j < N && weights > 0.0; ++j) {

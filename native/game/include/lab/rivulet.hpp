@@ -41,6 +41,8 @@ struct Place {
 	double r = 0.0, y = 0.0, sin_alpha = 1.0;
 };
 std::vector<Place> down(const glass::Vessel &g, double stop = -1.0);
+// (Stage 1375) how far from the axis its way to the foot ends, cm (0: none): down(g)'s last place's r, kept by the shape
+double foot(const glass::Vessel &g);
 // The way's length (m), its height from the brim to its end (m), its mean sine of slope and its wall's mean half round
 // (m), each by its length.
 struct Along {
