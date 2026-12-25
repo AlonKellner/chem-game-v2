@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1147; a residue that goes whole is drawn going)
-
-- Separate's last residue, tipped onto the filter's cake, no longer goes in one frame: a residue too thin to see by its
-  height goes over a tip, paired by the same solid's move, its grains on the layer they began on. A tip's grains now
-  take the time a fall takes: the fall's time was a tenth of it since Stage 720 (centimetres divided by 100 a second
-  time). `docs/TDD_1147_RESIDUE_GOES.md`.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -92,6 +85,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1291.4 (2026-12-24, Stage 1147; a residue that goes whole is drawn going)
+
+- Separate's last residue, tipped onto the filter's cake, no longer goes in one frame: a residue too thin to see by its
+  height goes over a tip, paired by the same solid's move, its grains on the layer they began on. A tip's grains now
+  take the time a fall takes: the fall's time was a tenth of it since Stage 720 (centimetres divided by 100 a second
+  time). `docs/TDD_1147_RESIDUE_GOES.md`.
 
 ## 0.1291.3 (2026-12-24, Stage 1196; nickel sulfate loses its water when it is heated)
 
