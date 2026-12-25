@@ -166,3 +166,6 @@ the rest weighed less than it does, and the exchange was too fast.
 
 The same mistake hid the fourth warning of `copper_cycle` ("funnel's glass is strained: 59 % of what cracks it", 253.35 s, there since Stage 721); mended, it is back. The warning itself is false: the drained funnel's glass is at 52 °C, what
 is in it at 60 °C, its strain 4 %; 0.02 s after it is tipped empty, 3 mg left, 59 % is read. It is Mishap's (Stage 714's strain), in Watch's ledger. Stage 1167, wet solids, loses the warning too.
+
+Seven records were made again on main of 14:53 (a01ebe8a8) with the mend. Against main's own, two move a reading beyond its instrument's resolution: ice melted in a bath, `alum` step 19 (22.527 g of ice, now 22.500; 2.7 resolutions) and
+`freezing_point` step 14 (22.667, now 22.653; 1.4). `copper_cycle`, `extraction`, `flames`, `freezing_ideal` and `specific_heat` are within theirs: what they moved by against this branch's old records was main's.
