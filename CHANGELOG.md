@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1300; a part played alone ends at its point, or says that it missed it)
+
+- `docs/TDD_1300_A_PART_ENDS.md`. Tooling only: no behaviour of the lab and no record moves. A part of alum's or solubility's pace that missed its end
+  played on to the end of the experiment and read as three times as dear; now it stops, says so and is not recorded, and the parts are
+  held to their whole.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
