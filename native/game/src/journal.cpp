@@ -6,6 +6,8 @@
 #include "lab/sha256.hpp"
 #include "lab/tables.hpp"
 
+#include "chemdata/model.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <utility>
@@ -66,6 +68,10 @@ Journal::Journal(std::string_view host, const Lab &lab, std::string_view player)
 	if (!player.empty()) {
 		header["player"] = std::string(player); // (Stage 238)
 	}
+	// (Stage 1225, GAME_SPEC §4.1 "A model"; MODELS.md §6) the engine that ran it and the model its labs are on
+	const chemdata::ModelName model = model_of(lab.tables());
+	header["engine"] = model.engine;
+	header["model"] = json{ { "id", model.id }, { "version", model.version }, { "hash", model.hash } };
 	line(header.dump());
 	records_ = 0; // (the header is not a record)
 }
@@ -318,7 +324,12 @@ size_t Journal::records() const {
 // ---------------------------------------------------------------- the replay
 
 std::unique_ptr<Replay> Replay::open(std::string_view journal, std::string &why) {
+	return open(journal, why, builtin_tables());
+}
+
+std::unique_ptr<Replay> Replay::open(std::string_view journal, std::string &why, const Tables &on) {
 	auto out = std::unique_ptr<Replay>(new Replay());
+	out->on_ = on;
 	size_t at = 0;
 	bool header = true;
 	while (at < journal.size()) {
@@ -339,9 +350,36 @@ std::unique_ptr<Replay> Replay::open(std::string_view journal, std::string &why)
 			}
 			const json h = json::parse(text);
 			out->build_ = h.at("build").get<std::string>();
-			if (h.at("tables").get<std::string>() != table_ids(builtin_tables()).hash) {
-				why = "the journal is of other tables than this build's";
-				return nullptr;
+			// (Stage 1225, MODELS.md §6: warned, never refused) its model, and the engine that ran it (none: an older
+			// journal, the official model, any version, under any engine): its digests are held to a replay under the
+			// same alone
+			chemdata::ModelName made = chemdata::official_name();
+			made.hash.clear();
+			made.version.clear();
+			if (h.contains("model")) {
+				const json &m = h.at("model");
+				made = chemdata::ModelName{ made.engine, m.at("id").get<std::string>(), m.at("version").get<std::string>(), m.value("hash", std::string()) };
+			}
+			const chemdata::ModelName now = model_of(on);
+			made.engine = h.value("engine", now.engine);
+			out->made_ = made;
+			// (Stage 1225) digests are compared under the model's own id, whatever its version, files or engine: the official
+			// model's files change with every stage that changes data/, and a journal of it must still fail on a moved
+			// digest, never pass uncompared; another version or other files are said beside the comparison
+			const bool one = made.id == now.id;
+			out->compares_ = one;
+			std::string was = model_words(made), is = model_words(now);
+			if (was == is && !made.hash.empty() && made.hash != now.hash) { // (one id and version, other files: the hash says so)
+				was += " (its files " + made.hash.substr(0, 12) + ")";
+				is += " (its files " + now.hash.substr(0, 12) + ")";
+			}
+			if (!one) {
+				out->warning_ = "Made on " + was + " (engine " + made.engine + "), played on " + is + " (engine " + now.engine + "): readings may differ, and none is compared.";
+			} else if (h.at("tables").get<std::string>() != table_ids(on).hash) {
+				out->warning_ = "The journal is of other tables than these: readings may differ, and none is compared.";
+				out->compares_ = false;
+			} else if (!same_model(made, now)) {
+				out->warning_ = "Made on " + was + " (engine " + made.engine + "), played on " + is + " (engine " + now.engine + "): its readings are compared.";
 			}
 			continue;
 		}
@@ -372,13 +410,14 @@ bool Replay::apply(size_t n) {
 		return true; // (Stage 200: the screen's layer, a screen replay's; the lab's is what follows from it)
 	}
 	if (kind == "open" || (kind == "checkpoint" && lab_ == nullptr)) {
-		lab_ = Lab::load(r.at("save").get<std::string>(), why);
+		std::string told;
+		lab_ = Lab::load(r.at("save").get<std::string>(), why, on_, compares_ ? nullptr : &told); // (Stage 1225: on the model chosen)
 		if (!lab_) {
 			return differs(n, "its save does not load: " + why);
 		}
 		broken_ = false;
 		checkpoint_before_ = n;
-		if (lab_->digest() != r.at("digest").get<std::string>()) {
+		if (compares_ && lab_->digest() != r.at("digest").get<std::string>()) {
 			return differs(n, "its save loads to another digest");
 		}
 		last_agreed_ = n;
@@ -404,6 +443,9 @@ bool Replay::apply(size_t n) {
 			return true;
 		}
 		const bool ok = lab_->command(text, why);
+		if (!compares_) {
+			return true; // (Stage 1225: under another model, played and not compared)
+		}
 		if (ok != r.at("ok").get<bool>()) {
 			return differs(n, ok ? "the command ran, where it was refused (" + r.value("reason", std::string()) + ")" : "the command was refused (" + why + "), where it ran");
 		}
@@ -448,6 +490,9 @@ bool Replay::apply(size_t n) {
 		if (!ok) {
 			return differs(n, "the run failed: " + why);
 		}
+		if (!compares_) {
+			return true; // (Stage 1225)
+		}
 		if (done != ticks) {
 			return differs(n, "the run ran " + std::to_string(done) + " ticks, where it ran " + std::to_string(ticks));
 		}
@@ -458,7 +503,7 @@ bool Replay::apply(size_t n) {
 		if (!lab_->advance(r.at("steps").get<int64_t>(), why)) {
 			return differs(n, "the advance failed: " + why);
 		}
-		if (lab_->step() - before != r.at("steps").get<int64_t>()) {
+		if (compares_ && lab_->step() - before != r.at("steps").get<int64_t>()) {
 			return differs(n, "the advance ran another number of steps");
 		}
 		return true;
@@ -480,6 +525,11 @@ bool Replay::apply(size_t n) {
 		// too (its run, before this record, found it); an unchecked one stops taking records until the next `open`
 		broken_ = true;
 		return true;
+	}
+	if (!compares_ && (kind == "checkpoint" || kind == "mark")) {
+		checkpoint_before_ = kind == "checkpoint" ? n : checkpoint_before_;
+		last_agreed_ = n;
+		return true; // (Stage 1225: under another model, nothing compared)
 	}
 	if (kind == "checkpoint") {
 		const std::string save = lab_->save();

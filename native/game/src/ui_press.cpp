@@ -458,26 +458,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (reset_rect().has(x, y)) {
 		std::string why;
-		// (Stage 148)
-		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
-		const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
-		const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
-		if (again) {
-			begin(std::move(again), "reset");
-			if (!paired.empty() && lab->ideal() == nullptr) {
-				json c = json::parse(paired);
-				c["do"] = "shadow";
-				act(c);
-			}
-			if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
-				show_ideal(were_ideal);
-				show_sides(were_sides);
-			}
-			if (tutorial) {
-				tutorial->restart();
-				clear_report(); // (Stage 54: a report anew)
-			}
-		}
+		open_again(lab->tables(), "reset", why); // (Stage 148)
 		return;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -816,6 +797,33 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 	} else if (d >= 0) {
 		drop_draining(d, x, y);
 	}
+}
+
+// The bench opened again, fresh, on `tables` (Stage 148: the reset's, on its lab's own; Stage 1207: a model chosen, on
+// its): its tutorial from its first step, its report anew; a pair a pair again (Stage 300), shown as it was (Stage 301).
+// False, with why, where the bench does not open on them: nothing changes.
+auto Ui::Impl::open_again(const Tables &tables, const char *why_placed, std::string &why) -> bool {
+	std::unique_ptr<Lab> again = Lab::open(bench, why, tables);
+	if (!again) {
+		return false;
+	}
+	const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
+	const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
+	begin(std::move(again), why_placed);
+	if (!paired.empty() && lab->ideal() == nullptr) {
+		json c = json::parse(paired);
+		c["do"] = "shadow";
+		act(c);
+	}
+	if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
+		show_ideal(were_ideal);
+		show_sides(were_sides);
+	}
+	if (tutorial) {
+		tutorial->restart();
+		clear_report(); // (Stage 54: a report anew)
+	}
+	return true;
 }
 
 } // namespace lab
