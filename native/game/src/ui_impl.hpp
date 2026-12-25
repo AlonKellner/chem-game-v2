@@ -1240,6 +1240,18 @@ struct Ui::Impl {
 			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
 			double blended = 0.0, blended_at = 0.0;
 			const lab::drop_plume::Run *run = nullptr;
+			// (Stage 1186, SM1; GAME_SPEC §20 `drop_handover`) the share of its drop's liquid its run holds at the lab's second
+			// `when`: its crater closed, the drop just under the surface (a body: the splash's) hands its liquid to its run at a
+			// rate, over HANDOVER_UNITS of its own time unit from the run's start, eased from rest to rest; what the run does not
+			// hold the ball does, so all of it is drawn once. A plume with no splash drawn holds all of it
+			static constexpr double HANDOVER_UNITS = 1.0;
+			double handed(double when) const {
+				if (!(landed_s > 0.0) || !(unit_s > 0.0)) {
+					return 1.0;
+				}
+				const double u = std::clamp((when - from_s) / (HANDOVER_UNITS * unit_s), 0.0, 1.0);
+				return u * u * (3.0 - 2.0 * u);
+			}
 		};
 		std::vector<Plume> plumes;
 		// (Stage 1162, SM1) the solids a drop makes where it lands (the iron(III) chloride's hydroxide in water), which the

@@ -197,7 +197,10 @@ Run 51830530706 (the tip after main's merge, 0495228975), every check passing, t
 - **The crater, by displacement**, at its deepest frame: into still water 385 of its 412 pixels (93 %), over stirred
   water 534 of 558 (96 %); ethanol's 263 of 282 (93 %, told). Limit: a third.
 - **The clear crater's total internal reflection at its source's conditions**: 92 of 250 rays turned back (37 %). Limit:
-  a quarter. Through the beaker's front wall, told: 31 of 254 (12 %; it read 48 of 254, 19 %, before main's merge).
+  a quarter. Through the beaker's front wall, told: 31 of 254 (12 %). It read 48 of 254 (19 %) up to 447acc24d7, and 31
+  from a15f42ab77 on (run 4c76219d0, before main's merge): that commit draws the drop flattened on the crater's floor as a
+  body of its liquid a layer nearer the eye, in front of the crater, and the rays bent through it meet the crater's wall
+  less steeply, so fewer are turned back. Not the merge. The bare crater has no such body.
 
 Frames (strips in the run's shots), judged against Worthington: over stirred water the drop lands at the cone's foot,
 a hollow opens with the drop on its floor, the hollow lined and closing, the drop gathered as a ball under the surface,
@@ -273,7 +276,7 @@ through `trace::trace`; each ray's turns at the crater are counted by the tracer
 cylinder's axis is 49.5 cm behind the crater, so its front wall is 5 mm in front of it (nearly flat there: a ray 1 mm
 off the middle is moved under a micrometre) and the rays meet its far side at normal incidence. Held: a quarter turned
 back. Read: 92 of 250 (37 %; a hemisphere's 1 - 0.75^2 = 44 % less its edge pixels). The reading through the beaker's
-wall is told (a MESSAGE), not held: 31 of 254 (12 %) on the tip after main's merge.
+wall is told (a MESSAGE), not held: 31 of 254 (12 %), with the flattened drop in front of the crater (a15f42ab77; §5.1).
 
 **The crater's third, by displacement** (the user, q1409, 2026-12-25). The coloured drops' crater check counted a pixel
 when its colour changed by 3 %; against a plain backdrop a displaced pixel keeps its colour (29 % still, 21 % stirred).

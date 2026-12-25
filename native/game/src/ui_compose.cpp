@@ -1061,6 +1061,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 			const lab::drop_plume::Run &r = *p.run;
 			const double age = (now_s - p.from_s) / p.unit_s;
+			const double handed = p.handed(now_s); // (Stage 1186, SM1: what its drop's ball has handed it yet; the ball the rest)
 			const auto upper = std::upper_bound(r.ages.begin(), r.ages.end(), age);
 			const size_t hi = std::min(static_cast<size_t>(upper - r.ages.begin()), r.ages.size() - 1), lo = hi > 0 ? hi - 1 : 0;
 			const double between = hi > lo ? std::clamp((age - r.ages[lo]) / (r.ages[hi] - r.ages[lo]), 0.0, 1.0) : 0.0;
@@ -1087,7 +1088,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 						const auto read = [&](size_t k) {
 							return (1.0 - fz) * ((1.0 - fx) * r.column(k, x0, z0, b) + fx * r.column(k, x1, z0, b)) + fz * ((1.0 - fx) * r.column(k, x0, z1, b) + fx * r.column(k, x1, z1, b));
 						};
-						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept;
+						const double column = ((1.0 - between) * read(lo) + between * read(hi)) * a * kept * handed;
 						if (column > 0.0) {
 							grid.columns[static_cast<size_t>((z * PLUME_NX + x) * 4 + b)] += static_cast<float>(column);
 							any = true;
@@ -3964,7 +3965,18 @@ auto Ui::Impl::compose() -> void {
 			const int into = item_index(l.into), left_from = item_index(l.from);
 			const double age = at - (l.left + l.falls);
 			const drops::Splash s = drops::splash(l.across_cm, l.cm_s, l.capillary_cm, std::max(age, 0.0));
-			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || s.over) {
+			// (Stage 1186, SM1) its plume, once its crater has closed: what of the drop's liquid it has been handed yet (the ball
+			// just under the surface holds the rest, drawn on till it has handed it all)
+			double handed = 1.0;
+			if (const auto fl = flowing.find(l.into); fl != flowing.end()) {
+				for (const Flowing::Plume &p : fl->second.plumes) {
+					if (std::fabs(p.landed_s - (l.left + l.falls)) < 1.0e-9) {
+						handed = p.handed(at);
+					}
+				}
+			}
+			const bool handing = l.made && age >= s.closed_s && handed < 1.0;
+			if (into < 0 || left_from < 0 || now < l.left + l.falls - 1.0 / 30.0 || (s.over && !handing)) {
 				return true;
 			}
 			const ItemView &t = view.items[static_cast<size_t>(into)];
@@ -3980,6 +3992,15 @@ auto Ui::Impl::compose() -> void {
 			const double under = std::max(static_cast<double>(y - level) / per_cm, 0.0), from_floor = static_cast<double>(r.y + r.h - y) / per_cm - g->floor;
 			const double wide = std::max(g->radius_inside(static_cast<double>(r.y + r.h - y) / per_cm) - std::fabs(static_cast<double>(l.aside)) / per_cm, 0.0);
 			OpticsBody &body = bodies[static_cast<size_t>(vb)];
+			if (handing) {
+				// (the ball the closed crater gathered its drop into, just under the surface where it met it, handing its liquid
+				// to its plume: as much smaller as it has handed, its edge as much fainter, a body of its liquid as it fell)
+				const double its_r = 0.5 * l.across_cm, keeps = 1.0 - handed;
+				blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - its_r, 0.0, -1.0, its_r * chem::portable::cbrt(keeps), its_r * chem::portable::cbrt(keeps), its_r * chem::portable::cbrt(keeps), std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get(), keeps);
+			}
+			if (s.over) {
+				return false; // (its splash over: its ball alone, above)
+			}
 			body.crater_half = static_cast<float>(std::min(s.half, wide));
 			body.crater_depth = static_cast<float>(std::min(s.depth, 0.9 * std::max(from_floor, 0.0)));
 			body.crater_x = static_cast<float>(static_cast<double>(l.aside) / per_cm);
