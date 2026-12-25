@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1196; nickel sulfate loses its water when it is heated)
-
-- `docs/TDD_1196_HYDRATES_LOSE_WATER.md`. Green nickel sulfate heated dry gives up its water in three steps, to the tetrahydrate, the monohydrate and the yellow anhydrous
-  salt; until now it stayed the hexahydrate at any heat (found in the user's play). Its rates are an estimate, declared in GAME_SPEC §20: the steps' temperatures are measured, their energies are of other works.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -90,6 +85,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1291.3 (2026-12-24, Stage 1196; nickel sulfate loses its water when it is heated)
+
+- `docs/TDD_1196_HYDRATES_LOSE_WATER.md`. Green nickel sulfate heated dry gives up its water in three steps, to the tetrahydrate, the monohydrate and the yellow anhydrous
+  salt; until now it stayed the hexahydrate at any heat (found in the user's play). Its rates are an estimate, declared in GAME_SPEC §20: the steps' temperatures are measured, their energies are of other works.
 
 ## 0.1291.2 (2026-12-24, Stage 1216; the Windows build compiles again)
 
