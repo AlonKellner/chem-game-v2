@@ -555,6 +555,42 @@ def dequeued(items, branches):
     return [it for it in items if it["branch"] not in branches]
 
 
+def dequeued_at(items, entries):
+    """(Stage 1273) (ITEMS without ENTRIES at the tips they boarded with, the branches queued since at another tip: those
+    stay, with their state). On 2026-12-24 at 22:26 a train that had left out 693, 1228 and 1232 at 21:51 ended, and dropped
+    them by name, though each had been mended and queued again meanwhile."""
+    tips = {e["branch"]: e["tip"] for e in entries}
+    newer = {it["branch"] for it in items if it["branch"] in tips and it["tip"] != tips[it["branch"]]}
+    return [it for it in items if it["branch"] not in tips or it["branch"] in newer], newer
+
+
+def on_one_left(e, left, under=None, holds=None):
+    """(Stage 1273) The branch of LEFT [(entry, why, what)] that E is made on, at a tip E does not hold whole; or None. E
+    would land that stage's older half under its own name: 701 rode on 2026-12-24 with 693 as it had been the day before,
+    after 693 itself was left out. One that holds the left tip whole goes on (Stage 1060)."""
+    holds = holds or (lambda top, base: L.git("merge-base", "--is-ancestor", base, top, check=False).returncode == 0)
+    for x, _, _ in left:
+        try:
+            if made_on(x, e, under) and not holds(e["tip"], x["tip"]):
+                return x["branch"]
+        except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as err:
+            log(f"{e['branch']}: whether it is made on {x['branch']} not read ({type(err).__name__}: {str(err)[:80]})")
+    return None
+
+
+@beside
+def self_test_1273():
+    """(Stage 1273) A branch left out is dropped at the tip it boarded with alone; one made on a branch left out waits."""
+    e = lambda n, tip: {"branch": f"stage-{n}", "stage": n, "tip": tip}
+    items = [e(693, "new"), e(1228, "old"), e(5, "a")]
+    assert dequeued_at(items, [e(693, "old"), e(1228, "old"), e(7, "x")]) == ([items[0], items[2]], {"stage-693"})
+    under = lambda o: {"stage-701": {"693", "701"}, "stage-9": {"9"}}[o["branch"]]
+    left = [(e(1228, "t"), "conflict", []), (e(693, "new"), "version", [])]
+    assert on_one_left(e(701, "x"), left, under, lambda top, base: False) == "stage-693"
+    assert on_one_left(e(701, "x"), left, under, lambda top, base: True) is None, "held whole: carried"
+    assert on_one_left(e(9, "x"), left, under, lambda top, base: False) is None and on_one_left(e(701, "x"), [], under) is None
+
+
 def queued_again(items, carried):
     """(Stage 355) The branches a train carried that were queued again at another tip while it ran: {branch: tip}."""
     now = {it["branch"]: it["tip"] for it in items}
@@ -2189,6 +2225,10 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
         if out_since_boarded(b):  # (Stage 1099)
             log(f"{b}: taken out of the queue since it boarded: not merged, the train made without it")
             continue
+        base = on_one_left(e, left)  # (Stage 1273)
+        if base:
+            log(f"{b}: made on {base}, left out of this train, and does not hold its tip whole: not merged, queued still")
+            continue
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
         mark = os.path.join(git_dir, "golden_rerecord")
         if os.path.exists(mark):
@@ -2882,6 +2922,7 @@ def main_known(main_tip=None, known=None):
     """(Stage 337) Main's known failures (ci.known_failures) on main's tip: {entry: info}, each with "expired" where
     main first failed it over KNOWN_MOST_H hours ago; None when GitHub cannot be asked."""
     try:
+        main_tip = main_tip or (None if known else L.out("rev-parse", L.MAIN))  # (Stage 1289: the tip read is the tip noted)
         got = (known or ci.known_failures)(main_tip or L.out("rev-parse", L.MAIN))
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"main's known failures not had ({e})")
@@ -4807,6 +4848,9 @@ def failed_jobs(run, lookup=None):
 # main: 4733d31cc, carrying 951 (out at 23:41) and 1061 (23:42), was pushed to CI at 23:48 for nothing.
 # LAND_OUT_ENDS=0: only where every branch is out, as before
 OUT_ENDS = os.environ.get("LAND_OUT_ENDS", "1")
+# (Stage 1291, docs/TDD_1291_LET_GO_BEFORE_ITS_RECORDS.md; Watch, 2026-12-25 00:24) the trains ended while one was being made on
+# them (their tips): one whose records had not begun had nothing to stop yet, and made them all (17 min) to be dropped
+LET_GONE = set()
 LET_GO = []  # (Stage 1090) the threads letting a stacked train being made go (self-tests join them)
 
 
@@ -4870,12 +4914,19 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
     watching = threading.Event()
     if ref:
         def early(tip, carried):
+            if on is not None and on in LET_GONE:
+                L.STOPS[scratch] = threading.Event()
+                L.STOPS[scratch].set()
+                log(f"the train {on[:9]} below ended: {tip[:9]}, made on it, makes no records and no early run (Stage 1291)")
+                return
             if (push or push_early)(tip, [e for e, _ in carried], ref):
                 pushed.append(tip)
                 if EARLY_FATAL_ON != "0":  # (Stage 1089) its early run read while its records are made
                     L.STOPS[scratch] = threading.Event()
                     threading.Thread(target=early_fatal_watch, args=(tip, base, scratch, watching), daemon=True,
                                      kwargs={"names": [e["branch"] for e, _ in carried]}).start()
+                    if on is not None and on in LET_GONE:  # (Stage 1291: it ended between the look above and here)
+                        L.STOPS[scratch].set()
     try:
         tip, carried, left = make_train(entries, base, scratch, early=early, **({"rebase": True} if rebase else {}),
                                         **({"carry": carry} if carry else {}))
@@ -4896,7 +4947,12 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
             pass
         elif keep:
             log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
+    with Queue() as q:  # (Stage 1273) one mended and queued again since: its new tip stays, and its state
+        q.items, newer = dequeued_at(q.items, [e for e, _, _ in left])
     for e, why, what in left:
+        if e["branch"] in newer:
+            log(f"{e['branch']}: {why} at {e['tip'][:9]}: left out; queued again since at another tip: that one stays queued")
+            continue
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": records_hint(what),
                 "build": "the merged build its records are made on failed (train_files: its last lines): merge main "
@@ -4908,8 +4964,6 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None, rebase=False, 
         # knows no other outcome by that name, and would wait on
         outcome(e["branch"], "failed" if why == "build" else why, train_files=what, train_hint=hint)
         log(f"{e['branch']}: {why} ({', '.join(what)[:200]}): left out")
-    with Queue() as q:
-        q.items = dequeued(q.items, {e["branch"] for e, _, _ in left})
     if not carried:
         return None
     names = [e["branch"] for e, _ in carried]
@@ -5079,6 +5133,7 @@ def conduct_once(entries, which="game"):
         # (Stage 1090; Watch, 2026-12-24 00:05) a train being made on one that failed is let go now, not after the
         # failed one is made again (halved, bisected: a whole train's round, its early run running all the while):
         # its records stopped (Stage 1089's STOPS), its branches queued again as they were
+        LET_GONE.add(tip)  # (Stage 1291: before the look, so a stop asked for before its records begin is met there)
         e = L.STOPS.get(scratch_dir(1, which))
         if e is not None:
             e.set()
@@ -8681,6 +8736,41 @@ def self_test_1108():
         assert stacked_doomed("game", "S", "B", [], lambda: "M1", lambda a, b: True, d) is None
     finally:
         STACKED_MOVED = was
+
+
+@beside
+def self_test_1291():
+    """(Stage 1291) A train made on one that ended starts no early run and stops its records, also where the stop came
+    before they began; one made on a train still under way, or on main, is made as before."""
+    import contextlib
+    import io
+    import tempfile
+    saved_dir, saved_make, saved_watch = L.cache_dir, make_train, early_fatal_watch
+    pushes, stopped = [], []
+
+    def make(entries, base, scratch, early=None, **k):
+        carried = [(e, "c") for e in entries]
+        early("T" * 40, carried)
+        stopped.append(L.stopped(scratch))
+        return "T" * 40, carried, []
+    with tempfile.TemporaryDirectory() as d:
+        L.cache_dir = lambda: d
+        globals()["make_train"], globals()["early_fatal_watch"] = make, lambda *a, **k: None
+        try:
+            LET_GONE.add("B" * 40)
+            with contextlib.redirect_stdout(io.StringIO()):
+                for on, ends in (("B" * 40, False), ("C" * 40, False), (None, False), ("D" * 40, True)):
+                    def push(tip, entries, ref):
+                        pushes.append(on)
+                        if ends:  # (the train below ends just as the run is pushed)
+                            LET_GONE.add(on)
+                        return True
+                    prepare([{"branch": "stage-1", "tip": "a" * 40}], on or "M" * 40, d, on=on, ref="land/x", push=push)
+        finally:
+            L.cache_dir = saved_dir
+            globals()["make_train"], globals()["early_fatal_watch"] = saved_make, saved_watch
+            LET_GONE.difference_update({"B" * 40, "D" * 40})
+    assert pushes == ["C" * 40, None, "D" * 40] and stopped == [True, False, False, True], (pushes, stopped)
 
 
 def self_test_1090():
