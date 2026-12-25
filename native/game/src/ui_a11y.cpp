@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <cmath>
 #include <set>
 
@@ -295,6 +296,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (debug_shown()) {
 		out.emplace_back("debug", DEBUG);
 	}
+	if (drawer_shown(Drawer::Menu)) {
+		out.emplace_back("menu", panel_open(Drawer::Menu)); // (Stage 779, Playtest's word on 1151) the clock's menu, while open
+	}
 	return out;
 }
 
@@ -371,7 +375,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		}
 		return starts(name, "packs:") ? "packs" : starts(name, "models:") ? "models" : starts(name, "settings:") ? "settings" : "list"; // (Stage 1207: models)
 	}
-	if (layer_of(name) != LabLayer) {
+	if (layer_of(name) != LabLayer && name != "menu:experiments") { // (Stage 779: the experiments' button in the clock's menu, the bench's layer's)
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
 	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:") || starts(name, "page:open:")) {
@@ -392,8 +396,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
-	if (y < CABINET.y) {
-		return "top";
+	if (y < CABINET.y || drawer_in(x) == Drawer::Menu) {
+		return "top"; // (Stage 779: the bar's controls, in the clock's menu)
 	}
 	if (starts(name, "tab:") || starts(name, "search:supplies")) {
 		return "cabinet tabs";
@@ -579,6 +583,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				}
 			} else {
 				e.value = headline(v);
+			}
+			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {
+				// (Stage 779) its temperature, as its name's label on the bench writes it while it is chosen (`paint_item`)
+				e.value += (e.value.empty() ? "" : "; ") + text_of("%.0f C", v.celsius);
 			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
@@ -795,6 +803,34 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			out.push_back(std::move(e));
 		}
 	}
+	// (Stage 779, D28) each item's card the pointer shows (its readings by the item, on the screen): one region by its item,
+	// its value every row it reads, in order, as who reads the screen needs them
+	if (layer == LabLayer) {
+		for (const auto &[i, r] : hud_cards) {
+			if (i < 0 || i >= static_cast<int>(view.items.size())) {
+				continue;
+			}
+			std::string rows;
+			for (const DrawCommand &c : drawn.commands) {
+				if (c.type != DrawCommand::Text || !r.has(c.x + 1.0f, c.y - 0.3f * c.h)) {
+					continue;
+				}
+				const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+				rows += t.empty() ? std::string() : (rows.empty() ? "" : "; ") + t;
+			}
+			a11y::Element e;
+			e.name = "card:" + view.items[static_cast<size_t>(i)].id;
+			e.role = a11y::Role::Region;
+			e.group = "cards";
+			e.x = r.x;
+			e.y = r.y;
+			e.w = r.w;
+			e.h = r.h;
+			e.label = a11y::words_of(view.items[static_cast<size_t>(i)].id) + "'s card";
+			e.value = std::move(rows);
+			out.push_back(std::move(e));
+		}
+	}
 	// (Stage 1028, D28) what the details read, every row of it painted (the right button opens them: who reads the screen
 	// needs what they say, not their first line alone): one region, its value the rows in order
 	if (layer == LabLayer) {
@@ -918,6 +954,25 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 // one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
 // click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
 
+// (Stage 779: effusion's keys, the bench seen closer: a syringe's plunger over its body's middle and its square's, so the
+// press was the plunger's, which the tutorial refused) the point of a thing's body nearest a square's middle that the screen
+// names it at; none, the point as it was
+auto Ui::Impl::nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const -> void {
+	const std::string named = "item:" + id(item);
+	float best = std::numeric_limits<float>::infinity();
+	for (int j = 0; j <= 8; ++j) {
+		for (int k = 0; k <= 8; ++k) {
+			const float qx = body.x + body.w * static_cast<float>(j) / 8.0f, qy = body.y + body.h * static_cast<float>(k) / 8.0f;
+			const float d = (qx - square.cx()) * (qx - square.cx()) + (qy - square.cy()) * (qy - square.cy());
+			if (d < best && name_at(qx, qy, "") == named) {
+				best = d;
+				x = qx;
+				y = qy;
+			}
+		}
+	}
+}
+
 auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item) const -> bool {
 	Rect r;
 	item = -1;
@@ -958,6 +1013,7 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 				return true;
 			}
 		}
+		nearest_own(item, r, b, x, y);
 		return true;
 	}
 	const int c = std::atoi(square.c_str() + 7), row = std::atoi(square.c_str() + square.find(',') + 1);
@@ -971,6 +1027,8 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 			if (item < 0) {
 				x = r.cx();
 				y = r.cy();
+			} else if (name_at(x, y, "") != "item:" + id(item)) {
+				nearest_own(item, r, b, x, y);
 			}
 			return true;
 		}
@@ -982,12 +1040,20 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 // in the middle of the view's part of the screen (held within the room), as a page scrolls to what the keys move to
 auto Ui::Impl::reveal(const std::string &name) -> void {
 	float x = 0.0f, y = 0.0f;
-	if (!room_name(name) || !locate_area(name, x, y, nullptr) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
+	Rect area{};
+	if (!room_name(name) || !locate_area(name, x, y, &area) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
 		return;
 	}
 	float sx0 = x, sy0 = y;
 	to_screen(sx0, sy0);
-	if (in_view(sx0, sy0) && !under_panel(sx0, sy0)) {
+	// (Stage 779: galvanic_cell's keys, the bench seen closer: the meter's square, its middle half a pixel inside the screen's
+	// edge, its jack past it) shown means all of it where all of it can be: its area's corners in the view too
+	float ax0 = area.x, ay0 = area.y, ax1 = area.x + area.w, ay1 = area.y + area.h;
+	to_screen(ax0, ay0);
+	to_screen(ax1, ay1);
+	const bool fits = name.rfind("square:", 0) == 0 && ax1 - ax0 <= VIEWED.w && ay1 - ay0 <= VIEWED.h; // (a square of the bench: what stands on it is the keys' next stop)
+	const bool whole = !(area.w > 0.0f && area.h > 0.0f) || !fits || (ax0 >= VIEWED.x && ay0 >= VIEWED.y && ax1 <= VIEWED.x + VIEWED.w && ay1 <= VIEWED.y + VIEWED.h);
+	if (in_view(sx0, sy0) && whole && !under_panel(sx0, sy0)) {
 		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
 	}
 	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
@@ -1190,7 +1256,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
 		// other name, the panels the keys opened shut (a pinned one stays)
 		Drawer d = Drawer::None;
-		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
 		}
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
@@ -1207,6 +1273,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
 			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
 		}
+	}
+	float tx = 0.0f, ty = 0.0f;
+	if (int it = -1; square && kb_square_point(name, tx, ty, it) && it >= 0 && (!in_view(tx, ty) || under_panel(tx, ty))) {
+		// (Stage 779: effusion's keys, the bench seen closer: a syringe's square clear of the storage's booknote, the body its
+		// press takes it by under it, so Enter opened the panel) the point a press takes the thing by brought clear too
+		to_layout(tx, ty);
+		set_view(view_within(view_centred_on(VIEW_ROOM, tx, ty, vw.scale), VIEW_ROOM));
 	}
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
@@ -1667,7 +1740,14 @@ bool Ui::press(std::string_view name, bool menu) {
 	impl_->collect();
 	Rect r;
 	if (!impl_->kb_rect(std::string(name), r)) {
-		return false;
+		// (Stage 779) a control of the clock's menu, shut: pressed by name, the menu opened for it, as Tab's focus on it opens it
+		Impl::Side &side = impl_->right_notes;
+		const Impl::Drawer was = side.hover;
+		side.hover = Impl::Drawer::Menu;
+		if (was == Impl::Drawer::Menu || !impl_->kb_rect(std::string(name), r)) {
+			side.hover = was;
+			return false;
+		}
 	}
 	focus(name);
 	if (role_of(name) != a11y::Role::TextField || menu) {
@@ -1796,3 +1876,4 @@ auto Ui::Impl::plunger_graduation(int index) const -> double {
 }
 
 } // namespace lab
+

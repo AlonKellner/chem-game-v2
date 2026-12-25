@@ -213,6 +213,11 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
+	// (Stage 779, inbox request 673, the user: "the burner controls still can't be used") a burner's card is drawn over the
+	// bench and what stands on it: a press on its knob or on it is the card's, before anything the card covers takes it
+	if (draft.edit == Draft::None && knob_press(screen_px, screen_py)) {
+		return;
+	}
 	if (!(mods & Ui::ModRight) && press_stand_bar()) {
 		return; // (Stage 1400) a press on a standing vessel's fill bar: filled to it
 	}

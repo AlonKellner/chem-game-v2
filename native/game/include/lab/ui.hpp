@@ -36,9 +36,11 @@ struct DrawCommand {
 	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6 };
 	int32_t type = Rect;
 	uint32_t color = 0xffffffff; // 0xRRGGBBAA
-	float width = 1.0f; // Outline, Line
+	// Outline, Line: the line's width. (Stage 779, the mockup) Rect: from 2 up, its corners' radius, `count` its shadow's
+	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both
+	float width = 1.0f;
 	int32_t first = 0; // Polygon: its first point (a pair of floats). Text: the offset of its string
-	int32_t count = 0; // Polygon: how many points
+	int32_t count = 0; // Polygon: how many points. (Stage 779) Outline: from 1 up, its corners' radius (px)
 	// Rect, Outline: x, y, w, h. Line: x1, y1, x2, y2. Circle: centre and w = radius.
 	// Text: x, y of its baseline's start and h = its size. Image (Stage 61): x, y, w, h, the picture `first` of the
 	// list's images stretched over it.

@@ -100,6 +100,10 @@ struct Hand {
 	}
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what, px, py) && seen("booknote:clock", px, py)) { // (Stage 779) the notebook's button in the clock's menu: the hand by its pill first
+			glide(px, py, 0.4);
+			pause(0.2);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);

@@ -202,6 +202,17 @@ TEST_CASE("puzzle help: at a person's pace: puzzle 1 opened from the list, two h
 	float at_x = 960.0f, at_y = 540.0f;
 	const auto go = [&](const std::string &what) {
 		float x = 0.0f, y = 0.0f;
+		if (what == "menu:experiments") { // (Stage 779) its button in the clock's menu: the hand to the clock's pill first, as a person's
+			float px = 0.0f, py = 0.0f;
+			REQUIRE(ui->locate("booknote:clock", px, py));
+			for (int f = 1; f <= 30; ++f) {
+				const float s = static_cast<float>(f) / 30.0f;
+				ui->pointer(at_x + (px - at_x) * s, at_y + (py - at_y) * s, false);
+				ui->frame(1.0 / 60.0);
+			}
+			at_x = px;
+			at_y = py;
+		}
 		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) {
 			const float s = static_cast<float>(f) / 30.0f;

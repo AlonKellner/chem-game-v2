@@ -293,9 +293,11 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			if (!ui->locate(name, x, y)) {
 				continue;
 			}
-			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side: a split screen's notes in its half)
-			move(px, py, ex, by, down);
-			move(ex, by, x, y, down);
+			// (into the panel beside it, on its side: a split screen's notes in its half; Stage 779: under the clock's pill, down)
+			const bool under = y > note.y + note.h;
+			const float ex = under ? bx : x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, ey = under ? note.y + note.h + 12.0f : by;
+			move(px, py, ex, ey, down);
+			move(ex, ey, x, y, down);
 			px = x, py = y;
 			return true;
 		}

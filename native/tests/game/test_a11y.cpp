@@ -116,7 +116,7 @@ const Element *find(const std::vector<Element> &tree, const std::string &name) {
 }
 
 // (Stage 679) the pointer away from every panel ("") or over a booknote, its panel open
-const std::vector<std::string> PANELS{ "", "booknote:supplies", "booknote:storage", "booknote:details" };
+const std::vector<std::string> PANELS{ "", "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }; // (Stage 779: the clock's menu)
 void pointed(lab::Ui &ui, const std::string &note) {
 	float x = 960.0f, y = 200.0f;
 	if (!note.empty()) {
@@ -274,6 +274,7 @@ TEST_CASE("a11y: the author's screen, its palette every kind in the cabinet: eve
 TEST_CASE("a11y: D28's self-test: a tree with an element's rectangle moved, a name left out, a label emptied, each found (Stage 262)") {
 	pupil::Pupil p;
 	p.frames(2);
+	pointed(*p.ui, "booknote:clock"); // (Stage 779: the clock's menu open, its pause in the tree)
 	const std::vector<Element> tree = p.ui->elements();
 	REQUIRE(faults(*p.ui, tree, true, 20).empty());
 	std::vector<Element> moved = tree;
@@ -352,8 +353,14 @@ TEST_CASE("a11y: Tab and Shift+Tab reach every control and each grid's group onc
 	}
 	std::vector<std::string> path;
 	std::set<std::string> reached_groups, reached;
-	for (size_t k = 0; k < controls.size() + grids.size(); ++k) {
+	// (Stage 779: the clock's menu opened by its booknote's stop, its controls in the ring after it: round until the first
+	// comes again, at most twice the stops counted)
+	for (size_t k = 0; k < 2 * (controls.size() + grids.size()); ++k) {
 		p.ui->key(lab::Ui::KeyTab);
+		if (!path.empty() && p.ui->focused() == path.front()) {
+			p.ui->key(lab::Ui::KeyBackTab); // (back to the last, as it was)
+			break;
+		}
 		path.push_back(p.ui->focused());
 		reached.insert(p.ui->focused());
 		for (const Element &e : p.ui->elements()) {
@@ -369,6 +376,16 @@ TEST_CASE("a11y: Tab and Shift+Tab reach every control and each grid's group onc
 		CHECK_MESSAGE(reached_groups.count(g) == 1, g << " not reached by Tab");
 	}
 	p.ui->key(lab::Ui::KeyTab);
+	if (p.ui->focused() != path.front()) { // (what went round, and what was counted to)
+		std::string went, counted;
+		for (const std::string &n : path) {
+			went += " " + n;
+		}
+		for (const std::string &n : controls) {
+			counted += " " + n;
+		}
+		MESSAGE("Tab went:" << went << "\ncontrols:" << counted << "\nthen: " << p.ui->focused());
+	}
 	CHECK(p.ui->focused() == path.front()); // (round)
 	p.ui->key(lab::Ui::KeyBackTab);
 	CHECK(p.ui->focused() == path.back());
