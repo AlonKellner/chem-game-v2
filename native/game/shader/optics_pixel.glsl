@@ -3957,13 +3957,19 @@ float cut_of(float lo, float hi, float surface, float open) {
 }
 vec2 slab_seen(vec2 s, float surface, float open) {
 	float lo = cut_of(s.x, s.y, surface, open);
-	return s.y > lo ? vec2(lo, s.y) : vec2(0.0);
+	return s.y > lo ? vec2(lo, s.y) : vec2(0.0, 0.0);
 }
 int slab_at(int block, float level) {
 	float surface = shape_vec(block + 3).w;
 	float open = seen_open(block);
-	vec4 a = vec4(slab_seen(shape_vec(block + 15).xy, surface, open), slab_seen(shape_vec(block + 15).zw, surface, open));
-	vec4 b = vec4(slab_seen(shape_vec(block + 16).xy, surface, open), slab_seen(shape_vec(block + 16).zw, surface, open));
+	vec4 a0 = shape_vec(block + 15);
+	vec4 b0 = shape_vec(block + 16);
+	vec2 s0 = slab_seen(vec2(a0.x, a0.y), surface, open);
+	vec2 s1 = slab_seen(vec2(a0.z, a0.w), surface, open);
+	vec2 s2 = slab_seen(vec2(b0.x, b0.y), surface, open);
+	vec2 s3 = slab_seen(vec2(b0.z, b0.w), surface, open);
+	vec4 a = vec4(s0.x, s0.y, s1.x, s1.y);
+	vec4 b = vec4(s2.x, s2.y, s3.x, s3.y);
 	return level > a.x && level < a.y ? 0 : level > a.z && level < a.w ? 1 : level > b.x && level < b.y ? 2 : level > b.z && level < b.w ? 3 : -1;
 }
 vec2 slab_met(vec2 slab, float level, float rising, vec2 best) {
