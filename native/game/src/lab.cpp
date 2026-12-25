@@ -446,11 +446,9 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(impl->stack, air_mol);
 				b.set_temperature(impl->stack, room_kelvin);
 				b.add_edge(impl->stack, impl->room, PHASES_NONE, 1000.0);
-				// each pump's work is the mains', along an edge into the cell it pumps into, as a bell jar's is (Stage 101)
+				// (their work edges are added with the bell jar's, once the mains reservoir is in the world)
 				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_NONE, 0.0);
-				impl->hood_face_work = b.add_edge(impl->mains, impl->hood, PHASES_NONE, 0.0);
 				impl->hood_duct = b.add_edge(impl->hood, impl->stack, PHASES_NONE, 0.0);
-				impl->hood_duct_work = b.add_edge(impl->mains, impl->stack, PHASES_NONE, 0.0);
 				impl->hood_draw = drawn;
 			}
 		}
@@ -1115,6 +1113,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		impl->items.push_back(tray);
 		// the mains (Stage 32): what does the stirrers' work, along an edge to every vessel (no heat, no matter)
 		impl->mains = b.add_reservoir("mains", WORK_KELVIN);
+		if (impl->hood.index >= 0) {
+			// (Stage 1329) each of the hood's two pumps takes its work from the mains along an edge into the cell it
+			// pumps into, as a bell jar's pump does. They are added here and not with the hood itself because the mains
+			// is made here: an edge naming a cell the world does not yet have refuses the whole bench.
+			impl->hood_face_work = b.add_edge(impl->mains, impl->hood, PHASES_NONE, 0.0);
+			impl->hood_duct_work = b.add_edge(impl->mains, impl->stack, PHASES_NONE, 0.0);
+		}
 		for (Item &item : impl->items) {
 			if (item.kind == Kind::Vessel) {
 				item.stirs = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
