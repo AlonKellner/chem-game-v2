@@ -270,6 +270,7 @@ const Object &item() {
 		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
+	static const Object water_tap{ .name = "a water tap on its main" }; // (Stage 1164)
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -308,6 +309,7 @@ const Object &item() {
 			{ "density_meter", &density_meter },
 			{ "ultracentrifuge", &ultracentrifuge },
 			{ "analytical_ultracentrifuge", &analytical },
+			{ "water_tap", &water_tap },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;

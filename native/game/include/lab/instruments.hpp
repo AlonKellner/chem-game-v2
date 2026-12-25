@@ -89,6 +89,12 @@ struct Refractometer {
 Refractometer refractometer();
 // the air's index at its line, at `kelvin` and `pa`: Ciddor's standard dry air's, its refractivity as the air's density
 double air_index(const Refractometer &m, double kelvin, double pa);
+// (Stage 1164, GAME_SPEC §13 water tap) a bench's cold tap: open all the way its flow, its nozzle's bore and rim, how far
+// past its foot its spout stands, and what its main holds
+struct WaterTap {
+	double full_ml_s = 100.0, bore_mm = 8.0, rim_mm = 5.0, reach_squares = 3.0, main_mol = 5.0e4;
+};
+WaterTap water_tap();
 // (Stage 474, GAME_SPEC §13 density meter) a portable oscillating U-tube density meter (an Anton Paar DMA 35)
 struct DensityMeter {
 	double low = 0.0, high = 3.0, resolution = 1e-4, accuracy = 1e-3; // g/cm^3

@@ -66,11 +66,14 @@ a11y::Role role_of(std::string_view name) {
 	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
-	for (const char *f : { "search:", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
+	for (const char *f : { "search:", "compendium:search", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
 		     "notebook:plan:grams", "notebook:plan:purity", "library:filter", "settings:name", "edit:name", "edit:says", "edit:seconds", "edit:value", "volts:", "amps:" }) {
 		if (starts(name, f)) {
 			return Role::TextField;
 		}
+	}
+	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
+		return Role::Row; // (Stage 1277) a compendium's row
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:")) {
 		return Role::Row;
@@ -334,6 +337,12 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (layer_of(name) != LabLayer) {
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
+	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:")) {
+		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them
+	}
+	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
+		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
 		if (at.has(x, y)) {
@@ -372,7 +381,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
 bool Ui::Impl::a11y_grid(std::string_view group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
-			group == "cabinet tabs";
+			group == "cabinet tabs" || group == "names" || group == "compendium rows";
 }
 
 auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::Element> {
@@ -615,6 +624,21 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 													 : "its gas's valve shut: press to hold";
 			}
 		}
+		if (cards::Content content; (starts(name, "name:") || starts(name, "element:")) && cards::content_of(name, table_of(view.table), content)) {
+			e.label = content.label; // (Stage 1254, §13.26) a name, told with its card's facts; pinned, on
+			e.value = content.said;
+			for (const NameCard &c : name_cards) {
+				e.state |= c.open && c.pinned && c.name == name ? a11y::On : 0u;
+			}
+		}
+		if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) { // (Stage 1277) a row: its name, told as words
+			for (const compendium::Row &row : comp().rows) {
+				if (name == "compendium:" + row.species) {
+					e.label = row.first;
+					e.value = compendium::said(row);
+				}
+			}
+		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
 			const bool whose_room = name == "safety:room";
 			const double left = whose_room ? view.room_air : view.lungs;
@@ -694,8 +718,16 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	// needs what they say, not their first line alone): one region, its value the rows in order
 	if (layer == LabLayer) {
 		std::string rows;
+		bool plain_said = false;
 		for (const DrawCommand &c : drawn.commands) {
 			if (c.type != DrawCommand::Text || !READOUT.has(c.x + 1.0f, c.y)) {
+				continue;
+			}
+			if (c.w >= 1.0f) { // (Stage 1254) a lesson painted in runs: its words, as its lines were painted before
+				for (const std::string &l : plain_said ? std::vector<std::string>() : tutor_plain) {
+					rows += (rows.empty() ? "" : "; ") + l;
+				}
+				plain_said = true;
 				continue;
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
@@ -758,6 +790,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (!made && std::pair{ y, x } < it->second) {
 			it->second = { y, x };
 		}
+	}
+	if (const auto names = first.find("names"), card = first.find("tutorial"); names != first.end() && card != first.end()) {
+		names->second = { card->second.first, card->second.second + 0.5f }; // (Stage 1254) a lesson's names next after its card: the panel the keys opened for it stays open
 	}
 	// (Stage 1245) the labels stand apart from the order's making, each then put after its vessel's element
 	std::vector<a11y::Element> worn;
@@ -1500,6 +1535,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			const int was = cabinet_from;
 			cabinet_scroll(dy);
 			spoken = cabinet_from == was ? std::string(dy > 0 ? "the cabinet's end" : "the cabinet's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
+		} else if (e.group == "compendium rows" && dy != 0) {
+			// (Stage 1277) past the compendium's last row in sight (or its first): it scrolls a row, as the wheel does
+			const float was = comp_to;
+			comp_scroll_by(static_cast<float>(dy) * COMP_ROW);
+			spoken = comp_to == was ? std::string(dy > 0 ? "the list's end" : "the list's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		}
 		return true;
 	}
@@ -1562,6 +1602,16 @@ std::string Ui::take_spoken() {
 
 std::string Ui::covered(std::string_view name) const {
 	float x = 0.0f, y = 0.0f;
+	if (impl_->a11y_layer() == LabLayer && impl_->room_name(name) && place_of(name, x, y)) {
+		// (Stage 1230) a booknote's panel, pinned open over it: Ui::locate finds nothing there, and the tree still has the thing
+		impl_->to_screen(x, y);
+		if (const Impl::Drawer d = impl_->panel_over(x, y, false); d != Impl::Drawer::None) {
+			return d == Impl::Drawer::Circuit ? "circuit" : std::string(Impl::booknote_name(d)) + " panel";
+		}
+		if (impl_->help_at(x, y)) {
+			return "puzzle help"; // (Stage 1171's card, as a11y_regions names it)
+		}
+	}
 	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();
 }
 
