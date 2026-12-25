@@ -95,13 +95,15 @@ const Splashes &splashes() {
 	return made;
 }
 
-// the crater's energy balance (SI): its radius's time from nothing to `r`, by the substitution r = Rm (1 - w^2) (the rate
-// falls to nothing at Rm as the root of what is left: the integrand stays finite there), Simpson's rule
+// the crater's energy balance (SI): its radius's time from nothing to `r`, by the substitution r = Rm (1 - w^2), Simpson's
+// rule. What is left of the energy at r, E - 1/4 g r^4 - (sigma / rho) r^2, is (Rm^2 - r^2) (1/4 g (Rm^2 + r^2) + sigma / rho)
+// (E the same at Rm), and Rm^2 - r^2 = Rm^2 w^2 (2 - w^2): so dt/dw has no w in its root to cancel, and no difference of
+// near numbers is taken near Rm (where a difference rounds otherwise on one machine than another)
 struct Balance {
-	double energy = 0.0, gravity = 0.0, tension = 0.0, xi = 0.0, most = 0.0;
-	double rate_inverse(double r) const { // dt / dR
-		const double left = energy - 0.25 * gravity * r * r * r * r - tension * r * r;
-		return left > 0.0 ? std::sqrt(xi * r * r * r / left) : 0.0;
+	double gravity = 0.0, tension = 0.0, xi = 0.0, most = 0.0;
+	double per_w(double w) const { // dt / dw
+		const double r = most * std::max(1.0 - w * w, 0.0);
+		return 2.0 * most * std::sqrt(xi * r * r * r / (most * most * (2.0 - w * w) * (0.25 * gravity * (most * most + r * r) + tension)));
 	}
 	double time_to(double r) const {
 		const double from = std::sqrt(std::max(1.0 - r / most, 0.0));
@@ -109,9 +111,7 @@ struct Balance {
 		const double h = (1.0 - from) / N;
 		double sum = 0.0;
 		for (int k = 0; k <= N; ++k) {
-			const double w = from + h * k, at = most * (1.0 - w * w);
-			const double f = w > 0.0 ? rate_inverse(at) * 2.0 * most * w : 2.0 * std::sqrt(xi * most * most * most / (gravity * most * most * most + 2.0 * tension * most)) * std::sqrt(most); // (w -> 0: the limit)
-			sum += f * (k == 0 || k == N ? 1.0 : k % 2 == 1 ? 4.0 : 2.0);
+			sum += per_w(k == N ? 1.0 : from + h * k) * (k == 0 || k == N ? 1.0 : k % 2 == 1 ? 4.0 : 2.0); // (its last point at 1 itself: from + h N rounds past 1, as a multiply-add rounds on one machine and not another, and the root of a negative r^3 is no number)
 		}
 		return sum * h / 3.0;
 	}
@@ -139,11 +139,11 @@ Splash splash(double across_cm, double cm_s, double capillary_cm, double age_s) 
 	const double tension = G * a * a; // (sigma / rho)
 	// the crater: its greatest radius, and the time the balance takes to it
 	Balance b;
-	b.energy = 2.0 / 3.0 * chem::portable::pow(u * u / (G * ri), c.phi_fr) * ri * ri * ri * u * u;
+	const double energy = 2.0 / 3.0 * chem::portable::pow(u * u / (G * ri), c.phi_fr) * ri * ri * ri * u * u;
 	b.gravity = G;
 	b.tension = tension;
 	b.xi = c.xi;
-	b.most = std::sqrt((std::sqrt(tension * tension + G * b.energy) - tension) / (0.5 * G));
+	b.most = std::sqrt((std::sqrt(tension * tension + G * energy) - tension) / (0.5 * G));
 	const double balance_s = b.time_to(b.most), front = c.front * u;
 	const double open_s = std::max(balance_s, b.most / front); // (to its greatest, its front no faster than half the drop)
 	const auto opening = [&](double t) { return std::min(front * t, b.radius_at(std::min(t, balance_s))); };

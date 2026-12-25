@@ -3570,7 +3570,8 @@ auto Ui::Impl::compose() -> void {
 						l->made = its != nullptr ? std::make_shared<const LayerView>(*its) : nullptr;
 					}
 					l->from = v.id, l->into = onto.id, l->left = left, l->falls = a.falls_s, l->across_cm = 2.0 * whole;
-					l->cm_s = 100.0 * contents::GRAVITY * a.falls_s, l->capillary_cm = v.capillary_cm > 0.0 ? v.capillary_cm : 0.27;
+					l->cm_s = contents::GRAVITY * a.falls_s; // (GRAVITY in cm/s^2: what it has fallen for, from rest)
+					l->capillary_cm = v.capillary_cm > 0.0 ? v.capillary_cm : 0.27;
 					l->aside = column_of(axis_x) - to_r.cx(), l->aloft = true;
 				}
 				// (Stage 1190) a layer nearer the eye than its vessel, as a held vessel's stream is: the pass meets one thing of

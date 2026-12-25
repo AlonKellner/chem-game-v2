@@ -215,8 +215,16 @@ void held(const Watch &w, const Law &law, bool clear) {
 void watch(const char *from, const char *into, bool stirred, bool clear, const char *shots, const char *what) {
 	Drip d(from, into, stirred);
 	Watch w(d);
-	const Law law = law_for(d);
-	const Handovers h = follow(d, shots, 24, false, {}, [&](Drip &at, int since) { w.read(at, since); });
+	Law law;
+	bool lawful = false;
+	const Handovers h = follow(d, shots, 24, false, {}, [&](Drip &at, int since) {
+		if (!lawful) { // (the drop's size as its tip makes it, read while it is open: a shut burette tells none)
+			law = law_for(at);
+			lawful = true;
+		}
+		w.read(at, since);
+	});
+	REQUIRE(law.depth > 0.0);
 	report(h, what);
 	report(w);
 	held(w, law, clear);
