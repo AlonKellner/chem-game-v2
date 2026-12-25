@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-779",
+ "kind": "check",
+ "ltc": "*Stage 1180*",
+ "made": 1798160747,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check area=lab ltc=*Stage 1180*",
+ "worktree": "stage-779"
+}
