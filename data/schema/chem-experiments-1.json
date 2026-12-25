@@ -31,6 +31,13 @@
           "items": {
             "$ref": "#/$defs/experiment"
           }
+        },
+        "models": {
+          "description": "(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -154,6 +161,10 @@
         "explain": {
           "description": "(Stage 1174) a puzzle's optional walk-through of its solution",
           "type": "string"
+        },
+        "number": {
+          "description": "(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title",
+          "type": "integer"
         }
       },
       "required": [
@@ -247,6 +258,10 @@
         "shadow": {
           "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
           "$ref": "#/$defs/shadow"
+        },
+        "model": {
+          "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
+          "$ref": "#/$defs/model"
         }
       },
       "required": [
@@ -278,7 +293,7 @@
           "description": "(Stage 65) its carbon dioxide, a share of its air by moles (0: none) [ppm]",
           "type": "number",
           "minimum": 0.0,
-          "maximum": 100000.0
+          "maximum": 500000.0
         },
         "humidity_pct": {
           "description": "(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry) [%]",
@@ -4689,6 +4704,29 @@
           ]
         }
       },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "description": "(Stage 1225) a model by its id, version and identity",
+      "properties": {
+        "id": {
+          "description": "its id (\"official\", \"dev\")",
+          "type": "string"
+        },
+        "version": {
+          "description": "its version: a date and a counter (\"2026.12.24.1\")",
+          "type": "string"
+        },
+        "hash": {
+          "description": "its identity: the SHA-256 of its files (none: any of that version)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
       "additionalProperties": false
     },
     "tutorial": {

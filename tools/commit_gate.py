@@ -30,6 +30,7 @@ docs/TDD_364_GATES_YIELD.md).
   then), make play-ready of a tip ready to look at, make remote-check of one it is asked to wait for. A tip some gate
   judges already (its own, or one below it through documents alone: `judged`) asks nothing.
 """
+import calendar
 import contextlib
 import io
 import json
@@ -191,6 +192,36 @@ def trains_waiting(api):
                if j.get("status") == "queued" and linux(j))
 
 
+# (Stage 1379, docs/TDD_1379_BEFORE_THE_SHARDS.md; the inbox's yes, 2026-12-25 11:45) a train wants some eight runners at once as its
+# build ends. trains_waiting sees them only then, and what was asked while it built had the runners: 13 jobs of branch gates and
+# remote runs a train, 3 runners free, its last shard started 7 min later. A build this old counts as jobs that wait.
+# CI_HOLD_BUILD=0: as before
+HOLD_BUILD = os.environ.get("CI_HOLD_BUILD", "1")
+BUILD_NEAR_S = float(os.environ.get("CI_BUILD_NEAR_S") or 300)
+
+
+def trains_building(api, now=None):
+    """(Stage 1379) How many trains' gates have a build that has run BUILD_NEAR_S and no shard's job made yet."""
+    if HOLD_BUILD == "0":
+        return 0
+    now, n = time.time() if now is None else now, 0
+    for r in api("actions/workflows/preland.yml/runs?per_page=30").get("workflow_runs", []):
+        if r.get("status") == "completed" or not (r.get("head_branch") or "").startswith("land/train"):
+            continue
+        jobs = api(f"actions/runs/{r['id']}/jobs?filter=latest&per_page=100").get("jobs", [])
+        if any("shard-" in (j.get("name") or "") for j in jobs):
+            continue
+        n += any("build-linux" in (j.get("name") or "") and j.get("status") == "in_progress" and j.get("started_at")
+                 and now - calendar.timegm(time.strptime(j["started_at"], "%Y-%m-%dT%H:%M:%SZ")) >= BUILD_NEAR_S for j in jobs)
+    return n
+
+
+def trains_wanting(api):
+    """(Stage 1379) Trains' jobs that wait for a runner, and builds whose shards will soon: what a session's asks and remote runs
+    give way to. Main's own gate gives way to the first alone (trains_waiting)."""
+    return trains_waiting(api) + trains_building(api)
+
+
 def trains_first(api, n, waiting=None, sleep=time.sleep, clock=time.time, most=None, say=None):
     """(Stage 1013) A run off land/* about to start its N shards waits here while a train's job waits for a runner,
     HOLD_MOST_S at most: GitHub gives a free runner to whoever asked first, and knows no priority. This holds the one
@@ -210,13 +241,13 @@ def trains_first(api, n, waiting=None, sleep=time.sleep, clock=time.time, most=N
         held = clock() - began
         if not jobs or held + HOLD_POLL_S > most:
             if said and say:
-                say(f"waited {held / 60:.0f} min for the trains; asked now" + (f" ({jobs} of their jobs wait yet)" if jobs else ""))
+                say(f"waited {held / 60:.0f} min for the trains; asked now" + (" (they wait yet)" if jobs else ""))
             elif said:
                 print(f"ci: {n} shards held {held / 60:.0f} min for the trains" + (f"; {jobs} of theirs wait yet" if jobs else ""),
                       file=sys.stderr)
             break
         if not said and say:
-            say(f"{jobs} jobs of a train wait for a runner: the gate is asked once they have one, in {most / 60:.0f} min at most. It "
+            say(f"a train's jobs wait for a runner, or will as its build ends: the gate is asked once they have one, in {most / 60:.0f} min at most. It "
                 "waits here, on no runner and no slot of this Mac; run it in the background")
             said = True
         if not said:
@@ -312,7 +343,7 @@ def yield_here(api, sha, say, waiting=None, sleep=time.sleep, clock=time.time, m
             return 0.0
     except (RuntimeError, OSError, ValueError, KeyError):
         return 0.0  # (the ask itself says what GitHub answers)
-    return trains_first(api, 2, waiting, sleep, clock, most, say)
+    return trains_first(api, 2, waiting or (lambda: trains_wanting(api)), sleep, clock, most, say)  # (Stage 1379)
 
 
 def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_SEEN_S, tip=origin_tip):
@@ -466,6 +497,19 @@ def self_test_1013():
         return {"jobs": [{"labels": l, "status": s} for l, s in jobs[int(path.split("/")[2])]]}
     if trains_waiting(api) != 2:
         bad.append(f"trains_waiting: {trains_waiting(api)}, wanted 2")
+
+    # (Stage 1379) a train whose build has run five minutes, its shards not made; a young build, one with shards, one not a train's
+    at = lambda s: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s))
+    build = lambda s, status="in_progress": {"name": "gate (full) / build-linux", "status": status, "started_at": at(s), "labels": u}
+    shard = {"name": "gate (full) / shard-linux (0)", "status": "queued", "labels": u}
+    for name, branch, js, want in [("near its end", "land/train2", [build(1000)], 1), ("young", "land/train2", [build(1400)], 0),
+                                   ("its shards made", "land/train2", [build(1000, "completed"), shard], 0),
+                                   ("not started", "land/train2", [{**build(1000, "queued"), "started_at": None}], 0),
+                                   ("a branch's", "land/stage-9", [build(1000)], 0)]:
+        got = trains_building(lambda p: {"workflow_runs": [{"id": 1, "status": "in_progress", "head_branch": branch}]}
+                              if p.startswith("actions/workflows/") else {"jobs": js}, 1500.0)
+        if got != want:
+            bad.append(f"trains_building, {name}: {got}, wanted {want}")
 
     def held(n, answers, most=600):
         now, left = [0.0], list(answers)
