@@ -215,6 +215,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1479.10 (2026-12-25, Stage 1449; known-wrong limits that hold again are held)
+
+- **Three warned limits are held again** (QA, the findings ledger's Q-3; the Inbox's word;
+  `docs/TDD_1449_KNOWN_WRONGS_HELD_AGAIN.md`): a heap's first grain no longer draws the floor's whole sheet in one frame
+  (q547), strontium's flame bands carry 0.99 of its light, and calcium's and strontium's flame light are back within
+  their limits (Stage 1222's): each is a CHECK again, and calcium is off the flame colours' known-wrong list. The
+  thirteen still failing are listed for the user with their decisions.
+  - **No record moves**: tests alone, tightened.
+
 ## 0.1479.9 (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
 
 - `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;
