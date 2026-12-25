@@ -56,64 +56,65 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6104,
+					"all_steps": 5864,
 					"most_steps": 233,
-					"samples": 95,
-					"work_all": 107144961312,
+					"samples": 91,
+					"work_all": 98117357195,
 					"work_most": 4154075327,
 					"x100": {
-						"all_steps": 1655,
+						"all_steps": 1601,
 						"most_steps": 215,
-						"samples": 95,
-						"work_all": 26688376137,
+						"samples": 91,
+						"work_all": 24966522558,
 						"work_most": 3562811719
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				},
 				{
-					"all_steps": 4200,
-					"most_steps": 60,
-					"samples": 70,
-					"work_all": 78149000220,
-					"work_most": 1289608505,
+					"all_steps": 4142,
+					"most_steps": 62,
+					"samples": 69,
+					"work_all": 71871938636,
+					"work_most": 1181741510,
 					"x100": {
-						"all_steps": 743,
-						"most_steps": 15,
-						"samples": 70,
-						"work_all": 13869949160,
-						"work_most": 277449400
+						"all_steps": 760,
+						"most_steps": 22,
+						"samples": 69,
+						"work_all": 13095636009,
+						"work_most": 351270948
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3",
+					"work_why": "Stage 693 pour of all ends a step sooner, so alum part 1 heaviest command moves: 1.27 of its record at 100x, a twelfth of the whole longest; accepted by the inbox under the pace authority (q1309)."
 				},
 				{
-					"all_steps": 3900,
+					"all_steps": 4080,
 					"most_steps": 60,
-					"samples": 65,
-					"work_all": 66479105647,
-					"work_most": 1043618679,
+					"samples": 68,
+					"work_all": 64840354332,
+					"work_most": 966784213,
 					"x100": {
-						"all_steps": 652,
-						"most_steps": 11,
-						"samples": 65,
-						"work_all": 11931363826,
-						"work_most": 197125304
+						"all_steps": 670,
+						"most_steps": 10,
+						"samples": 68,
+						"work_all": 11390840001,
+						"work_most": 174253790
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				},
 				{
-					"all_steps": 5718,
+					"all_steps": 5778,
 					"most_steps": 159,
-					"samples": 90,
-					"work_all": 134252317949,
-					"work_most": 4584431278,
+					"samples": 91,
+					"work_all": 128583767916,
+					"work_most": 4392723874,
 					"x100": {
-						"all_steps": 1358,
+						"all_steps": 1372,
 						"most_steps": 155,
-						"samples": 90,
-						"work_all": 35022085921,
-						"work_most": 4466893637
+						"samples": 91,
+						"work_all": 33570848348,
+						"work_most": 4283646042
 					},
-					"points": "0149825ddec17b512132d4452b9382af9538"
+					"points": "75b3ede666b5501b10c6f69f47a23c86b4e3"
 				}
 			]
 		},
@@ -1488,7 +1489,16 @@
 				"work_all": 2460668569,
 				"work_most": 197585099
 			},
-			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them"
+			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
+			"owed": {
+				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record",
+				"work_all": 11231322594,
+				"work_most": 712968360,
+				"x100": {
+					"work_all": 4146511890,
+					"work_most": 623186584
+				}
+			}
 		},
 		"spectra": {
 			"all_steps": 567,
