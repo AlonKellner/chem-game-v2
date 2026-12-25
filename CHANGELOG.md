@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1296; the flames walk after 1195)
+
+- `docs/TDD_1296_FLAMES_WALK.md`. The flames experiment after Stage 1195's measured spectra: copper's flame is bands alone
+  (its atoms' visible lines some 0.002 against its bands' 0.79), so the walk reads the viewer's no lines there and holds
+  its peak, 546. Calcium's peak read 766: potassium left from the step before, the flame cleared only to the eye (0.005
+  umol, whose thin 766 outshines calcium's spread bands). Every "The flame clears" now waits until the flame is clean to
+  the viewer too (0.0005 umol, potassium's residue under copper's, the faintest, peak); barium's notebook step asks for
+  its bands' peak, 514 (its 553.5 nm line, taken back by its own atoms, is no longer the peak); copper's step says it lists
+  no lines. The walk holds each band's peak to its step's figure.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
