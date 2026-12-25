@@ -32,7 +32,7 @@ Main merged alone stays gated (Watch): 2 of the 16 failed, one on `label_actions
   a gate, `make play-ready`) before it waits for the trains. A failure is said in the check's own words, with its mend where they
   lack it, and no gate is asked. The conductor's own asks run none.
 - **Which checks** is read from ctest's list, `native/CMakeLists.txt`, each time: every entry that runs a script on the sources and
-  needs nothing built, 33 today. One added or renamed there is run with no change here. Two are left out by name, each with its
+  needs nothing built, 34 today. One added or renamed there is run with no change here. Two are left out by name, each with its
   reason (`LEFT`).
 - **On what the gate judges**: the commit merged with main as it is now, or alone where the merge conflicts or marks a record to be
   made again (`.github/actions/merge-main`'s rule), in a checkout of its own. The marks that main's merge drivers leave go with it.
