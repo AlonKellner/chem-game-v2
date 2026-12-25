@@ -579,7 +579,8 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
 	const std::string aimed = took(t, to(over_x, y + 0.5 * h - (boundary + 1.0) / brim * h));
 	INFO(aimed);
-	const std::string left = std::to_string(std::lround(boundary + 1.0)) + " mL";
+	// (Stage 1232) a hand pointed a millilitre off the liquids' boundary: the bar's target snaps to the boundary itself
+	const std::string left = std::to_string(std::lround(boundary)) + " mL";
 	CHECK(has(aimed, "to be left: " + left));
 	const std::string poured = took(t, "wait 20");
 	INFO(poured);

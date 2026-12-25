@@ -75,11 +75,14 @@ HUNDRED_X = 277.8  # (Stage 157) and a hundred of them
 def held(run, record, rules, top, label, owed=None):
 	"""What of one cap's figures in RUN fall short of RECORD's: the steps over its margin, the CPU under its share; each
 	a (kind, what) pair, the kind 'steps', 'cpu' or 'work'. (Stage 676) OWED, the cap's figures of a slowdown known: over the
-	record's and within those is 'owed'."""
+	record's and within those is 'owed'. (Stage 1344) Steps as well, with no margin over those: they are counted, not timed."""
 	out = []
 	more = rules['steps_over']
 	for key in ('all_steps', 'most_steps'):
 		if run[key] > record[key] * (1.0 + more):
+			if owed and run[key] <= owed.get(key, 0):
+				out.append(('owed', f"{label}{key} {run[key]}, {run[key] / record[key]:.2f} of the record's {record[key]}, {owed[key]} owed"))
+				continue
 			out.append(('steps', f"{label}{key} {run[key]}, the record's {record[key]} and a {more:.0%} margin"))
 	if counted(run, record):  # (Stage 676) the instructions in place of the CPU's share
 		for key in WORK:
@@ -114,11 +117,36 @@ def lowered(new, old, over):
 	return raised
 
 
-def lowered_row(new, old, rules, why=None, owed=None):
+STEP_CAPS = ('all_steps', 'most_steps')
+
+
+def owed_steps(cap, a, b, was, played, more, owed):
+	"""(Stage 1344) One cap's steps against the old row's, for lowered_row: (the debt's figures, what is refused). A new
+	row's own steps (A) are its record's, as ever, but where they are owed (WAS holds them, or OWED says so now) the old
+	cap (B) stays and the figure goes beside it. PLAYED: a ceiling's run (write_work), whose caps no figure moves."""
+	debt, out, at = {}, [], '' if cap is None else 'at 100x: '
+	for key in STEP_CAPS:
+		got, had = (a if played is None else played).get(key), b.get(key)
+		if not got or not had or got <= had * (1.0 + more):
+			continue
+		if owed is None and key not in was:
+			if played is not None:
+				print(f"  !! {at}{key} {got}, the record's {had}: over its cap, which only OWED= lets by (Stage 1344)")
+			continue
+		if owed is None and got > was[key]:
+			out.append(f"{at}{key} {got}, over the {was[key]} owed")
+		if played is None:
+			a[key] = had
+		debt[key] = got if owed is not None else min(got, was[key])
+	return debt, out
+
+
+def lowered_row(new, old, rules, why=None, owed=None, steps=None):
 	"""(Stage 676) An experiment's (or a part's) row NEW held to its OLD one by `lowered`, at both caps: what is over the
 	margin, said, where nothing accepts it. WHY accepts it (the ceiling raised, WHY kept beside it: `work_why`). OWED (who
 	made it so, who owes the fix) keeps the old ceiling and puts the figures beside it (`owed`), themselves a ceiling: a
-	slowdown known grows no further unseen. A row with no figure over its margin loses its `owed`."""
+	slowdown known grows no further unseen. A row with no figure over its margin loses its `owed`. (Stage 1344) STEPS: the
+	run a ceiling is written from, its steps owed as its instructions are (`owed_steps`), never raised by WHY."""
 	if not old:
 		return []
 	out, dear, had_owed = [], {}, old.get('owed') or {}
@@ -130,18 +158,23 @@ def lowered_row(new, old, rules, why=None, owed=None):
 		if a is None or not b:
 			continue
 		had = dict(a)
+		was = had_owed if cap is None else had_owed.get(cap) or {}
+		played = None if steps is None else steps if cap is None else steps.get(cap) or {}
+		debt, refused = owed_steps(cap, a, b, was, played, rules.get('steps_over', 0.10), owed)
+		out += refused
+		if debt:
+			dear.update(debt if cap is None else {cap: debt})
 		raised = lowered(a, b, over)
 		if raised and why:
 			new['work_why'] = why
 			continue
-		was = had_owed if cap is None else had_owed.get(cap) or {}
 		for key in raised:
 			a[key] = b[key]
 			if owed is None and had[key] > was.get(key, 0) * (1.0 + rules.get('owed_over', 0.05)):
 				out.append(f"{'' if cap is None else 'at 100x: '}{key} {had[key] / b[key]:.2f} of the record's")
 		if raised:
 			figures = {key: had[key] if owed is not None or key not in was else min(had[key], was[key]) for key in WORK}
-			dear.update(figures if cap is None else {cap: figures})
+			dear.update(figures if cap is None else {cap: {**debt, **figures}})
 	if none:
 		dear = had_owed
 	if dear and (owed or had_owed):
@@ -189,11 +222,18 @@ def owed_said(found, experiment, record):
 	why = (record.get('owed') or {}).get('why')
 	if not why:
 		return found
-	said = [m for kind, m in found if kind in ('cpu', 'owed')]
+	owed = record['owed']  # (Stage 1344) steps owed say nothing of the CPU's share
+	known = ('cpu', 'owed') if any(k in cap for cap in (owed, owed.get('x100') or {}) for k in WORK) or not steps_owed(owed) else ('owed',)
+	said = [m for kind, m in found if kind in known]
 	if said:  # (one line an experiment: the figure furthest over)
 		ratio = lambda m: float((re.search(r'([\d.]+) of the record', m) or [0, 0])[1])
 		print(f'!! pace: {experiment}: known, {why}: {max(said, key=ratio)}' + (f' (and {len(said) - 1} more)' if len(said) > 1 else ''))
-	return [(kind, m) for kind, m in found if kind not in ('cpu', 'owed')]
+	return [(kind, m) for kind, m in found if kind not in known]
+
+
+def steps_owed(owed):
+	"""(Stage 1344) Whether OWED holds steps."""
+	return any(key in cap for cap in (owed, owed.get('x100') or {}) for key in STEP_CAPS)
 
 
 def judged(runs, record, rules, cpu='on'):
@@ -787,6 +827,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	unrated, dearer = [], []
 	arm = {'counted': [], 'near': [], 'mains': []}  # (Stage 1323) what a hold on ARM judged, for the ask and the land
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
+	steps = {}  # (Stage 1344) and its steps: [in all, at most in a sample] at the ordinary cap and at 100x
 	ended = []  # (Stage 1159; Watch) those that did not complete under `pace` (TDD 923): named in the last line, not passed quietly
 	for i in ids:
 		run, rec = got.get(i), row_of(pace['experiments'], i)
@@ -804,6 +845,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 		else:
 			run = played_least(run, rec, pace['rules'], lambda: (runs or played)(tool, [i], 1).get(i), i)  # (Stage 1109)
 			counts = figures_row(run)
+		steps[i] = [cap.get(k) for cap in (run, run.get('x100') or {}) for k in STEP_CAPS]
 		figures[i] = {**counts,
 			'of_record': round(max([run[k] / rec[k] for k in WORK] + [run['x100'][k] / rec['x100'][k] for k in WORK
 				if run.get('x100', {}).get(k) and rec.get('x100', {}).get(k)]), 3)}
@@ -820,6 +862,8 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 		seen += 1
 		arm['counted'].append(i)
 		arm['near'] += [i] * (ratios is not None and near_ceiling(run, rec, pace['rules']))
+		for m in [m for k, m in every if k == 'steps']:  # (Stage 1344) not judged here: verify_golden does, on the train for many
+			print(f"  !! pace: {i}: steps over the cap, its verify_golden will fail: {m}")
 		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
@@ -842,6 +886,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
 	if ratios is not None:
 		print(f"check_pace: arm {json.dumps(arm)}")  # (Stage 1323) one line: tools/land.py arm_counts reads it
+	print(f"check_pace: steps {json.dumps(steps, sort_keys=True)}")  # (Stage 1344) counted: the same on every machine
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
 	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -870,7 +915,7 @@ def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
 			bad += 1
 			continue
 		new = {**{k: run[k] for k in WORK}, 'x100': {k: run['x100'][k] for k in WORK} if 'x100' in row and 'x100' in run else {}}
-		over = lowered_row(new, row, pace['rules'], why, owed)
+		over = lowered_row(new, row, pace['rules'], why, owed, run)
 		if over:
 			print(REFUSED.format(i, '; '.join(over)))
 			bad += 1
@@ -1178,6 +1223,42 @@ def self_test():
 		if [k for k, _ in misses(run, {**known, 'owed': {**known['owed'], 'work_most': 100}}, r9)] != want:
 			print(f'check_pace --self-test: owed: {what}: {misses(run, known, r9)}')
 			bad += 1
+	# (Stage 1344) steps: owed to the figure accepted and no margin over it, the old cap kept
+	r10, cap = {**r9, 'steps_over': 0.10}, {**w, 'all_steps': 100, 'most_steps': 10}
+	debt = {'why': 'q1352', 'all_steps': 137, 'x100': {'most_steps': 9}}
+	late = {**cap, 'x100': {**cap}}
+	for run, row, want, what in [
+		({**good, **cap, 'all_steps': 137}, {**cap, 'owed': debt}, ['owed'], 'the figure owed'),
+		({**good, **cap, 'all_steps': 138}, {**cap, 'owed': debt}, ['steps'], 'one step more than owed'),
+		({**good, **cap, 'most_steps': 14}, {**cap, 'owed': debt}, ['steps'], 'another count than the one owed'),
+		({**good, **late, 'x100': {**good, **cap, 'most_steps': 14}}, {**late, 'owed': {'why': 'q', 'x100': {'most_steps': 14}}}, ['owed'], 'owed at 100x'),
+		({**good, **late, 'x100': {**good, **cap, 'all_steps': 137}}, {**late, 'owed': debt}, ['steps'], 'owed at the ordinary cap alone'),
+	]:
+		if [k for k, _ in misses(run, row, r10)] != want:
+			print(f'check_pace --self-test: steps owed: {what}: {misses(run, row, r10)}')
+			bad += 1
+	if [k for k, _ in owed_said([('cpu', 'slow')], 'e', {'owed': debt})] != ['cpu'] or owed_said([('cpu', 'slow')], 'e', {'owed': {'why': 'q', 'work_all': 9}}):
+		print("check_pace --self-test: steps owed let the CPU's share by, or instructions owed do not")
+		bad += 1
+	owing = {**cap, 'owed': {'why': 'q1352', 'all_steps': 137}}
+	for new, old, owed, played, want, left, beside in [
+		({}, cap, 'q1352', {'all_steps': 137, 'most_steps': 10}, 0, None, 137),          # a ceiling's run: owed, no cap moved
+		({}, cap, None, {'all_steps': 137, 'most_steps': 10}, 0, None, None),            # nobody accepted it: said, not owed
+		({}, owing, None, {'all_steps': 130, 'most_steps': 10}, 0, None, 130),           # the debt falls
+		({}, owing, None, {'all_steps': 138, 'most_steps': 10}, 1, None, 137),           # and does not grow
+		({}, owing, None, {'all_steps': 104, 'most_steps': 10}, 0, None, None),          # paid
+		({'all_steps': 137, 'most_steps': 10}, owing, None, None, 0, 100, 137),          # the record made again: the old cap stays
+		({'all_steps': 138, 'most_steps': 10}, owing, None, None, 1, 100, 137),
+		({'all_steps': 104, 'most_steps': 10}, owing, None, None, 0, 104, None),
+		({'all_steps': 137, 'most_steps': 10}, cap, None, None, 0, 137, None),           # none owed: a record's steps as before
+		({'all_steps': 137, 'most_steps': 10}, cap, 'q1352', None, 0, 100, 137),         # a part's, owed
+	]:
+		row = {'work_all': 1000, 'work_most': 100, **new}
+		with contextlib.redirect_stdout(io.StringIO()):
+			said = lowered_row(row, old, r10, None, owed, played)
+		if len(said) != want or row.get('all_steps') != left or (row.get('owed') or {}).get('all_steps') != beside:
+			print(f'check_pace --self-test: steps owed: {new or played} on {old} ({owed}): {row}, {said}')
+			bad += 1
 	for new, old, why, owed, want, left, beside in [
 		({'work_all': 900, 'work_most': 110}, w, None, None, 0, (900, 100), None),        # fewer: lower; more within the margin: as it was
 		({'work_all': 1400, 'work_most': 100}, w, None, None, 1, (1000, 100), None),      # over it: refused
@@ -1311,6 +1392,12 @@ def self_test():
 		if got != 1 or text.count('not compared: played from other points') != 2 or 'no longer dearer' in text \
 				or not text.rstrip().endswith('1 of 3 experiments\' instructions held to ' + PACE + ': 2 not compared'):
 			print(f'check_pace --self-test: other points in a hold: {got}, {text!r}')
+			bad += 1
+		# (Stage 1344) a step cap missed is said by a hold and fails none (946's hydrate, 664 steps for 250, was seen by nobody)
+		with contextlib.redirect_stdout(io.StringIO()) as said:
+			got = hold('t', ['e'], runs=lambda t, i, j: {'e': {**cheap, 'all_steps': 9 * w['all_steps']}})
+		if got != 0 or said.getvalue().count('steps over the cap') != 1 or f'"e": [{9 * w["all_steps"]}, ' not in said.getvalue():
+			print(f'check_pace --self-test: a step cap missed in a hold: {got}, {said.getvalue()!r}')
 			bad += 1
 	PACE = saved
 	# (Stage 820) the parts' points against the golden record's: alike, made again (670's alum), one part left, none

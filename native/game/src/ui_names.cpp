@@ -129,7 +129,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 		for (const compendium::Row &r : comp().rows) {
 			add("compendium:" + r.species);
+			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
 		}
+	}
+	for (std::string &n : page_names()) {
+		add(std::move(n)); // (Stage 1295, §13.28) a page's parts, while it is shown
 	}
 	// a tutorial's report and predictions
 	if (tutorial) {

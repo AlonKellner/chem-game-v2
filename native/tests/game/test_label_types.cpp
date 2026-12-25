@@ -123,7 +123,7 @@ TEST_CASE("label types: a goal of a vessel puts its label on it, not met until i
 	REQUIRE(seen.count("label:cup:goal") == 1);
 	CHECK(seen["label:cup:goal"].value == "goal, not met: \"warm it\"");
 	CHECK(seen["label:cup:goal"].role == lab::a11y::Role::Label);
-	CHECK(seen["label:cup:goal"].actions.empty());
+	CHECK(seen["label:cup:goal"].actions == std::vector<std::string>{ "press" }); // (Stage 1246: focusable)
 	frames(*ui, 200);
 	CHECK(worn(*ui)["label:cup:goal"].value == "goal, met: \"warm it\"");
 	std::string why;

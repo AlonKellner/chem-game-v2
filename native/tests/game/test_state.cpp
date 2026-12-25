@@ -55,7 +55,7 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 	}
 }
 
-TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is refused by name (Stage 177)") {
+TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is left out and named (Stage 177; Stage 1225)") {
 	std::string why;
 	auto lab = lab::Lab::load(read("native/tests/data/saves/chem-save-1/demo_25.json"), why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
@@ -88,7 +88,8 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	REQUIRE_MESSAGE(reordered != nullptr, why);
 	CHECK(reordered->digest() == lab->digest());
 	CHECK(reordered->save() == lab->save()); // saved again, on the lab's own tables
-	// a species the tables have not: refused by its name where a cell holds it, read where none does
+	// a species the tables have not: (Stage 1225: warned, never refused) left out and named where a cell holds it, read
+	// where none does
 	json unknown = saved;
 	unknown["species"].push_back("unobtainium");
 	auto unheld = lab::Lab::load(unknown.dump(), why);
@@ -97,8 +98,11 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	unknown["cells"][1]["amount"].get_ref<json::array_t &>().resize(n + 1, 0);
 	unknown["cells"][1]["particles"].get_ref<json::array_t &>().resize(n + 1, 0);
 	unknown["cells"][1]["amount"][n] = 7;
-	CHECK(lab::Lab::load(unknown.dump(), why) == nullptr);
-	CHECK(why.find("unobtainium") != std::string::npos);
+	std::string told;
+	auto held = lab::Lab::load(unknown.dump(), why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	CHECK_MESSAGE(told.find("unobtainium, which this model has not: left out") != std::string::npos, told);
+	CHECK(held->digest() == lab->digest()); // (what is left is the lab as saved)
 }
 
 namespace {
