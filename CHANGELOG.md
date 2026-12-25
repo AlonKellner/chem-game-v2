@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1275; a flame's light past white rolled off, Bezold-Bruecke and glare)
+
+- `docs/TDD_1275_FLAME_EDGES.md`. Why a flame's edges look sharp, investigated (§1): the display flat past its white
+  first, the salt's light following the mantle's thin sheet second.
+- A light past the display's white rolls off on a shoulder (BT.2446-1 Method C's form, linear to a knee then
+  logarithmic, on the brightest channel: hue and chroma kept, Stage 82's rule): the room's white at 95 % of the signal
+  (BT.2408-9), 1000 room whites the display's white. Below the knee (0.86) nothing changes; the bench's wall is as it
+  was.
+- Bezold-Brücke: a light the display cannot show as bright as it is shown of the hue the eye sees it at, by Purdy's
+  measured shifts across 100 to 1000 trolands (Iwai, Oikawa and Motokawa's replot; a pupil by Watson and Yellott's
+  unified formula), held past 1000; what is lit never moves. The salt flames' hues move by 2° of OKLab hue or less.
+- The eye's glare: a reference of CIE 135's veil (the total glare equation as Gaussians on a pyramid) is held to the
+  equation within a tenth, at 1 % of the lights too; it is not drawn (a stage of its own, which it now permits).
+- Known wrong, still: a salt flame's edge is as sharp as its light (the next stage: the salt's glow across the hot
+  gas); none of a sodium flame's pixels is within the display (the truth's, not the display's).
+
 ## Unreleased (2026-12-24, Stage 1222; a salt flame by its real brightness, its salt load, a room dimmer)
 
 - `docs/TDD_1222_FLAME_SHAPE.md`. A salt flame's light is Planck's law at its temperature times each line's equivalent

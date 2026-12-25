@@ -225,7 +225,8 @@ TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees i
 	lab::gamut_map(with);
 	MESSAGE("shown: " << with[0] << " " << with[1] << " " << with[2]);
 	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): two drops at the feed's depth, the pixel
-	// 2700 times the display's white (blue -125), shown 0.965; the limit kept, warned
+	// 2700 times the display's white (blue -125), shown 0.965 (Stage 1275: through the shoulder, 0.947); the limit
+	// kept, warned
 	WARN(with[0] == doctest::Approx(1.0).epsilon(0.01));
 	CHECK(with[1] > 0.15);
 	CHECK(with[1] < 0.6);

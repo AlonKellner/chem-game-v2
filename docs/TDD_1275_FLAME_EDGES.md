@@ -170,3 +170,74 @@ written before the numbers it holds were read. Flames are named by position (1st
   `src/glare.cpp`); a pixel's angle a person at the bench half a metre from the bench at its own scale
   (`Ui::eye_deg_per_px`). Not drawn: its passes are a stage of their own, built only if this reference meets the
   user's condition (its veil at 1 % held to CIE's figure).
+
+### 2.2 Tests (limits set before the numbers were read)
+
+`native/tests/game/test_display.cpp`, `native/tests/game/test_glare.cpp`. None builds on Stage 1222's tip (the
+functions are new); each was run against the rule before its numbers were looked at.
+
+| Test | Limit | Reading |
+|---|---|---|
+| the shoulder: below 0.85 as it is | exact | exact |
+| the room's white's signal | 0.95 ± 0.002 (`data/display.json`) | 0.9500 (linear 0.890) |
+| the peak and past it | 1 ± 1e-6 | 1 |
+| brighter always brighter, proportions kept, no kink | strict; 1e-9; a thousandth | held |
+| the pupil, Watson and Yellott by hand | 1e-5 | 40.97, 20.53, 11.22, 6.35, 4.36 mm² at 0.01 to 1000 cd/m² |
+| Bezold-Brücke at Purdy's 21 wavelengths, three cases | 0.5 nm of the by-hand | held |
+| 589 nm a decade on (Purdy −6.5 at 590) | 5.5 to 7.5 nm shorter | 582.85 nm (6.15 shorter) |
+| nothing lit moves, at 100, 30, 10, 1 % | exact | exact |
+| held past 1000 td | 1e-9 | held |
+| a purple | under 10° of hue | 324.5° → 319.4° |
+| the screen's pixel through both (589 nm, 40 whites, lit) | red under 1, hue toward yellow | 0.920 0.242 0, hue 58.3° (1222: 0.964 0.227 0, 55.3°) |
+| glare: a 3 × 3 light of 300 whites, 0.1 to 2° | a tenth of CIE 135's eq. 8 by hand | 11.69/11.73, 2.616/2.654, 0.159/0.162, 0.0266/0.0254, 0.00418/0.00387 (+8 % at 2°) |
+| glare at 1 %: beside the 7th flame, 0.1, 0.3, 0.6° | a tenth | 4.317/4.307, 2.139/2.157, 1.124/1.142 display whites |
+
+The glare reference meets the user's condition (its veil at 1 % held to CIE's equation), so the stage that draws it
+may be built. Its veil beside a bright flame at 1 % is itself past the display's white (4.3 whites at 0.1°), as the
+prototype showed (§1.4).
+
+The first Bezold-Brücke build compounded the shift within the decade: 589 nm moved 5.17 nm, outside the test's
+5.5 to 7.5. Purdy's figure is one decade's shift, not a rate: the rule now takes the decades' share of it.
+
+### 2.3 Stage 1222's marks, re-measured (limits kept)
+
+| Mark | 1222 | 1275 | |
+|---|---|---|---|
+| Stage 82's sodium pixel's red (two drops, shown) | 0.965 | 0.947 | still warned: the test now shows it through the display; the gamut's chroma step lowers red (its blue −125) |
+| Stage 90's sodium pixel's red, exposure 1 / 0.25 | 0.984 / 0.984 | 0.976 / 0.974 | still warned: the shoulder puts a light under 1000 whites below the display's brightest |
+| sodium's pixels within the display (the truth) | 0 of 2632 | 0 of 2632 | not the display's: the truth's count, unmoved |
+| sodium's drop's brightness (the glow) | 40.3 room whites | 40.3 | not the display's: unmoved |
+
+No mark closes. Two (82, 90) ask that a bright flame's red be the display's brightest, which a shoulder by its nature
+does not give below its peak; the other two are of the truth.
+
+### 2.4 The look (Python mirror of the per-pixel source, from the runners' truth of Stage 1222's tip)
+
+`~/Library/Caches/chem-game-v2/evidence/stage-1275/`: `after-lit.png`, `after-dim.png` (blind, flames by position),
+`compare-lit.png`, `compare-dim.png` (A: 1222, B: built), `compare-edges.png` (left edges at 6×, lit then 1 %),
+`rows-after.png` (each flame's mid-height row, the shown luminance, A grey, B black); `scripts/blind_look.py`,
+`display_mirror.py` (the source's own tables and constants, read from it), `hue_numbers.py`.
+
+- The shown luminance rows are the same within a few codes: the edges are as sharp as before (the shoulder acts above
+  0.86; a salt's edge falls a decade a pixel through it).
+- Hue at each flame's middle, OKLab, A → B (lit / 1 %): 1st −0.8 / −0.3, 2nd +1.7 / +1.3, 3rd −0.1 / +0.2,
+  4th −1.2 / +0.1, 5th +0.9 / +1.2, 6th +0.4 / +0.6, 7th −1.5 / −1.4, 8th −1.5 / −1.0 degrees: the 2nd a little
+  yellower, the 7th a little yellower green, the rest by eye unchanged.
+- The rim (the first pixel with half the middle's chroma, its hue less the middle's): B within 1.4° of A at every
+  flame and level (the lit 4th's +9.7° is a near-grey pixel, its hue unsteady): no ring.
+- Whitening (BT.2446-1 §6.1.8; `proto-whitening-*.png`) would shade a flame's core visibly; it changes Stage 82's
+  rule and waits for the user (question 1267).
+
+### 2.5 Cost and records
+
+- The per-pixel source: +265 lines of code, +11 functions (`tools/shader_budget.json` raised: the two 41-entry tables
+  are most of it). Bezold-Brücke runs only where a pixel is past Purdy's 100 trolands and past the display's own; the
+  shoulder is a compare where a pixel is under its knee.
+- No golden record holds pictures, so none moves.
+
+### 2.6 Next
+
+- The salt's glow across the hot gas (a general law: emission follows temperature), its edge width from a source or
+  declared: the edge itself (§1.3, cause 2).
+- The eye's glare drawn: the GPU passes of the reference (§2.1), now permitted by its test; its number claimed when
+  it is due.

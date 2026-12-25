@@ -221,7 +221,8 @@ TEST_CASE("brightness: a salt's flame at its middle is as bright as its glow the
 	}
 	MESSAGE(within << " of its " << seen << " pixels within the display");
 	// KNOWN WRONG (Stage 1222, "flame_salt_brightness"; inbox request 1193, the user's C: the display's highlight roll-off
-	// for emitted light, a stage of its own with the Bezold-Bruecke rule), printed and not held, its limit kept: 281 of 2632. A sodium flame is 1.5
+	// for emitted light, a stage of its own with the Bezold-Bruecke rule), printed and not held, its limit kept: 0 of 2632
+	// (Stage 1275: the shoulder rolls the display off, but this counts the truth, under the display's white or not). A sodium flame is 1.5
 	// room whites at its middle (its red some 3), so in a lit room its core is at the display's brightest, scaled pixel by
 	// pixel, and drawn as one flat orange
 	WARN(within * 2 >= seen);
