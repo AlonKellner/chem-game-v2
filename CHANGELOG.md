@@ -13,6 +13,12 @@
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
   Krause from 0 to 40 °C. Nothing is oxidised by it yet.
 
+## Unreleased (2026-12-25, Stage 1312; puzzles 57, 58, 60 and 61, a salt is two halves)
+
+- Four puzzles: everything back (each solid by a different door), four salts from four bottles, without a bubble (the
+  acid into the soda, a little at a time) and blue with no base (washing soda is a base), in a new section "A salt is
+  two halves". `docs/TDD_1312_A_SALT_IS_TWO_HALVES.md`.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -104,6 +110,36 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1330.5 (2026-12-25, Stage 1205; the last specks of a crystal dissolve in fewer steps)
+
+- `docs/TDD_1205_THE_LAST_OF_A_CRYSTAL.md`. A crystal that dissolves is measured by a ten-thousandth of its cell where it
+  is less than that; one that grows, or a metal that burns, by itself as before. The last of it is gone when it was, within a step.
+- Two merge markers left in GAME_SPEC.md on main (between "A clamped vessel" and "A supply's stock") are taken out.
+
+## 0.1330.4 (2026-12-25, Stage 1320; puzzles 71, 72, 73 and 75, gases that hurt)
+
+- Four puzzles in a new section, "Gases that hurt, and the hood": the base that leaves (caustic soda pushes ammonia out
+  of sal ammoniac), ammonia keeps the copper, blue water with no acid in it (too much black uses up the acid) and not
+  that one (hot caustic soda takes aluminium and leaves magnesium). `docs/TDD_1320_GASES_THAT_HURT.md`.
+
+## 0.1330.3 (2026-12-25, Stage 1316; puzzles 65, 67, 68 and 69, bases bring metals out)
+
+- Four puzzles in a new section, "Bases bring metals out, acids take them back": the blue out of the water, the white
+  that vanishes, too much on purpose (all of the soda parts rust from zinc's white) and the base that cannot go too far
+  (ammonia). `docs/TDD_1316_BASES_BRING_METALS_OUT.md`.
+
+## 0.1330.2 (2026-12-25, Stage 1313; puzzles 62 and 64, which metals acid takes)
+
+- Two puzzles in a new section, "Which metals acid takes": the copper out of a grey dust (hot acid takes the iron and
+  leaves the copper) and red copper out of blue crystals (iron dust puts the copper out). `docs/TDD_1313_WHICH_METALS_ACID_TAKES.md`.
+
+## 0.1330.1 (2026-12-25, Stage 1323; a branch's pace counted once)
+
+- `docs/TDD_1323_PACE_COUNTED_ONCE.md`. Tooling only: no behaviour of the lab, no record and no limit moves.
+- `make ask` takes the ARM pace job of the asked commit's own gate for the Mac's `make pace-hold`, and says which held it; a count within
+  2 % of its ceiling is the Mac's, and until 2027-01-02 three stages a day are held on both.
+- `make land` leaves the count to the branch's gate where that runs, or will be asked.
 
 ## 0.1330.0 (2026-12-25, Stage 1330; a replaced tip's gate is cancelled)
 
