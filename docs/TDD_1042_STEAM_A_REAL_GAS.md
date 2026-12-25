@@ -140,6 +140,31 @@ pressure) is wrong for a dilute vapour: steam in air at 20 C would take ln phi =
     on it hold as they were: within two quanta of the settling 902 of 1364 (the floor 901), at most 6 rounds from a
     settled state. (With the tangent's heat capacity they had slipped, to 900 and
     7.)
+  - **A save refused** (`tubing lab: a hose between two syringes`): a take of all that lay at a syringe's wall knot left
+    -2.8e-17 quanta, its rounding below nought, which a save then refused ("a number that is not one": the knots' reader
+    holds them at nought or more). Stage 591's `follow_knots` (`lab_vessels.cpp`); steam's residual only moved the
+    numbers onto it. A take's leftover within 1e-12 quanta under nought is now nought (WP2's tolerance is 1e-9).
+  - **Two flasks heated alike** (`walls: water poured into a hot flask`) were bit for bit alike; now 714.2238431776 °C
+    against 714.2238431806 °C after five hours. A real gas's heat carried in from the room is of the room's mixture, which
+    the first flask's own exchange moves before the second's in each step (bisected to the commit that made the residual
+    one of the mixture). The test holds them alike to a part in a billion.
+  - **A close look at mixtures** (`lay: mixtures`) reads 0.613 of its pixels again (main 0.564; along the stage's own
+    commits 0.558 to 0.610), over its 0.6: the room's air wetter by its real gas, its vessels' dew. Its limit 0.62, asked
+    of the inbox.
+
+## Records
+
+Made on the runners (`make records`), after the main merges of 2026-12-24 and 2026-12-25:
+
+- **Beyond their resolution** (listed for the user, `make approvals`): vacuum (the most by 5.76 of its resolution), rate
+  (2.46), boiling (3.59), mountain (2.83), bell_jar (4.41), quota (3.09), boiling_point (1.69), mixtures (1.13),
+  extraction (21.2), triiodide (3.67), copper_cycle (1.58), magnesium_oxide (1.88), alum (37.8), ammine (25.5); the
+  sessions demo and pressure (23 lines each, the most 5.98: the burner's warnings' seconds).
+- **Within it**: the rest of the 101 that moved.
+- **Pace**: alum's parts (6104 steps to 5744, 4200 to 3720) and solubility's, chosen again (their kept points no longer
+  stood at); fewer steps, no rise.
+- **Times** at a person's pace: boiling_point 64.1 s to 67.8 s (step 9's target now asks more of the boil), mountain
+  40.3 to 41.6, solubility 6303.7 to 6310.0, boiling 292.1 to 285.8; nine others within 3 s.
 
 ## Open
 

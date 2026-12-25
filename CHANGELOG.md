@@ -1,13 +1,13 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-23, Stage 1042; steam a real gas, from one second virial coefficient)
+## Unreleased (2026-12-25, Stage 1042; steam a real gas, from one second virial coefficient)
 
 - `docs/TDD_1042_STEAM_A_REAL_GAS.md` (GAME_SPEC §6 "A real gas"; `docs/DATA_SOURCES.md` "Steam as a real gas").
 - Steam's residual enthalpy, entropy and Gibbs energy come from one B(T) (Harvey and Lemmon 2004), taken at 1 bar about
   100 C; a mixture's by the virial rule with unknown cross terms nought (`data/simplifications.json` `gas_residual`).
 - Water boils at 100.02 C at 1 atm (100.44 before) and 120.66 C at 2 bar (tables: 120.21); its heat of vaporisation at
-  100 C is 40.655 kJ/mol. Records moved: boiling_point and mountain beyond their resolution (listed for the user), the
-  others within it.
+  100 C is 40.655 kJ/mol. Records moved: fourteen experiments and the demo and pressure sessions beyond their
+  resolution (listed for the user, the TDD's Records), the others within it.
 - An open rigid cell draws air from its parent until it is full: each draw's reckoning takes its gases as ideal.
 
 ## Unreleased (2026-12-25, Stage 1327; puzzles 35 and 74, the balloon kept full and red out of black)
