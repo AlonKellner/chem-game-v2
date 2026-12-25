@@ -136,12 +136,18 @@ replacing the cold air over the ice with air at the room's temperature, so more 
 
 ## Records
 
-The digests this branch committed **stand**, and it is worth saying why, since they were called void here first. The
-mend changed what an absent field means when a save is loaded; a verify play opens a bench and never loads a save, so
-no digest of a straight play could move. The gate on the mended build is the proof: its digest entries pass against
-the records committed before the mend, and only `credits_drift` and `pace_points` failed. The points and the parts are
-another matter — a point *is* a saved lab, so every point made on the buggy build is void and the parts measured from
-them with it.
+This section has been wrong twice, so it is worth setting the order down plainly.
+
+1. The digests were first called void, for the save mend. That was wrong: a verify play opens a bench and never loads
+   a save, so no straight play's digest could move, and the gate's digest entries duly passed against the records
+   committed before that mend.
+2. Then a second fault turned up, and it did move them. Every item taken out of the cabinet was arriving with a stray
+   cell of its own named `<item>.outdoors`, a thermal edge from it to the room and a gas path from the room's air to
+   it, because taking a supply out copies a template lab's cells and shares only the room, its air and the mains. So
+   every bench that takes an item out of the cabinet moved, for a reason that was no part of this stage. The outside
+   is shared now, a test of this stage's own holds it, and the digests are made again from that build.
+
+The points and the parts were void throughout, a point being a saved lab.
 
 **The digests.** Every experiment that puts anything into the room moves, which is the point of the stage: 1028 of the
 demo's readings, 670 of `antacid`'s, 348 of `magnesium_oxide`'s, 234 of `dumas`'s, 212 of `heating_curve`'s, 2756 of
