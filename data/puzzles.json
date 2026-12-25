@@ -6,12 +6,30 @@
 			"id": "pour",
 			"title": "Pour it all, or a little at a time",
 			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
-			"explain": ""
+			"explain": "Water and hydrochloric acid are both watery liquids: their molecules attract each other, so poured together they mix into one liquid, and no pour can part them again. Oil (cyclohexane) is made of molecules that water does not hold on to, so the two stay apart, and the lighter one, the oil, lies on top. A cup tips its top layer out first, which is why layers can be poured apart: hold the pour, and stop when the line between them reaches the lip. That is also why oil can wait in another liquid's cup and be poured off again later, while water and acid can never share one."
 		},
 		{
 			"id": "water_takes",
 			"title": "What water takes, and what it leaves",
 			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.",
+			"explain": ""
+		},
+		{
+			"id": "wait",
+			"title": "Wait, or stop it on the paper",
+			"summary": "What sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
+			"explain": ""
+		},
+		{
+			"id": "full",
+			"title": "A liquid gets full",
+			"summary": "A liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.",
+			"explain": ""
+		},
+		{
+			"id": "ice",
+			"title": "Ice, water and steam",
+			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
 			"explain": ""
 		},
 		{
@@ -29,9 +47,13 @@
 			"kind": "I",
 			"section": "pour",
 			"bench": "puzzles/pour_apart.json",
-			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"tutorial": "tutorials/pour_apart.json",
+			"hints": [
+				"Pick a cup up, hold it over another and pour: tip it all at once, or hold the pour to let it out a little at a time.",
+				"In the cup of oil and water, the oil lies on top. What reaches the lip first when that cup is tipped?",
+				"Hold the pour on the oil-and-water cup over cup C, and stop when the line between the layers reaches the lip. The water left behind goes into B."
+			],
+			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Hold the pour on the oil-and-water cup over C, watching the pour bars, and stop when the line between the layers reaches the lip: the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first."
 		},
 		{
 			"id": "one_cup_short",
@@ -41,8 +63,12 @@
 			"section": "pour",
 			"bench": "puzzles/one_cup_short.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Try it: pour a little acid into the water's cup. Is there a line between them? Could they ever be poured apart again?",
+				"Water and acid must never touch. One liquid can share a cup with either of them and still be poured off again later. Which?",
+				"Oil floats on water and on acid alike. Let it wait on top of another liquid while the other two move; five pours are enough."
+			],
+			"explain": "First: the acid is wanted in A, so it goes onto the water there, and the two become one liquid that cannot be parted. Then: water and acid must never touch, but oil lay on water in the last puzzle and came off again: it is the only liquid that can wait in someone else's cup. Solved: 1. the oil (B) onto the acid in C, where it floats; B is empty. 2. The water (A) into B. 3. Pour the oil off C, by a held pour, onto the water in B. 4. The acid (C) into A. 5. Pour the oil off B into C. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while."
 		},
 		{
 			"id": "two_in_one",
@@ -62,6 +88,105 @@
 			"kind": "I",
 			"section": "water_takes",
 			"bench": "puzzles/nothing_takes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "wait_pour",
+			"title": "Wait before you pour",
+			"summary": "All of the chalk, with no salt left in it.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/wait_pour.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "cloud",
+			"title": "The cloud that never settles",
+			"summary": "40 mL of clear water.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/cloud.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "swap",
+			"title": "The swap",
+			"summary": "Dissolve both.",
+			"kind": "T",
+			"section": "wait",
+			"bench": "puzzles/swap.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "wrong_kept",
+			"title": "The wrong one kept",
+			"summary": "Dry salt with no iodine in it.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/wrong_kept.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "too_much_salt",
+			"title": "Too much salt",
+			"summary": "Dissolve all of the salt.",
+			"kind": "I",
+			"section": "full",
+			"bench": "puzzles/too_much_salt.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "two_small_cups",
+			"title": "Two solids, two small cups",
+			"summary": "Dissolve both solids.",
+			"kind": "R",
+			"section": "full",
+			"bench": "puzzles/two_small_cups.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "pink_washed",
+			"title": "The pink salt, washed",
+			"summary": "At least 5 g of the pink salt, with no saltpetre on it.",
+			"kind": "R",
+			"section": "full",
+			"bench": "puzzles/pink_washed.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "pink_saved",
+			"title": "Save the pink salt",
+			"summary": "The pink salt, solid.",
+			"kind": "T",
+			"section": "full",
+			"bench": "puzzles/pink_saved.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "water_three_ways",
+			"title": "Water three ways",
+			"summary": "Boil one cup empty, and freeze the water in the tube.",
+			"kind": "I",
+			"section": "ice",
+			"bench": "puzzles/water_three_ways.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

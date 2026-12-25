@@ -1066,6 +1066,7 @@ struct Lab::Impl {
 		json alone; // the bench of it alone its template is made of (what a save keeps)
 		std::shared_ptr<const Pattern> made;
 		int copies = 0;
+		int stock = -1; // (Stage 1206, GAME_SPEC §13.10) how many copies the bench gives (-1: no end)
 	};
 	std::vector<Supply> supplies;
 	// (Stage 198, GAME_SPEC §13, A bench written back) the bench the lab was opened from (null: loaded from a save), and
@@ -2342,6 +2343,7 @@ struct Lab::Impl {
 	void layers_into(const Item &x, ItemView &v) const;
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
+	mutable bool contents_only = false; // (Stage 1041) a view asked for its contents alone (load_of): no slabs made
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
 	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
