@@ -758,6 +758,20 @@ def beside_main(rec, mains, rules):
 	return {**rec, 'owed': {**was, 'why': was.get('why') or "main's own"}} if new else rec
 
 
+NEAR = 0.02  # (Stage 1323) an ARM count turned into the Mac's is that far off at most, 95 in 100 within 1.27 % (docs/TDD_1317)
+
+
+def near_ceiling(run, rec, rules, within=NEAR):
+	"""(Stage 1323; the inbox, q-Gate-1317b) Whether RUN's instructions are so close to REC's ceiling, over or under, that a
+	count WITHIN of them would be judged otherwise: such a one is the Mac's own to judge."""
+	def dear(k):
+		as_if = {**run, **{q: run[q] * k for q in WORK if run.get(q)}}
+		if run.get('x100'):
+			as_if['x100'] = {**run['x100'], **{q: run['x100'][q] * k for q in WORK if run['x100'].get(q)}}
+		return any(kind == 'work' for kind, _ in misses(as_if, rec, rules))
+	return dear(1.0 + within) and not dear(1.0 - within)
+
+
 def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
 	over, 0 with none (or none counted: said). (Stage 1074) BESIDE: {"sha", "said", "figures"} of main's own hold on the main
@@ -771,6 +785,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
 	unrated, dearer = [], []
+	arm = {'counted': [], 'near': [], 'mains': []}  # (Stage 1323) what a hold on ARM judged, for the ask and the land
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	ended = []  # (Stage 1159; Watch) those that did not complete under `pace` (TDD 923): named in the last line, not passed quietly
 	for i in ids:
@@ -803,6 +818,8 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 				print(f'  !! pace: {i}: not compared: {m}')
 			continue
 		seen += 1
+		arm['counted'].append(i)
+		arm['near'] += [i] * (ratios is not None and near_ceiling(run, rec, pace['rules']))
 		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
@@ -811,6 +828,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 			left = [(k, m) for k, m in misses(run, beside_main(rec, mains[i], pace['rules']), pace['rules']) if k == 'work']
 			for m in [m for _, m in found if m not in [n for _, n in left]]:
 				print(f"!! pace: main's own: {i}: {m}; main at {str(beside.get('sha'))[:9]} is as dear ({beside.get('said')})")
+			arm['mains'] += [i] * (not left)
 			found = left
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
@@ -822,13 +840,15 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	said += [f"{len(ended)} not complete under pace, their instructions not held ({', '.join(ended)})"] * bool(ended)
 	if unrated:
 		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
+	if ratios is not None:
+		print(f"check_pace: arm {json.dumps(arm)}")  # (Stage 1323) one line: tools/land.py arm_counts reads it
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
 	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 	if runs is None and os.path.realpath(tool).startswith(os.path.realpath(here) + os.sep):
 		sys.path.insert(0, os.path.join(here, 'tools'))
 		import ask_complete  # (Stage 1001) what was held, for the sign-off's ask: this tree's own build alone
-		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0)
+		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0, dearer)
 	if os.environ.get('PACE_DEARER') and dearer and not unseen and not unrated:
 		with open(os.environ['PACE_DEARER'], 'w') as f:  # (Stage 1127) for a land: all that failed is these, dearer
 			json.dump(dearer, f)
@@ -970,7 +990,21 @@ def self_test_1176():
 			TIMES = saved
 
 
+def self_test_1323():
+	"""(Stage 1323) A count near its ceiling, over or under, at either cap, is named; one well under or well over is not."""
+	rules = json.load(open(PACE))['rules']
+	top = 1.0 + rules['work_over']
+	row = {'all_steps': 100, 'most_steps': 10, 'all_cpu': 1000.0, 'least_cpu': 1000.0, 'work_all': 1000.0, 'work_most': 100.0}
+	rec = {**row, 'x100': dict(row)}
+	times = lambda k: {**row, **{q: row[q] * k for q in WORK}}
+	at = lambda k, x=1.0: {'ended': 'complete', **times(k), 'x100': times(x)}
+	for k, x, want in ((1.0, 1.0, False), (top * 0.99, 1.0, True), (top * 1.01, 1.0, True), (top * 0.97, 1.0, False),
+			(top * 1.03, 1.0, False), (1.0, top * 0.99, True), (1.0, top * 1.03, False)):
+		assert near_ceiling(at(k, x), rec, rules) is want, (k, x, want)
+
+
 def self_test():
+	self_test_1323()
 	self_test_1159()
 	self_test_1176()
 	self_test_1181()
