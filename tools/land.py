@@ -1640,9 +1640,9 @@ def smooth_held(branch, files, base=None):
 # (Stage 1023, docs/TDD_1023_PACE_HELD_BEFORE_BOARDING.md; the inbox's q852, with Gate's q853) a game branch's pace held
 # here again before it boards: the trains of 12-23 failed on kc's, vapour's and beer's instructions on the Mac (1.26-1.65
 # times, the limit 1.25), which no branch gate counts (Linux has none), and each failure sent its train-mates round
-# again. Until the branch gate's ARM pace job is on (Stage 1118: the variable CI_PACE_ARM, then the swap): LAND_PACE_BRANCH=0
-# takes a branch that job passed as held, and the two never both hold one.
-LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "1")
+# again. (Stage 1272) Since 2026-12-25 the branch gate's ARM pace job holds it (Stage 1118, the variable CI_PACE_ARM): a branch
+# that job passed is held already, any other is held here. LAND_PACE_BRANCH=1: every one here, as before.
+LAND_PACE_BRANCH = os.environ.get("LAND_PACE_BRANCH", "0")
 
 
 def main_pace(moved=None, state=None, entry=None, base=None):
@@ -2644,7 +2644,8 @@ def self_test_1059():
 
 
 def self_test_1023():
-    """(Stage 1023) A game branch's pace held at its land by default; LAND_PACE_BRANCH=0 (the ARM job's swap): not."""
+    """(Stage 1023) A game branch's pace held at its land where LAND_PACE_BRANCH is 1; 0 (the default since Stage 1272): only
+    where its gate's ARM job did not."""
     import tempfile
     global LAND_PACE_BRANCH
     saved, saved_b = os.environ.pop("LAND_PACE", None), LAND_PACE_BRANCH
@@ -2653,6 +2654,8 @@ def self_test_1023():
             tool, ran = os.path.join(d, "tool"), []
             open(tool, "w").write("a")
             run = lambda argv: ran.append(argv[2]) or 0
+            assert "LAND_PACE_BRANCH" in os.environ or LAND_PACE_BRANCH == "0"
+            LAND_PACE_BRANCH = "1"
             assert pace_held(["native/game/src/kc.cpp"], run, True, tool, os.path.join(d, "m1"), lambda: None) and "pace-hold" in ran
             ran.clear()
             LAND_PACE_BRANCH = "0"

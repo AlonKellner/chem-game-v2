@@ -84,14 +84,26 @@ std::span<const chem::Term> written_terms(const chem::Reaction &reaction) {
 	return lab::written_terms(reaction); // (Stage 148: the built-in text, found by the reaction's id: lab/tables.hpp)
 }
 
-std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction) {
+std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction, bool reversed) {
 	std::string left, right;
 	for (const chem::Term &t : written_terms(reaction)) {
-		std::string &side = t.nu < 0 ? left : right;
+		std::string &side = (t.nu < 0) != reversed ? left : right;
 		const int n = t.nu < 0 ? -t.nu : t.nu;
 		side += (side.empty() ? "" : " + ") + (n > 1 ? std::to_string(n) + " " : std::string()) + term_text(table, t.species);
 	}
 	return left + " -> " + right;
+}
+
+std::optional<double> heat_j_mol(const chem::SpeciesTable &table, const chem::Reaction &reaction) {
+	double dh = 0.0;
+	for (const chem::Term &t : reaction.terms()) {
+		const chem::SpeciesDef &def = table.species(t.species);
+		if (!def.has_thermo || def.hf_estimated) { // (an estimated formation enthalpy is no known heat)
+			return std::nullopt;
+		}
+		dh += t.nu * def.hf;
+	}
+	return dh;
 }
 
 Stoichiometry stoichiometry(const chem::SpeciesTable &table, const chem::Reaction &reaction, const std::vector<std::optional<double>> &given_g) {

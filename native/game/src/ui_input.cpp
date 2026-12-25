@@ -239,6 +239,9 @@ auto Ui::Impl::drop_wiring(int source, float x, float y) -> void {
 }
 
 auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
+	if (type_relabel(key, codepoint)) {
+		return; // (Stage 1170) a vessel's label, being typed
+	}
 	if (type_tutor(key, codepoint)) {
 		return; // (Stage 237) the tutorial's texts
 	}

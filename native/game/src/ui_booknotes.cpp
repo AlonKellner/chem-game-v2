@@ -96,9 +96,10 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	return r;
 }
 
-auto Ui::Impl::to_panel(float &x, float &y) const -> bool {
+auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
 	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
-		if (drawer_shown(d) && panel_open(d).has(x, y)) {
+		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
+		if (drawer_shown(d) && panel_open(d).has(x, y) && !(through_right && under_details_by_right(d))) {
 			x += space_of(d);
 			return true;
 		}
@@ -180,14 +181,41 @@ auto Ui::Impl::booknote_at(float x, float y) -> bool {
 	return false;
 }
 
+auto Ui::Impl::under_details_by_right(Drawer d) const -> bool {
+	return d == Drawer::Details && details_by_right && right_notes.pinned != Drawer::Details;
+}
+
+auto Ui::Impl::at_right_press(float x, float y) const -> bool {
+	return under_details_by_right(Drawer::Details) && std::fabs(x - right_x) <= 4.0f && std::fabs(y - right_y) <= 4.0f;
+}
+
+auto Ui::Impl::right_holds(float x, float y) const -> bool {
+	if (!drawer_shown(Drawer::Details) || !panel_open(Drawer::Details).has(x, y)) {
+		return false;
+	}
+	if (!name_through(x, y, {}, false).empty()) {
+		return true;
+	}
+	// (Stage 1191, its own gate: the author's inspector, its fields and buttons pressed where they are but not named by
+	// name_at) what the inspector shows there, as its press takes it
+	float ix = x, iy = y;
+	to_panel(ix, iy);
+	for (const InspectWidget &w : inspector_layout()) {
+		if (!w.name.empty() && w.r.has(ix, iy)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
-	if (booknote_at(x, y)) {
+	if (booknote_at(x, y) || help_at(x, y)) { // (Stage 1171: and the help's card)
 		return true;
 	}
 	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
-		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !(d == Drawer::Details && details_by_right && right_notes.pinned != Drawer::Details))) {
+		if (drawer_shown(d) && panel_open(d).has(x, y) && (held || !under_details_by_right(d))) {
 			return true;
 		}
 	}
@@ -222,7 +250,10 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 		const Rect open = panel_open(side.hover);
 		const Rect reach = left ? Rect{ 0.0f, open.y, open.x + open.w, open.h } : Rect{ open.x, open.y, 1920.0f - open.x, open.h };
 		if (!left && side.hover == Drawer::Details && details_by_right) { // (Stage 1028) opened by the right button
-			details_by_right = !reach.has(x, y); // (held while the pointer goes to them; once in them, as any hovered panel)
+			// (held while the pointer goes to them; once on what they hold, as any hovered panel. Stage 1191: over what lies under
+			// them where they hold nothing, still held, so a press there is its own and shuts them (press); and at the point the
+			// right button opened them, within a press's own wobble: its release there the item's, as its press was)
+			details_by_right = !reach.has(x, y) || at_right_press(x, y) || !right_holds(x, y);
 			continue;
 		}
 		if (!reach.has(x, y) && !tab_of(booknote_rect(side.hover)).has(x, y) && !name_holds(side.hover, x, y)) {

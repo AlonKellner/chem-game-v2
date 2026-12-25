@@ -61,3 +61,10 @@ This machine's slots were full (other sessions' holds): every run went to GitHub
 | [51687870042](https://github.com/AlonKellner/chem-game-v2/actions/runs/51687870042) | `test_compendium.cpp` | 6 of 10 cases green; four test faults fixed: a range over a temporary's member (the benches' list), the jar's air met with its malachite (carbon dioxide, nitrogen, oxygen, steam, as its readout tells it), the scroll sampled once after its settle, a card's share sampled after the rest had opened it |
 | [51690844562](https://github.com/AlonKellner/chem-game-v2/actions/runs/51690844562) | lab_tests by file: `compendium`, `name_cards`, `ui`, `a11y`, `a11y_twins`, `a11y_gaps`, `text_spans`, `calculator`, `experiments` (progress), `puzzles`, `names`, `booknotes` (289 entries) | all green but one compendium case: the click's first frame was not sampled (the card's share seen move two frames' worth), the test's click made two of its frames |
 | [51695280177](https://github.com/AlonKellner/chem-game-v2/actions/runs/51695280177) | `test_compendium.cpp` | 10 cases, 3404 assertions, green |
+
+## After main's merge (2026-12-25)
+
+The labels' gate found three substances main had brought onto benches with no label: potassium chlorate, kaolinite and pink
+rock salt. None has an anion among the solution model's ions, so no stated rule calls it a salt; they join the gate's list
+of substances left unlabelled rather than be labelled by guess.
+
