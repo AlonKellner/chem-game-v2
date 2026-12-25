@@ -249,6 +249,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add("readout:camera:" + b.name);
 		}
 	}
+	for (const typeset::Laid &l : shown_text.laid) {
+		if (!l.run.hover.empty()) {
+			add(l.run.hover); // (Stage 1240, §13.25) Ui::show_text's hover runs
+		}
+	}
 	return out;
 }
 

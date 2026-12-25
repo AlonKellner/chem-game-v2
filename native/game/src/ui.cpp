@@ -1361,6 +1361,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_shown_text(); // (Stage 1240)
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2398,6 +2399,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return centre(j.r);
 	}
+	for (const typeset::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.25) a hover run of Ui::show_text's: its box
+		if (!l.run.hover.empty() && l.run.hover == what) {
+			const typeset::Box b = typeset::box_of(l.run, l.at);
+			return centre(Rect{ b.x, b.y, b.w, b.h });
+		}
+	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
 		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details }) {
@@ -2478,6 +2485,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
+	}
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:") {
+		Rect r; // (Stage 1171) the puzzles' help
+		return m.help_rect(what, r) && centre(r);
 	}
 	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
 		covers(READOUT);
@@ -2724,6 +2735,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		m.place_on(i, u, v, x, y);
 		return true;
+	}
+	if (after("supply:", rest)) { // (Stage 1206) a supply in the cabinet, where a copy on the bench bears its id
+		for (int i = m.supply_base; i < static_cast<int>(m.view.items.size()); ++i) {
+			if (m.view.items[static_cast<size_t>(i)].id == rest) {
+				return m.visible(i) && !m.hidden(i) && centre(m.rect(i));
+			}
+		}
+		return false;
 	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);

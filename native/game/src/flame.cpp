@@ -28,14 +28,27 @@ constexpr double REFERENCE_K = 2200.15; // the lab burner's flame, 1927 C: where
 struct Data {
 	std::map<std::string, std::vector<std::array<double, 4>>> lines; // nm, A, g, E (cm-1)
 	std::map<std::string, std::vector<std::array<double, 2>>> bands; // nm, relative
-	std::map<std::string, double> ground_g, band_light;
+	// (Stage 1195) each molecule's bands as its spectrum read at its peaks: each peak's hat (its centre, how far it falls
+	// to nought on either side, nm) and its light, the hat's area
+	struct Hat {
+		double nm = 0.0, left = 0.0, right = 0.0, light = 0.0;
+	};
+	std::map<std::string, std::vector<Hat>> hats;
+	std::map<std::string, double> ground_g, band_light, mass;
 	std::map<std::string, std::string> band_of;
 	struct Chloride {
 		std::string band;
 		double light = 0.0, at_mol = 1.0;
 	};
-	std::map<std::string, Chloride> chloride_of; // (Stage 498)
-	double per_mol = 0.0, band_fwhm = 4.0, fade = 3.0, drop = 0.02;
+	std::map<std::string, Chloride> chloride_of; // (Stage 498; Stage 1195: every metal whose chloride's bands are held)
+	double per_mol = 0.0, fade = 3.0, drop = 0.02;
+	// (Stage 1195) a line's optical depth at its centre per unit of its strength (line_strength) and per mol of its atoms
+	// in the flame; a loop's drop of the measured solution in the flame (mol); sodium's light so taken back there, the unit
+	double drop_mol = 0.0;
+	// (Stage 1195) the one measured flame that sets the depth: its element, its lines, their colour's x, its temperature
+	std::string seen_el;
+	std::vector<double> seen_nm;
+	double seen_x = 0.0, seen_k = 0.0;
 	Spirit spirit;
 	Bunsen bunsen; // (Stage 514)
 	Bunsen cartridge; // (Stage 565)
@@ -43,6 +56,51 @@ struct Data {
 	Safety safety; // (Stage 608)
 	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
 };
+
+// (Stage 1195) what of a line's light leaves a flame whose atoms take it back, at its optical depth `tau` at its centre:
+// a Doppler line's curve of growth over its thin light, W(tau) / tau, W(tau) = 2/sqrt(pi) of the integral over x > 0 of
+// 1 - exp(-tau exp(-x^2)). Tabled once in ln tau (a tenth apart, from e^-12 to e^14), read straight between
+double kept(double tau) {
+	constexpr double FROM = -12.0, STEP = 0.1;
+	constexpr int N = 261;
+	static const std::array<double, N> table = [] {
+		std::array<double, N> t{};
+		constexpr double SQRT_PI = 1.7724538509055160273;
+		// the profile's one grid for every depth, out to where tau exp(-x^2) is below 1e-17 at the deepest: the
+		// trapezoid's sum of a smooth even function decaying so is exact to far below the table's step
+		constexpr int STEPS = 147;
+		constexpr double H = 0.05;
+		std::array<double, STEPS + 1> profile{};
+		for (int k = 0; k <= STEPS; ++k) {
+			profile[static_cast<size_t>(k)] = chem::portable::exp(-(H * k) * (H * k));
+		}
+		for (int i = 0; i < N; ++i) {
+			const double tau = chem::portable::exp(FROM + STEP * i);
+			double sum = 0.0;
+			for (int k = 0; k <= STEPS; ++k) {
+				sum += (k == 0 || k == STEPS ? 0.5 : 1.0) * -chem::portable::expm1(-tau * profile[static_cast<size_t>(k)]);
+			}
+			t[static_cast<size_t>(i)] = 2.0 / SQRT_PI * sum * H / tau;
+		}
+		return t;
+	}();
+	if (!(tau > chem::portable::exp(FROM))) {
+		return 1.0 - (tau > 0.0 ? tau : 0.0) / (2.0 * std::sqrt(2.0)); // (the series' first terms)
+	}
+	const double at = (chem::portable::log(tau) - FROM) / STEP;
+	const int i = std::min(static_cast<int>(at), N - 2);
+	const double f = std::min(at - i, 1.0);
+	return table[static_cast<size_t>(i)] + (table[static_cast<size_t>(i + 1)] - table[static_cast<size_t>(i)]) * f;
+}
+
+// (Stage 1195) a line's optical depth at its centre over the atoms in the flame and the scale the measured one sets: as
+// its lower level's population times its absorption's strength over its Doppler width, g_k A_ki lambda^3 exp(-hc E_i /
+// kT) sqrt(mass / T) over the ground level's g, E_i its upper level's less its photon's (lambda in air, to vacuum)
+double line_strength(double mass, double ground_g, const std::array<double, 4> &l, double kelvin) {
+	constexpr double AIR = 1.000277;
+	const double lower = std::max(l[3] - 1.0e7 / (l[0] * AIR), 0.0), um = l[0] * 1e-3;
+	return l[2] * l[1] * um * um * um * chem::portable::exp(-HC_K * lower / kelvin) * std::sqrt(mass / kelvin) / ground_g;
+}
 
 const Data &data() {
 	static const Data d = [] {
@@ -68,32 +126,58 @@ const Data &data() {
 		for (const auto &[el, b] : m.at("band_of").items()) {
 			o.band_of[el] = b.get<std::string>();
 		}
-		// (Stage 498) the lines whose stronger fellows the flame takes back: their light against those', as measured
-		for (const auto &[el, seen] : m.at("let_out").items()) {
-			const double kelvin = seen.at("kelvin").get<double>();
-			const auto thin = [&](const std::array<double, 4> &l) { return l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0]; };
-			double weak = 0.0, strong = 0.0;
-			std::vector<std::array<double, 4> *> lines;
-			for (std::array<double, 4> &l : o.lines.at(el)) {
-				for (const nlohmann::json &nm : seen.at("lines_nm")) {
-					if (l[0] == nm.get<double>()) {
-						weak += thin(l);
-						lines.push_back(&l);
-					}
-				}
-				strong += l[0] == seen.at("against_nm").get<double>() ? thin(l) : 0.0;
-			}
-			for (std::array<double, 4> *l : lines) {
-				(*l)[1] *= seen.at("ratio").get<double>() * strong / weak;
+		// (Stage 1195) each molecule's bands as its spectrum read at its peaks: straight between two within the gap, to
+		// nought `edge` past one with none so near; each peak's light its hat's area
+		const double edge = m.at("band_edge_nm").get<double>(), gap = m.at("band_gap_nm").get<double>();
+		for (const auto &[molecule, rows] : o.bands) {
+			std::vector<std::array<double, 2>> sorted = rows;
+			std::sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a[0] < b[0]; });
+			for (size_t i = 0; i < sorted.size(); ++i) {
+				const double before = i > 0 ? sorted[i][0] - sorted[i - 1][0] : gap + 1.0, after = i + 1 < sorted.size() ? sorted[i + 1][0] - sorted[i][0] : gap + 1.0;
+				Data::Hat h;
+				h.nm = sorted[i][0];
+				h.left = before <= gap ? before : edge;
+				h.right = after <= gap ? after : edge;
+				h.light = sorted[i][1] * 0.5 * (h.left + h.right);
+				o.hats[molecule].push_back(h);
 			}
 		}
-		for (const auto &[el, c] : m.at("chloride_of").items()) {
-			o.chloride_of[el] = Data::Chloride{ c.at("band").get<std::string>(), c.at("light").get<double>(), c.at("at_umol").get<double>() * 1e-6 };
+		for (const auto &[el, g] : m.at("mass").items()) {
+			o.mass[el] = g.get<double>();
+		}
+		o.drop = m.at("drop_ml").get<double>();
+		// (Stage 1195) the measured flame the lines' depth is set by (`taken`, made only when a flame shows a metal)
+		{
+			const nlohmann::json &seen = m.at("taken_back");
+			o.seen_el = seen.at("element").get<std::string>();
+			o.seen_k = seen.at("kelvin").get<double>();
+			o.seen_x = seen.at("x").get<double>();
+			for (const nlohmann::json &nm : seen.at("lines_nm")) {
+				o.seen_nm.push_back(nm.get<double>());
+			}
+			o.drop_mol = o.drop * 1e-3 * seen.at("molar").get<double>();
+		}
+		// (Stage 1195) a chloride's light against its hydroxide's where the flame holds `at_umol` of chloride: its strongest
+		// band's peak `peak` of the hydroxide's, each molecule's light its hats' over its strongest peak
+		{
+			const nlohmann::json &c = m.at("chloride");
+			const auto per_peak = [&](const std::string &molecule) {
+				double sum = 0.0, top = 0.0;
+				for (const Data::Hat &h : o.hats.at(molecule)) {
+					sum += h.light;
+				}
+				for (const auto &b : o.bands.at(molecule)) {
+					top = std::max(top, b[1]);
+				}
+				return sum / top;
+			};
+			for (const auto &[el, band] : c.at("bands").items()) {
+				const std::string molecule = band.get<std::string>();
+				o.chloride_of[el] = Data::Chloride{ molecule, c.at("peak").get<double>() * per_peak(molecule) / per_peak(o.band_of.at(el)), c.at("at_umol").get<double>() * 1e-6 };
+			}
 		}
 		o.per_mol = m.at("per_mol").get<double>();
-		o.band_fwhm = m.at("band_fwhm_nm").get<double>();
 		o.fade = m.at("fade_s").get<double>();
-		o.drop = m.at("drop_ml").get<double>();
 		if (j.contains("bunsen") && j.contains("field")) { // (Stage 514)
 			const nlohmann::json &b = j.at("bunsen"), &make = j.at("field").at("bunsen"), &gas = j.at("field").at("fuels").at("methane");
 			o.bunsen.over_laminar = b.at("over_laminar").get<double>();
@@ -228,12 +312,66 @@ const Data &data() {
 	return d;
 }
 
-// Boltzmann's sum over an element's lines at T: sum of g_k A_ki exp(-hc E_k / kT) / lambda, over its ground level's g
-double atom_sum(const std::string &el, double kelvin) {
+// (Stage 1195) a line's light as it leaves the flame, against its thin light's: taken back by its own atoms, `mol` of the
+// element in the flame (none given: a loop's drop of 0.1 M)
+// (Stage 1195) the lines the flame takes back: the depth at which one element's lines `seen_nm` together have the colour
+// measured of them (x; the bracket halved in its logarithm: the deeper, the more its strongest lines are taken back, and
+// the more its weak ones' colour shows); and sodium's D lines as a loop's drop shows them at the burner's temperature,
+// the unit of brightness. Made at a flame's first metal, not at a lab's start (a lab without a flame test pays nothing).
+struct Taken {
+	double depth = 0.0, sodium = 1.0;
+};
+
+const Taken &taken() {
+	static const Taken t = [] {
+		const Data &o = data();
+		Taken out;
+		const std::string &el = o.seen_el;
+		const double kelvin = o.seen_k;
+		const auto x_at = [&](double depth) {
+			double c[3] = { 0.0, 0.0, 0.0 };
+			for (const std::array<double, 4> &l : o.lines.at(el)) {
+				const bool counted = std::find(o.seen_nm.begin(), o.seen_nm.end(), l[0]) != o.seen_nm.end();
+				const double at = l[0] - 380.0;
+				const size_t k = static_cast<size_t>(at);
+				if (!counted || at < 0.0 || k + 1 >= chem::optics::xbar().size()) {
+					continue;
+				}
+				const double f = at - static_cast<double>(k), light = l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * kept(depth * line_strength(o.mass.at(el), o.ground_g.at(el), l, kelvin));
+				c[0] += light * (chem::optics::xbar()[k] * (1.0 - f) + chem::optics::xbar()[k + 1] * f);
+				c[1] += light * (chem::optics::ybar()[k] * (1.0 - f) + chem::optics::ybar()[k + 1] * f);
+				c[2] += light * (chem::optics::zbar()[k] * (1.0 - f) + chem::optics::zbar()[k + 1] * f);
+			}
+			return c[0] / (c[0] + c[1] + c[2]);
+		};
+		double lo = 1e-12, hi = 1e6;
+		for (int i = 0; i < 200; ++i) {
+			const double mid = chem::portable::exp(0.5 * (chem::portable::log(lo) + chem::portable::log(hi)));
+			(x_at(mid) > o.seen_x ? lo : hi) = mid;
+		}
+		out.depth = lo / o.drop_mol;
+		double sum = 0.0;
+		for (const std::array<double, 4> &l : o.lines.at("Na")) {
+			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K));
+		}
+		out.sodium = sum / o.ground_g.at("Na");
+		return out;
+	}();
+	return t;
+}
+
+double line_kept(const std::string &el, const std::array<double, 4> &l, double kelvin, double mol) {
+	const Data &d = data();
+	return kept(taken().depth * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin));
+}
+
+// Boltzmann's sum over an element's lines at T: sum of g_k A_ki exp(-hc E_k / kT) / lambda, over its ground level's g,
+// each line's as much as leaves the flame (Stage 1195)
+double atom_sum(const std::string &el, double kelvin, double mol) {
 	const Data &d = data();
 	double sum = 0.0;
 	for (const auto &l : d.lines.at(el)) {
-		sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0];
+		sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol);
 	}
 	return sum / d.ground_g.at(el);
 }
@@ -271,23 +409,27 @@ double chloride_share(const std::string &el, double chloride_mol) {
 	return against / (1.0 + against);
 }
 
-// each of an element's molecules' bands at T: its centre (nm) and its light against sodium's atoms at the lab burner's
-// 1927 C: its calibrated light there, times Boltzmann's factor for its photon's energy between there and T
-std::vector<std::pair<double, double>> band_lights(const std::string &el, double kelvin, double chloride_mol) {
+// each of an element's molecules' bands at T: its peak (nm), how far its hat falls to nought on either side (Stage 1195),
+// and its light against sodium's atoms at the lab burner's 1927 C: its calibrated light there, times Boltzmann's factor
+// for its photon's energy between there and T
+struct BandLight {
+	double nm = 0.0, left = 0.0, right = 0.0, light = 0.0;
+};
+std::vector<BandLight> band_lights(const std::string &el, double kelvin, double chloride_mol) {
 	const Data &d = data();
-	std::vector<std::pair<double, double>> out;
+	std::vector<BandLight> out;
 	const auto light = d.band_light.find(el);
 	if (light == d.band_light.end()) {
 		return out;
 	}
 	const auto add = [&](const std::string &molecule, double whole) {
-		const auto &bands = d.bands.at(molecule);
+		const auto &hats = d.hats.at(molecule);
 		double sum = 0.0;
-		for (const auto &b : bands) {
-			sum += b[1];
+		for (const auto &h : hats) {
+			sum += h.light;
 		}
-		for (const auto &b : bands) {
-			out.emplace_back(b[0], whole * b[1] / sum * chem::portable::exp(-HC_K * (1.0e7 / b[0]) * (1.0 / kelvin - 1.0 / REFERENCE_K)));
+		for (const auto &h : hats) {
+			out.push_back(BandLight{ h.nm, h.left, h.right, whole * h.light / sum * chem::portable::exp(-HC_K * (1.0e7 / h.nm) * (1.0 / kelvin - 1.0 / REFERENCE_K)) });
 		}
 	};
 	const double bound = chloride_share(el, chloride_mol);
@@ -298,32 +440,32 @@ std::vector<std::pair<double, double>> band_lights(const std::string &el, double
 	return out;
 }
 
-std::vector<Part> parts(const std::string &el, double kelvin, double chloride_mol) {
+std::vector<Part> parts(const std::string &el, double kelvin, double chloride_mol, double mol) {
 	const Data &d = data();
 	std::vector<Part> out;
 	if (!shows(el) || !(kelvin > 0.0)) {
 		return out;
 	}
-	const double total = brightness(el, kelvin, chloride_mol), sodium = atom_sum("Na", REFERENCE_K);
+	const double total = brightness(el, kelvin, chloride_mol, mol);
 	for (const auto &l : d.lines.at(el)) {
-		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] / d.ground_g.at(el) / sodium / total });
+		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total });
 	}
-	for (const auto &[nm, light] : band_lights(el, kelvin, chloride_mol)) {
-		out.push_back(Part{ nm, d.band_fwhm, light / total });
+	for (const BandLight &b : band_lights(el, kelvin, chloride_mol)) {
+		out.push_back(Part{ b.nm, 0.5 * (b.left + b.right), b.light / total, b.left, b.right });
 	}
 	return out;
 }
 
-double brightness(const std::string &el, double kelvin, double chloride_mol) {
+double brightness(const std::string &el, double kelvin, double chloride_mol, double mol) {
 	if (!shows(el) || !(kelvin > 0.0)) {
 		return 0.0;
 	}
-	// its atoms' light against sodium's at the lab burner's 1927 C, and its molecule's bands beside them
+	// its atoms' light against sodium's at the lab burner's 1927 C (a loop's drop of it), and its molecule's bands beside them
 	double bands = 0.0;
-	for (const auto &[nm, light] : band_lights(el, kelvin, chloride_mol)) {
-		bands += light;
+	for (const BandLight &b : band_lights(el, kelvin, chloride_mol)) {
+		bands += b.light;
 	}
-	return atom_sum(el, kelvin) / atom_sum("Na", REFERENCE_K) + bands;
+	return atom_sum(el, kelvin, mol) / taken().sodium + bands;
 }
 
 // the chloride among what a flame holds, mol (Stage 498)
@@ -345,16 +487,17 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 		if (!(mol > 0.0) || !shows(el)) {
 			continue;
 		}
-		const double light = d.per_mol * mol * brightness(el, kelvin, bound); // multiples of the room's white times nm, a pixel of path
-		for (const Part &p : parts(el, kelvin, bound)) {
+		const double light = d.per_mol * mol * brightness(el, kelvin, bound, mol); // multiples of the room's white times nm, a pixel of path
+		for (const Part &p : parts(el, kelvin, bound, mol)) {
 			const double energy = light * p.share;
 			if (p.fwhm > 0.0) {
-				// a band: a Gaussian sampled at each nanometre, its samples summing to its energy
+				// a band: its hat (Stage 1195: its spectrum straight from its peak to its neighbours') sampled at each
+				// nanometre, its samples summing to its energy
 				double sum = 0.0;
 				std::array<double, NM> g{};
 				for (int k = 0; k < NM; ++k) {
-					const double u = (380.0 + k - p.nm) / p.fwhm;
-					g[static_cast<size_t>(k)] = chem::portable::exp(-4.0 * chem::portable::log(2.0) * u * u);
+					const double u = 380.0 + k - p.nm;
+					g[static_cast<size_t>(k)] = u < 0.0 ? std::max(1.0 + u / p.left, 0.0) : std::max(1.0 - u / p.right, 0.0);
 					sum += g[static_cast<size_t>(k)];
 				}
 				for (int k = 0; sum > 0.0 && k < NM; ++k) {
@@ -390,8 +533,8 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 		if (!(mol > 0.0) || !shows(el)) {
 			continue;
 		}
-		const double light = d.per_mol * mol * brightness(el, kelvin, bound);
-		const std::vector<Part> made = parts(el, kelvin, bound);
+		const double light = d.per_mol * mol * brightness(el, kelvin, bound, mol);
+		const std::vector<Part> made = parts(el, kelvin, bound, mol);
 		const auto seen = [](const Part &p) { // (Stage 498) how much of it the eye takes
 			const size_t i = static_cast<size_t>(std::clamp(std::lround(p.nm) - 380l, 0l, static_cast<long>(NM - 1)));
 			return p.share * (chem::optics::xbar()[i] + chem::optics::ybar()[i] + chem::optics::zbar()[i]);
