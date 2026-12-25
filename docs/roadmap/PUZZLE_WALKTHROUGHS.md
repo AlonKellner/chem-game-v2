@@ -351,13 +351,16 @@ water; the labels: aluminium 2.7 g in each mL, iron 7.9 g, lead 11.3 g. Every lu
 **Then:** weight mixes two things: what the lump is, and how much of it there is. The labels give weight for each mL. How many mL is a lump? In
 17, a lump in water raised it by its own volume.
 **Solved:** each lump into the measuring glass, and read how far the water rises: 10 mL, 5 mL, 10 mL, 5 mL, 10 mL. Weight over volume, and the
-lumps sort: 27 g in 10 mL is aluminium, 39.5 g in 5 mL is iron, 113 g in 10 mL is lead.
+lumps sort: 27.0 g in 10 mL is aluminium, 39.35 g in 5 mL is iron, 113.4 g in 10 mL is lead.
 *What a thing is shows in its weight for its size, not its weight alone.*
 
 The numbers are chosen to divide easily: no pen and paper (P18).
 
 **Run:** the lumps work without an engine change (Chem, 2026-12-24, its test lands with Stage 1168): one 10 mL piece of aluminium, iron or
-lead (`{"g": .., "particles": 1}`, put in by `tip`) takes a 100 mL measuring cylinder from 50.1 to 60.1 mL. Only written: this bench.
+lead (`{"g": .., "particles": 1}`, put in by `tip`) takes a 100 mL measuring cylinder from 50.1 to 60.1 mL. Built and run (Flow's Stage
+1324, 2026-12-25), in the game's new section "How much room": aluminium 10 mL 27.0 g, iron 5 mL 39.35 g and 10 mL 78.7 g, lead 5 mL 56.7 g
+and 10 mL 113.4 g (2.70, 7.87 and 11.34 g/mL), each raising the water in the 100 mL glass by exactly 5 or 10 mL; the trays are labelled 2.7,
+7.9 and 11.3 g in each mL. Sorted by weight alone the goal is not met; by weight over the rise, it is.
 
 ### 19. The bead that hangs (R) (the user's 3, made a riddle)
 **Asked:** make the bead hang in the middle of the water, neither on the bottom nor at the top. *Bench: a tall glass of water with a nylon
@@ -571,17 +574,21 @@ most of its gram.
 **Solved:** 7 mL from the big acid cup into the small acid cup, so each holds 10 mL. Then one acid cup into each chalk cup. Both piles go.
 *Count the acid, not the water it is in.*
 
-**Run:** iteration 2's form (`a22`: 0.67 g left when shared by the water; halves leave nothing). Only written: these amounts.
+**Run:** iteration 2's form (`a22`: 0.67 g left when shared by the water; halves leave nothing). Built and run (Flow's Stage 1324,
+2026-12-25): 2.2 M acid, the cups 3 and 17 mL (a tenth over what both piles need); matched to the water, the small pile keeps 0.67 g; 10 mL
+into each, both piles gone.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
 **Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
 **First:** hot air, as in 20. The balloon swells, and when the flask cools, it hangs empty.
 **Then:** hot air shrinks again. They need a gas that is a gas at room temperature. Every time acid ate chalk, it fizzed. The sign said CO₂.
 Where did it go?
-**Solved:** acid in the flask, chalk in, balloon on at once. It swells, stays cool, and stays up.
+**Solved:** acid in the flask, chalk in, balloon on at once. It swells, stays cool, and stays up. On the engine the balloon must be on
+*before* the chalk goes in: the gas is made in the very step the chalk goes in, so a balloon put on after it gets none.
 *The fizz is a new substance, a gas: carbon dioxide. Some of what acid eats leaves as gas.*
 
-**Run:** with baking soda in chalk's place (iteration 2's 26). Only written: with chalk.
+**Run:** with baking soda in chalk's place (iteration 2's 26). Built and run (Flow's Stage 1327, 2026-12-25), with chalk: hot air holds
+68 mL at 90 °C and 0.1 mL once cool; chalk in first and then the balloon, 0 mL; balloon on, then the chalk, 235 mL at 20 °C, and it stays.
 
 ### 36. Lighter, with nothing poured away (R) (the user's 41, its opposite)
 **Asked:** make what is on the scales 2 g lighter. Nothing may be poured off the scales or spilled. *Bench, on the scales: a cup of 50 mL of
@@ -1131,11 +1138,13 @@ water is deep blue, pH 3.7.
 two flasks.*
 **First:** black into hot acid, filter, then iron as in 64, plenty, to be sure. The copper comes down, but grey iron lies among it.
 **Solved:** black into hot acid until the water is blue. Filter. Iron dust, more than enough: copper comes down, and grey grains are left over.
-Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0.45 g, pure.
+Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0.48 g, pure.
 *Uses 62, 63 and 64. Choose a helper that can be got rid of afterwards, and get rid of it.*
 
-**Run:** with magnesium in iron's place (`a14`: 0.454 g, pure). Only written: with iron. Chem's 62 shows warm 1 M acid eats fine iron dust in
-minutes, so the spare iron should go; to be run on this bench.
+**Run:** with magnesium in iron's place (`a14`: 0.454 g, pure). Chem's 62 shows warm 1 M acid eats fine iron dust in minutes. Built and run
+(Flow's Stage 1327, 2026-12-25), with iron: the black needs about 8 min near 90 °C to all go; 0.6 g of iron (fine, 30 µm) for an hour gives
+0.48 g of copper and 0.17 g of grey iron; warm acid at 85 °C for 20 min then eats the iron, 0.48 g of clean copper (at 70 °C for 10 min,
+0.05 g of iron stayed).
 
 ### 75. Not that one (R) (the user's 53)
 **Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid; caustic soda; a
