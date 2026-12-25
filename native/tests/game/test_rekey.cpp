@@ -355,6 +355,14 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 			}
 		}
 		if (traced > 0) {
+			namespace L = lab::optics_layout;
+			for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+				const double *lie = &scene.lies[static_cast<size_t>(b * L::SHAPE_BLOCK) * 4];
+				const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+				if (lie[30] != lie[31]) {
+					MESSAGE("PROBE f", f, " traced ", traced, " body ", b, " form ", scene.table[at + L::FORM * 4], " zone ", lie[32], "..", lie[33], " kelvin ", scene.table[at + L::KELVIN_VEC * 4 + L::KELVIN_PART], " low/high ", lie[36], "..", lie[37]);
+				}
+			}
 			++changes;
 			read_at_changes += frames.read();
 			traced_at_changes += traced;
