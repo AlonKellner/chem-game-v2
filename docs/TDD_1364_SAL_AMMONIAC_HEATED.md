@@ -98,6 +98,7 @@ solve (GAME_SPEC §8) of that cell takes 89 rounds, then a second one takes its 
 not lessen the rounds in all (2149, then 2214), and it is a change to every cell's solver for one part in forty of this sample. What is owed is a joint solve that is quick on a cell of a few quanta.
 
 The Inbox accepted it (question 1427, A, 2026-12-25): recorded as owed beside the old ceiling, and paid by Speed's Stage 1393, a joint solve that is quick on a cell of a few quanta, with no trace trimmed and no threshold.
+The owed figure is the largest measured: 3.25 G for that sample on GitHub's x86 runner.
 
 ## 7. Playtest's case (2026-12-25)
 
