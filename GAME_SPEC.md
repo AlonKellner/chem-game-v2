@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1291.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1291.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10096,6 +10096,8 @@ a new gap fails, and a mended one is taken out.
 script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
 takes one line for what a hand does and answers with what the screen then shows.
 
+- **A puzzle is played as one** (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`): `chem_tool play` and `replay --screen` read `puzzles.json`
+  beside the experiments' catalogue (§13.7), by name and by hand; the play's report has `solved`.
 - **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
   as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
