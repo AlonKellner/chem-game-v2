@@ -110,3 +110,35 @@ TEST_CASE("the hood: the gas is outside the building, not gone (C1, Stage 1329)"
 	const double room_air = room_only->view().air_mol.count("ammonia") ? room_only->view().air_mol.at("ammonia") : 0.0;
 	CHECK(in_hood + out >= 0.5 * (out_of_room + room_air));
 }
+
+TEST_CASE("the hood: a lab saved and loaded again still draws, and one without a hood still has none (Stage 1329)") {
+	// Stage 1280's own bug, not made twice: a saved lab reopened with its vent sealed, because the field was left out
+	// of the save when it held the default and the member's default meant something else. The hood is saved by its
+	// cells and edges, and `hood_from` says where it stands; a save without the pair is a bench that has none.
+	std::string why;
+	auto l = lab::Lab::open(bench_with(50), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	run(*l, 300.0);
+	const std::string saved = l->save();
+	auto again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest()); // it loaded as itself
+
+	// and it goes on drawing: both run the same ten minutes more and stay the same lab
+	run(*l, 600.0);
+	run(*again, 600.0);
+	CHECK(again->digest() == l->digest());
+	CHECK(again->view().hood_from == l->view().hood_from);
+	CHECK(again->view().hood_to == l->view().hood_to);
+	// the room is still clean in the loaded one, which is the thing the save could have broken
+	CHECK(ppm_in(*again, "ammonia") < 1.0);
+
+	// a bench with no hood loads with none, rather than gaining the default
+	auto none = lab::Lab::open(bench_with(50, R"(, "hood": null)"), why);
+	REQUIRE_MESSAGE(none != nullptr, why);
+	run(*none, 300.0);
+	auto none_again = lab::Lab::load(none->save(), why);
+	REQUIRE_MESSAGE(none_again != nullptr, why);
+	CHECK(none_again->view().hood_from == -1);
+	CHECK(none_again->digest() == none->digest());
+}

@@ -112,3 +112,23 @@ rest of it, and `LabView::hood_from/hood_to` is what both of those read.
 - `test_hood_carry.cpp`, at a person's pace: the player finds the hood by name on the screen, picks the beaker up,
   walks it across the bench a frame at a time, sets it down inside -- and from then the room gains no more, while the
   hood's own air does; carried out again, the room begins to gain once more.
+
+## The save, and Stage 1280's bug not made twice
+
+Stage 1280's own fault was a field whose absence from a save meant one thing and whose member default meant another:
+`air_changes_per_h` was left out when it held the room's own rate, and the member defaulted to 0, so every saved lab
+reopened **sealed**. The test that should have caught it never ran the save path at all.
+
+Here the pair is honest. `hood_from` defaults to -1, which means *no hood*, and the save writes it only when a hood
+stands on the bench; so a save without it is a bench with none, which is exactly what the default says. The cell and
+both edges are the world's own, saved with its cells and edges, and three `ref`s say which they are. `air_at` asks
+only those saved fields, so a loaded lab draws as the one it was saved from.
+
+The test runs the save path for real -- opened, run, saved, loaded, both run on together and compared digest for
+digest, and the loaded room checked to be still clean -- and the no-hood bench is loaded back as a no-hood bench
+rather than gaining the default.
+
+One difference worth naming rather than discovering later: a save written **before** this stage has no `hood_from`, so
+it loads as a lab with no hood, even where opening its bench afresh would now give it the default one. That is the
+right way round -- a save records the world as it was, not as a new bench would be built today -- but it does mean an
+old save does not grow a hood by being loaded.
