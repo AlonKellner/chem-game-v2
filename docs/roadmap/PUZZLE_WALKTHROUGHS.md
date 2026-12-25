@@ -480,7 +480,10 @@ with 8 g, the salt's pinch gives nothing (0.0001 g at 20 minutes) and the saltpe
 20; with 9 g and more, the salt's pinch crashes within 5 to 12 minutes. So the bench holds 8 g and the goal is at least 2 g: the seeded cup
 passes it within five minutes, the salt's never. Chosen over the full cup in a 10 °C water bath (as good, 2.8 g) for the same bath as 24.
 The edge, between 8 and 9 g, comes from the first-speck law, still the shared stand-in (Chem's open item): when Chem measures
-saltpetre's own, the puzzle's test tells whether it moved.
+saltpetre's own, the puzzle's test tells whether it moved. A source Chem found (ACS Omega 2022, PMC9631718) has unseeded saltpetre
+crystallise on its own above a supersaturation of about 1.32 within some 12 minutes; the 8 g cup stands near 1.5 at 0 °C, so a real one
+would not stay clear long even still. The riddle as built is the game's present behaviour. When saltpetre gets its own first-speck law,
+the fill comes down to below that line (about 6.5 g in 40 g of water at 0 °C), and the goal with it to what the seed then gives.
 
 ### 26. Salt back, by the fire (R) (the user's 20)
 **Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
