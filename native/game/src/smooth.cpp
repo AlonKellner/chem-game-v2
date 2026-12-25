@@ -750,7 +750,7 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 }
 
 const std::vector<std::string> &smooth_known_causes() {
-	static const std::vector<std::string> known{ "room_lights", "displays" };
+	static const std::vector<std::string> known{ "room_lights", "displays", "indicator_lamps" };
 	return known;
 }
 
@@ -826,6 +826,9 @@ SmoothWalk::SmoothWalk(SmoothTimeline &timeline, SmoothMeasure measure, std::vec
 	if (std::find(excluded_.begin(), excluded_.end(), "displays") != excluded_.end()) {
 		measure_.displays = false;
 	}
+	if (std::find(excluded_.begin(), excluded_.end(), "indicator_lamps") != excluded_.end()) {
+		measure_.lamps = false; // (Stage 1466)
+	}
 }
 
 void SmoothWalk::hold(int mark) {
@@ -846,6 +849,7 @@ SmoothMove SmoothWalk::moved(SmoothPicture &before, SmoothPicture &after, const 
 	const SmoothMove move = smooth_move(before, after, measure_, only, about);
 	report_.samples += static_cast<int64_t>(before.samples() + after.samples() - read);
 	report_.on_displays += move.on_displays;
+	report_.on_lamps += move.on_lamps;
 	return move;
 }
 
