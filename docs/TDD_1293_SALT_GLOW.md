@@ -45,3 +45,33 @@ run there first (`run/stage-1293-tip`); the field's needs the fifth channel.
 On Stage 1275's tip the screen measured 2.894 px a mm (view 4.93x). The view must be at rest and its scene made at it
 before `Ui::eye_deg_per_px` is read: read before, it is the scene's last view's (the test's first runs read 0.59 px a mm,
 the bench's first view's).
+
+### The numbers (run/stage-1293-tip/10650def6 before, run/stage-1293/0af7f17cb after; 2.894 px a mm both)
+
+| | before: decades a mm | before: shown 90-10 % | after: decades a mm | after: shown 90-10 % | limit |
+|---|---|---|---|---|---|
+| sodium, lit | 1.77 | 4.41 px | 1.08 | 3.75 px | 0.5-1.5; >= 3 px |
+| sodium, 1 % | 1.77 | 1.48 px | 1.08 | 1.85 px | 0.5-1.5; >= 3 px |
+| barium, lit | 1.77 | 2.04 px | 1.08 | 2.17 px | 0.5-1.5; >= 3 px |
+| barium, 1 % | 1.77 | 1.62 px | 1.08 | 2.26 px | 0.5-1.5; >= 3 px |
+
+The field (`test_flame_glow.cpp`): open 1, the glow 1 % at 4.95 mm, the mantle's at 5.15 mm (fails: the glow's reach
+past the mantle's); 0.87 decades a mm (holds). Open 0.5: 0.5 decades a mm, the glow's 1 % at 9.75 mm past the mantle's
+9.55 (holds).
+
+The light now falls at the declared rate; its shown edge stays under 3 px. At 1 % the light is 2000 to 4000 room whites
+at its most, and the display's 90 to 10 % ramp spans some 0.7 of a decade of it: a decade a millimetre is 2.7 px at this
+view, so the shown edge is under 2 px whatever the field does.
+
+### The look (8 flames by position, the bench's first view, lit and at 1 %)
+
+The edges do not look soft. Before and after are alike at every position; the row profiles overlap. At the bench's first
+view a millimetre is 0.59 px, so a decade a millimetre is under 2 px of light and the display's ramp under 1 px.
+Potassium's flame at 1 % turned lilac (its light now shows beside the burner's blue: `test_flame_colours.cpp`'s
+known-wrong check fires to be taken off).
+
+### Regressions owed if the stage goes on
+
+- `test_flame_floor.cpp` (Stage 648, light in most of the box's rows; a narrow flame's box under a body): the glow's
+  box, at 1e-5 of its most, is taller than the plain flame's light, and under a body it passes the body's bottom.
+- `test_flame_colours.cpp`: potassium's known-wrong check (an improvement: off the list).
