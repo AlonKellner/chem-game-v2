@@ -39,7 +39,7 @@ try:
         def __init__(self, command="c++ -O3 a.cpp"):
             self.build = os.path.join(root, "native", "build-core")
             self.root = os.path.realpath(root)
-            self.lines = {}
+            self.lines, self.closures = {}, {}
             self.of = {"native/core/src/a.cpp": [os.path.join(root, "native/core/src/a.cpp"),
                                                   os.path.join(root, "native/core/include/a.hpp"),
                                                   "generated/lab_include/lab/x_data.hpp"]}

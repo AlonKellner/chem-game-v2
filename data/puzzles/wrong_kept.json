@@ -30,7 +30,17 @@
 					"g": 0.2,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "1"
+				},
+				{
+					"type": "given",
+					"text": "salt and iodine"
+				}
+			]
 		},
 		{
 			"id": "jar_2",
@@ -53,7 +63,17 @@
 					"g": 0.2,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "2"
+				},
+				{
+					"type": "given",
+					"text": "salt and iodine"
+				}
+			]
 		},
 		{
 			"id": "water",
@@ -71,7 +91,13 @@
 				"water": {
 					"g": 50
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "oil",
@@ -89,7 +115,13 @@
 				"cyclohexane": {
 					"g": 40
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "oil"
+				}
+			]
 		},
 		{
 			"id": "funnel",
