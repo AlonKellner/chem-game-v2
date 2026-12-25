@@ -18,4 +18,8 @@ How often a session may ask (60 questions a minute, `CI_READS_SOFT`) is as it wa
 Who asked in the hour before (`ci_reads/reads.jsonl`): remote.py 1,979 of some 3,100, remote_hold.py 446, errors.py 293, the
 conductor 304. remote.py's waits are the first place to save, if the limit is met again.
 
-Tests: `ci_self_test` (Stage 1383's lines), which fails without the mend.
+Beside it, a fault that cost two sessions their asks the same day: a text with a line break given to make (`make ask
+QUESTION='...'`) ended the command there, and the shell's message, a quote not closed, was read as the apostrophe's fault.
+The Makefile's `text` now hands line breaks on, from the environment, in any `sh`.
+
+Tests: `ci_self_test` and `inbox_self_test` (Stage 1383's lines); each fails without its mend.

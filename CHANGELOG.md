@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-25, Stage 1383; one rate limit of GitHub's is one wait)
 
 - `docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md`. Tooling only. A limit met six times in 73 s no longer keeps every session waiting 15
-  minutes.
+  minutes. A text with line breaks given to make (`make ask QUESTION=...`) reaches its tool whole.
 
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
