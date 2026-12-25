@@ -3734,6 +3734,8 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     local, logf = box["local"]
     if local != "ok":
         if state not in ("ok", "failed", "cancelled"):
+            # (Stage 1311) said: a stacked train is settled only after the train below it, and its log told nothing till then
+            log(f"the train {tip[:9]}: failed here ({logf}): its CI run cancelled {url}")
             cancel(url)
         return local, "failed", logf
     return local, state, url
@@ -9926,7 +9928,7 @@ def self_test_1311():
                          remote_heads=lambda refs: {moved: a, ref: d}, run_again=lambda u: reruns.append(u) or True,
                          carried_out=lambda names: [], outcome=lambda b, o, **k: outs.append((b, o)),
                          note_flakes=lambda *a: 1 / 0, RERUN_LEAVE_S=100.0)
-        moved = moved_ref(ref)  # (as 43432bbe0, on land/train-moved2)
+        moved = moved_ref(ref)  # (as a tip its records moved: land/train-moved2)
         EARLY.update({t: moved for t in (a, b, c, d)})
         # cancelled, read so once more until GitHub shows the re-run, then its own verdict; the look is made while queued
         L.ci_state = states("queued", "cancelled", "cancelled", "queued", "ok")
@@ -9934,6 +9936,13 @@ def self_test_1311():
         # cancelled again: given back so, never a third run
         L.ci_state = states("cancelled")
         assert ci_gate(a, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        # stopped by the conductor itself (it failed here, as 43432bbe0 at 03:29:38): never run once more
+        CANCELLED_AGAIN.discard(a)
+        L.ci_state = states("cancelled")
+        assert ci_gate(a, entries, stop=lambda: True, ref=ref) == ("cancelled", url) and reruns == [url], reruns
+        said.clear()
+        got = gates("s", a, entries, lambda s, t: ("fail", "its log"), lambda t, e, stop, ref: ("stopped", url), ended.append, ref=ref)
+        assert got == ("fail", "failed", "its log") and ended[-1] == url and "failed here (its log)" in said[-1], (got, said)
         # its ref holds a newer tip: that push cancelled it
         L.ci_state = states("cancelled")
         assert ci_gate(b, entries, ref=ref) == ("cancelled", url) and reruns == [url], reruns
