@@ -722,7 +722,7 @@
 		},
 		{
 			"data": [
-				"benches/{demo.json,lab.json}/items/{flask,balloon,condenser,beaker,waste,jar,acid}/wall_g", "benches/{demo.json,lab.json}/items/{balloon,condenser}/loss",
+				"benches/{demo.json,lab.json}/items/{flask,balloon,condenser,beaker,waste,jar,acid,chips}/wall_g", "benches/{demo.json,lab.json}/items/{balloon,condenser}/loss",
 				"benches/{demo.json,lab.json}/items/burner/{celsius,conductance}",
 				"benches/{demo.json,lab.json}/items/condenser/coolant/*",
 				"benches/{demo.json,lab.json}/items/balloon/capacity_ml"
@@ -734,12 +734,12 @@
 			"data": [
 				"benches/{demo.json,lab.json}/grid/#",
 				"benches/{demo.json,lab.json}/room/*",
-				"benches/demo.json/items/{flask,balloon,condenser,beaker,waste,jar,acid,burner}/at/#",
-				"benches/{demo.json,lab.json}/items/{flask,condenser,beaker,waste,jar,acid}/volume_ml",
-				"benches/{demo.json,lab.json}/items/{jar,acid}/contents/**",
+				"benches/demo.json/items/{flask,balloon,condenser,beaker,waste,jar,acid,burner,chips}/at/#",
+				"benches/{demo.json,lab.json}/items/{flask,condenser,beaker,waste,jar,acid,chips}/volume_ml",
+				"benches/{demo.json,lab.json}/items/{jar,acid,chips}/contents/**",
 				"benches/lab.json/goals/**"
 			],
-			"design": "the bench: its grid, its room, where each thing stands, the vessels' capacities, what the demo starts with, its goals"
+			"design": "the bench: its grid, its room, where each thing stands, the vessels' capacities, what the demo starts with (Stage 1042: a jar of boiling chips, one of 2 mg quartz, a grain some 1 mm across), its goals"
 		},
 		{
 			"data": [
