@@ -204,6 +204,8 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 // (Stage 1464, GAME_SPEC §6 A stir near the brim) the share whose vortex hangs `depth_cm` deep (1: the whole one is no
 // deeper; 0: none)
 double depth_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double depth_cm);
+// and the largest share whose rim stands `margin_cm` under the pouring lip (1: the whole one does; 0: not a still surface)
+double rim_share(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double margin_cm);
 
 // ---- invariants (GAME_SPEC §18): "" or the failure, starting with its id
 

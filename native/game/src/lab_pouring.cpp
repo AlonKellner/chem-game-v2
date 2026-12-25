@@ -251,7 +251,11 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	x.brim_near = true;
 	x.brim_margin_cm = margin;
 	x.brim_deep = ref_deep / ref_rise;
-	x.brim_power = chem::portable::pow(std::min(1.0, std::max(std::max(headroom, 0.0) * x.brim_deep, margin) / deep), 1.5);
+	// (and its rim no nearer the lip than the margin, where the drawn vortex's own rise outruns the law's: near its whole
+	// share, the level a vortex lifts runs up faster than its depth grows)
+	const double fits = std::min(headroom > 0.0 ? contents::depth_share(*g, turn, mixture, sediment, headroom * x.brim_deep) : 0.0, contents::rim_share(*g, turn, mixture, sediment, margin));
+	const double hangs = fits > 0.0 ? contents::lying(*g, turn, mixture, sediment, fits, 1).vortex.height : 0.0;
+	x.brim_power = chem::portable::pow(std::min(1.0, std::max(hangs, margin) / deep), 1.5);
 }
 
 auto Lab::Impl::brim_cap(const Item &x) const -> double {
@@ -269,7 +273,7 @@ auto Lab::Impl::brim_cap(const Item &x) const -> double {
 		if (g != nullptr) {
 			const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
 			const double headroom = still.lip_level - x.brim_margin_cm - still.liquid_level;
-			share = headroom > 0.0 ? contents::depth_share(*g, turn, mixture, sediment, headroom * x.brim_deep) : 0.0;
+			share = headroom > 0.0 ? std::min(contents::depth_share(*g, turn, mixture, sediment, headroom * x.brim_deep), contents::rim_share(*g, turn, mixture, sediment, x.brim_margin_cm)) : 0.0;
 		}
 		x.cap_share = share;
 		x.cap_cm3 = mixture + sediment;

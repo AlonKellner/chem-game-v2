@@ -291,12 +291,12 @@ TEST_CASE("stir near the brim: on the screen, a stirred 50 mL cup filled from a 
 		jug_x = way.back()[0];
 		jug_y = way.back()[1];
 	}
-	hand.click("item:jug");
-	hand.rest();
-	REQUIRE_FALSE(ui->hand_busy());
+	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed: the jug not yet in hand)
 	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
 	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
 	walking = true;
+	hand.click("item:jug");
+	hand.rest();
 	hand.glide("item:cup");
 	hand.press(true);
 	// the limit, set before any reading: a minute of the screen held to fill it
@@ -363,3 +363,17 @@ TEST_CASE("stir near the brim: puzzle 4 solved with cup A stirred all along: its
 	CHECK(met_s > 0.0); // (the limit, set before the reading: the puzzle's own test's ten minutes)
 }
 
+
+TEST_CASE("stir near the brim: a 50 mL beaker stirred at 60, 75 and 90 % of its 74.5 mL: how long its liquid takes to blend, and its vortex, said (Stage 1464)") {
+	for (const double full : { 0.60, 0.75, 0.90 }) {
+		const std::string text = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+			{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [10, 23],
+			 "contents": {"water": {"g": )") + std::to_string(0.998 * full * 74.5) + "}}}]}";
+		auto l = bench(text);
+		must(*l, stir("cup"));
+		must(*l, wait_s(10.0));
+		const lab::ItemView c = item(*l, "cup");
+		MESSAGE(100.0 * full << " % full (" << lab::grams(c, "water") << " g): blends in " << c.blend_s << " s; its vortex's share " << c.vortex << ", " << 10.0 * vortex_cm(c) << " mm deep, its rim " << -10.0 * over_lip_cm(c, c.vortex) << " mm under the lip (still, " << -10.0 * over_lip_cm(c, 0.0) << ")");
+		CHECK(c.blend_s > 0.0);
+	}
+}
