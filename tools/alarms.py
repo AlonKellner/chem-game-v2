@@ -147,8 +147,18 @@ def save(path, value):
 	os.replace(path + f".{os.getpid()}", path)
 
 
-def note_known(known, main_tip, now=None):
-	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use."""
+def older_main(tip, than):
+	"""(Stage 1289) Whether TIP is a commit of main before THAN."""
+	return bool(tip and than and tip != than) and subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", tip, than],
+	                                                             capture_output=True).returncode == 0
+
+
+def note_known(known, main_tip, now=None, older=older_main):
+	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use. (Stage 1289) Those read
+	for a train on an older main are that train's alone: not written over a newer main's (kept.1, mended at 00:00 on
+	2026-12-25 and passed by main's run, was written back at 00:15 from the main before it, and its alarm rang anew)."""
+	if older(main_tip, load(known_path(), {}).get("tip")):
+		return
 	try:
 		save(known_path(), {"at": now or time.time(), "tip": main_tip, "known": known})
 	except OSError:
@@ -354,12 +364,17 @@ def held_alarms(states, queued, now, claims):
 
 def smooth_alarms(state, claims):
 	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
-	[(key, owner branches, summary, question)]."""
+	[(key, owner branches, summary, question)]. (Stage 1268) Only the newest walk's own: an attribution of an older walk
+	says what main was. On 2026-12-24 the rows of 12-22 were told, as every attribution since had been cancelled at its limit
+	(which tools/errors.py now tells: main_unverified). Nor a row "standing" (Stage 1269's word: in the walk before too, told then);
+	the new rows no search placed are told with why (too many to search)."""
 	blame, walk = (state or {}).get("blame"), (state or {}).get("walk")
-	if not blame or not walk or walk[1] != "failure":
+	if not blame or not walk or walk[1] != "failure" or str(blame.get("run")) != str(walk[0]):
 		return []
 	groups = {}
 	for r in blame.get("rows", []):
+		if r.get("standing"):
+			continue
 		if r.get("stage"):
 			who = f"stage-{r['stage']}"
 		elif r.get("first"):
@@ -378,7 +393,7 @@ def smooth_alarms(state, claims):
 			where = f"first at {first['first'][:9]} ({first.get('subject', '')[:80]})"
 		else:
 			owner, owners = "Dev (no land placed: older than the walks read, or its bisect skipped)", []
-			where = "not placed"
+			where = f"not placed ({first['why']})" if first.get("why") else "not placed"
 		rows_said = "; ".join(f"{r['id']} {r['kind']} {r['said']}" for r in rows[:4]) + (
 			f"; and {len(rows) - 4} more" if len(rows) > 4 else "")
 		out.append((f"smooth:{str(blame.get('bad', ''))[:12]}:{who}", owners,
@@ -636,8 +651,27 @@ def self_test_1018():
 			os.environ["LAND_LANDING"] = saved
 
 
+def self_test_1289():
+	"""(Stage 1289) An older main's known failures are not written over a newer one's; the same one's and a newer one's are."""
+	import tempfile
+	global land_dir
+	saved, order = land_dir, ["a", "b", "c"]
+	older = lambda tip, than: tip in order and than in order and order.index(tip) < order.index(than)
+	with tempfile.TemporaryDirectory() as d:
+		land_dir = lambda: d
+		try:
+			kept = lambda known, tip: note_known(known, tip, older=older) or load(known_path(), {})["known"]
+			assert kept({"x": {}}, "b") == {"x": {}} and kept({}, "b") == {}, "the same main read again"
+			assert kept({"x": {}}, "a") == {}, "an older main"
+			assert kept({"y": {}}, "c") == {"y": {}} and kept({}, None) == {} and kept({"z": {}}, "a") == {"z": {}}, "no tip said: written"
+		finally:
+			land_dir = saved
+	assert not older_main("a", "a") and not older_main(None, "a") and not older_main("a", None)
+
+
 def self_test():
 	self_test_1018()
+	self_test_1289()
 	import tempfile
 	global land_dir
 	saved = land_dir
@@ -800,6 +834,11 @@ def self_test():
 	assert "a train's own commit" in got[0][2] and "not placed" in got[2][2], got
 	assert smooth_alarms({"blame": blame, "walk": [8, "success"]}, claims) == []  # (main's newest walk passed)
 	assert smooth_alarms({"walk": [7, "failure"]}, claims) == []
+	stood = [dict(r, standing=True) for r in blame["rows"][:3]] + [dict(blame["rows"][3], standing=False, why="too many to search")]
+	left = smooth_alarms({"blame": dict(blame, rows=stood), "walk": [7, "failure"]}, claims)  # (Stage 1268: the new row alone)
+	assert len(left) == 1 and "1 rows" in left[0][2] and "not placed (too many to search)" in left[0][2], left
+	assert smooth_alarms({"blame": blame, "walk": [8, "failure"]}, claims) == []  # (Stage 1268: an older walk's rows)
+	assert smooth_alarms({"blame": dict(blame, run="7"), "walk": [7, "failure"]}, claims) == got  # (blame.json has it as text)
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
 		try:
