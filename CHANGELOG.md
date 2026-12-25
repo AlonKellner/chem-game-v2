@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1225; the engine's version, and the model named in a save, a journal and a level)
-
-- `docs/TDD_1225_MODEL_IDENTITY.md` (T-MODEL-2, `docs/roadmap/MODELS.md` §3.2-§6). On the official model no record and
-  no digest moves: a save on it names no model, and the digest reads nothing new.
-- The engine has a version of its own, 1.0 (`chem/version.hpp`; `cg_engine_version` in `chem_api.h`, which the Godot
-  host includes alone), and a model declares the least engine it needs (`"engine"`, required in `chem-model/1`): one
-  this engine does not read, or whose data is refused, is listed in the models' menu with why and cannot be chosen.
-- A model's identity is the SHA-256 of its files' bytes; a model modified since its recorded hash is listed so and opens.
-- A save, a journal and a level the editor keeps name the engine and the model. Another model, other tables, or a
-  species a save holds and the model lacks is warned of and opens (two refusals made warnings); a replay compares its
-  digests only under the model it was made on.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -120,6 +108,18 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1360.1 (2026-12-24, Stage 1225; the engine's version, and the model named in a save, a journal and a level)
+
+- `docs/TDD_1225_MODEL_IDENTITY.md` (T-MODEL-2, `docs/roadmap/MODELS.md` §3.2-§6). On the official model no record and
+  no digest moves: a save on it names no model, and the digest reads nothing new.
+- The engine has a version of its own, 1.0 (`chem/version.hpp`; `cg_engine_version` in `chem_api.h`, which the Godot
+  host includes alone), and a model declares the least engine it needs (`"engine"`, required in `chem-model/1`): one
+  this engine does not read, or whose data is refused, is listed in the models' menu with why and cannot be chosen.
+- A model's identity is the SHA-256 of its files' bytes; a model modified since its recorded hash is listed so and opens.
+- A save, a journal and a level the editor keeps name the engine and the model. Another model, other tables, or a
+  species a save holds and the model lacks is warned of and opens (two refusals made warnings); a replay compares its
+  digests only under the model it was made on.
 
 ## 0.1360.0 (2026-12-25, Stage 1360; a gate is judged by what main failed when it ran)
 
