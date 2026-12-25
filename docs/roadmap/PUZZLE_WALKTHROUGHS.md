@@ -954,12 +954,13 @@ salt takes the side of its stronger parent.
 **First:** water and paper: both stay. Waiting: both sink.
 **Then:** acid ate chalk and rust. Does it eat metal? In the cold acid a few grey grains fizz, slowly: after an hour most of the iron is still
 there. Heat sped up dissolving before (21).
-**Solved:** acid in, and the burner under it, to 80 °C and then low. The grey grains fizz, hydrogen, and are gone in about ten minutes, the
-water turning pale green. The red ones lie untouched. Filter.
+**Solved:** acid in, and the burner under it until it boils, then off. The grey grains fizz, hydrogen, and are gone within two minutes, the
+water turning pale green. The red ones lie untouched. Filter: 0.50 g of copper, no iron.
 *Acid eats some metals and gives off hydrogen; heat makes it quicker. Copper it leaves alone.*
 
 **Run:** both (Chem, 2026-12-24, on stage 1135's build: iron 0.017 g left at 6.5 min, 0.001 g at 16.5 min, copper 0.500 g throughout; cold, 0.47 g
-of iron still there after an hour). The rate is measured (mild steel in 1 M HCl, Diki et al. 2021).
+of iron still there after an hour). The rate is measured (mild steel in 1 M HCl, Diki et al. 2021). Built and run (Flow's Stage 1313,
+2026-12-25): heated to 101 °C and the burner off, the iron gone within two minutes; cold for an hour, 0.47 g of iron left.
 
 ### 63. Blue from red copper (R) (the user's 44)
 **Asked:** blue crystals, at least 2 g. *Bench: 1 g of fine copper powder (20 µm); thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
@@ -984,8 +985,8 @@ Which of them goes into water more willingly?
 among it, for there was a little less iron than copper.
 *A metal that goes into water more willingly takes the place of one that goes less willingly.*
 
-**Run:** both (`a22`, `a23`, barium sulfate in sand's place: 0.57 g and no iron after three hours). Real iron dust does this in minutes; the
-engine's is slow.
+**Run:** both (`a22`, `a23`, barium sulfate in sand's place: 0.57 g and no iron after three hours). Built and run (Flow's Stage 1313,
+2026-12-25): stirred, 0.57 g of copper and no iron in under half an hour; the blue water boiled dry gives no copper. The goal is handed in.
 
 **Section summary:** acid takes iron and not copper. Copper burnt black goes into acid as blue. A metal that goes in more willingly puts a less
 willing one back out.
