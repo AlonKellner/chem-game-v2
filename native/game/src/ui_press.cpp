@@ -218,6 +218,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (draft.edit == Draft::None && knob_press(screen_px, screen_py)) {
 		return;
 	}
+	if (!(mods & Ui::ModRight) && press_stand_bar()) {
+		return; // (Stage 1400) a press on a standing vessel's fill bar: filled to it
+	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;

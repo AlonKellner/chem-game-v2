@@ -1252,6 +1252,7 @@ void Ui::frame(double seconds) {
 		}
 	}
 	m.tap_fill_frame(seconds); // (Stage 1398)
+	m.tap_stand_frame(seconds); // (Stage 1400)
 	m.shake_frame(seconds); // (Stage 560)
 	int64_t cut = -1; // (Stage 200) the ticks run, where the frame was cut short of what it owed
 	if ((m.paused || m.lab->failed() || m.held()) && seconds > 0.0) {
@@ -2166,7 +2167,13 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
 	}
-	if ((impl_->pouring || impl_->tap_fill >= 0) && impl_->bar_on && (key == KeyUp || key == KeyDown)) { // (Stage 1398: or a tap's)
+	if (impl_->stand_keyed() && (key == KeyEnter || (key == KeyText && codepoint == ' '))) {
+		// (Stage 1400) a standing vessel's fill bar, its keys' stop: Enter fills it to its line (recorded, as the arrows are)
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
+		impl_->stand_fill(impl_->stand_running ? 0.0 : impl_->bar_ml); // (Screen: while it runs, Enter stops it)
+		return;
+	}
+	if ((((impl_->pouring || impl_->tap_fill >= 0) && impl_->bar_on) || impl_->stand_keyed()) && (key == KeyUp || key == KeyDown)) { // (Stage 1398, 1400: or a tap's)
 		// (Stage 345) a hand's pour bar: its target a mark up or down, its second again (recorded: a replay's pour is it)
 		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
 		impl_->bar_step(key == KeyUp ? 1 : -1);
@@ -2700,8 +2707,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
+	if (after("fill:", rest)) { // (Stage 1400) a standing vessel's fill bar, its keys' stop
+		const std::optional<Impl::Bar> bar = m.tap_fill < 0 && m.stand_vessel >= 0 && m.id(m.stand_vessel) == rest ? m.tap_bar() : std::nullopt;
+		if (!bar) {
+			return false;
+		}
+		covers(bar->box());
+		return centre(bar->box());
+	}
 	if (what == "bar:pour" || what == "bar:into" || what == "bar:tap") { // (Stage 1231) a pour's bars, while a hand pours; (Stage 1398) a tap's
-		const std::optional<Impl::Bar> bar = what == "bar:into" ? m.into_bar() : (what == "bar:tap") == (m.tap_fill >= 0) ? m.pour_bar() : std::nullopt;
+		const std::optional<Impl::Bar> bar = what == "bar:into" ? m.into_bar() : what == "bar:tap" ? m.tap_bar() : m.tap_fill < 0 ? m.pour_bar() : std::nullopt;
 		if (!bar) {
 			return false;
 		}

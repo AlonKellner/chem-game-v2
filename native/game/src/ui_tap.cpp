@@ -69,24 +69,32 @@ auto Ui::Impl::tap_drawn(int index, Rect &r) const -> void {
 	}
 }
 
-auto Ui::Impl::tap_bar() const -> std::optional<Bar> {
-	if (tap_fill < 0 || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+auto Ui::Impl::bar_beside(int vessel, int tap) const -> std::optional<Bar> {
+	if (vessel < 0 || vessel >= static_cast<int>(view.items.size()) || tap < 0 || tap >= static_cast<int>(view.items.size())) {
 		return std::nullopt;
 	}
+	const ItemView &v = view.items[static_cast<size_t>(vessel)];
 	Bar bar;
-	bar.item = drag;
-	bar.g = glass_of(view.items[static_cast<size_t>(drag)]);
-	bar.capacity = bar_capacity();
-	bar.scale = bar_scale();
+	bar.item = vessel;
+	bar.g = glass_of(v);
+	bar.capacity = bar.g != nullptr ? bar.g->capacity() : 0.0;
+	bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
 		return std::nullopt;
 	}
 	// (Screen, on T4) beside the vessel, its foot at the vessel's foot, on its side away from the tap's pillar
-	const Rect at = drawn(drag), pillar = tap_pillar(rect(tap_fill));
+	const Rect at = drawn(vessel), pillar = tap_pillar(rect(tap));
 	bar.out = at.cx() < pillar.cx() ? -1 : 1;
 	bar.foot = sy(at.y + at.h);
 	bar.left = bar.out > 0 ? sx(at.x + at.w) + BAR_GAP : sx(at.x) - BAR_GAP - BAR_W;
 	return bar;
+}
+
+auto Ui::Impl::tap_bar() const -> std::optional<Bar> {
+	if (tap_fill >= 0) {
+		return bar_on ? bar_beside(drag, tap_fill) : std::nullopt;
+	}
+	return drag < 0 && !carrying ? bar_beside(stand_vessel, stand_tap) : std::nullopt; // (Stage 1400)
 }
 
 auto Ui::Impl::tap_bar_stops() const -> std::vector<double> {
@@ -96,7 +104,7 @@ auto Ui::Impl::tap_bar_stops() const -> std::vector<double> {
 	if (!bar) {
 		return stops;
 	}
-	const double has = std::min(view.items[static_cast<size_t>(drag)].held_ml(), bar->capacity);
+	const double has = std::min(view.items[static_cast<size_t>(bar->item)].held_ml(), bar->capacity);
 	stops.push_back(has);
 	for (size_t k = 0; bar->marked() && k < bar->g->marks.size(); ++k) {
 		const double at = bar->g->marks[k].ml / bar->scale;
@@ -109,19 +117,12 @@ auto Ui::Impl::tap_bar_stops() const -> std::vector<double> {
 	return stops;
 }
 
-auto Ui::Impl::tap_bar_target(float y) const -> double {
-	const std::optional<Bar> bar = tap_bar();
-	if (!bar) {
-		return bar_ml;
-	}
-	// the pointer's height from the press moves the line from what it holds (the press is on the tap, over the bar)
-	const double has = std::min(view.items[static_cast<size_t>(drag)].held_ml(), bar->capacity);
-	const float on = bar->y_of(has) + (y - bar_y);
-	double ml = std::clamp(bar->ml_at(on), has, bar->capacity);
+auto Ui::Impl::bar_line(const Bar &bar, double has, float on) const -> double {
+	double ml = std::clamp(bar.ml_at(on), has, bar.capacity);
 	const std::vector<double> stops = tap_bar_stops();
 	std::vector<float> ys;
 	for (const double s : stops) {
-		ys.push_back(bar->y_of(s));
+		ys.push_back(bar.y_of(s));
 	}
 	float nearest = SNAP_PX + 1.0f;
 	for (size_t k = 0; k < stops.size(); ++k) {
@@ -132,6 +133,16 @@ auto Ui::Impl::tap_bar_target(float y) const -> double {
 		}
 	}
 	return ml;
+}
+
+auto Ui::Impl::tap_bar_target(float y) const -> double {
+	const std::optional<Bar> bar = tap_bar();
+	if (!bar) {
+		return bar_ml;
+	}
+	// the pointer's height from the press moves the line from what it holds (the press is on the tap, over the bar)
+	const double has = std::min(view.items[static_cast<size_t>(bar->item)].held_ml(), bar->capacity);
+	return bar_line(*bar, has, bar->y_of(has) + (y - bar_y));
 }
 
 auto Ui::Impl::tap_fill_frame(double seconds) -> void {
@@ -183,6 +194,114 @@ auto Ui::Impl::end_tap_fill(bool tell) -> void {
 	tap_run_to = -1.0;
 	hand_held = false; // (Stage 647, as a put-down)
 	bar_on = false;
+}
+
+// (Stage 1400) T5: the tap that runs into a vessel standing under it
+auto Ui::Impl::tap_over(int vessel) const -> int {
+	if (vessel < 0 || vessel >= static_cast<int>(view.items.size()) || view.items[static_cast<size_t>(vessel)].kind != "vessel") {
+		return -1;
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &t = view.items[static_cast<size_t>(i)];
+		if (t.kind == "water_tap" && t.place == "bench" && t.runs_into == view.items[static_cast<size_t>(vessel)].id) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::tap_stand_frame(double) -> void {
+	// a fill under way: watched to its end, said once
+	if (stand_running) {
+		const bool tap = stand_tap >= 0 && stand_tap < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(stand_tap)].kind == "water_tap";
+		if (!tap) {
+			stand_running = false;
+		} else {
+			const ItemView &t = view.items[static_cast<size_t>(stand_tap)];
+			stand_seen_open = stand_seen_open || t.cap > 0.0;
+			if (stand_seen_open && !(t.cap > 0.0)) {
+				stand_running = false;
+				if (stand_vessel >= 0 && stand_vessel < static_cast<int>(view.items.size())) {
+					spoken += (spoken.empty() ? "" : ". ") + text_of("Filled from the tap to %.0f mL: ", stand_to * (view.items[static_cast<size_t>(stand_vessel)].print_scale > 0.0 ? view.items[static_cast<size_t>(stand_vessel)].print_scale : 1.0)) + plain_name(stand_vessel);
+				}
+			}
+		}
+	}
+	// what the hand rests on: a vessel the tap runs into, nothing in hand (or the keys' focus on its square, or its stop)
+	int over = -1;
+	const bool empty = drag < 0 && !carrying && !panel && tap_fill < 0 && !guided();
+	if (empty && !kb_shown) {
+		over = item_at(px, py, -1, true);
+	} else if (empty && kb_shown) {
+		float x = 0.0f, y = 0.0f;
+		if (kb_focus.rfind("square:", 0) == 0) {
+			kb_square_point(kb_focus, x, y, over);
+		} else if (kb_focus.rfind("fill:", 0) == 0) {
+			over = item_index(kb_focus.substr(5));
+		}
+	}
+	over = tap_over(over) >= 0 ? over : -1;
+	const std::optional<Bar> bar = bar_beside(stand_vessel, stand_tap);
+	Rect zone = bar ? bar->box() : Rect{};
+	zone = Rect{ zone.x - BAR_GAP, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP, zone.h + 2.0f * BAR_GAP };
+	const bool on_bar = bar && empty && !kb_shown && zone.has(pointer_screen_x, pointer_screen_y);
+	if (over != stand_hover) {
+		stand_hover = over;
+		stand_hover_since = clock;
+	}
+	if (stand_vessel >= 0 && !(over == stand_vessel || on_bar || stand_running) ) {
+		stand_vessel = stand_tap = -1; // (the hand gone from it and its bar, nothing running)
+	}
+	if (stand_vessel >= 0 && !stand_running && tap_over(stand_vessel) != stand_tap) {
+		stand_vessel = stand_tap = -1; // (moved from under it)
+	}
+	if (stand_vessel < 0 && over >= 0 && (kb_shown || clock - stand_hover_since >= CHIPS_REST_S)) {
+		stand_vessel = over;
+		stand_tap = tap_over(over);
+		bar_ml = view.items[static_cast<size_t>(over)].held_ml(); // (its line at what it holds)
+		bar_colours.clear();
+		bar_bed = BED_COLOUR;
+	}
+	stand_preview_y = on_bar ? pointer_screen_y : -1.0f;
+}
+
+auto Ui::Impl::press_stand_bar() -> bool {
+	if (stand_vessel < 0 || drag >= 0 || carrying || tap_fill >= 0 || kb_pressing) {
+		return false;
+	}
+	const std::optional<Bar> bar = bar_beside(stand_vessel, stand_tap);
+	if (!bar) {
+		return false;
+	}
+	const Rect b = bar->box();
+	const Rect zone{ b.x - BAR_GAP, b.y, b.w + 2.0f * BAR_GAP, b.h };
+	if (!zone.has(pointer_screen_x, pointer_screen_y)) {
+		return false;
+	}
+	const double has = std::min(view.items[static_cast<size_t>(stand_vessel)].held_ml(), bar->capacity);
+	bar_ml = bar_line(*bar, has, pointer_screen_y);
+	stand_fill(bar_ml);
+	return true;
+}
+
+auto Ui::Impl::stand_fill(double ml) -> void {
+	if (stand_vessel < 0 || stand_tap < 0) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(stand_vessel)], &t = view.items[static_cast<size_t>(stand_tap)];
+	if (ml <= v.held_ml() + BAR_NEAR_ML) { // at or under what it holds: the tap shut, if it runs; said once
+		if (stand_running || t.cap > 0.0) {
+			act({ { "do", "cap" }, { "item", t.id }, { "to", 0.0 } });
+			const double scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+			spoken += (spoken.empty() ? "" : ". ") + text_of("The tap stopped: %.0f mL in ", v.held_ml() * scale) + plain_name(stand_vessel);
+		}
+		stand_running = false;
+		bar_ml = v.held_ml();
+		return;
+	}
+	stand_to = ml;
+	stand_seen_open = false;
+	stand_running = act({ { "do", "fill" }, { "tap", t.id }, { "to_ml", ml - (v.held_ml() - v.liquid_ml) } });
 }
 
 } // namespace lab

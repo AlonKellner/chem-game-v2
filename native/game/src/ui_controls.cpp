@@ -1554,8 +1554,8 @@ auto Ui::Impl::into_target_y() const -> float {
 auto Ui::Impl::bar_stops() const -> std::vector<double> {
 	// what is to be left in the vessel in hand: its foot (all of it out), what it holds now, each of its marks, and each
 	// mark of what it pours into at what would leave it there; each within those two
-	if (tap_fill >= 0) {
-		return tap_bar_stops(); // (Stage 1398)
+	if (tap_fill >= 0 || stand_keyed()) {
+		return tap_bar_stops(); // (Stage 1398; Stage 1400 a standing vessel's)
 	}
 	std::vector<double> stops;
 	const std::optional<Bar> pour = pour_bar();
@@ -1727,8 +1727,9 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_still_s = 0.0;
 	}
 	bar_armed = true;
-	if (tap_fill >= 0) { // (Stage 1398)
-		spoken = text_of("%.0f mL to be held", bar_ml * bar_scale());
+	if (tap_fill >= 0 || stand_keyed()) { // (Stage 1398; 1400)
+		const std::optional<Bar> bar = tap_bar();
+		spoken = text_of("%.0f mL to be held", bar_ml * (bar ? bar->scale : 1.0));
 		return;
 	}
 	spoken = bar_ml <= 0.0 ? std::string("pour all of it") : text_of("%.0f mL to be left", bar_ml * bar_scale());
