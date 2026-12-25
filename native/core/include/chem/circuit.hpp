@@ -2,6 +2,7 @@
 
 #include "chem/world.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -27,5 +28,25 @@ double electron_gibbs(const SpeciesTable &table, double kelvin, double *enthalpy
 double interface_current(double i0, double alpha_c, double alpha_a, double limit_c, double limit_a, double kelvin, double eta, double *slope = nullptr);
 // no limit (an interface's way that nothing caps)
 inline constexpr double NO_LIMIT = __builtin_huge_val();
+
+// (Stage 1283) a branch of a circuit's nodal solve (Simulation::conduct's): its current from p to q at the nodes'
+// potentials
+struct CircuitBranch {
+	enum class Kind : uint8_t { Resistor, Interface, Supply, Diode };
+	Kind kind = Kind::Resistor;
+	size_t p = 0, q = 0; // current from p to q
+	double ohms = 0.0, emf = 0.0; // a resistor: (V_p - V_q - emf) / ohms
+	double volts = 0.0, amps = 0.0; // a supply, p its positive: -amps tanh((volts - (V_p - V_q)) / (ohms amps))
+	double saturation = 0.0, thermal_v = 0.0; // (Stage 140) a diode's junction, p its anode: saturation (e^((V_p - V_q) / thermal_v) - 1)
+	// an interface, p its metal's node, q its surface's: its anodic current at eta = V_p - V_q - e_eq
+	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, alpha_a = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
+	size_t interface = 0; // Conducted::interfaces' index
+	size_t segment = 0; // a liquid segment's: Conducted::segments' index + 1 (0: a lead or a meter, or an access)
+	bool load = false; // a lead's or a meter's: its heat goes to the room
+	size_t liquid_a = 0, liquid_b = 0; // a segment's or an access's cells (nodes' cells), for its heat
+};
+// (Stage 1283) the potentials `v` (sized to `nodes`) that balance every node's currents, one node of each connected part
+// held at nought, from a first guess (each metal at its first interface's equilibrium); false: not solved
+bool solve_circuit(const std::vector<CircuitBranch> &branches, size_t nodes, std::vector<double> &v);
 
 } // namespace chem
