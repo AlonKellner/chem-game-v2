@@ -92,6 +92,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1317.1 (2026-12-24, Stage 1245; vessels wear typed labels, each shown large in the HUD at every zoom)
+
+- `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2, q1181. A bench's vessel may declare `"labels"` (given, mystery,
+  marker); a goal that judges a vessel puts its goal label on it, ticked once met; the player's own label is one too.
+- Each is a HUD label, the same size at every zoom, above its vessel and tied to it by a line, kept clear of the
+  others, going with a carried vessel; told by the element tree (`label:<item>:<type>`). No record moves.
+
 ## 0.1317.0 (2026-12-25, Stage 1317; the ARM pace ratios made again)
 
 - `docs/TDD_1317_RATIOS_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.

@@ -1962,6 +1962,23 @@ struct Ui::Impl {
 	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
 	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
 	double focus_changed_at = -1.0e9;
+	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
+	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
+	struct HudLabel {
+		std::string name, item, text; // name: "label:<item>:<type>", with ":2" for a second of its type
+		int type = 0; // lab::labels::TYPES'
+		bool met = false, gone = false; // gone: no longer worn, fading where it was
+		float w = 0.0f, h = 0.0f, dx = 0.0f, dy = 0.0f, ax = 0.0f, ay = 0.0f, alpha = 0.0f, tick = 0.0f;
+		bool ringed = false; // the pair's ring of chips lies over it
+		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
+	};
+	std::vector<HudLabel> hud_labels;
+	double hud_labels_at = -1.0; // the screen's clock as they were last placed (under nought: never)
+	const Lab *hud_labels_of = nullptr; // the lab they were placed for: another's come at once, as its bench does
+	void follow_labels();
+	void paint_labels();
+	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
+	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(); // the chosen as they are now, and when they changed
 	void paint_focus_outline();

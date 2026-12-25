@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1317.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1317.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9378,6 +9378,15 @@ be edited): a level edited is another challenge (T-COM-1).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
+- **Label types** (Stage 1245, `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2). A vessel may wear several typed labels,
+  in one table (`lab/label_types.hpp`): **given**, **mystery** (a guess to check, with its author's `"right"`, not
+  shown until a later stage) and **marker**, declared by its item as `"labels": [{"type", "text"}]` (1 to 40
+  characters, saved, not digested); **goal**, one for each bench goal that judges it where it stands, in the goal's
+  name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
+  vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
+  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
+  shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  then the text. A secret bench shows them: they are what their author wrote.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
@@ -9385,14 +9394,12 @@ be edited): a level edited is another challenge (T-COM-1).
   and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
   Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
   clamp that is not true or false, and the bench a clamp on a supply.
-=======
 - **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
   counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
   refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
   "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
   exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
   of copies, or on a thing on a square, is refused.
->>>>>>> theirs
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the

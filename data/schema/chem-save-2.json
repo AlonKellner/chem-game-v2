@@ -1304,6 +1304,12 @@
         "label": {
           "type": "string"
         },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vessel_s_label"
+          }
+        },
         "second_label": {
           "type": "string"
         },
@@ -1585,6 +1591,26 @@
         "stop_s",
         "coast",
         "from"
+      ],
+      "additionalProperties": false
+    },
+    "vessel_s_label": {
+      "type": "object",
+      "description": "a vessel's label",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "right": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "text"
       ],
       "additionalProperties": false
     },
