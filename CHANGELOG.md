@@ -96,6 +96,143 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1325.5 (2026-12-24, Stage 1234; the water tap says what its main holds)
+
+- `docs/TDD_1234_THE_MAINS_WATER.md`. The tap's card says that its main holds 90 L, and its readout how much is left.
+
+## 0.1325.4 (2026-12-24, Stage 1164; a water tap)
+
+- `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's
+  (90 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
+  bench there is has one: no record moves.
+
+## 0.1325.3 (2026-12-25, Stage 1308; puzzles 51 and 52, strong acids and weak ones)
+
+- Two puzzles in a new section, "Strong acids and weak ones": rust, whole and clean (vinegar takes the chalk and leaves
+  the rust) and sharp, or deep? (rust says the strong acid bites harder, but the vinegar has more behind it).
+  `docs/TDD_1308_STRONG_AND_WEAK_ACIDS.md`.
+
+## 0.1325.2 (2026-12-25, Stage 1302; hints and walk-throughs for puzzles 15, 21, 29 and 30)
+
+- Puzzles 15 (water three ways), 21 (too little water), 29 (freeze it without the cold bath) and 30 (cold without ice)
+  have three hints and a walk-through each, and the sections "Ice, water and steam" and "Cold from salt" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1302_PUZZLE_HINTS.md`.
+
+## 0.1325.1 (2026-12-25, Stage 1305; puzzles 43 and 44, the dyes)
+
+- Two puzzles in a new section, "pH and the dye": blue, yellow, blue (the colour follows the pH) and two dyes, six cups
+  (bromothymol blue finds the bases, methyl red the acids). `docs/TDD_1305_THE_DYES.md`.
+
+## 0.1325.0 (2026-12-25, Stage 1325; a gate nobody waits for counts no more)
+
+- `docs/TDD_1325_A_GATE_NOBODY_WAITS_FOR.md`. Tooling only. The conductor's cap of six branch gates counts only those
+  whose tip is queued still; five stale ones kept every newly queued stage's gate from being asked. A branch held for
+  the cap is said so in the log.
+
+## 0.1318.0 (2026-12-25, Stage 1318; a branch rides one train, over two conductors as well)
+
+- `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`. Tooling only. A stacked train leaves the branches of a train that an ending
+  conductor still holds. `make verify-record ONLY=` is heard, as ID=; worktrees_self_test says git's own words; a prune
+  with nobody to answer removes nothing, without a traceback.
+
+## 0.1317.4 (2026-12-25, Stage 1301; puzzles 39 and 40, the heat and the salt of acid and base)
+
+- Two puzzles of part two: hot without a fire (the caustic soda into the strong acid heats it, and the saltpetre the water
+  could not take dissolves) and salt from two that bite (each boiled alone stays a syrup; both together boil dry to 2.3 g
+  of table salt). `docs/TDD_1301_HEAT_AND_SALT_OF_ACID_AND_BASE.md`.
+
+## 0.1317.3 (2026-12-24, Stage 1248; a drag carries an item)
+
+- `docs/TDD_1248_DRAG_CARRIES.md`. The user (q1182, A): an item pressed, carried held down and let go is put down
+  there: onto a vessel, what to pour is asked; onto a free square, it stands there. A click to pick up and a click to
+  put down work as before. Stage 1228's "Nothing is dragged" message is gone. No record moves: no journal drags an
+  item (the recorder and the players carry by clicks).
+
+## 0.1317.2 (2026-12-25, Stage 1300; a part played alone ends at its point, or says that it missed it)
+
+- `docs/TDD_1300_A_PART_ENDS.md`. Tooling only: no behaviour of the lab and no record moves. A part of alum's or solubility's pace that missed its end
+  played on to the end of the experiment and read as three times as dear; now it stops, says so and is not recorded, and the parts are
+  held to their whole. Two conflict markers taken out of GAME_SPEC.md, and every tracked file is read for them (ctest `no_conflict_markers`).
+
+## 0.1317.1 (2026-12-24, Stage 1245; vessels wear typed labels, each shown large in the HUD at every zoom)
+
+- `docs/TDD_1245_LABEL_TYPES.md`; R-LESSON-2, q1181. A bench's vessel may declare `"labels"` (given, mystery,
+  marker); a goal that judges a vessel puts its goal label on it, ticked once met; the player's own label is one too.
+- Each is a HUD label, the same size at every zoom, above its vessel and tied to it by a line, kept clear of the
+  others, going with a carried vessel; told by the element tree (`label:<item>:<type>`). No record moves.
+
+## 0.1317.0 (2026-12-25, Stage 1317; the ARM pace ratios made again)
+
+- `docs/TDD_1317_RATIOS_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/pace_arm.py ratios --write` makes `tools/ci/pace_arm.json` again from main's newest five tips counted on both machines.
+
+## 0.1315.0 (2026-12-25, Stage 1315; an entry of the data that main moved is there once after a merge)
+
+- `docs/TDD_1315_AN_ENTRY_ONCE.md`. Tooling only: no behaviour of the lab and no record moves. The merge of the data's JSON
+  (`tools/merge_tables.py`) no longer keeps an entry without a name twice where main moved it and the branch still had it.
+- Stage 1311's document put right (the run it was made for was cancelled by the conductor itself, rightly); its test holds
+  that such a run is never run once more, and the conductor logs at once that a train failed its local check.
+
+## 0.1314.0 (2026-12-25, Stage 1314; LSF names several test files and each is run)
+
+- `docs/TDD_1314_EACH_FILE_RUN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make check` and `make remote-check`: every file of `LSF=a.cpp,b.cpp` runs, the files are printed, and a name that is no test file is said.
+
+## 0.1311.3 (2026-12-25, Stage 1283; the circuit's Newton solve damped)
+
+- **The circuit's nodal solve no longer stalls** where a rod's metal and terminal are tied to the rest only by
+  interfaces at their limits: its step is held to 4 R T / F across each interface and diode (not each node), and its
+  line search keeps to the co-content's fall (the residual against the step), not the squares' (`docs/TDD_1283_CIRCUIT_SOLVE.md`).
+  Stage 1179's step 23 of the supply lab's split ended unsolved; a circuit left unsolved is now an invariant's failure.
+
+## 0.1311.2 (2026-12-25, Stage 1290; puzzles 32, 37 and 38, a base undoes acid)
+
+- Three puzzles of part two, in two new sections: the chalk out of the salt with only acid (the caustic soda into the acid
+  first), acid or water (a little of each cup in a tube, a crumb of chalk), and acid, water or base (a second tube with
+  the jar's acid finds the base). `docs/TDD_1290_ACID_AND_BASE_PUZZLES.md`.
+
+## 0.1311.1 (2026-12-25, Stage 1310; the smoothness walk leaves five runners to the lands)
+
+- `docs/TDD_1310_WALK_FOUR_AT_ONCE.md`. Tooling only: no behaviour of the lab, no limit and no record moves.
+- `smooth.yml`: four of its nine shards at once, the long one first.
+
+## 0.1311.0 (2026-12-25, Stage 1311; a train's cancelled run is no verdict)
+
+- `docs/TDD_1311_CANCELLED_IS_NO_VERDICT.md`. Tooling only: no behaviour of the lab and no record moves. A train's CI run
+  cancelled from outside is run once more on the same tip; cancelled again, its branches are queued as they were (they were
+  halved as if they had failed). A train's early run is ended, and its failed build seen, while GitHub calls the run queued.
+
+## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
+
+- `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.
+- While a hand pours, its two bars are regions of the tree: what is in each, its liquids' boundaries, the target, the scale.
+- A pour by hand that stops is said once: how much went over, how much is left.
+
+## 0.1299.4 (2026-12-25, Stage 1285; hints and walk-throughs for puzzles 6, 7, 8 and 10 to 14)
+
+- Puzzles 6 (wait before you pour), 7 (the cloud that never settles), 8 (the swap), 10 (the wrong one kept), 11 (too
+  much salt), 12 (two solids, two small cups), 13 (the pink salt, washed) and 14 (save the pink salt) have three hints
+  and a walk-through each, and the sections "Wait, or stop it on the paper" and "A liquid gets full" their longer
+  explanations, in `data/puzzles.json`. Content only; no record moves. `docs/TDD_1285_PUZZLE_HINTS.md`.
+
+## 0.1299.3 (2026-12-24, Stage 1220; what the air does to the person at the bench)
+
+- `docs/TDD_1220_WHAT_IS_BREATHED.md`. GAME_SPEC §13.24, T-SAFE-1 (the user's item 50, puzzle system 13; the design
+  q1149, its order q1171). The person at the bench breathes the room: two bars on the screen, their lungs' health and
+  what the room's air is worth. Each gas NIOSH gives limits for carries them (`data/breath.json`: ammonia, chlorine,
+  sulfur dioxide, bromine); a gas with none harms nothing. Over a gas's short-term limit the lungs fall by how far over
+  the air is, of the way to what is immediately dangerous, emptying in thirty seconds at it; under the long-term limits
+  they fill again over ten minutes. The room's bar is its air now, each gas's share of its own long-term limit, summed.
+  The bench says so as each bar passes half of itself and a fifth. The knob `safety.air` (W5) off: nobody breathes.
+  Nothing stops yet: the stop, its bench reset, the fume hood and the room's vent are the next stage (q1171).
+- The room's bar is read from the air itself whenever it is shown, never kept, so a bench saved while its air is foul
+  opens with it where it was; only the lungs' own worth is a person's history and saved. The knob reaches both bars.
+
+## 0.1299.2 (2026-12-24, Stage 1281; puzzle 4, no room for water)
+
+- `docs/TDD_1281_NO_ROOM_FOR_WATER.md`. Chalk under a brim-full cup of water, and a little acid: pour the water off into
+  the empty cup, then the acid onto the chalk. The chalk gone and all of the water kept clean. No record moves.
+
 ## 0.1299.1 (2026-12-24, Stage 1222; a salt flame by its real brightness, its salt load, a room dimmer)
 
 - `docs/TDD_1222_FLAME_SHAPE.md`. A salt flame's light is Planck's law at its temperature times each line's equivalent

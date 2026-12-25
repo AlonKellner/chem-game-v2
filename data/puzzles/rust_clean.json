@@ -1,0 +1,148 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 51 (Stage 1308; PUZZLE_WALKTHROUGHS.md, iteration 3): rust, whole and clean. 0.5 g of rust (iron(III) hydroxide, as R12 ran it) and 1 g of chalk as one powder; 30 mL each of 2 M hydrochloric acid, 1 M vinegar and water; a funnel with paper over a flask: the strong acid takes both, water neither, the vinegar the chalk alone (R12 a2: 0.500 g of rust, no chalk).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				6,
+				22
+			],
+			"label": "rust and chalk",
+			"contents": {
+				"iron_iii_hydroxide": {
+					"g": 0.5,
+					"particles": 100000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				13,
+				23
+			],
+			"label": "strong hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.06
+				}
+			}
+		},
+		{
+			"id": "vinegar",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				19,
+				23
+			],
+			"label": "vinegar",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"acetic_acid_aq": {
+					"mol": 0.03
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				25,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				34,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "rust",
+			"name": "the rust, with no chalk",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.45
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}
