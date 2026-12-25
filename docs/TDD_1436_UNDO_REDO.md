@@ -173,3 +173,9 @@ bench, with the same ids, so it keeps them:
 
 No digest moves: undo is the screen's, and no bench's play presses Ctrl+Z. A journal written before this stage has no
 `undo` record and replays as it did.
+
+## The user's decision (2026-12-25 ~23:40 UTC, inbox question 1555)
+
+The user: "recommendations approved". So: undo winds the lab's clock back to before the action; undoing past a secret
+puzzle's solve hides its vessels again, the solve itself stays kept; the keys and the clock's menu only, no buttons on
+the top bar; the notebook and the report untouched by undo; 64 actions remembered.
