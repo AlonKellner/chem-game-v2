@@ -19,8 +19,8 @@ Not repeated: Playtest's other sighting in the same play (the spectrophotometer'
 
 ## Tests
 
-`a11y: a notebook entry is not drawn over its erase and export buttons: each is told by its own word (Stage 1403)`
-(`native/tests/game/test_a11y.cpp`): two entries written, the notebook opened by a click; on main it fails as Playtest
+`a11y: at a person's pace, a notebook entry is not drawn over its erase and export buttons: each is told by its own word (Stage 1403)`
+(`native/tests/game/test_a11y.cpp`): two entries written, the notebook opened by a hand moved to its button over 0.6 s and clicked; on main it fails as Playtest
 found (`notebook:export reads "export 0.05 (written)"`), with the mend it passes, with test_notebook, test_notebook_answer
 and test_export.
 
