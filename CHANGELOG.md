@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1388; a held train is gated again while it waits)
-
-- `docs/TDD_1388_GATED_WHILE_HELD.md`. Tooling only. A passed train held over 5 min for another lane's remade set is made again on that
-  set's train and gated there meanwhile; its first pass is kept in case the set does not land. `LAND_HELD_GATED=0`: as before.
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -113,6 +108,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1388.0 (2026-12-25, Stage 1388; a held train is gated again while it waits)
+
+- `docs/TDD_1388_GATED_WHILE_HELD.md`. Tooling only. A passed train held over 5 min for another lane's remade set is made again on that
+  set's train and gated there meanwhile; its first pass is kept in case the set does not land. `LAND_HELD_GATED=0`: as before.
 
 ## 0.1383.0 (2026-12-25, Stage 1383; one rate limit of GitHub's is one wait)
 
