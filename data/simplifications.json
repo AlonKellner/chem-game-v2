@@ -204,8 +204,26 @@
 				"phase:liquid",
 				"phase:aqueous"
 			],
-			"text": "A layer's profile (Stage 444) is Mason and Weaver's: ideal within the layer, the layer closed at its ends, uniform from its column's last mixing (a stir, a pour landing, an overturn), in the field at its middle and at its mean diffusion coefficient (Stokes and Einstein's for a liquid)",
-			"error": "Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends"
+			"text": "A field-ordered layer is one cell with its profile (Stage 444; Stage 1041): each dissolved species' by its own drift, uniform from the layer's last mixing (a stir, a pour landing, an overturn), the layer closed at its ends; a dilute species' (under a hundredth of its liquid's mass) Mason and Weaver's series at the field of the layer's middle, its terms as few as hold it to 1 % of the whole and of its own structure (the meniscus' and the floor's half-lines while it is young, in a rotor the field's own: carried, stretched and thinned as the field and the section grow with depth), where these are exact: an even section in a uniform field, or a front too thin to see either; where the section or the field varies, any species' Lamm's equation in its weak form over the section on Galerkin modes, N by the bound, read over its mean by volume; a concentrated one's its equilibrium by height at rest and eight Galerkin modes on the way, its exponent by height from a table the layer's state makes; the solvent the rest",
+			"error": "A dilute species' rest and modes are at the field of its layer's middle: a rotor's grows some 30 % over a 4 cm tube, so its rest is a little too shallow at the foot and too steep at the top, and past t D/h^2 = 0.005 its plateau's thinning by a sector's widening is no longer in it (a concentrated one's reads the field by height); its modes and Galerkin move as in a column of even section (read through the vessel's shape, not moved by it: what a conical or round foot's narrowing gathers there is not in it); what crosses a layer's ends between layers is read from the layers' means, not the profile's ends"
+		},
+		{
+			"id": "reactions_at_a_layers_mean",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 1041, known wrong: Chem's Stage 1045) A field-ordered layer's reactions, equilibria and solubility are solved at its mean, not over its profile's eight parts (Simulation::parts, which hold its amounts exactly by height)",
+			"error": "What the field gathers at a tube's foot reacts as if spread evenly: a caesium chloride solution saturated at its foot by the field does not crystallise there, a protein crowded at the floor does not aggregate"
+		},
+		{
+			"id": "profile_weighs_nothing",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "(Stage 1041) A layer's profile is not in its column's weight: what settles within one cell, its mean unmoved, gives gravity's reservoir no energy and warms nothing (T2 reads only what crosses between cells)",
+			"error": "A caesium chloride tube spun to its gradient in a swing-out rotor would be warmed by some 7 J over its days (a third of a kelvin, carried off by the rotor long before); a sucrose or protein solution's by microjoules"
 		},
 		{
 			"id": "profile_keeps_one_field",
@@ -214,8 +232,8 @@
 				"phase:liquid",
 				"phase:aqueous"
 			],
-			"text": "A profile keeps its field (Stage 474): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); the profile held fades at its slowest mode's rate in the field now; a field that moves by under a hundredth is the same field",
-			"error": "A rotor run up and down several times holds the strongest of its runs, not their sum; the held profile's higher modes fade faster than the first's (its shape at the ends rounds sooner): under a tenth of its contrast once a fifth of the slowest time has passed"
+			"text": "A profile keeps its field (Stage 474; Stage 1041): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); a field changed, the profile held relaxes by its own diffusion into the new field's modes (the floor's image while it was steep and is young; a young steep one let go at no field its own closed form, then its cosines; a field that rose from one held while young carries it on, its drift counted in this epoch's time); a field that moves by under a hundredth is the same field",
+			"error": "A rotor run up and down several times holds the strongest of its runs, not their sum; a run slowed to a lower speed relaxes its held profile into the new field's modes, not the closed form a stop has"
 		},
 		{
 			"id": "draw_does_not_mix",
@@ -670,8 +688,8 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs, scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a lighter drop, a stirred flow solved or a split vessel",
-			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
+			"text": "A drop's plume where it lands (Stage 716): drawn by the screen, not held by the kernel (which mixes what lands at once, Stage 51); solved ahead about its axis (no swirl, no splash or crater, no air it takes in), at the nearest of 18 runs of its own side (18 for a denser drop, 18 for a lighter one), scaled by its radius and time; on the vessel's axis, its floor the vessel's, clipped at its wall; varied a little per drop (stretched, leaning); fading by the blend time, not by its own mixing; the liquid outside it drawn as the lab's whole, not short of what it holds; its mixes at the liquid's temperature, no heat of mixing, taken again each half second of the screen's clock; none for a stream, a drop of a liquid that does not mix with what it lands in, a stirred flow solved or a split vessel; a clear drop in a clear liquid shows nothing (no refraction)",
+			"error": "A real drop's ring breaks into fingers and swirls, lands off the axis and is swept by a stirrer: drawn as a round plume sinking where it lands, or rising under the surface; its colour outside it is the vessel's as blended, a little ahead of it. A kernel-held unmixed share is T-SEP-17"
 		},
 		{
 			"id": "one_temperature_per",
@@ -1007,6 +1025,19 @@
 			"error": "Argon (0.9%) and the rest are left out"
 		},
 		{
+			"id": "gas_viscosity_air",
+			"about": "model",
+			"touches": [
+				"species:ethanol_vapour",
+				"species:acetone_vapour",
+				"species:isopropanol_vapour",
+				"species:mercury_vapour",
+				"species:iodine_vapour"
+			],
+			"text": "A gas's viscosity is its own (Stage 780, the NIST WebBook's), read in log against log of the temperature and on along its ends' slopes; a mixture's is Wilke's rule over its gases; ethanol's, acetone's, propan-2-ol's, mercury's and iodine's vapours, and a vapour a pack makes, have none read and take air's",
+			"error": "Those vapours flow through a narrow opening as air would: an organic vapour's own is about half air's; Wilke's rule puts a mixture rich in hydrogen up to 8 % over its measured viscosity (hydrogen and nitrogen, Trautz and Baumann 1929)"
+		},
+		{
 			"id": "steam_ideal_gas",
 			"about": "model",
 			"touches": [
@@ -1079,6 +1110,13 @@
 			],
 			"text": "A vessel's wall is at its contents' temperature",
 			"error": "The balloon's rubber and the flask's glass add heat capacity and nothing else"
+		},
+		{
+			"id": "air_heat_capacity_ideal",
+			"about": "model",
+			"touches": ["all"],
+			"text": "Air's heat capacity (Stage 675), where a wall gives heat to the room's air or to the gas over its liquid: dry air's as an ideal gas's, from NASA Glenn's coefficients of nitrogen and oxygen and argon's 5/2 R, at one atmosphere",
+			"error": "Real air's at one atmosphere is a little higher: 0.3 % at 250 K, 0.1 % at 300 K, less above; its moisture aside"
 		},
 		{
 			"id": "every_optical_spectrum",
@@ -1294,7 +1332,7 @@
 			"touches": [
 				"kind:analytical_ultracentrifuge"
 			],
-			"text": "A front kept inside a layer (Stage 546) is of a dilute, uncharged solute: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it",
+			"text": "A protein's profile in a spinning cell (Stage 546; Stage 1041) is a dilute, uncharged solute's: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it",
 			"error": "A protein's speed falls by about 1 % for each g/L, so a real boundary of 0.8 g/L moves some 1 % slower and is a little sharper, its dense side held back"
 		},
 		{
@@ -1811,11 +1849,32 @@
 			"error": "Real MgO's rate depends on how it was burned: light-burned powder has tens of m2/g and goes in a minute or two, dead-burned periclase is slower by orders and its order in strong acid falls below nought (Raschman and Fedorockova); its slow hydration to Mg(OH)2 in water goes only by the acid's path here"
 		},
 		{
+			"id": "clay_by_salt",
+			"about": "model",
+			"touches": ["species:kaolinite"],
+			"text": "(Stage 1166) Clay is pure kaolinite and inert. Its grains stay apart by their surface charge until the positive ions dissolved with them pass a critical concentration, one measured near pH 5.8, less for ions of more charge; what has clumped stays clumped when its salt is washed out",
+			"error": "The critical concentration moves with the acidity by a hundredfold (69 mM of sodium chloride at pH 8.8 by one work, none needed at pH 5.8 by the same, 0.6 mM by the one used), so clay in a base clumps too readily here; aluminium's and iron's own hydrolysis (sweeping clay down with their hydroxide, or giving it a charge of the other sign when overdosed) is left out; how fast the sticking falls under the critical concentration is a latex's"
+		},
+		{
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
 			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
 			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+		},
+		{
+			"id": "pink_salt_one_make",
+			"about": "model",
+			"touches": ["reaction:pink_rock_salt_dissolution"],
+			"text": "(Stage 1177) Pink rock salt is one substance of a set make, 12,000 of table salt to one of iron oxide spread evenly; it gives its oxide up as it dissolves, as specks of one size, and grows again only where such specks and more salt than the water holds are together",
+			"error": "Real pieces run from white to blood red, in bands, with other minerals in them; salt grown from a solution with specks in it takes few of them in"
+		},
+		{
+			"id": "copper_scale_black",
+			"about": "model",
+			"touches": ["reaction:copper_oxidation"],
+			"text": "(Stage 1168) Copper's coat is black copper(II) oxide through and through, growing by one parabolic law from 500 to 900 C whatever the oxygen's pressure, its grains round, its coat whole; oxide already with it is counted as its coat",
+			"error": "Under a thin black skin the real coat is mostly red copper(I) oxide, so twice the metal is used up for the oxygen taken; below 500 C it goes several times faster than here and over 950 C up to twice; it flakes as it cools"
 		},
 		{
 			"id": "copper_oxide_reduction_rate",
@@ -1945,6 +2004,27 @@
 			"touches": ["species:water", "species:ethanol", "species:acetone"],
 			"text": "(Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean",
 			"error": "Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4"
+		},
+		{
+			"id": "sediment_flat_residue",
+			"about": "picture",
+			"touches": ["all"],
+			"text": "(Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies",
+			"error": "A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is"
+		},
+		{
+			"id": "nickel_sulfate_dries_by_estimate",
+			"about": "model",
+			"touches": ["reaction:nickel_hexahydrate_dehydration", "reaction:nickel_tetrahydrate_dehydration", "reaction:nickel_monohydrate_dehydration"],
+			"text": "(Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out",
+			"error": "Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it"
+		},
+		{
+			"id": "effusion_unmeasured_gases",
+			"about": "model",
+			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
+			"text": "(Stage 843) Helium's and methane's flow through orifice No. 28 (the syringe's pinhole_28 plate) is held to no measurement; Stage 780 holds hydrogen and CO2 to Buckingham and Edwards",
+			"error": "The engine's helium ratio departs from Graham by more than Buckingham and Edwards' departures for hydrogen and CO2; it is not checked"
 		}
 	]
 }

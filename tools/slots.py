@@ -34,7 +34,7 @@ is held or a game's window is open.
       train's Godot suite is in no queue), 10 minutes at most. A study of many runs (a script, an A/B) holds the GPU
       once for them all: the runs it makes through the Makefile's GPU targets pass straight through (GPU_HELD).
       (Stage 516) The Godot it runs opens no window on the screen and takes no focus (tools/quiet_godot.py);
-      GPU_WINDOW=1: shown. (Stage 1030) and plays no sound on the speakers (`--audio-driver Dummy`); GPU_AUDIO=1: heard.
+      GPU_WINDOW=1: shown, behind every other window and never in focus (Stage 1211); GPU_WINDOW=front: in front. (Stage 1030) and plays no sound on the speakers (`--audio-driver Dummy`); GPU_AUDIO=1: heard.
       (Stage 641) --minutes M (SLOTS_GPU_MINUTES): its expected length, declared; else its name's past runs' median,
       else its class's (short 2, long 30). Its waiters ranked by their minutes, the shortest first (the class no
       longer ranks: a 3-minute look waited behind a 2-hour study as both were "long"). A hold past its minutes gives
@@ -107,6 +107,9 @@ FIRST = FIRST or USER
 # ahead of every other waiting one but the user's own (SLOTS_FIRST), not ahead of what runs nor past the cap: twenty
 # signed stages wait on it where one session waits on its record
 TRAIN = os.environ.get("SLOTS_TRAIN", "") == "1"
+# (Stage 1238, docs/TDD_1238_LANDS_BEFORE_BUILDS.md; Watch, 2026-12-24 17:59) SLOTS_LAND=1 (a signed branch's own hold at make
+# land, land.pace_held): after the train's tickets, ahead of the other sessions' builds and tests
+LAND = os.environ.get("SLOTS_LAND", "") == "1"
 
 
 def user_running(s):
@@ -114,10 +117,10 @@ def user_running(s):
     return any(h.get("user") for h in s.holders())
 
 
-def ticket_name(t, pid, first=False, train=False):
-    """(Stage 792, 981) A queue ticket's name: the queue is in their order: "0-" the user's, "1-" the train's (both sort
-    before every time), then by when asked."""
-    return ("0-" if first else "1-" if train else "") + f"{t:.6f}-{pid}"
+def ticket_name(t, pid, first=False, train=False, land=False):
+    """(Stage 792, 981, 1238) A queue ticket's name: the queue is in their order: "0-" the user's, "1-" the train's, "1.-" a
+    land's (all sort before every time), then by when asked."""
+    return ("0-" if first else "1-" if train else "1.-" if land else "") + f"{t:.6f}-{pid}"
 FIRST_WAIT_S = float(os.environ.get("SLOTS_FIRST_WAIT_S") or 10)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
@@ -698,7 +701,7 @@ def run(argv):
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
     quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est, need), 0, False, 0.0, False
-    ticket = ticket_name(time.time(), os.getpid(), FIRST, TRAIN)  # (Stage 792, 981)
+    ticket = ticket_name(time.time(), os.getpid(), FIRST, TRAIN, LAND)  # (Stage 792, 981, 1238)
     if FIRST:
         least = 1
     qpath = os.path.join(s.d, "queue", ticket)
@@ -2007,6 +2010,8 @@ def main(argv):
         names = sorted([ticket_name(1766500000.5, 9), ticket_name(1766500001.5, 8, train=True),
                         ticket_name(1766500002.5, 7, first=True), ticket_name(1766499999.5, 6)])
         assert [x.split("-")[-1] for x in names] == ["7", "8", "6", "9"], names  # (Stage 981) the user's, the train's, then by time
+        names = sorted(names + [ticket_name(1766500009.5, 5, land=True), ticket_name(1766500003.5, 4, land=True)])
+        assert [pid_of(x) for x in names] == [7, 8, 4, 5, 6, 9], names  # (Stage 1238) a land's between, the lands by time
         return self_test()
     if argv[0] == "run":
         return run(argv[1:])

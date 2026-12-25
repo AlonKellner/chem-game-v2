@@ -32,6 +32,28 @@ auto Lab::Impl::names_trashed(const json &c, std::string &id) const -> bool {
 	return false;
 }
 
+// (Stage 1199, GAME_SPEC §13.10) what a command that lifts or moves names (not where it goes: a clamped vessel is poured
+// into and has things stood in it), clamped
+auto Lab::Impl::names_clamped(const json &c, std::string &id) const -> bool {
+	const auto clamped = [&](const json &name) {
+		const int k = name.is_string() ? find(name.get<std::string>()) : -1;
+		return k >= 0 && items[static_cast<size_t>(k)].clamped;
+	};
+	for (const char *key : { "item", "vessel" }) {
+		if (c.contains(key) && clamped(c.at(key))) {
+			id = c.at(key).get<std::string>();
+			return true;
+		}
+	}
+	for (const json &name : c.contains("items") && c.at("items").is_array() ? c.at("items") : json::array()) {
+		if (clamped(name)) {
+			id = name.get<std::string>();
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Lab::Impl::bin_part(const std::string &id) -> void {
 	const std::vector<std::string> held = held_by(parts, id);
 	const auto inside = [&](const std::string &name) { return std::find(held.begin(), held.end(), name) != held.end(); };

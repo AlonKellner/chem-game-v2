@@ -325,6 +325,10 @@ WORK = ('work_all', 'work_most')  # (Stage 676) instructions: every sample's, th
 # say how long it plays between them: battery's are few, its run 52 s): the other 59 take 365 s, a minute on six cores
 WORK_LONG = ('activity_series', 'ammine', 'battery', 'crystal_violet', 'dumas', 'electroplating', 'gravimetric',
 	'hydrogen_volume', 'iodine_clock', 'ksp', 'rates')
+# (Stage 1181; Watch, Flow) the four longest waits: `pace` ends a step's wait at WAIT_MOST_S (TDD 923), so they are played as
+# their records were made, by `verify --modes strict --pace-out` (its strict run takes pace's samples), with the long ones:
+# once a day on main (tools/pace_daily.py), not in a land's hold (some 20 CPU-minutes between them)
+WAITS_LONGEST = ('ethanol_rises', 'isopycnic', 'sedimentation_equilibrium', 'spin_a_solution')
 
 
 def recorded(surveys):
@@ -655,6 +659,14 @@ def played(tool, ids, jobs):
 	def one(i):
 		name, _, k = i.partition(':')
 		t0 = time.time()
+		if name in WAITS_LONGEST and not k:  # (Stage 1181) as its record was made: the strict run's samples, from its file
+			import tempfile
+			with tempfile.TemporaryDirectory() as d:
+				out = os.path.join(d, 'pace.json')
+				subprocess.run([tool, 'verify', name, '--modes', 'strict', '--pace-out', out], capture_output=True, text=True)
+				seconds[i] = time.time() - t0
+				lines = [l for l in open(out).read().splitlines() if l.startswith('{')] if os.path.exists(out) else []
+			return json.loads(lines[-1]) if lines else None
 		done = subprocess.run([tool, 'pace', name] + (['--part', k] if k else []), capture_output=True, text=True)
 		seconds[i] = time.time() - t0
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
@@ -668,13 +680,13 @@ def played(tool, ids, jobs):
 
 def shorts(experiments):
 	"""(Stage 676) The experiments --hold plays, the dearest first: a ceiling recorded, not in parts, not of WORK_LONG."""
-	at = {i: r['work_all'] for i, r in experiments.items() if r.get('work_all') and not r.get('parts') and i not in WORK_LONG}
+	at = {i: r['work_all'] for i, r in experiments.items() if r.get('work_all') and not r.get('parts') and i not in WORK_LONG + WAITS_LONGEST}
 	return sorted(at, key=lambda i: -at[i])
 
 
 def longs(experiments):
 	"""(Stage 678) What --hold leaves out unless named: the long experiments, and each part of those in parts, the dearest first."""
-	at = {i: experiments[i]['work_all'] for i in WORK_LONG if experiments.get(i, {}).get('work_all') and not experiments[i].get('parts')}
+	at = {i: experiments[i]['work_all'] for i in WORK_LONG + WAITS_LONGEST if experiments.get(i, {}).get('work_all') and not experiments[i].get('parts')}
 	at.update({f'{i}:{k}': p['work_all'] for i, r in experiments.items() for k, p in enumerate(r.get('parts') or []) if p.get('work_all')})
 	return sorted(at, key=lambda i: -at[i])
 
@@ -870,6 +882,26 @@ def points_apart(experiments, parts, read):
 	return out
 
 
+def self_test_1181():
+	"""(Stage 1181) The four longest waits: with the long ones, not the short; played by verify's strict run, from its file."""
+	import tempfile
+	w = {'work_all': 5, 'work_most': 1}
+	rows = {'e': dict(w), 'ethanol_rises': {**w, 'work_all': 50}, 'isopycnic': dict(w)}
+	assert shorts(rows) == ['e'], shorts(rows)
+	assert longs(rows) == ['ethanol_rises', 'isopycnic'], longs(rows)
+	with tempfile.TemporaryDirectory() as d:
+		tool, said = os.path.join(d, 'tool'), os.path.join(d, 'said')
+		# as verify, it writes --pace-out's file and says how it was asked; as pace, a run that waited too long
+		open(tool, 'w').write('#!/bin/sh\necho "$@" >> "%s"\nif [ "$1" = verify ]; then echo \'{"ended": "complete", "work_all": 7}\' > "$6"; '
+			'else echo \'{"ended": "waited 20000 s"}\'; fi\n' % said)
+		os.chmod(tool, 0o755)
+		got = played(tool, ['isopycnic', 'e'], 2)
+		asked = sorted(open(said).read().split('\n'))
+		assert got['isopycnic'] == {'ended': 'complete', 'work_all': 7}, got
+		assert got['e'] == {'ended': 'waited 20000 s'}, got
+		assert any(l.startswith('verify isopycnic --modes strict --pace-out ') for l in asked) and 'pace e' in asked, asked
+
+
 def self_test_1159():
 	"""(Stage 1159) The fewest slots for the same wall; the full width where an experiment's seconds are not known."""
 	times = {'t': 263.0, 'e': 141.0, **{f'x{n}': 10.0 for n in range(66)}}
@@ -915,6 +947,7 @@ def self_test_1176():
 def self_test():
 	self_test_1159()
 	self_test_1176()
+	self_test_1181()
 	# (Stage 921) a golden record with neither a pace record nor a reason is said; a reason, or a record, covers it
 	assert uncovered(['a', 'b', 'c'], {'experiments': {'a': {}}, 'unpaced': {'b': 'two labs side by side', 'c': ' '}}) == ['c']
 	assert uncovered(['a'], {'experiments': {}}) == ['a'] and uncovered([], {}) == []
