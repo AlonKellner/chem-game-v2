@@ -17,31 +17,15 @@
 
 namespace {
 
-std::optional<std::string> data_file(const std::string &path) {
-	return pupil::read("data/" + path);
-}
-
-std::unique_ptr<lab::Ui> screen() {
+// the puzzle's bench, opened on the screen (its limits are its bench's own)
+std::unique_ptr<lab::Ui> open_puzzle(const std::string &id) {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/" + id + ".json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
-	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	ui->frame(1.0 / 60.0);
+	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	return ui;
-}
-
-void open_puzzle(lab::Ui &ui, const std::string &id) {
-	ui.press("menu:experiments");
-	ui.frame(1.0 / 60.0);
-	if (!ui.press("experiment:" + id)) {
-		REQUIRE(ui.press("menu:puzzles"));
-		ui.frame(1.0 / 60.0);
-		REQUIRE(ui.press("experiment:" + id));
-	}
-	ui.frame(1.0 / 60.0);
-	ui.whole_view();
-	ui.frame(1.0 / 60.0);
 }
 
 // every line the screen paints and every element's words, one to a line
@@ -99,8 +83,7 @@ const std::vector<Mystery> &mysteries() {
 TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tells nothing of what it holds, nor do its actions (Stage 1362)") {
 	for (const Mystery &m : mysteries()) {
 		CAPTURE(m.puzzle);
-		std::unique_ptr<lab::Ui> ui = screen();
-		open_puzzle(*ui, m.puzzle);
+		std::unique_ptr<lab::Ui> ui = open_puzzle(m.puzzle);
 		const std::set<std::string> before = said(*ui);
 		const lab::LabView view = ui->lab().view();
 		for (const std::string &item : m.items) {
@@ -138,11 +121,10 @@ TEST_CASE("puzzle mysteries: a which-is-which puzzle's cup or lump, chosen, tell
 	}
 }
 
-TEST_CASE("puzzle mysteries: each which-is-which puzzle's bench is secret, and opens once solved (Stage 1362)") {
+TEST_CASE("puzzle mysteries: each which-is-which puzzle's bench is secret (Stage 1362)") {
 	for (const Mystery &m : mysteries()) {
 		CAPTURE(m.puzzle);
-		std::unique_ptr<lab::Ui> ui = screen();
-		open_puzzle(*ui, m.puzzle);
+		std::unique_ptr<lab::Ui> ui = open_puzzle(m.puzzle);
 		CHECK(ui->lab().view().secret);
 	}
 }
