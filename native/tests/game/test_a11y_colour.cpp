@@ -193,7 +193,9 @@ TEST_CASE("a11y colour: D29: a vessel's colour named as drawn: once read, within
 TEST_CASE("a11y colour: D29's self-test: the truth taken beside the thing (a reader aimed elsewhere) and two names swapped are both caught (Stage 273)") {
 	int none = 0;
 	std::string ignored;
-	CHECK(!colours_of("data/benches/fizz.json", "data/tutorials/fizz.json", none, ignored, true).empty());
+	// (Stage 891, inbox question 569) the reader aimed aside on redox_titration's purple: fizz's flask is pale once its
+	// floor beside the malachite's cone is drawn bare, as pale as what is beside it
+	CHECK(!colours_of("data/benches/redox_titration.json", "data/tutorials/redox_titration.json", none, ignored, true).empty());
 	CHECK(!colours_of("data/benches/beer.json", "data/tutorials/beer.json", none, ignored, false, { "blue", "green" }).empty());
 }
 
@@ -285,6 +287,18 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard alone at a person's 
 	CHECK(play.over());
 	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
 	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	// (Stage 891) its clock runs once the balloon is on, the copper dissolving: listened on, at most a part's telling while
+	// it moves and its settling again (Stage 922's MOVING_EVERY_S 10 s, SETTLED_S 1 s, and a second), until the reader
+	// has settled and said what it reads
+	const auto told_now = [&]() { const lab::Ui::ColourRead r = p.ui->colour_read(); return r.settled && heard.find("colour: " + lab::colour_words(r.named)) != std::string::npos; };
+	for (int i = 0; i < 12 * 60 && !told_now(); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		(void)p.ui->optics();
+		const std::string said = p.ui->take_spoken();
+		if (said.find("colour: ") != std::string::npos) {
+			heard = said;
+		}
+	}
 	const lab::Ui::ColourRead got = p.ui->colour_read();
 	REQUIRE(got.settled);
 	CHECK(got.item == "flask");

@@ -1360,3 +1360,15 @@ TEST_CASE("over the brim: probe, the free lab: a beaker and the acid's bottle ta
 	CHECK(gone == 0);
 	CHECK(coat_gone == 0);
 }
+
+TEST_CASE("over the brim: acid poured into a brimful beaker over chalk runs down it and is gone from its outside, every invariant held (Stage 1252)") {
+	// (a puzzle's pour, 2026-12-24) the last of the film left its rounding there: X3, an ionic strength of 222 on the glass
+	const std::string bench = R"({"format": "chem-bench/2", "seed": 1, "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [20, 22], "contents": {"water": {"g": 60}, "calcium_carbonate": {"g": 1, "particles": 1000000}}},
+		{"id": "acid", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [28, 22], "contents": {"water": {"g": 20}, "hydrochloric_acid_aq": {"mol": 0.021}}}]})";
+	std::string why;
+	auto lab = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "acid", "to": "cup", "all": true})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 60})", why), why);
+}

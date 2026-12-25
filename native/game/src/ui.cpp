@@ -1,4 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <limits>
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -658,7 +659,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
 	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
 		m.booknotes_hover(x, y);
-		m.to_panel(x, y);
+		m.to_panel(x, y, true); // (Stage 1191: the right button's details, still held, cover nothing: what lies under them is the press's)
 	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
@@ -877,6 +878,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				}
 			} else if (m.drag >= 0 && m.moved) {
 				m.lands(); // (Stage 547)
+				if (!m.own_place(m.drag, x, y)) {
+					m.message = m.CARRY_HOW; // (Stage 1228, Playtest: a beaker dragged onto a cup did nothing and said nothing)
+				}
 				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
 			} else if (m.drag >= 0) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
@@ -889,7 +893,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
 						m.choose_only(m.drag);
 					}
-					m.carrying = true;
+					// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is chosen, never picked up: it stays where it stands
+					m.carrying = !m.view.items[static_cast<size_t>(m.drag)].clamped;
+					m.drag = m.carrying ? m.drag : -1;
 				}
 			} else if (m.marquee) {
 				if (std::fabs(x - m.press_x) > 3 || std::fabs(y - m.press_y) > 3) {
@@ -1355,6 +1361,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_falls();
 		m.room_paint = 0;
 	}
+	m.paint_shown_text(); // (Stage 1240)
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -2258,7 +2265,8 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 
 bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	if (!impl_->locate(what, x, y)) {
+	Rect area{};
+	if (!impl_->locate_area(what, x, y, &area)) {
 		return false;
 	}
 	if (impl_->room_name(what)) {
@@ -2269,6 +2277,30 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		}
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
+		}
+		if (impl_->right_holds(x, y)) {
+			// (Stage 1191) where the right button's details, held, show something over its middle: a part of it they leave
+			// seen, as a hand goes for (the nearest of a few across it), and none, not on the screen
+			bool seen = false;
+			float best = std::numeric_limits<float>::infinity();
+			for (int j = 1; j < 8; ++j) {
+				for (int i = 1; i < 8; ++i) {
+					float sx = area.x + area.w * static_cast<float>(i) / 8.0f, sy = area.y + area.h * static_cast<float>(j) / 8.0f;
+					const bool in = Impl::in_view(sx, sy);
+					impl_->to_screen(sx, sy);
+					const float off = (sx - x) * (sx - x) + (sy - y) * (sy - y); // (squared: only compared)
+					if (off >= best || (in && !Impl::in_view(sx, sy)) || impl_->under_panel(sx, sy, false) || impl_->right_holds(sx, sy) || impl_->name_at(sx, sy, {}) != what) {
+						continue;
+					}
+					best = off;
+					seen = true;
+					x = sx;
+					y = sy;
+				}
+			}
+			if (!seen) {
+				return false;
+			}
 		}
 	}
 	return impl_->from_panel(x, y); // (Stage 679) a panel's: where it is open; shut, not on the screen
@@ -2367,6 +2399,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return centre(j.r);
 	}
+	for (const typeset::Laid &l : m.shown_text.laid) { // (Stage 1240, §13.25) a hover run of Ui::show_text's: its box
+		if (!l.run.hover.empty() && l.run.hover == what) {
+			const typeset::Box b = typeset::box_of(l.run, l.at);
+			return centre(Rect{ b.x, b.y, b.w, b.h });
+		}
+	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
 		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details }) {
@@ -2447,6 +2485,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
+	}
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:") {
+		Rect r; // (Stage 1171) the puzzles' help
+		return m.help_rect(what, r) && centre(r);
 	}
 	if (what == "readout:rows") { // (Stage 1028) what the details read, the region of their rows
 		covers(READOUT);
@@ -2694,6 +2736,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		m.place_on(i, u, v, x, y);
 		return true;
 	}
+	if (after("supply:", rest)) { // (Stage 1206) a supply in the cabinet, where a copy on the bench bears its id
+		for (int i = m.supply_base; i < static_cast<int>(m.view.items.size()); ++i) {
+			if (m.view.items[static_cast<size_t>(i)].id == rest) {
+				return m.visible(i) && !m.hidden(i) && centre(m.rect(i));
+			}
+		}
+		return false;
+	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);
 		return i >= 0 && m.view.items[static_cast<size_t>(i)].kind != "tray" && m.visible(i) && !m.hidden(i) && centre(m.rect(i)); // (not scrolled out of the cabinet's sight: Stage 48)
@@ -2702,7 +2752,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return centre(Impl::notices_button());
 	}
 	if (what == "debug") {
-		return m.lab_view.limits.debug && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
+		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
 	}
 	if (what == "lights") { // (Stage 90)
 		return centre(Impl::lights_button());
@@ -2951,6 +3001,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
+	}
+	if (after("relabel:", rest)) { // (Stage 1170) the chosen vessel's "label" button, its field while typed
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.relabel_rect(i, r) && centre(r);
 	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);

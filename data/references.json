@@ -336,6 +336,32 @@
 			"DOI": "10.1063/1.555853"
 		},
 		{
+			"id": "archer1999nickel",
+			"type": "article-journal",
+			"title": "Thermodynamic Properties of Import to Environmental Processes and Remediation. II. Previous Thermodynamic Property Values for Nickel and Some of its Compounds",
+			"author": [
+				{
+					"family": "Archer"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "28",
+			"page": "1485-1507",
+			"custom": {
+				"access": "open copy (NIST's Standard Reference Data)",
+				"licence": "facts"
+			},
+			"URL": "https://srd.nist.gov/jpcrdreprint/1.556044.pdf",
+			"DOI": "10.1063/1.556044"
+		},
+		{
 			"id": "assael2006metals",
 			"type": "article-journal",
 			"title": "Reference Data for the Density and Viscosity of Liquid Aluminum and Liquid Iron",
@@ -975,6 +1001,38 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1351/pac200274112169"
+		},
+		{
+			"id": "buckingham1920efflux",
+			"type": "article-journal",
+			"title": "Efflux of gases through small orifices",
+			"author": [
+				{
+					"family": "Buckingham",
+					"given": "E."
+				},
+				{
+					"family": "Edwards",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1920
+					]
+				]
+			},
+			"container-title": "Scientific Papers of the Bureau of Standards",
+			"volume": "15",
+			"number": "359",
+			"page": "573",
+			"DOI": "10.6028/nbsscipaper.023",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "bugajski1986magnesium",
@@ -1723,6 +1781,31 @@
 			}
 		},
 		{
+			"id": "dimaras1957nickel",
+			"type": "article-journal",
+			"title": "[The crystal structure of anhydrous nickel sulfate (COD 2310561)]",
+			"author": [
+				{
+					"family": "Dimaras"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1957
+					]
+				]
+			},
+			"container-title": "Acta Crystallographica",
+			"volume": "10",
+			"page": "313-315",
+			"custom": {
+				"access": "second-hand: its cell, as the Crystallography Open Database gives it",
+				"licence": "facts"
+			},
+			"URL": "https://www.crystallography.net/cod/2310561.html"
+		},
+		{
 			"id": "djordjevic2013ternary",
 			"type": "article-journal",
 			"title": "Prediction of thermophysical and transport properties of ternary organic non-electrolyte systems including water by polynomials",
@@ -1921,6 +2004,57 @@
 			"DOI": "10.1021/je030102f"
 		},
 		{
+			"id": "fayetmoore2020pink",
+			"type": "article-journal",
+			"title": "An analysis of the mineral composition of pink salt available in Australia",
+			"author": [
+				{
+					"family": "Fayet-Moore"
+				},
+				{
+					"family": "Wibisono"
+				},
+				{
+					"family": "Carr"
+				},
+				{
+					"family": "Duve"
+				},
+				{
+					"family": "Petocz"
+				},
+				{
+					"family": "Lancaster"
+				},
+				{
+					"family": "McMillan"
+				},
+				{
+					"family": "Marshall"
+				},
+				{
+					"family": "Blumfield"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2020
+					]
+				]
+			},
+			"container-title": "Foods",
+			"volume": "9",
+			"issue": "10",
+			"page": "1490",
+			"DOI": "10.3390/foods9101490",
+			"URL": "https://www.mdpi.com/2304-8158/9/10/1490",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "fedorockova2006magnesium",
 			"type": "article-journal",
 			"title": "[Kinetics of magnesium oxide's dissolution in acids: a review]",
@@ -2113,6 +2247,66 @@
 			"custom": {
 				"access": "second-hand: as Chemeo's compilation gives it",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "freeman1967oxides",
+			"type": "report",
+			"title": "The catalytic activity of metal oxides on thermal decomposition reactions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0814879",
+			"URL": "https://archive.org/details/DTIC_AD0814879",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			}
+		},
+		{
+			"id": "freeman1968catalysis",
+			"type": "report",
+			"title": "The catalysis of thermal decomposition and burning reactions of fuel-oxidant compositions",
+			"author": [
+				{
+					"family": "Freeman",
+					"given": "E. S."
+				},
+				{
+					"family": "Rudloff",
+					"given": "W. K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1968
+					]
+				]
+			},
+			"publisher": "IIT Research Institute",
+			"number": "AD0832051",
+			"URL": "https://archive.org/details/DTIC_AD0832051",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
 			}
 		},
 		{
@@ -2434,6 +2628,36 @@
 			}
 		},
 		{
+			"id": "gottfried1932perchlorat",
+			"type": "article-journal",
+			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
+			"author": [
+				{
+					"family": "Gottfried",
+					"given": "C."
+				},
+				{
+					"family": "Schusterius",
+					"given": "C."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1932
+					]
+				]
+			},
+			"container-title": "Zeitschrift für Kristallographie",
+			"volume": "84",
+			"page": "65-73",
+			"URL": "https://www.crystallography.net/cod/1010611.cif",
+			"custom": {
+				"access": "second-hand: the cell as the Crystallography Open Database gives it (COD 1010611)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "hagemann1999lead",
 			"type": "report",
 			"title": "[Pitzer parameters and constants of lead(II) in salt solutions]",
@@ -2566,6 +2790,29 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/0016-7037(84)90098-x"
+		},
+		{
+			"id": "hayat2025sulfates",
+			"type": "thesis",
+			"title": "Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents",
+			"author": [
+				{
+					"family": "Hayat"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"publisher": "PUC-Rio",
+			"URL": "https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "haugen2023sands",
@@ -3202,6 +3449,46 @@
 			}
 		},
 		{
+			"id": "ito1992flame",
+			"type": "article-journal",
+			"title": "Quantitative characterization of flame color and its application: introduction of CIE 1931 standard colorimetric system",
+			"author": [
+				{
+					"family": "Ito",
+					"given": "Kenichi"
+				},
+				{
+					"family": "Ihara",
+					"given": "Hiroyuki"
+				},
+				{
+					"family": "Tatsuta",
+					"given": "Setsuo"
+				},
+				{
+					"family": "Fujita",
+					"given": "Osamu"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1992
+					]
+				]
+			},
+			"container-title": "JSME International Journal, Series 2",
+			"volume": "35",
+			"issue": "2",
+			"page": "287-292",
+			"DOI": "10.1299/jsmeb1988.35.2_287",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "J-STAGE's page and its scanned full text, Fig. 2 (2026-12-24)"
+			}
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -3606,6 +3893,33 @@
 			"container-title": "Monatshefte für Chemie",
 			"volume": "91",
 			"page": "738-740"
+		},
+		{
+			"id": "kohler1964nickel",
+			"type": "article-journal",
+			"title": "[Steam pressures over nickel sulfate's hydrates]",
+			"author": [
+				{
+					"family": "Köhler"
+				},
+				{
+					"family": "Zäske"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1964
+					]
+				]
+			},
+			"container-title": "Zeitschrift für anorganische und allgemeine Chemie",
+			"volume": "331",
+			"page": "1",
+			"custom": {
+				"access": "second-hand: as Archer 1999 gives it",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "korad2026ka3000",
@@ -4180,6 +4494,37 @@
 			"issue": "1"
 		},
 		{
+			"id": "manomenova2016nickel",
+			"type": "article-journal",
+			"title": "Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology",
+			"author": [
+				{
+					"family": "Manomenova"
+				},
+				{
+					"family": "Rudneva"
+				},
+				{
+					"family": "Voloshin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Russian Chemical Reviews",
+			"volume": "85",
+			"page": "585-609",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.1070/RCR4530"
+		},
+		{
 			"id": "marcus1991ionic",
 			"type": "article-journal",
 			"title": "Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K",
@@ -4384,6 +4729,37 @@
 			"custom": {
 				"access": "second-hand: search results' quotation; page not opened",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "meyerriecks2003color",
+			"type": "article-journal",
+			"title": "Color values and spectra of the principal emitters in colored flames",
+			"author": [
+				{
+					"family": "Meyerriecks",
+					"given": "Will"
+				},
+				{
+					"family": "Kosanke",
+					"given": "K. L."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "Journal of Pyrotechnics",
+			"volume": "18",
+			"page": "1-22",
+			"URL": "https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "asks",
+				"checked": "the full text, Tables 2 and 3 and the appendix (2026-12-24)"
 			}
 		},
 		{
@@ -4944,6 +5320,34 @@
 			}
 		},
 		{
+			"id": "opensans2023",
+			"type": "software",
+			"title": "Open Sans (static TTFs: OpenSans-SemiBold.ttf, OpenSans-Bold.ttf)",
+			"publisher": "The Open Sans Project Authors (Google Fonts)",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"version": "3.003",
+			"URL": "https://github.com/googlefonts/opensans/tree/bd7e37632246368c60fdcbd374dbf9bad11969b6/fonts/ttf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "database (github.com/googlefonts/opensans, the font files themselves)",
+				"licence": "ofl"
+			}
+		},
+		{
 			"id": "osborne1913ethanol",
 			"type": "article-journal",
 			"title": "Density and thermal expansion of ethyl alcohol and of its mixtures with water",
@@ -5267,6 +5671,32 @@
 			"page": "573-600"
 		},
 		{
+			"id": "prohaska2022weights",
+			"type": "article-journal",
+			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
+			"author": [
+				{
+					"family": "Prohaska",
+					"given": "Thomas"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"container-title": "Pure and Applied Chemistry",
+			"volume": "94",
+			"page": "573-600",
+			"DOI": "10.1515/pac-2019-0603",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "pubchem2026hsdb",
 			"type": "dataset",
 			"title": "PubChem: Hazardous Substances Data Bank records",
@@ -5307,6 +5737,29 @@
 			"custom": {
 				"access": "database (software transcription)",
 				"licence": "phreeqc"
+			}
+		},
+		{
+			"id": "querry1985optical",
+			"type": "report",
+			"title": "Optical constants",
+			"author": [
+				{
+					"family": "Querry"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1985
+					]
+				]
+			},
+			"publisher": "CRDC-CR-85034",
+			"URL": "https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o",
+			"custom": {
+				"access": "second-hand: as refractiveindex.info's file gives it",
+				"licence": "facts"
 			}
 		},
 		{
@@ -6280,6 +6733,29 @@
 			"DOI": "10.1063/1.555648"
 		},
 		{
+			"id": "stewart1963evaporites",
+			"type": "report",
+			"title": "Marine evaporites",
+			"author": [
+				{
+					"family": "Stewart"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1963
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey, Professional Paper 440-Y",
+			"URL": "https://pubs.usgs.gov/pp/0440y/report.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "strickland1970cementation",
 			"type": "article-journal",
 			"title": "[Kinetics of metal cementation]",
@@ -6971,6 +7447,35 @@
 			}
 		},
 		{
+			"id": "wang2009copper",
+			"type": "article-journal",
+			"title": "Oxidation behavior of pure copper in oxygen and/or water vapor at intermediate temperature",
+			"author": [
+				{
+					"family": "Wang"
+				},
+				{
+					"family": "Cho"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2009
+					]
+				]
+			},
+			"container-title": "ISIJ International",
+			"volume": "49",
+			"page": "1926-1931",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.jstage.jst.go.jp/article/isijinternational/49/12/49_12_1926/_pdf"
+		},
+		{
 			"id": "warren2019surfactant",
 			"type": "article-journal",
 			"title": "Diffusiophoresis in ionic surfactants: effect of micelle formation",
@@ -7442,6 +7947,44 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1063/1.4900538"
+		},
+		{
+			"id": "zhu2006copper",
+			"type": "article-journal",
+			"title": "Brief review of oxidation kinetics of copper at 350 °C to 1050 °C",
+			"author": [
+				{
+					"family": "Zhu"
+				},
+				{
+					"family": "Mimura"
+				},
+				{
+					"family": "Lim"
+				},
+				{
+					"family": "Isshiki"
+				},
+				{
+					"family": "Jiang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"container-title": "Metallurgical and Materials Transactions A",
+			"volume": "37A",
+			"page": "1231-1237",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
 		}
 	]
 }

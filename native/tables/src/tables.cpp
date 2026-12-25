@@ -492,6 +492,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		def.grain = row.grain;
 		def.tested = row.tested;
+		def.hf_estimated = row.hf_estimated; // (Stage 1165)
 		def.air_diffusion = row.air_diffusion;
 		def.air_exponent = row.air_exponent;
 		def.air_inverse_t = row.air_inverse_t;
@@ -966,6 +967,13 @@ void read(const Files &files, TableSet &set) {
 				row.kinetics.nuclei_share = k.at("nuclei_share").get<double>();
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
+			} else if (law == "scale") { // (Stage 1168)
+				row.kinetics.law = chem::Kinetics::Law::Scale;
+				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
+				row.kinetics.driver = chem::SpeciesId{ species_named(k.at("product_solid").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
+				row.kinetics.film = k.at("film_nm").get<double>() * 1e-9;
+				row.kinetics.prefactor = k.at("prefactor").get<double>();
+				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
 			} else if (law == "surface") {
 				row.kinetics.law = chem::Kinetics::Law::Surface;
 				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
@@ -1020,7 +1028,7 @@ void read(const Files &files, TableSet &set) {
 					}
 				}
 			} else {
-				fail(reactions_file, "reaction " + row.id + ": a kinetics law is first_order, autocatalytic, surface, solution or equilibrium");
+				fail(reactions_file, "reaction " + row.id + ": a kinetics law is first_order, autocatalytic, scale, surface, solution or equilibrium");
 			}
 		}
 		if (r.contains("notice")) {
