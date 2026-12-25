@@ -693,6 +693,7 @@ struct Item : Air {
 	// a balance (Stage 50): its model (data/instruments.json) and its tare, a conventional mass, g; a vessel's label
 	std::string model, label;
 	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
+	std::vector<VesselLabel> labels; // (Stage 1245) the bench's declared ones
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
@@ -1148,6 +1149,17 @@ struct Lab::Impl {
 	std::vector<NoteLogger> loggers;
 	CellId air;
 	CellId room;
+	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: the lungs' bar, full at 1 and empty at 0 (state),
+	// what the room's air is worth now (1 clean, 0 at the long-term limits; from the air each step, not state), and the
+	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)
+	double lungs = 1.0; // (the room's air is read from the air itself: breathed_air, LabView::room_air)
+	int lungs_said = 0, room_said = 0;
+	void breathe(double seconds);
+	double breathed_air(double &harm) const; // what the air does to them over a step (src/lab_safety.cpp)
+	bool unsafe() const {
+		double harm = 0.0;
+		return lungs <= 0.0 || breathed_air(harm) <= 0.0;
+	}
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();

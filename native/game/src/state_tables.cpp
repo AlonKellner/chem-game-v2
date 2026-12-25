@@ -177,6 +177,13 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
+// (Stage 1245) a vessel's declared label
+Record<VesselLabel> make_vessel_label_record() {
+	using T = VesselLabel;
+	return Record<T>("a vessel's label", { text<T>("type", &T::type, "type").always().req(), text<T>("text", &T::text, "text").always().req(),
+										   truth<T>("right", &T::right, "right").when([](const T &l) { return l.right; }) });
+}
+
 // (Stage 473, GAME_SPEC §11 A sediment as strata) a deposit of what lies: its solids' volume, where it arrived (a point
 // across the floor, or rain), how steep it stands
 Record<Item::Stratum> make_stratum_record() {
@@ -592,6 +599,8 @@ Record<Item> make_item_record() {
 
 	// a vessel's label; a burette's stopcock and a thermometer by instruments (Stage 52)
 	f.push_back(text<Item>("label", ITEM(label)).not_digested());
+	// (Stage 1245) its declared labels
+	f.push_back(list<Item>("labels", ITEM(labels), vessel_label_record).when([](const Item &x) { return !x.labels.empty(); }).since(1245).not_digested());
 	// (Stage 1170) the player's own label
 	f.push_back(text<Item>("second_label", ITEM(second_label)).when([](const Item &x) { return !x.second_label.empty(); }).since(1170).not_digested());
 	f.push_back(num<Item>("stopcock", &Item::cap, "cap").when([](const Item &x) { return outlet_of(x) != nullptr && x.pours_into < 0 && x.cap != 0.0; }).since(52));
@@ -1736,6 +1745,11 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
+	// (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the level each bar has spoken at
+	// (the room's own is the air's, worked out again each step). A bench where nothing was breathed saves as before
+	f.push_back(num<M>("lungs", LAB(lungs)).when([](const M &m) { return m.lungs != 1.0; }).since(1220));
+	f.push_back(whole<M>("lungs_said", LAB(lungs_said)).when([](const M &m) { return m.lungs_said != 0; }).since(1220));
+	f.push_back(whole<M>("room_said", LAB(room_said)).when([](const M &m) { return m.room_said != 0; }).since(1220));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
 	// saves as before
@@ -2099,6 +2113,10 @@ const Record<Item::Stratum::Solid> &stratum_solid_record() {
 	return record;
 }
 
+const Record<VesselLabel> &vessel_label_record() {
+	static const Record<VesselLabel> record = make_vessel_label_record();
+	return record;
+}
 const Record<Item::Stratum> &stratum_record() {
 	static const Record<Item::Stratum> record = make_stratum_record();
 	return record;
