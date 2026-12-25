@@ -47,6 +47,9 @@
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
+        "profiles": {
+          "type": "array"
+        },
         "fronts": {
           "type": "array"
         },
@@ -541,6 +544,15 @@
         "hands": {
           "type": "integer"
         },
+        "lungs": {
+          "type": "string"
+        },
+        "lungs_said": {
+          "type": "integer"
+        },
+        "room_said": {
+          "type": "integer"
+        },
         "knobs": {
           "type": "object"
         },
@@ -555,6 +567,9 @@
         },
         "sensing": {
           "type": "string"
+        },
+        "solved": {
+          "type": "boolean"
         },
         "notebook": {
           "$ref": "#/$defs/bench_s_notebook"
@@ -763,7 +778,8 @@
             "density_meter",
             "ultracentrifuge",
             "analytical_ultracentrifuge",
-            "black_card"
+            "black_card",
+            "water_tap"
           ]
         },
         "place": {
@@ -823,6 +839,9 @@
           "type": "boolean"
         },
         "burst": {
+          "type": "boolean"
+        },
+        "clamped": {
           "type": "boolean"
         },
         "col": {
@@ -1286,6 +1305,15 @@
         "label": {
           "type": "string"
         },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vessel_s_label"
+          }
+        },
+        "second_label": {
+          "type": "string"
+        },
         "stopcock": {
           "type": "string"
         },
@@ -1564,6 +1592,26 @@
         "stop_s",
         "coast",
         "from"
+      ],
+      "additionalProperties": false
+    },
+    "vessel_s_label": {
+      "type": "object",
+      "description": "a vessel's label",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "right": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "text"
       ],
       "additionalProperties": false
     },

@@ -357,6 +357,9 @@ struct SpeciesDef {
 	std::array<ViscosityPoint, MAX_GAS_VISCOSITY> viscosity{};
 	// (Stage 880) a salt: where its dissolving was held to measurements
 	TestedRange tested{};
+	// (Stage 1165, GAME_SPEC §13.24) its formation enthalpy rests on an estimate the build made (chemdata's `estimated`):
+	// a heat read from it is not known
+	bool hf_estimated = false;
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;
@@ -428,7 +431,7 @@ struct RateOrder {
 };
 inline constexpr int32_t MAX_ORDERS = 4;
 struct Kinetics {
-	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas, Autocatalytic };
+	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas, Autocatalytic, Scale };
 	Law law = Law::None;
 	SpeciesId in;
 	double prefactor = 0.0; // FirstOrder: 1/s. Surface: mol/m^2/s
@@ -460,6 +463,9 @@ struct Kinetics {
 	// FirstOrder (Stage 1037): k goes with `in`'s own share of the moles of the reaction's solids too, to this power (1: second
 	// order in a melt that keeps its moles, chlorate disproportionating); 0: not at all
 	double share_order = 0.0;
+	// Scale (Stage 1168): `in`, a metal, under a coat of `driver`, its oxide: the depth of metal turned, squared, grows by
+	// k t (prefactor m^2/s), through a skin of `film` metres of metal turned before it was heated
+	double film = 0.0;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {

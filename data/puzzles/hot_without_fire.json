@@ -1,0 +1,118 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 39 (Stage 1301; PUZZLE_WALKTHROUGHS.md, iteration 3): hot without a fire. 25 mL of 10 M hydrochloric acid (20 g of water, 0.25 mol), 28 g of saltpetre, 25 mL of water, 25 mL of 10 M caustic soda (23 g of water, 0.25 mol), no burner: all the water on the bench, 68 g with the soda's, holds 21.5 g of saltpetre at room temperature; the heat of the acid and the base undoing each other makes the room.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				6,
+				22
+			],
+			"label": "strong hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.25
+				}
+			}
+		},
+		{
+			"id": "saltpetre",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				13,
+				23
+			],
+			"label": "saltpetre",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 28,
+					"particles": 20000
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				19,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 25
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				25,
+				23
+			],
+			"label": "strong caustic soda",
+			"contents": {
+				"water": {
+					"g": 23
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.25
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "dissolved",
+			"name": "all of the saltpetre dissolved",
+			"slot": 1,
+			"item": "acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.2742
+				}
+			]
+		}
+	]
+}
