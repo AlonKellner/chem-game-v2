@@ -23,3 +23,12 @@ A wait of 2 s finds what aborts as a bench opens and in its closing report, not 
 that boils dry, a reaction that runs late); those are the walks' and the experiments' records.
 
 Stacked on Stage 1446 (the balance's fault mended), which lands first.
+
+## Mended after its first train (macOS)
+
+The train of 23:15 failed on the Mac, every bench and the self-test: "cannot read the bench /var/folders/.../../Users/...".
+The session gave the bench as a path relative to the work directory, from its name; on a Mac a temporary directory is
+/var/..., a link to /private/var/..., one level deeper, so the ../ chain, followed from the real place, ended in
+/private/Users. The path is now made between the two real places (`os.path.realpath`). The self-test runs a bench from
+a work directory reached through a link one level deeper than its name, a case Linux fails too: the old code fails it
+("cannot read the bench"), the mended passes. On this Mac: the self-test ok; 118 benches, 10.6 s.

@@ -32,7 +32,9 @@ def run_one(tool, bench, seconds, work):
     name = os.path.splitext(os.path.basename(bench))[0]
     session = os.path.join(work, name + ".json")
     with open(session, "w") as f:
-        json.dump({"format": "chem-session/1", "bench": os.path.relpath(bench, work),
+        # the bench's path from where the work directory really is (on a Mac a temporary one is /var/..., a link to
+        # /private/var/..., one level deeper: a ../ chain from its name ends in /private/Users)
+        json.dump({"format": "chem-session/1", "bench": os.path.relpath(os.path.realpath(bench), os.path.realpath(work)),
                    "script": [{"do": "wait", "seconds": seconds}]}, f)
     t0 = time.monotonic()
     try:
@@ -85,6 +87,12 @@ def self_test(tool):
         assert check(tool, benches_in(os.path.join(d, "none")), least=1) == 1, "an empty directory vouches for nothing"
         assert check(tool, real, least=len(real)) == 0, "good benches pass, a balance's among them"
         assert check(tool, real, least=len(real) + 1) == 1, "fewer than asked for fails"
+        # (Stage 1469, on a Mac) a work directory reached through a link one level deeper than its name, as /var ->
+        # /private/var: a relative path from where it is named fails from where it really is
+        os.makedirs(os.path.join(d, "deep", "er"))
+        os.symlink(os.path.join(d, "deep", "er"), os.path.join(d, "shallow"))
+        ok, why, _ = run_one(tool, real[0], 0.1, os.path.join(d, "shallow"))
+        assert ok, f"a bench run from a linked work directory: {why}"
         broken = []
         for name in ("broken", "also_broken"):  # every failure named, not only the first
             broken.append(os.path.join(d, name + ".json"))
