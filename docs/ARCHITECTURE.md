@@ -717,6 +717,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1416, `docs/TDD_1416_MYSTERY_LABELS.md`) data only: `data/puzzles/hold_salt.json`'s cups wear mystery labels; `test_mystery_labels.cpp`
 - (Stage 1419, `docs/TDD_1419_PUZZLE_METER.md`) data only: five puzzles' limits; `test_puzzle_meter.cpp`
 - (Stage 1402, `docs/TDD_1402_SECRET_RULES.md`) `limits.hpp`: `Limits::SecretRule`, `secret_rules`, `hides(item, what)`; `ui_readout.cpp` and `ui_reports.cpp` ask it per vessel; `test_secret_walkthroughs.cpp` plays a secret puzzle by what the screen tells
+- (Stage 1424, `docs/TDD_1424_SECRET_WEIGHT.md`) `limits.cpp`'s `secret_default()`: volume in, mass out; `ui_readout.cpp` tells a secret vessel's weight by instrument too
 - (Stage 1245, GAME_SPEC §13.10) `label_types.hpp`: the label types, one entry each (a new type is an entry there); `lab.hpp`: `VesselLabel`, `ItemView::labels` (saved, not digested); `ui_labels.cpp`: the HUD labels placed, eased and painted; `a11y::Role::Label`.
 - (Stage 1246, GAME_SPEC §13.10) a label type's `actions`; the ring is Stage 738's (`Ui::Impl::ring_about`, shared with the pair's chips); `LabView::solved`.
 - (Stage 1292, GAME_SPEC §13.10) `lab.hpp`: `StartedSubstance`, `ItemView::started` (what a mystery's vessel held as its bench was opened; saved, not digested); `held_lines`, `held_words` (`ui_readout.cpp`) take a list of substances.

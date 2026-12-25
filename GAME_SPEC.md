@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1457.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1457.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9634,6 +9634,10 @@ be edited): a level edited is another challenge (T-COM-1).
   (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
   "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
   (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
+  volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
+  room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
+  numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
