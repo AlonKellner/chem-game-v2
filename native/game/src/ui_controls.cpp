@@ -1626,6 +1626,31 @@ auto Ui::Impl::bar_step(int way) -> void {
 	}
 }
 
+auto Ui::Impl::plain_name(int index) const -> std::string {
+	std::string name = index >= 0 && index < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(index)].id : std::string();
+	std::replace(name.begin(), name.end(), '_', ' ');
+	return name;
+}
+
+// (Stage 1231, GAME_SPEC §13.18) a pour by hand stops: at its target, all of it out but what its lip keeps, or let go and
+// what ran died away. Who sees the bar sees it stand still; said once, to who does not
+auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
+	constexpr double STILL_ML_S = 0.05; // (its lip's last drops: not a pour)
+	if (segment_ml < 0.0) {
+		segment_ml = hand == Hand::Pours && runs_ml_s > STILL_ML_S ? pour_ml : -1.0;
+		return;
+	}
+	const bool stopped = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
+	if (!stopped) {
+		return;
+	}
+	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
+	segment_ml = -1.0;
+	if (gone > BAR_NEAR_ML && drag >= 0 && pour_over >= 0) {
+		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + plain_name(pour_over) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
+	}
+}
+
 auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
@@ -1778,6 +1803,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 		}
 	}
+	say_poured(held, runs_ml_s);
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
@@ -1928,7 +1954,7 @@ auto Ui::Impl::stop_pouring() -> void {
 	pouring = false;
 	pour_over = -1;
 	tilt = eased = 0.0;
-	pour_since = back_since = wait_since = -1.0;
+	pour_since = back_since = wait_since = segment_ml = -1.0;
 	pour_to = 0.0;
 	bar_on = false; // (Stage 345)
 	hand = Hand::Approach;
