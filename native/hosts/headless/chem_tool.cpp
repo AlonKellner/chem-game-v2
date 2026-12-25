@@ -82,7 +82,7 @@ int usage() {
 						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n"
 						 "  state SAVE...         each save loaded, saved again and loaded again: the same lab (Stage 177)\n"
 						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
-						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
+						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference, 3 played and not compared (another model)\n"
 						 "  replay JOURNAL --screen [--catalogue EXPERIMENTS]  a screen's journal replayed through a screen (D9), and sought\n"
 						 "  skips [ID...] [--catalogue FILE] [--steps A-B] [--all]   the steps that pass with a gesture left out, and where the play is then stuck\n"
 						 "  play EXPERIMENT [--actions N] [--script FILE] [--journal OUT] [--report OUT]  the game played by text: a line in, what the screen shows out (Stage 686)\n"

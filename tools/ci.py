@@ -2797,6 +2797,9 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
+NEWEST_JUDGED = None
+
+
 def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
@@ -2808,6 +2811,7 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
     failures = failures or (lambda run: run_failures(run, lookup=None))
     ancestor = ancestor or (lambda a, b: subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", a, b],
                                                        capture_output=True).returncode == 0)
+    global NEWEST_JUDGED
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
         # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
@@ -2838,6 +2842,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
+    # (Stage 1360) when main's newest judged run began (the earliest, of its workflows): what it cleared was mended by then
+    NEWEST_JUDGED = min((w.get("created_at", "") for w in newest_runs), default="") or None
     shown = remote_known(main_sha, r, lookup, failures, first_parent)
     if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
         shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}
