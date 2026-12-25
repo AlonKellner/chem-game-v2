@@ -9,6 +9,6 @@ each press there met the panel, and the play ended at step 5 of 20.
 - Test: `job`'s beaker, free; under the pinned panel; free again once the panel is let go. `test_hand_player.cpp`.
 - The same day a beginner playing `standard_addition` by hand left the notebook open at step 17 of 19 and could not put a
   cuvette down: four presses met the notebook, and the pointer was told to be "over the bench's square 32,17".
-  `HandPlayer::here` says "over the open notebook, where it has nothing to press". Tested with that experiment's bench.
+  `HandPlayer::here` says "over the open notebook". Tested with that experiment's bench.
 - Not changed: a pinned panel and one only pointed at are told alike ("selected"), and pressing the tab says nothing
   (the element tree's, for Screen).
