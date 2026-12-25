@@ -98,7 +98,7 @@ TEST_CASE("calculator: an acid and a base: water made, its heat the neutralisati
 TEST_CASE("calculator: (a) the lab knows no process that joins them, said as the engine's reach (Stage 1391)") {
 	for (const auto &[a, b] : { std::pair{ "pet", "pmma" }, std::pair{ "hydrochloric_acid_aq", "sulfuric_acid_aq" } }) {
 		const Result r = ask(a, b);
-		MESSAGE(a, " + ", b, ": ", r.why);
+		MESSAGE(std::string(a), " + ", std::string(b), ": ", r.why);
 		CHECK(r.kind == Kind::unknown);
 		CHECK(r.reactions_searched == static_cast<int>(lab::builtin_tables().reactions.size()));
 		CHECK(has(r.why, "the engine's reach, not a claim about nature"));
@@ -115,8 +115,10 @@ TEST_CASE("calculator: (b) zinc in iron(II) sulfate goes, but slowly: an hour at
 	CHECK(r.reaction == "zinc_displaces_iron");
 	CHECK(r.reaction_equation == "Zn(s) + Fe2+(aq) -> Zn2+(aq) + Fe(s)");
 	CHECK(r.tubes == 3);
-	CHECK(r.share_cold > lab::predict::SEEN_SHARE); // (an hour: more than ten minutes' 1 %)
-	CHECK(r.share_hot >= r.share_cold);
+	CHECK(r.share_cold > 0.0); // (some 0.04 % of the iron(II) in an hour at 25 C, 0.29 % at 80 C: slow indeed)
+	CHECK(r.share_cold < lab::predict::SEEN_SHARE);
+	CHECK(r.share_hot > 2.0 * r.share_cold);
+	CHECK(has(r.why, "in an hour"));
 	// what it stands on: its law's own numbers in data/reactions.json, each with its entry
 	REQUIRE(r.sources.size() == 2);
 	CHECK(r.sources[0].path == "reactions.json/reactions/zinc_displaces_iron/kinetics/prefactor");
@@ -188,10 +190,10 @@ TEST_CASE("calculator: what is not asked: an ion alone, a gas, water, one twice,
 }
 
 TEST_CASE("calculator: the conditions asked: warmer goes further, acid added changes what goes (Stage 1391)") {
+	// magnesium in hydrochloric acid, ten minutes at 25 and at 80 C: its rate law's activation, as the bench's
 	Ask q;
-	q.a = "iron_ii_sulfate_aq";
-	q.b = "zinc";
-	q.seconds = 3600.0;
+	q.a = "hydrochloric_acid_aq";
+	q.b = "magnesium";
 	const Result cold = lab::predict::predict(q, lab::builtin_tables());
 	q.celsius = 80.0;
 	const Result hot = lab::predict::predict(q, lab::builtin_tables());
@@ -356,9 +358,11 @@ std::vector<lab::predict::Pair> pairs_of_the_data() {
 // the first, what solid stays tipped after it, as a tutorial mixes two solutions; run to the same time
 std::vector<Process> on_a_bench(const Ask &q, std::string &why) {
 	// the water split as a hand adding a reagent splits it, the calculator's way (CARRIER_SHARE dissolved, a solid or a
-	// liquid dry): what is set out in each vessel at its fast equilibria as it opens (Stage 64) is then the same, and the
-	// vessels, their places and the second's size are the bench's own (the first a 2 L beaker for the kilogram)
-	const bool dissolved = lab::builtin_tables().species->species(lab::builtin_tables().species->find(q.b)).phase == chem::Phase::Aqueous;
+	// liquid dry), in beakers of the sizes it takes (a 2 L for the kilogram, a 250 mL for the tenth, a 50 mL dry): what is
+	// set out in each vessel at its fast equilibria as it opens (Stage 64) is then the same, and how the second goes in.
+	// The places are the bench's own. (A 1000 mL second beaker moved a surface's share: docs/TDD_1391_CALCULATOR.md)
+	const chem::Phase b_phase = lab::builtin_tables().species->species(lab::builtin_tables().species->find(q.b)).phase;
+	const bool dissolved = b_phase == chem::Phase::Aqueous, solid = b_phase == chem::Phase::Solid;
 	const double carried_g = dissolved ? lab::predict::CARRIER_SHARE * q.water_g : 0.0;
 	const auto beaker = [&](const std::string &id, int col, const std::string &species, double mol, double ml, double water_g) {
 		nlohmann::json contents = { { species, { { "mol", mol } } } };
@@ -369,7 +373,7 @@ std::vector<Process> on_a_bench(const Ask &q, std::string &why) {
 			{ "contents", contents } };
 	};
 	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "room", { { "celsius", q.celsius } } },
-		{ "items", nlohmann::json::array({ beaker("first", 0, q.a, q.mol_a, 2000.0, q.water_g - carried_g), beaker("second", 10, q.b, q.mol_b, 1000.0, carried_g) }) } };
+		{ "items", nlohmann::json::array({ beaker("first", 0, q.a, q.mol_a, 2000.0, q.water_g - carried_g), beaker("second", 10, q.b, q.mol_b, dissolved ? 250.0 : 50.0, carried_g) }) } };
 	auto l = lab::Lab::open(bench.dump(), why);
 	if (!l) {
 		return {};
@@ -377,11 +381,14 @@ std::vector<Process> on_a_bench(const Ask &q, std::string &why) {
 	const std::string items[] = { "first", "second" };
 	const std::map<std::string, double> start = lab::predict::held(*l, items);
 	l->keep_totals(true);
-	if (!l->command(R"({"do": "pour", "from": "second", "to": "first", "all": true})", why)) {
+	if (!solid && !l->command(R"({"do": "pour", "from": "second", "to": "first", "all": true})", why)) {
 		return {};
 	}
-	std::string ignored;
-	l->command(R"({"do": "tip", "from": "second", "to": "first", "all": true})", ignored); // (none left: refused, nothing done)
+	std::string none_left;
+	if (!l->command(R"({"do": "tip", "from": "second", "to": "first", "all": true})", none_left) && solid) {
+		why = none_left; // (poured: none left may be refused, nothing done; a solid: the tip is the whole of it)
+		return {};
+	}
 	const int64_t left = static_cast<int64_t>(std::round(q.seconds * 6.0e7)) - l->ticks();
 	if (left > 0 && !l->run(left, why)) {
 		return {};

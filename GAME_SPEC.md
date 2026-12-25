@@ -10789,8 +10789,8 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   refused, named; a product not met is returned flagged, so the screen draws its name without its card until opened.
 - **Off the frame** (condition a): `lab::predict::Job` runs one on a worker thread of its own (an 8 MB stack, as the
   stepper's; on Apple, of the utility class): started, polled (`done`), its result read once done. The bench is not
-  touched: its steps and its digest are the same with a prediction running beside it. A prediction costs some 0.3 s of
-  one core as measured (the TDD), most of it the pour's short steps; (b)'s two hours a little more.
+  touched: its steps and its digest are the same with a prediction running beside it. A prediction costs about 0.1 s of
+  one core on average over the data's 219 pairs, 3 s the most (a solid dissolving into a base), as measured (the TDD).
 - **Where it is offered** (condition e): a bench's (and so a puzzle's) `"tools": ["calculator"]` turns it on; with none
   said, it is on in the free lab and the tutorials and off in a puzzle (`lab::predict::calculator_allowed`).
 - **The C API and the headless tool**: `cg_predict_start`, `cg_predict_done`, `cg_predict_result` (JSON),
@@ -10798,8 +10798,10 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   acid|base] [--add-mol] [--data DIR]`.
 - **CP1** (§18): the calculator's prediction is the bench's own, held over every pair a tutorial or a puzzle mixes in one
   vessel, gathered from the data (a vessel's own contents given together; and, walking a tutorial's play, each drag of
-  one vessel onto another: what each holds then meets the other's): on a bench, each substance in its own beaker of half
-  the water, the second poured into the first (what solid stays, tipped after it), run to the same time.
+  one vessel onto another: what each holds then meets the other's): on a bench of a player's beakers, the water split
+  as the tube splits it, the second poured into the first (a solid tipped), run to the same time. With the same glassware
+  it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
+  solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
 
 ## 14. C API and hosts
 
@@ -11162,7 +11164,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
-| CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against two beakers poured together), but a listed few, each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
+| CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

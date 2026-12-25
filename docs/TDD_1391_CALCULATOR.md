@@ -103,9 +103,10 @@ the larger, whichever is wider (`CP1_POINTS`, `CP1_SHARE`). Why that wide: the b
 few seconds against the calculator's tenth poured in less, so a rated process starts a few seconds apart in 600, under
 2 % of its extent; the rest is room for the rounding of the shares of a process whose terms move by a trace.
 
-**The bench's side**: each substance in its own beaker of half the water (the first a 2 L beaker, as the calculator's
-tube: the same mouth and air over it), the second poured into the first (`pour all`), what solid stays tipped after it,
-run to the same 600 s; every invariant checked on its steps.
+**The bench's side**: two beakers a player would take, the water split as the calculator splits it (a tenth with a
+dissolved second substance, none with a solid or a liquid), in the sizes it takes (2 L, 250 mL, 50 mL dry), at places
+of the bench's own; the second poured into the first (a solid tipped), run to the same 600 s; every invariant checked
+on its steps (the tube runs unchecked: its state is the same checked or not, §18 D1).
 
 **The pairs, gathered from the data** (`lab::predict::pairs_mixed`): every tutorial of `data/tutorials/` (the puzzles'
 walkthrough tutorials among them) on its bench, and every bench of `data/puzzles/`: a vessel's own contents given
@@ -114,11 +115,32 @@ what each may hold then meets the other's, and both hold both after. Water pairs
 pour made by clicks alone (pick up, then a press on the target) and a bench's own setup commands; overcounted, a drag
 of a vessel onto another that only stands it there (as many pairs as the two hold: more to check, none missed).
 
-RESULTS
+**What it found, first**: the bench's side was built twice before it was the tube's. (1) Each substance in a beaker of
+half the water: 6 pairs apart in the processes that join them, 74 in what goes on beside them (the room's carbon
+dioxide taken up, water evaporating, a salt's own dissolving): a bench's contents are set out at their fast equilibria
+as it opens (Stage 64), so 0.1 mol of iron(III) nitrate in 500 g of water is not as hydrolysed as in 900 g, and starts
+elsewhere. (2) The calculator's split, but a 1000 mL second beaker: 4 pairs apart, each a process at a surface whose
+share follows how the second goes in (copper(II) sulfate pentahydrate in sodium hydroxide 39 % against 4.8 %; copper
+in silver nitrate 12 % against 6.7 %; and two traces from the air, barium carbonate and hydrogen sulfate). That is the
+lab's own behaviour, not the calculator's: what a reagent does depends on how it is added, and the screen that draws
+a prediction should say how it was added (as given: poured, a tenth of the water; a solid tipped).
+
+**Held**: with the same glassware, 219 pairs compared, 0 apart, and 0 apart in what goes on beside the reaction: the
+tube is a player's bench, step for step. Gathered: 242 pairs (each tutorial's bench and play, each puzzle's bench).
+Not asked, 23, each with why: 21 with an ion alone (`tutorials/isopycnic.json`'s caesium and chloride ions,
+`soap.json`'s dodecyl sulfate and sodium ions, `triiodide.json`'s iodide and potassium ions: given as ions in their
+benches; the calculator asks for a substance), 2 with pink rock salt (`puzzles/pink_saved.json`: 0.1 mol of its unit is
+32 L of solid, more than any beaker holds). Of the 219: 52 react, 23 slow, 24 back, 120 the lab knows no process that
+joins them (most of the data's mixtures are of a substance and a density or solvent partner: plastics, oils, ice).
 
 ## Cost
 
-COST
+Measured in `lab_tests` on this Mac (Apple Silicon, under other sessions' load), a prediction by the pure function,
+over the 219 pairs: **92 ms on average, 3.0 s the most** (copper(II) sulfate pentahydrate into sodium hydroxide: a solid
+dissolving into a base takes short steps for the whole 10 minutes). By kind: (a) a few ms when no tube is needed beyond
+the first (the tube runs before the kind is known: about 5 to 30 ms quiet); (b) three tubes, two of them an hour long,
+some 0.5 s; reacts 0.1 to 0.3 s. The first build, under heavier load, 143 to 322 ms on average. On a worker of its own
+it costs the frame nothing (the job test: the bench's digest is the same with it running).
 
 ## Records
 
@@ -128,8 +150,29 @@ moves.
 
 ## Found on the way
 
-FOUND
+- A sum over a whole run of the signs' own flows (`Lab::kept`) is what the calculator reads; a lab's contents set out at
+  their fast equilibria are why the second substance must go in by a command (above).
+- The scarcer reactant is a term of the process's key: the first build took it among every species a process touched,
+  and zinc in iron(II) sulfate read as 15 % "of the hydrogen ions" (a trace), where it goes 0.04 % of the iron(II) in an
+  hour at 25 C and 0.29 % at 80 C.
+- `calc::equation`'s written forms (Stage 1173) are each reaction's as written in `data/reactions.json`; a net process
+  of several needs its own (hydrochloric acid and sodium hydroxide read "H2SO4(aq) + 2 NaOH(aq) ..."), so the calculator
+  writes its equation from the process's terms (formula units by spectator pairing, as the signs do).
+- On the way, a bench of dodecane and mercury, each with water in its own beaker (the first bench side), stopped on
+  §18 T1 at its second step ("transform 30 settles a cell to less entropy, by 2.33e-08 J/K"): a kernel finding, not
+  this stage's (the calculator's tube puts mercury in dry, and that bench holds). Told to the launching session.
+- `docs/roadmap/PUZZLE_WALKTHROUGHS.md` is on neither this branch nor main: no puzzle is flagged as one whose
+  walkthrough would want the calculator.
 
 ## Tests (lab_tests, `test_predict.cpp`)
 
-TESTS
+All named "... (Stage 1391)", in `native/tests/game/test_predict.cpp`: silver nitrate and salt (silver chloride falls
+out, all of it, its heat); an acid and a base (water made, the neutralisation's heat); (a) plastics, two acids; (b)
+zinc in iron(II) sulfate (its rate law's numbers as sources); (c) salt and saltpetre (potassium chloride would go back,
+K from its Gibbs energy); the met (an unmet substance refused, an unmet product flagged); the refusals; the conditions
+(warmer goes further; acid added); the job (off the frame, the bench as it was, the same result); kept totals are no
+state (same digest and save, RS1 over the run); tools and `calculator_allowed` (the schema's field, every puzzle off);
+CP1's self-test (fires on a share moved, a process dropped either way, a product added; holds within tolerance); the
+pairs gathered; CP1 over every pair (`// ctest: parts 8`). With `test_reaction_signs.cpp`, `test_schema.cpp`,
+`test_state.cpp` (the signs' code refactored, the bench format's `tools`, the lab's state declared): 32 cases. The C
+API's smoke (`tests/capi/smoke.c`, ctest `capi_c_smoke`) runs a prediction and a refusal.

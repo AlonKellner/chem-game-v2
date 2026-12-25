@@ -293,10 +293,6 @@ std::vector<Cite> gibbs_sources(const chem::SpeciesTable &table, const chem::Rea
 	return out;
 }
 
-std::string id_of(const chem::SpeciesTable &table, int32_t s) {
-	return std::string(table.species(SpeciesId{ s }).id);
-}
-
 // the share a process reached of what it joins in a tube run: its largest among those that join
 double joined_share(const std::vector<Process> &ps) {
 	double most = 0.0;
@@ -594,7 +590,7 @@ Result predict(const Ask &ask, const Tables &tables, const compendium::Memory *m
 					forms += "; " + f.formula + " " + f.does;
 				}
 			}
-			r.why = p.equation + ": " + percent(p.share) + " of the " + id_of(table, table.find(p.scarcer).index) + " in " + number(ask.seconds / 60.0, "%.3g") + " min at " +
+			r.why = p.equation + ": " + percent(p.share) + " of the " + chem::written(table.species(table.find(p.scarcer)).formula) + " in " + number(ask.seconds / 60.0, "%.3g") + " min at " +
 					number(ask.celsius, "%.3g") + " C" + forms + colours;
 			return r;
 		}
