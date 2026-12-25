@@ -1,5 +1,5 @@
 // chem_tool calc (Stage 1432, GAME_SPEC §13.34): a calculator in the one JSON form (a file's, or one the game gives),
-// evaluated over values set by name, each result in its stated unit and held by CL1; or a formula alone
+// evaluated over values set by name, each result in its stated unit and held by CA1; or a formula alone
 #include "lab/calculators.hpp"
 #include "lab/tables.hpp"
 
@@ -20,7 +20,7 @@ int usage() {
 						 "       chem_tool calc --given [NAME] [--set 'NAME=VALUE UNIT']...\n"
 						 "       chem_tool calc --formula TEXT [--set 'NAME=VALUE UNIT']... [--unit UNIT]\n"
 						 "  a calculator (a file's: one calculator, or {\"calculators\": [...]}; or one the game gives, all listed where none is named)\n"
-						 "  evaluated over the inputs set (a value in its unit, converted to the input's), each result in its unit and held by CL1;\n"
+						 "  evaluated over the inputs set (a value in its unit, converted to the input's), each result in its unit and held by CA1;\n"
 						 "  exit 1 where a result is refused; or a formula alone over the values set, in UNIT (SI where none)\n");
 	return 2;
 }
@@ -212,8 +212,8 @@ int calc(int argc, char **argv) {
 		}
 		out["results"].push_back(e);
 	}
-	const std::string cl1 = check_CL1(table, c, inputs, shown);
-	out["CL1"] = cl1.empty() ? "holds" : cl1;
+	const std::string ca1 = check_CA1(table, c, inputs, shown);
+	out["CA1"] = ca1.empty() ? "holds" : ca1;
 	std::printf("%s\n", out.dump(1, '\t').c_str());
-	return !cl1.empty() ? 3 : all ? 0 : 1;
+	return !ca1.empty() ? 3 : all ? 0 : 1;
 }

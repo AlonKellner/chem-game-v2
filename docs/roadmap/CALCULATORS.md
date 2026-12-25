@@ -84,7 +84,7 @@ last digit. It is first-order propagation, shown in sensible figures ("2.47 ± 0
 - It comes after the notebook calculator has landed, and is designed again then with Puzzle and Screen.
 
 **Invariants (GAME_SPEC §18):**
-- CL1: a result equals its formula over its inputs, and its unit is the formula's.
+- CA1: a result equals its formula over its inputs, and its unit is the formula's.
 - CL2: no input reads what the screen has not shown the player (the truth behind a reading, a secret bench's contents).
 - Each has a self-test that fires on a corrupted calculator.
 
@@ -94,7 +94,7 @@ A and B are engine-free. C and D touch ui*.cpp, so they are sequenced with Scree
 
 | | What |
 |---|---|
-| A | `lab/calculators.hpp`: the JSON form; formulas parsed, units checked and converted; CL1; `chem_tool calc`; Stage 58's sums as given calculators. **Built** (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34); the limiting reagent stays a view (a reaction is no input's quantity, a least-of no formula's) |
+| A | `lab/calculators.hpp`: the JSON form; formulas parsed, units checked and converted; CA1; `chem_tool calc`; Stage 58's sums as given calculators. **Built** (Stage 1432, `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34); the limiting reagent stays a view (a reaction is no input's quantity, a least-of no formula's) |
 | B | The inputs' sources: typed, readings taken, shown properties; CL2; uncertainty (if point 5 is yes) |
 | C | Screen: a given calculator used in the tab (mock-up to Screen first; person-paced tests first) |
 | D | Screen: the player's own (new, copy, edit), kept in progress; the puzzle's `calculators` switch |

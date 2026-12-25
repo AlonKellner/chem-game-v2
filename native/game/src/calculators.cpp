@@ -1417,9 +1417,9 @@ Formula evaluate_formula(const chem::SpeciesTable &table, std::string_view formu
 	return out;
 }
 
-std::string check_CL1(const chem::SpeciesTable &table, const Calculator &calc, const std::vector<std::optional<double>> &inputs, const std::vector<Shown> &shown) {
+std::string check_CA1(const chem::SpeciesTable &table, const Calculator &calc, const std::vector<std::optional<double>> &inputs, const std::vector<Shown> &shown) {
 	if (shown.size() != calc.results.size()) {
-		return "CL1: " + std::to_string(shown.size()) + " results shown of " + std::to_string(calc.results.size());
+		return "CA1: " + std::to_string(shown.size()) + " results shown of " + std::to_string(calc.results.size());
 	}
 	const std::vector<std::string> wrong = problems(calc);
 	std::vector<std::optional<double>> slots;
@@ -1429,7 +1429,7 @@ std::string check_CL1(const chem::SpeciesTable &table, const Calculator &calc, c
 	for (size_t r = 0; r < calc.results.size(); ++r) {
 		const Result &res = calc.results[r];
 		const Shown again = shown_of(table, calc, r, slots, wrong); // over the inputs and the results shown above it
-		const std::string head = "CL1: " + calc.name + ": " + res.name + " (" + res.unit + ")";
+		const std::string head = "CA1: " + calc.name + ": " + res.name + " (" + res.unit + ")";
 		if (shown[r].ok && !again.ok) {
 			return head + " shows " + number_text(shown[r].value) + " but its formula gives none: " + again.why;
 		}

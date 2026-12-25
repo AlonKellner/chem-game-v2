@@ -1,8 +1,8 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CL1)
+## Unreleased (2026-12-25, Stage 1432; the calculators' form: typed formulas, units checked, CA1)
 
-- `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CL1; stage A of the player-built calculators
+- `docs/TDD_1432_CALCULATORS_FORM.md`, GAME_SPEC §13.34, §18 CA1; stage A of the player-built calculators
   (`docs/roadmap/CALCULATORS.md`, the user's q1479). A calculator is data in one JSON form (its name, its inputs: a
   name, a unit and a source; its results: a name, a unit and a formula over the inputs and the results above), the same
   for a puzzle's and a player's (`lab/calculators.hpp`, engine-free).
@@ -11,7 +11,7 @@
     its unit in brackets read past. A refusal names its column and its reason. Names complete what is typed.
   - **Units are checked and converted**: mL with L, mL × g/mL a mass, the stated unit the formula's dimension;
     "mass (g) + volume (mL): a mass and a volume cannot be added". °C alone is a temperature, Δ°C a difference.
-  - **CL1** holds every result to its formula; its self-test fires on a value moved, a unit of the wrong dimension and a
+  - **CA1** holds every result to its formula; its self-test fires on a value moved, a unit of the wrong dimension and a
     name that is not there. Stage 58's sums (amount, mass, a solution, a dilution, a yield) are the first given
     calculators (`data/calculators.json`), equal to them over many values; `chem_tool calc`.
   - **Nothing on the screen yet** (stages C and D); no record moves: nothing a bench or a play runs reads it.
