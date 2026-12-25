@@ -6346,3 +6346,40 @@ ions and basis), never a label written against a substance; a label whose rule c
 Check: `compendium: the labels' gate: every substance's labels follow from the rules read again from data/species.json,
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
+
+## When a magnesium ribbon flares (Stage 1356)
+
+A figure this game is **held to without holding it**: it is a limit on what the model must predict, and deliberately
+not a number the kernel reads. Ignition in Stage 1356 emerges from a reacting surface's own heat against what carries
+that heat away; if an ignition temperature sat in `data/` for the kernel to look up, the model would be told the answer
+instead of finding it, which is the thing the design (the inbox's q1369, A1) exists to avoid. So this section cites the
+figure, the gate test holds the model to it, and no file of `data/` carries it.
+
+NOAA's **CAMEO Chemicals** datasheet for magnesium (Office of Response and Restoration, National Ocean Service, NOAA;
+CAMEO Chemicals version 3.1.0 rev 1; read 25 December 2026; [@noaa2026cameomagnesium]), a US government work and so in
+the public domain. The page carries no publication or revision date of its own, so the reference's year is the year its
+version was read:
+
+| what | the document's own words | where | what the model is held to |
+| --- | --- | --- | --- |
+| a ribbon's ignition in air | "Magnesium ribbon and fine magnesium shavings can be ignited at air temperatures of about 950°F" (citing [Magnesium Standard 1967 p. 4]) | Hazards, Air & Water Reactions | 950 °F is 510 °C: a ribbon flares at an **air** temperature of 470 to 560 C, never below 450, always above 600 |
+| any form's autoignition | "Autoignition Temperature: 883°F (USCG, 1999)" | Physical Properties | 883 °F is 473 °C, the lower end of the bracket above; the page attributes it to no particular form |
+| how hot it burns | "Burns with an intense white flame." and "Behavior in Fire: Forms dense white smoke. Flame is very bright." | General Description, Fire Hazard | **nothing**: the page gives no number, and neither does this project |
+
+Three things to keep honest about it.
+
+**It measures the air, not the metal.** "Ignited at air temperatures of about 950°F" is the temperature of the
+surroundings that will light a ribbon, not the temperature of the ribbon's own surface when it goes. The gate test
+therefore heats the air and judges by the air, as the source does; judging by the surface would be holding the model to
+a number nobody measured.
+
+**It is a ribbon's figure, not magnesium's.** Massive magnesium ignites near its melting point, some 650 C, from
+torch-flame testing of bulk metal -- 140 K higher. `crucible_lab` burns a ribbon, so the ribbon's figure is the one
+that governs, and the gate test states the ribbon's cross-section with it.
+
+**No flame temperature is cited because no single measured figure exists.** Published values run from about 1340 C (a
+nineteenth-century measurement) through 2740 K (a multiwavelength pyrometer on a powder explosion -- a particle's
+temperature, not a flame's) to 3100 K (a thermodynamic adiabatic limit) and 3900 K (a colour temperature whose authors
+attribute the gap to non-equilibrium and unknown emissivity). The widely quoted 3100 C is the calculation, not a
+measurement. The model's flame temperature is therefore reported as an output in `docs/TDD_1356_THE_FLARE.md` and
+bounded by nothing but the arithmetic of numbers already cited here.
