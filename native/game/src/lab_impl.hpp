@@ -688,6 +688,7 @@ struct Item : Air {
 	ThermalSettings thermal; // a thermal camera (Stage 48): its frame and settings
 	// a balance (Stage 50): its model (data/instruments.json) and its tare, a conventional mass, g; a vessel's label
 	std::string model, label;
+	std::string second_label; // (Stage 1170) the player's own, `relabel`'s
 	double tare = 0.0;
 	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
 	// it has read anything
@@ -1064,6 +1065,7 @@ struct Lab::Impl {
 		json alone; // the bench of it alone its template is made of (what a save keeps)
 		std::shared_ptr<const Pattern> made;
 		int copies = 0;
+		int stock = -1; // (Stage 1206, GAME_SPEC §13.10) how many copies the bench gives (-1: no end)
 	};
 	std::vector<Supply> supplies;
 	// (Stage 198, GAME_SPEC §13, A bench written back) the bench the lab was opened from (null: loaded from a save), and
@@ -1130,6 +1132,10 @@ struct Lab::Impl {
 	// (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view: the screen's limits, and
 	// `sensing` (monitors, controllers and goals by instruments: Impl::reading)
 	Limits limits;
+	// (Stage 1170, R-LESSON-2) a secret bench's goals were met: its vessels tell what they hold from then on
+	bool secret_solved = false;
+	void open_if_solved();
+	bool secret_now() const { return limits.secret && !secret_solved; }
 	// the notebook (Stage 54): what was recorded, and the loggers
 	std::vector<NoteEntry> notebook;
 	std::vector<NoteLogger> loggers;
@@ -1222,6 +1228,15 @@ struct Lab::Impl {
 	std::vector<uint8_t> touched; // per item: matter moved in or out by hand since the last reading
 	double tray_g = 0.0; // what the tray held at the last reading
 	bool restored_notices = false; // a load found them in its save
+	// (Stage 1165, GAME_SPEC §13.24 Reaction signs) each cell's reactions' extents (StepFlows::extent, summed as each step
+	// ends), a quarter of a lab-second a slot (READ_EVERY), the last lab second's and the quarter filling: `sign_now`
+	struct SignQuarter {
+		std::vector<chem::SparseCounts> extent; // by cell, then the simulation's reaction (rated, then the equilibria)
+		double seconds = 0.0; // the steps' summed
+	};
+	static constexpr size_t SIGN_QUARTERS = 5;
+	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
+	size_t sign_now = 0;
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
@@ -1912,6 +1927,12 @@ struct Lab::Impl {
 	// the detectors' reading of the state, written as notices where it changed;
 	// with `quiet`, only read (the bench as it opens, or loads)
 	void detect(bool quiet);
+	// (Stage 1165, GAME_SPEC §13.24) the step's extents added to the quarter filling (each step, the cells a reaction turned
+	// in alone); the next quarter begun (each quarter of a lab-second); an item's signs, its heat and what its reactions
+	// did, from its cells' last lab second (ItemView::reactions, reactions_w, reacted)
+	void tally_signs();
+	void next_sign_quarter();
+	void signs_into(const Item &x, ItemView &v) const;
 
 	json water_bits() const;
 	void past_tested(const Item &x, const std::vector<CellId> &its); // (Stage 880)
@@ -2358,6 +2379,7 @@ struct Lab::Impl {
 	void layers_into(const Item &x, ItemView &v) const;
 	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
+	mutable bool contents_only = false; // (Stage 1041) a view asked for its contents alone (load_of): no slabs made
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	// (Stage 716) what a stream from `from` and the liquid of `into` it lands in make at each share of the stream's (Lab::mixed)
 	std::vector<LayerView> mixed(const Item &into, const Item &from, std::span<const double> shares) const;
@@ -2562,6 +2584,7 @@ struct Lab::Impl {
 	bool cmd_untube(const json &c, std::string &why);
 	bool cmd_tubing(const json &c, std::string &why);
 	bool cmd_note(const json &c, std::string &why);
+	bool cmd_relabel(const json &c, std::string &why); // (Stage 1170)
 	bool cmd_rules(const json &c, std::string &why); // (Stage 238)
 	bool cmd_knob(const json &c, std::string &why); // (Stage 269)
 	bool cmd_preset(const json &c, std::string &why); // (Stage 271)

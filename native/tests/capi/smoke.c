@@ -24,6 +24,12 @@ int main(void) {
 		fprintf(stderr, "unexpected build name: %s\n", cg_build_name());
 		return 1;
 	}
+	/* (Stage 1240) a string's width in the bundled font: its characters' advances, the bold face wider */
+	if (!(cg_text_width("AV", 12.0f, 0) == cg_text_width("A", 12.0f, 0) + cg_text_width("V", 12.0f, 0) && cg_text_width("AV", 12.0f, 1) > cg_text_width("AV", 12.0f, 0) &&
+				cg_text_width(NULL, 12.0f, 0) == 0.0)) {
+		fprintf(stderr, "cg_text_width is not the sum of the advances\n");
+		return 1;
+	}
 	if (cg_last_error()[0] != '\0') {
 		fprintf(stderr, "an error before any call failed\n");
 		return 1;
@@ -285,7 +291,7 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 6 /* (Stage 706: a source its tint) */ + 256 * 13 /* (Stage 648: a flame's parts) */ + 48 * 27 * 8 /* (Stage 740: 31 bodies a square) */ + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 6 /* (Stage 706: a source its tint) */ + 256 * 13 /* (Stage 648: a flame's parts) */ + 48 * 27 * 8 /* (Stage 740: 31 bodies a square) */ + 4 /* (Stage 1241: and the slight move's wait before) */ + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
 			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f || /* (Stage 233: the phase) */
 			optics.carry_count != 0) { /* (Stage 578: nothing moved: no carry) */
 		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until

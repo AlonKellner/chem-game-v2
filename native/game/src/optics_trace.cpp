@@ -433,7 +433,31 @@ int medium_at(const Inside &in, const Vec3 &p) {
 		const double q = ((p.x - x) * in.up_y - (p.y - y) * in.up_x) / across, w = p.z / deep;
 		return q * q + w * w <= narrowing * narrowing;
 	};
-	if (in.solid && ((in.block ? p.y : level) <= in.solid_level || (in.pile > 0.0 && level - in.solid_level <= in.pile && in_cone(in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile)))) {
+	// (Stage 891) a thin opaque sediment covers the cells of its floor whose number is not under its open share (the pass's
+	// `covers`, its hash bit for bit: bubble_mix's lattice, coat_hash and coat_unit)
+	const auto covers = [&]() {
+		if (!(in.open > 0.0)) {
+			return true;
+		}
+		const auto mix = [](uint32_t x) {
+			x = x ^ (x >> 16u);
+			x = x * 2146121005u;
+			x = x ^ (x >> 15u);
+			x = x * 2221713035u;
+			x = x ^ (x >> 16u);
+			return x;
+		};
+		constexpr double CELL_CM = 0.002;
+		constexpr int SEED = 891;
+		const float along = static_cast<float>(p.x) * static_cast<float>(in.up_y) - static_cast<float>(p.y) * static_cast<float>(in.up_x);
+		const int i = static_cast<int>(std::floor(along / static_cast<float>(CELL_CM))), j = static_cast<int>(std::floor(static_cast<float>(p.z) / static_cast<float>(CELL_CM)));
+		uint32_t h = mix(static_cast<uint32_t>(SEED) + 7919u);
+		h = mix(h + static_cast<uint32_t>(0 + 4096));
+		h = mix(h + static_cast<uint32_t>(i));
+		h = mix(h + static_cast<uint32_t>(j));
+		return static_cast<double>(h >> 8u) / 16777216.0 >= in.open;
+	};
+	if (in.solid && (((in.block ? p.y : level) <= in.solid_level && covers()) || (in.pile > 0.0 && level - in.solid_level <= in.pile && in_cone(in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile)))) {
 		return SEDIMENT;
 	}
 	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than what

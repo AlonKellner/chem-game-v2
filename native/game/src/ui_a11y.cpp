@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/names.hpp"
 #include "lab/about.hpp"
 #include "lab/scan.hpp"
 #include "lab/colour.hpp"
@@ -38,7 +39,10 @@ Layer layer_of(std::string_view name) {
 	if (name == "replay:play" || name == "replay:speed" || name == "replay:back" || name == "replay:track" || name == "replay:next") {
 		return ReplayLayer;
 	}
-	for (const char *p : { "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
+	if (name == "summary:more" || name == "summary:close" || name == "summary:card") {
+		return LabLayer; // (Stage 1171) the card's; a section's own name is the list's
+	}
+	for (const char *p : { "summary:", "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
 		if (starts(name, p)) {
 			return ListLayer;
 		}
@@ -49,6 +53,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
+		return Role::Region; // (Stage 1171) words to read
+	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
@@ -130,6 +137,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
+	for (std::string &n : help_names()) {
+		add(std::move(n)); // (Stage 1171)
+	}
 	for (const int k : menu_shown) {
 		const std::string &id = catalogue[static_cast<size_t>(k)].id;
 		add("experiment:" + id);
@@ -199,7 +209,7 @@ auto Ui::Impl::tutor_text() const -> std::string {
 }
 
 auto Ui::Impl::tutor_clock() const -> std::string {
-	return !strict ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
+	return !strictly() ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
 			: !tutorial->waiting() ? "The clock waits for you."
 			: paused               ? "The clock is paused: press play, or a speed."
 								   : "The clock runs: 60x or 600x hurries it.";
@@ -224,6 +234,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	std::vector<std::pair<std::string, Rect>> out;
 	if (draft.edit != Draft::None) {
 		out.emplace_back("editor", EDITOR);
+	}
+	if (const std::vector<HelpPart> help = help_layout(); !help.empty()) {
+		out.emplace_back("puzzle help", help.front().at); // (Stage 1171)
 	}
 	if (panel) { // (Stage 738: its header and its chips, in a ring about the element, not the element)
 		const ChipRing ring = chip_ring();
@@ -343,6 +356,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown;
 	// (Stage 686) past the item's own controls, which stand between ("stir", "tap"; `readings_y`), and with its label, where it has one
 	// ("\"sodium hydroxide, 0.100 M\"; thermometer 20.1 C, ...")
+	// (Stage 1163) a line of the label, or of the name made of what the thing holds, over as many lines as it takes: put to LABEL
+	const auto labelled = [](const ItemView &v, const std::string &line, std::string &label) {
+		if (label.empty() ? line.front() != '"' || (v.label.empty() && made_label(v).empty()) : label.size() >= 2 && label.back() == '"') {
+			return false;
+		}
+		label += (label.empty() ? "" : " ") + line;
+		return true;
+	};
 	const auto headline = [&](const ItemView &v) {
 		const std::string title = v.id + " (";
 		bool after = false;
@@ -360,8 +381,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
 			if (after && !t.empty() && c.y >= readings_y) {
-				if (!v.label.empty() && label.empty() && t.front() == '"') {
-					label = t;
+				if (labelled(v, t, label)) {
 					continue;
 				}
 				return label.empty() ? t : label + "; " + t;
@@ -378,6 +398,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		return false;
 	};
+	const std::vector<HelpPart> help = help_layout();
 	for (const std::string &name : screen_names()) {
 		if (left_out(name) || !seen.insert(name).second) {
 			continue;
@@ -430,8 +451,11 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					if (t.spectrum || t.text.empty()) {
 						continue;
 					}
-					if (!v.label.empty() && label.empty() && t.text.front() == '"') {
-						label = t.text;
+					if (labelled(v, t.text, label)) {
+						continue;
+					}
+					if (starts(t.text, "your label: ")) {
+						label += (label.empty() ? "" : "; ") + t.text; // (Stage 1170) with its labels, before its readings
 						continue;
 					}
 					e.value = label.empty() ? t.text : label + "; " + t.text;
@@ -456,12 +480,17 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.ever) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
-				if (!v.spectrum.empty()) {
+				if (!v.spectrum.empty() && !lab_view.secret) { // (Stage 1170)
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
+		}
+		if (starts(name, "relabel:") && relabel_of == name.substr(8)) { // (Stage 1170) being typed: a field
+			e.role = a11y::Role::TextField;
+			e.label = "your label";
+			e.value = relabel_text;
 		}
 		if (starts(name, "clip:") || starts(name, "jack:")) {
 			// (Stage 1120, Playtest q1013: a lead in the hand or laid was only drawn, and the jacks had no name) a clip by its
@@ -556,6 +585,20 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 		e.actions = { "press" };
+		if (of == ListLayer && starts(name, "summary:")) {
+			if (const SectionView *s = section_of(name.substr(8))) {
+				e.value = s->title; // (Stage 1171) whose summary
+			}
+		}
+		for (const HelpPart &p : help) { // (Stage 1171) a help part's own words
+			if (p.name == name) {
+				e.label = p.label;
+				e.value = p.value;
+				if (!p.button) {
+					e.actions.clear();
+				}
+			}
+		}
 		if (starts(name, "item:")) {
 			e.actions.push_back("menu");
 		}
@@ -1077,6 +1120,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
 	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (!relabel_of.empty() && (key == Ui::KeyEnter || key == Ui::KeyText || key == Ui::KeyEscape)) {
+		return false; // (Stage 1170) typed into the label's field
+	}
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
 		float ux = 0.0f, uy = 0.0f;
