@@ -378,3 +378,56 @@ which is a different flux, and the two are not in conflict: a film under one in 
 lets oxygen through, while a solid layer of oxide still stands physically in the way of metal atoms leaving. Porous to
 the gas coming in and resistant to the metal going out is a coherent picture, not the one Wu refuted. It still needs
 its own measurement, and it gets one or it does not go in.
+
+## What radiates, and whose finding it was
+
+Radiation is in this stage, and it is in it because **Chem showed it had to be**, not because I put it there. I had
+written the balance with conduction alone: a surface makes heat and the gas around it carries that heat away at Nusselt
+2 on the grain. That is the whole of it for a powder, where the grains are tens of microns and conduction is fierce.
+
+Chem took the same balance to Wu's specimen -- a single lump 17.5 mm across, which is the shape their Stage 111 test
+holds the law to -- and found what a lump does to it. Conduction falls as one over the diameter, so a lump four hundred
+times a grain's width carries away four hundred times less per unit area, and the surface runs away with the heat. The
+figure was **+14.7 per cent on the rate, against a limit of 3 per cent**: the stage would have broken their test, and
+broken it in the direction of making the game's magnesium burn faster than Wu's.
+
+The answer is not a wider limit and not a smaller rise. It is that a surface at 500 C in air loses most of its heat by
+**radiating**, and the balance had only one of its two terms. With radiation in, the same lump comes out about **1.7 per
+cent fast** by Chem's sum, inside its limit, with the rest of the gap being real physics still left out (below).
+
+So the balance is now
+
+    heat made = h (Ts - T) + e sigma (Ts^4 - T^4),     h = 2 k / d
+
+with `k` the gas's conductivity, `d` the grain or lump's diameter, `e` the solid's emittance, and the derivative of both
+losses in Newton's step. Over a 45 micron grain the radiation term is a few per cent of the conduction; over Wu's lump it
+is some three quarters of the total. One law, and the shape of the thing decides which term rules it -- which is the
+reason not to have written two.
+
+### The emittance, and how weak it is
+
+The rows are magnesium oxide's, from **Transmetra's emittance table** (0.55 at 227 C falling to 0.20 at 826 C, read
+linearly between). Chem found it, wrote the rows and wrote its source entry. It is **weak data and marked so**: the table
+names three sources for all of itself (the CRC Handbook, Battelle DMIC 177, and a Honeywell survey) and does not say
+which of them gave this row, so no measurement can be traced behind the number.
+
+Two further choices, both Chem's and both declared:
+
+- **A burning ribbon carries its OXIDE's emittance, not the metal's.** Hot in air, magnesium wears a white skin, and it
+  is that skin which radiates. So both `magnesium` and `magnesium_oxide` hold the same rows.
+- **No figure for bare magnesium was found.** A clean metal's emittance would be *lower* than its oxide's, so a fresh
+  surface really stands hotter than this model has it. That error is in the direction of the game being cooler and
+  slower than life, and it is written here rather than guessed at.
+
+And one number that was deliberately **not** used, since it was sitting ready to hand: `data/optics/media.json` holds a
+long-wave emissivity of 0.9 for magnesium oxide, for the infrared camera. It is a band value at ten microns, marked
+"none read" in its own source entry, and magnesium oxide is a poor emitter at the short wavelengths where a hot surface
+sends out most of its heat. Using the camera's number would have radiated two to four times too much heat away.
+
+### What is still left out
+
+- **Natural convection.** A lump at 500 C in still air sets up a plume of its own, which carries heat away beside the
+  conduction. Leaving it out leaves every surface hotter than it should be, lumps most of all, and is part of what
+  remains of Wu's 1.7 per cent.
+- **The cooling of an endothermic surface** (`data/simplifications.json`, `surface_warms_but_does_not_cool`), which
+  **Stage 1366** closes.
