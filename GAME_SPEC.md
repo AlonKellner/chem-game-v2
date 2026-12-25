@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1465.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1479.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3036,7 +3036,10 @@ no cell is ever charged.
   **sum of the couple's paths** (Stage 139), each measured in its own solution: its exchange current density at its
   source's molality, scaled by the ion's molality to its reaction order (`1 − α_c`: the source's eq. (12), in
   concentrations) and by another species it goes with to its own (copper's in acid, first order in H⁺: §20). `i_L` the
-  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh
+  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / (|ν| h)`
+  (Stage 1445: the ion's flux `D c Sh / h` times the charge one of it carries through the couple, `n F / |ν|`, ν its
+  own coefficient in the half-reaction: F a hydrogen ion in `2 H⁺ + 2 e⁻ → H₂`, 2F/3 an iodide in `3 I⁻ → I₃⁻ + 2 e⁻`,
+  2F a copper ion), Sh
   Wilke, Eisenberg and Tobias's correlation over the immersed height h, the density difference the solution's over its
   water's (a stirred vessel's by its dissipation, as a grain's, §7, is Open). Several half-reactions on one surface (Stage
   139: hydrogen beside copper) each run at the same η-less potential, the current their sum.
@@ -4149,7 +4152,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   mesh (the flocs' Darcy flow) over the height of them all, and a sludge kept as several deposits packs as it would as
   one. What lies packed on them presses them: the liquid is driven by its weight and theirs, so a loaded sludge packs
   sooner. A heap of grains stays at a heap's packing. The bed's share (`bed_share`, digested) is theirs by bulk. A deposit's grains keep
-  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). **The cloud clumps, falls, gels
+  their number as they dissolve; a tip's are its own until it lands (`Item::tipped`). More than the solid's count (Stage 1426,
+  `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`): a deposit that lost some gives up the share of its grains that went with it,
+  and the rest comes from every deposit alike, by its grains. **The cloud clumps, falls, gels
   and shades by its own grains**, what is held up less what lies (a turbidity sensor reads those too); what a stirrer
   must lift is all of it. Drawn, each deposit is at its own bulk: a heap of grains stands while a sludge rises about it,
   and what the sludge buries of it is hidden behind it (but where a heap is as wide as its vessel: there it lies against
@@ -7613,8 +7618,9 @@ input to them, and a session script is a list of them.
       left, M mL in the <vessel> after", or what spills). Letting go is as before.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
-    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
-    watch a pour begin slowly (a hand at work still runs at 1x at the most).
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop down and up, at any time, to watch a pour
+    begin slowly (a hand at work still runs at 1x at the most). Since Stage 1421 the stops are 1, 2 and 5 a decade
+    (0.2x, 0.5x, 1x, 2x, 5x, 10x, 20x ...), so the lab's sound is heard faster and slower without the slider.
     (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
     liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
     the tilt its law gives the rate the hand means, that rate as what it holds stands (`Lab::pour_tilt`: what runs of
@@ -8190,7 +8196,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
-| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop up or down, 1, 2, 5 a decade (Stage 1421; the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
