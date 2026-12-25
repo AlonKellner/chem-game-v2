@@ -6,7 +6,9 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -155,4 +157,31 @@ TEST_CASE("the room's air: a room at OSHA's own rate still changes its air when 
 	// a tenth of an hour at six changes an hour: a sixth of a change, and the air is on its way out of both
 	CHECK(ppm_of(*again, "ammonia") < 0.95 * was);
 	CHECK(ppm_of(*again, "ammonia") == doctest::Approx(ppm_of(*l, "ammonia")).epsilon(1e-9));
+}
+
+TEST_CASE("the room's air: a supply taken out of the cabinet brings no second outside with it (Stage 1280)") {
+	// Taking a supply out copies the cells of a template lab built from the supply's own bench, all but the ones the
+	// two labs share: the room, its air and the mains. The outside of the building was not among them, so every item
+	// taken out of the cabinet arrived with a stray cell named "<item>.outdoors", a thermal edge from it to the room
+	// and a gas path from the room's air to it. Stage 42's viewer test found it as a world that a viewer changed;
+	// this one names it.
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	auto l = open(text.str());
+	const auto outsides = [](const lab::Lab &lab) {
+		const std::string save = lab.save();
+		size_t found = 0;
+		for (size_t at = save.find("\"outdoors\""); at != std::string::npos; at = save.find("\"outdoors\"", at + 1)) {
+			++found; // the cell's own name, and the lab's reference to it
+		}
+		return found;
+	};
+	const size_t before = outsides(*l);
+	std::string why;
+	REQUIRE_MESSAGE(l->command(R"({"do":"place","item":"flask","at":[8,4]})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do":"place","item":"burner","at":[8,11]})", why), why);
+	CHECK(outsides(*l) == before);
+	CHECK(l->save().find(".outdoors") == std::string::npos);
 }

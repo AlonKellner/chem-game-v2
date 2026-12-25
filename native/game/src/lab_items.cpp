@@ -155,6 +155,12 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	if (t.mains.index >= 0 && mains.index >= 0) {
 		cell[static_cast<size_t>(t.mains.index)] = mains.index;
 	}
+	// (Stage 1280) the outside of the building is the bench's own, as the room and its air are: a supply taken out of
+	// the cabinet shares it rather than bringing a second one, which would give every item a stray cell of its own and
+	// an edge from the room's air to it
+	if (t.outdoors.index >= 0 && outdoors.index >= 0) {
+		cell[static_cast<size_t>(t.outdoors.index)] = outdoors.index;
+	}
 	std::vector<uint8_t> skip(cells, 0); // (the template bench's own tray)
 	for (const Item &x : t.items) {
 		if (x.kind == Kind::Tray) {
