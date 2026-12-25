@@ -28,6 +28,7 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	settings_naming = false;
 	menu_packs = false; // (Stage 245)
 	pack_naming = false;
+	menu_models = false; // (Stage 1207)
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
@@ -84,6 +85,12 @@ auto Ui::Impl::menu_panned(float dy) -> void {
 auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu) {
 		return false;
+	}
+	if (menu_models) { // (Stage 1207: the models' panel has no field)
+		if (key == Ui::KeyEscape) {
+			menu_models = false;
+		}
+		return true;
 	}
 	if (type_packs(key, codepoint)) {
 		return true; // (Stage 245)
@@ -170,9 +177,18 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 	clear_report(); // (Stage 54: a new tutorial's report)
 	tutorial_json = e.tutorial;
 	shown_k = k;
+	summary_of.clear(); // (Stage 1171) another bench: the card let go, a question not answered forgotten
+	for (auto &[puzzle, walk] : walk_seen) {
+		walk = walk == Walk::Asked ? Walk::Shut : walk;
+	}
 	set_menu(false);
 	shown_scene.reset();
 	follow();
+	// (Stage 1225, MODELS.md §6) a level made with another model: said on the top bar as a model chosen is, and it opens
+	if (const std::string said = level_model_warning(e.bench, model_of(lab->tables())); !said.empty()) {
+		model_said = said;
+		model_said_at = a11y_clock;
+	}
 	return true;
 }
 
@@ -206,17 +222,21 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (!menu) {
 		return false;
 	}
+	if (models_press(x, y)) {
+		return true; // (Stage 1207)
+	}
 	if (packs_press(x, y)) {
 		return true; // (Stage 245)
 	}
 	if (settings_press(x, y)) {
 		menu_packs = false;
+		menu_models = false; // (Stage 1207)
 		return true; // (Stage 238)
 	}
 	if (replays_press(x, y)) {
 		return true; // (Stage 200)
 	}
-	if (!puzzles.empty() && puzzles_button().has(x, y)) {
+	if (!puzzles.empty() && !menu_models && puzzles_button().has(x, y)) { // (Stage 1207: not under the models' panel)
 		menu_puzzles = !menu_puzzles; // (Stage 1180) the puzzles' own list, or the experiments'
 		menu_query.clear();
 		menu_filter();
@@ -242,6 +262,12 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 			return true;
 		}
 		const Experiment &e = catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(j)])];
+		if (const std::optional<Rect> b = summary_row_button(j); b && b->has(x, y)) {
+			summary_of = e.section; // (Stage 1171) its section's summary again
+			summary_more = false;
+			set_menu(false);
+			return true;
+		}
 		if (row && e.scene.empty() && author_row_button(*row).has(x, y)) {
 			// (Stage 220) its bench authored: the file as the catalogue gives it (an authored one's, kept under its name)
 			std::string why;
@@ -302,6 +328,7 @@ auto Ui::Impl::paint_menu() -> void {
 	}
 	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string(catalogue.empty() ? "replays" : "experiments"), menu,
 			shown_k >= 0 && catalogue[static_cast<size_t>(shown_k)].id.size() > 18 ? 12.0f : 15.0f); // (Stage 546: a long id smaller, within its button)
+	paint_model_named(); // (Stage 1207)
 	if (!menu) {
 		return;
 	}
@@ -313,6 +340,11 @@ auto Ui::Impl::paint_menu() -> void {
 	}
 	button(settings_button(), menu_settings ? "back to the list" : "settings", menu_settings, 16); // (Stage 238)
 	button(packs_button(), menu_packs ? "the list" : text_of("packs (%.0f)", static_cast<double>(packed.size())), menu_packs, 16); // (Stage 245)
+	button(models_button(), menu_models ? "list" : "models", menu_models, 14); // (Stage 1207)
+	if (menu_models) {
+		paint_models();
+		return;
+	}
 	if (menu_packs) {
 		paint_packs();
 		return;
@@ -335,8 +367,9 @@ auto Ui::Impl::paint_menu() -> void {
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;
 	for (const Experiment &e : catalogue) {
-		lessons += e.tutorial.empty() ? 0 : 1;
-		finished += !e.tutorial.empty() && done.count(e.id) != 0 ? 1 : 0;
+		const bool lesson = !e.puzzle && !e.tutorial.empty(); // (Stage 1171: the puzzles are counted apart)
+		lessons += lesson ? 1 : 0;
+		finished += lesson && done.count(e.id) != 0 ? 1 : 0;
 	}
 	const int next = menu_puzzles ? next_puzzle() : next_lesson();
 	if (menu_puzzles) { // (Stage 1180) the puzzles solved, and the next
@@ -401,6 +434,9 @@ auto Ui::Impl::paint_menu() -> void {
 			outline(row, GUIDE, 2);
 			text(row.x + row.w - 64, row.y + 26, "next", GUIDE, 16);
 		}
+		if (const std::optional<Rect> b = summary_row_button(j)) {
+			button(*b, "summary", false, 14); // (Stage 1171)
+		}
 		float y = row.y + 48;
 		for (const std::string &l : wrapped(e.summary, 112)) {
 			text(row.x + 12, y, l, DIM, 14);
@@ -449,7 +485,7 @@ auto Ui::Impl::guided_commit(const json &command) -> bool {
 	if (tutorial->would_pass(copy->view(), after, missing)) {
 		return true;
 	}
-	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().text;
+	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().left; // (Stage 1363) what is left of it
 	return false;
 }
 
@@ -462,7 +498,7 @@ auto Ui::Impl::allowed_text(const std::string &text) -> bool {
 			return true;
 		}
 	}
-	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().text;
+	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().left;
 	return false;
 }
 

@@ -3,6 +3,8 @@
 the content's, however git holds it. In a repository of its own: a file edited, the edit staged, the edit
 committed are one fingerprint; a new file untracked, added and committed are one; a file deleted, and the deletion
 committed, are one; and any change of content, a new file or a file gone is another."""
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -307,6 +309,13 @@ with tempfile.TemporaryDirectory() as home:
           and gate_cache.read_cost_file(zero_txt)[0] == {"m": (3, 40.0)})
     summary = open(os.path.join(home, "summary.md")).read()
     check("merged: the summary names the failure and the missing", "`c`" in summary and "never ran: `d`" in summary)
+    # (Stage 1458) what the plan left out is the merge's last line and in its summary; the verdict is not moved by it
+    json.dump({"shards": [["a", "b"]], "left": {"limit": ["l"], "cover": ["y", "z"]}}, open(os.path.join(home, "left.json"), "w"))
+    with contextlib.redirect_stdout(io.StringIO()) as out1458:
+        rc1458 = gate_cache.merge_state([results("r9.json", ["a", "b"], ["a", "b"])], os.path.join(home, "left.json"), os.path.join(home, "left.md"))
+    check("merged: what was left out is the last line and in the summary, the verdict as it was", rc1458 == 0
+          and "3 tests the change reaches were NOT run" in out1458.getvalue().strip().split("\n")[-1]
+          and "3 tests the change reaches were NOT run" in open(os.path.join(home, "left.md")).read())
     check("merged: every entry passed, the plan whole: passes",
           gate_cache.merge_state([results("r3.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"])], plan) == 0)
     check("merged: no results is a failure", gate_cache.merge_state([os.path.join(home, "none.json")]) == 1)
@@ -362,6 +371,16 @@ with tempfile.TemporaryDirectory() as home:
     many = {f"c{n:03d}": 2.9 for n in range(100)}
     held = gate_cache.quick_of(sorted(many), [[n] for n in sorted(many)], many, {})
     check("quick checks: no more than QUICK_ALL_S together", 0 < sum(many[n] for n in held) <= gate_cache.QUICK_ALL_S)
+    # (Stage 1458) what the plan left out goes with its first shard's results, and with no other's
+    was1458, out1458 = gate_cache.execute, os.path.join(home, "res.json")
+    gate_cache.execute = lambda b, r, k, i, j, results_out, *a, **kw: json.dump({"ran": r}, open(results_out, "w")) or 0
+    try:
+        path = os.path.join(home, "left_plan.json")
+        json.dump({**plan, "shards": [["a"], ["b"]], "loads": [0.0, 0.0], "left": {"limit": ["l"], "cover": []}}, open(path, "w"))
+        lefts = [gate_cache.run_plan(build, path, n, 1, out1458) or json.load(open(out1458)).get("left") for n in (0, 1)]
+        check("left out: in the first shard's results alone", lefts == [{"limit": ["l"], "cover": []}, None])
+    finally:
+        gate_cache.execute = was1458
     ran_first = []
     was = gate_cache.execute
     gate_cache.execute = lambda build, run, *a: ran_first.append(run) or 0
@@ -396,6 +415,10 @@ with tempfile.TemporaryDirectory() as home:
 
 # (Stage 372) an entry over the commit gate's limit that the change reaches runs all the same, the cheapest first
 cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
+untold1299 = lambda changed, most: gate_cache.untold_chosen(["b.1", "a.1"], changed, {"a.1": 20.0, "b.1": 120.0}.get, most)
+check("untold (Stage 1299): the cheapest run within the budget, the rest left; none for a change outside the game",
+      untold1299(["native/game/src/ui.cpp"], 100.0) == (["a.1"], ["b.1"]) and untold1299(None, 300.0) == (["a.1", "b.1"], [])
+      and untold1299(["tools/x.py"], 300.0) == ([], ["b.1", "a.1"]))
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
@@ -412,6 +435,15 @@ check("reached: a change not known, all as before", own899(None) == (long899, []
       and gate_cache.changed_since("0" * 40) is None)
 check("reached: the same commit, nothing changed is told from unknown", isinstance(gate_cache.changed_since("HEAD"), list))
 
+# (Stage 1458) a change to the species or the reactions: the headless sessions are left out by no limit; no other change
+listing1458 = {"tests": [{"name": n, "properties": []} for n in ("chemsim_folder", "chemsim_words", "lab_tests.a.1", "carry_record")]}
+for changed, want in ((["data/species.json"], {"chemsim_folder", "chemsim_words"}), (["native/x.cpp", "data/reactions.json"], {"chemsim_folder", "chemsim_words"}),
+                      (["data/liquids.json"], set()), ([], set()), (None, set())):
+    check(f"species: {changed} asks for {len(want)}", gate_cache.species_must(listing1458, changed) == want)
+check("left out: nothing, no line", gate_cache.left_said({}) == "" and gate_cache.left_said({"limit": [], "cover": []}) == "")
+said1458 = gate_cache.left_said({"limit": ["x"], "cover": ["y", "z"]}, 77)
+check("left out: the count, split, never called passed, and how to list it", all(w in said1458 for w in (
+    "3 tests", "NOT run", "1 over the time limit", "2 left out by the cover", "left out is not passed", "tools/ci.py left 77")))
 # (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
 L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}
 listing815 = {"tests": [L815("verify_golden.alum.0"), L815("verify_golden.alum.person", FIXTURES_REQUIRED=["alum_play"]),
@@ -428,6 +460,16 @@ check("reached: an entry that sets up or needs a fixture is not run alone",
       and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
 check("reached: a script entry (no binary of the tree) is not",
       gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
+
+# (Stage 1299) chem_tool_play_puzzle: a script that runs the tree's own tool and names nothing it reads is told apart
+with tempfile.TemporaryDirectory() as d:
+    d = os.path.realpath(d)
+    open(os.path.join(d, "chem_tool"), "w").write("x")
+    runs1299 = ["/bin/sh", "-c", f'"{d}/chem_tool" play pour_apart']
+    check("untold: a script that runs the tree's tool with no reads: label",
+          gate_cache.reached_key("p.1", {}, {}, runs1299, d, None, {}, [], {}, True) == "")
+    check("untold: a binary's entry the impact map has no row for",
+          gate_cache.reached_key("p.2", {}, {}, [os.path.join(d, "chem_tool")], d, None, {}, [], {}, True) == "")
 
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
 # (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200
@@ -638,7 +680,13 @@ check("own: the entry that reads the changed data file", gate_cache.own_first(ru
 check("own: a changed test file's, mapped or new", gate_cache.own_first(
     run, reach, one, ["native/tests/game/test_beer.cpp", "native/tests/game/test_new.cpp", "native/tests/test_sim.cpp"], 9)[0] ==
       ["lab_tests.beer.0", "lab_tests.new.0", "chem_tests.sim"])
+walked, impact.walks = impact.walks, lambda f: False
 check("own: a data file many read is no entry's own", gate_cache.own_first(run, reach, one, ["data/wide.json"], 9) == ([], run, 0))
+impact.walks = lambda f: f == "native/tests/game/test_provenance.cpp"
+check("own: a file added to data/, in no row: the entry whose test walks a directory (Stage 1340)",
+      gate_cache.own_first(run, reach, one, ["data/models/dev/model.json"], 9)[0] == ["lab_tests.provenance.3"]
+      and gate_cache.own_first(run, reach, one, ["docs/new.json"], 9)[0] == [])
+impact.walks = walked
 check("own: past the seconds given, said", gate_cache.own_first(run, reach, one, [
     "native/tests/game/test_beer.cpp", "native/tests/test_sim.cpp"], 3)[1:] == (
         [n for n in run if n != "chem_tests.sim"], 1))

@@ -46,7 +46,7 @@ def git(*args, cwd=ROOT, check=True):
 
 
 def gh_json(*args):
-    return json.loads(subprocess.run(["gh", *args], capture_output=True, text=True, check=True).stdout or "null")
+    return json.loads(subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), "gh", *args], capture_output=True, text=True, check=True).stdout or "null")
 
 
 def repo():

@@ -86,6 +86,38 @@
 			}
 		},
 		{
+			"id": "albers1983loop",
+			"type": "article-journal",
+			"title": "Accuracy of calibrated-loop transfer",
+			"author": [
+				{
+					"family": "Albers",
+					"given": "A. C."
+				},
+				{
+					"family": "Fletcher",
+					"given": "R. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1983
+					]
+				]
+			},
+			"container-title": "Journal of Clinical Microbiology",
+			"volume": "18",
+			"issue": "1",
+			"page": "40-42",
+			"DOI": "10.1128/jcm.18.1.40-42.1983",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract: loops calibrated to deliver 0.001 and 0.01 mL (2026-12-24)"
+			}
+		},
+		{
 			"id": "alluard1865solubility",
 			"type": "article-journal",
 			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
@@ -945,6 +977,34 @@
 			}
 		},
 		{
+			"id": "britter1979plume",
+			"type": "article-journal",
+			"title": "The spread of a negatively buoyant plume in a calm environment",
+			"author": [
+				{
+					"family": "Britter",
+					"given": "R. E."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1979
+					]
+				]
+			},
+			"container-title": "Atmospheric Environment",
+			"volume": "13",
+			"issue": "9",
+			"page": "1241-1247",
+			"DOI": "10.1016/0004-6981(79)90078-7",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "Crossref; the abstract's front radius by a search's summary (2026-12-25), the full text not read"
+			}
+		},
+		{
 			"id": "brown1998structural",
 			"type": "article-journal",
 			"title": "A structural model for binaural sound synthesis",
@@ -1222,6 +1282,59 @@
 			}
 		},
 		{
+			"id": "cheng2011diffusion",
+			"type": "article-journal",
+			"title": "Modeling exposure close to air pollution sources in naturally ventilated residences: association of turbulent diffusion coefficient with air change rate",
+			"author": [
+				{
+					"family": "Cheng",
+					"given": "K.-C."
+				},
+				{
+					"family": "Acevedo-Bolton",
+					"given": "V."
+				},
+				{
+					"family": "Jiang",
+					"given": "R.-T."
+				},
+				{
+					"family": "Klepeis",
+					"given": "N. E."
+				},
+				{
+					"family": "Ott",
+					"given": "W. R."
+				},
+				{
+					"family": "Fringer",
+					"given": "O. B."
+				},
+				{
+					"family": "Hildemann",
+					"given": "L. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"container-title": "Environmental Science & Technology",
+			"volume": "45",
+			"issue": "9",
+			"page": "4016-4022",
+			"DOI": "10.1021/es103080p",
+			"URL": "https://web.stanford.edu/~fringer/publications/cheng-etal-est-2011.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref; Table 1: K 0.00190 m2/s at 0.17 air changes an hour (2026-12-25)"
+			}
+		},
+		{
 			"id": "cheng2018dehydration",
 			"type": "article-journal",
 			"title": "Thermal analysis and decomposition kinetics of the dehydration of copper sulfate pentahydrate",
@@ -1294,6 +1407,24 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1364/ao.35.001566"
+		},
+		{
+			"id": "cie1999glare",
+			"type": "standard",
+			"title": "CIE 135/1-6:1999, CIE collection 1999: Vision and colour, physical measurement of light and radiation: Disability glare",
+			"publisher": "Commission Internationale de l'Eclairage",
+			"issued": {
+				"date-parts": [
+					[
+						1999
+					]
+				]
+			},
+			"number": "CIE 135:1999",
+			"custom": {
+				"access": "second-hand: its equations quoted in full by van den Berg et al. 2013",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "cie2007led",
@@ -1386,6 +1517,44 @@
 			"publisher": "Pergamon Press",
 			"collection-title": "IUPAC Solubility Data Series",
 			"volume": "47"
+		},
+		{
+			"id": "connelly2005red",
+			"type": "book",
+			"title": "Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005 (the Red Book)",
+			"editor": [
+				{
+					"family": "Connelly",
+					"given": "N. G."
+				},
+				{
+					"family": "Damhus",
+					"given": "T."
+				},
+				{
+					"family": "Hartshorn",
+					"given": "R. M."
+				},
+				{
+					"family": "Hutton",
+					"given": "A. T."
+				}
+			],
+			"publisher": "RSC Publishing",
+			"publisher-place": "Cambridge",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"ISBN": "0-85404-438-8",
+			"URL": "https://iupac.org/what-we-do/books/redbook/",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
 		},
 		{
 			"id": "coolprop2026thermophysical",
@@ -1546,6 +1715,26 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/ed041p48"
+		},
+		{
+			"id": "cos2021chemistry",
+			"type": "report",
+			"title": "Chemistry 010, Intro to Chemistry: laboratory manual (adopted Summer 2021)",
+			"publisher": "College of the Sequoias",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"page": "95-101",
+			"URL": "https://www.cos.edu/en-us/Governance/Academic-Senate/Faculty-Enrichment-Committee/Documents/New%20Chem%2010%20Lab%20Manual.pdf",
+			"custom": {
+				"access": "open copy (cos.edu)",
+				"licence": "facts",
+				"checked": "the full text, p. 96: about 1.5 g of KClO3, the cover slightly ajar, 8 min gently, 12 min strongly, 10 min more (2026-12-25)"
+			}
 		},
 		{
 			"id": "crc1988handbook",
@@ -2082,6 +2271,45 @@
 			}
 		},
 		{
+			"id": "ferwerda1996adaptation",
+			"type": "paper-conference",
+			"title": "A model of visual adaptation for realistic image synthesis",
+			"author": [
+				{
+					"family": "Ferwerda",
+					"given": "James A."
+				},
+				{
+					"family": "Pattanaik",
+					"given": "Sumanta N."
+				},
+				{
+					"family": "Shirley",
+					"given": "Peter"
+				},
+				{
+					"family": "Greenberg",
+					"given": "Donald P."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1996
+					]
+				]
+			},
+			"container-title": "Proceedings of SIGGRAPH 96",
+			"page": "249-258",
+			"DOI": "10.1145/237170.237262",
+			"URL": "https://en-cg-web.coecis.cornell.edu/pubs/1996/FPSG96.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text, eqs. 3 to 6: the cones' threshold against the adaptation luminance, eq. 4 (2026-12-24)"
+			}
+		},
+		{
 			"id": "fish1971diffusion",
 			"type": "article-journal",
 			"title": "Diffusion Coefficient of SO2 in Air",
@@ -2374,6 +2602,33 @@
 			"page": "18-27"
 		},
 		{
+			"id": "gala1980filtration",
+			"type": "report",
+			"title": "Filtration and Dewatering: Review of Literature",
+			"author": [
+				{
+					"family": "Gala"
+				},
+				{
+					"family": "Chiang"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"publisher": "University of Pittsburgh for the U.S. Department of Energy, DOE/ET/14291-1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"URL": "https://www.osti.gov/servlets/purl/6995919"
+		},
+		{
 			"id": "galleguillos2003solubility",
 			"type": "article-journal",
 			"title": "Compositions, Densities, and Refractive Indices of Potassium Chloride + Ethanol + Water and Sodium Chloride + Ethanol + Water Solutions at (298.15 and 313.15) K",
@@ -2601,6 +2856,32 @@
 			}
 		},
 		{
+			"id": "goto2026indicators",
+			"type": "dataset",
+			"title": "Raw UV-vis absorption spectra of pH indicator dyes for singular-value analysis of overlapping chemical equilibria",
+			"author": [
+				{
+					"family": "Goto",
+					"given": "Satoru"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"publisher": "Mendeley Data",
+			"version": "2",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.17632/jp2j9hz6v9.2",
+			"URL": "https://data.mendeley.com/datasets/jp2j9hz6v9/2"
+		},
+		{
 			"id": "gottfried1932perchlorat",
 			"type": "article-journal",
 			"title": "Die Struktur von Kalium- und Ammoniumperchlorat",
@@ -2734,6 +3015,31 @@
 			"page": "659"
 		},
 		{
+			"id": "harvey2016analytical",
+			"type": "book",
+			"title": "Analytical Chemistry 2.1",
+			"author": [
+				{
+					"family": "Harvey",
+					"given": "David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"publisher": "DePauw University (LibreTexts)",
+			"URL": "https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Analytical_Chemistry_2.1",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "section 10.4, atomic absorption: as much as 95 % of a nebulised solution never reaches the flame (2026-12-24)"
+			}
+		},
+		{
 			"id": "harvie1984mineral",
 			"type": "article-journal",
 			"title": "The prediction of mineral solubilities in natural waters: The Na-K-Mg-Ca-H-Cl-SO4-OH-HCO3-CO3-CO2-H2O system to high ionic strengths at 25°C",
@@ -2788,6 +3094,57 @@
 			}
 		},
 		{
+			"id": "haugen2023sands",
+			"type": "manuscript",
+			"title": "Physical variability in meter-scale laboratory CO2 injections in faulted geometries",
+			"author": [
+				{
+					"family": "Haugen"
+				},
+				{
+					"family": "Saló-Salgado"
+				},
+				{
+					"family": "Eikehaug"
+				},
+				{
+					"family": "Benali"
+				},
+				{
+					"family": "Both"
+				},
+				{
+					"family": "Storvik"
+				},
+				{
+					"family": "Folkvord"
+				},
+				{
+					"family": "Juanes"
+				},
+				{
+					"family": "Nordbotten"
+				},
+				{
+					"family": "Fernø"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.48550/arXiv.2301.07347",
+			"URL": "https://arxiv.org/abs/2301.07347"
+		},
+		{
 			"id": "hayduk1982diffusion",
 			"type": "article-journal",
 			"title": "Correlations for prediction of molecular diffusivities in liquids",
@@ -2837,6 +3194,73 @@
 			"custom": {
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "hernandezperez2025retention",
+			"type": "article-journal",
+			"title": "An innovative experimental device to quantify the water relative permeability and in situ water retention curves of unconsolidated porous media",
+			"author": [
+				{
+					"family": "Hernandez-Perez"
+				},
+				{
+					"family": "Schäfer"
+				},
+				{
+					"family": "Lehmann"
+				},
+				{
+					"family": "Piri"
+				},
+				{
+					"family": "Toussaint"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Comptes Rendus. Géoscience",
+			"volume": "357",
+			"page": "475-488",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source"
+			},
+			"DOI": "10.5802/crgeos.315"
+		},
+		{
+			"id": "helt1977effects",
+			"type": "article-journal",
+			"title": "Effects of temperature on the crystallization of potassium nitrate by direct measurement of supersaturation",
+			"author": [
+				{
+					"family": "Helt"
+				},
+				{
+					"family": "Larson"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "23",
+			"page": "822-830",
+			"DOI": "10.1002/aic.690230608",
+			"custom": {
+				"access": "second-hand: via Linnikov et al. 2013 and Taboada, Graber and Bastias 1999 (the original paywalled, not read)",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{
@@ -3052,6 +3476,45 @@
 				"access": "unstated",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "ibrahim2023methylorange",
+			"type": "article-journal",
+			"title": "Prediction of Methyl Orange (MO) Toxicity and Minimizing Its Pollution in Aquatic Environment by Activated Carbon Adsorption",
+			"author": [
+				{
+					"family": "Ibrahim",
+					"given": "Salwan Sufyan"
+				},
+				{
+					"family": "Adnan",
+					"given": "Safauldeen"
+				},
+				{
+					"family": "Manati",
+					"given": "Ammar Salim"
+				},
+				{
+					"family": "Hammud",
+					"given": "Kafa Khalaf"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"container-title": "Iraqi Journal of Industrial Research",
+			"volume": "10",
+			"issue": "3",
+			"page": "99",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"URL": "http://ijoir.gov.iq/ijoir/index.php/jou/article/download/347/168"
 		},
 		{
 			"id": "iida2015metals",
@@ -3373,6 +3836,129 @@
 			}
 		},
 		{
+			"id": "iupac2022periodic",
+			"type": "webpage",
+			"title": "IUPAC Periodic Table of the Elements (dated 4 May 2022)",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2022
+					]
+				]
+			},
+			"URL": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "iupac2025goldbook",
+			"type": "book",
+			"title": "Compendium of Chemical Terminology (the Gold Book), 5th ed., online version 5.0.0",
+			"publisher": "International Union of Pure and Applied Chemistry",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"DOI": "10.1351/goldbook",
+			"note": "terms: Brønsted acid (10.1351/goldbook.B00744), Brønsted base (10.1351/goldbook.B00745), conjugate acid-base pair, ion, cation, anion, chemical element",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "itu2021bt2446",
+			"type": "report",
+			"title": "Report ITU-R BT.2446-1: Methods for conversion of high dynamic range content to standard dynamic range content and vice-versa",
+			"publisher": "International Telecommunication Union",
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"number": "BT.2446-1",
+			"URL": "https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2446-1-2021-PDF-E.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: section 6.1, Method C's tone curve (eqs 5-8: linear to a knee, then k2 ln(Y / Y_ip - k3) + k4, continuous in slope), pp. 18-23 (2026-12-24)"
+			}
+		},
+		{
+			"id": "itu2026bt2408",
+			"type": "report",
+			"title": "Report ITU-R BT.2408-9: Guidance for operational practices in HDR television production",
+			"publisher": "International Telecommunication Union",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"number": "BT.2408-9",
+			"URL": "https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: section 7.7, p. 44: down-mappers put reference white at about 95 % of the SDR signal (2026-12-24)"
+			}
+		},
+		{
+			"id": "iwai1961bezold",
+			"type": "article-journal",
+			"title": "Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the \"zeta-method\"",
+			"author": [
+				{
+					"family": "Iwai",
+					"given": "Eiichi"
+				},
+				{
+					"family": "Oikawa",
+					"given": "Keiki"
+				},
+				{
+					"family": "Motokawa",
+					"given": "Koiti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1961
+					]
+				]
+			},
+			"container-title": "The Tohoku Journal of Experimental Medicine",
+			"volume": "74",
+			"page": "76-87",
+			"URL": "https://www.jstage.jst.go.jp/article/tjem1920/74/1/74_1_76/_pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the scanned full text: Fig. 6, p. 85, Purdy's shifts for 100 to 1000 trolands replotted, read by eye to about 1 nm; the invariant wavelengths 474, 506 and 571 nm, p. 86 (2026-12-24)"
+			},
+			"issue": "1",
+			"DOI": "10.1620/tjem.74.76"
+		},
+		{
 			"id": "janssen2006transport",
 			"type": "book",
 			"title": "Transport phenomena data companion",
@@ -3439,6 +4025,25 @@
 			"custom": {
 				"access": "second-hand: NIST's ThermoML file",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "jenway2011pfp7",
+			"type": "report",
+			"title": "PFP7 Flame Photometer Manual",
+			"publisher": "Jenway (Bibby Scientific)",
+			"issued": {
+				"date-parts": [
+					[
+						2011
+					]
+				]
+			},
+			"URL": "https://assets.wolflabs.co.uk/AssetsStore/Jenway_Flame-Photometer_PFP7_manual.pdf",
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts",
+				"checked": "the full text (the copy of 2011-10-05), p. 7, specification: sample uptake 2 to 6 mL/min, air 6 L/min (2026-12-24)"
 			}
 		},
 		{
@@ -3596,6 +4201,37 @@
 			"volume": "16",
 			"page": "229-262",
 			"issue": "2-3"
+		},
+		{
+			"id": "kato1971dispersion",
+			"type": "article-journal",
+			"title": "Longitudinal dispersion coefficient of liquid in bubble columns",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "Yasuo"
+				},
+				{
+					"family": "Nishiwaki",
+					"given": "Akio"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1971
+					]
+				]
+			},
+			"container-title": "Kagaku Kogaku",
+			"DOI": "10.1252/kakoronbunshu1953.35.912",
+			"volume": "35",
+			"page": "912-916",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "kato1979aluminium",
@@ -4647,6 +5283,25 @@
 			}
 		},
 		{
+			"id": "mhcc2005chlorate",
+			"type": "report",
+			"title": "Percent Potassium Chlorate in a Mixture (CH 104)",
+			"publisher": "Mt. Hood Community College",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"URL": "https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf",
+			"custom": {
+				"access": "open copy (mhchem.org)",
+				"licence": "facts",
+				"checked": "the full text: 0.5 to 0.8 g of MnO2, two weighings within 5 mg; undated, the year is its file's, 2005-08-23 (2026-12-25)"
+			}
+		},
+		{
 			"id": "mikron2026emissivity",
 			"type": "webpage",
 			"title": "[Infrared thermometry emissivity table]",
@@ -4661,6 +5316,35 @@
 			"custom": {
 				"access": "maker's sheet",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "miller1994model",
+			"type": "article-journal",
+			"title": "Model identification and control strategies for batch cooling crystallizers",
+			"author": [
+				{
+					"family": "Miller"
+				},
+				{
+					"family": "Rawlings"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "40",
+			"page": "1312-1327",
+			"DOI": "10.1002/aic.690400805",
+			"custom": {
+				"access": "open copy (a course's posted scan of the full text), read for numbers: Table 4, Table 5, the runs' conditions",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{
@@ -4779,6 +5463,41 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.jct.2012.08.009"
+		},
+		{
+			"id": "monteil2016magnetic",
+			"type": "article-journal",
+			"title": "An efficient recyclable magnetic material for the selective removal of organic pollutants",
+			"author": [
+				{
+					"family": "Monteil"
+				},
+				{
+					"family": "Bar"
+				},
+				{
+					"family": "Bee"
+				},
+				{
+					"family": "Villemin"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Beilstein Journal of Nanotechnology",
+			"volume": "7",
+			"page": "1447",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"DOI": "10.3762/bjnano.7.136",
+			"URL": "https://doi.org/10.3762/bjnano.7.136"
 		},
 		{
 			"id": "moog2022lead",
@@ -4912,6 +5631,36 @@
 			}
 		},
 		{
+			"id": "nagy2003robust",
+			"type": "article-journal",
+			"title": "Robust nonlinear model predictive control of batch processes",
+			"author": [
+				{
+					"family": "Nagy"
+				},
+				{
+					"family": "Braatz"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "49",
+			"page": "1776-1786",
+			"DOI": "10.1002/aic.690490715",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"URL": "https://web.mit.edu/braatzgroup/58_Robust_nonlinear_model_predictive_control_of_batch_processes.pdf"
+		},
+		{
 			"id": "nicol2018cupric",
 			"type": "article-journal",
 			"title": "The kinetics of the dissolution of chrysocolla in acid solutions",
@@ -4997,6 +5746,141 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/acs.jpcc.5b08848"
+		},
+		{
+			"id": "niosh1994idlh",
+			"type": "report",
+			"title": "NIOSH Documentation for Immediately Dangerous to Life or Health Concentrations (IDLH)",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/idlh/intridl4.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007ammonia",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Ammonia",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0028.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007bromine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Bromine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0064.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007chlorine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Chlorine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0115.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007sulfurdioxide",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0575.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
 		},
 		{
 			"id": "nist2026srd46",
@@ -5468,6 +6352,39 @@
 			"DOI": "10.1590/s0104-66322012000200014"
 		},
 		{
+			"id": "preece2003cupburner",
+			"type": "paper-conference",
+			"title": "The cup burner method: a parametric analysis of the factors influencing the reported extinguishing concentrations of inert gases",
+			"author": [
+				{
+					"family": "Preece",
+					"given": "S."
+				},
+				{
+					"family": "Mackay",
+					"given": "P."
+				},
+				{
+					"family": "Chattaway",
+					"given": "A."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 13-15 May 2003",
+			"URL": "https://www.nist.gov/document/r0301577pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Table 2: CO2 for n-heptane 22.2 +- 0.5 % at 40 L/min of air with the agent (2026-12-25)"
+			}
+		},
+		{
 			"id": "prohaska2022atomic",
 			"type": "article-journal",
 			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
@@ -5581,6 +6498,40 @@
 			}
 		},
 		{
+			"id": "prosen1945paraffin",
+			"type": "article-journal",
+			"title": "Heats of combustion and formation of the paraffin hydrocarbons at 25 °C",
+			"author": [
+				{
+					"family": "Prosen",
+					"given": "E. J."
+				},
+				{
+					"family": "Rossini",
+					"given": "F. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1945
+					]
+				]
+			},
+			"container-title": "Journal of Research of the National Bureau of Standards",
+			"volume": "34",
+			"issue": "3",
+			"page": "263-269",
+			"number": "RP1642",
+			"DOI": "10.6028/jres.034.013",
+			"URL": "https://nvlpubs.nist.gov/nistpubs/jres/34/jresv34n3p263_A1b.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "n-heptane -44.89 +- 0.19 kcal/mol, the WebBook's -187.8 +- 0.79 kJ/mol (2026-12-25)"
+			}
+		},
+		{
 			"id": "pubchem2026hsdb",
 			"type": "dataset",
 			"title": "PubChem: Hazardous Substances Data Bank records",
@@ -5605,6 +6556,33 @@
 				"access": "database",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "purdy1931bezold",
+			"type": "article-journal",
+			"title": "Spectral hue as a function of intensity",
+			"author": [
+				{
+					"family": "Purdy",
+					"given": "D. McL."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1931
+					]
+				]
+			},
+			"container-title": "The American Journal of Psychology",
+			"volume": "43",
+			"page": "541-559",
+			"custom": {
+				"access": "second-hand: replotted by Iwai et al. 1961, Fig. 6",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.2307/1415157"
 		},
 		{
 			"id": "pytzer2026",
@@ -5879,6 +6857,38 @@
 			}
 		},
 		{
+			"id": "rolfs1997crystallization",
+			"type": "article-journal",
+			"title": "Crystallization of potassium nitrate (KNO3) in aqueous solution I. Growth kinetics of the pure system",
+			"author": [
+				{
+					"family": "Rolfs"
+				},
+				{
+					"family": "Lacmann"
+				},
+				{
+					"family": "Kipp"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1997
+					]
+				]
+			},
+			"container-title": "Journal of Crystal Growth",
+			"volume": "171",
+			"page": "174-182",
+			"DOI": "10.1016/s0022-0248(96)00430-7",
+			"custom": {
+				"access": "second-hand: via Centurier-Harris 2000, UCT MSc thesis, Table 5",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "rommelfanger2022criterion",
 			"type": "manuscript",
 			"title": "A simple criterion and experiments for onset of flocculation in kaolin clay suspensions",
@@ -5943,6 +6953,53 @@
 			"volume": "76",
 			"page": "1570",
 			"issue": "11"
+		},
+		{
+			"id": "sabatini2021microcapsules",
+			"type": "article-journal",
+			"title": "Design of New Polyacrylate Microcapsules to Modify the Water-Soluble Active Substances Release",
+			"author": [
+				{
+					"family": "Sabatini"
+				},
+				{
+					"family": "Pellicano"
+				},
+				{
+					"family": "Farina"
+				},
+				{
+					"family": "Pargoletti"
+				},
+				{
+					"family": "Annunziata"
+				},
+				{
+					"family": "Ortenzi"
+				},
+				{
+					"family": "Stori"
+				},
+				{
+					"family": "Cappelletti"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Polymers",
+			"volume": "13",
+			"page": "809",
+			"custom": {
+				"access": "open copy",
+				"licence": "cc_by"
+			},
+			"DOI": "10.3390/polym13050809",
+			"URL": "https://doi.org/10.3390/polym13050809"
 		},
 		{
 			"id": "sakai1987cuprophan",
@@ -6216,6 +7273,34 @@
 			"custom": {
 				"access": "unstated",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "senecal2003cupburner",
+			"type": "paper-conference",
+			"title": "Flame extinguishing concentration by the cup burner method: inert gas theory, performance & advancing the method",
+			"author": [
+				{
+					"family": "Senecal",
+					"given": "J. A."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 13-15 May 2003",
+			"publisher": "NIST",
+			"number": "SP 984-1",
+			"page": "1-12",
+			"URL": "https://www.nist.gov/document/r0301576pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Table 3: CO2 for n-heptane measured 20.7 and 20.9 % (2026-12-25)"
 			}
 		},
 		{
@@ -6715,6 +7800,72 @@
 			"DOI": "10.3327/jnst.3.401"
 		},
 		{
+			"id": "takahashi2005cupburner",
+			"type": "paper-conference",
+			"title": "Physical and chemical aspects of cup-burner flame extinguishment",
+			"author": [
+				{
+					"family": "Takahashi",
+					"given": "F."
+				},
+				{
+					"family": "Linteris",
+					"given": "G. T."
+				},
+				{
+					"family": "Katta",
+					"given": "V. R."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 24-26 May 2005",
+			"URL": "https://www.nist.gov/document/r0501586pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "CO2 for methane 15.7 +- 0.6 % by volume (2026-12-25)"
+			}
+		},
+		{
+			"id": "takahashi2006cupburner",
+			"type": "paper-conference",
+			"title": "Further studies of cup-burner flame extinguishment",
+			"author": [
+				{
+					"family": "Takahashi",
+					"given": "F."
+				},
+				{
+					"family": "Linteris",
+					"given": "G. T."
+				},
+				{
+					"family": "Katta",
+					"given": "V. R."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"event-title": "Halon Options Technical Working Conference (HOTWC), Albuquerque, NM, 16-18 May 2006",
+			"URL": "https://www.nist.gov/document/r0601278pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "CO2 for n-heptane 19.2 +- 0.8 % at 25 L/min of air (2026-12-25)"
+			}
+		},
+		{
 			"id": "tang2014diffusion",
 			"type": "article-journal",
 			"title": "Compilation and evaluation of gas phase diffusion coefficients of reactive trace gases in the atmosphere: volume 1. Inorganic compounds",
@@ -7179,6 +8330,197 @@
 			"DOI": "10.5194/acp-8-5017-2008"
 		},
 		{
+			"id": "halls1977atomisation",
+			"type": "article-journal",
+			"title": "The efficiency of atomisation of sodium, potassium and lithium in the air—acetylene flame",
+			"author": [
+				{
+					"family": "Halls",
+					"given": "D. J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "Spectrochimica Acta Part B: Atomic Spectroscopy",
+			"volume": "32",
+			"page": "397-412",
+			"DOI": "10.1016/0584-8547(77)80025-6",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract alone (as a search quotes it): beta 0.98, 0.85 and 0.26 for Na, K and Li in the air-acetylene flame; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "degalan1967free",
+			"type": "article-journal",
+			"title": "Measurement of the free atom fraction of 22 elements in an acetylene-air flame",
+			"author": [
+				{
+					"family": "de Galan",
+					"given": "L."
+				},
+				{
+					"family": "Winefordner",
+					"given": "J. D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1967
+					]
+				]
+			},
+			"container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+			"volume": "7",
+			"page": "251-260",
+			"DOI": "10.1016/0022-4073(67)90068-4",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract alone: copper completely atomised in the acetylene-air flame, proposed as its reference; its table not read; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "saturday1980free",
+			"type": "article-journal",
+			"title": "Measurement and comparison of relative free-atom fractions in the helium-oxygen-acetylene and air-acetylene flames",
+			"author": [
+				{
+					"family": "Saturday",
+					"given": "K. A."
+				},
+				{
+					"family": "Hieftje",
+					"given": "G. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1980
+					]
+				]
+			},
+			"container-title": "Analytical Chemistry",
+			"volume": "52",
+			"page": "786-792",
+			"DOI": "10.1021/ac50056a004",
+			"URL": "https://apps.dtic.mil/sti/pdfs/ADA066153.pdf",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the report's abstract as a search quotes it: barium 0.0089 (helium-oxygen-acetylene) and 0.0035 (air-acetylene); calcium 0.22 and 0.15 (helium-oxygen-acetylene, two oxidant-to-fuel ratios) as Verma 2006, Table 4, quotes them; Crossref (2026-12-25)"
+			}
+		},
+		{
+			"id": "verma2006free",
+			"type": "report",
+			"title": "Calculation of Free-Atom Fractions in Hydrocarbon-Fueled Rocket Engine Plume",
+			"author": [
+				{
+					"family": "Verma",
+					"given": "Satyajit"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2006
+					]
+				]
+			},
+			"publisher": "NASA Stennis Space Center",
+			"number": "NTRS 20060046631",
+			"URL": "https://ntrs.nasa.gov/citations/20060046631",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the full text: Table 4, Saturday and Hieftje's beta in the helium-oxygen-acetylene flame at 2750 K (Ca 0.22 at O/F 1.368, 0.15 at 1.758) beside CEA's; Table 6, CEA's beta for Ca in CH4-O2 (2026-12-25)"
+			}
+		},
+		{
+			"id": "vandenberg2013straylight",
+			"type": "article-journal",
+			"title": "History of ocular straylight measurement: A review",
+			"author": [
+				{
+					"family": "van den Berg",
+					"given": "T. J. T. P."
+				},
+				{
+					"family": "Franssen",
+					"given": "L."
+				},
+				{
+					"family": "Kruijt",
+					"given": "B."
+				},
+				{
+					"family": "Coppens",
+					"given": "J. E."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"container-title": "Zeitschrift fuer Medizinische Physik",
+			"volume": "23",
+			"page": "6-20",
+			"DOI": "10.1016/j.zemedi.2012.10.009",
+			"URL": "https://nin.nl/wp-content/uploads/sites/2/2025/08/History-of-ocular-straylight-measurement-A-review-1.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the full text: its appendix quotes CIE 135/1999's total glare equation (its eq. 8) in full, with age and pigmentation (2026-12-24); Crossref"
+			}
+		},
+		{
+			"id": "vantrigt1965damping",
+			"type": "article-journal",
+			"title": "Determination of the a'-parameter of resonance lines in flames",
+			"author": [
+				{
+					"family": "van Trigt",
+					"given": "C."
+				},
+				{
+					"family": "Hollander",
+					"given": "Tj."
+				},
+				{
+					"family": "Alkemade",
+					"given": "C. Th. J."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1965
+					]
+				]
+			},
+			"container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+			"volume": "5",
+			"page": "813-833",
+			"URL": "https://dspace.library.uu.nl/handle/1874/17027",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the scanned full text: a' = sqrt(ln 2) times the Lorentz over the Doppler full widths (the standard a); Table 2, p. 827; a' as T to -1.1 to -1.3, p. 829 (2026-12-24)"
+			}
+		},
+		{
 			"id": "verhoeckx1987adsorption",
 			"type": "article-journal",
 			"title": "On understanding microemulsions",
@@ -7390,6 +8732,38 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1039/c8sm01472h"
+		},
+		{
+			"id": "watson2012pupil",
+			"type": "article-journal",
+			"title": "A unified formula for light-adapted pupil size",
+			"author": [
+				{
+					"family": "Watson",
+					"given": "Andrew B."
+				},
+				{
+					"family": "Yellott",
+					"given": "John I."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"container-title": "Journal of Vision",
+			"volume": "12",
+			"issue": "10",
+			"page": "12",
+			"DOI": "10.1167/12.10.12",
+			"custom": {
+				"access": "second-hand: its formula as the CVD package for R (Gama, CRAN 1.0.2) implements it, the paper's page refused",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "weier2024yamdb",

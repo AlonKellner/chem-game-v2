@@ -1,0 +1,543 @@
+// (Stage 1165, GAME_SPEC §13.24 Reaction signs; docs/TDD_1165_REACTION_SIGNS.md) each item's net processes over the last
+// lab second, from the kernel's own extents (StepFlows::extent): summed as each step ends, a quarter of a lab-second a
+// slot, and read as a view is made
+#include "lab_impl.hpp"
+#include "lab/calculator.hpp"
+
+#include <cmath>
+#include <map>
+#include <numeric>
+
+namespace lab {
+
+namespace {
+
+// a species' formula without its charge ("SO4-2": "SO4", "H2O": itself)
+std::string bare(std::string_view formula) {
+	size_t end = formula.size();
+	while (end > 0 && formula[end - 1] >= '0' && formula[end - 1] <= '9') {
+		--end;
+	}
+	return end > 0 && end < formula.size() && (formula[end - 1] == '+' || formula[end - 1] == '-') ? std::string(formula.substr(0, end - 1)) : std::string(formula);
+}
+
+// an ion's part of a salt's formula, `count` of it: an ion of more than one atom in brackets where there are more ("(NO3)2")
+std::string part(const std::string &ion, int64_t count) {
+	int capitals = 0;
+	bool digit = false;
+	for (const char c : ion) {
+		capitals += c >= 'A' && c <= 'Z' ? 1 : 0;
+		digit = digit || (c >= '0' && c <= '9');
+	}
+	return count == 1 ? ion : (capitals > 1 || digit ? "(" + ion + ")" : ion) + std::to_string(count);
+}
+
+const char *phase_text(Phase p) {
+	return p == Phase::Solid ? "s" : p == Phase::Liquid ? "l" : p == Phase::Gas ? "g" : "aq";
+}
+
+// the least whole numbers each of `x` is, times one denominator up to MOST_DENOMINATOR, within `tolerance` of its own size
+std::optional<std::vector<int64_t>> least_whole(const std::vector<double> &x, double tolerance) {
+	for (int d = 1; d <= ReactionSign::MOST_DENOMINATOR; ++d) {
+		std::vector<int64_t> n;
+		for (const double v : x) {
+			const double t = v * d, r = std::round(t);
+			if (!(r >= 1.0) || std::fabs(t - r) > tolerance * t) {
+				break;
+			}
+			n.push_back(static_cast<int64_t>(r));
+		}
+		if (n.size() == x.size()) {
+			int64_t g = 0;
+			for (const int64_t k : n) {
+				g = std::gcd(g, k);
+			}
+			for (int64_t &k : n) {
+				k /= g > 0 ? g : 1;
+			}
+			return n;
+		}
+	}
+	return std::nullopt;
+}
+
+std::string coefficient(double c, bool whole) {
+	if (whole) {
+		return c == 1.0 ? std::string() : std::to_string(static_cast<int64_t>(c)) + " ";
+	}
+	char text[32];
+	std::snprintf(text, sizeof text, "%.3g ", c);
+	return text;
+}
+
+// a term of a net equation: a formula (its species of one formula changing one way, in the phase most of it is in)
+struct Shown {
+	std::vector<int32_t> species;
+	std::string formula; // as the table spells it ("Ca+2")
+	Phase phase = Phase::Solid;
+	int32_t charge = 0;
+	double mol_s = 0.0, most = 0.0; // its change (formed positive), and its largest member's size
+	bool hub = false;
+	double n = 0.0; // its coefficient
+};
+
+// what a side's terms and salts come to, written: "CaCO3(s) + 2 HCl(aq)"
+struct Piece {
+	std::string text; // its formula and phase
+	double n = 0.0;
+};
+
+std::string side_text(const std::vector<Piece> &side, bool whole) {
+	std::string out;
+	for (const Piece &p : side) {
+		out += (out.empty() ? "" : " + ") + coefficient(p.n, whole) + p.text;
+	}
+	return out;
+}
+
+// (§13.24) a net equation in formula units: each ion paired with the vessel's most plentiful spectator of the other charge,
+// the spectators that pairs on one side and not the other paired with each other; "" where none pairs or no whole numbers
+// fit
+std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &kept, int32_t cation, int32_t anion) {
+	std::vector<Piece> sides[2];
+	std::map<int32_t, double> added[2]; // the spectators each side was given
+	bool ions = false;
+	for (const Shown &t : kept) {
+		const int s = t.mol_s < 0.0 ? 0 : 1;
+		if (t.charge == 0) {
+			sides[s].push_back(Piece{ chem::written(t.formula) + "(" + phase_text(t.phase) + ")", t.n });
+			continue;
+		}
+		ions = true;
+		const int32_t partner = t.charge > 0 ? anion : cation;
+		if (partner < 0) {
+			return {};
+		}
+		const SpeciesDef &p = table.species(SpeciesId{ partner });
+		const int64_t z = std::abs(t.charge), zp = std::abs(p.charge), l = std::lcm(z, zp);
+		const std::string salt = t.charge > 0 ? part(bare(t.formula), l / z) + part(bare(p.formula), l / zp) : part(bare(p.formula), l / zp) + part(bare(t.formula), l / z);
+		const double units = t.n / static_cast<double>(l / z);
+		sides[s].push_back(Piece{ salt + "(aq)", units });
+		added[s][partner] += units * static_cast<double>(l / zp);
+	}
+	if (!ions) {
+		return {}; // (no ion to pair: its ionic form is its only one)
+	}
+	// each spectator as many on both sides: what one side has more of, the other side's own pair of them
+	std::map<int32_t, double> extra[2];
+	for (int s = 0; s < 2; ++s) {
+		for (const auto &[p, n] : added[s]) {
+			const double other = added[1 - s].count(p) ? added[1 - s].at(p) : 0.0;
+			if (n > other) {
+				extra[1 - s][p] = n - other; // (the other side's: it was given fewer of them)
+			}
+		}
+	}
+	for (int s = 0; s < 2; ++s) {
+		if (extra[s].empty()) {
+			continue;
+		}
+		if (extra[s].size() != 2) {
+			return {};
+		}
+		const auto c = extra[s].begin(), a = std::next(c);
+		const SpeciesDef &one = table.species(SpeciesId{ c->first }), &two = table.species(SpeciesId{ a->first });
+		const SpeciesDef &cat = one.charge > 0 ? one : two, &an = one.charge > 0 ? two : one;
+		const double n_cat = one.charge > 0 ? c->second : a->second;
+		const int64_t zc = std::abs(cat.charge), za = std::abs(an.charge), l = std::lcm(zc, za);
+		if ((cat.charge > 0) == (an.charge > 0) || std::fabs(n_cat * static_cast<double>(zc) - (one.charge > 0 ? a->second : c->second) * static_cast<double>(za)) > 1e-9 * n_cat) {
+			return {};
+		}
+		sides[s].push_back(Piece{ part(bare(cat.formula), l / zc) + part(bare(an.formula), l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
+	}
+	// alike pieces together on a side, and what both sides have taken off both
+	for (std::vector<Piece> &side : sides) {
+		std::vector<Piece> joined;
+		for (const Piece &p : side) {
+			const auto at = std::find_if(joined.begin(), joined.end(), [&](const Piece &q) { return q.text == p.text; });
+			if (at != joined.end()) {
+				at->n += p.n;
+			} else {
+				joined.push_back(p);
+			}
+		}
+		side = joined;
+	}
+	for (Piece &p : sides[0]) {
+		for (Piece &q : sides[1]) {
+			if (p.text == q.text) {
+				const double both = std::min(p.n, q.n);
+				p.n -= both;
+				q.n -= both;
+			}
+		}
+	}
+	std::vector<double> all;
+	for (std::vector<Piece> &side : sides) {
+		side.erase(std::remove_if(side.begin(), side.end(), [](const Piece &p) { return !(p.n > 1e-12); }), side.end());
+		for (const Piece &p : side) {
+			all.push_back(p.n);
+		}
+	}
+	const std::optional<std::vector<int64_t>> n = least_whole(all, 1e-9);
+	if (!n || sides[0].empty() || sides[1].empty()) {
+		return {};
+	}
+	size_t k = 0;
+	for (std::vector<Piece> &side : sides) {
+		for (Piece &p : side) {
+			p.n = static_cast<double>((*n)[k++]);
+		}
+	}
+	return side_text(sides[0], true) + " -> " + side_text(sides[1], true);
+}
+
+} // namespace
+
+auto Lab::Impl::tally_signs() -> void {
+	// the step's own extents, kept only where a reaction turned: a few cells' few rows (nothing is solved again)
+	const StepFlows &f = sim->flows();
+	const auto add = [&](SignQuarter &q) {
+		if (q.extent.size() < f.extent.size()) {
+			q.extent.resize(f.extent.size());
+		}
+		for (size_t c = 0; c < f.extent.size(); ++c) {
+			const SparseCounts &went = f.extent[c];
+			if (!went.any()) {
+				continue;
+			}
+			SparseCounts &sum = q.extent[c];
+			if (sum.size() != went.size()) {
+				sum.assign(went.size()); // (a simulation of other reactions: what was summed of the last is no row of these)
+			}
+			went.each([&](size_t r, int64_t n) { sum[r] += n; });
+		}
+		q.seconds += sim->flows_seconds();
+	};
+	add(sign_quarters[sign_now]);
+	if (sign_total) {
+		add(*sign_total); // (Stage 1391, §13.32) the calculator's whole run
+	}
+}
+
+auto Lab::Impl::next_sign_quarter() -> void {
+	sign_now = (sign_now + 1) % SIGN_QUARTERS;
+	SignQuarter &q = sign_quarters[sign_now];
+	for (SparseCounts &row : q.extent) {
+		if (row.any()) {
+			row.assign(row.size());
+		}
+	}
+	q.seconds = 0.0;
+}
+
+auto Lab::Impl::signs_into(const Item &x, ItemView &v) const -> void {
+	signs_of(holding(x), sign_quarters, v); // what turned in its cells (its own, and its layers'), over the last lab second
+}
+
+auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v) const -> void {
+	if (!sim) {
+		return;
+	}
+	const SpeciesTable &table = this->table();
+	const size_t rated = sim->rated().size(), all = rated + sim->equilibria().size();
+	double seconds = 0.0;
+	for (const SignQuarter &q : quarters) {
+		seconds += q.seconds;
+	}
+	if (!(seconds > 0.0)) {
+		return;
+	}
+	SparseCounts turned(all);
+	for (const SignQuarter &q : quarters) {
+		for (const CellId c : cells) {
+			if (c.index >= 0 && static_cast<size_t>(c.index) < q.extent.size() && q.extent[static_cast<size_t>(c.index)].size() == all) {
+				q.extent[static_cast<size_t>(c.index)].each([&](size_t r, int64_t n) { turned[r] += n; });
+			}
+		}
+	}
+	if (!turned.any()) {
+		return;
+	}
+	const auto held = [&](int32_t s) { // mol, in all its cells
+		int64_t n = 0;
+		for (const CellId c : cells) {
+			n += world().snapshot_cell(c).amount[static_cast<size_t>(s)];
+		}
+		return static_cast<double>(n) * MOL_PER_QUANTUM;
+	};
+	// water and its ions are the hubs: a reaction joins no other by them
+	const int32_t water = table.find("water").index, proton = table.find("hydrogen_ion").index, hydroxide = table.find("hydroxide_ion").index;
+	const auto hub = [&](int32_t s) { return s >= 0 && (s == water || s == proton || s == hydroxide); };
+	struct Went {
+		const Reaction *reaction = nullptr;
+		double rate = 0.0; // mol/s of its own terms, forward positive
+		std::optional<double> dh;
+		bool hubs = true; // it changes the hubs alone
+	};
+	std::vector<Went> went;
+	std::map<int32_t, double> reacted;
+	turned.each([&](size_t r, int64_t n) {
+		Went w;
+		w.reaction = r < rated ? &sim->rated()[r] : &sim->equilibria()[r - rated];
+		w.rate = static_cast<double>(n) * MOL_PER_QUANTUM / seconds;
+		w.dh = calc::heat_j_mol(table, *w.reaction);
+		for (const Term &t : w.reaction->terms()) {
+			w.hubs = w.hubs && hub(t.species.index);
+			reacted[t.species.index] += t.nu * w.rate;
+		}
+		v.reactions_w += w.dh ? -w.rate * *w.dh : 0.0;
+		v.reactions_w_known = v.reactions_w_known && w.dh.has_value();
+		went.push_back(w);
+	});
+	for (const auto &[s, d] : reacted) {
+		v.reacted.push_back(ReactionSign::Change{ s, d });
+	}
+	// those that share a species other than a hub, one process (each joined to the first that names it)
+	std::vector<size_t> root(went.size());
+	std::iota(root.begin(), root.end(), size_t{ 0 });
+	const auto top = [&](size_t k) {
+		while (root[k] != k) {
+			k = root[k] = root[root[k]];
+		}
+		return k;
+	};
+	std::vector<int32_t> first(static_cast<size_t>(table.species_count()), -1);
+	for (size_t k = 0; k < went.size(); ++k) {
+		for (const Term &t : went[k].reaction->terms()) {
+			if (went[k].hubs || hub(t.species.index)) {
+				continue;
+			}
+			int32_t &at = first[static_cast<size_t>(t.species.index)];
+			if (at < 0) {
+				at = static_cast<int32_t>(k);
+			} else {
+				root[top(k)] = top(static_cast<size_t>(at));
+			}
+		}
+	}
+	struct Group {
+		std::vector<size_t> members;
+		std::map<int32_t, double> net;
+		double watts = 0.0;
+		bool known = true;
+	};
+	const auto add = [&](Group &g, size_t k, double share) {
+		for (const Term &t : went[k].reaction->terms()) {
+			g.net[t.species.index] += t.nu * went[k].rate * share;
+		}
+		g.watts += went[k].dh ? -went[k].rate * *went[k].dh * share : 0.0;
+		g.known = g.known && went[k].dh.has_value();
+		g.members.push_back(k);
+	};
+	std::vector<Group> groups, pool(1);
+	std::vector<int> group_of(went.size(), -1);
+	for (size_t k = 0; k < went.size(); ++k) {
+		if (went[k].hubs) {
+			add(pool[0], k, 1.0);
+			continue;
+		}
+		int &g = group_of[top(k)];
+		if (g < 0) {
+			g = static_cast<int>(groups.size());
+			groups.emplace_back();
+		}
+		add(groups[static_cast<size_t>(g)], k, 1.0);
+	}
+	// what changes the hubs alone (water's ions meeting) joins the processes whose ions it balances: each in proportion to
+	// how much of an ion it makes that this takes up, or takes up that this makes; balancing none, it is a process of its own
+	if (!pool[0].members.empty()) {
+		const auto net_of = [](const Group &g, int32_t s) { return s >= 0 && g.net.count(s) ? g.net.at(s) : 0.0; };
+		std::vector<double> weight(groups.size(), 0.0);
+		double sum = 0.0;
+		for (size_t g = 0; g < groups.size(); ++g) {
+			for (const int32_t h : { proton, hydroxide }) {
+				weight[g] += std::max(0.0, -net_of(groups[g], h) * net_of(pool[0], h));
+			}
+			sum += weight[g];
+		}
+		if (sum > 0.0) {
+			for (size_t g = 0; g < groups.size(); ++g) {
+				for (const size_t k : pool[0].members) {
+					if (weight[g] > 0.0) {
+						add(groups[g], k, weight[g] / sum);
+					}
+				}
+			}
+		} else {
+			groups.push_back(pool[0]);
+		}
+	}
+	// the vessel's spectators: what it holds of the ions no process changes, the most plentiful of each charge
+	std::map<int32_t, double> ions_held;
+	for (const CellId c : cells) {
+		world().snapshot_cell(c).amount.each([&](size_t s, int64_t n) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (def.charge != 0 && def.phase == Phase::Aqueous && !def.retired && !def.wall && n > 0) {
+				ions_held[static_cast<int32_t>(s)] += static_cast<double>(n) * MOL_PER_QUANTUM;
+			}
+		});
+	}
+	for (Group &g : groups) {
+		ReactionSign sign;
+		for (const auto &[s, d] : g.net) {
+			if (d != 0.0) {
+				sign.changes.push_back(ReactionSign::Change{ s, d });
+			}
+		}
+		if (sign.changes.empty()) {
+			continue;
+		}
+		std::sort(g.members.begin(), g.members.end());
+		g.members.erase(std::unique(g.members.begin(), g.members.end()), g.members.end());
+		for (const size_t k : g.members) {
+			sign.reactions.emplace_back(went[k].reaction->id());
+		}
+		// one term a formula changing one way (CO2 into the water and out of it as gas: one CO2, in the phase most of it is in)
+		std::vector<Shown> terms;
+		double largest = 0.0;
+		for (const ReactionSign::Change &c : sign.changes) {
+			const SpeciesDef &def = table.species(SpeciesId{ c.species });
+			const auto at = std::find_if(terms.begin(), terms.end(), [&](const Shown &t) { return t.formula == def.formula && (t.mol_s > 0.0) == (c.mol_s > 0.0); });
+			Shown &t = at != terms.end() ? *at : terms.emplace_back();
+			if (t.species.empty()) {
+				t.formula = std::string(def.formula);
+				t.charge = def.charge;
+				t.hub = hub(c.species);
+			}
+			t.species.push_back(c.species);
+			t.mol_s += c.mol_s;
+			if (std::fabs(c.mol_s) > t.most) {
+				t.most = std::fabs(c.mol_s);
+				t.phase = def.phase;
+			}
+			largest = std::max(largest, std::fabs(t.mol_s));
+		}
+		// a term under SHOWN_SHARE of the largest left out; the rest in least whole numbers where they fit
+		std::vector<Shown> kept;
+		for (const Shown &t : terms) {
+			if (std::fabs(t.mol_s) >= ReactionSign::SHOWN_SHARE * largest) {
+				kept.push_back(t);
+			}
+		}
+		std::sort(kept.begin(), kept.end(), [](const Shown &a, const Shown &b) { return a.hub != b.hub ? b.hub : a.species[0] < b.species[0]; });
+		double least = largest;
+		for (const Shown &t : kept) {
+			least = std::min(least, std::fabs(t.mol_s));
+		}
+		std::vector<double> shares;
+		for (const Shown &t : kept) {
+			shares.push_back(std::fabs(t.mol_s) / least);
+		}
+		const std::optional<std::vector<int64_t>> whole = least_whole(shares, 0.05);
+		sign.whole = whole.has_value();
+		size_t ref = 0;
+		for (size_t k = 0; k < kept.size(); ++k) {
+			kept[k].n = whole ? static_cast<double>((*whole)[k]) : shares[k];
+			ref = std::fabs(kept[k].mol_s) > std::fabs(kept[ref].mol_s) ? k : ref;
+		}
+		sign.rate_mol_s = std::fabs(kept[ref].mol_s) / kept[ref].n;
+		std::vector<Piece> sides[2];
+		for (const Shown &t : kept) {
+			sides[t.mol_s < 0.0 ? 0 : 1].push_back(Piece{ chem::written(t.formula) + "(" + phase_text(t.phase) + ")", t.n });
+		}
+		sign.ionic = side_text(sides[0], sign.whole) + " -> " + side_text(sides[1], sign.whole);
+		if (sign.whole) {
+			int32_t cation = -1, anion = -1;
+			double most_cation = 0.0, most_anion = 0.0;
+			for (const auto &[s, n] : ions_held) {
+				if (g.net.count(s)) {
+					continue; // (changed by it: no spectator)
+				}
+				const bool positive = table.species(SpeciesId{ s }).charge > 0;
+				int32_t &which = positive ? cation : anion;
+				double &most = positive ? most_cation : most_anion;
+				if (n > most) {
+					most = n;
+					which = s;
+				}
+			}
+			sign.molecular = molecular_of(table, kept, cation, anion);
+		}
+		sign.equation = sign.molecular.empty() ? sign.ionic : sign.molecular;
+		if (g.known) {
+			sign.watts = g.watts;
+			sign.heat_j_mol = -g.watts / sign.rate_mol_s;
+		}
+		// running: its scarcer consumed species turned at least RUNNING_SHARE of itself a lab minute, and LEAST_MOL_MINUTE
+		double share = -1.0, turns = 0.0, has = 0.0;
+		for (const Shown &t : kept) {
+			if (t.mol_s >= 0.0) {
+				continue;
+			}
+			double h = 0.0;
+			for (const int32_t s : t.species) {
+				h += held(s);
+			}
+			const double of = h > 0.0 ? -t.mol_s / h : std::numeric_limits<double>::infinity();
+			if (of > share) {
+				share = of;
+				turns = -t.mol_s * 60.0;
+				has = h;
+			}
+		}
+		sign.running = share >= 0.0 && turns >= std::max(ReactionSign::RUNNING_SHARE * has, ReactionSign::LEAST_MOL_MINUTE);
+		v.reactions.push_back(std::move(sign));
+	}
+}
+
+void Lab::keep_totals(bool on) {
+	impl_->sign_total.reset();
+	if (on) {
+		impl_->sign_total = Impl::SignQuarter{ {}, 0.0 }; // (not emplace(): clang with libstdc++ 15 finds a nested struct's
+		// default member initialisers not yet usable where Impl declares the optional, so no default construction)
+	}
+}
+
+Lab::Kept Lab::kept(std::span<const std::string> items) const {
+	Kept out;
+	if (!impl_->sign_total) {
+		return out;
+	}
+	std::vector<CellId> cells;
+	for (const std::string &id : items) {
+		const int k = impl_->find(id);
+		if (k >= 0) {
+			for (const CellId c : impl_->holding(impl_->items[static_cast<size_t>(k)])) {
+				if (std::find(cells.begin(), cells.end(), c) == cells.end()) {
+					cells.push_back(c);
+				}
+			}
+		}
+	}
+	ItemView v;
+	v.id = items.empty() ? std::string() : items.front();
+	impl_->signs_of(cells, std::span<const Impl::SignQuarter>(&*impl_->sign_total, 1), v);
+	out.processes = std::move(v.reactions);
+	out.reacted = std::move(v.reacted);
+	out.seconds = impl_->sign_total->seconds;
+	return out;
+}
+
+std::string check_RS1(const ItemView &v) {
+	std::map<int32_t, double> off;
+	double largest = 0.0;
+	for (const ReactionSign &s : v.reactions) {
+		for (const ReactionSign::Change &c : s.changes) {
+			off[c.species] += c.mol_s;
+			largest = std::max(largest, std::fabs(c.mol_s));
+		}
+	}
+	for (const ReactionSign::Change &c : v.reacted) {
+		off[c.species] -= c.mol_s;
+		largest = std::max(largest, std::fabs(c.mol_s));
+	}
+	for (const auto &[s, d] : off) {
+		if (std::fabs(d) > 1e-9 * largest) {
+			return "RS1: " + v.id + "'s signs change species " + std::to_string(s) + " by " + std::to_string(d) + " mol/s more than its reactions did";
+		}
+	}
+	return {};
+}
+
+} // namespace lab

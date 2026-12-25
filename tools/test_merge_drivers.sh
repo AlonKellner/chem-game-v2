@@ -112,6 +112,19 @@ import json
 ids = [s['id'] for s in json.load(open('data/species.json'))['species']]
 assert ids == ['water', 'salt', 'lime', 'sand'], ids
 " || fail "the old branch's merged table"
+# (Stage 1315) an entry without a name that main moved and the branch still has: once (tools/merge_tables.py's once); one
+# both sides hold twice stays twice
+python3 - "$src" << 'EOF' || fail "an entry main moved is there twice, or one that belongs twice is not"
+import json, sys
+sys.path.insert(0, sys.argv[1] + "/tools")
+import merge_tables as M
+text = lambda names: json.dumps({"entries": [{"data": [x]} for x in names]})
+def merged(b, o, t):
+    return "".join(e["data"][0] for e in json.loads(M.merge_texts(text(b), text(o), text(t)))["entries"])
+assert merged("ab", "abp", "bap") == "bap", merged("ab", "abp", "bap")
+assert merged("ab", "abp", "abq") == "abqp", merged("ab", "abp", "abq")
+assert merged("aab", "aabp", "aabq") == "aabqp", merged("aab", "aabp", "aabq")
+EOF
 # (Stage 275) docs/ARCHITECTURE.md: both sides add a line at one place: both kept (tools/merge_added.py)
 git switch -q main
 mkdir -p docs
@@ -207,6 +220,37 @@ grep -q '"c8"' bench/verify/ksp.jsonl || fail "the golden record is not ours"
 marks="$(git rev-parse --git-dir)/records_remake"
 grep -qx "data/pace.json calorimeter" "$marks" && grep -qx "bench/verify/ksp.jsonl ksp" "$marks" || { cat "$marks"; fail "not marked"; }
 [ "$(wc -l < "$marks")" -eq 2 ] || { cat "$marks"; fail "an experiment one side changed is marked"; }
+# (Stage 1442) a branch whose records are only older ones of main's (brought in by a branch it stood on): main's of now,
+# unmarked; the same the other way round; a record of the branch's own is still kept and marked
+git switch -q main
+python3 "$src/tools/merge_records.py" --clear
+: > "$(git rev-parse --git-dir)/golden_rerecord"
+git switch -q -c older-12 # (from before main's next two)
+git switch -q main
+for r in m1 m2; do
+	printf '{"digest": "%s"}\n' $r > bench/verify/ksp.jsonl
+	printf '%s\n' $r > bench/sessions/demo.jsonl
+	git commit -qam "main's records $r"
+done
+git switch -q older-12
+git checkout -q main~1 -- bench/verify/ksp.jsonl bench/sessions/demo.jsonl
+git commit -qm "Stage 12, holding main's of before"
+git switch -q -c own-13
+printf '{"digest": "c13"}\n' > bench/verify/ksp.jsonl
+printf 'c13\n' > bench/sessions/demo.jsonl
+git commit -qam "Stage 13, its own records"
+git switch -q older-12
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "main's older records conflicted"; }
+grep -q '"m2"' bench/verify/ksp.jsonl && grep -qx m2 bench/sessions/demo.jsonl || fail "a branch's older record of main's was kept over main's of now"
+[ ! -s "$marks" ] && [ ! -s "$(git rev-parse --git-dir)/golden_rerecord" ] || fail "main's own record of now is marked to be made again"
+git switch -q -c try-12 main
+git merge -q --no-edit older-12~1 > merge.out 2>&1 || { cat merge.out; fail "a branch of main's older records conflicted"; }
+grep -q '"m2"' bench/verify/ksp.jsonl && grep -qx m2 bench/sessions/demo.jsonl || fail "main's records of now lost to a branch's older ones"
+[ ! -s "$marks" ] && [ ! -s "$(git rev-parse --git-dir)/golden_rerecord" ] || fail "main's own record of now is marked, a branch merged into it"
+git switch -q own-13
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "a branch's own records conflicted"; }
+grep -q '"c13"' bench/verify/ksp.jsonl && grep -qx c13 bench/sessions/demo.jsonl || fail "a branch's own record was taken for main's older one"
+grep -qx "bench/verify/ksp.jsonl ksp" "$marks" && grep -qx "bench/sessions/demo.jsonl" "$(git rev-parse --git-dir)/golden_rerecord" || fail "a branch's own record is not marked"
 # (Stage 456) the shares' pending list: main took battery out (its shares written in), the branch added bell_jar beside
 # it: battery stays out (git's union brought it back, Stage 438's merge, 2026-12-13; tools/merge_lines.py)
 git switch -q main

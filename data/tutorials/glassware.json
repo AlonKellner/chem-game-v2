@@ -116,7 +116,7 @@
 		},
 		{
 			"title": "The room's temperature",
-			"text": "Click the room's thermometer, then click \"+ reading\" to record what it reads.",
+			"text": "Click the room's thermometer, then click \"+ T\" to record what it reads.",
 			"why": "Water's density depends on its temperature: 0.9982 g/mL at 20 C, 0.9970 at 25 C. On a balance in air it reads 0.1 % less, the air buoying it up: 0.9972 g for each mL at 20 C. A volume is the mass over that.",
 			"checks": [
 				{
@@ -839,7 +839,7 @@
 		},
 		{
 			"title": "Checked on the density meter",
-			"text": "Pick up the unknown liquid and click the density meter: it draws 2 mL. Click the meter, then \"+ g/cm3\" to record what it reads.",
+			"text": "Pick up the unknown liquid and click the density meter: it draws 2 mL. Click the meter, then \"+ density\" to record what it reads.",
 			"why": "The meter reads to 0.0001 g/mL and is good to 0.001: ten times better than a pipette and a balance together. Its reading and your mass over 10 mL should agree to a few parts in a thousand.",
 			"checks": [
 				{

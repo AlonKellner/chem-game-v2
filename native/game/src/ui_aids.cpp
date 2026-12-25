@@ -294,10 +294,16 @@ auto Ui::Impl::paint_calculator() -> void {
 		}
 	}
 	button(notebook_rect("calc:note"), r.ok ? "write " + r.label + " in the notebook" : std::string("nothing to write yet"), false, 13);
+	// (Stage 1404, §13.32; Screen: no eighth tab, so it is found) what two substances do: on a substance's page
+	const Rect link = notebook_rect("calc:compendium");
+	text_in(NOTEBOOK.x + 20, link.y + 17.0f, CALC_TO_PAGE, DIM, 13.0f, typeset::Face::Regular);
+	text_in(link.x, link.y + 17.0f, "compendium", cards::ACCENT, 13.0f, typeset::Face::Bold);
+	line(link.x, link.y + 20.0f, link.x + link.w - 4.0f, link.y + 20.0f, cards::ACCENT, 1);
+	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
 
 auto Ui::Impl::paint_reference() -> void {
-	static const char *const NAMES[] = { "elements", "species", "reactions", "solubility" };
+	static const char *const NAMES[] = { "elements", "compendium", "reactions", "solubility" };
 	for (int k = 0; k < 4; ++k) {
 		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
 	}
@@ -327,25 +333,10 @@ auto Ui::Impl::paint_reference() -> void {
 			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
 		}
 	} else if (reference_page == 1) {
-		float y = y0 + 20;
-		text(x0, y, "formula", DIM, 13);
-		text(x0 + 170, y, "phase", DIM, 13);
-		text(x0 + 220, y, "M g/mol", DIM, 13);
-		text(x0 + 300, y, "Hf kJ/mol", DIM, 13);
-		text(x0 + 385, y, "S J/mol K", DIM, 13);
-		text(x0 + 455, y, "Cp", DIM, 13);
-		static const char *const PHASES[] = { "s", "l", "g", "aq" };
-		for (int s = 0; s < table.species_count(); ++s) {
-			const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
-			y += 21;
-			text(x0, y, chem::written(d.formula) + (d.wall ? " (wall)" : ""), INK, 13);
-			text(x0 + 170, y, PHASES[static_cast<int>(d.phase) & 3], DIM, 13);
-			text(x0 + 220, y, text_of("%.2f", static_cast<double>(table.molar_mass_ug(chem::SpeciesId{ s })) * 1e-6), INK, 13);
-			if (d.has_thermo) {
-				text(x0 + 300, y, text_of("%.2f", d.hf / 1000.0), INK, 13);
-				text(x0 + 385, y, text_of("%.2f", d.s0), INK, 13);
-				text(x0 + 455, y, text_of("%.1f", d.cp), INK, 13);
-			}
+		if (page_shown()) {
+			paint_page(); // (Stage 1295, §13.28) a substance's or an element's page, in the list's place
+		} else {
+			paint_compendium(); // (Stage 1277, §13.27) the substances met, in place of the species' table
 		}
 	} else if (reference_page == 2) {
 		float y = y0;
@@ -652,8 +643,10 @@ auto Ui::Impl::paint_notebook() -> void {
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}
-	// the table: the newest at the foot, as written
-	float y = NOTEBOOK.y + 80;
+	// the table: the newest at the foot, as written; (Stage 1403, Playtest: its first row's value was drawn over "export", told
+	// "export 0.05 (written)") under the erase and export buttons (their foot at NOTEBOOK.y + 82), its ten rows over the plot's
+	// axes (NOTEBOOK.y + 316)
+	float y = NOTEBOOK.y + 100;
 	const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
 	for (size_t i = first; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];

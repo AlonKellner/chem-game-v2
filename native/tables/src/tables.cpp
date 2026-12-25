@@ -492,6 +492,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		def.grain = row.grain;
 		def.tested = row.tested;
+		def.hf_estimated = row.hf_estimated; // (Stage 1165)
 		def.air_diffusion = row.air_diffusion;
 		def.air_exponent = row.air_exponent;
 		def.air_inverse_t = row.air_inverse_t;
@@ -992,6 +993,10 @@ void read(const Files &files, TableSet &set) {
 				if (k.contains("secondary") != k.contains("secondary_order")) {
 					fail(reactions_file, "reaction " + row.id + ": secondary nucleation has its rate and its order, or neither");
 				}
+				row.kinetics.growth_order = k.value("growth_order", 1.0); // (Stage 1294) a measured growth law's order
+				if (!(row.kinetics.growth_order > 0.0) || !(row.kinetics.growth_order < 10.0)) {
+					fail(reactions_file, "reaction " + row.id + ": a growth order is positive, and below 10");
+				}
 				row.kinetics.driver_order = k.value("driver_order", 1.0);
 				if (!(row.kinetics.driver_order > 0.0) || (k.contains("driver_order") && !k.contains("driver"))) {
 					fail(reactions_file, "reaction " + row.id + ": a driver's order is positive, and only a reaction with a driver has one");
@@ -1259,8 +1264,9 @@ Files directory(const std::string &path) {
 	return files;
 }
 
-std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why) {
+std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why, ModelName model) {
 	auto set = std::make_shared<TableSet>();
+	set->model = std::move(model);
 	try {
 		read(files, *set);
 	} catch (const std::exception &e) {

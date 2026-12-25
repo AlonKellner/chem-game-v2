@@ -642,8 +642,37 @@
 		]
 	},
 	"model": {
-		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated: per_mol, the light of a mole of sodium in the flame at its 1927 C (the lab burner's) as the sum of its lines, in multiples of the room's light at 560 nm times nanometres, per pixel of path (a drop of 0.1 M, 2 umol, then far outshines the flame's own blue, as a sodium flame does); every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature, a loop's drop of 0.1 M in the flame (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; copper's atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds); drop_ml, what a loop carries. (Stage 1195) A molecule's bands are its measured spectrum read at its peaks: straight between two peaks of one molecule within band_gap_nm of each other, falling to nought band_edge_nm past a peak with none so near (each peak's light the area of its own hat: Meyerriecks and Kosanke's Table 2 so read gives their Table 3's colours). taken_back: every line's light is taken back by its own atoms on its way out of the flame (a Doppler line's curve of growth: what leaves is the thin light times W(tau)/tau), tau at its centre in proportion to the atoms in the flame, g_k A_ki lambda^3 exp(-hc E_i/kT) sqrt(mass/T) over the ground level's g (E_i its lower level's), scaled so that the lines `lines_nm` of `element` together have the colour measured of them (`x`, `y`: x sets it, y follows) in a flame at `kelvin` holding a loop's drop of a `molar` solution (potassium's two pairs, Meyerriecks and Kosanke's Table 3); sodium's D lines so taken back at a drop are the unit of brightness; mass, each atom's (g/mol). chloride, a metal's chloride beside its hydroxide (`bands`: each metal's chloride's): where the flame holds `at_umol` of chloride, its chloride's strongest band's peak `peak` of its hydroxide's (copper's, measured; the others' taken as copper's), and in proportion to the chloride, the metal's band light in all kept.",
-		"per_mol": 120000000.0,
+		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated. (Stage 1222) A line's light at the flame's middle is Planck's law at the flame's temperature times its equivalent width (a Doppler line's curve of growth at its depth there), against the room's white (D65 at the lab's 100 cd/m2): no factor set by eye. feed, a flame photometer's (Jenway PFP7's manual: uptake 2 to 6 mL/min, air 6 L/min; Harvey: as much as 95 % of a nebulised solution never reaches the flame): the free atoms the measured colour's depth asks for, against the feed's, are told (a check, not a factor). Every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature, a loop's drop of 0.1 M in the flame (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; copper's atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds, an estimate: data/simplifications.json); drop_ml, what a loop carries (Stage 1222: a 4 mm loop's 10 uL, Leica's; Albers and Fletcher's calibrated loops). (Stage 1195) A molecule's bands are its measured spectrum read at its peaks: straight between two peaks of one molecule within band_gap_nm of each other, falling to nought band_edge_nm past a peak with none so near (each peak's light the area of its own hat: Meyerriecks and Kosanke's Table 2 so read gives their Table 3's colours). taken_back: every line's light is taken back by its own atoms on its way out of the flame (its curve of growth: what leaves is the thin light times W(tau)/tau; Stage 1222: a Voigt line's, its damping `damping`, van Trigt, Hollander and Alkemade's measured a' at a temperature, as T to `power`, an element unmeasured `else`'s), tau at its centre 0.02654 f N over sqrt(pi) its Doppler width, N (Stage 1222) a photometer's feed (`feed`) of a `molar` solution through the bench burner's bore, (Stage 1296) its free atoms alone, `free_atoms`' share of it (each metal's measured beta in an air-acetylene flame; one measured only in a `hotter` flame, that times the ratio of `by`'s two; one with none, `like`'s): they alone emit and take back its lines, its molecules' bands keeping the rest (Stage 1195's fit to potassium's colour gone); a loop's drop is the feed's column; sodium's D lines so taken back at a drop are the unit of brightness; mass, each atom's (g/mol). chloride, a metal's chloride beside its hydroxide (`bands`: each metal's chloride's): where the flame holds `at_umol` of chloride, its chloride's strongest band's peak `peak` of its hydroxide's (copper's, measured; the others' taken as copper's), and in proportion to the chloride, the metal's band light in all kept.",
+		"free_atoms": {
+			"beta": {
+				"Na": 0.98,
+				"K": 0.85,
+				"Li": 0.26,
+				"Cu": 1.0,
+				"Ba": 0.0035
+			},
+			"hotter": {
+				"by": "Ba",
+				"beta": {
+					"Ba": [
+						0.0089
+					],
+					"Ca": [
+						0.22,
+						0.15
+					]
+				}
+			},
+			"like": {
+				"Sr": "Ca"
+			}
+		},
+		"feed": {
+			"uptake_ml_min": 4.0,
+			"reaching": 0.05,
+			"air_l_min": 6.0,
+			"room_k": 293.15
+		},
 		"ground_g": {
 			"Na": 2,
 			"K": 2,
@@ -662,7 +691,7 @@
 		"band_edge_nm": 4.0,
 		"band_gap_nm": 60.0,
 		"fade_s": 3.0,
-		"drop_ml": 0.02,
+		"drop_ml": 0.01,
 		"band_light": {
 			"Ca": 0.56,
 			"Sr": 6.2,
@@ -670,17 +699,25 @@
 			"Cu": 0.5
 		},
 		"taken_back": {
-			"element": "K",
-			"lines_nm": [
-				404.415,
-				404.721,
-				766.491,
-				769.898
-			],
-			"x": 0.676,
-			"y": 0.238,
-			"kelvin": 2173.15,
 			"molar": 0.1
+		},
+		"damping": {
+			"measured": {
+				"Na": {
+					"a": 0.41,
+					"kelvin": 2389.15
+				},
+				"K": {
+					"a": 0.78,
+					"kelvin": 1964.15
+				},
+				"Li": {
+					"a": 0.29,
+					"kelvin": 1964.15
+				}
+			},
+			"power": -1.2,
+			"else": "Na"
 		},
 		"mass": {
 			"Na": 22.99,
@@ -693,7 +730,7 @@
 		},
 		"chloride": {
 			"peak": 0.25,
-			"at_umol": 8.0,
+			"at_umol": 4.0,
 			"bands": {
 				"Cu": "CuCl",
 				"Ca": "CaCl",
@@ -734,44 +771,9 @@
 		"zone_mol": 0.001,
 		"main_mol": 1000
 	},
-	"spirit": {
-		"note": "(Stage 124) a spirit burner (GAME_SPEC \u00a77, Burning in a flame; \u00a713, The spirit burner): its bottle drains into its wick's top at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's, while its flame is lit (its zone above the fuel's autoignition temperature); the flame's heat boils it there (wick_w_k), its vapour passing into the zone, a cell of the flame's gases open to the room's air, which it draws by diffusion (air_exchange_m: area over length); the vapour burns there by the gas law; the plume carries its heat into the room's air as the air it entrains would, plume_mol_s of it at air's heat capacity; a share of what it burns radiated away; a vessel over it heated as by a gas burner's flame (Stage 1096; `bunsen`): its fuel's vapour burnt, its burnt gas's heat over its adiabatic rise (`field` `fuels`), its speed and breadth from the wick and the bench's gap (`field` `spirit` `bench_gap_mm`), the floor and walls it washes taking 1 - exp(-UA / C) of it, UA Sibulkin's stagnation-point coefficient (`sibulkin`) times `bunsen`'s `over_laminar`, falling by its `fall`; its plume carries that much less. A match: its power into the zone for its seconds",
-		"b_number": 3.25,
-		"film_k_over_cp_kg_m_s": 5.52e-05,
-		"wick_radius_mm": 3.0,
-		"autoignition_c": 363,
-		"radiant_fraction": 0.22,
-		"zone_ml": 100.0,
-		"wick_ml": 0.1,
-		"wick_w_k": 0.01,
-		"plume_mol_s": 0.000918,
-		"air_exchange_m": 1.0,
-		"bottle_ml": 60.0,
-		"glass_g": 80.0,
-		"sibulkin": 0.763,
-		"match_w": 50.0,
-		"match_s": 1.0,
-		"wick_mm": 4.5,
-		"wick_least_mm": 1.0,
-		"wick_most_mm": 9.0,
-		"fuels": {
-			"note": "(Stage 587) its other fuels: each its transfer number, its film, its autoignition, its radiant share and the air its plume takes; the rest its make's",
-			"methanol": {
-				"b_number": 2.775,
-				"film_k_over_cp_kg_m_s": 5.52e-05,
-				"autoignition_c": 464,
-				"radiant_fraction": 0.22,
-				"plume_mol_s": 0.000579
-			},
-			"isopropanol": {
-				"b_number": 3.782,
-				"film_k_over_cp_kg_m_s": 5.52e-05,
-				"autoignition_c": 399,
-				"radiant_fraction": 0.22,
-				"plume_mol_s": 0.00116
-			}
-		}
-	},
+	"spirit": {"extinction": {"note": "(Stage 770, GAME_SPEC §7 A flame put out) the measured limits the critical flame temperature is taken from: carbon dioxide's share by volume of the air and agent at the cup burner's extinction, at 25 C; a fuel the table lacks by its formula and its gas's enthalpy of formation, kJ/mol. Never ethanol's (its own limit is the gate)", "limits": {"methane": {"co2": 0.157}, "heptane": {"formula": "C7H16", "hf_kj": -187.8, "co2": 0.207}}}, "note": "(Stage 124) a spirit burner (GAME_SPEC §7, Burning in a flame; §13, The spirit burner): its bottle drains into its wick's top at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's, while its flame is lit (its zone above the fuel's autoignition temperature); the flame's heat boils it there (wick_w_k), its vapour passing into the zone, a cell of the flame's gases open to the room's air, which it draws by diffusion (air_exchange_m: area over length); the vapour burns there by the gas law; the plume carries its heat into the room's air as the air it entrains would, plume_mol_s of it at air's heat capacity; a share of what it burns radiated away; a vessel over it heated as by a gas burner's flame (Stage 1096; `bunsen`): its fuel's vapour burnt, its burnt gas's heat over its adiabatic rise (`field` `fuels`), its speed and breadth from the wick and the bench's gap (`field` `spirit` `bench_gap_mm`), the floor and walls it washes taking 1 - exp(-UA / C) of it, UA Sibulkin's stagnation-point coefficient (`sibulkin`) times `bunsen`'s `over_laminar`, falling by its `fall`; its plume carries that much less. A match: its power into the zone for its seconds", "b_number": 3.25, "film_k_over_cp_kg_m_s": 5.52e-5, "wick_radius_mm": 3.0, "autoignition_c": 363, "radiant_fraction": 0.22, "zone_ml": 100.0, "wick_ml": 0.1, "wick_w_k": 0.01, "plume_mol_s": 0.000918, "air_exchange_m": 1.0, "bottle_ml": 60.0, "glass_g": 80.0, "sibulkin": 0.763, "match_w": 50.0, "match_s": 1.0, "wick_mm": 4.5, "wick_least_mm": 1.0, "wick_most_mm": 9.0, "outside_mm": {"diameter": 34, "height": 29}, "fuels": {"note": "(Stage 587) its other fuels: each its transfer number, its film, its autoignition, its radiant share and the air its plume takes; the rest its make's",
+			"methanol": {"b_number": 2.775, "film_k_over_cp_kg_m_s": 5.52e-5, "autoignition_c": 464, "radiant_fraction": 0.22, "plume_mol_s": 0.000579},
+			"isopropanol": {"b_number": 3.782, "film_k_over_cp_kg_m_s": 5.52e-5, "autoignition_c": 399, "radiant_fraction": 0.22, "plume_mol_s": 0.00116}}},
 	"cartridge": {
 		"note": "(Stage 565) a cartridge burner (GAME_SPEC \u00a77, A gas burner's flame; \u00a713, The cartridge burner): its gas a liquid fuel's vapour (field \"cartridge\": its make's fuel, bore, gas wide open, least and primary air) from a rigid can of `can_ml` holding `fuel_g` of it and its vapour over it; its gas flows as a jet's, as the square root of its can's pressure over the room's, `gas_ml_min` at `rated_kpa` over it (its fuel's vapour pressure at `rated_c`, less one atmosphere); what boils its liquid is its can's heat, which the room's air gives back through `can_w_k`: so it cools and its flame weakens, and its flame goes out as it empties",
 		"can_ml": 450.0,

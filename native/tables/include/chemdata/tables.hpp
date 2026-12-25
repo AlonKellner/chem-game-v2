@@ -50,6 +50,7 @@ struct SpeciesRow {
 	chem::Atoms atoms{};
 	bool has_thermo = false;
 	double hf = 0.0, cp = 0.0, s0 = 0.0; // J/mol, J/mol/K, J/mol/K
+	bool hf_estimated = false; // (Stage 1165) hf rests on an estimate: one of `estimated` it is made from
 	bool wall = false;
 	double density = 0.0; // g/cm^3; 0: none given
 	double molar_volume = 0.0; // m^3/mol, derived (a dissolved species: from volume_cm3)
@@ -136,6 +137,14 @@ struct MaterialRow {
 	std::vector<CoupleRow> couples;
 };
 
+// (Stage 1225, GAME_SPEC §4.1 "A model"; docs/roadmap/MODELS.md §5, §6) the model a set is of, as a save, a journal and a
+// level name it: the engine it is run by ("1.0", chem::ENGINE_VERSION where it was made), its id, its version
+// ("2026.12.24.1") and its identity (the SHA-256 of its files: lab::files_sha256, lab::manifest_sha256). Empty: the
+// build's own, the official model.
+struct ModelName {
+	std::string engine, id, version, hash;
+};
+
 // A table set: the rows as read, and what is made of them. Made whole by load_tables and never copied or moved (its
 // reactions point at its table): held by a shared pointer, alive as long as a lab opened on it.
 struct TableSet {
@@ -161,11 +170,13 @@ struct TableSet {
 
 	std::optional<chem::SpeciesTable> made;
 	std::vector<chem::Reaction> reactions_made;
+
+	ModelName model; // (Stage 1225) the model it is of ("": read from data/ as it is, the official's files)
 };
 
 // The set of the files, or null with the reason in `why` ("species.json: species x: ..."): everything chem_datagen
-// refused is refused here, in the same words.
-std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why);
+// refused is refused here, in the same words. (Stage 1225) `model`: the model it is named as (chemdata::load_model's).
+std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why, ModelName model = {});
 
 // What the build embeds beside a table set and no set carries: the observer and the illuminant (optics/
 // cie_1931_2deg.csv, optics/d65.csv: the eye's, not a material's), and a conduit's flow law (flow.json: correlations

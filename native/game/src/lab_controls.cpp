@@ -25,7 +25,7 @@ auto Lab::Impl::control_now(const std::string &item_id, const std::string &contr
 	if (control == "cap" && i >= 0 && items[static_cast<size_t>(i)].pours_into >= 0 && items[static_cast<size_t>(i)].inverted) {
 		return items[static_cast<size_t>(i)].cap; // an upside-down vessel's cap (Stage 27)
 	}
-	if (control == "cap" && i >= 0 && outlet_of(items[static_cast<size_t>(i)]) != nullptr) {
+	if (control == "cap" && i >= 0 && (outlet_of(items[static_cast<size_t>(i)]) != nullptr || items[static_cast<size_t>(i)].kind == Kind::WaterTap)) { // (Stage 1164: a tap's handle)
 		return items[static_cast<size_t>(i)].cap; // a burette's stopcock (Stage 52)
 	}
 	if (control == "cap" && screw_cap(i)) {
@@ -347,8 +347,10 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 		record(item_id, control, on ? 1.0 : 0.0, by);
 		return true;
 	}
-	if (control == "cap" && ((x.pours_into >= 0 && x.inverted) || outlet_of(x) != nullptr)) { // (Stage 52: an outlet's stopcock)
+	if (control == "cap" && ((x.pours_into >= 0 && x.inverted) || outlet_of(x) != nullptr || x.kind == Kind::WaterTap)) { // (Stage 52: an outlet's stopcock)
 		x.cap = std::clamp(value, 0.0, 1.0);
+		x.fill_to_ml = 0.0; // (Stage 1378) a tap turned by hand: its fill let go
+		x.fill_into = -1;
 		record(item_id, control, x.cap, by);
 		return true;
 	}

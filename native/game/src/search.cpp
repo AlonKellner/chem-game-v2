@@ -1,4 +1,5 @@
 // Search in Supplies and in Storage (GAME_SPEC §13.1, Stage 61): lab/search.hpp.
+#include "lab/names.hpp"
 #include "lab/search.hpp"
 #include "kinds.hpp"
 #include "lab/conditions.hpp"
@@ -45,10 +46,11 @@ bool room_air(const SubstanceView &s, double gas_mol) {
 			(s.species == "nitrogen" || s.species == "oxygen" || (s.species == "carbon_dioxide" && s.mol <= 1e-3 * gas_mol) || (s.species == "steam" && s.mol <= 0.1 * gas_mol));
 }
 
-std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
+std::vector<std::string> keywords(const ItemView &v, std::string_view goal, bool secret) {
 	std::vector<std::string> out;
 	add_name(out, v.id);
 	add_name(out, v.label);
+	add_name(out, v.second_label); // (Stage 1170)
 	if (const KindDef *k = kind_def(v.kind); k != nullptr && !k->words.empty()) { // (Stage 184) its entry's words: a camera's, the viewer's
 		out.insert(out.end(), k->words.begin(), k->words.end());
 	} else {
@@ -73,8 +75,15 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 			continue;
 		}
 		holds = holds || !room_air(s, gas);
+		if (secret) {
+			continue; // (Stage 1170) found by its labels, not by what it holds
+		}
 		add_name(out, s.species);
 		add_name(out, s.formula);
+		if (const SubstanceName *known = name_of(s.species)) { // (Stage 1163) "table salt", "sodium chloride"
+			add_name(out, known->everyday);
+			add_name(out, known->scientific);
+		}
 		out.push_back(s.phase == 's' ? "solid" : s.phase == 'l' ? "liquid" : s.phase == 'g' ? "gas" : "dissolved");
 		if (s.phase == 'a') {
 			out.push_back("solution");
@@ -86,7 +95,7 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 	const chem::SpeciesTable &table = table_of(v.table); // (Stage 148: the item's lab's)
 	std::vector<std::pair<int, double>> units;
 	double most = 0.0;
-	for (int k = 0; k < table.species_count(); ++k) {
+	for (int k = 0; !secret && k < table.species_count(); ++k) {
 		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ k });
 		if (d.retired) {
 			const double mol = mol_of(v.contents, std::string(d.id), &table);
@@ -101,6 +110,10 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 			const chem::SpeciesDef &d = table.species(chem::SpeciesId{ k });
 			add_name(out, std::string(d.id));
 			add_name(out, std::string(d.formula));
+			if (const SubstanceName *known = name_of(d.id)) { // (Stage 1163) a solution's own: "washing soda"
+				add_name(out, known->everyday);
+				add_name(out, known->scientific);
+			}
 		}
 	}
 	if ((v.kind == "vessel" || v.kind == "balloon") && !holds) {

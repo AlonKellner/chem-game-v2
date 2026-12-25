@@ -48,11 +48,22 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 // bins and the slopes the pass reads between them), those that overlap merged, at most `most`, the brightest; the
 // pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed. (Stage 498)
 // While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
-// is straight between them, and a band's middle is its mean.
-std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
-// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL)
+// is straight between them, and a band's middle is its mean. (Stage 1222) Twelve by default: their 24 cuts the pass's
+// most (potassium's four runs, split, at the feed's depth).
+std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 12);
+// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL: Stage 1222, a
+// 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
+// (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
+// flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
+// (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
+// Lorentz half width over its Doppler 1/e width (data/flame.json's "damping")
+double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
+// (Stage 1296) an element's free-atom fraction in the flame: of its atoms, those free and neutral, which alone emit and take
+// back its lines (its molecules' bands keep the rest)
+double free_fraction(const std::string &element);
+double damping_of(const std::string &element, double nm, double kelvin);
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
 // "spirit")
@@ -75,6 +86,7 @@ struct Spirit {
 	// and radiant share); its wick out of its collar, mm: as it is made, and the least and the most it is turned to
 	std::string fuel = "ethanol";
 	double wick_mm = 0.0, wick_least_mm = 0.0, wick_most_mm = 0.0;
+	double outside_diameter = 0.0, outside_height = 0.0; // (Stage 783) its bottle and collar, as it stands in a vessel, m
 };
 const Spirit &spirit();
 // (Stage 587) a spirit burner of a fuel: ethanol's, or another's of data/flame.json's "spirit" "fuels"; none for one it lacks
@@ -85,6 +97,29 @@ const Spirit *spirit_of(const std::string &fuel);
 double wick_share(const Spirit &s, double mm);
 // its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
 double wick_kg_s(const Spirit &s);
+
+// (Stage 770, GAME_SPEC §7 A flame put out) a fuel by its atoms of carbon, hydrogen and oxygen and its enthalpy of
+// formation as a gas, J/mol
+struct Fuel {
+	double c = 0.0, h = 0.0, o = 0.0, hf = 0.0;
+	double oxygen() const { return c + 0.25 * h - 0.5 * o; } // the oxygen a mole of it burns with, mol
+};
+// a species' (a gas, or a liquid's vapour: its formula of C, H and O alone); false: none
+bool fuel_of(const chem::SpeciesTable &table, chem::SpeciesId id, Fuel &out);
+// the adiabatic temperature, K, of a fuel burnt to carbon dioxide and steam with as much of a gas (`x`: its fractions by
+// the table's species) as brings the oxygen it needs, all from `kelvin`, at the table's heat capacities (constant): the
+// gas's other species heated with what it makes. 0: the gas has no oxygen
+double adiabatic_k(const chem::SpeciesTable &table, const Fuel &fuel, const std::vector<double> &x, double kelvin);
+// the critical flame temperature, K: a flame goes out where its fuel's adiabatic temperature in the gas it draws falls
+// under it (the thermal theory of extinction). Methane's and heptane's, each at carbon dioxide's measured cup-burner
+// concentration in air at 25 C (data/flame.json "spirit" "extinction"), their mean
+double critical_k(const chem::SpeciesTable &table);
+// the room's air (0.79 nitrogen, 0.21 oxygen, dry) with a share `co2` of carbon dioxide, by the table's species
+std::vector<double> air_with_co2(const chem::SpeciesTable &table, double co2);
+// carbon dioxide's share of such air at which a fuel's adiabatic temperature from 25 C is the critical one (its
+// extinguishing concentration as this law has it); 0: it never burns, 1: none puts it out
+double co2_limit(const chem::SpeciesTable &table, const Fuel &fuel);
+
 // (Stage 514, GAME_SPEC §7, A gas burner's flame; §13, The Bunsen burner; data/flame.json's "bunsen") A gas burner's
 // flame, its gas burned as it comes
 struct Bunsen {

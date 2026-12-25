@@ -9,7 +9,14 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # swaps): 4 until its library exists
 # (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
 # "$1" of "$10 a month" to make, and ran what stood between backquotes
-text = '$(subst ','\'',$(value $(1)))'
+# (Stage 1383) a line break too, from the environment (CHEM_NL): make ended the command at it, and the shell said
+# "unexpected EOF while looking for matching `'", which read as the apostrophe's fault
+define CHEM_NL
+
+
+endef
+export CHEM_NL
+text = '$(subst $(CHEM_NL),'"$$CHEM_NL"',$(subst ','\'',$(value $(1))))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
@@ -46,8 +53,10 @@ _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/t
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
+# (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
+DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -58,7 +67,7 @@ BUILD_ASAN := native/build-asan
 core: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name core --build $(BUILD_CORE) -- $(CMAKE) --build $(BUILD_CORE) -j $(JOBS)
 core-config:
-	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON > /dev/null
 # (Stage 190) one binary of the tree, not every one: the inner loop's build (`make lab-tests`, then a filter)
 lab-tests chem-tests chem-tool chemsim: core-config
@@ -124,7 +133,7 @@ pass-ab:
 #   make pass-cpu-profile [ONLY=viewer] [TOP=25]
 BUILD_PROF := native/build-prof
 pass-cpu-profile: chem-tool
-	@$(CMAKE) -S native -B $(BUILD_PROF) $(call gen,$(BUILD_PROF)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	@$(CMAKE) -S native -B $(BUILD_PROF) $(call gen,$(BUILD_PROF)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF -DCHEM_PASS_PROFILE=ON > /dev/null
 	$(SLOT) --slots $(JOBS) --kind build --name pass-cpu-profile --build $(BUILD_PROF) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_PROF) -j $(JOBS) --target chem_tool
@@ -135,7 +144,7 @@ pass-cpu-profile: chem-tool
 # blind to; TRY=data/plays/a.json,data/plays/b.json says what each further play would add
 #   make pass-coverage [TRY=data/plays/tubing.json] [TOP=30]
 pass-coverage:
-	@$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	@$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON > /dev/null
 	$(SLOT) --slots $(JOBS) --kind build --name pass-coverage --build $(BUILD_COV) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_COV) -j $(JOBS) --target chem_tool
@@ -194,7 +203,7 @@ pass-times: native
 #   make check                      # every entry
 #   make check AREA=core|lab        # chem_tests | lab_tests and the C API
 #   make check TC="conservation*"   # chem_tests -tc=<filter> (--no-skip with SKIP=0)
-#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp": its -sf=*<file>
+#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp[,test_b.cpp]": its -sf=*<file>, each
 # (Stage 190) a filter builds its binary alone (chem-tests, lab-tests), not the whole tree
 AREA ?= all
 TC ?=
@@ -209,14 +218,16 @@ check_re_lab := ^lab|^capi
 check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if $(TC), TC='$(TC)',)$(if $(LTC), LTC='$(LTC)',)$(if $(LSF), LSF='$(LSF)',)
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
+	@[ -z "$(LTC)$(LSF)" ] || { echo "!! TC= filters chem_tests, LTC= and LSF= lab_tests: run them as two checks (Stage 1453)" >&2; exit 2; }
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" --away "$(check_hint)" -- \
 		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
+	$(if $(LSF),@python3 -I tools/remote.py lsf "$(LSF)",)
 	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" --away "$(check_hint)" -- \
-		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(subst $(comma),$(comma)*,$(LSF))",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
-		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
+		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure --no-tests=error -R '$(check_re_$(AREA))'
 endif
 
 # (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
@@ -287,7 +298,7 @@ gate-clear-cache:
 # capture; Stage 84).
 PICTURES ?= 1
 native:
-	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
 	@touch $(BUILD_EXT)/.asked
 	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
@@ -307,7 +318,7 @@ native:
 PICTURES_FILE ?= $(GODOT_PROJECT)/pictures/supplies.json
 PICTURE_BENCHES := $(wildcard data/benches/*.json)
 pictures:
-	$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind build --name chem_tool --build $(BUILD_CORE) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
@@ -402,7 +413,7 @@ gates-full:
 # entry by the files it reached; main's verification maps again after its full run
 BUILD_COV := native/build-cov
 cov-build:
-	$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+	$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo $(DEBUG_SET) \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON
 	$(SLOT) --slots $(JOBS) --kind build --name cov-build --build $(BUILD_COV) -- $(CMAKE) --build $(BUILD_COV) -j $(JOBS)
 # (Stage 189) the map in the utility class (tools/qos.sh): below every run a person waits on. (Stage 210) Made nightly
@@ -415,6 +426,11 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 1479) the files a merge of any branch would leave in conflict, with main and with others merged before it; tried in
+# no worktree and leaving no mark (never a bare git merge-tree: the drivers mark the git directory it runs in)
+.PHONY: conflicts
+conflicts:
+	@python3 -I tools/land.py conflicts '$(B)' '$(ONTO)'
 # (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
 # (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
@@ -540,18 +556,22 @@ verify-check: core
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
 RECORDS_REMOTE ?= 1
+# (Stage 1318) ONLY='a b' names the same as ID=a,b, as it does for pace-parts: it was ignored without a word, and every record made
+empty :=
+space := $(empty) $(empty)
+RECORD_IDS = $(if $(strip $(ID)),$(ID),$(subst $(space),$(comma),$(strip $(ONLY))))
 # (Stage 801; the user, 2026-12-22, inbox q371) on GitHub's runners by default, the records written back here (the lab is
 # Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
 ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
 verify-record:
-	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(RECORD_IDS),--ids $(RECORD_IDS)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
 		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make records makes them here (LOCAL=only ID=...)"
 else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(RECORD_IDS),--ids $(RECORD_IDS)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
 endif
@@ -819,7 +839,7 @@ ask-wait:
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
-	@python3 -I tools/status.py clear
+	@python3 -I tools/status.py clear --who $(call text,WHO)
 usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 # (Stage 1009, docs/WORKFLOW.md "The target") landings per usage week, now: what every session maximises
@@ -844,9 +864,10 @@ inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
-# fix-forward stage)
+# fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which
+# wait; DROP=N WHY='...': a stage given up)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(DROP),drop $(DROP) $(call text,WHY),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,) $(if $(filter 1,$(ALL)),--all,))))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
@@ -884,13 +905,14 @@ pace-parts: core
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
 # with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+# (Stage 1459) WHOLE=1: one in parts whose play is another than its record's, accepted dearer: its whole, then its parts
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
 	@$(SLOT) --slots $$(python3 -I tools/check_pace.py --slots-for $(JOBS) $(ONLY)) --kind test --name "pace-hold$(ONLY_KEY)" \
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \
@@ -949,6 +971,15 @@ play-ready: native
 	@echo "play-ready: built; make run opens the game"
 	@# (Stage 477) the branch's gate asked on its pushed tip (none runs on a push), beside the user's look
 	@python3 -I tools/commit_gate.py ask --no-wait || true
+
+# (Stage 1332) The eye's glare on the GPU held to the reference (data/plays/glare.json, LAB_GLARE_PROBE; tools/glare_check.py):
+# under a plain flame lit the picture the same with it and without it, beside sodium's flame at 1 % the GPU's veil within a
+# tenth of the reference's. Headless first (the play alone), then the GPU's window (never shown), time-limited.
+glare-check: native
+	mkdir -p build/glare
+	$(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json && \
+		LAB_GLARE_PROBE=20 LAB_SHOTS=$(CURDIR)/build/glare LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/data/plays/glare.json' 2>&1 | tee build/glare/run.log
+	python3 -I tools/glare_check.py build/glare/run.log
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless

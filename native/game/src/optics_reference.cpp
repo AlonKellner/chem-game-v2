@@ -101,6 +101,8 @@ inline double clamp(double v, double lo, double hi) {
 
 // (Stage 485) the source's own numbers of the scene's layout, the lab's
 static_assert(shader::SHAPE_BLOCK == optics_layout::SHAPE_BLOCK && shader::SEDIMENT_AT == optics_layout::SEDIMENT_AT && shader::SEDIMENT_SLABS == optics_layout::SEDIMENT_SLABS);
+// (Stage 1332) and the glare's head
+static_assert(shader::GLARE_HEAD == OpticsGlare::HEAD && shader::GLARE_MOST == OpticsGlare::MOST && shader::GLARE_REACH == OpticsGlare::REACH && shader::GLARE_FINE_REACH == OpticsGlare::FINE_REACH);
 
 double optics_through(const OpticsScene &scene, int x, int y, double nm) {
 	if (!shader::ready(scene)) {
@@ -2487,6 +2489,7 @@ static void displayed(const OpticsScene &scene, double rgb[3]) {
 		for (int k = 0; k < 3; ++k) {
 			rgb[k] *= scene.exposure; // (Stage 90) at the display's exposure, as the pass shows it
 		}
+		optics_display_light(rgb, scene.lights_level, scene.exposure); // (Stage 1275) the eye's hue shift past the display's reach, its shoulder
 		return;
 	}
 	const shader::Use use(scene);
@@ -2497,8 +2500,33 @@ static void displayed(const OpticsScene &scene, double rgb[3]) {
 	}
 }
 
-double optics_exposure_target(double brightest, double level) {
-	return shader::exposure_target(brightest, level);
+double optics_pupil_mm2(double adapting_cd_m2) {
+	return shader::to_double(shader::pupil_mm2(adapting_cd_m2));
+}
+
+void optics_bezold_bruecke(double rgb[3], double cd_m2, double adapting_cd_m2) {
+	const shader::vec3 c = shader::bezold_bruecke(shader::vec3(rgb[0], rgb[1], rgb[2]), cd_m2, adapting_cd_m2);
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
+void optics_shoulder(double rgb[3]) {
+	const shader::vec3 c = shader::shoulder(shader::vec3(rgb[0], rgb[1], rgb[2]));
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
+void optics_whiten(double rgb[3]) {
+	const shader::vec3 c = shader::whiten(shader::vec3(rgb[0], rgb[1], rgb[2]));
+	rgb[0] = shader::to_double(c.x), rgb[1] = shader::to_double(c.y), rgb[2] = shader::to_double(c.z);
+}
+
+void optics_display_light(double rgb[3], double level, double exposure) {
+	optics_bezold_bruecke(rgb, 100.0 * level / std::max(exposure, 1e-6), 100.0 * level);
+	optics_whiten(rgb);
+	optics_shoulder(rgb);
+}
+
+double optics_exposure_target(double level) {
+	return shader::exposure_target(level);
 }
 
 double optics_exposure_step(double exposure, double target, double dt) {
@@ -2534,6 +2562,77 @@ void optics_pixel(const OpticsScene &scene, int x, int y, double rgba[4]) {
 		rgba[c] = srgb_encode(rgb[c]);
 	}
 	rgba[3] = 1.0; // the wall where no body is (GAME_SPEC §12.3: the room and the bodies one picture)
+}
+
+// (Stage 1332) the eye's glare as the pass draws it: its steps in the order the GPU's host dispatches them
+std::vector<double> optics_glare_drawn(const std::vector<double> &rgb, int w, int h, const OpticsGlare &glare) {
+	const size_t n = static_cast<size_t>(w > 0 ? w : 0) * static_cast<size_t>(h > 0 ? h : 0);
+	std::vector<double> veil(n * 3, 0.0);
+	if (glare.levels <= 0 || n == 0 || rgb.size() != n * 3) {
+		return veil;
+	}
+	float head32[OpticsGlare::HEAD];
+	optics_glare_head(glare, w, h, head32);
+	std::array<double, OpticsGlare::HEAD> head{};
+	std::copy(head32, head32 + OpticsGlare::HEAD, head.begin());
+	shader::glare_heads = head.data();
+	std::vector<shader::vec3> store;
+	shader::glare_store = &store;
+	const int levels = glare.levels;
+	store.assign(static_cast<size_t>(shader::glare_u(levels)), shader::vec3(0.0));
+	for (size_t i = 0; i < n; ++i) {
+		store[i] = shader::glare_excess(shader::vec3(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]));
+	}
+	for (int l = 1; l < levels; ++l) {
+		for (int y = 0; y < shader::glare_h(l); ++y) {
+			for (int x = 0; x < shader::glare_w(l); ++x) {
+				shader::glare_down(l, x, y);
+			}
+		}
+	}
+	for (int l = levels - 1; l >= 0; --l) {
+		for (int y = 0; y < shader::glare_h(l); ++y) {
+			for (int x = 0; x < shader::glare_w(l); ++x) {
+				shader::glare_across(l, x, y);
+			}
+		}
+		if (l == 0) {
+			break;
+		}
+		for (int y = 0; y < shader::glare_h(l); ++y) {
+			for (int x = 0; x < shader::glare_w(l); ++x) {
+				shader::glare_upward(l, x, y);
+			}
+		}
+	}
+	for (int y = 0; y < h; ++y) {
+		for (int x = 0; x < w; ++x) {
+			const shader::vec3 v = shader::glare_veil(x, y);
+			const size_t at = (static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 3;
+			veil[at] = v.x, veil[at + 1] = v.y, veil[at + 2] = v.z;
+		}
+	}
+	shader::glare_store = nullptr;
+	shader::glare_heads = nullptr;
+	return veil;
+}
+
+void optics_glare_shown(uint8_t rgba[4], const double rgb[3], const double veil[3], double level, double exposure) {
+	// (the display's level and exposure, as a scene shown at them gives them to the source)
+	static thread_local OpticsScene at;
+	at.lights_level = level;
+	at.exposure = static_cast<float>(exposure);
+	const OpticsScene *was = shader::current;
+	shader::current = &at;
+	const shader::vec4 seen(rgba[0] / 255.0, rgba[1] / 255.0, rgba[2] / 255.0, rgba[3] / 255.0);
+	const shader::vec4 c = shader::glare_shown(seen, shader::glare_excess(shader::vec3(rgb[0], rgb[1], rgb[2])), shader::vec3(veil[0], veil[1], veil[2]));
+	shader::current = was;
+	if (c == seen) {
+		return; // (as it was, to the byte)
+	}
+	rgba[0] = static_cast<uint8_t>(std::lround(std::clamp(c.x, 0.0, 1.0) * 255.0));
+	rgba[1] = static_cast<uint8_t>(std::lround(std::clamp(c.y, 0.0, 1.0) * 255.0));
+	rgba[2] = static_cast<uint8_t>(std::lround(std::clamp(c.z, 0.0, 1.0) * 255.0));
 }
 
 std::vector<uint8_t> optics_picture(const OpticsScene &scene, int x, int y, int w, int h) {

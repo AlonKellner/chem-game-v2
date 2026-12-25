@@ -179,12 +179,21 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			if (!was && g >= 0.001) {
 				was = 1;
 				if (!quiet && !by_hand) {
-					note(Notice::Event, x.id, named(t, s) + " appeared in " + x.id);
+					// (Stage 1170, R-LESSON-2) a secret vessel's by what an eye sees of it
+					if (!secret_now()) {
+						note(Notice::Event, x.id, named(t, s) + " appeared in " + x.id);
+					} else if (def.phase != Phase::Aqueous) {
+						note(Notice::Event, x.id, (def.phase == Phase::Solid ? "a solid" : "a liquid") + std::string(" appeared in ") + x.id);
+					}
 				}
 			} else if (was && g < 0.0001) {
 				was = 0;
 				if (!quiet && !by_hand) {
-					note(Notice::Event, x.id, named(t, s) + " is used up in " + x.id);
+					if (!secret_now()) {
+						note(Notice::Event, x.id, named(t, s) + " is used up in " + x.id);
+					} else if (def.phase == Phase::Solid) {
+						note(Notice::Event, x.id, "a solid is gone from " + x.id); // (Stage 1170)
+					}
 				}
 			}
 		}
@@ -203,7 +212,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			const Reaction &reaction = sim->rated()[r];
 			if (!on && mol >= 1e-7) {
 				on = 1;
-				if (!quiet) {
+				if (!quiet && !secret_now()) { // (Stage 1170: its text may name what is there)
 					const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
 					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
 					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
@@ -220,7 +229,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				// §7): it goes on. A reaction that stops (at its balance, with nothing to go with) carries nothing
 			} else if (on == 2) {
 				on = 0;
-				if (!quiet) {
+				if (!quiet && !secret_now()) {
 					std::string name(reaction.id());
 					std::replace(name.begin(), name.end(), '_', ' ');
 					note(Notice::Detail, x.id, x.id + ": " + name + " stopped");
@@ -276,7 +285,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		// a pour running, stopping, and its vessel run dry (Stage 28)
 		if (!quiet) { // (a bench that opens past a range is told at its first reading)
-			past_tested(x, its);
+			if (!secret_now()) { // (Stage 1170: it names the salt)
+				past_tested(x, its);
+			}
 		}
 		if (x.kind == Kind::Vessel) {
 			double rate = 0.0;
@@ -710,7 +721,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		sim->step(step_trace);
 		after = now();
 		const StepTrace &trace = step_trace;
-		const Violations violations = check_all(table(), trace, sim->equilibria());
+		const Violations violations = check_all(table(), trace, sim->equilibria(), &sim->equilibria_by());
 		checked = now();
 		if (!violations.empty()) {
 			return stop(why, violations[0]);
@@ -731,6 +742,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
 		return stop(why, wp2);
 	}
+	tally_signs(); // (Stage 1165, §13.24) what each reaction turned in the step, for the signs
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning
@@ -767,6 +779,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	breathe(chem::ticks_seconds(sim->step_ticks())); // (Stage 1220) what the room's air does to the person at the bench
 	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
 	bump_liquids(); // (Stage 802: a liquid with no nucleus held from boiling in its bulk, or let go)
 	if (!trials.empty()) {
@@ -776,11 +789,13 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	if (world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS)) {
 		detect(false);
 		watch_controllers();
+		next_sign_quarter(); // (Stage 1165)
 	}
 	if (!signals_step(why)) {
 		note(Notice::Danger, "", why + ": the lab stopped");
 		return false;
 	}
+	open_if_solved(); // (Stage 1170)
 	burst_balloons();
 	cost_check += checked - after;
 	cost_lab += (before - began) + (now() - checked);
@@ -879,7 +894,12 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	}
 	// (Stage 265) the rest onto the floor under it, into the puddle there (off the bench: the tray's)
 	const int tray_at = find("tray");
-	const CellId onto = rest.empty() ? CellId{} : v.col >= 0 ? puddle_at(item_x_cm(v)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
+	// (Stage 1319) and where its puddle is not to be made yet (another burst in this step before it): by the tray, whose
+	// liquid goes on to the floor at the next step
+	CellId onto = rest.empty() || v.col < 0 ? CellId{} : puddle_at(item_x_cm(v));
+	if (!rest.empty() && onto.index < 0 && tray_at >= 0) {
+		onto = items[static_cast<size_t>(tray_at)].cell;
+	}
 	EdgeId spill;
 	const bool spills = onto.index >= 0 && world().connect(v.cell, onto, HANDLED, &spill) == Refusal::None;
 	if (!gas.empty()) {
