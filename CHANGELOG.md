@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1316; puzzles 65, 67, 68 and 69, bases bring metals out)
-
-- Four puzzles in a new section, "Bases bring metals out, acids take them back": the blue out of the water, the white
-  that vanishes, too much on purpose (all of the soda parts rust from zinc's white) and the base that cannot go too far
-  (ammonia). `docs/TDD_1316_BASES_BRING_METALS_OUT.md`.
-
 ## Unreleased (2026-12-25, Stage 1312; puzzles 57, 58, 60 and 61, a salt is two halves)
 
 - Four puzzles: everything back (each solid by a different door), four salts from four bottles, without a bubble (the
@@ -103,6 +97,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1330.3 (2026-12-25, Stage 1316; puzzles 65, 67, 68 and 69, bases bring metals out)
+
+- Four puzzles in a new section, "Bases bring metals out, acids take them back": the blue out of the water, the white
+  that vanishes, too much on purpose (all of the soda parts rust from zinc's white) and the base that cannot go too far
+  (ammonia). `docs/TDD_1316_BASES_BRING_METALS_OUT.md`.
 
 ## 0.1330.2 (2026-12-25, Stage 1313; puzzles 62 and 64, which metals acid takes)
 
