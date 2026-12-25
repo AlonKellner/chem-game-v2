@@ -410,6 +410,7 @@ const Object &bench() {
 			K("areas", ARRAY).el(OBJECT).of_(area()).d("(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps"),
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
+			K("products_hidden", BOOL).d("(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;

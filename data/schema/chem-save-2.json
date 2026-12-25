@@ -541,6 +541,9 @@
         "seed": {
           "type": "integer"
         },
+        "products_hidden": {
+          "type": "boolean"
+        },
         "hands": {
           "type": "integer"
         },
