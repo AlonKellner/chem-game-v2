@@ -5209,6 +5209,141 @@
 			"DOI": "10.1021/acs.jpcc.5b08848"
 		},
 		{
+			"id": "niosh1994idlh",
+			"type": "report",
+			"title": "NIOSH Documentation for Immediately Dangerous to Life or Health Concentrations (IDLH)",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/idlh/intridl4.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007ammonia",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Ammonia",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0028.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007bromine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Bromine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0064.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007chlorine",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Chlorine",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0115.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "niosh2007sulfurdioxide",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0575.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						24
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "nist2026srd46",
 			"type": "dataset",
 			"title": "NIST Critically Selected Stability Constants of Metal Complexes (SRD 46)",

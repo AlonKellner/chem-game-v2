@@ -452,7 +452,18 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None):
 			print(f"check_pace: !! {i}: no record, or not every part of {n} complete: {sorted(got)}")
 			bad += 1
 			continue
+		missed = [k for k in range(n) if got[k].get('missed_end')]
+		if missed:  # (Stage 1300) its cost is of another stretch than the points say (946, 1280: read as a part 3 times as dear)
+			print(f"check_pace: !! {i}: part {', '.join(map(str, missed))} never stood on the point it ends at: not recorded. The points are not "
+				  f"this build's (make verify-record ONLY={i}, then pace-parts), or a play resumed from a point is not the whole play")
+			bad += 1
+			continue
 		parts = [part_row(got[k]) for k in range(n)]
+		apart = parts_sum_apart(kept, parts)
+		if apart:  # (Stage 1300)
+			print(f"check_pace: !! {i}: {apart}: not recorded")
+			bad += 1
+			continue
 		was = kept.get('parts') or []
 		if recut is not None:  # (Stage 940) a re-cut: its ceilings made again, held to main's build on this cut
 			mains = recut.get(i) or []
@@ -747,6 +758,20 @@ def beside_main(rec, mains, rules):
 	return {**rec, 'owed': {**was, 'why': was.get('why') or "main's own"}} if new else rec
 
 
+NEAR = 0.02  # (Stage 1323) an ARM count turned into the Mac's is that far off at most, 95 in 100 within 1.27 % (docs/TDD_1317)
+
+
+def near_ceiling(run, rec, rules, within=NEAR):
+	"""(Stage 1323; the inbox, q-Gate-1317b) Whether RUN's instructions are so close to REC's ceiling, over or under, that a
+	count WITHIN of them would be judged otherwise: such a one is the Mac's own to judge."""
+	def dear(k):
+		as_if = {**run, **{q: run[q] * k for q in WORK if run.get(q)}}
+		if run.get('x100'):
+			as_if['x100'] = {**run['x100'], **{q: run['x100'][q] * k for q in WORK if run['x100'].get(q)}}
+		return any(kind == 'work' for kind, _ in misses(as_if, rec, rules))
+	return dear(1.0 + within) and not dear(1.0 - within)
+
+
 def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
 	over, 0 with none (or none counted: said). (Stage 1074) BESIDE: {"sha", "said", "figures"} of main's own hold on the main
@@ -760,6 +785,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen, unseen = 0, 0, 0
 	unrated, dearer = [], []
+	arm = {'counted': [], 'near': [], 'mains': []}  # (Stage 1323) what a hold on ARM judged, for the ask and the land
 	figures = {}  # (Stage 991) every experiment's instructions as played, for main's holds to keep beside the tip
 	ended = []  # (Stage 1159; Watch) those that did not complete under `pace` (TDD 923): named in the last line, not passed quietly
 	for i in ids:
@@ -792,6 +818,8 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 				print(f'  !! pace: {i}: not compared: {m}')
 			continue
 		seen += 1
+		arm['counted'].append(i)
+		arm['near'] += [i] * (ratios is not None and near_ceiling(run, rec, pace['rules']))
 		found = [(k, m) for k, m in every if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
 			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
@@ -800,6 +828,7 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 			left = [(k, m) for k, m in misses(run, beside_main(rec, mains[i], pace['rules']), pace['rules']) if k == 'work']
 			for m in [m for _, m in found if m not in [n for _, n in left]]:
 				print(f"!! pace: main's own: {i}: {m}; main at {str(beside.get('sha'))[:9]} is as dear ({beside.get('said')})")
+			arm['mains'] += [i] * (not left)
 			found = left
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
@@ -811,13 +840,15 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	said += [f"{len(ended)} not complete under pace, their instructions not held ({', '.join(ended)})"] * bool(ended)
 	if unrated:
 		print(f"  !! pace: {len(unrated)} with no ratio in {ARM}, held to nothing: {', '.join(unrated)}")
+	if ratios is not None:
+		print(f"check_pace: arm {json.dumps(arm)}")  # (Stage 1323) one line: tools/land.py arm_counts reads it
 	print(f"check_pace: figures {json.dumps(figures, sort_keys=True)}")  # (Stage 991) one line: tools/main_holds.py reads it
 	print(f"check_pace: {seen} of {len(ids)} experiments' instructions held to {PACE}: " + (', '.join(said) or 'ok'))
 	here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 	if runs is None and os.path.realpath(tool).startswith(os.path.realpath(here) + os.sep):
 		sys.path.insert(0, os.path.join(here, 'tools'))
 		import ask_complete  # (Stage 1001) what was held, for the sign-off's ask: this tree's own build alone
-		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0)
+		ask_complete.pace_seen(here, asked, 1 if bad or unseen else 0, dearer)
 	if os.environ.get('PACE_DEARER') and dearer and not unseen and not unrated:
 		with open(os.environ['PACE_DEARER'], 'w') as f:  # (Stage 1127) for a land: all that failed is these, dearer
 			json.dump(dearer, f)
@@ -864,6 +895,19 @@ def os_exists(path):
 		return False
 
 
+PARTS_APART = 0.1  # (Stage 1300) main's parts have held 0.94 to 1.01 of their whole's samples in every record since Stage 299
+
+
+def parts_sum_apart(whole, parts):
+	"""(Stage 1300) Why PARTS' rows are not the parts of WHOLE's play, or None: the samples they hold (one a minute of the lab's
+	clock) are not about the whole's. A part that plays past its end holds the next ones' too."""
+	mine = sum(p['samples'] for p in parts)
+	if abs(mine - whole['samples']) <= max(len(parts), PARTS_APART * whole['samples']):
+		return None
+	return (f"its {len(parts)} parts hold {mine} samples {[p['samples'] for p in parts]}, the whole {whole['samples']}: "
+		+ ("a part plays past its end" if mine > whole['samples'] else "a stretch is in no part") + ", or the whole's record is another play's")
+
+
 def points_apart(experiments, parts, read):
 	"""(Stage 820) What a play of a part would refuse, told without one: EXPERIMENTS (data/pace.json's) in PARTS
 	(bench/verify/parts.json, {id: how many}) whose parts are not recorded from the golden record's points as they are,
@@ -879,6 +923,8 @@ def points_apart(experiments, parts, read):
 			out.append(f'{i}: {len(have)} parts in data/pace.json, {n} in bench/verify/parts.json: make pace-parts ID={i}')
 		elif any(q.get('points') != now for q in have):
 			out.append(f"{i}: its pace parts were recorded from other points than its golden record's: make pace-parts ID={i}")
+		elif parts_sum_apart(row, have):  # (Stage 1300)
+			out.append(f"{i}: {parts_sum_apart(row, have)}: make pace-parts ID={i}")
 	return out
 
 
@@ -944,7 +990,21 @@ def self_test_1176():
 			TIMES = saved
 
 
+def self_test_1323():
+	"""(Stage 1323) A count near its ceiling, over or under, at either cap, is named; one well under or well over is not."""
+	rules = {'steps_over': 0.1, 'work_over': 0.25, 'cpu_share': 0.5}
+	top = 1.0 + rules['work_over']
+	row = {'all_steps': 100, 'most_steps': 10, 'all_cpu': 1000.0, 'least_cpu': 1000.0, 'work_all': 1000.0, 'work_most': 100.0}
+	rec = {**row, 'x100': dict(row)}
+	times = lambda k: {**row, **{q: row[q] * k for q in WORK}}
+	at = lambda k, x=1.0: {'ended': 'complete', **times(k), 'x100': times(x)}
+	for k, x, want in ((1.0, 1.0, False), (top * 0.99, 1.0, True), (top * 1.01, 1.0, True), (top * 0.97, 1.0, False),
+			(top * 1.03, 1.0, False), (1.0, top * 0.99, True), (1.0, top * 1.03, False)):
+		assert near_ceiling(at(k, x), rec, rules) is want, (k, x, want)
+
+
 def self_test():
+	self_test_1323()
 	self_test_1159()
 	self_test_1176()
 	self_test_1181()
@@ -1255,11 +1315,11 @@ def self_test():
 	PACE = saved
 	# (Stage 820) the parts' points against the golden record's: alike, made again (670's alum), one part left, none
 	pts = lambda *ds: '\n'.join(json.dumps({'point': {'digest': d * 16}}) for d in ds) + '\n'
-	of = lambda *ds: {'points': ''.join((d * 16)[:12] for d in ds)}
+	of = lambda *ds: {'points': ''.join((d * 16)[:12] for d in ds), 'samples': 30}
 	for what, rows, count, text, fires in (
-			('alike', {'a': {'parts': [of('1', '2')] * 3}}, 3, pts('1', '2'), 0), ('made again', {'a': {'parts': [of('1', '2')] * 3}}, 3, pts('1', '3'), 1),
-			('one part of three', {'a': {'parts': [of('1', '2')] * 2 + [of('1', '3')]}}, 3, pts('1', '2'), 1),
-			('a part fewer', {'a': {'parts': [of('1', '2')] * 2}}, 3, pts('1', '2'), 1), ('no pace', {}, 3, pts('1'), 0), ('whole', {'a': {}}, 1, '', 0)):
+			('alike', {'a': {'samples': 90, 'parts': [of('1', '2')] * 3}}, 3, pts('1', '2'), 0), ('made again', {'a': {'samples': 90, 'parts': [of('1', '2')] * 3}}, 3, pts('1', '3'), 1),
+			('one part of three', {'a': {'samples': 90, 'parts': [of('1', '2')] * 2 + [of('1', '3')]}}, 3, pts('1', '2'), 1),
+			('a part fewer', {'a': {'samples': 90, 'parts': [of('1', '2')] * 2}}, 3, pts('1', '2'), 1), ("parts past their ends", {'a': {'samples': 45, 'parts': [of('1', '2')] * 3}}, 3, pts('1', '2'), 1), ('no pace', {}, 3, pts('1'), 0), ('whole', {'a': {}}, 1, '', 0)):
 		if len(points_apart(rows, {'a': count}, lambda i: text)) != fires:
 			bad += 1
 			print(f'check_pace --self-test: points: {what}: {points_apart(rows, {"a": count}, lambda i: text)}')
@@ -1289,7 +1349,7 @@ def self_test():
 			for what, mains, why, want, ceiling in (('recorded', [m, m], 'the user, q529', 0, 120),
 					('no WHY', [m, m], None, 1, 50), ('over main', [m, up('work_all', 0.8)], 'w', 1, 50),
 					('main short', [m], 'w', 1, 50)):
-				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'parts': old_parts}}}, open(PACE, 'w'))
+				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'samples': 100, 'parts': old_parts}}}, open(PACE, 'w'))
 				runs = os.path.join(d, 'runs.jsonl')
 				with open(runs, 'w') as f:
 					for k in range(2):
@@ -1300,6 +1360,28 @@ def self_test():
 				if code != want or got[0]['work_all'] != ceiling or (want == 0) != ('work_why' in got[0]):
 					bad += 1
 					print(f"check_pace --self-test: re-cut recorded: {what}: {code}, {got[0]}")
+		finally:
+			PACE = saved_pace
+		for what, counts, off in (('as main', [95, 70, 65, 90], False), ('a sample lost at each cut', [94, 69, 64, 89], False),
+				('946: two parts past their ends', [313, 221, 64, 87], True), ('1280: one', [101, 220, 62, 94], True), ('a stretch lost', [95, 70, 90], True)):
+			if bool(parts_sum_apart({'samples': 320}, [{'samples': c} for c in counts])) != off:  # (Stage 1300)
+				bad += 1
+				print(f"check_pace --self-test: the parts' sum: {what}")
+		try:  # (Stage 1300) a part that missed its end is not recorded, re-cut or not; one that stood on it is
+			PACE = os.path.join(d, 'pace.json')
+			for missed, recut, want in ((None, None, 0), (1, None, 1), (1, {'alum': [m, m]}, 1)):
+				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'samples': 100, 'parts': old_parts}}}, open(PACE, 'w'))
+				before = open(PACE).read()
+				with open(os.path.join(d, 'runs.jsonl'), 'w') as f:
+					for k in range(2):
+						f.write(json.dumps({**m, 'work_all': 50, 'id': 'alum', 'part': k, 'parts_of': 2, 'ended': 'complete', 'points': 'p',
+							**({'missed_end': True} if k == missed else {})}) + '\n')
+				said = io.StringIO()
+				with contextlib.redirect_stdout(said):
+					code = record_parts([os.path.join(d, 'runs.jsonl')], 'w', recut=recut)
+				if code != want or want and (open(PACE).read() != before or 'part 1 never stood' not in said.getvalue()):
+					bad += 1
+					print(f"check_pace --self-test: a part that missed its end: {missed}, {code}: {said.getvalue()}")
 		finally:
 			PACE = saved_pace
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
