@@ -960,7 +960,10 @@ exactly twice, so all of it is used and nothing is wasted.
 *A salt is half its acid and half its base, and its formula says which.*
 
 **Run:** iteration 2's 39 ran all four pairs; built and run (Flow's Stage 1312, 2026-12-25): 20 mL of each pair, pH 5.2 to 5.9 in every
-cup, against the goal's 4 to 10.
+cup, against the goal's 4 to 10. Measured by hand at the bar's stops (Flow, 2026-12-25): each bottle holds 40.07 mL; its 20 mL mark is a stop, so the
+first half matches; "all the rest" leaves the bottle's wet film, so a cup of one first half and another's rest misses by about 0.07 mL
+(about 70 µmol): pH 3.0 or 11.0, while matched halves give 5.6. The goal is therefore pH 2 to 12, and the ions still tell a right pair from a
+wrong one; the summary says the acid and the base are spent on each other, not that none is left.
 
 ### 59. Saltpetre from what is not saltpetre (R) (the user's 42)
 **Asked:** 8 g of solid saltpetre, with no table salt on it. *Bench: 17 g of Chile saltpetre (NaNO₃), 15 g of potash salt (KCl), 30 mL of water, a
