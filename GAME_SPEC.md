@@ -8783,6 +8783,12 @@ stand on.
   puzzles' list a finished section has a "summary" button on its first row. A puzzle may have guided steps (a
   chem-tutorial/1 as an experiment's): they are always free (no strict switch), a held pour being taken, and only its
   goals mark it solved.
+  (Stage 1382, the user's look of 2026-12-25: open in full it covered much of the screen) A puzzle's card is folded to a
+  small "help" tab (`booknote:help`) as a panel to its booknote: the pointer resting on the tab, or the keys' focus on
+  it or on a name in the card, opens it; a click on the tab pins it open or lets it go; the pointer gone from the card,
+  its tab and the gap between them folds it unless pinned (one rule with the booknotes, `fold_keeps`). It comes and goes
+  over 0.2 s (SM1), from where it had got to when it turns back midway. What was revealed stays revealed. A section's
+  summary card does not fold.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and

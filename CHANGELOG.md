@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1382; the puzzle's help card folds to its tab)
+
+- `docs/TDD_1382_HELP_FOLD.md`. The help card is folded to a "help" tab by default: resting on it (or the keys' focus)
+  opens it, a click pins it, leaving folds it; one rule with the booknotes (`fold_keeps`); it fades over 0.2 s (SM1).
+
 ## Unreleased (2026-12-22, Stage 779; the screen as the approved mockup)
 
 - (inbox request 673) A card, its bar and a burner's knobs read the pointer where they are drawn, on the screen, in a zoomed view too; a vessel's card is one size; the card shown changes once the pointer has stayed 0.2 s; the Godot host frees its card styles at exit. Person-paced hand tests (`test_card_hand.cpp`) hold each frame.
