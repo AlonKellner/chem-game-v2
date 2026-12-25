@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1403; the notebook's table begins under its erase and export buttons)
+
+- `docs/TDD_1403_TABLE_UNDER_ITS_BUTTONS.md`. Playtest (standard_addition): the table's first row was drawn over "export",
+  told "export 0.05 (written)"; it now begins under the buttons.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
