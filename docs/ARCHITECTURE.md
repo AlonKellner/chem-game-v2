@@ -1766,6 +1766,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`) `tools/quiet_godot.m`: `shown_behind` (`QUIET_GODOT_SHOWN=1`, the shim's for `GPU_WINDOW=1`): shown behind every window, never key nor active; `GPU_WINDOW=front` the real one. `quiet_godot.py --self-test --shown`: the one-off that opens it.
 - (Stage 1015, `docs/TDD_1015_CITED_RUNS_CHECKED.md`) `tools/ask_runs.py`: a cited gate run's reach, said in the ask.
 - (Stage 1001, `docs/TDD_1001_ASKS_COME_COMPLETE.md`) `tools/ask_complete.py`: a sign-off asked complete (the pace held, stamped by check_pace's hold; a screen stage's person-paced test).
+  (Stage 1323, `docs/TDD_1323_PACE_COUNTED_ONCE.md`) or held by the ARM pace job of the asked commit's gate (`land.py arm_job`).
 - (Stage 1009, `docs/TDD_1009_THE_TARGET.md`) `tools/efficiency.py`, `make efficiency`: landings per usage week (docs/WORKFLOW.md, "The target").
 - (Stage 1111, `docs/TDD_1111_SPEC_20_WRITTEN_AGAIN.md`) `tools/merge_tables.py` `WRITTEN_FROM`: a data file merged from both sides marks the document written from it (§20).
 - (Stage 1040, `docs/TDD_1040_REFERENCES.md`) `tools/references.py` (ctest `references`): `data/references.json`, the works cited by id (`refs`, `[@id]`); `data/references_todo.json` only shrinks; `cite KEY IDS` migrates an entry.
