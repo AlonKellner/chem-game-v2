@@ -21,8 +21,8 @@
 				"glassware:pipette",
 				"glassware:separating_funnel"
 			],
-			"text": "A falling drop (Stage 1087, §11): a flat mask over the picture, not a body of the optical pass: a capsule from where it was a frame's lab time before to where it is, at 3 times its liquid's absorbance over its width (to be seen); a clear liquid's a dark rim about a bright middle, bending nothing behind it; its suspended solid not drawn; over whatever stands in front of it",
-			"error": "A coloured drop looks about three times as strong as it is; a clear drop neither bends nor mirrors what is behind it; a cloudy drop looks clear"
+			"text": "A falling drop (Stage 1087, §11; Stage 1190): the body that hung at the tip, falling, an ellipsoid of its own liquid drawn long along its way by what it fell in the frame's lab time (as wide as it is, so that a drop on screen for a few frames is seen), a layer nearer the eye than its vessel, bending by the share of the frame its ball is over a place it crosses (its index 1 + (n - 1) 2r / its drawn length), not as a rod of its length would; it does not oscillate, it has no neck or satellite as it leaves, and it enters the liquid with no crater, jet or splash: its plume's first frame is the drop just under the surface",
+			"error": "A fast drop looks longer than it is (a 4.6 mm drop at 1 m/s some 2 cm long, as a person's eye smears it, not as a camera freezes it); a drop goes into the liquid as a ball, with no dimple or jet over it; under the vessel's rim it is drawn in front of the vessel's front wall, not bent by it (a wall seen straight on, as over the middle, shifts what is behind it by under a pixel); what is behind a streak is seen through a weaker lens, where a frame's light is the ball's image for 2r of its length and the place seen straight the rest (a blend, not a weaker lens: what lies behind is shifted and shrunk where it should be faded)"
 		},
 		{
 			"id": "picture_liquids_that",
@@ -1012,8 +1012,17 @@
 			"touches": [
 				"phase:gas"
 			],
-			"text": "Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise",
-			"error": "A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's"
+			"text": "Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening; Stage 721: tipped, the orifice law of a tilted round opening, and a wet vessel's own gases beyond the room's air by buoyancy too, but its liquid's own vapours, a dissolved gas's among them); none between cells joined otherwise",
+			"error": "A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's; (Stage 721) a tipped opening's law derived from the orifice law, checked against Linden's doorway, not measured for a round mouth; a wet vessel's vapours keep to diffusion by the user's rule (their buoyant share held at what it was; a liquid's evaporation at its surface is not rated), a dissolved gas's vapour too (ammonia over its solution, carbon dioxide over a fizzing one: a fizzing generator flask tipped pours little of its carbon dioxide, where a real one pours it as it is made; a jar of the gas pours), a vessel with more than four vapours keeping the old rule; (Stage 753) a vessel's gas one cell with a layer's profile by height, not stacked cells: its layer one mix of its own gases (two of them do not part), its edge an error function's at least a tenth of its height, a gas pushed out of it by what is made under it (bulk) its mean, not its mouth's, a hand carrying it or tipping it no mixing; its exchange read at its mouth held to the cells' means (the world's entropy has no layer)"
+		},
+		{
+			"id": "layer_mixing_ignores_stability",
+			"about": "model",
+			"touches": [
+				"phase:gas"
+			],
+			"text": "(Stage 753) a gas's layer mixes at a warm vessel's convective rate (and a stir's), whatever its own density contrast",
+			"error": "a light gas's layer (hydrogen: a density contrast near 0.9) over gas a fraction of a kelvin warm mixes as fast as a neutral one: in a real flask it would stay layered; a warm wet flask's hydrogen leaves more slowly than a dry one's (10 s: 0.00040 g against 0.00032)"
 		},
 		{
 			"id": "air_79_n",
@@ -1209,8 +1218,8 @@
 			"touches": [
 				"kind:vessel"
 			],
-			"text": "What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's",
-			"error": "Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; it sinks from the vessel's floor into the bench, not spreading on it; the room's draughts a design number, not measured; one index for every wavelength (589.3 nm)"
+			"text": "What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's; (Stage 721) poured from a tipped vessel, falling from its lip; landed on the bench, spreading over it as Britter's gravity current",
+			"error": "Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; (Stage 721) its layer over the bench a disc about the vessel's axis, uniform but for its eased top and edge, no raised head, its mixing by the room's draughts a design rate (their speed over its radius), and none spread under a vessel off the bench or poured over the bare bench (it falls to its reach); a tipped vessel's gas leaves from one box at its lip (a heavy one's) or its rim's highest point (a light one's), as wide as half its outflow's depth; poured into a vessel it is drawn to that vessel's mouth, not filling it (the lab gives it to the room's air); the room's draughts a design number, not measured; one index for every wavelength (589.3 nm)"
 		},
 		{
 			"id": "flame_blue_emitters",
@@ -1227,8 +1236,8 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them",
-			"error": "The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's atoms all free and neutral in the flame (no ionisation, no hydroxide or chloride taking its atoms: their depth the feed's whole), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only)"
+			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them; (Stage 1296) only a metal's free, neutral atoms (its measured share in an air-acetylene flame) give and take back its lines, its bands keeping their share",
+			"error": "The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's free atoms its measured share in an air-acetylene flame (Stage 1296, flame_free_atoms: their depth that share of the feed's), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only)"
 		},
 		{
 			"id": "flame_salt_brightness",
@@ -1237,7 +1246,7 @@
 				"kind:burner"
 			],
 			"text": "(Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone",
-			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, all its atoms free, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off"
+			"error": "The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off"
 		},
 		{
 			"id": "flame_loop_feed",
@@ -1247,6 +1256,15 @@
 			],
 			"text": "(Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found",
 			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
+		},
+		{
+			"id": "flame_free_atoms",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1296) A metal's free-atom fraction in the bench's methane flame at 2200 K is its measured one in an air-acetylene flame (some 2500 K); calcium's, measured only in a helium-oxygen-acetylene flame, scaled to air-acetylene by barium's two; strontium's taken as calcium's (none read: an alkaline earth whose monohydroxide binds it alike, Saturday and Hieftje's two within a tenth in the hotter flame by its report's abstract as a search quotes it)",
+			"error": "A cooler flame frees fewer of the alkaline earths' atoms (Verma 2006, Table 6: calcium's beta in a methane-oxygen flame falls ten times from 2400 to 2000 K by CEA), so their lines may be some times too bright here; calcium's two figures differ by half with the flame's mixture; the alkalis' near 1 (potassium's 0.85 holds its ionisation); one fraction for all of a metal's atoms, not by where in the flame"
 		},
 		{
 			"id": "discharge_lamp_lines",
@@ -2007,6 +2025,10 @@
 			],
 			"text": "(Stage 1164) A water tap's water is pure, at the room's temperature. A town's tap water carries some hundreds of milligrams of salts a litre (calcium, sodium, hydrogencarbonate, chloride) and comes from its main colder than the room",
 			"error": "What is rinsed with it and dried is left without the few tenths of a gram of salts a litre that real tap water leaves; its conductivity is pure water's, not some hundreds of uS/cm"
-		}
+		},
+		{"id": "flame_put_out_adiabatic", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 770) A flame goes out where its fuel burnt with the gas it draws reaches less than a critical flame temperature, 2333 K, taken from methane's and heptane's measured carbon dioxide limits by the same law: an adiabatic temperature at the table's 298 K heat capacities, nothing dissociated, no radiation, no stretch. It is the model's own constant, not a flame's: the literature's 1600 to 1700 K are a real flame's", "error": "The limit it gives a fuel is about a tenth off where its own is measured (ethanol 19.0 % against 20.8 %, methane 16.7 % against 15.7 %); agents other than carbon dioxide (nitrogen, water vapour) and oxygen taken away go by the same law, untested against their own measured limits"},
+		{"id": "gas_share_mean_plume", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular", "error": "A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air"},
+		{"id": "smell_mixture_rule", "about": "model", "touches": ["kind:vessel"], "text": "(Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds", "error": "Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at"},
+		{"id": "burner_stood_as_drawn", "about": "model", "touches": ["kind:spirit_burner"], "text": "(Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back", "error": "It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat"}
 	]
 }

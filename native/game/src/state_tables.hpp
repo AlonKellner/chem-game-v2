@@ -29,6 +29,9 @@ struct SavedLab {
 	// reactions as a simulation orders them (what every list by reaction is in), and their hash
 	std::vector<std::string> species_ids, rated, equilibria;
 	std::string tables;
+	// (Stage 1225, GAME_SPEC §4.1 "A model"; MODELS.md §6) the model it was made on, where not the official: the engine
+	// that made it, the model's id, version and identity (id "": the official model, any version)
+	std::string model_engine, model_id, model_version, model_hash;
 	std::vector<SavedCell> cells;
 	std::vector<chem::Edge> edges;
 	std::vector<double> heat, reaction, nucleation, work;
