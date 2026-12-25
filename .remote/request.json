@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1368",
+ "kind": "check",
+ "lsf": "test_acid_chart.cpp,*test_metal_chart.cpp,*test_reaction_log.cpp,*test_compendium.cpp,*test_compendium_pages.cpp,*test_name_cards.cpp,*test_notebook.cpp,*test_a11y.cpp,*test_covers.cpp,*test_told_controls.cpp,*test_calculator.cpp,*test_planner.cpp,*test_export.cpp",
+ "made": 1798198033,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_acid_chart.cpp,*test_metal_chart.cpp,*test_reaction_log.cpp,*test_compendium.cpp,*test_compendium_pages.cpp,*test_name_cards.cpp,*test_notebook.cpp,*test_a11y.cpp,*test_covers.cpp,*test_told_controls.cpp,*test_calculator.cpp,*test_planner.cpp,*test_export.cpp",
+ "worktree": "stage-1368"
+}
