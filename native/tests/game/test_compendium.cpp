@@ -314,12 +314,13 @@ TEST_CASE("compendium: progress keeps what was met and looked at, and an older f
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "met": [3]})", why));
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "looked": "Cu"})", why));
 	CHECK(hand.ui->progress() == kept);
-	// the elements' table seen: its new slots seen, kept so
+	// (Stage 1411, §13.33) a slot is new until it is seen in the periodic table (test_periodic_table.cpp): the reference's
+	// elements' page sees nothing
 	hand.open_compendium();
 	hand.press("notebook:ref:elements");
 	hand.pause(0.2);
-	CHECK(hand.ui->looked_elements() == std::vector<std::pair<std::string, bool>>{ { "Cl", false }, { "Cu", false } });
-	CHECK(nlohmann::json::parse(hand.ui->progress()).count("looked_new") == 0);
+	CHECK(hand.ui->looked_elements() == std::vector<std::pair<std::string, bool>>{ { "Cl", false }, { "Cu", true } });
+	CHECK(hand.ui->progress() == kept);
 }
 
 TEST_CASE("compendium: at a person's pace, a substance is met by handling its vessel on the bench and appears in the list; one not met stays hidden (Stage 1277)") {

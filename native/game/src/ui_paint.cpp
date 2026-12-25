@@ -865,6 +865,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		text(SPEED_TRACK.x + 180, SPEED_TRACK.y + SPEED_TRACK.h + 14, "keeping " + speed_text(achieved), WARN, 14);
 	}
 	paint_labels(); // (Stage 1245) over the room, under every panel
+	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();

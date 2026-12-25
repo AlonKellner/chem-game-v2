@@ -88,9 +88,11 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		}
 	};
 	lines(c.over);
-	at += 6.0f;
-	out.picture = Rect{ x + CARD_PAD, at, inner, c.element != nullptr ? TILE : 80.0f };
-	at += out.picture.h + 6.0f;
+	if (c.element != nullptr || !c.formula.empty()) { // (Stage 1367: a sign's panel has none)
+		at += 6.0f;
+		out.picture = Rect{ x + CARD_PAD, at, inner, c.element != nullptr ? TILE : 80.0f };
+		at += out.picture.h + 6.0f;
+	}
 	lines(c.under);
 	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
 		typeset::Run link;
@@ -116,9 +118,14 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 			out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), 0 });
 		}
 	}
+	for (const SignBadge &b : sign_badges) { // (Stage 1367, §13.24) a vessel's reaction signs: each badge's box exactly
+		if (b.takes()) {
+			out.push_back(NameSpot{ b.name, b.box, 0 });
+		}
+	}
 	for (const NameCard &c : name_cards) {
 		cards::Content content;
-		if (!c.open || c.level > 1 || !cards::content_of(c.name, table_of(view.table), content)) {
+		if (!c.open || c.level > 1 || !card_content(c.name, content)) {
 			continue;
 		}
 		for (const typeset::Laid &l : card_laid(content, c.at.x, c.at.y, c.at.w).runs) {
@@ -144,7 +151,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 		}
 	}
 	cards::Content content;
-	if (!cards::content_of(word.name, table_of(view.table), content)) {
+	if (!card_content(word.name, content)) {
 		return;
 	}
 	meet_card(word.name); // (Stage 1277, §13.27) a card opened is read: what it names, met
@@ -190,8 +197,13 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 			}
 		}
 	}
-	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : NAME_CARD_W;
+	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : NAME_CARD_W;
 	const float h = card_laid(content, 0.0f, 0.0f, w).h;
+	if (const SignBadge *b = word.level == 0 ? sign_badge(word.name) : nullptr; b != nullptr) {
+		card.at = sign_card_place(*b, w, h); // (Stage 1367) a sign's panel: on the screen, never over its vessel
+		name_cards.push_back(std::move(card));
+		return;
+	}
 	const bool to_left = away.cx() >= 960.0f;
 	float x = to_left ? away.x - CARD_GAP - w : away.x + away.w + CARD_GAP;
 	if (x < 4.0f || x + w > 1916.0f) {
@@ -248,6 +260,16 @@ auto Ui::Impl::names_follow() -> void {
 				continue;
 			}
 			const bool over_it = std::any_of(name_cards.begin(), name_cards.end(), [&](const NameCard &o) { return o.open && o.level == level + 1 && holds(o); });
+			if (c.name.starts_with("sign:")) { // (Stage 1367, Screen's review) a sign's panel: the pointer leaving its fold unpins it
+				const bool in = spanning(c.anchor, c.at).has(name_px, name_py);
+				if (c.pinned && c.entered && !in && !over_it) {
+					c.pinned = false;
+				}
+				c.entered = c.entered || in;
+				if (cards::Content content; card_content(c.name, content)) {
+					c.at.h = card_laid(content, c.at.x, c.at.y, c.at.w).h; // (its words' lines as they are now)
+				}
+			}
 			if (!holds(c) && !over_it) {
 				shut(c);
 			}
@@ -265,6 +287,11 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			}
 			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
 				open_page(it->name.substr(10));
+				names_unpin();
+				return true;
+			}
+			if (const int z = it->level == 0 ? pt_at(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
+				pt_open(z);
 				names_unpin();
 				return true;
 			}
@@ -363,7 +390,7 @@ auto Ui::Impl::paint_name_cards() -> void {
 		for (const NameCard &c : name_cards) {
 			const float a = c.share(now);
 			cards::Content content;
-			if (c.level != level || a <= 0.0f || !cards::content_of(c.name, table_of(view.table), content)) {
+			if (c.level != level || a <= 0.0f || !card_content(c.name, content)) {
 				continue;
 			}
 			const CardLaid laid = card_laid(content, c.at.x, c.at.y, c.at.w);
@@ -386,7 +413,7 @@ auto Ui::Impl::paint_name_cards() -> void {
 				text_in(tile.cx() - sw / 2.0f, tile.cy() + 13.0f, content.element->symbol, faded(cards::ACCENT, a), 36.0f, typeset::Face::Bold);
 				const float mw = static_cast<float>(typeset::width(content.element->mass, 12.0f));
 				text_in(tile.cx() - mw / 2.0f, tile.y + tile.h - 9.0f, content.element->mass, faded(cards::DIM, a), 12.0f, typeset::Face::Regular);
-			} else { // (row e's structure later: the formula, large, in its place)
+			} else if (!content.formula.empty()) { // (row e's structure later: the formula, large, in its place)
 				outline(p, faded(CARD_EDGE, a), 1);
 				const float fw = static_cast<float>(typeset::width_of(content.formula, FORMULA_PX));
 				for (const typeset::Placed &q : typeset::lay(content.formula, p.cx() - fw / 2.0f, p.cy() + 0.36f * FORMULA_PX, FORMULA_PX)) {
