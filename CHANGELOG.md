@@ -179,6 +179,25 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1459.1 (2026-12-25, Stage 1453; a filtered check that ran no test fails)
+
+- **A check that ran nothing no longer passes** (QA, the findings ledger's Q-11; Watch's requirements;
+  `docs/TDD_1453_A_CHECK_THAT_RAN_NOTHING.md`): `make remote-check TC= LSF=` built chem_tests and gave it lab_tests'
+  files, ran 0 test cases and said "every shard passed" (thirteen runs in a week, eight on branches not landed). A
+  filtered remote check whose shards together ran no case or entry fails, naming its filter; TC= with LTC= or LSF= is
+  refused (two checks, or RE=); `make check` by area fails on a regex that matches no entry.
+  - **No record moves**: tooling alone.
+
+## 0.1459.0 (2026-12-25, Stage 1459; a split play's debt, by a command)
+
+- **An experiment in parts, accepted dearer, is recorded by one command** (tooling; `docs/TDD_1459_A_SPLIT_PLAY_OWED.md`):
+  `make pace-work ONLY=id WHOLE=1 OWED='...'`, its whole and then its parts; a new debt keeps the old one's words.
+
+## 0.1458.0 (2026-12-25, Stage 1458; the gate says what it left out)
+
+- **The gate says what it left out** (tooling; `docs/TDD_1458_WHAT_THE_GATE_LEFT.md`): its last line counts the tests a change reaches that were
+  not run, kept by run (`ci.py left RUN`); a change to the species or the reactions runs every headless session.
+
 ## 0.1457.11 (2026-12-25, Stage 1424; a secret vessel tells its weight and keeps its room)
 
 - `docs/TDD_1424_SECRET_WEIGHT.md`. The user's rule (R-LESSON-2): weight shown freely, secret or not; the room kept, so
