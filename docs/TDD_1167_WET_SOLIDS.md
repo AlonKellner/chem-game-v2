@@ -97,6 +97,7 @@ On the runners: 12.634 mL left, 12.598 mL of pores.
 **The records beside 693**, every one made again on the merge. Against main 94 readings are past their resolution, none of them a
 report's: separate 8, copper_cycle 26, alum 28 and ammine 32 (demo has four steps more and is not compared). The most: copper_cycle's
 emptied beaker 44.28 to 54.91 °C; alum's bath 437.26 to 437.65 g of water; separate's funnel 37.75 to 37.55 g; ammine's bath 169.50 to
-169.59 g of water at step 27. This stage alone moved ammine by 0.8 of a resolution at most, so its 9 come with 693's pour; which part
-is which was not taken apart. The merge had kept 693's older copies of six records (combustion, combustion_ideal, mixtures, bell_jar,
+169.59 g of water at step 27. Stage 693 alone does not move ammine (Pack
+made it again on 693's build: main's record, byte for byte), so its 9 resolutions are this stage's, on a newer main: on the main it was
+first made on it moved ammine by 0.8 at most. What in between makes the difference was not looked for. The merge had kept 693's older copies of six records (combustion, combustion_ideal, mixtures, bell_jar,
 torricelli, vacuum); made again, their readings are main's.
