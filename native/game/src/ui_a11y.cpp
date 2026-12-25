@@ -1141,6 +1141,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 	}
+	{
+		// (Stage 1382) the puzzle's help card as a booknote's panel: the focus on its tab, or on a name in it, opens it; on any
+		// other name it folds (pinned, it stays)
+		const std::vector<HelpPart> open = help_layout_as(true);
+		const bool in_help = std::any_of(open.begin(), open.end(), [&](const HelpPart &p) { return !p.name.empty() && p.name == name; });
+		help_fold.set_hover(in_help, a11y_clock);
+	}
 	const bool square = starts(name, "square:");
 	if (square) {
 		reveal(name); // (Stage 679) the square itself, its middle under a booknote at the screen's edge

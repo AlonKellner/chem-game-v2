@@ -105,21 +105,32 @@ inline bool fold_keeps(const Rect &tab, const Rect &open, const Rect &reach, flo
 	return reach.has(x, y) || between.has(x, y);
 }
 
-// (Stage 1382) a panel folded to its tab: resting on the tab opens it, a press on the tab pins it or lets it go, the
-// pointer gone from its reach folds it unless pinned; `since` the screen's clock as it last opened or folded (SM1: it
-// comes and goes over frames)
+// (Stage 1382) a panel folded to its tab: resting on the tab (or the keys' focus on it) opens it, a press on the tab pins
+// it or lets it go, the pointer gone from its reach folds it unless pinned. It comes and goes over FADE_S (SM1): `since` is
+// set so that how far it had got is kept when it turns back midway
 struct Fold {
+	static constexpr double FADE_S = 0.2;
 	bool hover = false, pinned = false;
 	double since = -1.0e9;
 	bool shown() const { return hover || pinned; }
-	void follow(const Rect &tab, const Rect &open, float x, float y, double now) {
-		const bool was = shown();
-		if (tab.has(x, y)) {
-			hover = true;
-		} else if (hover && !fold_keeps(tab, open, open, x, y)) {
-			hover = false;
+	// how far it has come (shown) or gone (shut), 0 to 1
+	double fade(double now) const { return std::clamp((now - since) / FADE_S, 0.0, 1.0); }
+	void turned(bool was, double now) {
+		if (shown() != was) {
+			since = now - (1.0 - fade(now)) * FADE_S;
 		}
-		since = shown() != was ? now : since;
+	}
+	void set_hover(bool on, double now) {
+		const bool was = shown();
+		hover = on;
+		turned(was, now);
+	}
+	void follow(const Rect &tab, const Rect &open, float x, float y, double now) {
+		if (tab.has(x, y)) {
+			set_hover(true, now);
+		} else if (hover && !fold_keeps(tab, open, open, x, y)) {
+			set_hover(false, now);
+		}
 	}
 	bool press(const Rect &tab, float x, float y, double now) {
 		if (!tab.has(x, y)) {
@@ -128,7 +139,7 @@ struct Fold {
 		const bool was = shown();
 		pinned = !pinned;
 		hover = true;
-		since = shown() != was ? now : since;
+		turned(was, now);
 		return true;
 	}
 	// what the element tree says of its tab (as Stage 1349 says of a booknote's)

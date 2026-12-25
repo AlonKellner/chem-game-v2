@@ -10,7 +10,6 @@ constexpr float HELP_X = 700, HELP_Y = 72, HELP_W = 540; // between Supplies' pa
 constexpr float CARD_X = 660, CARD_Y = 140, CARD_W = 620; // a section's summary's
 constexpr float HELP_LINE = 20, HELP_PAD = 12;
 constexpr float HELP_TAB_W = 120, HELP_TAB_H = 32; // (Stage 1382) the card's tab, folded
-constexpr double HELP_FADE_S = 0.2; // (Stage 1382, SM1) it comes and goes over this long
 constexpr size_t HELP_CHARS = 62, CARD_CHARS = 70; // wrapped at these, at size 16
 
 } // namespace
@@ -248,8 +247,8 @@ auto Ui::Impl::paint_help() -> void {
 		return;
 	}
 	const bool folds = help_now.size() > 1 && help_now[1].name == "booknote:help";
-	// (Stage 1382, SM1) a puzzle's card comes in and goes over HELP_FADE_S, its tab always there
-	const double fade = folds ? std::clamp((a11y_clock - help_fold.since) / HELP_FADE_S, 0.0, 1.0) : 1.0;
+	// (Stage 1382, SM1) a puzzle's card comes in and goes over Fold::FADE_S, its tab always there
+	const double fade = folds ? help_fold.fade(a11y_clock) : 1.0;
 	const double card_seen = folds ? (help_fold.shown() ? fade : 1.0 - fade) : 1.0;
 	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
 	const size_t card_from = list.commands.size();

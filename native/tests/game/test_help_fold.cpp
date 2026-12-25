@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 #include <array>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -148,4 +149,49 @@ TEST_CASE("help fold: the card comes in over frames, never at once (SM1; Stage 1
 		h.ui->frame(1.0 / 60.0);
 	}
 	CHECK(card_alpha() == 255);
+}
+
+TEST_CASE("help fold: the card turned back midway goes from where it had got to, a frame's share at a time (SM1; Stage 1382)") {
+	Hand h;
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(h.ui->locate("booknote:help", tx, ty));
+	const auto card_alpha = [&]() {
+		const lab::DrawList &d = h.ui->draw();
+		int alpha = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Rect && c.x <= tx && tx <= c.x + c.w && c.y <= ty + 60.0f && ty + 60.0f <= c.y + c.h && c.h > 60.0f) {
+				alpha = static_cast<int>(c.color & 0xffu); // the card, under its tab
+			}
+		}
+		return alpha;
+	};
+	h.ui->pointer(tx, ty, false); // onto the tab: it opens
+	int last = card_alpha();
+	const int step = 255 / 12 + 2; // (a frame's share of 0.2 s, and rounding)
+	for (int f = 0; f < 30; ++f) {
+		if (f == 6) {
+			h.ui->pointer(960.0f, 700.0f, false); // off it after 0.1 s: it folds
+		}
+		h.ui->frame(1.0 / 60.0);
+		const int now = card_alpha();
+		CHECK_MESSAGE(std::abs(now - last) <= step, "frame " << f << ": " << last << " to " << now);
+		last = now;
+	}
+	CHECK(last == 0);
+}
+
+TEST_CASE("help fold: the keys: the focus on its tab opens the card, the focus elsewhere folds it (Stage 1382)") {
+	Hand h;
+	CHECK_FALSE(h.there("hint"));
+	h.ui->focus("booknote:help");
+	h.ui->frame(1.0 / 60.0);
+	CHECK(h.said("booknote:help") == "open, not pinned");
+	CHECK(h.there("hint"));
+	h.ui->focus("hint");
+	h.ui->frame(1.0 / 60.0);
+	CHECK(h.there("hint")); // a name in the card keeps it open
+	h.ui->focus("booknote:supplies");
+	h.ui->frame(1.0 / 60.0);
+	CHECK(h.said("booknote:help") == "shut, not pinned");
+	CHECK_FALSE(h.there("hint"));
 }
