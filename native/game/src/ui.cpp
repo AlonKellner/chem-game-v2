@@ -2538,6 +2538,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	std::string_view rest;
 	if (after("booknote:", rest)) { // (Stage 679) a panel's booknote, on the screen's edge
+		if (Rect r; rest == "help") {
+			return m.help_rect(what, r) && centre(r); // (Stage 1382) the puzzle's help card's tab
+		}
 		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details, Impl::Drawer::Menu }) {
 			if (rest == Impl::booknote_name(d)) {
 				return centre(Impl::booknote_rect(d));

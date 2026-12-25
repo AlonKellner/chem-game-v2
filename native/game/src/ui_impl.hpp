@@ -97,6 +97,44 @@ struct Rect {
 	float cy() const { return y + h / 2; }
 };
 
+// (Stage 1382, GAME_SPEC §13.1) a folding panel's one rule, the booknotes' and the puzzle help's: open, it is kept while the
+// pointer is in its reach, or on its tab, or between the two (the few pixels a hand crosses from one to the other)
+inline bool fold_keeps(const Rect &tab, const Rect &open, const Rect &reach, float x, float y) {
+	const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
+	const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
+	return reach.has(x, y) || between.has(x, y);
+}
+
+// (Stage 1382) a panel folded to its tab: resting on the tab opens it, a press on the tab pins it or lets it go, the
+// pointer gone from its reach folds it unless pinned; `since` the screen's clock as it last opened or folded (SM1: it
+// comes and goes over frames)
+struct Fold {
+	bool hover = false, pinned = false;
+	double since = -1.0e9;
+	bool shown() const { return hover || pinned; }
+	void follow(const Rect &tab, const Rect &open, float x, float y, double now) {
+		const bool was = shown();
+		if (tab.has(x, y)) {
+			hover = true;
+		} else if (hover && !fold_keeps(tab, open, open, x, y)) {
+			hover = false;
+		}
+		since = shown() != was ? now : since;
+	}
+	bool press(const Rect &tab, float x, float y, double now) {
+		if (!tab.has(x, y)) {
+			return false;
+		}
+		const bool was = shown();
+		pinned = !pinned;
+		hover = true;
+		since = shown() != was ? now : since;
+		return true;
+	}
+	// what the element tree says of its tab (as Stage 1349 says of a booknote's)
+	const char *told() const { return pinned ? "pinned open: a press unpins it" : hover ? "open, not pinned" : "shut, not pinned"; }
+};
+
 // (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
 // where, and whether it is red. (Stage 183) A kind's are its screen entry's (ui_kinds.cpp), named as its lab entry's ports
 struct Jack {
@@ -1878,6 +1916,9 @@ struct Ui::Impl {
 	bool puzzle_shown() const;
 	bool section_solved(const std::string &section) const;
 	std::vector<HelpPart> help_layout() const;
+	std::vector<HelpPart> help_layout_as(bool open) const; // (Stage 1382) as it is folded (its tab alone) or open
+	Fold help_fold; // (Stage 1382) the puzzle's help card, folded to its tab
+	void help_follow(float x, float y);
 	bool help_at(float x, float y) const;
 	bool help_press(float x, float y);
 	std::optional<Rect> summary_row_button(int j) const;

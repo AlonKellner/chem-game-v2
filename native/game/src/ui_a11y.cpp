@@ -339,6 +339,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (name == "booknote:help") {
+		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
+	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
 		if (at.has(x, y)) {

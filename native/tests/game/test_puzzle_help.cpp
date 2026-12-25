@@ -8,6 +8,7 @@
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
+#include <array>
 #include <nlohmann/json.hpp>
 
 #include <memory>
@@ -50,8 +51,12 @@ bool there(lab::Ui &ui, const std::string &what) {
 	return ui.locate(what, x, y);
 }
 
-// the element's words, as the text player reads them; none where the tree has no such element
+// the element's words, as the text player reads them; none where the tree has no such element. (Stage 1382) A puzzle's
+// card folds to its tab: the pointer rests on the tab first, as a reader's would, and the card opens
 std::optional<std::string> said(lab::Ui &ui, const std::string &name) {
+	if (float tx = 0.0f, ty = 0.0f; name != "booknote:help" && ui.locate("booknote:help", tx, ty)) {
+		ui.pointer(tx, ty, false);
+	}
 	for (const lab::a11y::Element &e : ui.elements()) {
 		if (e.name == name) {
 			return e.value;
@@ -211,14 +216,20 @@ TEST_CASE("puzzle help: at a person's pace: puzzle 1 opened from the list, two h
 			at_x = px;
 			at_y = py;
 		}
-		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
-		for (int f = 1; f <= 30; ++f) {
-			const float s = static_cast<float>(f) / 30.0f;
-			ui->pointer(at_x + (x - at_x) * s, at_y + (y - at_y) * s, false);
-			ui->frame(1.0 / 60.0);
+		// (Stage 1382) by the way a hand reaches it: the help's card folded to its tab, over the tab and down into it
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, at_x, at_y, false, way), "not on the screen: " << what);
+		for (const auto &[wx, wy] : way) {
+			for (int f = 1; f <= 30; ++f) {
+				const float s = static_cast<float>(f) / 30.0f;
+				ui->pointer(at_x + (wx - at_x) * s, at_y + (wy - at_y) * s, false);
+				ui->frame(1.0 / 60.0);
+			}
+			at_x = wx;
+			at_y = wy;
 		}
-		at_x = x;
-		at_y = y;
+		x = at_x;
+		y = at_y;
 		ui->pointer(x, y, true);
 		ui->frame(1.0 / 60.0);
 		ui->pointer(x, y, false);
