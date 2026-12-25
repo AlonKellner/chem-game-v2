@@ -3331,20 +3331,21 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 720) a tip's grains are timed by the view itself (eased_s: what of the lab's steps it shows), not drawn on
 		// past it by what the frame owes the lab: a frame composed before its steps and one after draw them alike
 		const double its_ahead = tipped != nullptr ? 0.0 : ahead;
+		const bool tap = v.kind == "water_tap"; // (Stage 1164) its nozzle's: a tip with no glass of its own
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-		if (made == nullptr || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
+		if ((made == nullptr && !tap) || hidden(i) || (v.aloft.empty() && !(v.hangs_ml > 0.0))) {
 			continue;
 		}
 		// what it lets go into: the vessel its air lands in; with none aloft, the one it is held or stands over
 		const int into = v.lands_into >= 0 ? v.lands_into : v.pours_into >= 0 ? v.pours_into : v.drains_to;
-		if (into < 0 || into >= static_cast<int>(view.items.size())) {
+		if ((into < 0 && !tap) || into >= static_cast<int>(view.items.size())) {
 			continue;
 		}
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
 		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
-		const Rect from_r = seen(i), to_r = seen(into);
-		const float land = lands_at(into, to_r);
-		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
+		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const float land = into >= 0 ? lands_at(into, to_r) : from_r.y + from_r.h; // (a tap's with nothing under it: the floor)
+		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
 		// middle of that vessel, a lip's gap over its mouth)
@@ -3366,16 +3367,19 @@ auto Ui::Impl::compose() -> void {
 		} else {
 			tip_row = from_r.y + from_r.h;
 			axis = from_r.cx();
+			if (tap) {
+				tap_mouth(from_r, axis, tip_row);
+			}
 		}
 		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
-		const double tip_bore = v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
+		const double tip_bore = tap ? 0.1 * instruments::water_tap().bore_mm : v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
 		const double least = 0.55 / ppc;
 		// how a bit of it left (the lab's model, by what the lab kept of it), and the path that stream has on the screen:
 		// a lip's from behind the lip, out over it, round its shoulder and down the axis; a tip's straight down
 		const auto exit_of = [&](const ItemView::Aloft &a) {
 			const double seconds = a.began_s - a.ended_s, ml_s = seconds > 0.0 ? a.ml / seconds : 0.0;
-			return a.turn > 0.0 ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
+			return a.turn > 0.0 && made != nullptr ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
 		};
 		struct Way {
 			chem::Path path;
