@@ -446,8 +446,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(impl->stack, air_mol);
 				b.set_temperature(impl->stack, room_kelvin);
 				b.add_edge(impl->stack, impl->room, PHASES_NONE, 1000.0);
+				// each pump's work is the mains', along an edge into the cell it pumps into, as a bell jar's is (Stage 101)
 				impl->hood_face = b.add_edge(impl->air, impl->hood, PHASES_NONE, 0.0);
+				impl->hood_face_work = b.add_edge(impl->mains, impl->hood, PHASES_NONE, 0.0);
 				impl->hood_duct = b.add_edge(impl->hood, impl->stack, PHASES_NONE, 0.0);
+				impl->hood_duct_work = b.add_edge(impl->mains, impl->stack, PHASES_NONE, 0.0);
 				impl->hood_draw = drawn;
 			}
 		}

@@ -95,6 +95,7 @@ TEST_CASE("the hood: carried in, what a beaker gives off stops reaching the room
 	REQUIRE(beaker != nullptr);
 	float px = 0, py = 0;
 	p->ui->locate("item:beaker", px, py);
+	MESSAGE("what the screen says of the carry: \"" << p->ui->message() << "\"");
 	MESSAGE("the hood is at " << hx << ", " << hy << " (cols " << p->ui->lab().view().hood_from << " to "
 							  << p->ui->lab().view().hood_to << " of " << p->ui->lab().view().cols << ", " << p->ui->lab().view().rows
 							  << " rows); the beaker is at col " << beaker->col << " row " << beaker->row << ", on screen " << px

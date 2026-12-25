@@ -1156,7 +1156,7 @@ struct Lab::Impl {
 	// (Stage 1329) where the duct lets its air go: a stack's, above the roof and away from the room's own intake, so
 	// what a hood takes away never comes back in. -1: no hood
 	CellId stack{ -1 };
-	EdgeId hood_face{ -1 }, hood_duct{ -1 };
+	EdgeId hood_face{ -1 }, hood_duct{ -1 }, hood_face_work{ -1 }, hood_duct_work{ -1 };
 	// (Stage 1329) what its fan sweeps, m^3/s: the same at the face and up the duct, so the hood's own air neither
 	// gathers nor empties. 0: no hood
 	double hood_draw = 0.0;

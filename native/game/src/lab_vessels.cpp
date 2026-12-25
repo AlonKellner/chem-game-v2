@@ -2445,8 +2445,11 @@ auto Lab::Impl::set_hood() -> void {
 	if (hood_face.index < 0 || hood_duct.index < 0 || !(hood_draw > 0.0)) {
 		return;
 	}
-	world().set_pump(hood_face, hood_draw, 0.0, 1.0, EdgeId{ -1 });
-	world().set_pump(hood_duct, hood_draw, 0.0, 1.0, EdgeId{ -1 });
+	// a pump's work is a reservoir's along an edge of its own, and without one the pump is refused and the hood draws
+	// NOTHING -- which is how it was first written, and the stack stood empty while the room kept its fumes
+	const Refusal face = world().set_pump(hood_face, hood_draw, 0.0, 1.0, hood_face_work);
+	const Refusal duct = world().set_pump(hood_duct, hood_draw, 0.0, 1.0, hood_duct_work);
+	CHEM_ASSERT(face == Refusal::None && duct == Refusal::None, "the hood's fan is refused");
 }
 
 auto Lab::Impl::set_vent() -> void {
