@@ -227,8 +227,10 @@ TEST_CASE("compendium: the labels' gate: every substance's labels follow from th
 	CHECK(lab::compendium::check_LB1(table, shown).empty());
 	// every substance a puzzle's or an experiment's bench holds has a label, but these, for which no rule can be stated from
 	// the table's facts: water and ice, hydrogen peroxide, and the compounds of carbon that only a structure would call
-	// organic (row e's, docs/TDD_1277_COMPENDIUM_LIST.md)
-	const std::set<std::string> none{ "water", "ice", "hydrogen_peroxide_aq", "acetone", "cyclohexane", "dodecane", "ethanol", "haemoglobin", "nylon_66", "pet", "pmma", "polyethylene",
+	// organic (row e's, docs/TDD_1277_COMPENDIUM_LIST.md); and three main brought in whose anion is none of the solution
+	// model's ions, so no rule states their salt: potassium chlorate, kaolinite (a silicate) and pink rock salt (one solid
+	// standing for salt with a trace of iron oxide)
+	const std::set<std::string> none{ "water", "ice", "hydrogen_peroxide_aq", "potassium_chlorate", "kaolinite", "pink_rock_salt", "acetone", "cyclohexane", "dodecane", "ethanol", "haemoglobin", "nylon_66", "pet", "pmma", "polyethylene",
 		"polypropylene", "polystyrene", "starch_aq", "sucrose_aq" };
 	std::set<std::string> used;
 	const auto walk = [&](auto &&self, const nlohmann::json &j) -> void {
