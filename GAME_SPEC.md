@@ -3605,6 +3605,9 @@ any angle about the eye's axis:
     lands is graded; a pour's slice and a draw's take the sizes that stand in them (`Edge::carried_sizes`); turbidity
     and the picture's haze are each size's own, by height. A cloud of one size, or all of it flocs, is the one front
     above, bit for bit.
+  - (Stage 1413, `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`) **Born through the liquid.** What a step makes of a
+    sinking solid comes out through the liquid, not in its cloud: a cloud of one size let go is that much younger, its
+    top that share of the way to the level (as a cloud of several sizes' clock is, above).
   - (Stage 522, T-SEP-12, `docs/TDD_522_MIXED_SIZES.md`) **On a wall that narrows, and spun.** What falls on a wall that
     slopes slides down it to the bed: a cloud clears as fast as its grains fall over the widest section it fills
     (Ponder, Nakamura and Kuroda), not its bed's, and keeps its share. In a field that grows with depth its grains part
@@ -3966,6 +3969,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   is gone at a twentieth of its size: a third of a millimetre up in cold water, a centimetre or two a kelvin
   under the boil. At the boil they reach the surface, still shrinking a little low down, where the floor's
   boiling point is the higher.
+- **A film** (Stage 1413, `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`; Stage 1192's thin film) shallower than a
+  bubble is wide boils by the share of each bubble it holds, a sphere's under a height x of its diameter, x²(3 − 2x):
+  that share leaves as bubbles, the rest through the surface a bubble breaks as it grows. A film making under one
+  bubble a second makes none (Stage 1192's dry salts).
 - **A layered vessel** (Stage 1077, `docs/TDD_1077_LAYERS_BOIL.md`; the user's "Two layers", 2026-12-23) boils by its
   layers: its floor's liquid is its lowest layer's, at that layer's own temperature and activity, under the whole
   column's depth (its head); a bubble rises through each layer above at that layer's own temperature. A hot lower

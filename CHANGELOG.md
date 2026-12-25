@@ -7,6 +7,13 @@
   strata hold over the solid's count comes from a stratum that lost some by the share that went with it, the rest from every
   stratum alike.
 
+## Unreleased (2026-12-25, Stage 1413; crystals born through the liquid, and a film's bubbles thinned out)
+
+- `docs/TDD_1413_BORN_THROUGH_AND_THIN_FILMS.md`. The user's bottle of nickel sulfate boiling down no longer jumps (SM1)
+  as its crystals come out or as its water thins to a film: what a step makes is born through the liquid (the settling
+  cloud's top goes up by its share), and a film shallower than a bubble boils by the share of each bubble it holds,
+  x²(3 − 2x), where Stage 1192 stopped its bubbles in one frame.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
