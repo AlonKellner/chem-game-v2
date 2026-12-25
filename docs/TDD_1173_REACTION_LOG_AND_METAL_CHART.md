@@ -33,7 +33,8 @@ file read and written again is the same text.
 
 **On the screen.** The fifth tab, "reactions": each row its equation as runs (`equation_runs`: each term's formula by
 `typeset::formula_runs`, its counts lowered and an ion's charge raised, the charge as `chem::written` spells it turned
-back into the table's, "Ca2+" to "Ca+2", "SO4 2-" to "SO4-2"; a coefficient glued to its formula a quarter em away; its
+back into the table's, "Ca2+" to "Ca+2", "SO4 2-" to "SO4-2", "HCO3-" to "HCO3-1", by the built-in species' own written
+forms (the written form alone cannot tell "Fe3+", Fe+3, from "NO3-", NO3-1; the first run found it); a coefficient glued to its formula a quarter em away; its
 phase glued after it; " + " between terms; the arrow a mark), wrapped to the list's width at 15 px; under it, at 13 px,
 "heat -17.8 kJ/mol · first seen in flask at 0:12". The newest on top. Each row wholly in sight is a name
 (`notebook:reaction:K`, K from 0 the newest), a row of the tree whose words are its equation, heat, vessel and time.
@@ -50,9 +51,9 @@ px, within the list's height; where it is drawn eases to it by the screen's cloc
 what is left a 60 Hz frame). A row logged while the tab is open goes on top: the drawn place is moved by its height
 (and the target too, where the list is scrolled away from its top), so what was shown stands where it was and eases down
 to make room. A row leaving the list fades as it goes (whole while wholly in it, gone with half of it out): no row comes
-or goes at once, and no row is cut. Measured in the person-paced test: three notches eight frames apart move a row at
-most 10.4 px in a frame and 180 px in all; a process logged with the tab open moves the rows under it at most ~10 px a
-frame.
+or goes at once, and no row is cut. Measured in the person-paced test: three notches eight frames apart move a row by
+at most about 11 px in a frame (11.2 px on Linux) and 180 px in all; a process logged with the tab open moves the rows
+under it under 15 px a frame (the test's limit for both).
 
 ## The metal chart
 
@@ -86,7 +87,25 @@ for the mixture within 0.05; aluminium past its dissolving edge has no solid aga
 
 **The numbers** (engine, 0.01 mol/kg, 25 °C; see below for measured):
 
-ENGINE_TABLE
+| Metal | Solid | Forms at pH (base, mol/kg) | Dissolves again at pH (base) | Ammonia note |
+|---|---|---|---|---|
+| iron(III) | `iron_iii_hydroxide` | 2.056 (-0.0097129) | stays to 14 |  |
+| aluminium | `aluminium_hydroxide` | 4.596 (+0.0010898) | 9.789 (+0.0401) |  |
+| copper(II) | `copper_hydroxide` | 5.420 (+0.0000664) | 13.952 (+1.3299) | yes |
+| zinc | `zinc_hydroxide` | 6.907 (+0.0000742) | 13.078 (+0.2060) |  |
+| nickel(II) | `nickel_hydroxide` | 7.553 (+0.0000508) | stays to 14 |  |
+| cobalt(II) | `cobalt_hydroxide` | 7.682 (+0.0000820) | stays to 14 |  |
+| iron(II) | `iron_ii_hydroxide` | 7.933 (+0.0002227) | stays to 14 |  |
+| silver | `silver_oxide` | 8.326 (+0.0000127) | stays to 14 | yes |
+| manganese(II) | `manganese_hydroxide` | 8.753 (+0.0001133) | stays to 14 |  |
+| magnesium | `magnesium_hydroxide` | 9.557 (+0.0001523) | stays to 14 |  |
+| calcium | `calcium_hydroxide` | 12.671 (+0.0623706) | stays to 14 |  |
+
+Iron(III)'s solid forms in acid (its forms edge is reached with nitric acid still added: the base is negative). Copper's
+dissolves again only at pH 13.95, 1.33 mol/kg of base (the engine's Cu(OH)3- equilibrium): within the bar, so the
+row says so, but the shaded range reaches nearly its end; aluminium's (9.79) and zinc's (13.08) are the amphoteric
+pair the puzzles read. Calcium's comes out only at 12.67, 0.062 mol/kg of base: its hydroxide is soluble enough that
+most of the base goes to the water.
 
 **Measured precipitation pH.** `data/` holds none: no source in `data/sources.json` gives the pH at which a hydroxide
 comes out (the engine's equilibrium constants are measured, the edges are computed from them). So no row shows a measured
