@@ -2,6 +2,8 @@
 // solution boiled down on a burner: "many flickering specks near the water's depletion and while crystals form". Their
 // save (native/tests/data/nickel_crystals_specks.json) played on at a person's pace, frames of 1/60 s, walked for SM1
 // (GAME_SPEC §18: nothing on the bench changes at once; lab/smooth.hpp).
+#include "lab/colour.hpp"
+#include "chem/optics.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/smooth.hpp"
@@ -10,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <functional>
@@ -148,7 +151,7 @@ TEST_CASE("nickel specks: explore old (Stage 1358)" * doctest::skip()) {
 	}
 }
 
-TEST_CASE("nickel specks: the jumps named (Stage 1358)") {
+TEST_CASE("nickel specks: the jumps named (Stage 1358)" * doctest::skip()) {
 	std::unique_ptr<lab::Ui> ui = opened();
 	const std::vector<double> at_s = { 1175.0, 1316.0 }; // two seconds of the lab before each jump the first walk found
 	const auto ticks_of = [&] { return ui->lab().view().ticks; };
@@ -176,6 +179,57 @@ TEST_CASE("nickel specks: the jumps named (Stage 1358)") {
 			for (const auto &[id, what] : f.move.differ) {
 				MESSAGE("   differs: body id " << id << " what " << what);
 			}
+		}
+	}
+}
+
+// every pixel of the green bottle's rectangle (and a margin), frame by frame, at the renderer's first frame: what changes,
+// and what changes and comes back within two frames (a flicker), where SM1's samples (one in four pixels) may miss it
+TEST_CASE("nickel specks: pixels (Stage 1358)") {
+	namespace L = lab::optics_layout;
+	std::unique_ptr<lab::Ui> ui = opened();
+	const auto ticks_of = [&] { return ui->lab().view().ticks; };
+	for (const double s0 : { 1150.0, 1200.0, 1300.0 }) {
+		while (static_cast<double>(ticks_of()) < s0 * 6.0e7) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::OpticsScene &first = ui->optics();
+		const int body = lab::optics_body(first, "green");
+		REQUIRE(body >= 0);
+		const float *r = &first.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+		const int x0 = static_cast<int>(r[0]) - 8, y0 = static_cast<int>(r[1]) - 8, w = static_cast<int>(r[2]) + 16, h = static_cast<int>(r[3]) + 16;
+		MESSAGE("lab " << s0 << " s: the bottle at " << x0 << "," << y0 << " " << w << "x" << h);
+		std::vector<std::vector<lab::CieLab>> frames;
+		const int FRAMES = 30;
+		for (int f = 0; f < FRAMES; ++f) {
+			ui->frame(1.0 / 60.0);
+			const lab::OpticsScene &scene = ui->optics();
+			std::vector<lab::CieLab> px(static_cast<size_t>(w * h));
+			for (int y = 0; y < h; ++y) {
+				for (int x = 0; x < w; ++x) {
+					double rgb[3];
+					lab::smooth_first(scene, x0 + x, y0 + y, rgb);
+					px[static_cast<size_t>(y * w + x)] = lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+							0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+				}
+			}
+			frames.push_back(std::move(px));
+		}
+		const auto eye = [](const lab::CieLab &a, const lab::CieLab &b) { return std::sqrt((a.l - b.l) * (a.l - b.l) + (a.a - b.a) * (a.a - b.a) + (a.b - b.b) * (a.b - b.b)); };
+		for (int f = 1; f < FRAMES; ++f) {
+			int changed = 0, flicker = 0, big = 0;
+			std::ostringstream where;
+			for (size_t k = 0; k < frames[static_cast<size_t>(f)].size(); ++k) {
+				const double d = eye(frames[static_cast<size_t>(f)][k], frames[static_cast<size_t>(f - 1)][k]);
+				changed += d > 4.0 ? 1 : 0;
+				big += d > 15.0 ? 1 : 0;
+				if (d > 4.0 && f + 1 < FRAMES && eye(frames[static_cast<size_t>(f + 1)][k], frames[static_cast<size_t>(f - 1)][k]) < 2.0) {
+					if (++flicker <= 4) {
+						where << " " << x0 + static_cast<int>(k) % w << "," << y0 + static_cast<int>(k) / w << " (" << d << ")";
+					}
+				}
+			}
+			MESSAGE("  frame " << f << ": changed " << changed << ", by much " << big << ", flicker " << flicker << where.str());
 		}
 	}
 }
