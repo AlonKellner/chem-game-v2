@@ -734,6 +734,9 @@ if(CHEM_BUILD_TESTS)
 
     # the lab layer's tests
     file(GLOB LAB_TEST_SOURCES CONFIGURE_DEPENDS tests/game/*.cpp)
+    # (Stage 1496, the plan) the smell overlay's tests, written before lab/smell_overlay.hpp: out of the build until the
+    # stage builds it (docs/TDD_1496_SMELL_OVERLAY.md), which takes this line out first
+    list(FILTER LAB_TEST_SOURCES EXCLUDE REGEX "/test_smell_overlay\\.cpp$")
     if(CHEM_TEST_FILES)
         foreach(source ${LAB_TEST_SOURCES})
             get_filename_component(file ${source} NAME)
