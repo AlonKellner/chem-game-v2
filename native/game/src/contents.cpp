@@ -972,6 +972,28 @@ double held_at(const glass::Vessel &vessel, double turn, int side) {
 	return below(vessel, turn, f.level((side < 0 ? -1.0 : 1.0) * lip.r, lip.y));
 }
 
+double heap_least(double bulk_cm3, double slope, double cm) {
+	if (!(bulk_cm3 > 0.0) || !(slope > 0.0) || !(cm > 0.0)) {
+		return 0.0;
+	}
+	const double k = PI / (3.0 * slope * slope); // (V = k h^3)
+	const double h = chem::portable::cbrt(bulk_cm3 / k) - cm;
+	return h > 0.0 ? k * h * h * h : 0.0;
+}
+
+double heap_passes(double bulk_cm3, double slope, double from, double cm) {
+	const double r = std::clamp(from, 0.0, 1.0);
+	if (!(bulk_cm3 > 0.0) || !(slope > 0.0) || !(cm > 0.0)) {
+		return 1.0 - r;
+	}
+	const double k = PI / (3.0 * slope * slope); // (V = k h^3)
+	const auto height = [&](double share) { return chem::portable::cbrt(std::max(share, 0.0) * bulk_cm3 / k); };
+	const auto cube = [](double h) { return h * h * h; };
+	const double up = k * cube(height(r) + cm) / bulk_cm3 - r; // (the heap it goes to grows by `cm`)
+	const double down = (1.0 - r) - k * cube(std::max(height(1.0 - r) - cm, 0.0)) / bulk_cm3; // (the heap it leaves falls by `cm`)
+	return std::clamp(std::min(up, down), 0.0, 1.0 - r);
+}
+
 Stack stack_of(const glass::Vessel &vessel, const std::vector<Deposit> &deposits) {
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) upright: a level, and a pile at its slope on it (a free cone's
 	// bulk pi h^3 / (3 s^2), the walls not counted where a level buries it)

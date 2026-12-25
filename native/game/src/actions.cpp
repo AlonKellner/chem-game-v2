@@ -101,7 +101,12 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 		return out;
 	}
 	if (v.kind == "burner") {
-		if (t.kind == "vessel") {
+		if (t.kind == "vessel" && v.spirit && !t.glassware.empty() && t.place == "bench") {
+			// (Stage 783) a spirit burner fits in a vessel: under it (its plain drop) or stood in it, a chip each; whether
+			// it fits is the command's to say
+			out.push_back(PairAction{ "heat", "heat", "", false, true });
+			out.push_back(PairAction{ "stand", "stand it in", "", false, true });
+		} else if (t.kind == "vessel") {
 			out.push_back(drop_of("heat", "Under it"));
 		} else if (stands_any(t) && v.spirit && takes_on(t)) {
 			out.push_back(drop_of("onto", "Set it on the pan")); // (Stage 124)

@@ -1925,15 +1925,43 @@ void drift_terms(const SpeciesTable &table, const CellState &cell, double temper
 	}
 }
 
-std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field) {
+double ions_held(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field) {
+	double rho = 0.0;
+	if (!(temperature > 0.0) || !(field > 0.0) || !liquid_density(table, cell, temperature, rho) || !(rho > 0.0)) {
+		return 0.0;
+	}
+	DriftTerms terms;
+	drift_terms(table, cell, temperature, volume, terms);
+	const double scale = field / (GAS_CONSTANT * temperature);
+	double zc = 0.0, zzc = 0.0;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &d = table.species(id);
+		if (cell.amount[s] > 0 && !d.wall && d.phase == Phase::Aqueous && d.charge != 0) {
+			const double q = static_cast<double>(cell.amount[s]);
+			zc += d.charge * q * (static_cast<double>(table.molar_mass_ug(id)) * 1e-9 - terms.partial[s] * rho) * scale;
+			zzc += static_cast<double>(d.charge * d.charge) * q;
+		}
+	}
+	return zzc > 0.0 ? zc / zzc : 0.0;
+}
+
+std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field, double over, std::vector<double> *factors, const std::vector<char> *slopes, DriftTerms *terms_out,
+		std::vector<double> *per_pa) {
 	const size_t n = cell.amount.size();
 	std::vector<double> sigma(n, 0.0);
+	if (factors != nullptr) {
+		factors->assign(n, 1.0);
+	}
 	double rho = 0.0;
 	if (!(temperature > 0.0) || !(field > 0.0) || !liquid_density(table, cell, temperature, rho) || !(rho > 0.0)) {
 		return sigma;
 	}
 	DriftTerms terms;
 	drift_terms(table, cell, temperature, volume, terms);
+	if (terms_out != nullptr) {
+		*terms_out = terms;
+	}
 	const double scale = field / (GAS_CONSTANT * temperature);
 	double zc = 0.0, zzc = 0.0;
 	for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
@@ -1954,6 +1982,109 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0) {
 			sigma[s] -= d.charge * held;
+		}
+	}
+	// (Stage 1041, the fix) the rest is d ln a / dz = -sigma, and a concentration's slope is that over d ln a / d ln c: each
+	// species' (a salt's ions' mean activity together, their amounts scaled as one) read a part in a thousand either side
+	// of the cell's, c its amount over the solution's volume (which grows with it: d ln c = d ln n (1 - its volume share)).
+	// Without it a concentrated salt's rest was too steep: caesium chloride's at 1.7 g/mL 1.51 times. At `over` Pa over
+	// its room the potential's slope gains over dv/d ln c, its partial volume's rise (Hearst, Ifft and Vinograd 1961, eq. 8:
+	// a rotor's gradient flattened by its pressure)
+	const auto scaled = [&](bool ions, size_t one, double by) {
+		CellState out = cell;
+		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (ions ? (d.phase == Phase::Aqueous && d.charge != 0) : s == one) {
+				out.amount[s] = static_cast<int64_t>(static_cast<double>(cell.amount[s]) * by);
+			}
+		}
+		return out;
+	};
+	// RT ln a and its pressure's part, over RT, of one species or (ions) the ions' mean by their amounts, in the state x
+	// (`per_pa` asked: its pressure's part per pascal apart, the potential straight in the pressure, `pressed`)
+	const bool apart = per_pa != nullptr;
+	const auto potential = [&](const CellState &x, bool ions, size_t one, double *pressed_out) {
+		const SparseCounts &amount = x.amount; // (its mixture of the held amounts: the same sums in the same order)
+		const Mix mix = mix_from(table, amount, temperature);
+		double sum = 0.0, of = 0.0, by_pa = 0.0;
+		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			double ln = 0.0;
+			if (cell.amount[s] > 0 && (ions ? (d.phase == Phase::Aqueous && d.charge != 0) : s == one) && log_activity(d, static_cast<double>(amount[s]), mix, ln) == Presence::Present) {
+				if (apart) {
+					by_pa += static_cast<double>(cell.amount[s]) * partial_molar_volume(table, x, SpeciesId{ static_cast<int32_t>(s) }, temperature) / (GAS_CONSTANT * temperature);
+					sum += static_cast<double>(cell.amount[s]) * ln;
+				} else {
+					const double pressed = over != 0.0 ? over * partial_molar_volume(table, x, SpeciesId{ static_cast<int32_t>(s) }, temperature) / (GAS_CONSTANT * temperature) : 0.0;
+					sum += static_cast<double>(cell.amount[s]) * (ln + pressed);
+				}
+				of += static_cast<double>(cell.amount[s]);
+			}
+		}
+		if (pressed_out != nullptr) {
+			*pressed_out = of > 0.0 ? by_pa / of : NAN;
+		}
+		return of > 0.0 ? sum / of : NAN;
+	};
+	// the factor between two states: the potential's span over ln c's, ln n's (the whole quanta each holds, their mean by
+	// amount) less ln V's; a part in a thousand either side, or a hundred quanta of the least where that is more (to 5 %)
+	const auto factor_of = [&](bool ions, size_t one, double *pressed_out) {
+		double least = 0.0;
+		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (cell.amount[s] > 0 && (ions ? (d.phase == Phase::Aqueous && d.charge != 0) : s == one)) {
+				least = least > 0.0 ? std::min(least, static_cast<double>(cell.amount[s])) : static_cast<double>(cell.amount[s]);
+			}
+		}
+		const double eps = least > 0.0 ? std::clamp(100.0 / least, 1e-3, 0.05) : 1e-3;
+		const CellState up = scaled(ions, one, 1.0 + eps), down = scaled(ions, one, 1.0 - eps);
+		double grown = 0.0, of = 0.0;
+		for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (cell.amount[s] > 0 && up.amount[s] > 0 && down.amount[s] > 0 && (ions ? (d.phase == Phase::Aqueous && d.charge != 0) : s == one)) {
+				grown += static_cast<double>(cell.amount[s]) * log(static_cast<double>(up.amount[s]) / static_cast<double>(down.amount[s]));
+				of += static_cast<double>(cell.amount[s]);
+			}
+		}
+		const double va = cell_liquid_volume(table, up, temperature, true), vb = cell_liquid_volume(table, down, temperature, true);
+		const double span = (of > 0.0 ? grown / of : 0.0) - (va > 0.0 && vb > 0.0 ? log(va / vb) : 0.0);
+		double pu = 0.0, pd = 0.0;
+		const double out = span > 0.0 ? (potential(up, ions, one, &pu) - potential(down, ions, one, &pd)) / span : NAN;
+		if (pressed_out != nullptr) {
+			*pressed_out = span > 0.0 ? (pu - pd) / span : NAN;
+		}
+		return out;
+	};
+	const auto read = [&](size_t s) { return slopes == nullptr || (s < slopes->size() && (*slopes)[s] != 0); };
+	bool ions_read = false;
+	for (size_t s = cell.amount.first(); s < n && slopes != nullptr && !ions_read; s = cell.amount.after(s)) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		ions_read = cell.amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0 && read(s);
+	}
+	ions_read = ions_read || slopes == nullptr;
+	double ions_pa = 0.0;
+	const double ions_factor = zzc > 0.0 && ions_read ? factor_of(true, 0, &ions_pa) : 0.0;
+	if (apart) {
+		per_pa->assign(n, 0.0);
+	}
+	for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		const bool ion = d.phase == Phase::Aqueous && d.charge != 0;
+		if (sigma[s] == 0.0 || cell.amount[s] <= 0 || (ion ? !ions_read : !read(s))) {
+			continue;
+		}
+		double own_pa = 0.0;
+		const double factor = d.phase == Phase::Aqueous && d.charge != 0 ? ions_factor : factor_of(false, s, &own_pa);
+		if (apart) { // (both parts as they are, NaN where the read failed: its caller's to join at its pressure and judge)
+			(*factors)[s] = factor;
+			(*per_pa)[s] = d.phase == Phase::Aqueous && d.charge != 0 ? ions_pa : own_pa;
+			continue;
+		}
+		if (factor > 0.05 && factor < 20.0) { // (a factor no solution has: the activity's read failed; left as it was)
+			sigma[s] /= factor;
+			if (factors != nullptr) {
+				(*factors)[s] = factor;
+			}
 		}
 	}
 	return sigma;
@@ -2597,6 +2728,43 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 		joule += held;
 	}
 	return joule;
+}
+
+double heat_unread(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
+	if (is_sealed(meta) || is_pressed(meta)) {
+		return 0.0;
+	}
+	double sum = 0.0, lost = 0.0; // the sum, and what its rounding left out (Neumaier)
+	const auto add = [&](double x) {
+		const double next = sum + x;
+		lost += std::fabs(sum) >= std::fabs(x) ? (sum - next) + x : (x - next) + sum;
+		sum = next;
+	};
+	const auto add_product = [&](double a, double b) { // whole: the product and its own rounding
+		const double p = a * b;
+		add(p);
+		add(std::fma(a, b, -p));
+	};
+	// in pJ (an amount's quantum times J/mol), so that every amount and the energy are whole numbers
+	constexpr double PJ_PER_QUANTUM = 1000.0;
+	const auto high = static_cast<double>(cell.energy / 1048576 * 1048576), low = static_cast<double>(cell.energy % 1048576);
+	add_product(high, PJ_PER_QUANTUM);
+	add_product(low, PJ_PER_QUANTUM);
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		if (cell.amount[s] == 0) {
+			continue;
+		}
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (!def.has_thermo) {
+			return 0.0;
+		}
+		const auto n = static_cast<double>(cell.amount[s]);
+		add_product(-n, def.hf);
+		add_product(-n, def.cp * (temperature - T0));
+	}
+	const ExcessHeat excess = excess_heat(table, cell.amount);
+	add(-(excess.enthalpy + excess.capacity * (temperature - T0)) / MOL_PER_QUANTUM);
+	return (sum + lost) * MOL_PER_QUANTUM;
 }
 
 double entropy(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {

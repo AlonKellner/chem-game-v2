@@ -492,6 +492,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		def.grain = row.grain;
 		def.tested = row.tested;
+		def.hf_estimated = row.hf_estimated; // (Stage 1165)
 		def.air_diffusion = row.air_diffusion;
 		def.air_exponent = row.air_exponent;
 		def.air_inverse_t = row.air_inverse_t;
@@ -1259,8 +1260,9 @@ Files directory(const std::string &path) {
 	return files;
 }
 
-std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why) {
+std::shared_ptr<const TableSet> load_tables(const Files &files, std::string &why, ModelName model) {
 	auto set = std::make_shared<TableSet>();
+	set->model = std::move(model);
 	try {
 		read(files, *set);
 	} catch (const std::exception &e) {

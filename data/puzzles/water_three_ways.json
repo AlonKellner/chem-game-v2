@@ -1,0 +1,162 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 15 (Stage 1265; PUZZLE_WALKTHROUGHS.md, iteration 3): water three ways. 30 mL of water in a cup, 10 mL in a tube, a burner, a cold bath of 110 g of ice and 15 g of water with 40 g of salt stirred in as the bench is set out (R11 a22, D and E): boiled, the cup waits at 100 C until it is empty; in the bath the tube waits at 0 C while ice grows.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				26,
+				22
+			],
+			"celsius": 0,
+			"label": "ice and salt, −22 °C",
+			"contents": {
+				"ice": {
+					"g": 110,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				},
+				"sodium_chloride": {
+					"g": 40,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "ice and salt"
+				}
+			]
+		},
+		{
+			"id": "tube",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				33,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 10
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				42,
+				22
+			]
+		}
+	],
+	"setup": [
+		{
+			"do": "stir",
+			"vessel": "bath",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "stir",
+			"vessel": "bath",
+			"on": false
+		}
+	],
+	"goals": [
+		{
+			"id": "boiled",
+			"name": "the cup boiled empty",
+			"slot": 1,
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				}
+			]
+		},
+		{
+			"id": "frozen",
+			"name": "the tube's water frozen",
+			"slot": 2,
+			"item": "tube",
+			"terms": [
+				{
+					"quantity": {
+						"what": "ice",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 9.5
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,147 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 13 (Stage 1262; PUZZLE_WALKTHROUGHS.md, iteration 3): the pink salt, washed. 6 g of pink rock salt (Stage 1177: millimetre grains, iron oxide inside each crystal) with 1 g of saltpetre mixed in, 50 mL of water, a jar of 30 g of white table salt, a funnel with paper and a flask: water full of white salt takes the saltpetre and leaves the pink crystals whole.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "pink salt with saltpetre",
+			"contents": {
+				"pink_rock_salt": {
+					"g": 6,
+					"particles": 5280
+				},
+				"potassium_nitrate": {
+					"g": 1,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "pink rock salt and saltpetre"
+				},
+				{
+					"type": "given",
+					"text": "pink: salt with a trace of iron oxide"
+				}
+			]
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				10,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "white",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "white table salt",
+			"contents": {
+				"sodium_chloride": {
+					"g": 30,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "white table salt"
+				}
+			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "pink_kept",
+			"name": "5 g of the pink salt, with no saltpetre on it",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "pink_rock_salt",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 5
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}

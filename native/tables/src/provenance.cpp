@@ -246,6 +246,8 @@ std::shared_ptr<const Sources> read_sources(std::string_view text, std::string_v
 		s.licence = text_at(e, "licence");
 		s.kept = text_at(e, "kept");
 		s.pack = pack;
+		s.cites = e.is_object() && e.contains("refs") && e.at("refs").is_array(); // (Stage 1295)
+		s.refs = texts_at(e, "refs");
 		for (const std::string &p : s.data) {
 			std::vector<std::vector<std::string>> segments;
 			for (const std::string_view one : segments_of(p)) {

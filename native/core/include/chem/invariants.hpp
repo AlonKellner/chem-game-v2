@@ -98,7 +98,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace);
 // T2. The world's entropy does not decrease: the sum over the cells that
 // changed of (S_after - S_before), with what its columns gave up to lift their own weight as they
 // warmed (Weighed::lift, Stage 508), >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
-// the bound of the float64 rounding in the sum.
+// the bound of the float64 rounding in the sum. (Stage 1384) Each S is at the energy the cell holds: what its
+// temperature's rounding left out of that (heat_unread) is in it, over T.
 Violations check_T2(const SpeciesTable &table, const StepTrace &trace);
 // T3. Every cell has a temperature: thermodynamic data for every species it
 // holds, a positive heat capacity, and T > 0.
@@ -219,6 +220,11 @@ Violations check_BL1(const SpeciesTable &table, const StepTrace &trace);
 // of its column's as the step began or a landing thickened (StepTrace::ages_before, thickened), another's from its own;
 // an age of SETTLED or more is settled, and not held to this
 Violations check_FP1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 1041, GAME_SPEC §6 "A front kept inside a layer", §18) CC1: a column's count of layer cells (those under its top
+// that hold anything) changes only by a pour landing, a new phase, two liquids parting or a merge, never by a front or a
+// field. It fires where a column's count rose in the step past what its recorded changes (StepTrace::layered) raised it,
+// and on any change a field or a front made. check_all holds every step to it (Stage 1041 removed the field split)
+Violations check_CC1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 474) SD3: a profile's field is of its past: each column's top's field moved last (field_since), and its held field
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
 // field moved in the future and on a held field's age under nought

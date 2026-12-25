@@ -1,0 +1,123 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 69 (Stage 1316; PUZZLE_WALKTHROUGHS.md, iteration 3): the base that cannot go too far. 50 g of water with 4 mmol of aluminium chloride and 2 mmol of iron(III) nitrate (the brown hides the white); 40 mmol each of caustic soda and ammonia in 50 g of water; a funnel with paper over a flask: all of the soda takes the white back; ammonia never goes above about pH 10 (R12 a17: 0.272 of 0.312 g).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "brown water with aluminium in it",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"iron_iii_nitrate_aq": {
+					"mol": 0.002
+				},
+				"aluminium_chloride_aq": {
+					"mol": 0.004
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				9,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "ammonia",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "ammonia",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"ammonia_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				22,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "white",
+			"name": "at least 0.25 g of the white",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "aluminium_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.25
+				}
+			]
+		}
+	]
+}

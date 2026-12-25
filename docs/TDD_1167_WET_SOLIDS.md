@@ -77,7 +77,28 @@ of water and its copper sulfate and acid. Its commands are left as they are: tha
   holds 35x there where it held 119x, short of the 100x it met. The powder keeps 0.15 mL, and the last 0.08 mg of crystals dissolves in it over 89 short steps, 2 % of itself each. **A debt, not accepted**: its
   ceiling stays, the cost beside it, and Stage 1205 owes the mend (a crystal too small to read is measured by its cell).
   (**demo**'s steps go with its work: 6014 to 6436 in all, 2966 to 3264 at the 100x step, in 76 samples where there were 72.)
+  **As it stands (2026-12-25)**: 6433 in all, within the margin over main's 6011, and 3261 at the 100x step, 2 over the margin on 2963; the same count on this Mac and on GitHub's x86 runner.
+  The ceiling stays at 2963 and 3261 is owed beside it, with no margin (Stage 1344's form; the inbox, q1389), to Speed's steps work.
   Its steps are the same debt: 878 in all and 145 at the most (787 and 88), 548 and 141 at the 100x step (451 and 72). A step's record has no `owed` beside it, so these were raised, with `steps_why`; 1205 puts them back.
+  **Paid (2026-12-25)**: with Stage 1205 in, separate reads 3.90 G where the record is 4.23, and 1.90 G at the 100x step where it is 2.09; its steps are 751 in all and 88 at the
+  most, 377 and 67 at the 100x step. Its `owed` is out and its step ceilings are main's again (787, 88, 451 and 72). Nothing of separate is owed.
 - **Tests changed with it.** Two bounds made after their numbers were seen were refused by the inbox (request 1153) and written again before a run:
   - the recorded session `demo` was held to 0 g of water in its poured-off crystals; now to what the gaps of its bed keep by the law, worked out in the test from its crystals, within 5 %: 4.188 mL kept, 4.189 by the law;
   - the bench's vessels are held to a tenth over their mark; one with no mark, on a bench or not, to its name less the most `marks_error` of `data/glassware.json` (a tenth). Of the two benches' vessels only the new funnel has no mark.
+
+## Beside Stage 693: a pour of "all" off a bed (2026-12-24)
+
+Stage 693 gives a pour of "all" its last step whole, so that nothing is left; this stage leaves what a bed's pores keep.
+The two are one loop in `cmd_pour`: "all" is all that can run, the liquid less `bed_keeps_m3`, and its last step is whole.
+693's first test poured 40 g of water off 30 g of blue crystals and wanted no liquid left. With both, 28.80 g of crystals
+are left, 12.60 mL of them, and 13.0 g of their liquor, the 12.6 mL of their pores. The test now wants what is left within
+one drop (0.05 mL) of the pores' volume, worked out in the test from the crystals left (the user's choice, question 1249;
+the drop was chosen after the reading was seen, for the last drop a hand is done at). The fault 693 mended left 0.58 g too
+much, and would fail it. Its second test, with no bed, still wants exactly none, and passes.
+Stage 773 (Pack) builds on `bed_keeps_m3`: filter papers, strata's own packing, and the view's figure.
+On the runners: 12.634 mL left, 12.598 mL of pores.
+
+**The records on the main that has 693 and 1205 (2026-12-25)**: 74 of 112,454 readings are past their resolution, none of them a report's (the most any of those moves is
+0.011 of its resolution); 54 traces are gone. copper_cycle 26 (the emptied beaker beside the dish, 44.3 to 54.9 °C), ammine 30 (its ice bath, 1.3 of its resolution, 0.01 g of
+170), heating_curve 8 (the jar the cubes came from, 4.21 to 5.57 °C), gravimetric 4 (59.17 to 59.10 g of water), separate 4 (37.75 to 37.55 g), alum 2 (18.14 to 18.10 g). demo has
+four steps more and is not compared. ammine's nine resolutions of the day before went with Stage 1205.

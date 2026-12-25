@@ -1,0 +1,98 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 21 (Stage 1276; PUZZLE_WALKTHROUGHS.md, iteration 3): too little water. 20 g of saltpetre, 30 mL of water, a burner, no more water: 30 g of water at 20 C takes 9.5 g, warm to about 45 C it takes all.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "saltpetre",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "saltpetre",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 20,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "saltpetre"
+				}
+			]
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				42,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "all_saltpetre",
+			"name": "all the saltpetre dissolved",
+			"slot": 1,
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.195
+				}
+			]
+		}
+	]
+}

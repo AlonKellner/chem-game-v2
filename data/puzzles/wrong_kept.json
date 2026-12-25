@@ -1,0 +1,187 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 10 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): the wrong one kept. Two jars of the same powder (3 g of table salt, 0.2 g of iodine), 50 mL of water, 40 g of oil (cyclohexane), a funnel with paper over a flask: the oil takes the iodine and leaves the salt (R11 a11, 7).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "jar_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "powder 1",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 1000000
+				},
+				"iodine": {
+					"g": 0.2,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "1"
+				},
+				{
+					"type": "given",
+					"text": "salt and iodine"
+				}
+			]
+		},
+		{
+			"id": "jar_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				8,
+				23
+			],
+			"label": "powder 2",
+			"contents": {
+				"sodium_chloride": {
+					"g": 3,
+					"particles": 1000000
+				},
+				"iodine": {
+					"g": 0.2,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "marker",
+					"text": "2"
+				},
+				{
+					"type": "given",
+					"text": "salt and iodine"
+				}
+			]
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "oil",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				22,
+				22
+			],
+			"label": "oil",
+			"contents": {
+				"cyclohexane": {
+					"g": 40
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "oil"
+				}
+			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				30,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				32,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "dry_salt",
+			"name": "dry salt with no iodine, on the paper",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 2.9
+				},
+				{
+					"quantity": {
+						"what": "iodine",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				}
+			]
+		}
+	]
+}

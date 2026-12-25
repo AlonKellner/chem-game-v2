@@ -1,6 +1,7 @@
 // The curriculum's step E (GAME_SPEC §13.7, Stage 85; docs/CURRICULUM.md): salts, precipitates and complexes, each
 // experiment played through the screen with its own gestures, strict and free, at once and at a person's pace, and its
 // report checked: what a student works out from the readings, held to the truth.
+#include "lab/flame.hpp"
 #include "lab/notebook.hpp"
 #include "lab/ui.hpp"
 
@@ -275,7 +276,8 @@ TEST_CASE("experiment qualitative: each of the twelve salts answers its own test
 		// the flame: the metal's atoms in it (sodium's from the salt, not from a reagent)
 		const std::string metal = name.substr(0, name.find('_'));
 		const std::string symbol = metal == "sodium" ? "Na" : metal == "lithium" ? "Li" : metal == "calcium" ? "Ca" : metal == "barium" ? "Ba" : metal == "copper" ? "Cu" : "Fe"; // (iron's held, not coloured)
-		CHECK(flame == symbol);
+		// (Stage 1195) a chloride of a metal whose chloride's bands show carries its chlorine into the flame too
+		CHECK(flame == symbol + (chloride && lab::flame::chloride_shows(symbol) ? "Cl" : ""));
 	}
 }
 

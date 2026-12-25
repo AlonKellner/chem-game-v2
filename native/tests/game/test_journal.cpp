@@ -253,15 +253,17 @@ TEST_CASE("journal: with a command's digest only now and then (as a screen write
 	CHECK(r->line_of(r->last_agreed()) < at + 1); // and what agreed last was before it
 }
 
-TEST_CASE("journal: one that is not, or of other tables, is refused with the reason; a record of no kind is named by its line (Stage 186)") {
+TEST_CASE("journal: one that is not is refused with the reason, one of other tables warned of and compared with nothing; a record of no kind is named by its line (Stage 186; Stage 1225)") {
 	std::string why;
 	CHECK(lab::Replay::open("", why) == nullptr);
 	CHECK(why.find("empty") != std::string::npos);
 	CHECK(lab::Replay::open(R"({"format": "chem-save/2"})", why) == nullptr);
 	CHECK(why.find("not a journal") != std::string::npos);
 	const std::string head = R"({"format":"chem-journal/1","build":"b","tables":"x","host":"test","arch":"arm64"})";
-	CHECK(lab::Replay::open(head + "\n", why) == nullptr);
-	CHECK(why.find("tables") != std::string::npos);
+	const std::unique_ptr<lab::Replay> other = lab::Replay::open(head + "\n", why); // (Stage 1225: warned, never refused)
+	REQUIRE_MESSAGE(other != nullptr, why);
+	CHECK(!other->compares());
+	CHECK_MESSAGE(other->warning().find("other tables") != std::string::npos, other->warning());
 	const Played p = play_demo();
 	std::vector<json> lines = lines_of(p.journal);
 	lines.insert(lines.begin() + 2, json{ { "r", "dance" } });
