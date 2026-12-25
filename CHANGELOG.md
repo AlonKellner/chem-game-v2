@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1421; the clock's keys step 1, 2, 5 a decade)
+
+- `docs/TDD_1421_SPEED_KEYS_ONE_TWO_FIVE.md`. The user's yes to q1415: `]`/`+`/`=` step the clock 1x, 2x, 5x, 10x,
+  20x ... and `[`/`-` 1/2x, 1/5x, 1/10x ..., so the lab's sound is heard on its tape (Stage 1359) between 1x and 10x
+  without the slider. The slider's stops are as they were. No record moves: no play or session presses these keys.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
