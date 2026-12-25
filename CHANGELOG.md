@@ -165,6 +165,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1459.9 (2026-12-25, Stage 1440; a check within a share of one or more fails)
+
+- **`within` takes a share under one** (QA, the findings ledger's Q-1 and Q-2; `docs/TDD_1440_WITHIN_A_SHARE.md`): the
+  tests' `testing_support::within(value, share, margin)` fails a share outside (0, 1) or a negative margin, with a
+  self-test. Two checks it held to nothing are mended: methane's heat in `test_shimmer.cpp` (its share and margin had
+  changed places: a share of 1500 passed nought) and a Bunsen's mirror bend (a thousandth of the bend squared).
+  - **No record moves**: tests alone.
+
 ## 0.1459.8 (2026-12-25, Stage 1332; the eye's glare)
 
 - `docs/TDD_1332_GLARE.md`. The eye's glare drawn (§12.5, `display_glare`): CIE 135's veil of the light past the
