@@ -376,8 +376,8 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 			whats.emplace_back("plunger_ml"); // (Stage 79)
 		} else if (v.scale_ml) {
 			whats.emplace_back("scale_ml");
-		} else if (!view.instruments || v.read_ml) {
-			whats.emplace_back("liquid_ml");
+		} else if ((!view.instruments || v.read_ml) && !(lab_view.secret && lab_view.limits.hides(v.id, "volume"))) {
+			whats.emplace_back("liquid_ml"); // (Stage 1424: not where its room is kept: its weight beside it is a density)
 		}
 		// (Stage 522) where its settling cloud's top stands, in an open vessel (whose pressure is the room's: there is room
 		// for one of them)
