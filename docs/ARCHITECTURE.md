@@ -1662,6 +1662,7 @@ header. The clauses stage by stage follow, a section a layer.
   asked by the conductor, is cancelled when its new tip's is asked
 - (Stage 1340, `docs/TDD_1340_A_NEW_FILE_IS_READ.md`) `tools/impact.py`'s `walked_unmapped`: the keys of a test that walks
   a directory hold the files of `data/` added since the map; `tools/gate_cache.py` runs the readers of changed data beside the cover
+- (Stage 1344, `docs/TDD_1344_STEPS_OWED.md`) `tools/check_pace.py`: `owed` holds steps too, the old cap kept, no margin over them
 - (Stage 1318, `docs/TDD_1318_ONE_TRAIN_A_BRANCH.md`) `tools/train.py`'s `newer_entries`: a stacked train leaves the branches written in another
   conductor's lane locks
 - (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
