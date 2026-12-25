@@ -121,14 +121,14 @@
 			"all_steps": 6572,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 9.4,
+			"worst": 9.6,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
 				"all_steps": 3757,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 10.6,
+				"worst": 12.5,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
