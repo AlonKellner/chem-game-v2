@@ -31,6 +31,12 @@ coefficient's own slope on the diagonal, the rest as before.
   amount all of theirs, so their ratio is no coefficient's slope. With it, extraction's "Shake it" cost 1.32 of its
   record; without it, 1.03.
 - No threshold, no trace trimmed.
+- (Chem's lead, after the gate's freeze below) A secant is read only across a move its numbers can carry: the change of
+  ln n more than `SECANT_LEAST` (the square root of the doubles' epsilon, a finite difference's least step) of the
+  logarithms' size. A species near rest moves by a few parts in 1e16 a round while its activity still turns with the
+  others'. Over that, the quotient is rounding over rounding, as large as it likes; a step divided by it stands still,
+  and the rounds run out. Under it, the last slope is kept, and so is the point it was read from, until the species
+  has moved that far.
 
 ## Readings
 
@@ -83,3 +89,11 @@ coefficient's own slope on the diagonal, the rest as before.
     | 2280 | 253.204 | 0.1189 | 60.8327 | 5.0280e-3 |
     | 2281 | 253.328 | 0.1244 | 60.5820 | 5.0262e-3 |
     | 2282 | 253.458 | 0.1301 | 60.2844 | 2.1999e-4 (the rest aloft, 4.805e-3 mol, at 60.47 C: running out) |
+
+- `layers_boil_line.2` (Stage 1192, the user's two-layer beaker in a full boil) failed on the gate's Linux runner,
+  a4d2d8841: the lab froze from frame 600, every value the same frame after frame. It failed on the gate's own retry
+  and on a remote check of the whole file, and passed on this Mac and in two later Linux runs whose test file printed
+  more. Main's digests at frames 0 to 600 are the same on Linux and on this Mac, and so are 1393's in those later runs
+  (frames 0, 1, 10, 100, 300, 600, three plays in one process alike). The unfloored secant, rounding over rounding, is
+  the one part of the change that could give a slope as large as it likes; with its floor, `sulfate` on 1364's tree is
+  still 1.46 G (72.7 G in all), and the boil, residue and corpus tests pass here.

@@ -52,6 +52,9 @@ constexpr int64_t SMALL = 2000000;
 enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
 // (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
 constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
+// (Stage 1393) a secant of a species' own activity coefficient is read across a move of its logarithm of at least this
+// share of the logarithm's size: the square root of the doubles' epsilon, a finite difference's least step
+constexpr double SECANT_LEAST = 1.4901161193847656e-08;
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
@@ -616,10 +619,9 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
 	// (Stage 1393) each species' own activity coefficient's slope, d ln gamma over d ln n, as the last round's change found
 	// it (a secant): 1 + it, the round's slope of that species steepened by it, never flattened (stiff); and what the
-	// round before left (its amounts', activities' and sums' logarithms)
-	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0);
-	std::array<double, SUMS_MOST> was_lnt{};
-	bool was_any = false;
+	// round its slope was last read at left (its amount's, its activity's and its sums' logarithms)
+	std::vector<double> stiff(reacting, 1.0), was_lna(reacting, 0.0), was_lnm(reacting, 0.0), was_sums(reacting, 0.0);
+	std::vector<char> seen(reacting, 0);
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
 	Liquids strata; // (Stage 532) the liquids the cell's stand as, a round
@@ -821,21 +823,28 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 				continue;
 			}
 			const double lnm = log(m[r]), lna = ln_activity[at[r]];
-			if (was_any && was_lnm[r] != 0.0 && lnm != was_lnm[r]) {
-				const double moved_n = lnm - was_lnm[r];
-				double ideal = moved_n;
-				for (size_t q = 0; q < kinds && q < was_lnt.size(); ++q) {
-					ideal -= k[r][q] * ((total[q] > 0.0 ? log(total[q]) : 0.0) - was_lnt[q]);
-				}
+			double of_sums = 0.0; // its sums' part of ln a (K_r . ln of each sum)
+			for (size_t q = 0; q < kinds; ++q) {
+				of_sums += k[r][q] != 0.0 && total[q] > 0.0 ? k[r][q] * log(total[q]) : 0.0;
+			}
+			// A secant is read only across a move its numbers can carry: a species near rest moves by a few parts in
+			// 1e16 a round while its activity still turns with the others', and over that the quotient is rounding over
+			// rounding, as large as it likes (a step divided by it stands still; the rounds run out). Under the square
+			// root of the doubles' epsilon of its logarithm's size (a finite difference's least step) its last slope is
+			// kept, and so is the point it is read from, until it has moved that far
+			const double least = SECANT_LEAST * std::max({ 1.0, std::fabs(lnm), std::fabs(lna) });
+			if (!seen[r]) {
+				seen[r] = 1;
+			} else if (std::fabs(lnm - was_lnm[r]) > least) {
+				const double moved_n = lnm - was_lnm[r], ideal = moved_n - (of_sums - was_sums[r]);
 				stiff[r] = 1.0 + std::max(0.0, ((lna - was_lna[r]) - ideal) / moved_n);
+			} else {
+				continue; // (the point it is read from kept)
 			}
 			was_lnm[r] = lnm;
 			was_lna[r] = lna;
+			was_sums[r] = of_sums;
 		}
-		for (size_t q = 0; q < kinds && q < was_lnt.size(); ++q) {
-			was_lnt[q] = total[q] > 0.0 ? log(total[q]) : 0.0;
-		}
-		was_any = true;
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
 		x.assign(n, 0.0);
