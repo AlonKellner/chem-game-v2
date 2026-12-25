@@ -274,6 +274,36 @@ auto Ui::Impl::covered_by(std::string_view name, float x, float y) const -> std:
 	return {};
 }
 
+// (Stage 1231, D28) the bars of a pour by hand, while they are painted: what is in each, its liquids' boundaries, the
+// target, and its scale (what its foot and its top read), so that a pointer's height on it can be reckoned
+auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
+	const auto tell = [&](const char *name, const char *label, const std::optional<Bar> &bar, const BarSaid &said) {
+		if (!bar) {
+			return;
+		}
+		a11y::Element e;
+		e.name = name;
+		e.role = a11y::Role::Region;
+		e.group = "pour";
+		e.label = label + plain_name(bar->item);
+		// (the part of it on the screen, and what its two ends read: a bar may run past the screen's foot)
+		const Rect r = bar->box();
+		const float top = std::clamp(r.y, 0.0f, 1080.0f), foot = std::clamp(r.y + r.h, 0.0f, 1080.0f);
+		e.x = r.x;
+		e.y = top;
+		e.w = r.w;
+		e.h = foot - top;
+		e.value = text_of("%.0f mL in it", said.held);
+		for (const double at : said.bounds) {
+			e.value += text_of("; a boundary at %.0f mL", at);
+		}
+		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
+		out.push_back(std::move(e));
+	};
+	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell("bar:into", "target bar, ", into_bar(), into_said);
+}
+
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
 	if (layer_of(name) == ListLayer) {
 		if (starts(name, "experiment:") || (starts(name, "menu:author:") && name != "menu:author:new") || starts(name, "trust:")) {
@@ -663,6 +693,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.value = std::move(rows);
 			out.push_back(std::move(e));
 		}
+	}
+	if (layer == LabLayer) {
+		bars_told(out); // (Stage 1231)
 	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {

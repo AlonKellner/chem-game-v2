@@ -92,6 +92,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1299.5 (2026-12-24, Stage 1231; a pour by hand is told)
+
+- `docs/TDD_1231_POUR_TOLD.md`. The element tree and what is said: no behaviour of the lab and no record moves; nothing drawn changes.
+- While a hand pours, its two bars are regions of the tree: what is in each, its liquids' boundaries, the target, the scale.
+- A pour by hand that stops is said once: how much went over, how much is left.
+
 ## 0.1299.4 (2026-12-25, Stage 1285; hints and walk-throughs for puzzles 6, 7, 8 and 10 to 14)
 
 - Puzzles 6 (wait before you pour), 7 (the cloud that never settles), 8 (the swap), 10 (the wrong one kept), 11 (too
