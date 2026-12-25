@@ -1,0 +1,178 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 64 (Stage 1313; PUZZLE_WALKTHROUGHS.md, iteration 3): red copper out of blue crystals. 2.5 g of blue crystals (copper sulfate pentahydrate, 10 mmol) with 2 g of sand (quartz); 50 mL of water; a funnel with paper over a flask, and a second flask; a burner; an ice bath; 0.5 g of iron dust (9 mmol, a little less than the copper): iron takes copper's place in the water (R13 a22, a23: 0.57 g of copper and no iron after three hours). Its goal is handed in.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "mix",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "blue crystals and sand",
+			"contents": {
+				"copper_sulfate_pentahydrate": {
+					"g": 2.5,
+					"particles": 2500
+				},
+				"quartz": {
+					"g": 2,
+					"particles": 100000
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			}
+		},
+		{
+			"id": "iron",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				23
+			],
+			"label": "iron dust",
+			"contents": {
+				"iron": {
+					"g": 0.5,
+					"particles": 4500000
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				23,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 100,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				36,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "copper",
+			"name": "red copper metal",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.01
+				}
+			]
+		}
+	]
+}

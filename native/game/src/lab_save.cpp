@@ -221,6 +221,7 @@ std::unique_ptr<Lab> Lab::Impl::copied() const {
 	m.stamp = next_stamp(); // (Stage 68: no two labs' alike)
 	m.journal = nullptr; // (Stage 186: a copy is not journaled unless a journal is set on it)
 	m.cost_clock = nullptr;
+	m.after_step = nullptr; // (Stage 1306: bound to the original's command; a copy's own command sets its own)
 	m.cost_lab = m.cost_check = 0.0;
 	m.check = checks_allowed();
 	m.unchecked = false; // (Stage 1155: a copy checks)
@@ -390,6 +391,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		}
 		if (meta.ideal != 0) {
 			b.set_ideal(id, meta.ideal); // (Stage 270)
+		}
+		if (meta.layer_species[0] >= 0 || meta.layered != 0.0 || meta.layer_age != 0.0 || meta.layer_seen != 0.0) {
+			b.set_gas_layer(id, meta.layer_species, meta.gas_height, meta.gas_mouth, meta.gas_mixing, meta.layered, meta.layer_age, meta.layer_seen); // (Stage 753)
 		}
 	}
 	for (const Edge &e : saved.edges) {

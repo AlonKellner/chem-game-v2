@@ -27,7 +27,7 @@
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
   ci.py trains-first N
       (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
-      most; a gate's and a remote run's plan hold so by themselves (commit_gate.trains_first)
+      most; main's gate holds so by itself (commit_gate.trains_first); a session's asks wait on its Mac (Stage 1331)
   ci.py early-results SHA TREE DIR
       (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
       its early run's finished shards' results (results-TREE-full-linux-K) into DIR, merged into this run's state
@@ -158,8 +158,10 @@ def parallel_of(tree, ref, n, train=None, held=None, due=None):
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
     main_gate = tree == "core" and ref == "refs/heads/main"
-    if api is not None:
+    if api is not None and ref == "refs/heads/main":
         commit_gate.trains_first(api, n)  # (Stage 1013)
+    elif api is not None:  # (Stage 1331) a branch's gate never sleeps on a runner: a session's ask waited on its Mac
+        print("ci: not held here for the trains: a session's ask waits on the Mac first, the conductor's does not wait (Stage 1331)", file=sys.stderr)
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else MAIN_LEAST if main_gate
@@ -255,6 +257,9 @@ READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over
 READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
 # (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
 # is 3,600 an hour, the rest the conductor's)
+# (Stage 1383, docs/TDD_1383_ONE_LIMIT_ONE_WAIT.md; Watch, 2026-12-25 11:47) A wait doubles where GitHub still refuses once it is
+# over, not where the conductor, which asks on in it, meets the same limit again: it met one five times in 73 s, and every session
+# waited 15 min while GitHub had 4,200 questions left for the hour. An answer in a wait leaves the first wait of it at most.
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -417,8 +422,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
         if code != 0:
             if d and rate_limited(err):
                 was = _backoff(d)
-                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
-                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                if was.get("until", 0) > t:  # (Stage 1383) the same limit, met again by the conductor in its wait
+                    step = was.get("step", BACKOFF_FIRST_S)
+                else:
+                    step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                               if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
                 if cached and not fresh:
@@ -428,8 +436,11 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
             raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
         if d:
             _reads_log(d, "asked", args, t)
-            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+            was = _backoff(d)
+            if was.get("until", 0) and was["until"] <= t:
                 _set_backoff(d, {})
+            elif was.get("until", 0) > t + BACKOFF_FIRST_S:  # (Stage 1383) GitHub answers again: the first wait at most is left
+                _set_backoff(d, {**was, "until": t + BACKOFF_FIRST_S})
         if key:
             try:
                 with open(key + f".{os.getpid()}", "w") as f:
@@ -682,6 +693,26 @@ def cancel_landed(sha, runs=None, inside=None, cancel=None):
             continue
         print(f"ci: {branch} landed: its gate {r['id']} cancelled (main's own runs the same tests)", file=sys.stderr)
         gone.append(branch)
+    return gone
+
+
+def cancel_replaced(branch, tip, asked, runs=None, cancel=None):
+    """(Stage 1330) BRANCH's unfinished gates (stage.yml) on the commits ASKED, the conductor's own asking, but TIP's:
+    cancelled. RUNS() the branch's newest runs; CANCEL(id). The commits whose gates were."""
+    runs = runs or (lambda: json.loads(gh(
+        "api", f"repos/{repo()}/actions/workflows/stage.yml/runs?branch={branch}&per_page=20")).get("workflow_runs", []))
+    cancel = cancel or (lambda id_: gh("run", "cancel", str(id_), "-R", repo()))
+    gone = []
+    for r in runs():
+        head = r.get("head_sha") or ""
+        if r.get("status") == "completed" or r.get("head_branch") != branch or head == tip or head not in asked:
+            continue
+        try:
+            cancel(r["id"])
+        except Exception as e:  # ended meanwhile
+            print(f"ci: {branch}'s gate {r['id']} not cancelled ({str(e)[:120]})", file=sys.stderr)
+            continue
+        gone.append(head)
     return gone
 
 
@@ -1324,9 +1355,24 @@ def self_test_626():
                 assert False
             except Offline:
                 pass
-            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            assert _backoff(d)["step"] == BACKOFF_FIRST_S                  # (Stage 1383) the same limit within it: not doubled
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S      # ... and waited out from here
+            for _ in range(3):
+                clock[0] += BACKOFF_FIRST_S + 1                            # refused once a wait was over: each doubled
+                answers.append((1, "", "HTTP 429: too many requests"))
+                try:
+                    gh("api", "repos/o/r/limited-again", now=now)
+                    assert False
+                except Offline:
+                    pass
+                step = _backoff(d)["step"]
+                clock[0] += step - BACKOFF_FIRST_S
+            assert step == 8 * BACKOFF_FIRST_S, step
+            clock[0] -= step - 2 * BACKOFF_FIRST_S                         # well inside the last: an answer, and a minute is left
+            assert gh("api", "repos/o/r/conductor2", now=now) == "a"
+            assert _backoff(d)["until"] == clock[0] + BACKOFF_FIRST_S and _backoff(d)["step"] == step, _backoff(d)
             PRIORITY = False
-            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            clock[0] += BACKOFF_FIRST_S + 1
             assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
             assert _backoff(d) == {}
             # another failure is no backoff
@@ -1597,8 +1643,9 @@ def recent_trains(ref):
 
 
 # (Stage 1010) a game train's tip its records moved, pushed at once beside its early run (tools/train.py moved_ref)
-MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2")
-TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
+MOVED_REFS = ("land/train-moved", "land/train-moved2", "land/train-moved-2", "land/train-moved-22")  # (Stage 1347) ...-22: stacked in the second lane
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2", "land/train-2", "land/train-tools-2",
+              "land/train-22", "land/train-tools-22") + MOVED_REFS  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's; (Stage 743) the second lanes'
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
@@ -1736,7 +1783,7 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
 
 # (Stage 903, docs/TDD_903_TRAINS_PASSES.md) the trains whose passes a branch's gate starts from: the newest of the game's
 # lanes (a tooling train runs next to nothing, and its state holds none of what the game's passed)
-GAME_REFS = ("land/train", "land/train2", "land/train-2") + MOVED_REFS  # (Stage 1010) the moved tips' too
+GAME_REFS = ("land/train", "land/train2", "land/train-2", "land/train-22") + MOVED_REFS  # (Stage 1010) the moved tips' too
 BRANCH_TRAINS = 4
 BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
 
@@ -2501,6 +2548,12 @@ def self_test_857():
         asked.append(id_)
     assert cancel_landed("m", runs=lambda: runs, inside=lambda c: c == "in", cancel=cancel) == ["stage-7", "stage-8"]
     assert asked == [1, 3]
+    # (Stage 1330) a branch queued at a newer tip: its unfinished gates the conductor asked on older ones, and no others
+    row = lambda i, head, status="queued", b="stage-7": {"id": i, "head_branch": b, "head_sha": head, "status": status}
+    runs, asked[:] = [row(1, "old"), row(2, "new", "in_progress"), row(3, "older", "in_progress"), row(4, "sessions"),
+                      row(6, "old", "completed"), row(7, "old", b="stage-8"), row(5, "ended")], []
+    assert cancel_replaced("stage-7", "new", {"old", "older", "new", "ended"}, runs=lambda: runs, cancel=cancel) == ["old", "older"]
+    assert asked == [1, 3], asked
 
 
 def self_test_642():
@@ -2768,6 +2821,9 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
+NEWEST_JUDGED = None
+
+
 def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
@@ -2779,6 +2835,7 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
     failures = failures or (lambda run: run_failures(run, lookup=None))
     ancestor = ancestor or (lambda a, b: subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", a, b],
                                                        capture_output=True).returncode == 0)
+    global NEWEST_JUDGED
     known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
         # (Stage 849) 100 read and DEPTH of those that finished kept: 33 cancelled in a row (2026-12-22) hid ghost.1
@@ -2809,6 +2866,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
+    # (Stage 1360) when main's newest judged run began (the earliest, of its workflows): what it cleared was mended by then
+    NEWEST_JUDGED = min((w.get("created_at", "") for w in newest_runs), default="") or None
     shown = remote_known(main_sha, r, lookup, failures, first_parent)
     if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
         shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}

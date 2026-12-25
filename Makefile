@@ -9,7 +9,14 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # swaps): 4 until its library exists
 # (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
 # "$1" of "$10 a month" to make, and ran what stood between backquotes
-text = '$(subst ','\'',$(value $(1)))'
+# (Stage 1383) a line break too, from the environment (CHEM_NL): make ended the command at it, and the shell said
+# "unexpected EOF while looking for matching `'", which read as the apostrophe's fault
+define CHEM_NL
+
+
+endef
+export CHEM_NL
+text = '$(subst $(CHEM_NL),'"$$CHEM_NL"',$(subst ','\'',$(value $(1))))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
@@ -541,18 +548,22 @@ verify-check: core
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
 RECORDS_REMOTE ?= 1
+# (Stage 1318) ONLY='a b' names the same as ID=a,b, as it does for pace-parts: it was ignored without a word, and every record made
+empty :=
+space := $(empty) $(empty)
+RECORD_IDS = $(if $(strip $(ID)),$(ID),$(subst $(space),$(comma),$(strip $(ONLY))))
 # (Stage 801; the user, 2026-12-22, inbox q371) on GitHub's runners by default, the records written back here (the lab is
 # Linux's bit for bit, Stage 257); LOCAL=only: on this Mac, as before. Times and pace stay the Mac's
 ifeq ($(if $(filter only,$(LOCAL)),,$(RECORDS_REMOTE)),1)
 verify-record:
-	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+	@mkdir -p bench/verify; python3 -I tools/records_fan.py remote $(if $(RECORD_IDS),--ids $(RECORD_IDS)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept); LOCAL=only: on this Mac"; exit 1; fi; \
 		echo "verify-record: the digests made on the runners; a parted experiment's points are the Mac's: make records makes them here (LOCAL=only ID=...)"
 else
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(ID),--ids $(ID)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(RECORD_IDS),--ids $(RECORD_IDS)) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
 endif
