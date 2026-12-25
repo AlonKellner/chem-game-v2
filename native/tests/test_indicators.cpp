@@ -148,3 +148,22 @@ TEST_CASE("indicators: each turns across its range: phenolphthalein pink only in
 		CHECK(alone < 0.9);
 	}
 }
+
+TEST_CASE("measured: methyl orange's constant at the dataset's own salt, 0.10 mol/L of sodium chloride at 25 C (Stage 1307)") {
+	// Goto 2026 (Mendeley Data jp2j9hz6v9, version 2): spectra at twelve pH, 25.0 C, 0.10 mol/L of NaCl. Two forms and one constant
+	// for every wavelength from 350 to 650 nm give pK' 3.298, 3.289 to 3.320 by halves of the range (docs/TDD_1307, sections 3 and 4):
+	// the limits here, set before the engine's first run
+	using namespace builtin;
+	const double t = 298.15;
+	for (const double acid : { 1e-4, 5e-4, 3e-3 }) {
+		Cell c;
+		c.put(sodium_chloride_aq, 0.1 - acid).put(hydrochloric_acid_aq, acid).put(methyl_orange_aq, 1e-6);
+		const CellState s = testing::settled(c.state, t);
+		double p = 0.0;
+		REQUIRE(ph(builtin_species(), s, t, p));
+		const double apparent = p - std::log10(mol_of(s, methyl_orange_ion) / mol_of(s, methyl_orange_aq));
+		MESSAGE("methyl orange at pH " << p << ", ionic strength " << ionic_strength(builtin_species(), s) << ": its apparent pK " << apparent);
+		CHECK(apparent > 3.289);
+		CHECK(apparent < 3.320);
+	}
+}
