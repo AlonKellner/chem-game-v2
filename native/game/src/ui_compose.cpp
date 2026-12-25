@@ -3611,7 +3611,7 @@ auto Ui::Impl::compose() -> void {
 		// within what the frame owes the lab, is landed: the bit ahead of it, whose tail left as its front did, landed in
 		// the lab's step and is gone from the air, so drawn at a frame's clock behind the lab's, its stream would stop
 		// short of the surface for the frames the step spans (each bit's fall a little its own: within a step of the other's)
-		const auto front_s = [&](const ItemView::Aloft &b) { return b.began_s + std::max(-its_ahead, 0.0) >= b.falls_s ? std::max(b.began_s + its_ahead, b.falls_s) : b.began_s + its_ahead; };
+		const auto front_s = [&](const ItemView::Aloft &b) { return stream::front_seconds(b.began_s, its_ahead, b.falls_s); };
 		int beads = 0, tails = 0;
 		// (Stage 208) what each bit is made of: its own (what left); what has not left yet, the layer it leaves from
 		const LayerView *leaving = v.leaving.liquid_ml > 0.0 && !v.leaving.contents.empty() ? &v.leaving : nullptr;

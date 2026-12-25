@@ -46,5 +46,9 @@ double seconds_to(const Exit &exit, double along_cm, double from_cm_s = -1.0);
 double along(const Exit &exit, double seconds, double from_cm_s = -1.0);
 // how far along it a surface `under_cm` under the lip's edge (a tip: under the tip) is
 double along_to(const Exit &exit, double under_cm);
+// (Stage 264, GAME_SPEC §11 Pouring) how long ago a bit's front left, drawn at a frame's clock `ahead` of the lab's
+// (below nought: behind it): the bit `began_s` ago by the lab, whose fall to where it lands takes `falls_s`. Landed by the
+// lab, it is drawn landed, though the frame is behind (the bit ahead of it is gone from the air)
+double front_seconds(double began_s, double ahead_s, double falls_s);
 
 } // namespace lab::stream

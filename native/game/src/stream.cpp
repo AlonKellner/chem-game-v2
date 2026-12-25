@@ -154,4 +154,8 @@ double along_to(const Exit &exit, double under_cm) {
 	return foot(exit) + (to - foot_fallen(exit));
 }
 
+double front_seconds(double began_s, double ahead_s, double falls_s) {
+	return began_s + std::max(-ahead_s, 0.0) >= falls_s ? std::max(began_s + ahead_s, falls_s) : began_s + ahead_s;
+}
+
 } // namespace lab::stream

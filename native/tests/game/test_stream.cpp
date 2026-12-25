@@ -698,3 +698,25 @@ TEST_CASE("stream: a burette opened wide: its stream's front falls from its tip 
 	CHECK(gone);
 	CHECK_FALSE(ui->lab().failed());
 }
+
+// (Stage 1425, SM1: sulfate's step 15 walked, the rest of the solid's stream, tipped, lit the crucible's mouth at once: its
+// front, drawn a frame's time behind the lab's, leapt to the surface the moment the lab landed it) a bit's front, drawn at
+// any frame's clock, comes down without a leap: its drawn time no faster than twice the lab's, and landed when the lab lands
+// it, behind or ahead of it
+TEST_CASE("stream: a bit's front comes down to where it lands without a leap, landed as the lab lands it, the frame behind or ahead of the lab (Stage 1425)") {
+	const double falls = 0.1096;
+	for (const double ahead : { -1.0 / 60.0, -1.0 / 240.0, 0.0, 1.0 / 120.0 }) {
+		double was = lab::stream::front_seconds(0.0, ahead, falls);
+		double worst = 0.0;
+		const double step = 1.0e-5;
+		for (double began = step; began < 0.3; began += step) {
+			const double now = lab::stream::front_seconds(began, ahead, falls);
+			worst = std::max(worst, (now - was) / step);
+			CHECK(now >= was - 1.0e-12); // (never back up)
+			was = now;
+		}
+		CHECK_MESSAGE(worst <= 2.0 + 1.0e-6, "ahead " << ahead << ": drawn " << worst << " times as fast as the lab's");
+		CHECK(lab::stream::front_seconds(falls, ahead, falls) >= falls - 1.0e-12); // (landed as the lab lands it)
+		CHECK(lab::stream::front_seconds(0.5 * falls, ahead, falls) == doctest::Approx(0.5 * falls + ahead)); // (in the air: the frame's clock)
+	}
+}
