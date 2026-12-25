@@ -42,7 +42,7 @@ const int GRID_SLOTS = 31; // a square's bodies, at most
 const int GRID_VECS = 8; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
-const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
+const int LAY_BASE = STOOD_BASE + 4 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
 const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
@@ -3603,6 +3603,23 @@ bool lies_in(int body) {
 	return shape_vec(body * SHAPE_BLOCK).z > 0.5;
 }
 
+// (Stage 891, GAME_SPEC §11 A thin sediment covers by its depth) an opaque sediment lying level over its floor (its flag's
+// fraction over 1: the share of the floor it leaves open, over COVER_SPAN) covers a cell of the floor COVER_CELL_CM
+// across where the cell's number is over that share: as many of them as its grains' shadows cover, the pixel the mean
+// of its places (lab/optics_trace.cpp: covers, the same)
+const float COVER_SPAN = 0.49;
+const float COVER_CELL_CM = 0.002;
+const int COVER_SEED = 891;
+bool covers(float flag, vec2 up, vec3 p) {
+	if (!(flag > 1.0) || flag > 1.5) {
+		return true;
+	}
+	float open = (flag - 1.0) / COVER_SPAN;
+	int i = int(floor((p.x * up.y - p.y * up.x) / COVER_CELL_CM));
+	int j = int(floor(p.z / COVER_CELL_CM));
+	return coat_unit(coat_hash(COVER_SEED, 0, i, j)) >= open;
+}
+
 // What is at a place in a body's core (Stage 30): its liquid (2), the air over it (3), or its sediment (4). Its
 // liquid lies under a level of the room, less the vortex's cone hanging from that surface; its sediment under
 // another, and in the pile's cone standing on it. A cone's base is an ellipse about its middle, as wide as the
@@ -3979,7 +3996,7 @@ int inside_medium(int block, vec3 p) {
 	float height = raft ? r0.x : b5.w;
 	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
 	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -7380,7 +7397,7 @@ float stood_before(Path q) {
 	if (q.refractor < 0) {
 		return 0.0;
 	}
-	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	float was = scene_vec(STOOD_BASE + 4 + q.refractor / 4)[q.refractor % 4];
 	if (bent_waits(vec2(q.x, q.y)) && scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] > -0.5) {
 		was = scene_vec(BENT_BASE + MAX_BODIES / 2 + q.refractor / 4)[q.refractor % 4]; // (Stage 564)
 	}
@@ -8519,11 +8536,17 @@ void corner_step(vec2 corner) {
 		if (was.w != key.y) {
 			corner_put(at + 2, vec4(was.x, was.y, key.x, key.y));
 		}
-		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass
+		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass, a row and a
+		// quarter of its ray's own spread left between, as a pixel's kept beams leave (Stage 1213: what lies on a row is read a
+		// row beside it; by 0.05 px, a corner kept where the pixels it serves are traced again)
 		if (passed.z == content.x) {
 			return;
 		}
-		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
+		// (Stage 1233) but not while its tile waits for a liquid's slight move (Stage 564): its key is held as it was, the
+		// rays it keeps were traced through the index before, and a pixel it serves traced again would read them, not the
+		// rays of now
+		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
+		if (passed.z == content.y && !bent_waits(corner) && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
@@ -10445,7 +10468,7 @@ vec4 key_stood(Path q, vec4 key) {
 	if (lay_stood(q, key)) {
 		return q.key;
 	}
-	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	float looks = scene_vec(STOOD_BASE + 4 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
 	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
 		return key;
 	}
@@ -11814,7 +11837,16 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// back. (One whose rays move at every frame, beside a carried tube, takes no batch between: the third frame, it starts again)
 				bool young = points < SETTLED_POINTS;
 				float moved_by = apart(prox, now);
-				bool halved = rays_moved && (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25);
+				// (Stage 1241) One whose rays moved at its tile's turn to a slight move of an index (Stage 564: a liquid's surface
+				// drawn anew by a fraction of a pixel) has its history halved too, however far its estimate moved: it waited,
+				// idle, while the colour along its rays changed, and that change came with the turn; one stepped every frame
+				// took the colour by the drift rule and the turn's move as a halving (kept.1 on 946: started again, its young
+				// history a frame's noise redder than the fresh run's)
+				float waited = scene_vec(STOOD_BASE + 3).x;
+				float waits_now = max(scene_vec(STOOD_BASE + 1).w, 0.0);
+				float first = lift_first(vec2(q.x, q.y));
+				bool bent_turn = waited > 0.0 && !(first < 1.0 - waited) && first < 1.0 - waits_now;
+				bool halved = rays_moved && (bent_turn || (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25));
 				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);

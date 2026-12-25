@@ -414,9 +414,9 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	p.press("item:stopper");
 	REQUIRE(p.held("item:stopper"));
 	p.press("item:flask");
-	const lab::a11y::Element *s = p.find("item:stopper");
-	REQUIRE(s != nullptr);
 	REQUIRE_FALSE(p.held("item:stopper"));
+	const lab::a11y::Element *s = p.find("item:stopper"); // (into the person's list, which the next find makes again)
+	REQUIRE(s != nullptr);
 	const lab::a11y::Element stopper = *s;
 	const float x = stopper.x + stopper.w / 2, y = stopper.y + stopper.h / 2;
 	float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f; // the squares, by two of them
