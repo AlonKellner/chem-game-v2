@@ -25,6 +25,8 @@ std::string_view role_name(Role r) {
 		return "cell";
 	case Role::Region:
 		return "region";
+	case Role::Label: // (Stage 1245) a vessel's HUD label
+		return "label";
 	}
 	return "button";
 }

@@ -112,6 +112,19 @@ import json
 ids = [s['id'] for s in json.load(open('data/species.json'))['species']]
 assert ids == ['water', 'salt', 'lime', 'sand'], ids
 " || fail "the old branch's merged table"
+# (Stage 1315) an entry without a name that main moved and the branch still has: once (tools/merge_tables.py's once); one
+# both sides hold twice stays twice
+python3 - "$src" << 'EOF' || fail "an entry main moved is there twice, or one that belongs twice is not"
+import json, sys
+sys.path.insert(0, sys.argv[1] + "/tools")
+import merge_tables as M
+text = lambda names: json.dumps({"entries": [{"data": [x]} for x in names]})
+def merged(b, o, t):
+    return "".join(e["data"][0] for e in json.loads(M.merge_texts(text(b), text(o), text(t)))["entries"])
+assert merged("ab", "abp", "bap") == "bap", merged("ab", "abp", "bap")
+assert merged("ab", "abp", "abq") == "abqp", merged("ab", "abp", "abq")
+assert merged("aab", "aabp", "aabq") == "aabqp", merged("aab", "aabp", "aabq")
+EOF
 # (Stage 275) docs/ARCHITECTURE.md: both sides add a line at one place: both kept (tools/merge_added.py)
 git switch -q main
 mkdir -p docs

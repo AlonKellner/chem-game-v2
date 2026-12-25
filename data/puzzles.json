@@ -43,6 +43,24 @@
 			"title": "Cold from salt",
 			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
 			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can go below −20 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
+		},
+		{
+			"id": "base",
+			"title": "A base undoes acid",
+			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
+			"explain": ""
+		},
+		{
+			"id": "a_little",
+			"title": "A little of a cup tells about all of it",
+			"summary": "Test a little of a cup, and keep the rest as it was.",
+			"explain": ""
+		},
+		{
+			"id": "dye",
+			"title": "pH and the dye",
+			"summary": "A dye shows the pH by its colour; each dye answers one question, where it changes.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -90,6 +108,17 @@
 				"Put both in the cup and stir. They go together; the cup turns cold as the saltpetre dissolves."
 			],
 			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold, a blue glow and a falling arrow. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
+		},
+		{
+			"id": "no_room",
+			"title": "No room for water",
+			"summary": "Make the chalk disappear, and keep all of the water clean.",
+			"kind": "R",
+			"section": "water_takes",
+			"bench": "puzzles/no_room.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		},
 		{
 			"id": "nothing_takes",
@@ -300,6 +329,83 @@
 				"Tip the saltpetre into the water and stir."
 			],
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
+		},
+		{
+			"id": "chalk_with_acid",
+			"title": "The chalk out of the salt, with only acid",
+			"summary": "All of the chalk, with no salt left in it.",
+			"kind": "I",
+			"section": "base",
+			"bench": "puzzles/chalk_with_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "acid_or_water",
+			"title": "Acid or water?",
+			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
+			"kind": "I",
+			"section": "a_little",
+			"bench": "puzzles/acid_or_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "acid_water_base",
+			"title": "Acid, water or base",
+			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/acid_water_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "hot_without_fire",
+			"title": "Hot without a fire",
+			"summary": "Dissolve all of the saltpetre.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/hot_without_fire.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "salt_from_two",
+			"title": "Salt from two that bite",
+			"summary": "Make dry table salt.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/salt_from_two.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_yellow_blue",
+			"title": "Blue, yellow, blue",
+			"summary": "Make this cup blue, then yellow, then blue again.",
+			"kind": "I",
+			"section": "dye",
+			"bench": "puzzles/blue_yellow_blue.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "two_dyes",
+			"title": "Two dyes, six cups",
+			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/two_dyes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		}
 	]
 }
