@@ -117,7 +117,8 @@ body, and the pixels the crater changes (against the same scene with its crater 
 - what is told is what is drawn (within 0.5 px); a jet body exactly when the law has a jet;
 - its deepest within 20 % of the law (or 1 px); a jet within 60 to 120 % of the law where it is 2 px or more;
 - no crater opening again once closed, no jet while it is open; its last frame small, then none;
-- the crater changes a third of its pixels at its deepest, the jet half of its (a third, clear);
+- the crater displaces a third of its pixels at its deepest (by its rays, the user's q1409: §5.1), the jet changes half of
+  its (a third, clear);
 - and all of Stage 1190's: the drop's hand-over into its plume, the plume's colour, and over stirred water the cone met.
 
 On the tip without the drawing (23941261c1) all three fail at the frame of landing ("no splash"); with it, see §4.
@@ -185,6 +186,19 @@ a ball on the plume's grid and 0.32 with an even film from the landing). The dro
 every frame. Failing, as written, awaiting the user (q1409): the crater changing a third of its pixels (still 29 %,
 stirred 21 %) and the clear crater turning a quarter of its pixels wholly back (19 %).
 
+**The user's decision (q1409, 2026-12-25).** On the first: "count the crater's pixels by displacement as the truth's ray
+tracer gives it": a pixel counts if its ray lands at least 1 px from where it would without the crater (the backdrop is
+plain, so a displaced pixel kept its colour and was not counted). The third is kept. On the second: "keep the 1/4,
+measured at its source's own conditions": a bare crater in a very wide water cylinder, seen horizontally and straight at
+it; the reading through the beaker's wall is told beside it, not held. §7 has how each is measured.
+
+Run 51830530706 (the tip after main's merge, 0495228975), every check passing, the limits as written:
+
+- **The crater, by displacement**, at its deepest frame: into still water 385 of its 412 pixels (93 %), over stirred
+  water 534 of 558 (96 %); ethanol's 263 of 282 (93 %, told). Limit: a third.
+- **The clear crater's total internal reflection at its source's conditions**: 92 of 250 rays turned back (37 %). Limit:
+  a quarter. Through the beaker's front wall, told: 31 of 254 (12 %; it read 48 of 254, 19 %, before main's merge).
+
 Frames (strips in the run's shots), judged against Worthington: over stirred water the drop lands at the cone's foot,
 a hollow opens with the drop on its floor, the hollow lined and closing, the drop gathered as a ball under the surface,
 then a thin column of the drop's blue rising out of it and falling back, and the plume going on: his order, hollow,
@@ -247,3 +261,22 @@ crater.
 
 These limits stand as written, whatever a run later reads. If one fails, it is reported as failing, and the cause is
 found in the drawing or the measure, never by changing the number.
+
+**The crater's turned-back quarter, where it is measured** (the user, q1409, 2026-12-25). Through the beaker the crater
+turned back 19 % (48 of 254): the beaker's front wall bends the rays before they meet it, and the 1/4 came from a bare
+hemisphere seen straight on. The user: "keep the 1/4, measured at its source's own conditions". The test
+(`bare_crater`) takes the crater as drawn at its deepest frame (the Inside's public fields `crater_half`,
+`crater_depth`, `crater_x`, `crater_under`, under a liquid level) bare in a water cylinder 50 cm in radius whose 2 mm wall
+is of water's index (1.333 at 550 nm), and sends one ray along the line of sight through each pixel of its half disc
+under the level (those its outline wholly covers, at the bench's pixels a cm), horizontally and straight at the crater,
+through `trace::trace`; each ray's turns at the crater are counted by the tracer's hook (`trace::turned_whole(10)`). The
+cylinder's axis is 49.5 cm behind the crater, so its front wall is 5 mm in front of it (nearly flat there: a ray 1 mm
+off the middle is moved under a micrometre) and the rays meet its far side at normal incidence. Held: a quarter turned
+back. Read: 92 of 250 (37 %; a hemisphere's 1 - 0.75^2 = 44 % less its edge pixels). The reading through the beaker's
+wall is told (a MESSAGE), not held: 31 of 254 (12 %) on the tip after main's merge.
+
+**The crater's third, by displacement** (the user, q1409, 2026-12-25). The coloured drops' crater check counted a pixel
+when its colour changed by 3 %; against a plain backdrop a displaced pixel keeps its colour (29 % still, 21 % stirred).
+The user: count by displacement, as this section's measure does (a pixel whose ray lands at least 1 px from where it would
+without the crater, or meets another surface), over every pixel of the crater's outline; the third is kept. Read: 93 %
+still, 96 % stirred.
