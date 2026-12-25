@@ -78,7 +78,11 @@ with its failing test (the inbox, 2026-12-24).
 
 ## Records
 
-Every experiment with gas through a layered column, or a layered column on a flame, moves: listed in the ask.
+Made again on the runners (`make records`): battery, density_column, extraction, separating_funnel and triiodide move
+within their readings' resolution (a few parts in a million of a conductivity at most); iodide_electrolysis moves one
+reading beyond it, the beaker's conductivity at its fourth reading, 56,734.7 to 56,733.5 uS/cm (listed for the user,
+`make approvals`). The spun tubes (isopycnic, ethanol_rises) stand as main has them: their plumes entrain nothing. The
+sessions are as they were.
 
 ## Simplifications (GAME_SPEC §19)
 
