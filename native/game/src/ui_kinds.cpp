@@ -747,7 +747,7 @@ void readout_water_tap(Ui::Impl &, const KindReadout &o) {
 	const double ml_s = v.cap * instruments::water_tap().full_ml_s;
 	row(v.cap > 0.0 ? text_of("open: %.0f mL a second", ml_s) : std::string("shut"), INK, 18);
 	row(v.runs_into.empty() ? std::string(v.cap > 0.0 ? "nothing open stands under its spout: its water runs onto the floor" : "nothing open stands under its spout: its water would run onto the floor") : "over " + v.runs_into, v.runs_into.empty() && v.cap > 0.0 ? WARN : DIM, 15);
-	row("the water main: pure water, and it does not run out", DIM, 15);
+	row(v.liquid_ml > 0.0 ? text_of("the water main: pure water, %.1f L of it left", 0.001 * v.liquid_ml) : std::string("the water main is empty"), v.liquid_ml > 0.0 ? DIM : WARN, 15); // (Stage 1234)
 }
 
 void drop_density_meter(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
