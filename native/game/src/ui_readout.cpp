@@ -407,9 +407,9 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 // one door the readout draws through and the element tree reads its value from (no longer the drawn text read back).
 // false for an item whose readout its kind writes (an instrument's entry, a burner's, a stopper's)
 // a vessel's substances, a line each: its formula, phase and mass
-std::vector<std::string> Ui::Impl::held_lines(const ItemView &v) {
+std::vector<std::string> Ui::Impl::held_lines(const std::vector<SubstanceView> &contents) {
 	std::vector<std::string> out;
-	for (const SubstanceView &s : v.contents) {
+	for (const SubstanceView &s : contents) {
 		if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
 			continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
 		}
@@ -421,9 +421,9 @@ std::vector<std::string> Ui::Impl::held_lines(const ItemView &v) {
 }
 
 // (Stage 1246) the same in one line, for a solved mystery's answer: with the masses, or the formulas alone
-std::string Ui::Impl::held_words(const ItemView &v, bool grams) const {
+std::string Ui::Impl::held_words(const std::vector<SubstanceView> &contents, bool grams) const {
 	std::string out;
-	for (const std::string &line : held_lines(v)) {
+	for (const std::string &line : held_lines(contents)) {
 		const std::string one = grams ? line : line.substr(0, line.find("  "));
 		out += (out.empty() ? "" : ", ") + one;
 	}
@@ -493,8 +493,8 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		} else {
 			told(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
 					v.kind == "vessel" && !secret && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
-					v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
-					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
+					v.ph && !secret && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
+					v.us_cm && !secret && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() })); // (Stage 1362: a secret vessel's pH as told, unmeasured, is its answer told; a meter's reading stays)
 		}
 		if (v.kind == "vessel") {
 			told("colour: " + (colour_said(i).empty() ? std::string("reading") : colour_said(i)), DIM, 15); // (Stage 273, §13.18)
@@ -567,7 +567,7 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		} else {
 		told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
 							   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
-		for (const std::string &line : secret ? std::vector<std::string>() : held_lines(v)) { // (Stage 1170: not told)
+		for (const std::string &line : secret ? std::vector<std::string>() : held_lines(v.contents)) { // (Stage 1170: not told)
 			told(line, DIM, 15);
 		}
 		}
