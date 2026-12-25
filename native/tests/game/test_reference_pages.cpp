@@ -8,6 +8,7 @@
 // a frame at a time, and finds a thing only where the screen shows it.
 //
 // Written first, against stubs (Ui::reference_pages, Ui::reference_page): each case fails until the pages are built.
+#include "chem/species.hpp"
 #include "chemdata/provenance.hpp"
 #include "lab/a11y.hpp"
 #include "lab/compendium_page.hpp"
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <set>
@@ -257,8 +259,8 @@ TEST_CASE("reference pages: at a person's pace, each page heads its table with w
 			if (t == Table::metals) {
 				continue; // (its columns are the "why"'s: the next case)
 			}
-			const std::string head = c.unit.empty() ? c.label : c.label + ", " + c.unit;
-			CHECK_MESSAGE(hand.drawn(head), "no column head " << head);
+			CHECK_MESSAGE(hand.alpha_of(c.label) == 255, "no column head " << c.label); // (its label, its unit under it)
+			CHECK_MESSAGE((c.unit.empty() || hand.alpha_of(c.unit) == 255), "no unit " << c.unit << " under " << c.label);
 		}
 	}
 }
@@ -412,4 +414,55 @@ TEST_CASE("reference pages: at a person's pace, the keys reach the rows: the str
 	hand.pause(0.4);
 	REQUIRE_MESSAGE(hand.card("name:" + species) != nullptr, "no card for " << species);
 	CHECK(hand.card("name:" + species)->pinned);
+}
+
+TEST_CASE("reference pages: a puzzle that gives a table says so where the puzzle is told, and one that gives none says nothing of tables (Stage 1486)") {
+	{
+		Hand hand;
+		hand.open_puzzle(puzzle_densities());
+		hand.pause(0.3);
+		CHECK(hand.drawn("given: a table of densities"));
+	}
+	{
+		Hand hand;
+		hand.open_puzzle(nlohmann::json::array({ "reference:densities", "reference:metals" }));
+		hand.pause(0.3);
+		CHECK(hand.drawn("given: a table of densities and the metals' willingness"));
+	}
+	{
+		Hand hand;
+		hand.open_puzzle(nlohmann::json::array());
+		hand.pause(0.3);
+		CHECK_FALSE(hand.drawn("given: a table"));
+	}
+}
+
+TEST_CASE("reference pages: at a person's pace, the dyes' page says at which strength each colour is named, and shows each form at a few drops and strong (Stage 1486)") {
+	// (Chem, 2026-12-25) a colour's name depends on strength: methyl orange's and methyl red's acid forms read pink at a
+	// few drops in a flask (strongest absorbance about 1) and red or crimson strong (about 4)
+	Hand hand;
+	hand.open_reference();
+	hand.press("notebook:ref:dyes");
+	hand.pause(0.4);
+	const RefTable &dyes = made(Table::dyes);
+	REQUIRE_FALSE(dyes.note.empty()); // (the table's own words, not the screen's)
+	char strong[32], dilute[32];
+	std::snprintf(dilute, sizeof dilute, "%g", lab::reftab::DYE_PEAK_ABSORBANCE);
+	std::snprintf(strong, sizeof strong, "%g", lab::reftab::DYE_STRONG_ABSORBANCE);
+	CHECK(dyes.note.find("a few drops") != std::string::npos);
+	CHECK(dyes.note.find("strong") != std::string::npos);
+	CHECK(dyes.note.find(dilute) != std::string::npos);
+	CHECK(dyes.note.find(strong) != std::string::npos);
+	CHECK(hand.alpha_of(dyes.note) == 255);
+	// each column of colours says its two strengths under its label
+	CHECK(hand.drawn("a few drops / strong"));
+	// methyl orange's acid form, both names drawn: the model's own at each strength
+	const lab::reftab::Row *orange = dyes.row("methyl_orange_aq");
+	REQUIRE_MESSAGE(orange != nullptr, "no methyl orange row");
+	const chem::SpeciesTable &table = *lab::builtin_tables().species;
+	const std::string few = lab::reftab::dye_colour(table, orange->species), deep = lab::reftab::dye_colour(table, orange->species, lab::reftab::DYE_STRONG_ABSORBANCE);
+	CAPTURE(few);
+	CAPTURE(deep);
+	CHECK(hand.alpha_of(few) == 255);
+	CHECK(hand.alpha_of(deep) == 255);
 }

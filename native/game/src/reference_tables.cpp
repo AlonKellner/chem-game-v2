@@ -434,7 +434,7 @@ double standard_potential(const chem::SpeciesTable &table, std::string_view ion,
 	return -dg / (n * chem::FARADAY);
 }
 
-std::string dye_colour(const chem::SpeciesTable &table, std::string_view species) {
+std::string dye_colour(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance) {
 	const chem::SpeciesId id = table.find(species);
 	const chem::optics::Media &media = table.media();
 	if (!table.has(id) || media.kind(id) != chem::optics::Kind::Absorb) {
@@ -450,7 +450,7 @@ std::string dye_colour(const chem::SpeciesTable &table, std::string_view species
 	}
 	chem::optics::Spectrum through{};
 	for (size_t k = 0; k < eps.size(); ++k) {
-		through[k] = chem::portable::pow(10.0, -DYE_PEAK_ABSORBANCE * eps[k] / most);
+		through[k] = chem::portable::pow(10.0, -peak_absorbance * eps[k] / most);
 	}
 	return colour_name(to_lab(chem::optics::colour(through))).name;
 }

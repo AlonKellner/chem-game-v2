@@ -43,6 +43,10 @@ inline constexpr double DENSITY_C = 25.0;
 // (dyes) each form's colour is daylight through it at the strength that takes its strongest absorbance to this, over a
 // tube's width: the hue it shows where it is plain to see, the table's choice
 inline constexpr double DYE_PEAK_ABSORBANCE = 1.0;
+// (Stage 1486; Chem, 2026-12-25) a colour's name depends on strength: at DYE_PEAK_ABSORBANCE (a few drops in a flask)
+// methyl orange's and methyl red's acid forms read pink, at this they read red and crimson, the textbook's words. The
+// table shows each form at both strengths, and its page says which is which (RefTable::note)
+inline constexpr double DYE_STRONG_ABSORBANCE = 4.0;
 // the solutions the densities table shows, each a salt dissolved in water at mass percents (the strengths a row is
 // made at, the table's choice; the density at each the model's own, chem::liquid_density, as the bench has it)
 struct Solution {
@@ -72,6 +76,7 @@ struct RefTable {
 	std::vector<Column> columns;
 	std::vector<Row> rows;
 	std::vector<std::string> left_off; // "<key>: why" for each cell the data has that was left off for want of a source
+	std::string note; // (Stage 1486) a line under the rows, where the numbers need one: the dyes' two strengths ("" none)
 	std::string waits; // a table declared whose data is not yet in the build: what it waits for ("" where made; none now)
 	const Row *row(std::string_view key) const; // the first of KEY's rows; null where none
 };
@@ -91,9 +96,9 @@ void gibbs_paths(std::string_view species, const chemdata::Sources *sources, std
 // (metals) a metal's standard potential, V, for its ion ION and the solid METAL: M^n+ + n/2 H2(g) -> M(s) + n H+, its
 // standard free energy over -n F at 25 C, from the tables' own enthalpies and entropies (NaN where a term has none)
 double standard_potential(const chem::SpeciesTable &table, std::string_view ion, std::string_view metal);
-// (dyes) a dissolved species' colour by daylight, named as the readout names a liquid's (ISCC-NBS Level 2), at
-// DYE_PEAK_ABSORBANCE; "colourless" where it absorbs no visible light
-std::string dye_colour(const chem::SpeciesTable &table, std::string_view species);
+// (dyes) a dissolved species' colour by daylight, named as the readout names a liquid's (ISCC-NBS Level 2), at the
+// strength that takes its strongest absorbance across a tube to PEAK_ABSORBANCE (Stage 1486: DYE_STRONG_ABSORBANCE too); "colourless" where it absorbs no visible light
+std::string dye_colour(const chem::SpeciesTable &table, std::string_view species, double peak_absorbance = DYE_PEAK_ABSORBANCE);
 
 // ---- what a bench gives (its "tools"): the calculator and the tables, each with the rows it names
 enum class Where { free_lab, tutorial, puzzle };
