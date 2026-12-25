@@ -255,6 +255,9 @@ header. The clauses stage by stage follow, a section a layer.
   Rayleigh's onset (`RAYLEIGH_ONSET`), the floor's layer alone; both unweighed.
   Stage 1357 (`docs/TDD_1357_BOILING_FRONT_WIDENS.md`): `src/strata.cpp`'s `stirred_up` is a stirrer's, a shake's or a
   stream's alone: a boil's bubbles blend and leave each front ageing.
+  Stage 1380 (`docs/TDD_1380_BUBBLES_WIDEN_THE_FRONT.md`): `src/strata.cpp`'s gas crossing an interface grows its
+  front's age by its eddy diffusivity, `axial_dispersion` (Kato and Nishiwaki's, `FlowLaw::dispersion`, `sim.hpp`)
+  capped by the bubbles' work; FP1 reads the growth as a thickening (`thickened_`).
 
 - (Stage 478, tables loaded in play, `docs/TDD_478_TABLES_IN_PLAY.md`) `species.hpp`: a table's `media()` and `electrodes()` (each attached once, shared by its copies; none: no medium, no material), its names owned (`names_`); `ReactionTexts` and `Reaction::texts()` (a reaction's note and written terms, kept by one made again of it); `HalfReaction` without its table (`on_metal` by its own `solid_`); `CouplePath`, `CoupleKinetics`, `ElectrodeMaterial`, `ConvectionLaw` (from `circuit.hpp`) and `Electrodes` (half-reactions, materials, convection: one object, never copied).
   `optics.hpp`: `MediaDef` (per species: kind, spectrum, lines, fine rule, index, density, extinction, refraction, long-wave rows; the named lists) and `Media` (`src/media.cpp`); `builtin_media()`; the per-species free functions answer by the build's table's.

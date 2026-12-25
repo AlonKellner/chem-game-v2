@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1380; the bubbles that cross a front widen it)
+
+- **A boiling front widens where its bubbles cross it** (the user's look at Two layers, 2026-12-25: "the gradient to
+  grow larger"; the inbox's request): the front between two layers grows at an eddy diffusivity as well as a
+  molecule's, a bubble column's axial dispersion at the gas's speed across it (Kato and Nishiwaki 1971), no more than
+  the bubbles' work pays for. In the user's play the front stays a line for some two minutes while the lower layer
+  heats (its bubbles collapse below the front), then in the last 15 s widens on screen from 2.7 to 12.1 pixels and the
+  two layers become one. A heated layer's own convection leaves the front sharp: no source gives it a thickness (§20).
+  - **No record moves.**
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
