@@ -6,6 +6,7 @@
 #include "lab/name_cards.hpp"
 #include "lab/names.hpp"
 
+#include "chem/math.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
 
@@ -165,8 +166,8 @@ std::string figures(double x) {
 	if (a >= 1e-3 && a < 1e5) {
 		return printed("%.3g", x);
 	}
-	int power = static_cast<int>(std::floor(std::log10(a)));
-	double mantissa = x / std::pow(10.0, power);
+	int power = static_cast<int>(std::floor(chem::portable::log10(a)));
+	double mantissa = x / chem::portable::pow(10.0, power);
 	if (std::fabs(std::stod(printed("%.2g", std::fabs(mantissa)))) >= 10.0) { // (9.97 is 1.0 of the next power)
 		mantissa /= 10.0;
 		++power;
@@ -241,7 +242,7 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 		}
 		const double lk = calc::log10_k_dissolving(table, *r, id, 298.15);
 		if (ions && std::isfinite(lk)) {
-			keep(fact("ksp", "solubility product (Ksp)", figures(std::pow(10.0, lk)), paths, sources, "from its ions' and its own standard Gibbs energies"), works, out.facts, out.left_off);
+			keep(fact("ksp", "solubility product (Ksp)", figures(chem::portable::pow(10.0, lk)), paths, sources, "from its ions' and its own standard Gibbs energies"), works, out.facts, out.left_off);
 		}
 	}
 	return true;

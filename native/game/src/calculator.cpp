@@ -2,6 +2,7 @@
 #include "lab/calculator.hpp"
 #include "lab/tables.hpp"
 
+#include "chem/math.hpp"
 #include "chem/formula.hpp"
 #include "chem/quantity.hpp"
 #include "chem/thermo.hpp"
@@ -271,7 +272,7 @@ double log10_k_dissolving(const chem::SpeciesTable &table, const chem::Reaction 
 		return std::nan("");
 	}
 	g *= -static_cast<double>(side); // (dissolving: the solid taken)
-	return -g / (8.314462618 * kelvin * std::log(10.0));
+	return -g / (8.314462618 * kelvin * chem::portable::log(10.0));
 }
 
 double percent_yield(double actual_g, double theoretical_g) {
