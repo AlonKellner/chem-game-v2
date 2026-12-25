@@ -34,6 +34,10 @@ below it (-1), within the slider's ends (1e-6 to 1e6). `Ui::Impl::step_speed` ta
     5x 10.3, 10x 13.6. 2x is still the lab's own sound (over a quarter of 1x's power).
   - Back to 1x and to 1/10x by three keys a sixth of a second apart.
 - `test_a11y.cpp`'s keyboard play (Stage 262) and `verify ethanol_rises --modes keys`: as they were (10x by the arrow).
+- `test_a11y_colour.cpp`'s Stage 273 (a focused reading said once it has held a second): its two `=` now settle on 5x,
+  through 2x. It hears "5x" as a whole word, not the 5x of "0.5x" or "25x", and never the 2x it passed. The train
+  f36ff34f7 found it (Watch, after the sign-off; 1421's own gate had left it out). The other tests that press the
+  speed's keys either hold no stop (`test_threaded.cpp`, both sides pressing alike) or are named here.
 - `test_limits.cpp`'s Stage 214 (speed_most 10: `]` holds at 10x, `[` goes under it) passes as it was.
 
 ## Records
