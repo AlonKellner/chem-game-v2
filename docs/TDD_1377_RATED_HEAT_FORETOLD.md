@@ -53,3 +53,24 @@ On 946's tree hydrate's worst sample is now held by the Stage 471 pinned note (2
 394 against main's 250. The rest of 946's owed figure is the dehydration's own longer time (78 s against 48), 946's
 physics. Measured again once 946 and this stage are both on main, and 946's owed rows lowered to it, a tightening.
 Quota's owed 289 is not this stage's to pay: its worst sample is the beaker's dissolved CO2.
+
+## Parked (q1430 A, 2026-12-25)
+
+Narrowed after the branch's first gate (run 51789204063): a heat-taking rated reaction is foretold only far from its
+balance, past `FORETOLD_AFFINITY` (3) RT of affinity. Melting ice at its balance swings with the temperature's least
+change. Foretold, the salted ice bath read 1.10 of its resolution off 1/120 s steps (`lab_tests.converge.5`, Stage
+178's "it read worse"). Now freezing_point and freezing_ideal are digest for digest, and all 17 converge cases pass.
+Still moved beyond resolution: carbonate 3.45, demo 2.53, hydrate 1.39.
+
+**The case to return to**: `chem_tests.sweeps.4`, seed 41422946998, step 52, fails T2 (the world's entropy fell by
+57968.8 J/K). It passes with the change off.
+- Cell 1 is held at its 1745 K reservoir's temperature, its rated decomposition taking 99.9 % of the heat that comes
+  (`MOST_HIDDEN_SHARE`).
+- It ends one fixed one-second step at 4502 K, hundreds of megajoules past what conduction brought (0.9 MJ a step).
+- A reaction ran off heat it never received.
+- First look, the inbox's: is the foretold share's cap applied to the energy actually conducted in the step, or to the
+  rate's own estimate?
+- `CHEM_SWEEP_DUMP=1` prints the step's ledger and cells.
+
+The inbox parked this stage for the fresher debts, 1390 and 1393 (q1430 A). Stage 946's owed hydrate rows keep naming
+1377.
