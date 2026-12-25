@@ -86,7 +86,8 @@ const Data &data() {
 		o.refractometer.air_k = rf.at("air_k").get<double>();
 		o.refractometer.air_pa = rf.at("air_pa").get<double>();
 		const json &wt = j.at("water_tap"); // (Stage 1164)
-		o.tap = WaterTap{ wt.at("full_ml_s").get<double>(), wt.at("bore_mm").get<double>(), wt.at("rim_mm").get<double>(), wt.at("reach_squares").get<double>(), wt.at("main_mol").get<double>() };
+		o.tap = WaterTap{ wt.at("full_ml_s").get<double>(), wt.at("bore_mm").get<double>(), wt.at("rim_mm").get<double>(), wt.at("reach_squares").get<double>(), wt.at("main_mol").get<double>(),
+			wt.at("sink_squares").get<double>(), wt.at("sink_deep_cm").get<double>(), wt.at("drain_mm").get<double>(), wt.at("sink_film_mm").get<double>() }; // (Stage 1373: its sink)
 		const json &dm = j.at("density_meter"); // (Stage 474)
 		o.density.low = dm.at("range_g_cm3").at(0).get<double>();
 		o.density.high = dm.at("range_g_cm3").at(1).get<double>();
