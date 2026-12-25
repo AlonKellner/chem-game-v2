@@ -32,7 +32,7 @@ halving), so a row a hair under its limit blames whoever comes next, however lit
 
 No reading of the lab moves. `data/pace.json` gains text only (`paid.why`), no number (`data_sources` is not touched).
 
-## Tests (in `--self-test`, written first, failing until built)
+## Tests (in `--self-test`, written first and failing, then built)
 
 - `check_pace.self_test_1501`: `last_owner` from `owed.why`, from `paid.why`, and None; `lowered_row` writes `paid` when
   it drops `owed` and keeps no `paid` beside a live `owed`; `edge` at 0.98 of the limit (in), at 0.96 (out), at 1.01
@@ -41,8 +41,17 @@ No reading of the lab moves. `data/pace.json` gains text only (`paid.why`), no n
 - `pace_daily.self_test`: an alarm on `rates`, the last passing hold having had it at the edge with `owed_by` 591,
   names Stage 591 beside 1307 and lists `stage-591` among the owner branches; one not at the edge is as before.
 
+- `merge_records.self_test`: `paid` goes with its debt in a three-way merge: kept where one side paid it, dropped beside a
+  debt that came again.
+
+## Backfill
+
+`--paid-from-history` gave 28 rows their `paid`: 27 "since Stage 591; Wall owes the fix" (`rates` among them), one
+`separate` "since Stage 1167; Chem owes the fix".
+
 ## Left out
 
 - The land's own hold (`land.py` on this Mac) prints the hold's lines as they are: the miss's "last owed by" reaches it
   through `hold`, with nothing more.
 - No threshold tuning: 3 % is the inbox's figure.
+- Parts' rows (`bench/verify/parts.json`'s `owed`) keep no `paid`: their alarms name the experiment, whose row has it.

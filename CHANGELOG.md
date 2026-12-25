@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1501; a row at the edge of its pace limit, and the stage that last owed it)
+
+- `docs/TDD_1501_PACE_AT_THE_EDGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make pace-hold` lists every experiment within 3 % under its limit as "at the edge", with the stage that last owed it.
+  A miss names that stage too, and an alarm on main's daily hold names it beside the stages that tipped it (q1523: the
+  alarm on `rates` blamed Stage 1307's 0.7 %, where Stage 591 had left it a hair under its limit).
+- `data/pace.json`: a row whose debt is paid keeps who owed it (`paid`); 28 rows were given theirs from the file's history.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
