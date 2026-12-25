@@ -25,7 +25,13 @@
 				"water": {
 					"g": 30
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "bath",
@@ -52,7 +58,13 @@
 					"g": 40,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "ice and salt"
+				}
+			]
 		},
 		{
 			"id": "tube",
@@ -70,7 +82,13 @@
 				"water": {
 					"g": 10
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "burner",
