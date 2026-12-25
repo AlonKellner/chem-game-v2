@@ -122,14 +122,14 @@
 			"all_steps": 6572,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 9.4,
+			"worst": 9.6,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
 				"all_steps": 3757,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 10.6,
+				"worst": 12.5,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -170,14 +170,14 @@
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 79.4,
+			"worst": 83.7,
 			"work_all": 16350649116,
 			"work_most": 1030922035,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 196.0,
+				"worst": 207.0,
 				"work_all": 4011730693,
 				"work_most": 426015010
 			},
@@ -540,14 +540,14 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 170.8,
+			"worst": 150.7,
 			"work_all": 6770186708,
 			"work_most": 453176818,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 1003.4,
+				"worst": 993.8,
 				"work_all": 1112611938,
 				"work_most": 75461385
 			}
@@ -636,14 +636,14 @@
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 95.2,
+			"worst": 113.3,
 			"work_all": 26059490352,
 			"work_most": 823931355,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 569.9,
+				"worst": 531.4,
 				"work_all": 4073062275,
 				"work_most": 132971902
 			}
@@ -684,16 +684,16 @@
 			"all_steps": 452,
 			"most_steps": 109,
 			"samples": 5,
-			"worst": 129.8,
-			"work_all": 2892336314,
-			"work_most": 808845225,
+			"worst": 132.7,
+			"work_all": 2874374448,
+			"work_most": 803418471,
 			"x100": {
 				"all_steps": 323,
 				"most_steps": 100,
 				"samples": 5,
-				"worst": 179.9,
-				"work_all": 1815738119,
-				"work_most": 581808208
+				"worst": 172.7,
+				"work_all": 1797895647,
+				"work_most": 576344815
 			}
 		},
 		"glassware": {
@@ -812,14 +812,14 @@
 			"all_steps": 452,
 			"most_steps": 132,
 			"samples": 5,
-			"worst": 98.8,
+			"worst": 92.6,
 			"work_all": 2920782677,
 			"work_most": 837009320,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 132,
 				"samples": 5,
-				"worst": 127.8,
+				"worst": 128.8,
 				"work_all": 1653106729,
 				"work_most": 704153722
 			}
@@ -1030,14 +1030,14 @@
 			"all_steps": 1068,
 			"most_steps": 118,
 			"samples": 14,
-			"worst": 62.5,
+			"worst": 53.5,
 			"work_all": 16587517002,
 			"work_most": 1830332009,
 			"x100": {
 				"all_steps": 764,
 				"most_steps": 110,
 				"samples": 14,
-				"worst": 88.5,
+				"worst": 78.8,
 				"work_all": 8382533374,
 				"work_most": 1266545746
 			}
