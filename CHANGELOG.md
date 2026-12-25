@@ -1,5 +1,30 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1399; the wall its edges were set on)
+
+- `docs/TDD_1399_THE_WALL_ITS_EDGES_WERE_SET_ON.md`. A vessel tipped empty read strain that nothing had put there:
+  `copper_cycle`'s funnel read **59.840 %** of what cracks it, and now reads **24.179 %**. No flow, no temperature and
+  no digest of any experiment moves.
+- **The fault lasted one step.** `set_walls()` cuts a vessel into rings at the split of the moment -- the height under
+  which the glass is wet -- and sets each edge's conductance from those rings' areas; `move_splits()` then moves the
+  split to where the liquid now stands; the next `set_walls()` cuts the rings again and the two agree. Between those
+  two, the conductances belong to the wall of the first step while the rings describe the wall of the second, and
+  `strain_walls()` was dividing each edge's flow by the ring as it stands. That divides a real flow by an area it never
+  flowed through, which shows wherever a wall's wet height falls far in one step -- exactly what tipping a vessel out
+  does. In `copper_cycle` at step 2281 the solid leaves the funnel's stem in a single step: ring 1's wetted inside face
+  falls to 0.0684 cm2 while the one edge that counts still carries 0.3636 W, so the reading is 53,146 W/m2.
+- **An `Item` now remembers `split_set`**, the split its rings were cut at, and `strain_walls` reads the wall its edges
+  were set on (`-1`: no wall set yet, and it falls back to the wall as it stands).
+- **Only the reading changes, and that is the design choice.** The conductance drives the heat that every experiment in
+  the game records. Scaling it to the moved wall would be defensible physics and would move every digest in the game,
+  for a mismatch lasting a single step in which only strain, its warnings and its cracks can differ at all. So the
+  reading is mended where the reading is wrong and the flow is left to the solver that owns it; `split_set` is
+  `derived` in `state_tables.cpp`, so no digest reads it.
+- The funnel that found this has a second fault, **not mended here and written down so it is not lost**: its floor
+  ring's inside face is 2.05e-10 cm2, a cell with next to no face at all behind 7.5 cm of stem. A cell with next to no
+  face should not exist, but giving a vessel one fewer cell moves every digest that vessel appears in -- a records
+  stage of its own.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
