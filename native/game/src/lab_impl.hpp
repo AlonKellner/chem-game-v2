@@ -16,6 +16,7 @@
 #include "lab/flame.hpp"
 #include "lab/lamps.hpp"
 #include "lab/glassware.hpp"
+#include "lab/hood.hpp"
 #include "lab/instruments.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
@@ -1147,7 +1148,7 @@ struct Lab::Impl {
 	// room's gases approach the outdoors' as exp(-rate * t), which is what a well mixed room's do)
 	CellId outdoors;
 	EdgeId vent{ -1 };
-	double air_changes_per_h = 0.0;
+	double air_changes_per_h = hood::room().changes_per_h; // (Stage 1280) a save without the field: the room's own
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: the lungs' bar, full at 1 and empty at 0 (state),
 	// what the room's air is worth now (1 clean, 0 at the long-term limits; from the air each step, not state), and the
 	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)

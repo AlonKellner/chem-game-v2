@@ -128,9 +128,31 @@ TEST_CASE("the room's air: a sealed room is still sealed when its lab is opened 
 	const std::string saved = l->save();
 	REQUIRE(!saved.empty());
 	std::string why;
-	auto again = lab::Lab::open(saved, why);
+	auto again = lab::Lab::load(saved, why); // a save is loaded, not opened: open takes a bench
 	REQUIRE_MESSAGE(again != nullptr, why);
 	const double held = ppm_of(*again, "ammonia");
 	run(*again, 3600.0);
 	CHECK(ppm_of(*again, "ammonia") == doctest::Approx(held).epsilon(0.02));
+}
+
+TEST_CASE("the room's air: a room at OSHA's own rate still changes its air when its lab is opened again (Stage 1280)") {
+	// The save writes a bench's rate only where it differs from the room's own, so the field is absent from every
+	// ordinary save; what is absent must mean the room's own rate and not nothing. It meant nothing once: a loaded lab
+	// stopped ventilating, and because a pace point and a saved game are both a saved lab, a resumed play drifted from
+	// the play it resumed. The two labs are held digest for digest, which is what caught it (GAME_SPEC §18: D2).
+	auto l = open(fouled(20.0));
+	run(*l, 60.0);
+	const std::string saved = l->save();
+	REQUIRE(!saved.empty());
+	std::string why;
+	auto again = lab::Lab::load(saved, why); // a save is loaded, not opened: open takes a bench
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest());
+	const double was = ppm_of(*again, "ammonia");
+	run(*l, 600.0);
+	run(*again, 600.0);
+	CHECK(again->digest() == l->digest());
+	// a tenth of an hour at six changes an hour: a sixth of a change, and the air is on its way out of both
+	CHECK(ppm_of(*again, "ammonia") < 0.95 * was);
+	CHECK(ppm_of(*again, "ammonia") == doctest::Approx(ppm_of(*l, "ammonia")).epsilon(1e-9));
 }
