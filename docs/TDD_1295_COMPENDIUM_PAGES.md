@@ -100,3 +100,7 @@ On GitHub's runners (`tools/remote.py check --os linux --lsf FILE`, one file a r
 `test_name_cards.cpp` failed three times first (runs 51712506707, 51713997508, 51716631115): Stage 1254's "left without a press" step moved
 its pointer 200 px below the word, and a card taller by its "open the page" line still spans that point (a card is held
 over the span of its word and itself), and leaving sideways out of the details panel shut the panel. The step now leaves down the panel past the card's bottom; nothing else of it changed.
+
+After Screen's review (a card at the screen's foot, a note told to the reader, fast wheel turns in one ease), on the
+merged stage-1277: `test_compendium_pages.cpp`, `test_name_cards.cpp` and `test_ui.cpp` in one run, 78 cases and 26341
+assertions passed ([51725604473](https://github.com/AlonKellner/chem-game-v2/actions/runs/51725604473)).
