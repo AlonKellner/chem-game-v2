@@ -124,8 +124,8 @@ TEST_CASE("puzzle help: hints revealed one at a time and in order, the button go
 	bare["experiments"][0].erase("hints");
 	std::unique_ptr<lab::Ui> without = screen(bare);
 	open_puzzle(*without, "pour_apart");
-	CHECK_FALSE(there(*without, "hint"));
-	CHECK(there(*without, "walkthrough"));
+	CHECK_FALSE(said(*without, "hint")); // (Stage 1382: said opens the folded card first)
+	CHECK(said(*without, "walkthrough"));
 	bare["experiments"][0].erase("explain");
 	std::unique_ptr<lab::Ui> nothing = screen(bare);
 	open_puzzle(*nothing, "pour_apart");
