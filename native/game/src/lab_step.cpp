@@ -10,7 +10,6 @@
 #include <array>
 #include <cctype>
 #include <map>
-#include <sstream>
 #include <cstdlib>
 #include <cstring>
 
@@ -548,56 +547,6 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 			}
 			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n",seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
 					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden", seconds_of_ticks(guide));
-		}
-	}
-	// (debug, Stage 1381: exploring) CHEM_DEBUG_MATTER=name: that cell's ionic strength, its liquid, and grams in by process and edge
-	if (static const char *probe = std::getenv("CHEM_DEBUG_MATTER"); probe != nullptr) {
-		const StepFlows &f = sim->flows();
-		const std::span<const Edge> edges = world().edges();
-		for (int32_t c = 0; c < static_cast<int32_t>(world().cell_count()); ++c) {
-			bool named = false;
-			for (std::string list = std::string(probe) + ","; !list.empty() && !named; list = list.substr(list.find(',') + 1)) {
-				named = world().cell_name(CellId{ c }).rfind(list.substr(0, list.find(',')), 0) == 0 && list.find(',') > 0;
-			}
-			if (!named) {
-				continue;
-			}
-			const chem::CellState &st = world().snapshot_cell(CellId{ c });
-			double water = 0.0;
-			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
-				water += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == chem::Phase::Liquid ? static_cast<double>(st.amount[s]) : 0.0;
-			}
-			std::fprintf(stderr, "matter cell %d step %lld t %.5f h %.5f ok %d I %.6f liquid %.6g |", c, static_cast<long long>(world().step()), seconds_of_ticks(world().ticks()), seconds_of_ticks(h), ok ? 1 : 0,
-					chem::ionic_strength(table(), st), water);
-			for (size_t e = 0; e < edges.size(); ++e) {
-				const bool a = edges[e].a.index == c, b = edges[e].b.index == c;
-				for (size_t p = 0; p < chem::PROCESSES && (a || b) && (e + 1) * chem::PROCESSES <= f.grams.size(); ++p) {
-					const double g = f.grams[e * chem::PROCESSES + p] * (b ? 1.0 : -1.0);
-					if (g != 0.0) {
-						std::fprintf(stderr, " %s p%zu %.4g g;", world().cell_name(b ? edges[e].a : edges[e].b).c_str(), p, g);
-					}
-				}
-			}
-			static std::map<int32_t, chem::CellState> probed;
-			if (const auto kept = probed.find(c); kept != probed.end() && kept->second.amount.size() == st.amount.size()) {
-				chem::CellState d = st;
-				std::ostringstream moved;
-				for (size_t s = 0; s < st.amount.size(); ++s) {
-					const int64_t by = st.amount[s] - kept->second.amount[s];
-					d.amount[s] = by > 0 ? by : 0;
-					if (by != 0) {
-						moved << " " << table().species(SpeciesId{ static_cast<int32_t>(s) }).id << " " << by;
-					}
-				}
-				std::fprintf(stderr, " came I %.6f [%s];", chem::ionic_strength(table(), d), moved.str().c_str());
-			}
-			probed[c] = st;
-			for (size_t r = 0; r < f.reactions; ++r) {
-				if (const int64_t x = f.extent_of(static_cast<size_t>(c), r); x != 0) {
-					std::fprintf(stderr, " r%zu %lld;", r, static_cast<long long>(x));
-				}
-			}
-			std::fprintf(stderr, "\n");
 		}
 	}
 	// (debug, Stage 213) CHEM_DEBUG_CELL=name: that cell's energy in by process over the step (W), its temperature
