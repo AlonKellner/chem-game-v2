@@ -239,7 +239,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `optics/media.json`: Byrne and Kester 1978 as Elrod 1979 (M.S. thesis, University of Rhode Island) Table 10 quotes it, and King 1988 (Ph.D. dissertation, URI) Table 1 and Fig. 1: FeOH2+ in 0.68 m NaClO4 at 25 C, epsilon 2008 at 300 nm, 1898 at 310, 1378 at 330, and from the figure to 385 nm (300 at 380); one Gaussian in wavenumber fitted to them (within 5 %), its tail past 390 nm unmeasured
 - `instruments.json`: OIML D 28 (2004): a conventional mass is what balances it against reference weights of 8000 kg/m3 in air of 1.2 kg/m3, at 20 C
 - `instruments.json`: ISO 3585: borosilicate glass 3.3, 2.23 g/cm3
-- `instruments.json`: natural rubber's density, about 0.92 g/cm3 (the isoprene polymer, unfilled): only the air a balloon's rubber displaces on a balance, a few mg
+- `instruments.json`, `optics/media.json`: natural rubber's density, about 0.92 g/cm3 (the isoprene polymer, unfilled): only the air a balloon's rubber displaces on a balance, a few mg; (Stage 1429) a balloon's rubber's rest thickness, its mass over its rest area
 - `instruments.json`: Vernier TMP-BTA (a 4 mm stainless thermistor probe): t90 10 s in stirred water; a first order's time constant t90 / ln 10 = 4.3 s (NBS Bulletin 8: a laboratory thermometer's 2-6 s, vigorously stirred)
 - `species.json`: NIST TN 2279 (Burgess 2024), Table 1a: H2O in N2, 0.254 cm2/s at 298 K and 101.325 kPa (2-3 %), ln D = -10.324 - 84.181/T + 1.620 ln T over 150-2000 K: its 1.620 and 84.181 K the model's exponent and inverse_t_k (Stage 129; its local power 1.87 before), its 0.254 at 298 K kept, 0.58 % over its fit's own 0.2525; Incropera's Table A.8 H2O-air 0.26 agrees
 - `species.json`: Incropera, Fundamentals of Heat and Mass Transfer, Table A.8 (as Wikipedia's Mass diffusivity gives it, after Cussler): CO2-air 0.160, O2-air 0.210 cm2/s at 298 K and 1 atm
@@ -526,6 +526,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: (Stage 1196) Tomaszewicz and Kotfica 2004 (Coats-Redfern), read only as Hayat's thesis quotes them: 58.5, 117.0 and 179.0 kJ/mol "for the respective stages", which it does not name. That they are the three dehydrations in order is an assumption
 - `reactions.json`: (Stage 1196) to the DTG peaks of powder heated at 5 C a minute, 134, 178 and 345 C (Nandi, Deshpande and Kher 1979, as Russ. Chem. Rev. 85, 585 gives them; the atmosphere not stated), by the first-order peak condition, with the energies above
 - `reactions.json`: (Stage 1196) no source read: every soluble salt's, as the estimators' `soluble_salt` has them
+- `balloon.json`: Mangan and Destrade 2015 (Int. J. Non-Linear Mech. 68, 52), Table 1: the Gent-Gent strain energy's constants fitted to Merritt and Weinhaus 1978's balloon (rest radius 1.9173 cm), at the thickness they assume for it, 0.5 mm; read from the open copy (arXiv 2009.08752). Merritt and Weinhaus's own points are not open: the test holds the solver to the published fit's pressure curve, not to the balloon's
+- `balloon.json`: Merritt and Weinhaus's balloon's rest radius, 1.9173 cm, taken for the palette's: no party balloon's rest size and mass were found in one source; the shape depends on it only through the volume it starts at
 
 ## Works of the United States government
 
@@ -571,6 +573,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `species.json`: (Stage 827) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366, 3.19 and 0.93 kJ/mol; from tartrate at nought
 - `species.json`: (Stage 827) their differences: Goldberg, Kishore and Lennen 2002, Table 7.63, -147 and -218 J/(mol K); their level sets cream of tartar's dissolving to no change of heat capacity, its crystal's 206 J/(mol K) being Kopp's
 - `breath.json`: NIOSH's Pocket Guide to Chemical Hazards, each gas's own page (reviewed 30 October 2019): its NIOSH REL's long-term value (TWA) and short-term value (ST), and its IDLH, in ppm by volume; chlorine is given a fifteen-minute ceiling and no mean, so that ceiling stands as both its limits
+- `optics/media.json`: Wood and Tilton 1949 (J. Res. NBS 43, 57, RP2004), Table 6: pale crepe natural rubber by the prism method at 25 C, its index at the C, D, e, F and g lines
 
 ## CC BY-NC 4.0
 
@@ -857,6 +860,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [macinnes1939electrochemistry] MacInnes (1939). The Principles of Electrochemistry. Reinhold. https://archive.org/details/dli.ernet.474912
 - [majima1980copper] Majima (1980). Acid dissolution of cupric oxide. Metallurgical Transactions B 11, 209-214. https://doi.org/10.1007/bf02668403
 - [malmberg1956dielectric] Malmberg; Maryott (1956). Dielectric constant of water from 0 to 100 C. Journal of Research of the National Bureau of Standards 56(1), 1. https://doi.org/10.6028/jres.056.001
+- [mangan2015gent] Mangan, R.; Destrade, M. (2015). Gent models for the inflation of spherical balloons. International Journal of Non-Linear Mechanics 68, 52-58. https://doi.org/10.1016/j.ijnonlinmec.2014.05.016
 - [manomenova2016nickel] Manomenova; Rudneva; Voloshin (2016). Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology. Russian Chemical Reviews 85, 585-609. https://doi.org/10.1070/RCR4530
 - [marcus1991ionic] Marcus (1991). Thermodynamics of solvation of ions. Part 5.—Gibbs free energy of hydration at 298.15 K. J. Chem. Soc., Faraday Trans. 87, 2995-2999. https://doi.org/10.1039/ft9918702995
 - [marcus2012hydronium] Marcus (2012). Ions in water and biophysical implications. Springer. https://doi.org/10.1007/978-94-007-4647-3
@@ -866,6 +870,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mcdowell2000iodine] McDowell (2000). The Distribution Constant of Iodine between Aqueous and Organic Phases. Journal of Chemical Education 77, 1213. https://doi.org/10.1021/ed077p1213
 - [mejia2008vle] Mejia; et al. (2008). Vapor–liquid equilibria and interfacial tensions for the ternary system acetone+2,2′-oxybis[propane]+cyclohexane and its constituent binary systems. Fluid Phase Equilibria 270, 75-86. https://doi.org/10.1016/j.fluid.2008.06.006
 - [merck2026iodine] Merck (2026). Iodine, product page MDA_CHEM-104760.
+- [merritt1978balloon] Merritt, D. R.; Weinhaus, F. (1978). The pressure curve for a rubber balloon. American Journal of Physics 46(10), 976-977. https://doi.org/10.1119/1.11486
 - [meyerriecks2003color] Meyerriecks, W.; Kosanke, K. L. (2003). Color values and spectra of the principal emitters in colored flames. Journal of Pyrotechnics 18, 1-22. https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf
 - [mhcc2005chlorate] Mt. Hood Community College (2005). Percent Potassium Chlorate in a Mixture (CH 104). https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
@@ -994,6 +999,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [williams1955cmc] Williams; Phillips; Mysels (1955). [CMC of sodium dodecyl sulfate with salt].
 - [wilson2016freezing] Wilson; Haymet (2016). The effect of stirring on the heterogeneous nucleation of water and of clathrates of tetrahydrofuran/water mixtures. Condensed Matter Physics 19, 23602. https://doi.org/10.5488/cmp.19.23602
 - [wong2008peroxide] Wong; Zhang (2008). The kinetics of the reactions between iodide and hydrogen peroxide in seawater. Marine Chemistry 111, 22-29. https://doi.org/10.1016/j.marchem.2007.04.007
+- [wood1949rubber] Wood, L. A.; Tilton, L. W. (1949). Refractive index of natural rubber for different wavelengths. Journal of Research of the National Bureau of Standards 43(1), 57-64. https://doi.org/10.6028/jres.043.005
 - [wu2022magnesium] Wu (2022). The oxidation behavior of Mg-Er binary alloys at 500 ℃. Corrosion Science 195, 109961. https://doi.org/10.1016/j.corsci.2021.109961
 - [yu2007dehydration] Yu (2007). [Thermal analysis of copper sulfate pentahydrate]. Asian J. Chem. 19, 2023.
 - [yu2022crystalviolet] Yu; et al. (2022). Liquid–liquid phase reaction between crystal violet and sodium hydroxide: kinetic study and precipitate analysis. R. Soc. Open Sci. 9, 220494. https://doi.org/10.1098/rsos.220494
