@@ -1,4 +1,5 @@
 // The game played by hand, by text (Stage 1039, GAME_SPEC §13.21; lab/hand_player.hpp)
+#include "chem/error.hpp"
 #include "lab/a11y.hpp"
 #include "lab/hand_player.hpp"
 #include "lab/screen_replay.hpp"
@@ -277,4 +278,27 @@ TEST_CASE("hand player: pointed at, a vessel's label is told, not the bench's sq
 	CHECK_MESSAGE(has(there, "over label \"cup c label\", goal, not met"), there);
 	const std::string opened = t.act("click");
 	CHECK_MESSAGE(has(opened, "what counts"), opened);
+}
+
+TEST_CASE("hand player: the last thing pointed at gone with Supplies' tab, the details read no thing past the screen's own (Stage 1438)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<std::string> wrong;
+	const struct Sink {
+		~Sink() { chem::set_error_sink({}); }
+	} sink;
+	chem::set_error_sink([&](const char *message) { wrong.emplace_back(message); });
+	lab::HandPlayer t(std::move(ui), lab::TextLimits{}, "test");
+	const auto to = [&](const std::string &name) {
+		const std::vector<lab::a11y::Element> tree = t.ui().elements();
+		const auto e = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &x) { return x.name == name; });
+		REQUIRE_MESSAGE(e != tree.end(), name);
+		t.act("move " + std::to_string(static_cast<int>(e->x + e->w / 2)) + "," + std::to_string(static_cast<int>(e->y + e->h / 2)));
+	};
+	to("booknote:supplies");
+	to("tab:parts");
+	const std::string parts = t.act("click");
+	CHECK_MESSAGE(has(parts, "monitor"), parts);
+	CHECK_MESSAGE(wrong.empty(), (wrong.empty() ? std::string() : wrong.front()));
 }

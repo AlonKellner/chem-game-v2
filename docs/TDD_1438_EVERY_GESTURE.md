@@ -39,9 +39,10 @@ Protective equipment and a fume hood are no gestures on main (Mishap, 2026-12-25
 | The thermal camera's palette buttons carried each other's names, since Stage 48 | Stage 1454, Screen |
 | By hand, a label, a puzzle's hint and its walk-through were told as the bench's bare square behind them | mended here |
 | A spoilt puzzle's card, which takes every press, was told neither by the keyboard's order nor by the players' (since Stage 1209): one who does not see the screen was stopped with no word why | mended here |
+| The details read past the end of the screen's things: the last thing pointed at was kept by its place in the list when Supplies' tab changed or another bench opened (std::bad_alloc on Linux, run 51842468092; ASan, run 51845381323: `paint_readout`) | mended here; `CHEM_ASSERT` there |
 | `click shift` let go without the shift key, so the thing was picked up | mended here |
 | Of several things chosen (a rectangle, a click with shift) one alone is told as chosen, by its readings | for Screen |
-| The notebook's logging buttons have no name; its submit and merge are told at the screen's corner and are nothing there | for Screen |
+| With no reading recorded the notebook's logging buttons are told, nameless, where nothing is drawn; its submit and merge are, always | Stage 1462, Screen |
 
 ## Tests
 
@@ -51,6 +52,8 @@ Protective equipment and a fume hood are no gestures on main (Mishap, 2026-12-25
 - `test_puzzles_1209.cpp`: a spoilt bench's card is told, its words and its two buttons, and nothing under it.
   Seen failing with the mend taken out (run 51844254969: one case of two, that check alone).
 - `test_hand_player.cpp`: a label pointed at is told, and pressed it opens.
+- `test_hand_player.cpp`: Supplies' tab changed under the last thing pointed at. Before the mend the assert fired in two
+  scripts (supplies_tab, author_bench), after it in none.
 - `gestures_self_test`, `gestures_list` (ctest): what is owed and since when; the file as the tool writes it.
 - `errors_self_test`: `gesture_owed` fires past three days, with the reason where one is given, and not without.
 

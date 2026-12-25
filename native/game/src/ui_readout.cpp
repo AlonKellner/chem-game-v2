@@ -625,6 +625,7 @@ auto Ui::Impl::paint_readout() -> void {
 	row(text_of("world: %.3f g, %.3f kJ", view.mass_g, view.energy_j / 1000.0), DIM, 15);
 	y += 10;
 	const int showing = drag >= 0 ? drag : selected >= 0 ? selected : hover;
+	CHEM_ASSERT(showing < static_cast<int>(view.items.size()), "the details read a thing the screen has"); // (Stage 1438)
 	const KindReadout::Row row_of = row; // (Stage 183) what a kind's entry writes its readout with
 	// (Stage 246, GAME_SPEC §13.1 Supplies) what a cabinet's entry chosen with the right button is, and how it is used
 	const auto described = [&](std::string_view says) {

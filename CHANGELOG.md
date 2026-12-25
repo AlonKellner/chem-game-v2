@@ -8,6 +8,8 @@
 - **What a beginner has still to play** is told by `make gestures`, and is an error of the ledger after three days.
 - **A spoilt puzzle's card is told** to who plays by the keyboard, a screen reader or by hand: it takes every press, and
   until now nothing said that it was there.
+- **A crash mended**: another tab of Supplies chosen, or another bench opened, after pointing at a thing late in the list
+  made the details read past the list's end.
 - The player by hand is told a label, a puzzle's hint and its walk-through where it points at them (they were told as the
   bench's square behind them), and can click with the shift key held (`click shift`).
 - No record moves: a game played by a person keeps no marks.

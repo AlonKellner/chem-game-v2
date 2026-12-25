@@ -178,6 +178,11 @@ auto Ui::Impl::refresh_face() -> void {
 		cabinet_tabs |= themes::of(s, !lab_view.limits.withholds("ph")); // (Stage 246: none by pH where it is withheld)
 	}
 	view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
+	// (Stage 1438) fewer things than there were (another tab of Supplies, another bench): one last pointed at or chosen past
+	// their end is no more
+	const int things = static_cast<int>(view.items.size());
+	hover = hover < things ? hover : -1;
+	selected = selected < things ? selected : -1;
 	cabinet_count = 0;
 	for (const ItemView &v : view.items) {
 		cabinet_count += v.place == "cabinet" && v.kind != "tray" ? 1 : 0;
