@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1278.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1291.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3007,6 +3007,8 @@ no cell is ever charged.
   species that take no volume.
 - Stage 19 makes the solutes electrolytes and gives them their volumes, and adds the lower
   hydrates and the stepwise dehydration. Signed off by the user on 2026-11-19 (Stage 19).
+- Stage 1196 gives nickel sulfate the same: its hexahydrate heated dry goes to the tetrahydrate, the monohydrate and the anhydrous salt, three first-order
+  losses at an estimated rate (§20).
 - Stage 43 adds the strong base, its salt, the neutralisation and the pH; Stage 44 the precipitate, its
   dissolving in acid and its turning to oxide, and malachite dissolving in acid.
 - Stage 63 makes dissolved matter its ions: the bisulfate, copper's hydrolysis, the fast equilibria solved
@@ -5439,6 +5441,11 @@ of every ray through its area, and its colour is their average (a box filter).
       the lab has it). A reaction's gas comes as its heap arrives (its share of the gas the lab's solids drawn are of
       it). A vessel a tip empties draws what goes as it lay: its grains (one at least while any is left), its strata and
       packing, the liquid in its pores and its wetting of the glass, less what has gone.
+      (Stage 1147, `SM1`; `docs/TDD_1147_RESIDUE_GOES.md`) A residue too thin to see by its height, gone whole or come
+      from none, goes over a tip too, its grains seen by their colour; a tip is paired by what the other vessel moved of
+      the same solid, and seen if either vessel's move is (a residue onto a filter's cake). Its grains fall from the lip
+      of the vessel held over (or a lip's gap over the vessel gaining it) to where they land, in the time that fall takes
+      under gravity (in cm/s², not a tenth of it), on the layer the vessel was on as the tip began.
       (Stage 764, `SM1`; the user, 2026-12-22: "never by mistake"; `docs/TDD_764_EVERYTHING_ARRIVES.md`) The same for all
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
@@ -6058,8 +6065,16 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   ground level's g (Boltzmann's populations; the partition function the ground level's g). Sodium's
   D lines, potassium's red doublet, lithium's 670.8, calcium's 422.7, strontium's 460.7, barium's 553.5
   and copper's 510.6 nm come out the strongest of their elements at the burner's 2200 K.
+- **Lines taken back** (Stage 1195): each line's light leaving the flame is its thin light times W(τ)/τ, a
+  Doppler line's curve of growth, τ at its centre in proportion to the element's atoms in the flame and
+  to g_k A_ki λ³ exp(−hc E_i / kT) √(M/T) over the ground level's g; its one scale set by potassium's two
+  pairs' measured colour (Meyerriecks and Kosanke) at a drop of 0.1 M. So the resonance lines are taken
+  back the most (calcium's 422.7, strontium's 460.7, barium's 553.5 nm the deepest), and the more the more
+  of the element the flame holds.
 - **Molecular bands**: the alkaline earths' and copper's flames are their monohydroxides' colours (CaOH,
-  SrOH, BaOH, CuOH; Meyerriecks and Kosanke's bands, Gaussians of 4 nm), each molecule's light calibrated
+  SrOH, BaOH, CuOH; Meyerriecks and Kosanke's bands; Stage 1195: their measured peaks read as a spectrum,
+  straight between neighbours within 60 nm, to nought 4 nm past a lone one), and beside chloride their
+  chlorides' (CuCl, CaCl, SrCl, BaCl, Stage 498 and 1195: at copper's measured share), each molecule's light calibrated
   against sodium's atoms at the lab burner's temperature (copper's atoms are barely excited there; its
   green is its CuOH's), at another temperature by Boltzmann's factor for each band's photon.
 - **Brightness**: an element's light per mole is its atoms' Boltzmann sum against sodium's at the lab
@@ -9326,6 +9341,12 @@ be edited): a level edited is another challenge (T-COM-1).
   and stirred where it stands (the inbox's q1084 5(a)). The screen chooses it at a click and never takes it in hand.
   Its clamp is saved (a state field since 1199) and not digested apart from its effects; the strict schema refuses a
   clamp that is not true or false, and the bench a clamp on a supply.
+- **A supply's stock** (Stage 1206, `docs/TDD_1206_STOCK.md`; puzzle system 6, the limited bench: exact stocks, cup
+  counts). A supply may say `"stock": n`: the cabinet gives it at most n times (a copy trashed gives none back), then
+  refuses ("none of "cup" is left: the bench gives 2"). The cabinet says what is left under its picture ("2 left",
+  "none left" in grey); a supply without a stock gives without end, as before. With `supplies` above, a level gives
+  exact stocks, so many cups and no more water. The stock is saved with its supply; a stock that is not a whole number
+  of copies, or on a thing on a square, is refused.
 - **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
 - **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
@@ -10083,6 +10104,8 @@ a new gap fails, and a mended one is taken out.
 script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
 takes one line for what a hand does and answers with what the screen then shows.
 
+- **A puzzle is played as one** (Stage 1218, `docs/TDD_1218_PUZZLES_BY_TEXT.md`): `chem_tool play` and `replay --screen` read `puzzles.json`
+  beside the experiments' catalogue (§13.7), by name and by hand; the play's report has `solved`.
 - **A button is held as it is clicked** (Stage 1201, `docs/TDD_1201_HELD_BY_NAME.md`): `hold NAME SECONDS` presses and keeps the button down so long,
   as a pour by hand asks (§13.2); a click lets go at once.
 - **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
@@ -10902,7 +10925,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's gas one plume with its outside's (Stage 706), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's | Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; it sinks from the vessel's floor into the bench, not spreading on it; the room's draughts a design number, not measured; one index for every wavelength (589.3 nm) |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
-| A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption by amount (a strong sodium flame's lines do not reverse; potassium's red against its violet at one measured flame's ratio, Stage 498); of the chlorides' own bands copper's alone, in proportion to the chloride (the others' are not seen from a watery drop); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
+| A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by a Doppler line's curve of growth, its depth set by potassium's one measured flame; a molecule's bands its measured peaks read as a spectrum, straight between them | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); self-absorption by a Doppler profile alone (no collisional wings, so a very deep line is taken back the more), every metal's atoms all free in the flame and its lines' depth scaled from potassium's (no element's own share of free atoms), a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are their sources' relative intensities, not a radiometric calibration: mercury's from an arc, hydrogen's calculated (Stage 520); a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
 | A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
@@ -10987,3 +11010,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 944) Anhydrous aluminium sulfate dissolves into the tables' own aluminium and sulfate ions (NBS's Al3+ -531. and SO4 2- -909.27 kJ/mol), whose sum, -3789.81 kJ/mol, is 1.19 over NBS's own ai row of the salt, -3791.; the solid is NBS's cr row | Its heat of solution at 25 C is -348.97 kJ/mol, NBS's ai row -350.16 (0.34 % less); its entropy of solution NBS's to 0.1 J/(mol K) |
 | (Stage 1135) The dielectric constant of three liquids that mix is not measured here: the liquids' mole-fraction mean, and each measured pair's deviation from it times the square of the pair's share (Kohler's rule); of the pairs only ethanol and water's is measured, so acetone's with either is the mean | Not known for water, ethanol and acetone (no measurement of it found that could be read); the mean alone is as much as 11.9 over ethanol and water's own at x(ethanol) 0.4 |
 | (Stage 891) A sediment all in its pile is drawn with a flat section under it of what the lying solve leaves (some 0.1 um), and a thin sediment covers its floor by its depth's share (1 - e^-(phi 1.5/D h)): that residue covers a share of the floor beside the pile where none lies | A 3 g copper(II) oxide powder of 10 um grains, all in its cone in a 250 mL beaker (test_vortex): 0.7 % of its floor beside the cone drawn covered where none is |
+| (Stage 1196) Nickel sulfate's crystals dry by an estimated rate, not a measured one: each of three first-order steps peaks where one work measured it (134, 178 and 345 C at 5 C a minute), with energies of other works, the last two given to the steps in order by assumption; the monohydrate's heat of formation is its neighbours'. The dihydrate and the crystal's wetting of its own surface are left out | Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it |

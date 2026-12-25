@@ -1520,7 +1520,7 @@ Record<SavedTrial> make_trial_record() {
 Record<SavedSupply> make_supply_record() {
 	using S = SavedSupply;
 	return Record<S>("supply", { text<S>("id", &S::id, "id").always().req(), whole<S>("copies", &S::copies, "copies").always().req(),
-		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req() });
+		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req(), whole<S>("stock", &S::stock, "stock").when([](const S &s) { return s.stock >= 0; }) });
 }
 
 Record<SavedTubing> make_tubing_record() {
@@ -1935,7 +1935,7 @@ Record<Lab::Impl> make_bench_record() {
 		[](const M &m) {
 			std::vector<SavedSupply> out;
 			for (const M::Supply &s : m.supplies) {
-				out.push_back(SavedSupply{ s.id, s.copies, s.alone });
+				out.push_back(SavedSupply{ s.id, s.copies, s.alone, s.stock });
 			}
 			return out;
 		},
