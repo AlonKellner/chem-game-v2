@@ -236,7 +236,34 @@ visible, so a pass was all but flat across the spectrum), and one node makes it 
 With `LAB_NODES=4` the same play shows the balloon red-brown (`pass-times WITH='LAB_NODES=4'`; the full mark +5 ms,
 every vessel's beams at four nodes). The fix is to read the rubber's absorption at each wavelength, as a liquid's is from
 its chord: its path in the rubber carried with the beam (a new value in each record), or its absorbance as its layer's wall
-(`l.wall`, read at each wavelength as the ball's was) from its local thickness and slant. Not yet built.
+(`l.wall`, read at each wavelength as the ball's was) from its local thickness and slant.
+
+**The path carried** (Torch: the general mechanism). In the visible the tracers fold no glass's absorption into what its
+surfaces pass; they carry the path in the glass (`Traced::glass`, per member `g_glass`; `BodyMet`, `RayMet::glass`, a beam's
+`glass0`/`glass1` at its nodes, two vec4s more in its kept record: `KEPT_VECS` 71), and a ray's or a beam's reading takes
+`exp(-alpha(nm) path)` of it at its own wavelength (`glass_kept`), as a liquid's absorption is read from its chord. In the
+long-wave glass is all but opaque and its rays end in it: folded in as before. A later branch (Stage 133, a reflection's
+few per cent) is read without its glass's absorption. With the GPU's default limits (`LAB_NODES=1`) the balloon is the
+latex's red again (the pictures). What the extra value costs, the ball's version of the play (no balloon traced) against
+the run before the change: empty +0.58, small +0.29, filling -0.39, full -0.39 ms, within two runs' spread.
+
+**Held a quarter pixel.** A balloon's drawn shape (its box and what the optics traces) is held while no point of its
+outline has moved by more than a quarter of the screen's pixel at the view (`Ui::Impl::balloon_shape`: its outside's radius
+at 48 depths from its brim, and its top), so between re-traces the picture is within a quarter pixel of the shape it holds
+(SM1). At a person's pace the fizz at 1x moves it 1.4 px a frame, held 3 of 298 frames; the drawn shape at most 1.5e-5 px
+from the one it holds (`test_balloon.cpp`, limit 0.26 px).
+
+| mark | shape, held | the ball | apart | where (shape less ball) |
+| --- | --- | --- | --- | --- |
+| empty | 5.43 | 6.01 | -0.58, overlap | |
+| small (1x) | 17.69 | 17.30 | +0.39, overlap | apart +1.34, corners +0.54, screen -0.18 |
+| filling (600x) | 10.69 | 7.25 | +3.44 | apart +3.31, full +0.99, lean +0.25, screen -0.22 |
+| full (still) | 6.78 | 6.74 | +0.04, overlap | |
+
+The hold does not reach the filling's cost: its shape no longer changes there (filling's three shots, 400 frames apart, show
+one size), yet its pixels are listed for the full and apart passes every frame as before (8,471 against the ball's 4,531).
+Not yet found what moves them; likely what the balloon holds (its gas at 600x), a traced pixel coloured again through the
+full pass where a ball's layers were coloured in the lean one (a guess, not measured). **Stopped here for the user's choice** (Torch), as with the glare's 2 ms.
 
 ## Pictures
 

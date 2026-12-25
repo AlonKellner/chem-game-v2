@@ -212,7 +212,8 @@ TEST_CASE("balloon: its drawn shape changes smoothly with its volume, across its
 TEST_CASE("balloon: filled by the fizz frame by frame at a person's pace, its drawn shape and its rubber never change at once (Stage 1429)") {
 	// the demo's flask, its malachite and acid in, its balloon on: the gas fills it from slack past its rest volume, each
 	// frame at 60 Hz as the screen runs. Limits: its drawn box moves by no more than 2 px a frame, and its top's thickness
-	// by no more than 2 % (what the rubber's colour goes by)
+	// by no more than 2 % (what the rubber's colour goes by); and the shape drawn, held while it moves by a quarter of the
+	// screen's pixel, is within 0.26 px of the one it holds (its top and its widest)
 	nlohmann::json bench = repo_json("data/benches/demo.json");
 	bench["setup"] = nlohmann::json::parse(R"([{"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true}, {"do": "pour", "from": "acid", "to": "flask", "ml": 40}, {"do": "attach", "item": "balloon", "to": "flask"}])");
 	std::string why;
@@ -246,7 +247,9 @@ TEST_CASE("balloon: filled by the fizz frame by frame at a person's pace, its dr
 	ui->frame(1.0 / 60.0);
 	REQUIRE(box(w, h));
 	const double first = held();
-	double thick = lab::balloon::vessel(first, mouth, 2.0)->floor, worst_px = 0.0, worst_thick = 0.0;
+	double thick = lab::balloon::vessel(first, mouth, 2.0)->floor, worst_px = 0.0, worst_thick = 0.0, worst_off = 0.0;
+	const double px_cm = static_cast<double>(w) / lab::balloon::vessel(first, mouth, 2.0)->diameter; // (the screen's px a cm)
+	int held_frames = 0;
 	int frames = 0;
 	for (; frames < 60 * 120 && held() < 60.0; ++frames) {
 		ui->frame(1.0 / 60.0);
@@ -254,14 +257,18 @@ TEST_CASE("balloon: filled by the fizz frame by frame at a person's pace, its dr
 		REQUIRE(box(w2, h2));
 		worst_px = std::max({ worst_px, static_cast<double>(std::abs(w2 - w)), static_cast<double>(std::abs(h2 - h)) });
 		const double t = lab::balloon::vessel(held(), mouth, 2.0)->floor;
+		const auto exact = lab::balloon::vessel(held(), mouth, 2.0);
+		worst_off = std::max({ worst_off, std::abs(static_cast<double>(h2) - exact->height * px_cm), std::abs(static_cast<double>(w2) - exact->diameter * px_cm) / 2.0 });
+		held_frames += w2 == w && h2 == h ? 1 : 0;
 		worst_thick = std::max(worst_thick, std::abs(t / thick - 1.0));
 		w = w2;
 		h = h2;
 		thick = t;
 	}
-	MESSAGE("on a mouth of " << mouth << " cm, " << frames << " frames from " << first << " mL to " << held() << " mL: its box moved at most " << worst_px << " px a frame, its top's thickness " << worst_thick * 100.0 << " %");
+	MESSAGE("on a mouth of " << mouth << " cm, " << frames << " frames from " << first << " mL to " << held() << " mL: its box moved at most " << worst_px << " px a frame, its top's thickness " << worst_thick * 100.0 << " %; held " << held_frames << " frames, the drawn shape at most " << worst_off << " px from the one it holds");
 	CHECK(first < 25.0);
 	CHECK(held() >= 60.0); // (past its rest volume)
 	CHECK(worst_px <= 2.0);
 	CHECK(worst_thick <= 0.02);
+	CHECK(worst_off <= 0.26);
 }

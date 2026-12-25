@@ -36,8 +36,34 @@ auto Ui::Impl::rubber_g(const ItemView &v) -> double {
 	return g;
 }
 
+// (Stage 1429) how far the outline of one balloon's rubber is from another's, cm: the most either moves, both held at their
+// brim (the mouth they are on), their outside's radius compared at the same depth from it, and their tops
+auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) -> double {
+	constexpr int SAMPLES = 48;
+	const double deep = std::min(a.height, b.height);
+	double most = std::abs(a.height - b.height);
+	for (int k = 0; k <= SAMPLES; ++k) {
+		const double s = deep * k / SAMPLES;
+		most = std::max(most, std::abs(a.radius_outside(a.height - s) - b.radius_outside(b.height - s)));
+	}
+	return most;
+}
+
 auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
-	return v.kind == "balloon" && !v.burst ? balloon::vessel(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v), rubber_g(v)) : nullptr;
+	if (v.kind != "balloon" || v.burst) {
+		balloon_drawn.erase(v.id);
+		return nullptr;
+	}
+	std::shared_ptr<const glass::Vessel> now = balloon::vessel(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v), rubber_g(v));
+	// (GAME_SPEC §13 A balloon's shape) held while it moves by no more than a quarter of the screen's pixel at the view (SM1:
+	// the picture within that of the shape it holds), so a balloon filling by a sliver a frame is not traced anew each frame
+	std::shared_ptr<const glass::Vessel> &held = balloon_drawn[v.id];
+	const double quarter_cm = 0.25 / (GLASS_PX_PER_CM * std::max(static_cast<double>(vw.scale), 1e-6));
+	if (held != nullptr && now != nullptr && held != now && balloon_moved_cm(*held, *now) <= quarter_cm) {
+		return held;
+	}
+	held = now;
+	return now;
 }
 
 auto Ui::Impl::height_y(int vessel, double mm, float &y) const -> bool {
