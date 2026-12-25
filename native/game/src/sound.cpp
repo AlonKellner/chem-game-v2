@@ -621,7 +621,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 				made.assign(2 * more, 0.0f);
 				render_lab(made.data(), static_cast<int>(more), rate);
 				if (r > 1.0) { // (what it holds over the speed's Nyquist, held under it before it is read faster)
-					const double w = std::tan(PI * std::min(0.45 / r, 0.45));
+					const double half = PI * std::min(0.45 / r, 0.45), w = chem::portable::sin(half) / chem::portable::cos(half);
 					static constexpr std::array<double, 2> Q{ 0.54119610, 1.30656296 };
 					for (size_t sec = 0; sec < 2; ++sec) {
 						const double k1 = w * w, k2 = w / Q[sec], a0 = 1.0 + k2 + k1;
