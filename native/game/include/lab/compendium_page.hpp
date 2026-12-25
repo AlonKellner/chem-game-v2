@@ -1,0 +1,92 @@
+#pragma once
+// A substance's page and an element's page in the compendium (Stage 1295, GAME_SPEC §13.28; docs/roadmap/COMPENDIUM.md
+// row d, mock-ups D and F): what a page says, each fact with where it comes from. A fact is a value of data/ (its path, as
+// data/sources.json names values) or one worked out from such values (a molar mass from the standard atomic weights, the
+// model's solubility from its terms' enthalpies and entropies), and it is shown only where every value it stands on has
+// a source: an entry of data/sources.json that is a claim (measured, calibrated or estimated; a design is the game's own
+// choice) and names its source: the works it cites, each in data/references.json, or, for an entry not yet migrated to
+// the registry (no "refs"), its own words. Any other fact is left off, never filled in (PG1, §18). The screen's side (the
+// notebook's page, its scrolling, its calculators' fields) is Ui's (ui_compendium_page.cpp).
+#include "chemdata/provenance.hpp"
+
+#include <map>
+#include <set>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace chem {
+class SpeciesTable;
+class Reaction;
+} // namespace chem
+
+namespace lab {
+struct ElementFacts;
+}
+
+namespace lab::page {
+
+// ---- the works cited (data/references.json, CSL-JSON): each one's short form, by its id
+struct Works {
+	std::map<std::string, std::string, std::less<>> short_form; // "Wagman et al. (1982). The NBS tables of chemical thermodynamic properties"
+	const std::string *of(std::string_view id) const;
+};
+// false, with why, where the text is no {"references": [...]} of CSL items
+bool read_works(std::string_view text, Works &out, std::string &why);
+
+// ---- where one value comes from
+struct Source {
+	std::string path; // the value's, as data/sources.json names it ("species.json/species/water/density")
+	const chemdata::SourceEntry *entry = nullptr; // its entry; null: none says
+};
+// whether a value's source is had: an entry, a claim, naming its source (each work it cites in WORKS; or, citing none
+// yet, its own words); `why` what is missing where not
+bool sourced(const Source &s, const Works &works, std::string *why = nullptr);
+// a source in words, as its marker opens it: "measured: Wagman et al. (1982). The NBS tables ..." (each work's short
+// form), or the entry's own words where it cites none yet
+std::string cited(const chemdata::SourceEntry &e, const Works &works);
+
+// ---- a fact of a page
+struct Fact {
+	std::string id; // "molar_mass", "density", "hf", "s0", "cp", "conductivity", "viscosity", "solubility", "ksp", "z", "mass"
+	std::string label; // "molar mass"
+	std::string value; // "100.086 g/mol"; a power written "1.1 × 10^−10" (after '^', raised)
+	std::string how; // how it was worked out, "" where it is the value as given
+	std::vector<Source> sources; // the values it is, or is worked out from
+};
+// PG1 (§18): every fact shown has its source: each value it stands on sourced; "" where it holds, else what fails
+// (starting "PG1")
+std::string check_PG1(std::span<const Fact> facts, const Works &works);
+
+// ---- a substance's page
+struct SubstancePage {
+	std::string species, first, scientific, formula; // its names as the list has them (data/names.json), its formula
+	char phase = 's'; // s, l, g; a dissolved
+	std::vector<std::string> labels; // its category labels (lab/compendium.hpp, LB1)
+	std::vector<std::string> elements; // the symbols of its formula, in order
+	std::vector<Fact> facts; // only the sourced
+	std::vector<std::string> left_off; // the facts the table has for it that were left off, each "<id>: why"
+	double g_per_mol = 0.0; // its molar mass (the calculators', sourced or not)
+	double solubility = 0.0; // the model's, mol per kg of water at 25 C; 0 where the model has none for it
+};
+// a species' page from the table, its reactions (the model's: a solid's way into water) and the sources; false for a
+// species the table has not
+bool substance_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view species, SubstancePage &out);
+
+// ---- an element's page
+struct ElementPage {
+	const ElementFacts *element = nullptr;
+	std::vector<Fact> facts;
+	std::vector<std::string> met; // the substances met whose formula has it, in the list's order
+};
+// an element's page (data/elements.json), with the substances of MET that have it; false for a symbol it has not
+bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view symbol, const std::set<std::string> &met, ElementPage &out);
+
+// the works a page's facts cite, each once, in the order first cited; then the entries' own words where they cite none yet
+std::vector<std::string> sources_of(std::span<const Fact> facts, const Works &works);
+
+// a number for a reader: three figures; far from 1, "a.bc × 10^n" (the power after '^')
+std::string figures(double x);
+
+} // namespace lab::page
