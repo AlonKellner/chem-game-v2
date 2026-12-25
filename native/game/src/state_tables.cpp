@@ -2040,6 +2040,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "sign_quarters", "sign_now" }, "(Stage 1165) the reaction signs' last lab second of extents, summed from each step's flows: a loaded lab's from its first step"));
+	f.push_back(derived<M>({ "sign_total" }, "(Stage 1391) the calculator's whole run of extents, summed from each step's flows since Lab::keep_totals: none in a save or a copy's state"));
 	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "inside_made" }, "(Stage 589) each species' grains' conductivity and its emittance, from the tables: made at the walls' first need"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
