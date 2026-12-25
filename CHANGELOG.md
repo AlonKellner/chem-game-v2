@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-24, Stage 1284; TDD_1278 corrected: dumas measured again)
+
+- `docs/TDD_1278_SCREEN_PASS_OPEN.md` corrected. Docs only: no behaviour of the lab and no record moves. Dumas's
+  waiting, measured twice more, costs 3.0 ms of screen pass (10 ms of passes), not 11.5 (31.6): the first run was an
+  outlier. A trial of the plumes' reach at a tenth of a pixel leaves its shimmer's tiles as they were.
+
 ## Unreleased (2026-12-24, Stage 1242; puzzle 22, one burner and a little water)
 
 - `docs/TDD_1242_ONE_BURNER.md`. Puzzle 22 in the game's catalogue, in a new section "Heat makes room": two cups clamped
