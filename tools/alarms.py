@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -345,6 +346,22 @@ def landed_stages():
 		return {}
 
 
+def tips_on_main(states, cwd=ROOT):
+	"""(Stage 1457, docs/TDD_1457_CARRIED_IS_LANDED.md) Those of the branches STATES ({branch: its land state}) whose work is on
+	main whatever stage's name it landed under: its tip on origin is on origin/main, or, its branch deleted there, the tip the
+	train had. A branch with a newer commit is not. 2026-12-25: 721 landed within 1179 at 13:18, and was told of 13.8 h out."""
+	def git(*args):
+		return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=60)
+	refs = "refs/remotes/origin/"
+	try:
+		of = lambda *merged: {r[len(refs):] for r in git("for-each-ref", *merged, "--format=%(refname)", refs + "stage-*").stdout.split()}
+		there, on = of(), of("--merged=origin/main")
+		return {b for b, s in states.items() if b in on or (b not in there and s.get("train_tip")
+		        and git("merge-base", "--is-ancestor", s["train_tip"], "origin/main").returncode == 0)}
+	except (OSError, subprocess.SubprocessError):
+		return set()
+
+
 def signed_requests(now):
 	"""(Stage 1018) The inbox's signed sign-offs of the last ALARM_OLDEST_H: [(branch, stage, signed at)]."""
 	try:
@@ -561,8 +578,10 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 			except OSError:
 				pass
 	on_main = landed_stages()
+	out = {b: s for b, s in states.items() if s.get("train") in OUT and b not in queued}
+	carried = tips_on_main(out)  # (Stage 1457)
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
-		states, queued, now, claims, on_main) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
+		{b: s for b, s in out.items() if b not in carried}, queued, now, claims, on_main) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
 		signed_requests(now), states, queued, now, claims, on_main)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
 	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
@@ -767,6 +786,25 @@ def self_test():
 	# (Stage 1261) its stage landed since, on another branch: not told; landed before it was left out, or another stage: told
 	assert out_alarms(states, {"stage-610"}, t0, claims, {605: t0 - 3600}) == []
 	assert [out_alarms(states, {"stage-610"}, t0, claims, l) for l in ({605: t0 - 5 * 3600}, {606: t0 - 3600}, {})] == [out] * 3
+	# (Stage 1457) landed within another's merge: its tip is on main, whatever the merge is called; one with a newer commit, or
+	# never merged, is not; its branch deleted on origin, by the tip the train had
+	with tempfile.TemporaryDirectory() as r:
+		def g(*args):
+			got = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=r, capture_output=True, text=True)
+			assert got.returncode == 0, (args, got.stderr)
+			return got.stdout.strip()
+		g("init", "-q")
+		tip = {}
+		for name in ("base", "carried", "main", "newer"):
+			g("commit", "-q", "--allow-empty", "-m", name)
+			tip[name] = g("rev-parse", "HEAD")
+		g("update-ref", "refs/remotes/origin/main", tip["main"])
+		g("update-ref", "refs/remotes/origin/stage-721", tip["carried"])
+		g("update-ref", "refs/remotes/origin/stage-722", tip["newer"])
+		s = lambda name: {"train": "stopped", "train_at": t0 - 4 * 3600, "train_tip": tip[name]}
+		here = {"stage-721": s("carried"), "stage-722": s("carried"), "stage-723": s("carried"), "stage-724": s("newer"),
+		        "stage-725": {"train": "stopped"}}
+		assert tips_on_main(here, r) == {"stage-721", "stage-723"}, tips_on_main(here, r)
 	# (Stage 1264) a branch renamed: silent while the new one is queued or has landed since, told where it is neither
 	ren = {"stage-recfix": {"train": "stopped", "train_at": t0 - 4 * 3600,
 	                        "train_hint": "taken out of the queue by Screen: renamed stage-1191; queued again by its land"}}
