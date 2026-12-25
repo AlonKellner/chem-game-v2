@@ -4148,7 +4148,8 @@ and medium gray are printed 3.0Y at chroma 0.06 and kept so.
 Subcommittee on the Spacing of the Munsell Colors", J. Opt. Soc. Am. 33(7), 385-418 (1943): the Munsell renotation,
 CIE 1931 x, y under Illuminant C and Y (relative to smoked magnesium oxide), from RIT's Munsell Color Science
 Laboratory (rit-mcsl.org/MunsellRenotation, downloaded 2026-12-07): `real.dat` (the real colours, 2734 rows; sha256
-493f6880...3117) as `data/colour/munsell_real.csv`, and `all.dat` (with RIT's extrapolation to values 0.2-0.8 and 10,
+493f6880...3117; kept as `data/colour/munsell_real.csv` until Stage 1510, which took it out: nothing read it, and
+`all.dat` holds its rows), and `all.dat` (with RIT's extrapolation to values 0.2-0.8 and 10,
 4995 rows; sha256 0eb560b5...01b6) as `data/colour/munsell_all.csv` (whitespace to commas, nothing else). The
 conversion reads `all`: five of Kelly's centroids lie below value 1 (blocks 24, 65, 114, 157) or above 9 (white).
 
@@ -6386,7 +6387,7 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
   together are Table 3's (0.676, 0.238) with a loop's drop of 0.1 M in the flame (τ of 766.5 nm about 11). It then
   gives 766.5 against 769.9 nm 1.14 (thin 2; their appendix 1.28), and at a drop: Na's D lines 0.33 of their thin light,
   Li 670.8 0.41, Ca 422.7 0.16, Sr 460.7 0.10, Ba 553.5 0.08 (against sodium's: Li ×1.06, Ca ×0.40, Sr ×0.33, Ba ×0.47).
-  Masses: CIAAW's abridged atomic weights [@prohaska2022weights]. Gate: `measured: potassium's lines, each taken back by
+  Masses: CIAAW's abridged atomic weights [@prohaska2022atomic], read from elements.json since Stage 1510. Gate: `measured: potassium's lines, each taken back by
   its own atoms, have the colour of both its pairs and its red doublet near Meyerriecks and Kosanke's 100 : 78 (Stage 1195)`.
 - **A chloride's bands beside its hydroxide's** (`chloride`): copper's measured share (Stage 498: its 436 nm band's peak
   a quarter of the hydroxide's 546 nm one at 8 µmol of chloride), now as peaks, so its light 0.105 of the hydroxide's

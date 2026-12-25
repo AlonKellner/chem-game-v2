@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1510; one home each again)
+
+- **Numbers that stood twice and equal have one home; near pairs are named to each other** (QA; ledger Q-19, Chem's
+  choices; `docs/TDD_1510_ONE_HOME_EACH_AGAIN.md`): the flame's atomic weights read from elements.json; the unread
+  `munsell_real.csv` out; the IUPAC atomic weights cited once; water's four contact angles and air's four homes each name
+  the others, as facts and not tolerances. What moves the flames is Stage 1293's (Torch).
+  - **No game change, no record moves**: the same doubles from one home.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

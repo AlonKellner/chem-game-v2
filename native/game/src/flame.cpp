@@ -248,8 +248,16 @@ const Data &data() {
 				o.hats[molecule].push_back(h);
 			}
 		}
-		for (const auto &[el, g] : m.at("mass").items()) {
-			o.mass[el] = g.get<double>();
+		// (Stage 1510) each metal's atomic weight from the elements' table, its one home (flame.json held a copy, equal)
+		{
+			const chem::SpeciesTable &table = chem::builtin_species();
+			for (const char *el : { "Na", "K", "Li", "Ca", "Sr", "Ba", "Cu" }) {
+				for (int e = 0; e < table.element_count(); ++e) {
+					if (table.element(e).symbol == el) {
+						o.mass[el] = static_cast<double>(table.element(e).mass_ug_per_mol) / 1e6;
+					}
+				}
+			}
 		}
 		o.drop = m.at("drop_ml").get<double>();
 		// (Stage 1195) the solution a brightness is told at (a loop's drop of it); (Stage 1222) the lines' depth from the

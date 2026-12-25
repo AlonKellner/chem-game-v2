@@ -67,7 +67,6 @@
 		"centrifuges.json/ultracentrifuge/{least_rpm,step_rpm,timer_least_s,timer_most_s,warmed_k,warmed_after_s,coast_s,shakes_g,trips_g,windage_w,chamber_w_k}",
 		"centrifuges.json/ultracentrifuge/{places,tip_mm,rcf_at_tip,most_rpm,run_up_s,run_up_share,run_down_s,rated_g_ml}",
 		"colour/kelly_1958.csv",
-		"colour/munsell_real.csv",
 		"colour_names.json/blocks/**",
 		"converge/combustion.json/**",
 		"drop_plume.json/ring_of_landing",

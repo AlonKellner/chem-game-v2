@@ -6472,32 +6472,6 @@
 			"page": "573-600"
 		},
 		{
-			"id": "prohaska2022weights",
-			"type": "article-journal",
-			"title": "Standard atomic weights of the elements 2021 (IUPAC Technical Report)",
-			"author": [
-				{
-					"family": "Prohaska",
-					"given": "Thomas"
-				}
-			],
-			"issued": {
-				"date-parts": [
-					[
-						2022
-					]
-				]
-			},
-			"container-title": "Pure and Applied Chemistry",
-			"volume": "94",
-			"page": "573-600",
-			"DOI": "10.1515/pac-2019-0603",
-			"custom": {
-				"access": "unstated",
-				"licence": "facts"
-			}
-		},
-		{
 			"id": "prosen1945paraffin",
 			"type": "article-journal",
 			"title": "Heats of combustion and formation of the paraffin hydrocarbons at 25 °C",
