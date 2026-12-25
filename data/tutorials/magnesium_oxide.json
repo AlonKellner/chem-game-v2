@@ -193,7 +193,7 @@
 		{
 			"part": "Burning",
 			"title": "Over the burner",
-			"text": "Pick up the crucible and click a free square of the bench (it stands in a pipeclay triangle). Then pick up the burner and click the crucible, so it stands under it, and open the valve fully.",
+			"text": "Pick up the crucible and click a free square of the bench (it stands in a pipeclay triangle). Then pick up the burner and click the crucible, so it stands under it; right-click the burner, open its valve fully.",
 			"checks": [
 				{
 					"text": "the burner under the crucible, open",
@@ -433,7 +433,7 @@
 		},
 		{
 			"title": "Heated again",
-			"text": "Put the lid back on, the burner under the crucible, and open its valve fully.",
+			"text": "Put the lid back on, the burner under the crucible; right-click the burner, open its valve fully.",
 			"checks": [
 				{
 					"text": "the lid on",

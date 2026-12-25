@@ -1382,6 +1382,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 643) a CI job's partial checkout holds every script it runs and every one of tools/ those import
     add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
     set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")
+    # (Stage 1394) GitHub refusing every request: a workflow step's outputs still hold only name=value lines
+    add_test(NAME ci_outputs COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci/outputs_test.py)
+    set_tests_properties(ci_outputs PROPERTIES LABELS "reads:.github;reads:tools")
     add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
     add_test(NAME free_play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/free_play.py --self-test)  # (Stage 1068)
     set_property(TEST free_play_self_test APPEND PROPERTY LABELS "reads:data")
@@ -1399,6 +1402,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 406) tools/ci/apt_install.sh: a Linux runner's packages, the index read again where its mirror left it empty
     add_test(NAME apt_install_self_test COMMAND bash ${CHEM_REPO_ROOT}/tools/ci/apt_install.sh --self-test)
     set_property(TEST apt_install_self_test APPEND PROPERTY LABELS "reads:tools/ci/apt_install.sh")
+    # (Stage 1389) tools/ci/kit_unpack.sh: a shard's kit that arrived cut short fetched once more, and once alone
+    add_test(NAME kit_unpack_self_test COMMAND bash ${CHEM_REPO_ROOT}/tools/ci/kit_unpack.sh --self-test)
+    set_property(TEST kit_unpack_self_test APPEND PROPERTY LABELS "reads:tools/ci/kit_unpack.sh")
     # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
     add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
     # (Stage 505) tools/flame_fields.py: the flame fields' rungs shared with GitHub's builds (its store, on a repository

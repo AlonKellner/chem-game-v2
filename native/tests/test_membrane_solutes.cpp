@@ -9,9 +9,11 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace chem;
@@ -211,10 +213,18 @@ uint64_t folded(const Riser &t) {
 	for (const std::vector<CellId> *side : { &t.left, &t.right }) {
 		for (const CellId c : *side) {
 			const CellState &s = t.sim->world().snapshot_cell(c);
+			// (Stage 1307) each amount under its species' id, in the ids' order: a new species in the table moves neither
+			std::vector<std::pair<std::string, int64_t>> held;
 			s.amount.each([&](size_t k, int64_t n) {
-				fold(static_cast<int64_t>(k));
-				fold(n);
+				held.emplace_back(builtin_species().species(SpeciesId{ static_cast<int32_t>(k) }).id, n);
 			});
+			std::sort(held.begin(), held.end());
+			for (const auto &[id, n] : held) {
+				for (const char letter : id) {
+					fold(static_cast<int64_t>(letter));
+				}
+				fold(n);
+			}
 			fold(s.energy);
 		}
 	}
@@ -238,7 +248,9 @@ TEST_CASE("a membrane's crossing, pinned: a split vessel's every quantum after 4
 	run(c, 400, 400);
 	MESSAGE("pinned: " << folded(a) << " " << folded(b) << " " << folded(c));
 	// (main at 8439e7232, Stage 850's neutral activities in: the same bits with and without this stage's membrane.cpp, run 2026-12-23)
-	CHECK(folded(a) == 16768116745455686852ull);
-	CHECK(folded(b) == 7993839227395172918ull);
-	CHECK(folded(c) == 13800877074852068631ull);
+	// (Stage 1307: by the species' ids, no longer their places in the table; read alike on main's table and on three stages' with
+	// species added, where the three numbers by place, 1676811..., 799383... and 1380087..., still held on main's)
+	CHECK(folded(a) == 7955602694360152168ull);
+	CHECK(folded(b) == 1300218545333918446ull);
+	CHECK(folded(c) == 14121148713665144103ull);
 }
