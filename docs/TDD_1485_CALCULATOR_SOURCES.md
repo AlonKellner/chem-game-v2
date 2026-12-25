@@ -6,6 +6,11 @@ GAME_SPEC §13.34 ("Sources", "Uncertainty"), §18 CA2. Stage B of the calculato
 Screen) fills what the screen has shown (`Seen`) from the lab's view and keeps the picks with its work. The invariant is
 named CA2 (CL1, CL2, CL3 are Stage 1444's; CA1 is stage A's).
 
+State on 2026-12-25, night (prepared for the build): phases 1 to 5 written (`lab/calculators.hpp`'s sources,
+`native/game/src/calculator_sources.cpp`) with their tests; both compile with the build's warnings; the tests' first run
+waits on this machine's slots. Phase 6 is not begun; GAME_SPEC §13.34/§18, the CHANGELOG and `docs/ARCHITECTURE.md`'s
+lines are the build's.
+
 | Phase | What | Test |
 |---|---|---|
 | 1 | `written`: a number as written, the place of its last digit, the unit after it; `typed` | `test_calculator_sources.cpp` (lab_tests) |
