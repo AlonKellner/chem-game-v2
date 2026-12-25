@@ -135,3 +135,15 @@ water and air data (`data/liquids.json`, `data/walls.json`), which replaced Lien
 rows computed by `tools/water_air.py` from the IAPWS releases (IAPWS-IF97 and its viscosity and conductivity releases)
 and, for air, Lemmon and Jacobsen 2004 (Int. J. Thermophys. 25, 21), each in `data/sources.json`. With those two files as main's, steps 4 and 5 are main's
 exactly and the ice 22.689 g. A smaller part, the beaker up to 0.6 C off main from step 14, is this stage's heap.
+
+## Main merged again (2026-12-25): the records made once more
+
+Seven of 693's records had been made before main's own (combustion, combustion_ideal, mixtures, bell_jar, torricelli,
+vacuum, ammine) and solubility's too: on 693's build each reads main's record within its resolution, so main's are kept.
+alum is 693's own: on 693's build it reads up to 39.2 of a resolution from main's record, so it is made again here, its
+points first and then its parts. Made on main merged (`make records`, `make sessions`): demo (2.77), separating_funnel (2.94),
+triiodide (41.1), copper_cycle (1.1) and alum (39.2) moved beyond their resolution and are listed for the user.
+
+specific_heat's time on the screen goes from 179.6 s to 200.8 s (still "about 6 min"): its readings are the same digest for
+digest, and the minutes follow its steps, 1316 to 1431 with the dew on the warm emptied cylinder (the pace q1161 accepted).
+
