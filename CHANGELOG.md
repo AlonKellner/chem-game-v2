@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1372; a little acid in the water spoils puzzle 2)
+
+- Puzzle 2's spoils follow from its goals (`docs/TDD_1372_GENTLE_SPOIL.md`): a cup with water above one cup's 40 g and
+  chloride above the water goal's 1 mmol is spoilt, so 2 mL of acid in the water's cup is caught (1209's 50 g and
+  2 mmol let it through); half a millilitre, and the acid waiting under the oil, are not. No record moves.
+
 ## Unreleased (2026-12-24, Stage 1209; a spoilt bench and its fresh start)
 
 - `docs/TDD_1209_SPOILT_BENCH.md`. A bench may declare `"spoils"`, mistakes with a goal's terms and a hint: once one is
