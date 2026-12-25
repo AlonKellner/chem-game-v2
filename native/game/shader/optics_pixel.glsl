@@ -3460,6 +3460,17 @@ int map_steps(float bend, float nm) {
 
 vec4 share(float u);
 
+// (Stage 1346, GAME_SPEC §12.2) Where a part of a band lies within one whole nanometre (its ends `lo_nm` and `hi_nm`, less
+// 380, to a cut's own precision: 22 halvings of the share, a sixteenth of a nanometre in the light's last entry), every
+// point reads it at its middle, the moving ones as the fixed estimate does: every row is straight between whole
+// nanometres, so its middle is its mean (Stage 498: a flame's lines are cut at each of theirs), and a point anywhere
+// else in it adds only scatter, a pixel's own (a line's two slopes, read at one offset, cancel but for the light's
+// fall across them: a flat flame's pixels stood apart by 1.6 on the eye metric). Elsewhere the moving point, `offset`.
+const float CUT_NM = 0.0625;
+float straight_point(float lo_nm, float hi_nm, float offset) {
+	return floor(lo_nm + CUT_NM) == floor(hi_nm - CUT_NM) && hi_nm - lo_nm <= 1.0 + 2.0 * CUT_NM ? 0.5 : offset;
+}
+
 // the wavelength at the share u of the light's energy; or `one_nm`, if one wavelength alone is asked for
 float nm_at(float u, float one_nm) {
 	return one_nm > 0.0 ? one_nm : share(u).x + 380.0;
@@ -9718,7 +9729,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 #endif
 				vec4 a = share(from);
 				vec4 c = share(to);
-				float nm_point = share(mix(from, to, offset)).x + 380.0;
+				float nm_point = share(mix(from, to, straight_point(a.x, c.x, offset))).x + 380.0;
 #ifdef OPTICS_CORRECTIONS_APART
 				// (Stage 221) a part of a kept beam's band read apart: its light (and its correction's, if it has one: the
 				// same place and turn as below) added to the pixel's estimate there, by the weight it has here (its
@@ -11026,7 +11037,7 @@ vec3 batch(Path q, int n, float offset, Cuts cuts) {
 			}
 			float hi = j < cuts.count && cuts.u[j] < band_hi ? cuts.u[j] : band_hi;
 			vec4 upto = share(hi);
-			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, offset, 0.0);
+			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, straight_point(before.x, upto.x, offset), 0.0);
 			before = upto;
 			lo = hi;
 			if (hi >= band_hi) {
