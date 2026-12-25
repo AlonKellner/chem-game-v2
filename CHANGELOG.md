@@ -215,6 +215,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1480.1 (2026-12-25, Stage 1452; one home each for water's surface tension and borosilicate glass)
+
+- **A value stands in one file** (QA, the findings ledger's Q-8; Chem's choices; `docs/TDD_1452_ONE_HOME_EACH.md`):
+  water's surface tension is `data/flow.json`'s alone (boiling's bubbles read the core's), and borosilicate glass's
+  density, Young's modulus and Poisson's ratio are `data/walls.json`'s alone (the balance and the sound of a wall read
+  them there). Water's two dielectric constants, the mixture's and the solvent's by temperature, are written down as
+  a choice and held together by a test.
+  - **No record moves**: every value read is the same number.
+
 ## 0.1480.0 (2026-12-25, Stage 1480; commas on a substance's page)
 
 - **A substance's page lists what it is made of with commas**, as its card does ("made of copper, oxygen").

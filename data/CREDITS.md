@@ -9,7 +9,6 @@ The game's code is under the MIT licence. Its own data, the choices, the fits an
 
 Single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures.
 
-- `sound.json`: (Stage 733) a glass vessel's wall: borosilicate glass 3.3's Young's modulus 63 GPa, density 2230 kg/m3 and Poisson's ratio 0.20 (ISO 3585, the glass laboratory ware is made of); its modes a thin shell's, solved for each glassware size (Stage 745, glass_modes.json)
 - `sound.json`: (Stage 725) a vessel's open column of air over its liquid as a quarter-wave resonator: the speed of sound in air at 20 C, 343 m/s, and its density, 1.204 kg/m3; the end correction of an unflanged pipe's open end, 0.6133 of its radius (Levine and Schwinger 1948)
 - `sound.json`: (Stage 715) the bubble's gas and the liquid in Minnaert's pitch and Devin's damping: air's ratio of heat capacities, 1.4 (Moss et al. 2010, eq. 1, 'approximately 1.4 for air'); water's speed of sound at 20 C, 1482 m/s (Del Grosso and Mader 1972); air's thermal diffusivity at 300 K, 22.5e-6 m2/s (Incropera and DeWitt, Table A.4)
 - `sound.json`: (Stage 715) Rayleigh 1917: an empty cavity of radius R collapses under a pressure dp in 0.915 R sqrt(rho / dp)
@@ -187,7 +186,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `reactions.json`: searched and not found measured open (Ishii and Fujita 1981, Garside and Davey 1980, Lyall et al. 2004 paywalled; Tanimoto 1962 a scan): the textbook form, linear in the stirring's dissipation (Garside and Davey) and in the crystals' mass, the order Lyall et al.'s measured nucleation order (1.7), the rate set so a stirred seed sets out a solution's excess 5 % over saturation half in a quarter of an hour, in crystals under 100 um (Justel et al. 2019); made again in Stage 509, the crystals' sizes kept apart (2e10 to 1.2e11: half out at 15.6 min, as 15.7 before; one mean size gave the growing crystals more surface than they have)
 - `reactions.json`: no source gives the other hydrates' growth and nucleation: assumed equal to the pentahydrate's
 - `reactions.json`: Cheng et al. 2019 (Ea); Yu 2007's DTG peaks (prefactors)
-- `optics/media.json`: Daimon and Masumura 2007; SCHOTT BOROFLOAT 33; ISO 3585's density
+- `optics/media.json`: Daimon and Masumura 2007; SCHOTT BOROFLOAT 33; ISO 3585's density (Stage 1452: glass's home is walls.json shock/materials/glass; the optics' set keeps its own copy, a model's to swap, held equal to it in the default set by a test)
 - `optics/media.json`: SCHOTT's Sellmeier coefficients for N-SF11
 - `optics/media.json`: Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised; and the Fluke 64 Max manual's nominal emissivities (8-14 um): paint, 0.93 (the bench's plate, Stage 265)
 - `optics/media.json`: searched and not found measured over the band: a powder as Fluke's non-metals; the latex's membrane; a flame's gas set so the burner reads as thermal images of a Bunsen flame show, and its soot as Rayleigh soot
@@ -233,7 +232,6 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `walls.json`: (Stage 882) an unlisted crossing solute's reflection at urea's, 0.013, the smallest of Ginzburg and Katchalsky's three (sigma falls with a solute's size: sucrose 0.163, glucose 0.123, urea 0.013); a salt's ions are as small as urea
 - `walls.json`: (Stage 882) a dialysis tubing's wet wall, some 20 to 50 um (Sakai et al. 1987, J. Chem. Eng. Japan 20, 351: Cuprophan's 20.7 um wet; Visking's own not read): 50; only its slab (thickness times formation) moves what is unlisted, its heat path at the water's conductivity
 - `walls.json`: (Stage 882) the slab sucrose crosses at its own permeability: its D in the table, 5.2e-10 m2/s at 25 C (Stage 558), over P_s = omega R T = 9.67e-7 m/s, 5.38e-4 m, over the 50 um wall: 10.8
-- `boiling.json`: Lienhard eq. 9.2a (IAPWS): water's surface tension against its vapour
 - `boiling.json`: no measurement on glass read: the cavity Lienhard's Example 9.1 pairs with 8 K of superheat (3.5 um), Fritz's own 45 degrees for water, Rohsenow's C_sf of copper and platinum under water (0.013) with water's s of 1
 - `species.json`: NBS 1982 (Wagman et al.), p. 2-167: NiSO4 'ai', the sum of its ions
 - `species.json`: NBS gives NiSO4(aq) no heat capacity: copper sulfate's, the same table's 2:2 sulfate, a stand-in (no solid nickel salt is made, so no solubility hangs on it)
@@ -241,7 +239,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `optics/media.json`: Ballhausen and Jorgensen 1955 (Acta Chem. Scand. 9, 397), Fig. 2: [Co(H2O)6]2+ in 2 M NH4NO3 at 25 C, its maximum at 512 nm, epsilon 4.8, a shoulder at 470 to 480 nm, read from the figure every 10 nm from 400 to 600 nm; two Gaussians in wavenumber fitted to them (within 0.25)
 - `optics/media.json`: Byrne and Kester 1978 as Elrod 1979 (M.S. thesis, University of Rhode Island) Table 10 quotes it, and King 1988 (Ph.D. dissertation, URI) Table 1 and Fig. 1: FeOH2+ in 0.68 m NaClO4 at 25 C, epsilon 2008 at 300 nm, 1898 at 310, 1378 at 330, and from the figure to 385 nm (300 at 380); one Gaussian in wavenumber fitted to them (within 5 %), its tail past 390 nm unmeasured
 - `instruments.json`: OIML D 28 (2004): a conventional mass is what balances it against reference weights of 8000 kg/m3 in air of 1.2 kg/m3, at 20 C
-- `instruments.json`: ISO 3585: borosilicate glass 3.3, 2.23 g/cm3
+- `walls.json`: ISO 3585: borosilicate glass 3.3, 2.23 g/cm3 (Stage 1452: its one home, read by the balance, the sound of a wall and the thermal shock; it stood in instruments.json and sound.json too)
 - `instruments.json`: natural rubber's density, about 0.92 g/cm3 (the isoprene polymer, unfilled): only the air a balloon's rubber displaces on a balance, a few mg
 - `instruments.json`: Vernier TMP-BTA (a 4 mm stainless thermistor probe): t90 10 s in stirred water; a first order's time constant t90 / ln 10 = 4.3 s (NBS Bulletin 8: a laboratory thermometer's 2-6 s, vigorously stirred)
 - `species.json`: NIST TN 2279 (Burgess 2024), Table 1a: H2O in N2, 0.254 cm2/s at 298 K and 101.325 kPa (2-3 %), ln D = -10.324 - 84.181/T + 1.620 ln T over 150-2000 K: its 1.620 and 84.181 K the model's exponent and inverse_t_k (Stage 129; its local power 1.87 before), its 0.254 at 298 K kept, 0.58 % over its fit's own 0.2525; Incropera's Table A.8 H2O-air 0.26 agrees
