@@ -366,6 +366,10 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	if (what == "calc:note") {
 		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 960, 220, 30 };
 	}
+	if (what == "calc:compendium") { // (Stage 1404; Screen) the line's link: what two substances do is on a page of the compendium
+		const float lead = static_cast<float>(typeset::width(CALC_TO_PAGE, 13.0f));
+		return Rect{ NOTEBOOK.x + 20 + lead, NOTEBOOK.y + 906, static_cast<float>(typeset::width("compendium", 13.0f, typeset::Face::Bold)) + 4.0f, 24 };
+	}
 	if (what.rfind("calc:field:", 0) == 0) {
 		const int k = std::atoi(what.c_str() + 11);
 		return Rect{ NOTEBOOK.x + 280, NOTEBOOK.y + 150 + static_cast<float>(k) * 40, 220, 30 };
@@ -605,6 +609,16 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		return true;
 	}
 	if (notebook_tab == 1) {
+		if (notebook_rect("calc:compendium").has(x, y)) { // (Stage 1404) the compendium's list, where a page's calculator is
+			notebook_tab = 2;
+			reference_page = 1;
+			page_trail.clear();
+			if (!page_open.empty()) {
+				page_back_to();
+			}
+			calc_focus = -1;
+			return true;
+		}
 		calc_press(x, y);
 		return NOTEBOOK.has(x, y);
 	}

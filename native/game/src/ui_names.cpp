@@ -42,6 +42,9 @@ int tier_of(std::string_view name, bool laying) {
 	if (starts(name, "tubing:") && name.ends_with(":off")) {
 		return -1; // (Stage 673) a chosen tubing's menu, over what it stands on: the press takes it first (tubing_press)
 	}
+	if (starts(name, "page:predict:pick:") || name == "page:predict:search") {
+		return -1; // (Stage 1404) the calculator's search, over the page: the press takes it first (pred_press)
+	}
 	if (starts(name, "square:") || starts(name, "inner:") || name == "cabinet" || name == "trash" || name == "outbox" || (starts(name, "tubing-point:") && !laying)) {
 		return 2;
 	}
@@ -104,7 +107,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (const char *n : KINDS) {
 		add(std::string("notebook:calc:") + n);
 	}
-	for (const char *n : { "export", "submit", "merge", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "plan:target", "plan:grams",
+	for (const char *n : { "export", "submit", "merge", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "calc:compendium", "plan:target", "plan:grams",
 			     "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
 		add(std::string("notebook:") + n);
 	}

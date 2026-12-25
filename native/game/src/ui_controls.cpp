@@ -1125,7 +1125,7 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 		other_face.message = ideal_shown ? real_says : ideal_says;
 	}
 	if (cleared && ok && running()) { // (Stage 689) taken, and the step said again
-		message = "Out of the way, as the lab asked. The tutorial asks: " + tutorial->view().text;
+		message = "Out of the way, as the lab asked. " + asks_still();
 	}
 	return shown_ideal ? !ideal : ok;
 }
