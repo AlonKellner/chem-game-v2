@@ -339,7 +339,8 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock()));
+	const bool cap = (v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock())))
+			|| (v.kind == "water_tap" && v.place == "bench"); // (Stage 1164)
 	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
@@ -1637,7 +1638,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double held = v != nullptr ? v->held_ml() : 0.0;
 	const bool liquid = held > 0.0;
 	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
-	if (down && pour_since < 0.0) {
+	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
+	if (held_here && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
@@ -1675,7 +1677,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 			begin_move(Hand::Approach, rate);
 		}
-	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
+	} else if (!held_here && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
@@ -1926,7 +1928,21 @@ auto Ui::Impl::put_back() -> void {
 	drag = -1;
 }
 
-auto Ui::Impl::stop_pouring() -> void {
+auto Ui::Impl::begin_pour(int target) -> bool {
+	const float mine = drawn(drag).cx(), its = rect(target).cx();
+	if (!act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
+		return false;
+	}
+	pouring = true;
+	pour_over = target;
+	pour_next = -1;
+	pour_side = its < mine ? -1 : 1;
+	tilt = eased = 0.0;
+	return true;
+}
+
+auto Ui::Impl::stop_pouring(bool tell) -> void {
+	pour_next = -1;
 	if (!pouring) {
 		return;
 	}
@@ -1939,7 +1955,9 @@ auto Ui::Impl::stop_pouring() -> void {
 	hand = Hand::Approach;
 	tilt_v = move_v = move_ev = 0.0;
 	reach_cm = reach_v = 0.0;
-	act({ { "do", "unpour" }, { "item", id(drag) } });
+	if (tell) {
+		act({ { "do", "unpour" }, { "item", id(drag) } });
+	}
 }
 
 } // namespace lab

@@ -30,8 +30,10 @@
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
+#include "chemdata/model.hpp"
 
 #include "lab/calculator.hpp"
+#include "lab/compendium.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -44,6 +46,7 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
+#include "lab/name_cards.hpp"
 #include "lab/trust.hpp"
 #include "lab/times.hpp"
 #include "lab/palette.hpp"
@@ -368,6 +371,9 @@ inline bool is_part_kind(const std::string &kind) {
 } // namespace
 
 struct Ui::Impl {
+	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
+	// lab's species table is its set's, and this is made before the lab and gone after it
+	std::vector<std::shared_ptr<const chemdata::TableSet>> tables_kept;
 	// (Stage 164, GAME_SPEC §13.1: the lab's steps on a thread of their own) The lab, reached from the screen's own
 	// thread only once the thread that steps it is done with it: every use of it collects the frame's steps first
 	// (Impl::collect). The stepping thread itself uses `held`, and so does what reads only the lab's tables, which
@@ -937,6 +943,7 @@ struct Ui::Impl {
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
+	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
 	bool at_right_press(float x, float y) const; // (Stage 1191) where the right button opened them, within a press's wobble
 	bool right_holds(float x, float y) const; // (Stage 1191) the details the right button opened hold something at this point of the screen
@@ -945,6 +952,96 @@ struct Ui::Impl {
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
 	DrawList shown_list;
+	// (Stage 1254, §13.26) names and their cards: each name painted (its hover run's box; `level` 0 a panel's text, in its
+	// space, 1 a card's, on the screen), and the cards open or fading, a word's (level 0) and a nested one over it (1)
+	struct NameSpot {
+		std::string name;
+		Rect box;
+		int level = 0;
+	};
+	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
+	struct NameCard {
+		std::string name; // "name:<species>", "element:<symbol>"
+		Rect anchor; // its word on the screen
+		Rect at; // the card on the screen
+		int level = 0;
+		bool open = true, pinned = false;
+		float from = 0.0f; // its share when it last turned, at `since`
+		double since = 0.0;
+		Drawer drawer = Drawer::None; // the panel its word is in (level 0)
+		float share(double now) const { return cards::share(from, open, since, now); }
+	};
+	std::vector<NameCard> name_cards;
+	std::string name_resting; // the name the pointer rests on, since
+	double name_rest_since = 0.0;
+	float name_px = -1.0e9f, name_py = -1.0e9f; // the pointer on the screen
+	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
+	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
+	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
+	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
+		std::vector<typeset::Laid> runs;
+		Rect picture;
+		float h = 0.0f;
+	};
+	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
+	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
+	void names_pointer(float x, float y); // the pointer on the screen
+	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
+	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
+	bool names_unpin(); // (Esc) false where none was pinned
+	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
+	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
+	// leaves seen and name_at names; false for none
+	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
+	static Rect hover_box(const typeset::Run &r, const typeset::Placed &p);
+	bool name_holds(Drawer d, float x, float y) const; // a card of a word in `d` holds the pointer there (its panel stays open)
+	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
+	void open_card(const NameSpot &word);
+	void paint_name_cards();
+	// ---- (Stage 1277, §13.27) the compendium: what the player has met, kept with progress, and the reference's list of it
+	compendium::Memory memory;
+	uint64_t memory_stamp = 0; // moved whenever the memory, the search or a filter changes (the list's rows are kept by it)
+	void meet(std::string_view species); // a species met, its elements not (a look is a card's)
+	void meet_frame(); // each frame: what a vessel the player handles holds on the bench, met; the elements' table seen
+	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
+	std::string comp_query;
+	bool comp_focus = false; // the search field typed into
+	int comp_filter = 0; // compendium::FILTERS'
+	std::string comp_label; // a label chip chosen; "" none
+	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
+	double comp_since = 0.0;
+	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
+	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
+	static Rect comp_search() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 }; }
+	bool compendium_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1; }
+	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
+		bool head = false;
+		size_t row = 0; // (a row's) its index in comp_rows()
+		char letter = '#';
+		float y = 0.0f, h = 0.0f;
+	};
+	struct CompKept {
+		uint64_t stamp = ~0ull, serial = 0;
+		std::vector<compendium::Row> rows;
+		std::vector<CompEntry> entries;
+		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
+		size_t met = 0; // the substances met that a row may show
+		float height = 0.0f;
+	};
+	mutable CompKept comp_kept;
+	const CompKept &comp() const; // the list as it stands (kept by memory_stamp and the table)
+	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>"
+	float comp_scroll() const; // the scroll shown now
+	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
+	void comp_scroll_by(float by);
+	void comp_changed(); // the rows changed (a search, a chip): back to the top
+	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
+	float comp_shown(const Rect &r) const; // how much of it shows: 1 within the list, fading to 0 COMP_FADE_PX past its edge
+	bool comp_row_rect(std::string_view species, Rect &r) const; // a row all within the list: where; false otherwise
+	bool comp_press(float x, float y);
+	bool type_compendium(Ui::Key key, uint32_t codepoint);
+	void paint_compendium();
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it
@@ -1284,6 +1381,10 @@ struct Ui::Impl {
 	// (0) to the pouring place (1); `pour_side`: the lip it pours from, the one nearer the other's axis.
 	bool pouring = false;
 	int pour_over = -1, pour_side = 1;
+	// (Stage 1338, Playtest) pressed over another vessel as the last pour comes back: what it goes to once it is back in
+	// the hand, the button still held there (a press while it comes back is the last pour's again only over its own)
+	int pour_next = -1;
+	bool begin_pour(int target); // a held pour over the target begun from the hand (false: the lab refused it)
 	double tilt = 0.0, eased = 0.0;
 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-05: "I want pours to take 5 lab seconds from the
 	// moment I press the mouse button ... the approach to make the surface meet the lip ... as quick as possible
@@ -1897,6 +1998,35 @@ struct Ui::Impl {
 		float size = 16.0f;
 	};
 	std::vector<InspectWidget> packs_layout() const; // (Stage 245, ui_packs.cpp)
+	// ---- (Stage 1207, GAME_SPEC §13.7 "A model"; ui_models.cpp) the list's "models" panel: the models installed, the
+	// official first (the build's tables, read from nothing), then each the catalogue names ("models": its manifest's
+	// path beside it); the one the bench runs on marked. One chosen opens the bench again, fresh, on it, and says so;
+	// while it is not the official, the top bar names it.
+	struct InstalledModel {
+		chemdata::Model model;
+		std::string path; // its manifest's, beside the catalogue ("": the official)
+		std::string refused; // why it cannot be chosen ("": it can)
+		std::shared_ptr<const chemdata::TableSet> set; // read when first chosen; kept (tables_kept)
+		std::string modified; // (Stage 1225, MODELS.md §3.2) its files' hash is not the one its manifest records: said ("": as made)
+	};
+	std::vector<InstalledModel> models{ InstalledModel{ chemdata::official_model(), {}, {}, nullptr, {} } };
+	int model_k = 0; // the one the bench runs on
+	bool menu_models = false;
+	// what a choice said ("The bench opened again, fresh, on ..."), on the top bar for MODEL_SAID_S of the screen's clock
+	// from its choice (a11y_clock): a word, not the message line a refusal keeps until the next gesture
+	static constexpr double MODEL_SAID_S = 12.0;
+	std::string model_said;
+	double model_said_at = -1.0e9;
+	// the catalogue's reader, kept to read a model's files when it is chosen (Ui::experiments)
+	std::function<std::optional<std::string>(const std::string &path)> models_read;
+	static Rect models_button() { return Rect{ menu_rect().x + 466, menu_rect().y + 14, 60, 34 }; }
+	void read_models(const nlohmann::json &doc, const std::function<std::optional<std::string>(const std::string &path)> &read);
+	std::vector<InspectWidget> models_layout() const;
+	bool models_rect(std::string_view what, Rect &r) const;
+	bool models_press(float x, float y);
+	bool choose_model(int k, std::string &why);
+	void paint_models();
+	void paint_model_named(); // (on the top bar, under the experiments' button)
 	// ---- (Stage 262, GAME_SPEC §13.18; ui_a11y.cpp) the element tree and the keyboard
 	int a11y_layer() const;
 	std::vector<std::string> screen_names() const; // names_now, and the list's, its panels' and the library's
@@ -2161,7 +2291,7 @@ struct Ui::Impl {
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
 	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
-	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
+	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
 	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
@@ -2358,7 +2488,7 @@ struct Ui::Impl {
 		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
 		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
 			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
-			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" } };
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" }, { "tap", "+ tap" } };
 		for (const auto &[its, name] : NAMES) {
 			if (what == its) {
 				return name;
@@ -2450,6 +2580,7 @@ struct Ui::Impl {
 	bool type_menu(Ui::Key key, uint32_t codepoint);
 	// opens the k-th experiment: its bench, its tutorial (or none); the screen's mode stays
 	bool open_experiment(int k, std::string &why);
+	bool open_again(const Tables &tables, const char *why_placed, std::string &why); // (Stage 1207: the reset's, ui_press.cpp)
 	// the entry that is the bench and the tutorial open now, -1 for none
 	int shown_now() const;
 	// a press on the experiments: the button, the list (which takes every press while it is open)
@@ -3024,7 +3155,7 @@ struct Ui::Impl {
 	bool pours_into(int carried, int target) const;
 	// what is in hand is set back on its place, as it was
 	void put_back();
-	void stop_pouring();
+	void stop_pouring(bool tell = true); // (Stage 1338: tell=false, another lab opened: nothing to tell this one)
 	void drop(int index, float x, float y);
 
 	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on

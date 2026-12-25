@@ -3,6 +3,7 @@
 
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/name_cards.hpp"
 #include "lab/names_data.hpp"
 #include "lab/tables.hpp"
 
@@ -62,33 +63,62 @@ std::string name_words(const SubstanceName &name) {
 	return name.everyday.empty() ? name.scientific : name.everyday + " (" + name.scientific + ")";
 }
 
-bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why) {
-	static constexpr std::string_view OPENS = "{name:";
-	std::string out;
+bool names_written(std::string &text, const chem::SpeciesTable &table, std::set<const SubstanceName *> &told, std::string &why, std::string *marked) {
+	static constexpr std::string_view OPENS = "{name:", ELEMENT = "{element:";
+	std::string out, kept;
 	size_t at = 0;
-	for (size_t open = text.find(OPENS); open != std::string::npos; open = text.find(OPENS, at)) {
+	const auto next = [&] { return std::min(text.find(OPENS, at), text.find(ELEMENT, at)); };
+	for (size_t open = next(); open != std::string::npos; open = next()) {
+		const bool element = text.compare(open, ELEMENT.size(), ELEMENT) == 0;
 		const size_t close = text.find('}', open);
 		if (close == std::string::npos) {
-			why = "a \"{name:\" has no \"}\"";
+			why = element ? "a \"{element:\" has no \"}\"" : "a \"{name:\" has no \"}\"";
 			return false;
 		}
-		const std::string id = text.substr(open + OPENS.size(), close - open - OPENS.size());
+		const size_t from = open + (element ? ELEMENT.size() : OPENS.size());
+		const std::string inside = text.substr(from, close - from);
+		const size_t bar = inside.find('|'); // (Stage 1254) the words shown, as written
+		const std::string id = inside.substr(0, bar);
+		if (element) { // (Stage 1254, §13.26) an element by its symbol: its name (data/elements.json), or the words shown
+			const ElementFacts *e = element_of(id);
+			if (e == nullptr) {
+				why = "no element \"" + id + "\"";
+				return false;
+			}
+			const std::string before = text.substr(at, open - at), said = bar != std::string::npos ? inside.substr(bar + 1) : e->name;
+			out += before + said;
+			kept += before + "{element:" + id + "|" + said + "}";
+			at = close + 1;
+			continue;
+		}
 		const SubstanceName *name = name_of(id);
 		const chem::SpeciesId species = table.find(id);
 		if (name == nullptr || !table.has(species)) {
 			why = "no name for \"" + id + "\"";
 			return false;
 		}
-		out += text.substr(at, open - at);
-		if (told.insert(name).second) {
+		const std::string before = text.substr(at, open - at);
+		out += before;
+		kept += before;
+		std::string said, runs; // what the text says, and the name's words in runs (its formula theirs)
+		if (bar != std::string::npos) {
+			said = runs = inside.substr(bar + 1);
+		} else if (told.insert(name).second) {
 			const std::string formula = chem::written(table.species(species).formula);
-			out += name->everyday.empty() ? name->scientific + " (" + formula + ")" : name->everyday + " (" + name->scientific + ", " + formula + ")";
+			said = name->everyday.empty() ? name->scientific + " (" + formula + ")" : name->everyday + " (" + name->scientific + ", " + formula + ")";
+			runs = name_words(*name);
 		} else {
-			out += name->first();
+			said = runs = name->first();
 		}
+		out += said;
+		kept += "{name:" + id + "|" + runs + "}";
 		at = close + 1;
 	}
-	text = out + text.substr(at);
+	const std::string rest = text.substr(at);
+	text = out + rest;
+	if (marked != nullptr) {
+		*marked = kept + rest;
+	}
 	return true;
 }
 

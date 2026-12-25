@@ -66,6 +66,9 @@ struct TutorialView {
 	int steps = 0;
 	std::string part; // "Stage 1: gas from malachite"
 	std::string title, text, why;
+	// (Stage 1254, GAME_SPEC §13.26) the step's text and why with their names kept, "{name:<species>|<words>}", for the
+	// card's runs; "" where it names none (what is read, said and searched is `text` and `why`, the words alone)
+	std::string text_marked, why_marked;
 	std::vector<TutorialCheck> checks;
 	std::string failure; // why it failed
 	std::vector<std::string> results; // what was made, measured, once complete

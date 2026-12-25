@@ -277,6 +277,12 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
+	struct Restore {
+		bool &flag;
+		bool was;
+		~Restore() { flag = was; }
+	} restore{ unlit, unlit };
+	unlit = !lit;
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
@@ -1175,6 +1181,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 	f.bulk_c = kelvin - 273.15;
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(on_floor));
+	f.water_kg = static_cast<double>(cell.amount[static_cast<size_t>(builtin::water.index)]) * chem::MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(builtin::water)) * 1e-9; // (Stage 1192)
 	if (layers) { // (Stage 1077) its layers from the floor up: each one's top, at the volume under it, and its temperature
 		std::vector<CellId> up = layers_of(item);
 		std::reverse(up.begin(), up.end());
@@ -1185,7 +1192,7 @@ auto Lab::Impl::floor_now(const Item &item, double kelvin, bubbles::Floor &f) co
 			const Fill own = fill_of(table(), world().snapshot_cell(c), at, &world().meta(c));
 			if (own.defined && own.condensed > 0.0) {
 				under_m3 += own.condensed;
-				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15 });
+				f.layers.push_back({ std::max(g->level(under_m3 * 1e6) - g->floor, 0.0) * 1e-2, at - 273.15, activity(table(), world().snapshot_cell(c), builtin::water, &world().meta(c)) });
 			}
 		}
 	}

@@ -31,6 +31,13 @@
           "items": {
             "$ref": "#/$defs/experiment"
           }
+        },
+        "models": {
+          "description": "(Stage 1207) the models installed beside the official, each its chem-model/1 manifest's path",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -247,6 +254,10 @@
         "shadow": {
           "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
           "$ref": "#/$defs/shadow"
+        },
+        "model": {
+          "description": "(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens",
+          "$ref": "#/$defs/model"
         }
       },
       "required": [
@@ -1660,6 +1671,50 @@
             "mm": {
               "description": "the radius its scan's cursor reads at the start, 57.5 to 72 (none: 65) [mm]",
               "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a water tap on its main",
+          "properties": {
+            "kind": {
+              "const": "water_tap"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             }
           },
           "required": [
@@ -4645,6 +4700,29 @@
           ]
         }
       },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "description": "(Stage 1225) a model by its id, version and identity",
+      "properties": {
+        "id": {
+          "description": "its id (\"official\", \"dev\")",
+          "type": "string"
+        },
+        "version": {
+          "description": "its version: a date and a counter (\"2026.12.24.1\")",
+          "type": "string"
+        },
+        "hash": {
+          "description": "its identity: the SHA-256 of its files (none: any of that version)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
       "additionalProperties": false
     },
     "tutorial": {

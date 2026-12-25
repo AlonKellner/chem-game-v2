@@ -30,7 +30,7 @@
 			"id": "ice",
 			"title": "Ice, water and steam",
 			"summary": "Water is ice, water or steam. While it changes, its temperature waits: at 0 °C melting or freezing, at 100 °C boiling.",
-			"explain": ""
+			"explain": "In ice the water molecules are held in a fixed, open pattern; in liquid water they stay close but slide past one another; in steam they fly apart. Going from ice to water, or from water to steam, means pulling molecules loose from their neighbours, and that takes heat. While the change goes on, the heat from the burner goes into it instead of raising the temperature, and freezing gives the same heat back as melting took. Boiling costs far more than melting: about 2260 J for each gram of water against 334 J, which is why a cup takes so long to boil empty. At normal air pressure pure water melts at 0 °C and boils at 100 °C."
 		},
 		{
 			"id": "heat",
@@ -42,18 +42,72 @@
 			"id": "cold",
 			"title": "Cold from salt",
 			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
+			"explain": "Salt dissolved in water gets in the way of the water joining the ice, so salt water freezes below 0 °C. Ice with salt on it is therefore warmer than its new freezing point, and it melts. Melting takes heat, and with no burner that heat comes from the ice, the water and whatever stands in them, so they all cool; with enough ice and table salt the mixture can go below −20 °C. Dissolving alone can cool too: pulling a crystal's ions apart costs energy, and the water round them gives back only part of it for some solids. Saltpetre takes much more heat from its water than table salt does."
+		},
+		{
+			"id": "back",
+			"title": "Cold gives back, fire gives back",
+			"summary": "What boils away leaves behind what does not. A little of a cup tells about all of it.",
+			"explain": ""
+		},
+		{
+			"id": "room",
+			"title": "How much room",
+			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
 			"explain": ""
 		},
 		{
 			"id": "base",
 			"title": "A base undoes acid",
 			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
-			"explain": ""
+			"explain": "An acid puts hydrogen ions into water, and a base such as caustic soda puts in hydroxide ions. When they meet, the two join to make water, and what is left of the others stays dissolved as a salt; from hydrochloric acid and caustic soda that is table salt. The joining gives out heat, about 57 kJ for each mole of water made, so the liquid warms. It is used up one for one, which means a small amount of strong soda can undo a large amount of thinner acid."
 		},
 		{
 			"id": "a_little",
 			"title": "A little of a cup tells about all of it",
 			"summary": "Test a little of a cup, and keep the rest as it was.",
+			"explain": "A dissolved substance is spread evenly through its liquid, so a spoonful holds the same mixture as the whole cup, only less of it. A chemist therefore tests a small sample and keeps the rest clean, since a test often changes what it touches. A test also has limits: chalk fizzes in acid, but lies still in both water and a base. To tell those two apart, add something a base would destroy, a little acid, and see whether it survives."
+		},
+		{
+			"id": "dye",
+			"title": "pH and the dye",
+			"summary": "A dye shows the pH by its colour; each dye answers one question, where it changes.",
+			"explain": "An indicator dye is itself a weak acid whose two forms, with and without a hydrogen ion, have different colours. Which form wins depends on the pH, so the colour changes over a narrow band, usually one or two units wide. Bromothymol blue turns from yellow to blue between pH 6 and 7.6. A dye therefore answers only one question, which side of its band a liquid lies on, and two dyes with different bands can narrow down the pH from both sides."
+		},
+		{
+			"id": "strong_weak",
+			"title": "Strong acids and weak ones",
+			"summary": "A strong acid shows all it has at once and bites hard; a weak one holds most back, and lets it out as it is used.",
+			"explain": "A strong acid such as hydrochloric gives up all its hydrogen ions as soon as it is in water. A weak acid such as vinegar's acetic acid gives up fewer than one in a hundred at this strength, and holds the rest. So a thin strong acid can be far sourer than a thick weak one, yet have much less to give: as a weak acid's hydrogen ions are used, more are let go. For the same reason a strong acid poured onto a weak acid's salt hands its hydrogen ions over, and makes the weak acid again."
+		},
+		{
+			"id": "two_waters",
+			"title": "Two clear waters make a solid",
+			"summary": "What acid has changed comes back only by a second change. Two clear waters can make a solid, and an acid and a base can leave nothing behind.",
+			"explain": "Some pairs of ions cannot stay dissolved together. Mix one clear solution that carries calcium with another that carries carbonate, and chalk appears at once as a white solid, a precipitate, which paper can catch. It is also how an acid's work is undone: the acid drove carbon dioxide out of the chalk, and washing soda brings carbonate back. Barium and sulfate dissolve even less, so baryta water and sulfuric acid leave almost nothing behind in the water."
+		},
+		{
+			"id": "halves",
+			"title": "A salt is two halves",
+			"summary": "A salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A salt takes the side of its stronger parent.",
+			"explain": ""
+		},
+		{
+			"id": "metals",
+			"title": "Which metals acid takes",
+			"summary": "Acid takes iron and not copper, and heat makes it quicker. A metal that goes into water more willingly puts a less willing one back out.",
+			"explain": ""
+		},
+		{
+			"id": "bases",
+			"title": "Bases bring metals out, acids take them back",
+			"summary": "A base brings a metal out of its water as a solid; acid puts it back. Some solids live only between too little base and too much. A weak base cannot go too far.",
+			"explain": ""
+		},
+		{
+			"id": "gases",
+			"title": "Gases that hurt, and the hood",
+			"summary": "A strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the water. Too much of what you want uses up an acid. A base eats metals too, and not the same ones.",
 			"explain": ""
 		}
 	],
@@ -111,8 +165,12 @@
 			"section": "water_takes",
 			"bench": "puzzles/no_room.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Stir the chalk and wait. Then watch what happens at the rim when you pour anything into cup A.",
+				"Cup A is full, and the water and the acid must not meet. Ask whether the chalk needs the water at all.",
+				"Pour the water off gently into cup B, leaving the chalk behind. Then pour the acid onto the chalk."
+			],
+			"explain": "First: stirring only makes the cup milky, and acid poured into the full cup pushes about 10 g of water over the rim. Then: acid in B first keeps every drop, but it is acid water. Solved: pour the water off gently into B, leaving the chalk where it lies, and pour the acid onto it. It fizzes and is gone, and B holds about 70 mL of clean water. A full cup has no room, and acid does not just take chalk in: it changes it."
 		},
 		{
 			"id": "nothing_takes",
@@ -257,8 +315,12 @@
 			"section": "ice",
 			"bench": "puzzles/water_three_ways.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Put the burner under the cup and stand the tube in the cold bath. Watch the two thermometers: do they keep moving?",
+				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still.",
+				"Heat the cup until all its water has boiled away, and leave the tube in the cold bath until it is ice all through."
+			],
+			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It falls to 0 °C and waits while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
 		},
 		{
 			"id": "too_little_water",
@@ -268,8 +330,12 @@
 			"section": "heat",
 			"bench": "puzzles/too_little_water.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Tip the saltpetre into the water and stir. Give it time, and watch whether the rest ever goes, and what the cup's temperature does.",
+				"The cup is full, and there is no more water. Something else on the bench can change what the water you have is able to hold.",
+				"Put the burner under the cup and heat it until the last grains are gone, at about 45 °C."
+			],
+			"explain": "First: tip it in and stir. About 11 g stay at the bottom and the cup goes cold, and neither waiting nor stirring harder shifts them. Then: the cup is full, and the usual cure, more water, is not on the bench. What else can be done to a cup of water? Solved: put the burner under the cup. By about 45 °C the last grains are gone. Warm water has more room."
 		},
 		{
 			"id": "one_burner",
@@ -287,6 +353,17 @@
 			"explain": "First: each solid into its own cup; both keep a rest. Since the choice of cure looks free, many heat the salt and give the water to the saltpetre: the hot salt still keeps 1.6 g, and the saltpetre keeps grams too. Then: the water and the fire are each good for one cup, and the salt did not care about the fire, so the fire is not for the salt. Solved: the 10 mL of water into the salt's cup, the burner under the saltpetre's cup, to 60 °C. Both clear. Heat makes room for some solids, and hardly any for others."
 		},
 		{
+			"id": "filter_hot",
+			"title": "Filter it hot",
+			"summary": "The sand, clean, with no saltpetre on it.",
+			"kind": "R",
+			"section": "heat",
+			"bench": "puzzles/filter_hot.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
 			"id": "no_cold_bath",
 			"title": "Freeze it without the cold bath",
 			"summary": "Freeze the water in the tube.",
@@ -294,8 +371,12 @@
 			"section": "cold",
 			"bench": "puzzles/no_cold_bath.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Stand the tube in the crushed ice and wait. How cold does it get, and is that cold enough?",
+				"Ice holds 0 °C, and water freezes at 0 °C, so nothing draws the last heat out. You have met a colder bath before: what did its label say was in it?",
+				"Tip the table salt into the bowl of ice, stir, and stand the tube in it."
+			],
+			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir. The ice melts down, the bowl goes far below zero, below −20 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
 		},
 		{
 			"id": "cold_without_ice",
@@ -304,6 +385,43 @@
 			"kind": "R",
 			"section": "cold",
 			"bench": "puzzles/cold_without_ice.json",
+			"tutorial": null,
+			"hints": [
+				"Try a solid in the water and watch the thermometer as it dissolves. Do both solids do the same?",
+				"Salt made ice colder by melting it, and here there is no ice. But you have seen a cup go cold with no ice near it: which solid was going into it?",
+				"Tip the saltpetre into the water and stir."
+			],
+			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
+		},
+		{
+			"id": "salt_fire",
+			"title": "Salt back, by the fire",
+			"summary": "At least 5 g of table salt, solid.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/salt_fire.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "hold_salt",
+			"title": "Which ones hold salt?",
+			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
+			"kind": "R",
+			"section": "back",
+			"bench": "puzzles/hold_salt.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "heavier_for_size",
+			"title": "Heavier for its size",
+			"summary": "Sort the five lumps into aluminium, iron and lead.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/heavier_for_size.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
@@ -316,6 +434,54 @@
 			"section": "base",
 			"bench": "puzzles/chalk_with_acid.json",
 			"tutorial": null,
+			"hints": [
+				"Try the acid on a crumb of the pile. What is left? Then try the small cup of caustic soda, and watch the thermometer.",
+				"The acid is the only big liquid, and it eats the chalk. The soda is too little to take the salt itself, but it can change what the acid is.",
+				"Pour the caustic soda into the acid. Pour that onto the pile, stir, let the chalk settle, and pour the liquid off."
+			],
+			"explain": "First: the acid takes the salt, and every grain of chalk with it. Then: 5 mL of soda is far too little for 3 g of salt. What does it do to the acid? Solved: pour the soda into the acid. It warms to 31 °C and its pH climbs from 1 to 7: now it is only salt water. Pour it onto the pile, stir, wait and pour off. The chalk is all there, 1.00 g. A base undoes an acid, and where they meet they grow warm."
+		},
+		{
+			"id": "spend_the_acid",
+			"title": "Spend the acid on the first pile",
+			"summary": "At least 0.9 g of chalk with no salt in it.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/spend_the_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "count_the_acid",
+			"title": "Count the acid",
+			"summary": "Dissolve both piles.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/count_the_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "balloon_full",
+			"title": "Fill the balloon, keep it full",
+			"summary": "A balloon still full when everything is back at room temperature.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/balloon_full.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "lighter",
+			"title": "Lighter, with nothing poured away",
+			"summary": "What is on the scales 2 g lighter, nothing poured off.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/lighter.json",
+			"tutorial": null,
 			"hints": [],
 			"explain": ""
 		},
@@ -327,8 +493,12 @@
 			"section": "a_little",
 			"bench": "puzzles/acid_or_water.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Drop a crumb of chalk into a cup and watch. Then think about whether that cup can still go into its jug.",
+				"A cup with chalk in it is spoilt. The crumb needs only a little liquid to show what it is, and a little is like all the rest.",
+				"Pour a little of each cup into its own test tube and add a crumb of chalk to each. Then pour each cup into its jug."
+			],
+			"explain": "First: a crumb in a cup fizzes, so it is acid, but now the cup holds chalk. Then: a little of a cup tells about all of it. Solved: pour a little of each cup into its own tube, and add a crumb to each. Three fizz. Pour those three cups into the acid's jug and the other three into the water's. Chalk finds acid. Test a little, keep the rest."
 		},
 		{
 			"id": "acid_water_base",
@@ -338,8 +508,12 @@
 			"section": "a_little",
 			"bench": "puzzles/acid_water_base.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Test a little of each cup with a crumb of chalk. How many different answers do you get?",
+				"Chalk finds only acid: water and caustic soda both leave it lying. Soda undoes acid, so give the unknown ones some acid and see whose survives.",
+				"For each cup that did not fizz, put a little of it in a fresh tube, add as much acid from the jar, then a crumb. A fizz means water; no fizz means soda."
+			],
+			"explain": "First: a crumb in a little of each cup. Two fizz, the acids; four lie still. Then: chalk cannot tell water from base, but a base undoes acid. Solved: for each of the four, put 2 mL of the cup and 2 mL of the jar's acid in a fresh tube, and add a crumb. Where it fizzes the acid lived, so that cup is water. Where it lies still, it is caustic soda. Chalk finds acid, and with acid added it finds base: you can find a thing by what it stops."
 		},
 		{
 			"id": "hot_without_fire",
@@ -349,8 +523,12 @@
 			"section": "a_little",
 			"bench": "puzzles/hot_without_fire.json",
 			"tutorial": null,
-			"hints": [],
-			"explain": ""
+			"hints": [
+				"Tip the saltpetre into the acid, then add the water. Watch the cup's temperature and what stays at the bottom.",
+				"Water makes room, but there is not enough of it, and there is no burner. You have seen two liquids grow warm when they meet.",
+				"With the saltpetre and the water in the acid's cup, pour in the strong caustic soda."
+			],
+			"explain": "First: in the acid alone, 21 g of saltpetre will not go. Add the water: the cup falls to 10 °C and 13.3 g still lie there. Then: heat makes room too, and there is no fire. But a base poured into an acid grows warm. Solved: pour the strong caustic soda into the cup. It turns hot, about 48 °C, and the last grain goes. When acid and base undo each other, the heat they give is a tool."
 		},
 		{
 			"id": "salt_from_two",
@@ -359,6 +537,346 @@
 			"kind": "R",
 			"section": "a_little",
 			"bench": "puzzles/salt_from_two.json",
+			"tutorial": null,
+			"hints": [
+				"Boil a little of the acid in the dish until no more steam comes, and do the same with a little of the soda. Is either one salt?",
+				"Neither liquid has salt in it. But when an acid and a base undo each other they do not vanish: they become something.",
+				"Pour all of the acid and all of the soda into the dish, and boil it dry over the burner."
+			],
+			"explain": "First: boiled alone, the acid and the soda each leave at most a syrup, never dry salt. Then: they undo each other. What do they become? Solved: pour all of both into the dish. A crumb of chalk now lies in it unharmed. Boil it dry: 2.32 g of white table salt. Acid and base together make a salt and water."
+		},
+		{
+			"id": "four_clear_cups",
+			"title": "Four clear cups",
+			"summary": "Acid, caustic soda, salt water and water, each into its jug.",
+			"kind": "T",
+			"section": "a_little",
+			"bench": "puzzles/four_clear_cups.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_yellow_blue",
+			"title": "Blue, yellow, blue",
+			"summary": "Make this cup blue, then yellow, then blue again.",
+			"kind": "I",
+			"section": "dye",
+			"bench": "puzzles/blue_yellow_blue.json",
+			"tutorial": null,
+			"hints": [
+				"Read the dye's label and look at the cup. Then add a little from one of the other cups and watch the colour.",
+				"The dye is blue above pH 7.6 and yellow below 6. One of your liquids pushes the pH up, the other pulls it down, and each can undo the other.",
+				"Pour in caustic soda until blue, then acid, more than a drop, until yellow, then soda until blue again."
+			],
+			"explain": "First: the cup is yellow already, at about pH 5.5, from the carbon dioxide of the air. The label says blue is above 7.6. Then: which liquid goes that way? Solved: caustic soda, and it turns blue. Acid, more than a drop, and it is yellow. Soda again, and it is blue. The colour follows the number, as often as you like. A dye shows the pH by its colour."
+		},
+		{
+			"id": "two_dyes",
+			"title": "Two dyes, six cups",
+			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/two_dyes.json",
+			"tutorial": null,
+			"hints": [
+				"Put a little of each cup in its own tube and try the first dye. Which cups can it not tell apart?",
+				"The first dye only says base or not base. The second changes somewhere else: you know which cups are base, so see what they do with it.",
+				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn full red are acid, the other two water."
+			],
+			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn full red, the acids. Water turns only orange-yellow. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
+		},
+		{
+			"id": "one_dye_a_little_base",
+			"title": "One dye, and a little base",
+			"summary": "The two cups of acid and the two of water into their jugs.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/one_dye_a_little_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "green",
+			"title": "Green",
+			"summary": "Make this yellow cup green.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/green.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "rust_clean",
+			"title": "Rust, whole and clean",
+			"summary": "The rust, with no chalk in it.",
+			"kind": "T",
+			"section": "strong_weak",
+			"bench": "puzzles/rust_clean.json",
+			"tutorial": null,
+			"hints": [
+				"Three liquids, one powder. Try a little of the powder in each and watch what is left.",
+				"You have learnt that some acids eat rust and some do not, and that chalk gives way to any acid. You want a liquid that takes one and leaves the other.",
+				"Stir the powder into the vinegar until the fizzing stops, then pour it through the funnel."
+			],
+			"explain": "First: the strong acid takes the rust as well as the chalk, and water takes neither. Then: which liquid takes what you do not want, and nothing else? Solved: put the powder into the vinegar and stir. The chalk fizzes away and the rust lies there red. Pour it through the paper: 0.49 g of rust, and no chalk. Use what you learnt about rust and about paper together."
+		},
+		{
+			"id": "sharp_or_deep",
+			"title": "Sharp, or deep?",
+			"summary": "Dissolve all of the chalk in one of the two cups, and hand that cup in.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/sharp_or_deep.json",
+			"tutorial": null,
+			"hints": [
+				"Put a pinch of rust in a little of cup A and another in a little of cup B. Then try your chalk in the cup that bites harder.",
+				"Rust shows how sour a cup is now. It does not show how much acid is behind it. Watch how long each cup can keep eating chalk.",
+				"Tip all of a dish of chalk into cup B, the vinegar, wait until it is all gone, and hand that cup in."
+			],
+			"explain": "First: rust dissolves in A and lies whole in B, so A bites harder. But in A only about a quarter of the chalk goes, and 1.55 g stay. Then: how sour a cup is now is not how much acid it holds. Solved: tip the fresh dish of chalk into B. It fizzes gently and keeps on until all 2 g are gone. A strong acid shows all it has at once; a weak one holds most back, and lets it out as it is used."
+		},
+		{
+			"id": "chalk_off_rust",
+			"title": "The chalk off the rust, with only a strong acid",
+			"summary": "The rust, with no chalk in it.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/chalk_off_rust.json",
+			"tutorial": null,
+			"hints": [
+				"Try the acid on a little of the powder. Then think about which of the three white solids could change the acid itself.",
+				"You need a weak acid, and there is none on the bench. One of the salts is named after it: half of it is vinegar.",
+				"Stir all of the vinegar's salt into the strong acid, then stir in the powder, and filter."
+			],
+			"explain": "First: the strong acid takes the rust with the chalk, and table salt in it does not help. Then: you need vinegar, and there is none. But vinegar's salt is half vinegar. Solved: stir 5 g of it into the strong acid, and it smells of vinegar. Add the powder: the chalk fizzes away and the rust lies whole. Filter: 0.50 g. A strong acid pushes a weak one out of its salt, and is used up doing it."
+		},
+		{
+			"id": "clean_chalk",
+			"title": "Clean chalk out of dirty chalk",
+			"summary": "At least 0.9 g of chalk, with no sand in it.",
+			"kind": "R",
+			"section": "two_waters",
+			"bench": "puzzles/clean_chalk.json",
+			"tutorial": null,
+			"hints": [
+				"Put acid on the dirty chalk and see what goes. Then try cooling or boiling the clear liquid: does the chalk come back?",
+				"The chalk is in the water now, but changed: part of it left as gas. Something on the bench can give that part back.",
+				"Pour the thin acid onto the dirty chalk, pour the clear liquid off into the empty beaker, add the washing soda water, and filter."
+			],
+			"explain": "First: the acid takes the chalk and leaves the sand. Pour the clear liquid into the empty beaker. Cooling gives nothing, and boiling no chalk. Then: part of the chalk left as gas, and something must bring it back. Solved: pour in the washing soda water. It goes white at once. Filter: 0.93 g of chalk, and no sand. What an acid has changed does not come back by itself. Two clear waters can make a solid."
+		},
+		{
+			"id": "pure_water",
+			"title": "Pure water",
+			"summary": "50 mL of water, 99.99 % pure, from this acid.",
+			"kind": "R",
+			"section": "two_waters",
+			"bench": "puzzles/pure_water.json",
+			"tutorial": null,
+			"hints": [
+				"Mix a thin sulfuric acid with the caustic soda and read the purity. What is still in the water?",
+				"An acid and a base leave a salt, and paper cannot catch a dissolved salt. You need a base whose salt with this acid does not dissolve.",
+				"Pour all of the baryta water into a fresh cup of acid, then pour it all through the funnel into the flask."
+			],
+			"explain": "First: caustic soda undoes the acid, but its salt stays dissolved, and the water is only 99.6 % pure. Then: a dissolved salt cannot be filtered. What if the salt did not dissolve? Solved: pour all the baryta water into fresh acid. It goes thick and white. Filter it: 99.99 % pure and better. Some salts hardly dissolve at all, so an acid and a base can all but wipe each other out."
+		},
+		{
+			"id": "everything_back",
+			"title": "Everything back",
+			"summary": "Hand in the table salt, the chalk and the rust, each solid and alone.",
+			"kind": "T",
+			"section": "two_waters",
+			"bench": "puzzles/everything_back.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "four_salts",
+			"title": "Four salts, four bottles",
+			"summary": "Fill each cup with its salt in water, with no acid or base left in any.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/four_salts.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "without_a_bubble",
+			"title": "Without a bubble",
+			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/without_a_bubble.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_no_base",
+			"title": "Blue, with no base",
+			"summary": "Make this yellow cup blue.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/blue_no_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "copper_from_dust",
+			"title": "The copper out of a grey dust",
+			"summary": "The copper, clean.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/copper_from_dust.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "copper_from_blue",
+			"title": "Red copper out of blue crystals",
+			"summary": "At least 0.5 g of red copper metal, handed in.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/copper_from_blue.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_out",
+			"title": "The blue out of the water",
+			"summary": "The blue on the paper, and the water clear.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/blue_out.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "own_helper",
+			"title": "Make your own helper",
+			"summary": "The copper still dissolved, all of it, with none of the iron and no new salt in the water.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/own_helper.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "white_vanishes",
+			"title": "The white that vanishes",
+			"summary": "At least 0.4 g of the white on the paper.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/white_vanishes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "too_much",
+			"title": "Too much, on purpose",
+			"summary": "The rust alone on one paper and the white alone on the other.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/too_much.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "weak_base",
+			"title": "The base that cannot go too far",
+			"summary": "At least 0.25 g of the white on the paper.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/weak_base.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "base_leaves",
+			"title": "The base that leaves",
+			"summary": "Table salt, dry, with no sal ammoniac in it.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/base_leaves.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "ammonia_keeps_copper",
+			"title": "Ammonia keeps the copper",
+			"summary": "All of the iron on the paper as rust; all of the copper still dissolved, in the flask.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/ammonia_keeps_copper.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "blue_no_acid",
+			"title": "Blue water with no acid in it",
+			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/blue_no_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "red_out_of_black",
+			"title": "Red out of black",
+			"summary": "At least 0.4 g of clean red copper, handed in.",
+			"kind": "T",
+			"section": "gases",
+			"bench": "puzzles/red_out_of_black.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "not_that_one",
+			"title": "Not that one",
+			"summary": "The magnesium, clean.",
+			"kind": "R",
+			"section": "gases",
+			"bench": "puzzles/not_that_one.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "three_metals",
+			"title": "Three metals in one water",
+			"summary": "Hand in the brown, the blue and the white solid, each alone.",
+			"kind": "T",
+			"section": "gases",
+			"bench": "puzzles/three_metals.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "copper_round",
+			"title": "Copper all the way round",
+			"summary": "Take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper.",
+			"kind": "S",
+			"section": "gases",
+			"bench": "puzzles/copper_round.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""

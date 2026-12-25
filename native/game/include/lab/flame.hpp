@@ -60,6 +60,9 @@ double drop_ml();
 // (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
 // Lorentz half width over its Doppler 1/e width (data/flame.json's "damping")
 double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
+// (Stage 1296) an element's free-atom fraction in the flame: of its atoms, those free and neutral, which alone emit and take
+// back its lines (its molecules' bands keep the rest)
+double free_fraction(const std::string &element);
 double damping_of(const std::string &element, double nm, double kelvin);
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's

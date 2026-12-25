@@ -29,6 +29,9 @@
         "tables": {
           "type": "string"
         },
+        "model": {
+          "$ref": "#/$defs/save_s_model"
+        },
         "cells": {
           "type": "array",
           "items": {
@@ -88,6 +91,31 @@
       "required": [
         "rated",
         "equilibria"
+      ],
+      "additionalProperties": false
+    },
+    "save_s_model": {
+      "type": "object",
+      "description": "save's model",
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "id",
+        "version",
+        "hash"
       ],
       "additionalProperties": false
     },
@@ -778,7 +806,8 @@
             "density_meter",
             "ultracentrifuge",
             "analytical_ultracentrifuge",
-            "black_card"
+            "black_card",
+            "water_tap"
           ]
         },
         "place": {

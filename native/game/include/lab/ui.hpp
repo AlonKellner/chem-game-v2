@@ -311,7 +311,14 @@ public:
 	// the entry shown in sight. While it is open the keys are its field's: each typed word must start one of an
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
+	// (Stage 1207, GAME_SPEC §13.7 "A model"; docs/TDD_1207_MODEL_SWITCH.md) The catalogue's "models" (each a chem-model/1
+	// manifest's path beside it, chemdata/model.hpp) are listed by the list's "models" panel after the official (the
+	// build's tables): one chosen opens the bench again, fresh, on its tables, read then through `read` (the official's
+	// files, its patches applied as they are read) and kept; the top bar names it while it is not the official. So
+	// `read`, and what it reads by, is kept as long as the screen is: a host's reader lives as long as its screen.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 1207) the id of the model the bench runs on ("official": the build's own tables)
+	std::string model() const;
 	// (Stage 1174, GAME_SPEC §13.7 Puzzles; puzzle system 1) the puzzles' catalogue (data/puzzles.json, chem-experiments/1
 	// with "sections"): every entry a puzzle with its kind and a section the catalogue has; each opened here as an
 	// experiment is, and the catalogue refused whole where one is not. Their own list (the inbox's answer to q1084)
@@ -397,6 +404,18 @@ public:
 	// shown again with none; a run's hover name is a name Ui::locate and Ui::name_at find its box by. No screen shows any
 	// yet: the compendium's names and cards will (docs/roadmap/COMPENDIUM.md, stage b)
 	void show_text(std::vector<typeset::Run> runs, float x, float y, float size, float width);
+	// (Stage 1254, GAME_SPEC §13.26 Names and their cards) the names' cards now, open or fading out: its name
+	// ("name:<species>", "element:<symbol>"), where it is on the screen, the share of it shown (0 to 1, as it fades), whether
+	// a press pinned it, and its level (0 a word's, 1 nested over one, a name's in it). A tutorial card's names are runs
+	// (its step's {name:...}); a name's card opens after a rest of lab::cards::REST_S on it (lab/name_cards.hpp)
+	struct NameCardView {
+		std::string name;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f;
+		bool pinned = false, open = false;
+		int level = 0;
+	};
+	std::vector<NameCardView> name_cards() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
@@ -419,8 +438,17 @@ public:
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
+	// (Stage 1277, GAME_SPEC §13.27) it keeps, too, the substances met ("met": species ids) and the elements looked at
+	// ("looked": symbols; "looked_new": those not yet seen in the elements' table), each written only once it has one, so
+	// a file without them (an older one) reads as nothing met yet.
 	std::string progress() const;
 	bool set_progress(std::string_view progress_json, std::string &why);
+	// (Stage 1277, GAME_SPEC §13.27) the compendium: the species met (a vessel the player handled held it on the bench, or a
+	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
+	// as its search and chips have them now, in its order
+	std::vector<std::string> met_substances() const;
+	std::vector<std::pair<std::string, bool>> looked_elements() const;
+	std::vector<std::string> compendium_rows() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).

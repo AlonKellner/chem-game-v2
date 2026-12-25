@@ -193,8 +193,9 @@ else()
     # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
     # stands on: the species' validation, the core's math and the media
     add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/salts.cpp tables/src/acids.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp # (Stage 341: species.cpp fits with chem::log)
-        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/excess_neutral.cpp core/src/conduit.cpp core/src/emulsion.cpp) # (Stage 563: a salt's constant from how much water holds, by the activities)
-    target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
+        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/excess_neutral.cpp core/src/conduit.cpp core/src/emulsion.cpp # (Stage 563: a salt's constant from how much water holds, by the activities)
+        game/src/sha256.cpp) # (Stage 1225: the official model's identity, its files' SHA-256)
+    target_include_directories(chem_datagen PRIVATE core/include datagen tables/include game/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
 endif()
@@ -312,14 +313,22 @@ configure_file(game/light_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lig
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
 configure_file(game/colour_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/colour_names_data.hpp" @ONLY)
-# The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.
-file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
-configure_file(game/names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/names_data.hpp" @ONLY)
 # (Stage 1240) The screen's font's advances (data/font_metrics.json, GAME_SPEC §13.25; tools/font_metrics.py), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/font_metrics.json" CHEM_FONT_METRICS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/font_metrics.json")
 configure_file(game/font_metrics_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/font_metrics_data.hpp" @ONLY)
+# The substances' names for a reader (data/names.json, docs/TDD_1163_SUBSTANCE_NAMES.md, Stage 1163), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
+configure_file(game/names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/names_data.hpp" @ONLY)
+# (Stage 1254) The elements' names, atomic numbers and weights for the element's card (data/elements.json, GAME_SPEC §13.26), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/elements.json" CHEM_ELEMENTS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/elements.json")
+configure_file(game/elements_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/elements_data.hpp" @ONLY)
+# (Stage 1277) The compendium's category labels' rules (data/labels.json, GAME_SPEC §13.27), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/labels.json" CHEM_LABELS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/labels.json")
+configure_file(game/labels_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/labels_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -809,7 +818,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
     # (Stage 1218) a puzzle played by text is a puzzle: its report and the puzzles' list say it is solved, and its journal
     # replays through a screen that has the puzzles too; one left undone is not solved
-    add_test(NAME chem_tool_play_puzzle COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" play pour_apart --script ../tests/headless/puzzle_1.txt --journal puzzle_1.jsonl --report puzzle_1.json > puzzle_1.out && grep -q 'Puzzles: 1 of 2 solved' puzzle_1.out && grep -q '\"solved\": true' puzzle_1.json && \"$<TARGET_FILE:chem_tool>\" replay puzzle_1.jsonl --screen --catalogue ../../data/experiments.json && head -4 ../tests/headless/puzzle_1.txt > puzzle_1_part.txt && \"$<TARGET_FILE:chem_tool>\" play pour_apart --script puzzle_1_part.txt --report puzzle_1_part.json > /dev/null && grep -q '\"solved\": false' puzzle_1_part.json")
+    add_test(NAME chem_tool_play_puzzle COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" play pour_apart --script ../tests/headless/puzzle_1.txt --journal puzzle_1.jsonl --report puzzle_1.json > puzzle_1.out && grep -Eq 'Puzzles: 1 of [0-9]+ solved' puzzle_1.out && grep -q '\"solved\": true' puzzle_1.json && \"$<TARGET_FILE:chem_tool>\" replay puzzle_1.jsonl --screen --catalogue ../../data/experiments.json && head -4 ../tests/headless/puzzle_1.txt > puzzle_1_part.txt && \"$<TARGET_FILE:chem_tool>\" play pour_apart --script puzzle_1_part.txt --report puzzle_1_part.json > /dev/null && grep -q '\"solved\": false' puzzle_1_part.json")
+    # (Stage 1298) what it reads, by file too: a land's gate leaves an entry over its limit to main's unless its labels say
+    # the change reaches it (tools/gate_cache.py reached_key, reached_by)
+    set_property(TEST chem_tool_play_puzzle APPEND PROPERTY LABELS "reads:data" "reads:data/puzzles.json" "reads:native/tests/headless/puzzle_1.txt")
     # (Stage 1300) a part played alone ends at its point, or at the first moment past it, and says that it missed it
     add_test(NAME chem_tool_pace_end COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/../tools/pace_end_check.py $<TARGET_FILE:chem_tool>)
     set_property(TEST chem_tool_pace_end APPEND PROPERTY LABELS "reads:data" "reads:bench/verify" "reads:tools/pace_end_check.py")
