@@ -84,6 +84,10 @@ TEST_CASE("gestures: a command of the lab's or a control in no row, an excuse no
 	CHECK(has(gestures::unlisted(list, { "stir", "wait", "pour" }, { "stir" }), "\"do pour\" is in no row"));
 	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir", "valve" }), "\"valve\" is in no row"));
 	CHECK(has(gestures::unlisted(list, { "wait" }, { "stir" }), "\"do stir\" is no command"));
+	list.no_script["shake_it"] = "shake: no script yet";
+	CHECK(gestures::unlisted(list, { "stir", "wait" }, { "stir" }).empty());
+	list.no_script["stir_it"] = "stir: no script yet";
+	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "stir_it is said to have no script"));
 	list.not_played["do stir"] = "later";
 	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "\"do stir\" is excused, and a row has it"));
 }

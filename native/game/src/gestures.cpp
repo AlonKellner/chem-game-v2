@@ -44,7 +44,7 @@ std::optional<List> read(std::string_view text, std::string &why) {
 		}
 		list.rows.push_back(std::move(row));
 	}
-	for (const auto &[key, into] : { std::pair{ "no_gesture", &list.no_gesture }, std::pair{ "not_played", &list.not_played } }) {
+	for (const auto &[key, into] : { std::pair{ "no_gesture", &list.no_gesture }, std::pair{ "not_played", &list.not_played }, std::pair{ "no_script", &list.no_script } }) {
 		const json excused = file.value(key, json::object());
 		if (!excused.is_object()) {
 			why = std::string(key) + " is what is excused, by name";
@@ -99,6 +99,9 @@ std::vector<std::string> unlisted(const List &list, const std::vector<std::strin
 		}
 	}
 	for (const Row &row : list.rows) {
+		if (list.no_script.count(row.id) != 0) {
+			wrong.push_back(row.id + " is said to have no script, and has a row: take it out of no_script");
+		}
 		for (const std::string &mark : row.marks) {
 			if (mark.rfind("do ", 0) == 0 && known.count(mark) == 0) {
 				wrong.push_back(row.id + ": \"" + mark + "\" is no command of the lab's");

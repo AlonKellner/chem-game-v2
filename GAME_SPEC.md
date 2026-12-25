@@ -10485,7 +10485,8 @@ player's words, the stage that made or last changed it, the experiment it is tri
   down on ("click item", "right item", "drag valve", "hold item"), a key, the wheel, the pan; and each command the lab took
   of the screen ("do pour").
 - **Nothing is left out**: every command of the lab's and every family of the screen's named things is in a row's marks,
-  or is excused by name with a reason (`no_gesture`: no hand does it; `not_played`: the player by hand cannot yet).
+  or is excused by name with a reason (`no_gesture`: no hand does it; `not_played`: the player by hand cannot yet). A
+  second way to do a listed thing that has no script yet is named with its reason too (`no_script`), and told as such.
 - **Every row has a script**, `data/gestures/<id>.txt`: lines of the player by hand, a place written as what stands there,
   so that a layout moved breaks none. A gate plays each and holds it to its row's marks; one that gives the lab no command
   also says what is told once it has worked (`says`).

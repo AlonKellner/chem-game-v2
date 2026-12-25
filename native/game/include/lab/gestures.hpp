@@ -25,6 +25,7 @@ struct Row {
 struct List {
 	std::vector<Row> rows;
 	std::map<std::string, std::string> no_gesture; // a command of the lab's or a family of the screen's no hand reaches: why
+	std::map<std::string, std::string> no_script; // a gesture with no row yet, by the id its row will have: what it is, and why
 	std::map<std::string, std::string> not_played; // one a hand reaches and the player by hand cannot, or no script yet: why
 };
 

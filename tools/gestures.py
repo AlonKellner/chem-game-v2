@@ -93,6 +93,7 @@ def said(d, first, now):
 	for r in d["rows"]:
 		if r.get("played", None) and r["played"]["result"] == "failed" and not is_owed(r):
 			out.append(f"  failed {r['played']['date']}  {r['id']}: {r['played']['note']}")
+	out += [f"  no script yet  {i}: {why}" for i, why in d.get("no_script", {}).items()]
 	return "\n".join(out)
 
 
@@ -117,6 +118,7 @@ def self_test():
 	d["rows"][1]["played"] = p(5)
 	assert not late(d, first, now), "a play clears it"
 	assert "the label hides it" in said(d, first, now) and "owed  1.0 days  new" in said(d, first, now)
+	assert "no script yet  pip: later" in said({**d, "no_script": {"pip": "later"}}, first, now)
 	assert json.loads(written(d)) == d and written(d).count("\n\t\t{") == len(d["rows"]), "a line a row"
 	assert not wrong(d)
 	for bad in (p(6), p(5, "maybe"), p(5, "failed"), {"since": 5}):

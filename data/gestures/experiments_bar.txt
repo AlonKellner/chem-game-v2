@@ -1,0 +1,7 @@
+move <menu:experiments>
+click
+move 1444,200
+press
+move 1444,500
+says + button "edit a copy"
+release

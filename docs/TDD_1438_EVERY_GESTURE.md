@@ -25,6 +25,13 @@ between them which grows as features are added." The form was agreed with Screen
 A new way to give a command that has a row already (a second button for the same thing) leaves marks the list knows, unless its
 control is of a new family. The stage's review and its sign-off ask for the row there.
 
+## What has no script yet
+
+`no_script` in the list names each, with its reason, and `make gestures` tells them; a row of the same id takes it out.
+The wheel over the compendium's rows (a script meets too few substances to fill the page), and the pipette's tip moved by
+the . and , keys (Tab does not reach a vessel with the pipette in hand; Screen's mend first).
+Protective equipment and a fume hood are no gestures on main (Mishap, 2026-12-25); their stages bring their rows.
+
 ## What writing the scripts found
 
 | Found | Where |
@@ -34,7 +41,7 @@ control is of a new family. The stage's review and its sign-off ask for the row 
 | A spoilt puzzle's card, which takes every press, was told neither by the keyboard's order nor by the players' (since Stage 1209): one who does not see the screen was stopped with no word why | mended here |
 | `click shift` let go without the shift key, so the thing was picked up | mended here |
 | Of several things chosen (a rectangle, a click with shift) one alone is told as chosen, by its readings | for Screen |
-| The notebook's logging buttons, and its submit and merge, have no name | for Screen |
+| The notebook's logging buttons have no name; its submit and merge are told at the screen's corner and are nothing there | for Screen |
 
 ## Tests
 

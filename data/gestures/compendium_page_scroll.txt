@@ -1,0 +1,14 @@
+move <booknote:details>
+move <name:malachite>
+click
+move <notebook>
+click
+move <notebook:tab:reference>
+click
+move <notebook:ref:compendium>
+click
+move <compendium:open:malachite>
+click
+move 1000,500
+wheel down 3
+says ~ button "source"
