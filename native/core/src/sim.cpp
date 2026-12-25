@@ -6385,10 +6385,13 @@ void Simulation::guide_after() {
 			const bool open_made_up = whole_gas > 0 && made_up_open;
 			// (Stage 998) a vapour of a liquid in the cell itself, most of its gas (a boil): its fraction is its saturation's at
 			// the cell's temperature, set again by the cell's equilibria every step, and so are the other gases', its complement
+			// (Stage 838) a whole vessel's top, its gas alone: its liquid is its first layer's, under it
+			const SparseCounts *under = lifted >= 0 ? &world_.snapshot_cell(CellId{ tops[static_cast<size_t>(lifted)] }).amount : nullptr;
+			const auto over_its_liquid = [&](size_t v) { return liquid_in(v, now) || (under != nullptr && liquid_in(v, *under)); };
 			bool pinned = false;
 			for (const int32_t gas : either) {
 				const auto v = static_cast<size_t>(gas);
-				pinned = pinned || (v < n && v < guide_vapour_bit_.size() && guide_vapour_bit_[v] >= 0 && 2 * now[v] >= gas_is && gas_is > 0 && liquid_in(v, now));
+				pinned = pinned || (v < n && v < guide_vapour_bit_.size() && guide_vapour_bit_[v] >= 0 && 2 * now[v] >= gas_is && gas_is > 0 && over_its_liquid(v));
 			}
 			// (Stage 342) its gas, the more of before and after, whatever its mouth: what a gas's trace is a part of
 			int64_t cell_gas = whole_gas;
