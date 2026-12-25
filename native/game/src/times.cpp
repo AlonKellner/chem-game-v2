@@ -1,8 +1,12 @@
 // Each experiment's time at a person's pace (Stage 229, GAME_SPEC §13.7; docs/TDD_229_GROUPS.md)
 #include "lab/times.hpp"
 
+#include "lab/names.hpp"
+#include "lab/tables.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 #include <nlohmann/json.hpp>
 
@@ -31,11 +35,16 @@ double reading_seconds(std::string_view tutorial_json) {
 		return 0.0;
 	}
 	size_t n = 0;
+	std::set<const SubstanceName *> told; // (Stage 1254, §13.26) a lesson's names counted as the card writes them in words
 	if (t.contains("steps") && t.at("steps").is_array()) {
 		for (const json &s : t.at("steps")) {
 			for (const char *key : { "title", "text", "why" }) {
 				if (s.is_object() && s.contains(key) && s.at(key).is_string()) {
-					n += words(s.at(key).get<std::string>());
+					std::string text = s.at(key).get<std::string>(), no_name;
+					if (std::string kept = text; !names_written(text, builtin_table(), told, no_name)) {
+						text = std::move(kept); // (one the tables have not: as it stands; the tutorial is refused for it anyway)
+					}
+					n += words(text);
 				}
 			}
 		}

@@ -47,6 +47,11 @@ CG_API int32_t cg_api_version(void);
 /* "chem-game-v2 <GAME_SPEC version>" */
 CG_API const char *cg_build_name(void);
 
+/* (Stage 1240, GAME_SPEC §13.25) A string's width in pixels at `size` in a face (0 the regular, 1 the bold: a run's
+ * CG_DRAW_TEXT w less one), as the screen measures it (lab/text_metrics.hpp: the sum of its characters' advances in the
+ * bundled font): what a host's own measure of a run, drawn as CG_DRAW_TEXT says, is held to (its 1 px gate). */
+CG_API double cg_text_width(const char *utf8, float size, int32_t face);
+
 /* The message of the calling thread's last failed call ("" if none). */
 CG_API const char *cg_last_error(void);
 
@@ -299,7 +304,10 @@ enum {
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
-	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h */
+	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h; (Stage 1240) w its
+	                     font (data/fonts/, Open Sans, kerning off): 0 the screen's own text, SemiBold as Godot draws its
+	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
+	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width) */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
@@ -558,7 +566,8 @@ CG_API cg_status cg_ui_choose(cg_ui *ui, const char *id);
 /* The id of the experiment shown, "" for none of the catalogue's; borrowed until the next call on this ui. */
 CG_API const char *cg_ui_experiment(cg_ui *ui);
 /* Progress through the experiments (Stage 55): a chem-progress/1 document, {"format", "done": [ids]}, of those
- * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. */
+ * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. (Stage 1277)
+ * It keeps what the player has met too, "met", "looked", "looked_new" (GAME_SPEC §13.27), each only when not empty. */
 CG_API const char *cg_ui_progress(cg_ui *ui);
 CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 

@@ -102,7 +102,7 @@ auto Ui::Impl::shown_slots() const -> std::vector<int> {
 		bool shown = storage_query.empty();
 		for (const ItemView &v : view.items) {
 			if (!shown && v.place == "outbox" && v.slot == k) {
-				shown = lab::search::matches(storage_query, lab::search::keywords(v, g != nullptr ? std::string_view(g->name) : std::string_view{}));
+				shown = lab::search::matches(storage_query, lab::search::keywords(v, g != nullptr ? std::string_view(g->name) : std::string_view{}, lab_view.secret));
 			}
 		}
 		if (!shown && g != nullptr) {

@@ -91,6 +91,9 @@ std::string rules_words(std::string_view bench_json) {
 	if (l.sensing) {
 		words.push_back("sensing by instruments");
 	}
+	if (l.secret) {
+		words.push_back("secret vessels"); // (Stage 1170)
+	}
 	if (!l.debug) {
 		words.push_back("no debug panel");
 	}
