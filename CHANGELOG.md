@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1317; the ARM pace ratios made again)
+
+- `docs/TDD_1317_RATIOS_MADE_AGAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- `tools/pace_arm.py ratios --write` makes `tools/ci/pace_arm.json` again from main's newest five tips counted on both machines.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
