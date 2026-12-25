@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1395.0 (2026-12-25, Stage 1395; a job that may fail is no failure)
+
+- **A job that may fail is no failure** (tooling; `docs/TDD_1395_JOBS_THAT_MAY_FAIL.md`): the conductor no longer stops a train's
+  records, nor marks the train as failed, for a `compile` job, which gate.yml goes on without; and its early look forgives
+  main's known failure only in the tree main fails it in.
+
 ## 0.1392.8 (2026-12-25, Stage 1378; a tap fills to a volume)
 
 - `fill {tap, to_ml, rate}` fills the vessel under a tap's spout to a volume and shuts it, eased as a hand does, what is

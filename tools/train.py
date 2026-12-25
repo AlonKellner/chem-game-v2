@@ -5194,19 +5194,25 @@ RECORDISH = re.compile(r"^(verify_golden\.|session_record|[a-z_]+_session(_|\.|$
 
 
 def early_fatal(names, known=None):
-    """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN)."""
+    """(Stage 1089) Of NAMES (failed entries), those no record explains and main does not fail already (KNOWN). (Stage
+    1395) NAMES {tree: [name]}: forgiven by main's known failure in that tree alone, as the gate's end forgives."""
     made = lambda n: RECORDISH.match(n) or (os.environ.get("LAND_TIMES_MADE", "1") != "0" and SESSION_ENTRY.match(n))
+    if isinstance(names, dict):
+        return sorted({n for tree, ns in names.items() for n in ns if not made(n) and not known_in(n, tree, known or {})})
     return sorted(n for n in names if not made(n) and n not in (known or {}))
 
 
 def failed_jobs(run, lookup=None):
-    """(Stage 1089) How many of RUN's jobs have failed so far (one question); None where GitHub does not answer."""
+    """(Stage 1089) How many of RUN's jobs have failed so far (one question); None where GitHub does not answer. (Stage
+    1395) A job that may fail (ci.MAY_FAIL) is none: 5757f3040's three compile jobs, refused by GitHub's rate limit, had
+    its records stopped at 14:07 and its eight stages marked as a failed train's, its build going on without them."""
     try:
         r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
         got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
     except (ci.Offline, OSError, ValueError, KeyError):
         return None
-    return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure")
+    return sum(1 for j in got.get("jobs", []) if j.get("conclusion") == "failure"
+               and ci.job_kind(j.get("name") or "") not in ci.MAY_FAIL)
 
 
 # (Stage 1090; Watch, 2026-12-23 23:50) a train one of whose branches was taken out (train.py out, a land of its own)
@@ -5255,8 +5261,8 @@ def early_fatal_watch(tip, main_tip, scratch, done, state_of=None, failed_of=Non
             if n and n > seen:
                 seen = n
                 got = failures_of(run)
-                names = {x for v in got.get("entries", {}).values() for x in v}
-                fatal = early_fatal(names, known_of()) or ([f"its {got['why'][:80]}"] if got.get("why") and not names else [])
+                failed = {t: v for t, v in got.get("entries", {}).items() if v}
+                fatal = early_fatal(failed, known_of()) or ([f"its {got['why'][:80]}"] if got.get("why") and not failed else [])
                 if fatal:
                     EARLY_FATAL[tip] = fatal
                     e = L.STOPS.get(scratch)
@@ -9493,6 +9499,24 @@ def self_test_1089():
         assert ran == [] and got == {"a": None, "b": None}, (ran, got)
     finally:
         L.STOPS.pop("scr", None)
+    # (Stage 1395) by tree: main's known failure under the sanitizers forgives none in release; one said by hand (no tree) does
+    known = {"a": {"tree": "asan"}, "b": {"tree": "core"}, "c": {"expired": False, "by": "hand"}}
+    assert early_fatal({"core": ["a", "b", "c", "verify_golden.kc"], "asan": []}, known) == ["a"]
+    # (Stage 1395) a job that may fail is no failure; a shard's is
+    jobs = lambda *names_: (lambda path: {"jobs": [{"name": f"gate (full) / {n}", "conclusion": "failure"} for n in names_]})
+    assert failed_jobs(7, jobs("compile (1)", "compile (2)", "compile (3)")) == 0
+    assert failed_jobs(7, jobs("compile (1)", "shard-linux (4)")) == 1
+    # (Stage 1395) its branches are still asked after once an entry has failed (their names were the entries' from then on)
+    asked_of, L.STOPS["scr"] = [], threading.Event()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            early_fatal_watch("V" * 40, "M", "scr", done, state_of=lambda t: ("running", "https://x/actions/runs/7"),
+                              failed_of=lambda run: 1, failures_of=lambda run: {"entries": {"core": ["verify_golden.kc"]}},
+                              known_of=lambda: {}, look_s=0.001, names=["stage-7"],
+                              out_of=lambda bs: asked_of.append(bs) or (["stage-7"] if len(asked_of) == 3 else []))
+    finally:
+        L.STOPS.pop("scr", None)
+    assert asked_of == [["stage-7"]] * 3 and "V" * 40 not in EARLY_FATAL, asked_of
     done.set()  # (ended: nothing more looked at)
     with contextlib.redirect_stdout(io.StringIO()):
         early_fatal_watch("U" * 40, "M", "scr", done, state_of=lambda t: 1 / 0, look_s=0.001)
