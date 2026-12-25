@@ -452,7 +452,7 @@ it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On
 hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
 ### 25. The first crystal (R) (the user's 19)
-**Asked:** at least 5 g of saltpetre, solid. *Bench: saltpetre dissolved in 40 mL of water at room temperature, full but with no grain left; the
+**Asked:** at least 2 g of saltpetre, solid. *Bench: 8 g of saltpetre dissolved in 40 mL of water at room temperature, no grain left; the
 cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of saltpetre (a pinch, not one grain: see the run).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with a pinch each.
@@ -474,6 +474,13 @@ and a stir gives 6 g, and the riddle falls. Chem judges the crash physical (a br
 usually goes within several kelvin): the model stays. So the riddle is kept by less excess
 rather than by keeping the player's hands off: a bath or a fill that leaves the cup over-full enough to grow on a seed, not enough to
 crash when stirred (Flow to find it); only failing that, the pinches dropped in still, and the stir second.
+
+The window (Flow, 2026-12-25, on 1294's model; 40 g of water, ten minutes in the ice bath, then a pinch and twenty minutes' stirring):
+with 8 g, the salt's pinch gives nothing (0.0001 g at 20 minutes) and the saltpetre's pinch 1.71 g at 150 s, 2.47 at 10 minutes, 2.75 at
+20; with 9 g and more, the salt's pinch crashes within 5 to 12 minutes. So the bench holds 8 g and the goal is at least 2 g: the seeded cup
+passes it within five minutes, the salt's never. Chosen over the full cup in a 10 °C water bath (as good, 2.8 g) for the same bath as 24.
+The edge, between 8 and 9 g, comes from the first-speck law, still the shared stand-in (Chem's open item): when Chem measures
+saltpetre's own, the puzzle's test tells whether it moved.
 
 ### 26. Salt back, by the fire (R) (the user's 20)
 **Asked:** at least 5 g of table salt, solid. *Bench: table salt dissolved in 40 mL of water at room temperature, with a few grains left at the
