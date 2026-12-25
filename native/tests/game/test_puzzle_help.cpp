@@ -411,7 +411,7 @@ TEST_CASE("puzzle help: at a person's pace: after a cup is taken up and put down
 	const std::string c = middle("item:cup_c");
 	const std::string first = p.act("move " + c + " in 0.5");
 	INFO("cup C, nothing chosen: " << first);
-	REQUIRE(first.find("wants the oil") != std::string::npos);
+	REQUIRE(first.find("\"cup C\"") != std::string::npos); // (Stage 1247 on main: the cups wear typed labels, "cup C" its told label, no longer "wants the oil")
 	p.act("move " + middle("item:cup_a") + " in 0.5");
 	p.act("click"); // taken up,
 	p.act("move " + middle("square:20,18") + " in 0.5");
@@ -419,7 +419,7 @@ TEST_CASE("puzzle help: at a person's pace: after a cup is taken up and put down
 	p.act("wait 0.5");
 	const std::string again = p.act("move " + c + " in 0.5");
 	INFO("cup C, cup A chosen: " << again);
-	CHECK(again.find("wants the oil") != std::string::npos);
+	CHECK(again.find("\"cup C\"") != std::string::npos);
 	CHECK(again.find("Nothing that can be told changed") == std::string::npos);
-	CHECK(value("item:cup_c").find("wants the oil") != std::string::npos);
+	CHECK(value("item:cup_c").find("cup C") != std::string::npos);
 }
