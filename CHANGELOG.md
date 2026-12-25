@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1467; zincate's heat a convention from zinc oxide, held to measured rows)
+
+- **Zinc hydroxide redissolving in a base no longer gives out 194 kJ/mol** (the red team's finding C-3): it takes in
+  7. The two hydroxo ions' heats of formation, heat capacities and entropies are written again (`data/species.json`,
+  `zinc_trihydroxo`, `zinc_tetrahydroxo`); their constants at 25 °C are the same.
+  - **Why**: no heat is measured for either ion. MINTEQ writes nought on Zn²⁺ + n H₂O ⇌ Zn(OH)ₙ + n H⁺, which with
+    water's own ionising is −194 kJ/mol on Zn(OH)₂ + 2 OH⁻ → Zn(OH)₄²⁻. In 1.2 M caustic soda the model dissolved
+    ten times more zinc at 0 °C than at 25 °C and seven times less at 35 °C; Dietrich and Johnston (1927) measured
+    a rise of a fifth from 0 to 25 °C.
+  - **Now**: a declared convention, zinc oxide's dissolving in a base at no heat and no change of heat capacity
+    (Dirkse's evaluation: its solubility in potassium hydroxide is independent of temperature, 243 to 318 K), with
+    CODATA's zinc oxide. Held to Dietrich and Johnston's rows on zinc hydroxide itself, as K′ = R / (1 − 2R)² between
+    two temperatures at one strength of base, to limits set before the model was run (8.9 % from 0 to 25 °C, 3.4 %
+    from 25 to 35 °C).
+  - **Not mended here**: at 25 °C the model still dissolves 3 to 5 times the measured zinc (finding C-16: the ion's
+    interaction with sodium and potassium, its own stage).
+  - **What moves**: a beaker of zinc hydroxide in excess base no longer warms by tens of kelvins. The records it moved
+    are in `docs/TDD_1467_ZINCATE_HEAT.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

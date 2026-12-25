@@ -2933,7 +2933,11 @@ broken as a fast equilibrium with them (its basis: what it is made of, as FeOH²
 - **Copper and ammonia**: Cu(NH₃)ₙ²⁺, n = 1 to 4, by NBS's free energies; deep blue (Bjerrum 1932's tetrammine).
   **Silver and ammonia**: AgNH₃⁺, Ag(NH₃)₂⁺ (MINTEQ v4): silver chloride dissolves in ammonia.
 - **Hydroxo complexes**: Zn(OH)₃⁻, Zn(OH)₄²⁻, Al(OH)₄⁻ (MINTEQ v4): zinc and aluminium hydroxides redissolve in excess
-  base.
+  base. **The zinc ions' heats are a declared convention** (Stage 1467, `docs/TDD_1467_ZINCATE_HEAT.md`; none is
+  measured): zinc oxide dissolving in a base has no heat (Dirkse: its solubility in potassium hydroxide does not move
+  with temperature), so zinc hydroxide takes in 7 kJ/mol as it redissolves, held to Dietrich and Johnston's rows on the
+  solid itself. With MINTEQ's nought on the ion's forming from Zn²⁺ it gave out 194 kJ/mol, and dissolved tenfold more
+  at 0 °C than at 25 °C. The level at 25 °C is still several times the measured one (§20).
 - **Thiocyanate** SCN⁻ (NBS) and iron(III)'s FeSCN²⁺, Fe(SCN)₂⁺: blood red (their constants calibrated in the model's
   activities to Below, Connick and Coppel 1958's and Lister and Rivington's measured quotients; Ozutsumi et al.
   1992's spectra, Betts and Dainton's 5000 at 460 nm).
