@@ -71,7 +71,7 @@ stage: a film that is only a trace of its vessel held by the vessel's measure, i
 ### Alum's warning 3 (the inbox's question, 2026-12-25)
 
 Under 773, alum's record gains a third warning. All three are on the porcelain crucible, at "Until its water is gone"
-(tutorial step 25), in the order below. The texts were read from a strict play of 773's tip on GitHub's runners,
+(tutorial step 25), in the order below. The texts were read from a strict play of 773 at 88d169d687 on GitHub's runners (before efd2224960's wall rule; the records are made again on main's merge, and this table checked against them),
 with a print of each notice (run 51759202073; the print was in a throwaway probe, never committed).
 
 | | at (lab s) | says |
