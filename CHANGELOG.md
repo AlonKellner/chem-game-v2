@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1384; a trickle from the water tap no longer stops the lab)
+
+- `docs/TDD_1384_ENTROPY_READ_FINELY.md`. Opened 2 to 5 % over a dry beaker, the tap broke T2 at its first step: the check
+  read the rounding of the main's temperature as entropy lost. It now counts in the heat that rounding leaves out. The
+  tolerance is as it was, and a microjoule taken from 90 L of water is seen. The kernel steps as before: no record moves.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
