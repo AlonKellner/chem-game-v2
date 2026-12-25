@@ -170,6 +170,26 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1422.0 (2026-12-25, Stage 1422; the conductor starts by itself after a restart)
+
+- **A queue nobody works is started again** (tooling; `docs/TDD_1422_STARTED_AGAIN.md`): the banner of every make, which said that no
+  conductor runs, now starts one, once in ten minutes at most.
+
+## 0.1417.1 (2026-12-25, Stage 1415; the train merges without git's remembered answers)
+
+- **A Version line settled the second time too** (tooling; `docs/TDD_1415_NO_REMEMBERED_ANSWERS.md`): the conductor's merges no longer
+  use git's `rerere`, by which a stage was left out of a train made again as a conflict it did not have.
+
+## 0.1417.0 (2026-12-25, Stage 1417; the ARM pace ratios made again)
+
+- **The ARM pace ratios made again** (tooling; `docs/TDD_1417_ARM_RATIOS_AGAIN.md`): spectra's was 0.777 where the machines read 0.627 since
+  Stage 1287; the rest by 1 to 3 %.
+
+## 0.1414.0 (2026-12-25, Stage 1414; a remade train is protected while it gates)
+
+- **A remade train is protected while it gates** (tooling; `docs/TDD_1414_PROTECTED_WHILE_IT_GATES.md`): past its 90 minutes a set
+  is protected while its lane's train carries all of it, to 180 minutes; 1397 landed over 1389's set in its gate.
+
 ## 0.1407.11 (2026-12-25, Stage 1397; fewer GitHub requests a gate)
 
 - **Fewer GitHub requests a gate** (tooling; `docs/TDD_1397_FEWER_REQUESTS.md`): a gate's plan reads one page of a workflow's
