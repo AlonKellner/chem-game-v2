@@ -87,3 +87,19 @@ TEST_CASE("measured: ice, hydrohalite and salt meet in brine where Archer's coll
 	CHECK(warm.second > 5.89);
 	CHECK(warm.second < 6.103);
 }
+
+TEST_CASE("measured: hydrohalite takes days to come of cold brine at rest, as in Bode et al.'s vials at -18 C (Stage 1282)") {
+	// Bode et al. 2015 (Cryst. Growth Des. 15, 3166), supporting information, SI-2 and Table SI4-1, not shaken: 10 mL of brine at
+	// -18 C, c over its saturation by 15, 10, 8 and 5 %, has its first crystal after 1.9, 2.2, 4.3 and 8.1 days in the mean.
+	// Their brine is salt's saturated at 20 C (359 g to a litre of water) with a little water: 8.9 g of water to the vial.
+	const Kinetics &k = builtin_reactions()[builtin::reaction::sodium_chloride_dihydrate_crystallization].kinetics();
+	const double kelvin = 255.15, full = saturated(builtin::reaction::sodium_chloride_dihydrate_crystallization, kelvin);
+	MESSAGE("hydrohalite's saturation at -18 C: " << full << " mol/kg");
+	for (const auto &[over, days] : { std::pair{ 0.15, 1.9 }, std::pair{ 0.10, 2.2 }, std::pair{ 0.08, 4.3 }, std::pair{ 0.05, 8.1 } }) {
+		const double excess = std::exp(grows(builtin::reaction::sodium_chloride_dihydrate_crystallization, full * (1.0 + over), kelvin) / (GAS_CONSTANT * kelvin)) - 1.0;
+		const double mean = 1.0 / (k.nucleation * 0.0089 * std::pow(excess, k.nucleation_order)) / 86400.0;
+		MESSAGE(100.0 * over << " % over: S - 1 = " << excess << ", " << mean << " days (measured " << days << ")");
+		CHECK(mean < days * 1.5);
+		CHECK(mean > days / 1.5);
+	}
+}
