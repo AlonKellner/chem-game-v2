@@ -71,11 +71,12 @@ def gh_api(repo):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci  # (Stage 626) through the shared reader (tools/ci.py gh)
 
-    def api(path):
+    def api(path, fresh=False):
         try:
-            return json.loads(ci.gh("api", f"repos/{repo}/{path}"))
+            return json.loads(ci.gh("api", f"repos/{repo}/{path}", fresh=fresh))
         except ci.Offline as e:
             raise RuntimeError(str(e)[:200])
+    api.fresh = lambda path: api(path, fresh=True)  # (Stage 1477) never the shared reader's saved answer
     return api
 
 
@@ -346,6 +347,18 @@ def yield_here(api, sha, say, waiting=None, sleep=time.sleep, clock=time.time, m
     return trains_first(api, 2, waiting or (lambda: trains_wanting(api)), sleep, clock, most, say)  # (Stage 1379)
 
 
+def under_way(api, sha):
+    """(Stage 1477) The page of a gate of SHA's that waits or runs, asked of GitHub itself just before another would be
+    dispatched: the shared reader may serve an answer up to ten minutes old, and a session's ask waits as long for the
+    trains, so one asked meanwhile was not seen (stage-1367's 8eb737a85, 2026-12-25: gated twice). None: none, or not known."""
+    try:
+        runs = getattr(api, "fresh", api)(f"actions/runs?head_sha={sha}&per_page=30").get("workflow_runs", [])
+    except (RuntimeError, OSError, ValueError, KeyError):
+        return None  # (the saved answer, read above, stands)
+    going = [r for r in runs if (r.get("path") or "").endswith("/stage.yml") and r.get("status") != "completed"]
+    return going[0].get("html_url") or "" if going else None
+
+
 def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_SEEN_S, tip=origin_tip):
     """(Stage 477) SHA's own gate (stage.yml) asked on BRANCH, whose pushed head SHA must be. (verdict, commit judged,
     url, said): a gate that judges SHA already is said and nothing asked; else one is dispatched and, WAIT, waited
@@ -359,6 +372,9 @@ def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_S
         head = tip(branch) or (api(f"branches/{branch}").get("commit") or {}).get("sha")  # (Stage 676: git's word first)
         if head != sha:
             return None, None, None, f"origin/{branch} is at {(head or 'nothing')[:9]}, not {sha[:9]}: push it, then ask"
+        going = under_way(api, sha)
+        if going is not None:
+            return "running", sha, going, f"its gate running on {sha[:9]}: nothing asked"
         dispatch(branch)
     except (RuntimeError, OSError, ValueError, KeyError) as e:
         return None, None, None, f"not asked: GitHub refused ({str(e)[:120]})"
@@ -376,9 +392,34 @@ def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_S
     return "asked", sha, None, f"its gate asked on {sha[:9]}" + (UNHELD if not wait else f" (not seen on it in {most:.0f} s)")
 
 
+def quick_faults(api, sha, root, say, checks=None):
+    """(Stage 1477, tools/quick_checks.py) Whether SHA's gate is not to be asked: a check that needs no build fails on
+    its merge with main, said with its words and its mend; one that cannot run here is said and stops nothing. Nothing is
+    run where a gate judges SHA already; QUICK_CHECKS=0 leaves them to the gate."""
+    if os.environ.get("QUICK_CHECKS") == "0":
+        return False
+    try:
+        if judged(api, sha)[0] is not None:
+            return False
+    except (RuntimeError, OSError, ValueError, KeyError):
+        pass  # (the checks ask nothing of GitHub)
+    if checks is None:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import quick_checks  # (imported here: stage.yml's `decide` checks this file out alone)
+        got = quick_checks.at(sha, root)
+        checks = lambda: quick_checks.said(got) if got is not None else (False, ["quick checks: no checkout made: left to the gate"])
+    fails, lines = checks()
+    for line in lines:
+        say(line)
+    if fails:
+        say(f"not asked: the gate of {sha[:9]}, merged with main, would fail too. Mend, commit, push, ask again "
+            f"(python3 -I tools/quick_checks.py --at HEAD runs these alone; QUICK_CHECKS=0 asks all the same)")
+    return fails
+
+
 def ask_here(wait=True, say=print, branch=None, sha=None):
     """(Stage 477) `ask` for this worktree's branch at HEAD (Stage 723: or BRANCH at SHA, a gate/ ref's): 0 asked or
-    judged already, 2 not pushed or not clean (said), 3 GitHub refused."""
+    judged already, 2 not pushed or not clean (said), or (Stage 1477) a quick check fails on it, 3 GitHub refused."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True).stdout.strip()
     branch, sha = branch or git("rev-parse", "--abbrev-ref", "HEAD"), sha or git("rev-parse", "HEAD")
@@ -387,12 +428,14 @@ def ask_here(wait=True, say=print, branch=None, sha=None):
         return 2
     repo = os.environ.get("GITHUB_REPOSITORY") or git("config", "--get", "remote.origin.url")
     repo = repo.rstrip("/").removesuffix(".git").split("github.com")[-1].lstrip(":/")
+    api = gh_api(repo)
+    if quick_faults(api, sha, root, lambda line: say(f"gate: {branch}: {line}")):
+        return 2
     if wait:  # (Stage 505) the flame fields its builds would solve, solved once and shared first
         # (imported here: stage.yml's `decide` checks this file out alone)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import flame_fields
         flame_fields.share_here(solve_too=True, say=lambda line: say(f"gate: {branch}: {line}"))
-    api = gh_api(repo)
     if wait:
         yield_here(api, sha, lambda line: (say(f"gate: {branch}: {line}"), sys.stdout.flush()))
     v, judged_sha, url, said = ask(api, branch, sha, wait=wait)
@@ -685,6 +728,8 @@ def self_test_shares():
         def api(path, verdicts=verdicts, head=head, name=name):
             if path.startswith("branches/"):
                 return {"commit": {"sha": head}}
+            if path.startswith("actions/runs?head_sha="):
+                return {"workflow_runs": []}
             if path.endswith("check-runs?per_page=100") and sent and name == "asked and seen":
                 seen["n"] += 1
                 return {"check_runs": [{"name": "decide", "status": "queued"}]} if seen["n"] > 1 else {"check_runs": []}
@@ -694,6 +739,39 @@ def self_test_shares():
                   tip=lambda b, name=name, head=head: {"git not reached": None, "moved since": "e"}.get(name, "d" if "since" in name else head))
         if got[0] != want or sent != dispatched:
             bad.append(f"ask: {name}: {got}, dispatched {sent}")
+    # (Stage 1477) a gate asked since the saved answer was made: GitHub's own answer finds it, waiting or running
+    run = lambda status, path=".github/workflows/stage.yml": {"path": path, "status": status, "html_url": "u"}
+    for name, runs, want, dispatched in [
+            ("one waits", [run("queued")], "running", []), ("one runs, one ended", [run("completed"), run("in_progress")], "running", []),
+            ("one ended", [run("completed")], "asked", ["stage-9"]), ("not known", None, "asked", ["stage-9"]),
+            ("another workflow's", [run("queued", ".github/workflows/remote.yml")], "asked", ["stage-9"])]:
+        sent, old = [], fake(commits, {"c": ["native/x.cpp"]}, {})
+
+        def fresh(path, runs=runs):
+            if runs is None:
+                raise RuntimeError("backoff")
+            return {"workflow_runs": runs}
+        api = lambda path, old=old: old(path)
+        api.fresh = fresh
+        got = ask(api, "stage-9", "d", dispatch=sent.append, sleep=lambda s: None, most=0, tip=lambda b: "d")
+        if got[0] != want or sent != dispatched:
+            bad.append(f"ask, {name}: {got}, dispatched {sent}")
+    # (Stage 1477) the quick checks before a gate is asked: a fault stops the ask and is said; none where it is judged or
+    # where QUICK_CHECKS=0
+    fault, fine = (True, ["credits_drift fails: row 7 is stale"]), (False, ["none of 9 fails"])
+    was = os.environ.pop("QUICK_CHECKS", None)
+    for name, verdicts, found, off, want in [
+            ("a fault", {}, fault, False, True), ("none", {}, fine, False, False),
+            ("judged already", {"d": passed}, fault, False, False), ("switched off", {}, fault, True, False)]:
+        told = []
+        if off:
+            os.environ["QUICK_CHECKS"] = "0"
+        got = quick_faults(fake(commits, {"c": ["native/x.cpp"]}, verdicts), "d", "/", told.append, lambda: found)
+        os.environ.pop("QUICK_CHECKS", None)
+        if got != want or want != any("row 7 is stale" in t for t in told):
+            bad.append(f"quick_faults, {name}: {got}, {told}")
+    if was is not None:
+        os.environ["QUICK_CHECKS"] = was
     # (Stage 505) stage.yml's `decide` checks this file out alone: it runs with no other of tools/ beside it (a tool
     # imported at its top failed every branch's gate in its first job)
     with tempfile.TemporaryDirectory() as t:

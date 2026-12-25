@@ -63,7 +63,7 @@ it, Screen reviews each screen stage frame by frame. Stage 1240 writes this docu
 | b | Styled names in the cards and the notebook; the molecule's hover card (names, formula, diagram) | the element's hover card and the nested hover |
 | c | The met-substance memory; the compendium list in the reference tab: search, filters, scrolling | the category labels |
 | d | The page: properties, reactions seen, calculators, sources | the element pages |
-| d2 | The periodic table, another view of the element pages: every slot hidden until its element is met and looked at; an open slot leads to its page | the user's addition below |
+| d2 | The periodic table, another view of the element pages: every slot hidden until its element is met and looked at; an open slot leads to its page | the user's addition below; **built: Stage 1411** (GAME_SPEC §13.33, `docs/TDD_1411_PERIODIC_TABLE.md`): the switch (substances · periodic table: no elements' list exists yet), 118 slots, opened by 1277's looks, new until rested on, sourced by 1295's rule; the element's shells and configuration still to come |
 | e | Structure pictures from SMILES at build; PubChem's SMILES fetched and gated to its source | |
 | f | Colour, hazards and descriptions as sourced data | |
 
