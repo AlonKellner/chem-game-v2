@@ -291,6 +291,9 @@ def main(argv):
     where = "main itself: " if base == head else ""
     print(f"data_source_changes: {where}data/ against {base[:9]}: {len([l for l in fails if l.startswith('      !!')])} "
           f"unit(s) changed with no word in data/sources.json")
+    if fails:  # the last lines name what to mend, so an owner need not open the log
+        print("data_source_changes: !! say these rows' source in data/sources.json (data/" + ", data/".join(
+            l.split(":")[0].strip() for l in fails if l.startswith("    ") and not l.startswith("      ")) + ")")
     return 1 if fails else 0
 
 
