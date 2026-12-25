@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1164; a water tap)
-
-- `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's
-  (90 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
-  bench there is has one: no record moves.
-
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
@@ -97,6 +91,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1325.4 (2026-12-24, Stage 1164; a water tap)
+
+- `docs/TDD_1164_WATER_TAP.md`, GAME_SPEC §13 "water tap". A new kind on the bench, `water_tap`: its cell the water main's
+  (90 L, counted), its handle `cap`, its water through the air into what stands under its spout, or onto the floor. No
+  bench there is has one: no record moves.
 
 ## 0.1325.3 (2026-12-25, Stage 1308; puzzles 51 and 52, strong acids and weak ones)
 
