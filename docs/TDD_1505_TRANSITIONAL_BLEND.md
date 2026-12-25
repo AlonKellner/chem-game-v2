@@ -63,6 +63,21 @@ numbers, read before any code is changed:
 - a mixture's ν at the cell's own temperature and composition: `cell_liquid_viscosity` (thermo.hpp) over its density,
   never water's. The kernel's column averages it over its liquid cells as it does the density (by volume).
 
+### Its range and a row, as found (2026-12-25)
+
+- **Lower edge: Re 200.** Grenville's thesis abstract (Cranfield handle 1826/4362, read through CORE's record): blend
+  times and power "measured for Newtonian and pseudo-plastic fluids in agitated, baffled vessels with diameters of 0.30,
+  0.61 and 1.83 m ... a range of Reynolds numbers between 200 and 10^5". Başbuğ, Papadakis and Vassilicos (2018 preprint,
+  Imperial, p. 5, read) give his turbines as "200 < Re < 5 × 10^4". So the transitional law's data run from Re 200 to
+  Po^(1/3) Re 6440; below 200 it is carried (Yu, p. 117: the laminar regime under Re 10, where N θ is constant or goes as
+  1/Re, Edwards et al. 1992; p. 148: θ as 1/Re in NEWNANO's data down to Re > 20). Carried, not floored: no law for 10 to
+  200 that differs was read. Declared in §20 with the cups and landings that fall under 200 (to be read).
+- **A measured row: none printed.** Yu's own conductivity runs (thesis Table A1, p. 257) are all turbulent; the
+  transitional times are in figures only (thesis Fig. 3-25, A11; CHERD 205 Fig. 7A). The nearest printed point (CHERD
+  Fig. 4: a PBT at 50 rpm in water, Re 4083, P 0.0017 W, T 0.13 m, D 0.070 m) gives no time. Test 3 (§6) is therefore
+  dropped unless a table is reached (Hoogendoorn and den Hartog 1967; the Handbook's ch. 9): a figure read by eye is no
+  measured row.
+
 ## 5. What changes
 
 - `chem::blend_seconds(watts, stirrer_m, width_m, density, viscosity)`: the larger of the two times; `FlowLaw` gains
