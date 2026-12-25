@@ -312,6 +312,11 @@
 			"reading_s": 93.0,
 			"minutes": 2
 		},
+		"oxygen_chlorate": {
+			"screen_s": 220.3,
+			"reading_s": 277.5,
+			"minutes": 8
+		},
 		"partial_molar_volume": {
 			"screen_s": 56.8,
 			"reading_s": 152.0,
