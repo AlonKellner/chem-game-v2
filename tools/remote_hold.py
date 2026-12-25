@@ -24,6 +24,7 @@ import time
 if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci  # noqa: E402
+import commit_gate  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def runners_here():
@@ -130,10 +131,16 @@ def looked(api, noted):
     return sorted(trains), jobs
 
 
-def turn(waiting, trains, jobs, now, most=REMOTE_MOST):
-    """(how many of WAITING, in their order, go now; why the next does not)."""
+TRAINS_MOST_S = 600.0  # (Stage 1379) held for a train's shards, at most
+
+
+def turn(waiting, trains, jobs, now, most=REMOTE_MOST, wanted=0):
+    """(how many of WAITING, in their order, go now; why the next does not). (Stage 1379) WANTED: a train's jobs wait for
+    runners, or will as its build ends (commit_gate.trains_wanting): one asked less than TRAINS_MOST_S ago waits."""
     go, pushed = 0, 0
     for e in waiting:
+        if wanted and now - e["made"] < TRAINS_MOST_S:
+            return go, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)"
         if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > most:
             return go, (f"{len(trains)} train{'s' if len(trains) > 1 else ''} at the runners ({', '.join(trains)}) and remote runs have "
                         f"{jobs} jobs already (at most {most} beside a train)")
@@ -185,10 +192,11 @@ def step(api, push_, now, unref_, say=print, noted=None):
         return 0
     try:
         trains, jobs = looked(api, noted or {e["ref"]: e["jobs"] for e in entries()})
+        wanted = commit_gate.trains_wanting(api) if trains else 0
     except (ci.Offline, RuntimeError, OSError, ValueError, KeyError) as x:
-        trains, jobs = ["GitHub not answering"], REMOTE_MOST
+        trains, jobs, wanted = ["GitHub not answering"], REMOTE_MOST, 0
         say(f"remote_hold: GitHub not asked ({str(x)[:120]})")
-    go, why = turn(waiting, trains, jobs, now, remote_most())
+    go, why = turn(waiting, trains, jobs, now, remote_most(), wanted)
     for e in waiting[:go]:
         if (read(e["sha"]) or {}).get("state") != "held":
             continue  # (dropped meanwhile)
@@ -317,6 +325,8 @@ def self_test():
     assert turn([e("c", 100, 8)], t, 0, 300)[0] == 1, "a large one goes where no other remote run is"
     assert turn([a, b], t, 9, 150 + HOLD_MOST_S)[0] == 1, "held no longer than HOLD_MOST_S, in its turn"
     assert turn([a, b], t, 9, 300, most=26)[0] == 2, "(Stage 729) on forty runners, 26 beside a train"
+    assert turn([a, b], t, 0, 300, wanted=1) == (0, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)")
+    assert turn([a, b], t, 0, 100 + TRAINS_MOST_S, wanted=1)[0] == 1, "(Stage 1379) ten minutes at most, each by its own time"
     # how many jobs
     for request, want in [({"kind": "check", "tc": "x*"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "check", "entries_count": 2}, 1),
                           ({"kind": "cmd"}, 1), ({"kind": "cmd", "items": ["a", "b"]}, 2), ({"kind": "cmd", "items": "@experiments"}, 8),

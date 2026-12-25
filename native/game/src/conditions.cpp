@@ -1315,6 +1315,10 @@ std::string now_of(const Cond &c, const CondContext &x) {
 	if (c.quantity) {
 		const Quantity q = quantity_of(c);
 		if (const std::optional<double> v = measure(x.view, q)) {
+			if (q.what == "mark_off_ml") { // (Stage 1342) "5.01 mL short of the mark", not "-5.01 mL"; thousandths within 0.01
+				const std::string off = fmt(std::fabs(*v) >= 0.01 ? "%.2f" : "%.3f", std::fabs(*v));
+				return off == "0.000" ? std::string("at the mark") : off + (*v < 0.0 ? " mL short of the mark" : " mL over the mark");
+			}
 			return shown(q, *v);
 		}
 	}

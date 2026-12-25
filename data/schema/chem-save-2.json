@@ -300,6 +300,17 @@
         },
         "grades": {
           "type": "array"
+        },
+        "gas_layer_at": {
+          "type": "array"
+        },
+        "gas_layer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -393,6 +404,12 @@
           "type": "string"
         },
         "convection": {
+          "type": "string"
+        },
+        "buoyant": {
+          "type": "array"
+        },
+        "damped_share": {
           "type": "string"
         },
         "deposit": {
