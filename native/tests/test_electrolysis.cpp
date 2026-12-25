@@ -39,7 +39,7 @@ struct Bath {
 // a 250 mL beaker of 100 g of water with `copper_molal` copper sulfate and `acid_molal` sulfuric acid; two copper rods,
 // each with a heat edge to the room and a work edge from the mains; `cooled`, W/K, the beaker's own
 // heat edge to the room
-Bath bath(double copper_molal, double acid_molal, double cooled = 0.0) {
+Bath bath(double copper_molal, double acid_molal, double cooled = 0.0, const std::vector<std::pair<const char *, double>> &more = {}) {
 	World::Builder b(builtin_species());
 	Bath out;
 	out.room = b.add_reservoir("room", KELVIN);
@@ -68,6 +68,9 @@ Bath bath(double copper_molal, double acid_molal, double cooled = 0.0) {
 		b.set_amount(out.layers[0], builtin::hydrogen_ion, amount_of(0.2 * acid_molal));
 	}
 	b.set_amount(out.layers[0], builtin::sulfate_ion, amount_of(0.1 * (copper_molal + acid_molal)));
+	for (const auto &[id, molal] : more) { // (Stage 1445) what else is dissolved, mol/kg
+		b.set_amount(out.layers[0], builtin_species().find(id), amount_of(0.1 * molal));
+	}
 	out.anode = b.add_cell("anode");
 	b.set_amount(out.anode, builtin::copper, amount_of(0.4)).set_temperature(out.anode, KELVIN);
 	out.cathode = b.add_cell("cathode");
@@ -265,6 +268,64 @@ TEST_CASE("measured: hydrogen comes out on graphite at Despic's exchange current
 	CHECK(tafel_mv(strong) == doctest::Approx(118.3).epsilon(0.03));
 	CHECK(strong.i0 / weak.i0 == doctest::Approx(10.0).epsilon(0.25)); // (first order in H+: the acid's own speciation aside)
 	CHECK(strong.i0 > 0.2e-8 * 1.0e4);
+}
+
+// (Stage 1445) the limits of two couples on one rod, `over` to `under`, against the law's (n / |nu|) c D^(1 - p): the
+// same rod, height, field and contrast, so Sh = a (Sc Gr)^p differs by D^(-p) alone
+// (`layer`: the liquid as the circuit's step met it, read before that step: the step's own reactions move it after)
+double limits_ratio_by_law(const CellState &layer, const Conducted::Interface &at, const char *over, int over_per_n, const char *under, int under_per_n) {
+	const SpeciesTable &table = builtin_species();
+	const double p = table.electrodes().convection().power;
+	const auto term = [&](const char *id) {
+		const SpeciesId s = table.find(id);
+		return molality(table, layer, s) * std::pow(ion_diffusion(table, static_cast<size_t>(table.species(s).ions[0].ion), at.kelvin), 1.0 - p);
+	};
+	return term(over) / static_cast<double>(over_per_n) / (term(under) / static_cast<double>(under_per_n));
+}
+
+const Conducted::Interface &interface_of(const Bath &c, const std::string &half) {
+	for (const Conducted::Interface &i : c.sim->conducted()[0].interfaces) {
+		if (builtin_half_reactions()[static_cast<size_t>(i.half)].id() == half && i.metal == c.cathode) {
+			return i;
+		}
+	}
+	FAIL("no couple " << half);
+	return c.sim->conducted()[0].interfaces.front();
+}
+
+TEST_CASE("circuit: an ion's limiting current is n F D c Sh / (|nu| h), its own coefficient under its electrons: two hydrogen ions a molecule, three iodides a triiodide (Stage 1445)") {
+	// i_L is the ion's flux to the rod, D c Sh / h mol/(m2 s), times the charge an ion carries through the couple,
+	// n F / |nu|: 2 H+ + 2 e- -> H2 takes F a hydrogen ion (not 2 F), 3 I- -> I3- + 2 e- gives 2 F / 3 an iodide (not
+	// 2 F); Cu2+ + 2 e- and I3- + 2 e-, one ion a couple, carry 2 F (Faraday's law at the surface: an ion's flux is
+	// its coefficient's share of the electrons', N_i / nu_i = i / (n F))
+	{
+		Bath c = bath(0.1, 0.5);
+		REQUIRE(c.sim->set_circuit(metered(c)) == Refusal::None);
+		double q = 0.0, w = 0.0;
+		run(c, 2, q, w);
+		const CellState met = c.sim->world().snapshot_cell(interface_of(c, "copper").liquid);
+		run(c, 1, q, w);
+		const Conducted::Interface &copper = interface_of(c, "copper"), &hydrogen = interface_of(c, "hydrogen");
+		const double law = limits_ratio_by_law(met, copper, "hydrogen_ion", 2, "copper_ion", 1); // (each over n = 2)
+		MESSAGE("hydrogen's limit ", hydrogen.limit, " A/m2, copper's ", copper.limit, ": ", hydrogen.limit / copper.limit, " against the law's ", law);
+		CHECK(hydrogen.limit / copper.limit == doctest::Approx(law).epsilon(1e-9));
+	}
+	{
+		Bath c = bath(0.0, 0.0, 0.0, { { "potassium_ion", 0.5 }, { "iodide_ion", 0.45 }, { "triiodide_ion", 0.05 } });
+		Circuit circuit = metered(c);
+		for (Circuit::Electrode &rod : circuit.electrodes) {
+			rod.material = material_of("graphite");
+		}
+		REQUIRE(c.sim->set_circuit(circuit) == Refusal::None);
+		double q = 0.0, w = 0.0;
+		run(c, 2, q, w);
+		const CellState met = c.sim->world().snapshot_cell(interface_of(c, "iodine").liquid);
+		run(c, 1, q, w);
+		const Conducted::Interface &iodine = interface_of(c, "iodine");
+		const double law = limits_ratio_by_law(met, iodine, "iodide_ion", 3, "triiodide_ion", 1); // (the anodic way's over the cathodic's)
+		MESSAGE("iodide's limit ", iodine.limit_a, " A/m2, triiodide's ", iodine.limit, ": ", iodine.limit_a / iodine.limit, " against the law's ", law);
+		CHECK(iodine.limit_a / iodine.limit == doctest::Approx(law).epsilon(1e-9));
+	}
 }
 
 TEST_CASE("measured: graphite has JANAF's heat capacity and entropy at 25 C, and is the reference state of carbon (Stage 139)") {
