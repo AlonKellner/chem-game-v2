@@ -163,3 +163,6 @@ the rest weighed less than it does, and the exchange was too fast.
 
 **The mend** (`lab_vessels.cpp`): by its dissolved form a gas is the liquid's vapour only where there is more of it than the room's air holds, by the measure 721 has for a vessel's own gases (more than twice its share). The flask keeps
 0.005583 g, 0.2 % over. The test and its limit are as they were. Neither of this stage's gates of that day ran the test: Stage 721 landed between them and the train.
+
+The same mistake hid the fourth warning of `copper_cycle` ("funnel's glass is strained: 59 % of what cracks it", 253.35 s, there since Stage 721); mended, it is back. The warning itself is false: the drained funnel's glass is at 52 °C, what
+is in it at 60 °C, its strain 4 %; 0.02 s after it is tipped empty, 3 mg left, 59 % is read. It is Mishap's (Stage 714's strain), in Watch's ledger. Stage 1167, wet solids, loses the warning too.
