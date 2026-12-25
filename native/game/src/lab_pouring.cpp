@@ -223,9 +223,9 @@ auto Lab::Impl::brim_of(Item &x) const -> void {
 	}
 	x.brim_near = true;
 	x.brim_margin_cm = margin;
-	const double room = contents::brim_share(*g, turn, mixture, sediment, margin);
+	const double fits = contents::brim_share(*g, turn, mixture, sediment, margin);
 	const double least = contents::floor_share(*g, turn, mixture, sediment, margin);
-	x.brim_power = chem::portable::pow(std::min(free, std::max(room, least)) / free, 1.5);
+	x.brim_power = chem::portable::pow(std::min(free, std::max(fits, least)) / free, 1.5);
 }
 
 auto Lab::Impl::brim_cap(const Item &x) const -> double {
