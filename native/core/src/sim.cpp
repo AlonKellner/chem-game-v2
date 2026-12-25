@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <type_traits>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <optional>
@@ -5639,6 +5640,54 @@ void Simulation::guide_before() {
 				}
 			}
 		}
+		// (Stage 1376) a dissolved species' masters, as pools: a master counted below nought in any basis (the proton, by the
+		// hydroxide and the hydroxo ions) is no pool of what holds it. Judged by them: a species with a basis (a complex, a
+		// hydrolysis product, an acid's conjugate) that no rated reaction names (a rate reads it as the step began, what
+		// the share is there for) and no gas dissolves as (a mouth's exchange reads it, Stage 256)
+		{
+			const auto n = static_cast<size_t>(species_table.species_count());
+			std::vector<char> counted_below(n, 0), rated(n, 0);
+			for (size_t s = 0; s < n; ++s) {
+				for (const BasisCount &b : species_table.species(SpeciesId{ static_cast<int32_t>(s) }).basis) {
+					if (b.count == 0) {
+						break;
+					}
+					counted_below[static_cast<size_t>(b.species)] = counted_below[static_cast<size_t>(b.species)] != 0 || b.count < 0 ? 1 : 0;
+				}
+			}
+			for (const Reaction &r : reactions_) {
+				for (const Term &t : r.terms()) {
+					rated[static_cast<size_t>(t.species.index)] = 1;
+				}
+			}
+			guide_masters_.assign(n, {});
+			guide_pooled_.assign(n, 0);
+			guide_pool_was_.assign(n, 0.0);
+			guide_pool_is_.assign(n, 0.0);
+			guide_any_pooled_ = false;
+			for (size_t s = 0; s < n; ++s) {
+				const SpeciesDef &def = species_table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (def.phase != Phase::Aqueous || def.retired) {
+					continue;
+				}
+				if (def.basis[0].count == 0) {
+					if (counted_below[s] == 0) {
+						guide_masters_[s].emplace_back(static_cast<int32_t>(s), 1);
+					}
+					continue;
+				}
+				for (const BasisCount &b : def.basis) {
+					if (b.count == 0) {
+						break;
+					}
+					if (b.count > 0 && counted_below[static_cast<size_t>(b.species)] == 0) {
+						guide_masters_[s].emplace_back(b.species, b.count);
+					}
+				}
+				guide_pooled_[s] = !guide_masters_[s].empty() && rated[s] == 0 && guide_dissolved_gas_[s] == 0 ? 1 : 0;
+				guide_any_pooled_ = guide_any_pooled_ || guide_pooled_[s] != 0;
+			}
+		}
 		// (Stage 195) a vapour and its liquid: a fast equilibrium of the two alone (water's evaporation, ethanol's), each
 		// vapour a bit of a cell's mask (guide_after); past 32 of them, a vapour is held as one over its liquid everywhere
 		guide_gas_words_.assign((static_cast<size_t>(species_table.species_count()) + 63) / 64, 0);
@@ -5686,6 +5735,17 @@ void Simulation::guide_before() {
 // what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
 bool guide_spent(int64_t began_with, double took) {
 	return began_with > 0 && took >= GUIDE_SPENT * static_cast<double>(began_with);
+}
+
+std::vector<std::pair<SpeciesId, int32_t>> Simulation::guide_pools_of(SpeciesId s) const {
+	std::vector<std::pair<SpeciesId, int32_t>> out;
+	const auto at = static_cast<size_t>(s.index);
+	if (s.index >= 0 && at < guide_pooled_.size() && guide_pooled_[at] != 0) {
+		for (const auto &[m, k] : guide_masters_[at]) {
+			out.emplace_back(SpeciesId{ m }, k);
+		}
+	}
+	return out;
 }
 
 void Simulation::guide_after() {
@@ -5892,6 +5952,43 @@ void Simulation::guide_after() {
 	const auto liquid_kind = [&](size_t s) { // (Stage 773) a solution's: its liquids and what is dissolved in them
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		return !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous);
+	};
+	// (Stage 1376) a dissolved species judged by its components: the least, over the masters it is made of that are pools,
+	// of what the solution holds of the master (its pool, the more of before and after) over the species' count of it. A
+	// species the fast equilibria set again every step from its masters (a metal's hydroxo ion, an acid's conjugate) is no
+	// state of its own: what a probe reads of it is the speciation of the cell's sums at its temperature (Lab's
+	// speciation), and those the guide measures. A master keeps its own share (an electrode reads it), and the proton, no
+	// pool, its own: the pH, 2 % a step, 0.0086 of a unit. 0: judged by itself
+	const bool by_components = guide_limits_.components && guide_any_pooled_;
+	const auto sum_pools = [&](const auto &held, const auto &was_of, const auto &is_of) {
+		for (const int32_t m : guide_pool_summed_) {
+			guide_pool_was_[static_cast<size_t>(m)] = guide_pool_is_[static_cast<size_t>(m)] = 0.0;
+		}
+		guide_pool_summed_.clear();
+		for (const auto sp : held) {
+			const auto s = static_cast<size_t>(sp);
+			if (s >= guide_masters_.size()) {
+				continue;
+			}
+			for (const auto &[m, k] : guide_masters_[s]) {
+				const auto at = static_cast<size_t>(m);
+				if (guide_pool_was_[at] == 0.0 && guide_pool_is_[at] == 0.0) {
+					guide_pool_summed_.push_back(m);
+				}
+				guide_pool_was_[at] += static_cast<double>(k) * was_of(s);
+				guide_pool_is_[at] += static_cast<double>(k) * is_of(s);
+			}
+		}
+	};
+	const auto pool = [&](size_t s) {
+		if (!by_components || s >= guide_pooled_.size() || guide_pooled_[s] == 0) {
+			return 0.0;
+		}
+		double least = std::numeric_limits<double>::infinity();
+		for (const auto &[m, k] : guide_masters_[s]) {
+			least = std::min(least, std::max(guide_pool_was_[static_cast<size_t>(m)], guide_pool_is_[static_cast<size_t>(m)]) / static_cast<double>(k));
+		}
+		return least;
 	};
 	const auto burned_here = [&](int32_t c, int32_t s) {
 		return std::any_of(guide_burned_.begin(), guide_burned_.end(), [&](const MouthBurned &b) { return b.cell == c && b.species == s; });
@@ -6347,6 +6444,9 @@ void Simulation::guide_after() {
 			const bool loose = apart(c) || face;
 			// (Stage 175) of a cell that took nothing from an outlet, loose by its rates' measure alone: `measured`
 			const double loosely = took[c] != 0 ? guide_limits_.apart : guide_limits_.measured;
+			if (by_components) { // (Stage 1376) its pools
+				sum_pools(either, [&](size_t s) { return s < n ? static_cast<double>(g.amount[s]) : 0.0; }, [&](size_t s) { return s < n ? static_cast<double>(now[s]) : 0.0; });
+			}
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
@@ -6389,7 +6489,8 @@ void Simulation::guide_after() {
 												: face ? std::max(floor, guide_limits_.trace * static_cast<double>(total))
 													   : trace_floor(s, floor, total, static_cast<int32_t>(c), now[s] < g.amount[s], [&] { return wetted(CellId{ static_cast<int32_t>(c) }, now); },
 															   [&](size_t sp) { return sp < now.size() && static_cast<double>(now[sp]) > floor; }, trace_solution);
-					note(d / (limit * std::max(least, static_cast<double>(std::max<int64_t>(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					// (Stage 1376) a dissolved species no master by its components' pool, where that is more
+					note(d / (limit * std::max({ least, static_cast<double>(std::max<int64_t>(now[s], g.amount[s])), pool(s) })), static_cast<int32_t>(s));
 				}
 			}
 			if (guide_made_any_) {
@@ -6455,6 +6556,13 @@ void Simulation::guide_after() {
 			}
 			return false;
 		};
+		if (by_components) { // (Stage 1376) the vessel's pools
+			guide_group_held_.clear();
+			for (size_t k = next_bit(of_group, species, 0); k < species; k = next_bit(of_group, species, k + 1)) {
+				guide_group_held_.push_back(static_cast<int32_t>(k));
+			}
+			sum_pools(guide_group_held_, [&](size_t k) { return static_cast<double>(sums[k * 2]); }, [&](size_t k) { return static_cast<double>(sums[k * 2 + 1]); });
+		}
 		for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
 			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
 			if (was != is) {
@@ -6464,7 +6572,7 @@ void Simulation::guide_after() {
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
 				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
-				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet, [&](size_t sp) { return sp < species && static_cast<double>(std::max(sums[sp * 2], sums[sp * 2 + 1])) > floor; }, trace_solution), static_cast<double>(of)));
+				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max({ is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group]), is < was, wet, [&](size_t sp) { return sp < species && static_cast<double>(std::max(sums[sp * 2], sums[sp * 2 + 1])) > floor; }, trace_solution), static_cast<double>(of), is_gas ? 0.0 : pool(s) }));
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}

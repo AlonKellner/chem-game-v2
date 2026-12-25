@@ -500,11 +500,19 @@ public:
 		double dissolved_gas = GUIDE_DISSOLVED_GAS;
 		// (Stage 256) a liquid's trace: held as GUIDE_TRACE of its cell's matter, where it is less
 		double trace = GUIDE_TRACE;
+		// (Stage 1376) a dissolved species no master, which no rated reaction names and no gas dissolves as, judged by the
+		// least of its masters' pools (Simulation::guide_after). false: by itself, as until then (the tests' comparison;
+		// the lab never sets it)
+		bool components = true;
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
 	void set_guide_limits(const GuideLimits &limits) { guide_limits_ = limits; }
 	const GuideLimits &guide_limits() const { return guide_limits_; }
+	// (Stage 1376) what the guide judges a dissolved species by (GuideLimits::components): the masters of its basis whose
+	// pools it is measured against, with its count of each; none: by itself (a master; the proton's own; one a rated
+	// reaction names or a gas dissolves as). Known once a guided step was taken
+	std::vector<std::pair<SpeciesId, int32_t>> guide_pools_of(SpeciesId s) const;
 	bool guiding() const { return guiding_; }
 	const Change &changed() const { return changed_; }
 	// (Stage 316) what landed in `top` from a pour's stream in the last step, kg (at meta(top).landing). Not state: read
@@ -568,6 +576,14 @@ private:
 	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
 	std::vector<int32_t> guide_gases_; // the table's gases
 	std::vector<char> guide_dissolved_gas_; // (Stage 256) each species: a gas's dissolved form
+	// (Stage 1376) each dissolved species: the masters of its basis that are pools (no basis counts them below nought: the
+	// proton is none), with its count of each (a master: itself, if it is a pool); whether it is judged by them; and per
+	// master, a cell's or a vessel's pool as the step began and as it ends, with the masters summed (guide_after's)
+	std::vector<std::vector<std::pair<int32_t, int32_t>>> guide_masters_;
+	std::vector<char> guide_pooled_;
+	bool guide_any_pooled_ = false;
+	std::vector<double> guide_pool_was_, guide_pool_is_;
+	std::vector<int32_t> guide_pool_summed_, guide_group_held_;
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
