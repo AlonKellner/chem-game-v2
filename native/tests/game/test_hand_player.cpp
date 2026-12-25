@@ -169,7 +169,16 @@ TEST_CASE("hand player: a thing with nothing to call it is told as one, and the 
 // to pour
 TEST_CASE("hand player: at a person's pace: with a pipette in hand, pointing at each cuvette tells which it is, its label as with an empty hand (Stage 1349)") {
 	Blind b("job");
-	const std::string m5 = b.place("for x = 0.5"), m1 = b.place("x = 0.1");
+	const auto middle = [&](const char *name) { // (where the screen has it: a hand points there)
+		for (const lab::a11y::Element &e : b.t->ui().elements()) {
+			if (e.name == name) {
+				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+			}
+		}
+		FAIL("not on the screen: " << name);
+		return std::string();
+	};
+	const std::string m5 = middle("item:m5"), m1 = middle("item:m1");
 	const std::string empty = b.say("move " + m5);
 	INFO("an empty hand on m5: " << empty);
 	REQUIRE(has(empty, "x = 0.5"));
