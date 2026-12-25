@@ -21,6 +21,8 @@
                                                        --hold printed on both machines at one commit
     python3 tools/check_pace.py --work TOOL [ID...] [--why TEXT]   (Stage 676, `make pace-work`) their ceilings written: lower
                                                        ones as they are, one over the margin only with TEXT, kept beside it
+                                                       (Stage 1459) --whole: an experiment in parts whose play is another
+                                                       than its record's, accepted dearer: its whole, then its parts
     python3 tools/check_pace.py --make-parts TOOL [ID...]  (Stage 299, `make pace-parts`) each parted experiment's
                                                        parts run side by side, then --record-parts (after
                                                        `make verify-record` made its points again)
@@ -141,6 +143,16 @@ def owed_steps(cap, a, b, was, played, more, owed):
 	return debt, out
 
 
+def owed_why(had, dear, owed):
+	"""(Stage 1459) The words beside a row's debt DEAR: OWED, after the old debt's (HAD) where any figure of that is still
+	owed: demo's steps, Speed's, lost their words to a new debt's (Pack, 2026-12-25). The same words are not said twice."""
+	old = had.get('why', '')
+	still = any(key in was and key in now for was, now in ((had, dear), (had.get('x100') or {}, dear.get('x100') or {})) for key in STEP_CAPS + WORK)
+	if not owed or owed in old:
+		return old
+	return f'{old}; and {owed}' if old and still else owed
+
+
 def lowered_row(new, old, rules, why=None, owed=None, steps=None):
 	"""(Stage 676) An experiment's (or a part's) row NEW held to its OLD one by `lowered`, at both caps: what is over the
 	margin, said, where nothing accepts it. WHY accepts it (the ceiling raised, WHY kept beside it: `work_why`). OWED (who
@@ -178,7 +190,7 @@ def lowered_row(new, old, rules, why=None, owed=None, steps=None):
 	if none:
 		dear = had_owed
 	if dear and (owed or had_owed):
-		new['owed'] = {'why': owed or had_owed.get('why', ''), **{k: v for k, v in dear.items() if k != 'why'}}
+		new['owed'] = {'why': owed_why(had_owed, dear, owed), **{k: v for k, v in dear.items() if k != 'why'}}
 	return out
 
 
@@ -598,12 +610,14 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None):
 	return record_parts(paths, why, owed, beside, recut) if paths else 0
 
 
-def record(survey_paths, update=False, beside=None, again=None):
+def record(survey_paths, update=False, beside=None, again=None, why=None, owed=None):
 	"""data/pace.json's experiments from the surveys; (Stage 359) UPDATE: those surveyed alone, the others kept.
 	(Stage 974) BESIDE: main's tip's survey of those over their records (a train's, tools/train.py main_floors): one
 	over its record where main's is as dear (873's main_own, the record's own margin) is main's own: said, its old
 	ceiling kept (lowered_row's), not refused; one worse than main's by more than the margin refused as before.
-	(Stage 1109) AGAIN(id): the same build's run once more, for one just over (played_least)."""
+	(Stage 1109) AGAIN(id): the same build's run once more, for one just over (played_least).
+	(Stage 1459) WHY or OWED: a slower play accepted, as `lowered_row` writes it, the old parts kept beside the row until
+	make_parts has held the new ones to their ceilings (whole_again)."""
 	surveys = [json.load(open(p)) for p in survey_paths]
 	experiments, refused = recorded(surveys)
 	if refused:
@@ -613,14 +627,16 @@ def record(survey_paths, update=False, beside=None, again=None):
 		return 1
 	pace = json.load(open(PACE)) if os_exists(PACE) else {}
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
-		if row.get('parts') and i in experiments:
+		if row.get('parts') and i in experiments and (why or owed):  # (Stage 1459)
+			experiments[i]['parts'] = row['parts']
+		elif row.get('parts') and i in experiments:
 			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
 	for i in experiments if again else ():  # (Stage 1109)
 		experiments[i] = played_least(experiments[i], pace.get('experiments', {}).get(i) or {}, pace.get('rules', {}), lambda: again(i), i)
 	mains = recorded([json.load(open(beside))])[0] if beside else {}
 	margin = pace.get('rules', {}).get('work_over', 0.25)
 	own = {i for i, row in experiments.items() if i in mains and main_own(row, mains[i], pace.get('experiments', {}).get(i) or {}, margin)}
-	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}))
+	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), why, owed)
 		for i, row in experiments.items()}  # (Stage 676)
 	for i in sorted(own):  # (Stage 974) the figures first, then why it is let through
 		if over[i]:
@@ -900,6 +916,42 @@ def hold(tool, ids=None, jobs=6, runs=None, beside=None, ratios=None):
 	return 1 if bad or unseen else 0
 
 
+def whole_again(tool, ids, why, owed, jobs=6, runs=None, parts=None):
+	"""(Stage 1459, docs/TDD_1459_A_SPLIT_PLAY_OWED.md; `make pace-work WHOLE=1`) IDS, experiments in parts whose play is
+	another than their record's (alum 261 samples, 320 before), dearer and accepted (WHY or OWED): the whole played and its
+	row made again, its ceilings by `lowered_row`, then its parts, each held to the old part's. All of it or none."""
+	import tempfile
+	before = open(PACE).read()
+	rows = json.loads(before)['experiments']
+	wrong = [i for i in ids if not rows.get(i, {}).get('parts')]
+	if not ids or wrong or not (why or owed):
+		print(f"check_pace: !! --whole: experiments in parts, named, with --why or --owed{': not in parts: ' + ', '.join(wrong) if wrong else ''}")
+		return 1
+	got = (runs or played)(tool, ids, jobs)
+	short = [i for i in ids if (got.get(i) or {}).get('ended') != 'complete']
+	if short:
+		print(f"check_pace: !! {', '.join(short)}: not played to the end: nothing recorded")
+		return 1
+	with tempfile.TemporaryDirectory() as d:
+		survey = os.path.join(d, 'survey.json')
+		with open(survey, 'w') as f:
+			json.dump([{**got[i], 'id': i} for i in ids], f)
+		code = record([survey], update=True, why=why, owed=owed)
+	code = code or (parts or make_parts)(tool, ids, why, owed)
+	if code:
+		with open(PACE, 'w') as f:
+			f.write(before)
+		print(f"check_pace: !! {', '.join(ids)}: {PACE} left as it was")
+	return 1 if code else 0
+
+
+def said_flags(a, flags=('--why', '--owed')):
+	"""(Stage 1459) A's words before the first of FLAGS, and each flag's own text, up to the next flag or the end."""
+	at = [k for k, x in enumerate(a) if x in flags]
+	said = {a[k]: ' '.join(a[k + 1:n]).strip() or None for k, n in zip(at, at[1:] + [len(a)])}
+	return a[:at[0]] if at else a, *(said.get(f) for f in flags)
+
+
 def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
 	"""(Stage 676) IDS' ceilings (every whole experiment's by default) written from this build's runs, by `lowered_row`."""
 	pace = json.load(open(PACE))
@@ -971,6 +1023,68 @@ def points_apart(experiments, parts, read):
 		elif parts_sum_apart(row, have):  # (Stage 1300)
 			out.append(f"{i}: {parts_sum_apart(row, have)}: make pace-parts ID={i}")
 	return out
+
+
+def self_test_whole():
+	"""(Stage 1459) A split play accepted dearer: its samples the new play's, the old ceilings kept and the figures owed,
+	the parts held to the old parts'; a part's failure, or no word given, leaves the file as it was."""
+	global PACE
+	import contextlib
+	import io
+	import tempfile
+	fig = lambda steps, work, samples: {'all_steps': steps, 'most_steps': steps // 10, 'samples': samples, 'work_all': work, 'work_most': work // 10}
+	row = lambda steps, work, samples: {**fig(steps, work, samples), 'worst': 20.0, 'x100': {**fig(steps // 2, work // 2, samples), 'worst': 20.0}}
+	part = lambda steps, work, samples, points: {**fig(steps, work, samples), 'x100': fig(steps // 2, work // 2, samples), 'points': points}
+	old = {**row(1000, 10000, 320), 'parts': [part(500, 5000, 160, 'then'), part(500, 5000, 160, 'then')]}
+	run = {'alum': {**row(1000, 30000, 261), 'most_steps': 700, 'ended': 'complete', 'at': 'x'}}
+	saved, seen = PACE, []
+
+	def parts(new):
+		def made(tool, ids, why, owed):
+			with tempfile.TemporaryDirectory() as d:
+				path = os.path.join(d, 'runs.jsonl')
+				with open(path, 'w') as f:
+					for k, r in enumerate(new):
+						f.write(json.dumps({**r, 'id': 'alum', 'part': k, 'parts_of': 2, 'ended': 'complete'}) + '\n')
+				seen.append(json.load(open(PACE))['experiments']['alum']['samples'])
+				return record_parts([path], why, owed)
+		return made
+	new = [part(500, 5000, 160, 'now'), part(500, 25000, 100, 'now')]
+	lost = [part(500, 5000, 160, 'now'), part(500, 25000, 20, 'now')]  # (180 samples of 261: a stretch is in no part)
+	try:
+		with tempfile.TemporaryDirectory() as d:
+			PACE = os.path.join(d, 'pace.json')
+
+			def go(ids, why, owed, made, start=old):
+				with open(PACE, 'w') as f:
+					json.dump({'rules': {'steps_over': 0.1, 'work_over': 0.25, 'owed_over': 0.05}, 'experiments': {'alum': start, 'e': row(1, 1, 1)}}, f)
+				before = open(PACE).read()
+				with contextlib.redirect_stdout(io.StringIO()):
+					code = whole_again('t', ids, why, owed, runs=lambda t, i, j: run, parts=made)
+				return code, open(PACE).read() == before, json.load(open(PACE))['experiments']['alum']
+			code, _, got = go(['alum'], None, 'since 773; 1376 owes it', parts(new))
+			assert code == 0 and seen == [261] and got['samples'] == 261 and (got['work_all'], got['most_steps']) == (10000, 100), got
+			assert got['owed'] == {'why': 'since 773; 1376 owes it', 'most_steps': 700, 'work_all': 30000, 'work_most': 3000,
+				'x100': {'work_all': 15000, 'work_most': 1500}}, got['owed']
+			assert 'owed' not in got['parts'][0] and got['parts'][1]['work_all'] == 5000 and got['parts'][1]['owed']['work_all'] == 25000, got['parts']
+			assert [p['points'] for p in got['parts']] == ['now', 'now'] and got['parts'][1]['samples'] == 100, got['parts']
+			assert not misses({**run['alum']}, got, {'steps_over': 0.1, 'work_over': 0.25, 'owed_over': 0.05}) or all(
+				k == 'owed' for k, _ in misses(run['alum'], got, {'steps_over': 0.1, 'work_over': 0.25, 'owed_over': 0.05})), 'owed, and no more'
+			code, _, got = go(['alum'], 'Stage 9: more (the user)', None, parts(new))
+			assert code == 0 and got['work_all'] == 30000 and got['work_why'] == 'Stage 9: more (the user)' and 'owed' not in got, got
+			for what, args in (('no word', (['alum'], None, None, parts(new))), ('not in parts', (['e'], None, 'x', parts(new))),
+					('none named', ([], None, 'x', parts(new))), ('a stretch lost', (['alum'], None, 'x', parts(lost)))):
+				code, same, _ = go(*args)
+				assert code == 1 and same, (what, code, same)
+	finally:
+		PACE = saved
+	was = {'why': 'A owes', 'x100': {'all_steps': 5}}
+	assert [owed_why(*x) for x in (({}, {'work_all': 1}, 'B owes'), (was, {'x100': {'all_steps': 5}, 'work_all': 1}, 'B owes'), (was, {'all_steps': 5}, 'B owes'),
+		(was, {'x100': {'all_steps': 4}}, None), ({'why': 'A owes; and B owes', 'work_all': 1}, {'work_all': 1}, 'B owes'))] == [
+		'B owes', 'A owes; and B owes', 'B owes', 'A owes', 'A owes; and B owes']
+	assert said_flags(['--work', 't', 'e', '--why', 'a', 'b', '--owed', 'c']) == (['--work', 't', 'e'], 'a b', 'c')
+	assert said_flags(['--work', 't', '--owed', 'c', '--why', 'a']) == (['--work', 't'], 'a', 'c')
+	assert said_flags(['--work', 't', 'e']) == (['--work', 't', 'e'], None, None)
 
 
 def self_test_1181():
@@ -1052,6 +1166,7 @@ def self_test():
 	self_test_1323()
 	self_test_1159()
 	self_test_1176()
+	self_test_whole()
 	self_test_1181()
 	# (Stage 921) a golden record with neither a pace record nor a reason is said; a reason, or a record, covers it
 	assert uncovered(['a', 'b', 'c'], {'experiments': {'a': {}}, 'unpaced': {'b': 'two labs side by side', 'c': ' '}}) == ['c']
@@ -1552,12 +1667,10 @@ if __name__ == '__main__':
 			f.write(json.dumps({'arm': a[3], 'mac': a[4], 'ratios': ratios_of(*sides)}, indent=1, sort_keys=True) + '\n')
 		sys.exit(0)
 	if len(a) >= 2 and a[0] == '--work':
-		why, owed = None, None
-		for flag in ('--why', '--owed'):
-			if flag in a:
-				k = a.index(flag)
-				said, a = ' '.join(a[k + 1:]).strip() or None, a[:k]
-				why, owed = (said, owed) if flag == '--why' else (why, said)
+		a, why, owed = said_flags(a)  # (Stage 1459: --owed after --why went into the why)
+		if '--whole' in a:
+			a.remove('--whole')
+			sys.exit(whole_again(a[1], a[2:], why, owed, int(os.environ.get('SLOTS_HELD') or 6)))
 		sys.exit(write_work(a[1], a[2:], why, int(os.environ.get('SLOTS_HELD') or 6), owed=owed))
 	if len(a) >= 2 and a[0] == '--record-parts':
 		sys.exit(record_parts(a[1:]))
