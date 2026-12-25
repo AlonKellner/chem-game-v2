@@ -165,6 +165,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1479.2 (2026-12-25, Stage 1471; puzzles 22, 24 and 34 as round 3 has them)
+
+- `docs/TDD_1471_ROUND3_BENCHES.md`: 22 starts with its burner under the wrong cup; 24 has no burner; 34's four cups are clamped.
+  Each is still solved as before. No record moves.
+
 ## 0.1479.1 (2026-12-25, Stage 1426; a bed's strata keep their grains)
 
 - `docs/TDD_1426_STRATA_KEEP_THEIR_GRAINS.md`. A crystallising bed's strata no longer lose all but a billionth of their
