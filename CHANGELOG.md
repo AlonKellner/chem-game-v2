@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1484; hints for every puzzle)
+
+- Puzzles 24 (saltpetre back, by the cold), 25 (the first crystal) and 28 (both of them, solid and alone) have three
+  hints and a walk-through each, and the section "Cold gives back, fire gives back" a summary and explanation that name
+  the cold and the first crystal, in `data/puzzles.json`. A test holds every listed puzzle to three hints and a
+  walk-through. Content only; no record moves. `docs/TDD_1484_HINTS_FOR_EVERY_PUZZLE.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
