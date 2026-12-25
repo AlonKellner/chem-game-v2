@@ -187,6 +187,7 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 		return false;
 	}
 	own_table = opened_table = given.species;
+	opened_model = given.model; // (Stage 1225)
 	take_reactions(std::vector<Reaction>(given.reactions.begin(), given.reactions.end()));
 	opened_reactions = own_reactions;
 	for (const Reaction &r : opened_reactions) { // (Stage 425) the gases that settle on a cold wall, each with its solid there
@@ -308,8 +309,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		// (Stage 65) the room's carbon dioxide, a share of its air by moles (`co2_ppm`): today's atmosphere's unless a
 		// bench says otherwise (0: none)
 		const double co2 = number(room, "co2_ppm", ROOM_CO2_PPM) * 1e-6;
-		if (!(co2 >= 0.0 && co2 < 0.1)) {
-			why = "a room's co2_ppm is from 0 to 100000";
+		if (!(co2 >= 0.0 && co2 <= 0.5)) { // (Stage 770: to half its air, a room a flame goes out in)
+			why = "a room's co2_ppm is from 0 to 500000";
 			return nullptr;
 		}
 		// (Stage 256, GAME_SPEC §6, The room's water) its air's water vapour, a share of it by moles: the relative
@@ -910,6 +911,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				holds.push_back({ item.cell, &list.at(pick) });
 			}
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)
+			std::map<int32_t, int64_t> all; // (Stage 1292) what it holds in all its cells, as declared: no air
 			for (const auto &[into, what] : holds) {
 				std::map<int32_t, int64_t> taken; // (Stage 63) each species' quanta, a retired formula unit's as its ions (exact)
 				CellState sized; // (Stage 522, GAME_SPEC §9 Sizes) its solids set in several sizes: their classes, as the kernel keeps them
@@ -948,6 +950,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				for (const auto &[index, quanta] : taken) {
 					b.set_amount(into, SpeciesId{ index }, Amount{ quanta });
+					all[index] += quanta;
 				}
 				if (!sized.grades.empty()) {
 					b.set_grades(into, sized.grades);
@@ -957,6 +960,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				if (into != item.cell) {
 					b.set_temperature(into, item_kelvin);
+				}
+			}
+			// (Stage 1292, GAME_SPEC §13.10) a mystery's answer tells what its vessel held as the bench was opened
+			if (std::any_of(item.labels.begin(), item.labels.end(), [](const VesselLabel &l) { return labels::TYPES[static_cast<size_t>(labels::index_of(l.type))].asks; })) {
+				for (const auto &[index, quanta] : all) {
+					item.started.push_back({ std::string(table.species(SpeciesId{ index }).id), static_cast<double>(quanta) * MOL_PER_QUANTUM });
 				}
 			}
 			if (item.kind == Kind::Vessel) {
@@ -1158,6 +1167,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 	}
 	impl->detect(true); // what is there from the start is not news
+	// (Stage 1292, GAME_SPEC §13.10) a mystery label on a bench that is not secret never resolves, its vessel's contents
+	// being told anyway: warned of, the bench opened all the same
+	for (const Item &x : impl->items) {
+		const bool asks = std::any_of(x.labels.begin(), x.labels.end(), [](const VesselLabel &l) { return labels::TYPES[static_cast<size_t>(labels::index_of(l.type))].asks; });
+		if (asks && !impl->limits.secret) {
+			impl->note(Notice::Warning, x.id, x.id + ": its mystery label will never be checked, as this bench is not secret");
+		}
+	}
 	std::unique_ptr<Lab> made(new Lab(std::move(impl)));
 	// (Stage 79) how the bench is set out before anyone acts: commands, as a player's, between no steps (two syringes
 	// tubed, one on a flask)
@@ -1499,6 +1516,7 @@ LabView Lab::view() const {
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
 	out.secret = m.secret_now(); // (Stage 1170)
+	out.solved = m.secret_solved; // (Stage 1246)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
