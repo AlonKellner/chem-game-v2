@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1442; main's record of now, not an older one)
+
+- **A merge no longer keeps an old record of main's** (tooling; `docs/TDD_1442_MAINS_OLDER_RECORD.md`): where a branch's golden record
+  or session is only one main had before, main's of now is taken, and nothing is marked to be made again.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
