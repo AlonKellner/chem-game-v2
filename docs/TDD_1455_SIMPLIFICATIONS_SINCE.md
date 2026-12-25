@@ -13,3 +13,12 @@ page) said the model lacked what it has had for many stages:
 
 Nothing new is claimed of the model: only what the data shows to stand is said. `tools/simplifications.py --write`
 made §20 again; ctest `simplifications_drift` holds it.
+
+## Confirmed by Critic's probes (a build of da959a7ec; review/critic/t10.py, t21.py, t22.py)
+
+- Zinc: 0.01 mol ZnSO4 and 0.02 mol NaOH give 0.994 g Zn(OH)2 at pH 8.6; 0.06 mol more NaOH, all of it
+  zinc_tetrahydroxo at pH 13.5.
+- Aluminium: 0.01 mol AlCl3 and 0.03 mol NaOH give 0.780 g Al(OH)3 at pH 6.1; 0.04 mol more, all aluminium_tetrahydroxo
+  at pH 13.3.
+- Iodine: 2 g stirred in 1 kg of water at 25 C hold 0.337 g dissolved at 11 h, 0.345 g at 35 h (measured 0.33 to 0.34
+  g/L), so the clause the row took out ("neither dissolve (0.33 g/L)") was false.
