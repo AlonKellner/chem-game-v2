@@ -362,6 +362,20 @@ const Object &goal() {
 	return o;
 }
 
+// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a mistake the bench declares
+const Object &spoil() {
+	static const Object o{ .name = "a spoil",
+		.keys = {
+			K("id", STRING).req().d("its name, unique among goals, spoils and items"),
+			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
+			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
+			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
+			K("item", STRING).d("a vessel of the bench judged where it stands"),
+			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
+		} };
+	return o;
+}
+
 const Object &room() {
 	static const Object o{ .name = "the bench's room",
 		.keys = {
@@ -405,6 +419,7 @@ const Object &bench() {
 			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
+			K("spoils", ARRAY).el(OBJECT).of_(spoil()).d("(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint"),
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
@@ -412,6 +427,7 @@ const Object &bench() {
 			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 			K("model", OBJECT).of_(model_named()).d("(Stage 1225, §4.1) the model it was made with, as the editor writes it (none: the official model, any version); on another it is warned of, and opens"),
+			K("tools", ARRAY).el(STRING).words({ "calculator" }).d("(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -1150,6 +1166,7 @@ const Object &check_() {
 			K("text", STRING).req().d("what the player reads (a fail's: what went wrong)"),
 			K("when", OBJECT).req().of_(condition()).d("what holds"),
 			K("wait", BOOL).d("it waits on the lab, not on a gesture"),
+			K("kept", BOOL).d("it must hold to the end: lost once its step has passed, that step is followed again (Stage 1339)"),
 		} };
 	return o;
 }

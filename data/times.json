@@ -118,9 +118,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 179.1,
-			"reading_s": 718.5,
-			"minutes": 15
+			"screen_s": 193.2,
+			"reading_s": 770.0,
+			"minutes": 16
 		},
 		"density_column": {
 			"screen_s": 59.7,
@@ -138,9 +138,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1445.5,
-			"reading_s": 181.0,
-			"minutes": 27
+			"screen_s": 1543.0,
+			"reading_s": 182.5,
+			"minutes": 29
 		},
 		"effusion": {
 			"screen_s": 376.4,
@@ -179,7 +179,7 @@
 		},
 		"flames": {
 			"screen_s": 450.2,
-			"reading_s": 761.0,
+			"reading_s": 763.0,
 			"minutes": 20
 		},
 		"freezing_ideal": {
@@ -268,9 +268,9 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 735.2,
-			"reading_s": 215.0,
-			"minutes": 16
+			"screen_s": 380.2,
+			"reading_s": 217.0,
+			"minutes": 10
 		},
 		"manometer": {
 			"screen_s": 17.0,
@@ -313,8 +313,8 @@
 			"minutes": 2
 		},
 		"oxygen_chlorate": {
-			"screen_s": 215.3,
-			"reading_s": 277.5,
+			"screen_s": 220.3,
+			"reading_s": 282.5,
 			"minutes": 8
 		},
 		"partial_molar_volume": {
@@ -423,8 +423,8 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 199.6,
-			"reading_s": 175.5,
+			"screen_s": 200.8,
+			"reading_s": 177.0,
 			"minutes": 6
 		},
 		"spectra": {
@@ -498,8 +498,8 @@
 			"minutes": 23
 		},
 		"vacuum": {
-			"screen_s": 115.9,
-			"reading_s": 221.5,
+			"screen_s": 119.6,
+			"reading_s": 223.0,
 			"minutes": 6
 		},
 		"vapour": {

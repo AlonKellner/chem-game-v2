@@ -34,7 +34,17 @@
 					"g": 1,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "pink rock salt, chalk and saltpetre"
+				},
+				{
+					"type": "given",
+					"text": "pink: salt with a trace of iron oxide"
+				}
+			]
 		},
 		{
 			"id": "acid",
@@ -55,7 +65,13 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.05
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "thin acid"
+				}
+			]
 		},
 		{
 			"id": "white",
@@ -74,7 +90,13 @@
 					"g": 30,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "white table salt"
+				}
+			]
 		},
 		{
 			"id": "funnel",

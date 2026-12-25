@@ -40,107 +40,95 @@
 			}
 		},
 		"alum": {
-			"all_steps": 19923,
-			"most_steps": 233,
 			"samples": 320,
-			"worst": 20.5,
-			"work_all": 365203832671,
-			"work_most": 4407702855,
+			"worst": 22.1,
 			"x100": {
-				"all_steps": 4412,
-				"most_steps": 215,
 				"samples": 320,
-				"worst": 17.7,
+				"worst": 26.5,
 				"work_all": 83360326170,
-				"work_most": 4289982471
+				"work_most": 4289982471,
+				"all_steps": 4440,
+				"most_steps": 215
 			},
 			"parts": [
 				{
-					"all_steps": 6047,
-					"most_steps": 234,
-					"samples": 94,
-					"work_all": 97848915270,
-					"work_most": 4159117536,
+					"all_steps": 6525,
+					"most_steps": 233,
+					"samples": 102,
+					"work_all": 111666213448,
+					"work_most": 4157611042,
 					"x100": {
-						"all_steps": 1715,
-						"most_steps": 216,
-						"samples": 94,
-						"work_all": 24968340781,
-						"work_most": 3601954831
+						"all_steps": 1784,
+						"most_steps": 215,
+						"samples": 102,
+						"work_all": 28087228735,
+						"work_most": 3581120963
 					},
-					"points": "54af7221d999e3146da82f42a21286a78b91"
+					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
 				},
 				{
-					"all_steps": 4020,
+					"all_steps": 4620,
 					"most_steps": 60,
-					"samples": 67,
-					"work_all": 71886981473,
-					"work_most": 1181478520,
+					"samples": 77,
+					"work_all": 77401107828,
+					"work_most": 1156282869,
 					"x100": {
-						"all_steps": 723,
+						"all_steps": 775,
 						"most_steps": 15,
-						"samples": 67,
-						"work_all": 13100999651,
-						"work_most": 273853658
+						"samples": 77,
+						"work_all": 13350757206,
+						"work_most": 254064473
 					},
-					"points": "54af7221d999e3146da82f42a21286a78b91"
+					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
 				},
 				{
-					"all_steps": 3840,
+					"all_steps": 3900,
 					"most_steps": 60,
-					"samples": 64,
-					"work_all": 63376003351,
-					"work_most": 967885047,
+					"samples": 65,
+					"work_all": 62107790372,
+					"work_most": 971846591,
 					"x100": {
-						"all_steps": 640,
+						"all_steps": 662,
 						"most_steps": 11,
-						"samples": 64,
-						"work_all": 11291537909,
-						"work_most": 174505273
+						"samples": 65,
+						"work_all": 11275726491,
+						"work_most": 186864990
 					},
-					"points": "54af7221d999e3146da82f42a21286a78b91"
+					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
 				},
 				{
-					"all_steps": 5913,
+					"all_steps": 4758,
 					"most_steps": 159,
-					"samples": 87,
-					"work_all": 124224725914,
-					"work_most": 4404879844,
+					"samples": 74,
+					"work_all": 112663299198,
+					"work_most": 4400945408,
 					"x100": {
-						"all_steps": 1368,
+						"all_steps": 1194,
 						"most_steps": 155,
-						"samples": 87,
-						"work_all": 33608432840,
-						"work_most": 4285154889
+						"samples": 74,
+						"work_all": 30578680652,
+						"work_most": 4280019412
 					},
-					"points": "54af7221d999e3146da82f42a21286a78b91",
-					"owed": {
-						"why": "since Stage 924; Pack's 1345 (the film solve, landing with 773) and Stage 1387 (the floor ring's cost: a vessel's wall knots solved in fewer rounds) owe the fix, per q1398",
-						"most_steps": 279,
-						"work_all": 124224725914,
-						"work_most": 7421117447,
-						"x100": {
-							"all_steps": 1755,
-							"most_steps": 279,
-							"work_all": 36198477491,
-							"work_most": 7422243451
-						}
-					}
+					"points": "38b4fbcb79dba6caeceaa48354f26243d881"
 				}
-			]
+			],
+			"work_all": 365203832671,
+			"work_most": 4407702855,
+			"all_steps": 19923,
+			"most_steps": 233
 		},
 		"ammine": {
-			"all_steps": 6538,
+			"all_steps": 6557,
 			"most_steps": 350,
 			"samples": 91,
-			"worst": 9.0,
+			"worst": 8.7,
 			"work_all": 247458488495,
 			"work_most": 10238323319,
 			"x100": {
-				"all_steps": 3677,
+				"all_steps": 3676,
 				"most_steps": 350,
 				"samples": 91,
-				"worst": 9.4,
+				"worst": 10.0,
 				"work_all": 104890205944,
 				"work_most": 9586137381
 			}
@@ -419,19 +407,19 @@
 			}
 		},
 		"copper_cycle": {
-			"all_steps": 2881,
+			"all_steps": 2689,
 			"most_steps": 663,
 			"samples": 21,
-			"worst": 17.8,
-			"work_all": 25406425074,
-			"work_most": 4101360905,
+			"worst": 18.0,
+			"work_all": 27466288650,
+			"work_most": 5107584908,
 			"x100": {
-				"all_steps": 2233,
+				"all_steps": 2045,
 				"most_steps": 665,
 				"samples": 21,
-				"worst": 19.1,
-				"work_all": 17692387305,
-				"work_most": 3842376987
+				"worst": 17.4,
+				"work_all": 19360313760,
+				"work_most": 4955295461
 			}
 		},
 		"crystal_violet": {
@@ -451,19 +439,26 @@
 			}
 		},
 		"demo": {
-			"all_steps": 6011,
+			"all_steps": 6433,
 			"most_steps": 374,
-			"samples": 72,
-			"worst": 95.0,
+			"samples": 76,
+			"worst": 81.5,
 			"work_all": 31065688956,
 			"work_most": 1052976803,
 			"x100": {
 				"all_steps": 2963,
 				"most_steps": 374,
-				"samples": 72,
-				"worst": 83.3,
-				"work_all": 10194689521,
+				"samples": 76,
+				"worst": 77.9,
+				"work_all": 13250060651,
 				"work_most": 886505631
+			},
+			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
+			"owed": {
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work",
+				"x100": {
+					"all_steps": 3261
+				}
 			}
 		},
 		"density_column": {
@@ -758,16 +753,16 @@
 			"all_steps": 2486,
 			"most_steps": 586,
 			"samples": 20,
-			"worst": 34.2,
-			"work_all": 12137420687,
-			"work_most": 2232597695,
+			"worst": 45.5,
+			"work_all": 10479826522,
+			"work_most": 1908451973,
 			"x100": {
-				"all_steps": 1810,
+				"all_steps": 1794,
 				"most_steps": 586,
 				"samples": 20,
-				"worst": 36.0,
-				"work_all": 8013523674,
-				"work_most": 2149698841
+				"worst": 45.8,
+				"work_all": 6398094050,
+				"work_most": 1839831740
 			}
 		},
 		"henry": {
@@ -1327,20 +1322,20 @@
 			}
 		},
 		"separate": {
-			"all_steps": 787,
-			"most_steps": 88,
 			"samples": 11,
 			"worst": 154.2,
-			"work_all": 3813491602,
-			"work_most": 502311891,
 			"x100": {
-				"all_steps": 451,
-				"most_steps": 72,
 				"samples": 11,
 				"worst": 235.6,
-				"work_all": 1780713755,
-				"work_most": 322858367
-			}
+				"work_all": 1893107656,
+				"work_most": 400363808,
+				"all_steps": 451,
+				"most_steps": 72
+			},
+			"work_all": 3887589517,
+			"work_most": 490660027,
+			"all_steps": 787,
+			"most_steps": 88
 		},
 		"separating_funnel": {
 			"all_steps": 2981,
@@ -1440,49 +1435,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2579,
+					"all_steps": 2454,
 					"most_steps": 107,
-					"samples": 39,
+					"samples": 37,
 					"work_all": 24378111655,
 					"work_most": 991105975,
 					"x100": {
-						"all_steps": 678,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 39,
+						"samples": 37,
 						"work_all": 5513402440,
 						"work_most": 662191002
 					},
-					"points": "a7794fe8fdc0079b77e5430a"
+					"points": "cb1f7d2b0184a668ad9e25a0"
 				},
 				{
-					"all_steps": 2796,
+					"all_steps": 2421,
 					"most_steps": 63,
-					"samples": 45,
+					"samples": 39,
 					"work_all": 22616109600,
 					"work_most": 612334581,
 					"x100": {
-						"all_steps": 559,
-						"most_steps": 15,
-						"samples": 45,
-						"work_all": 3839222296,
-						"work_most": 116841226
+						"all_steps": 456,
+						"most_steps": 13,
+						"samples": 39,
+						"work_all": 3681180309,
+						"work_most": 108675931
 					},
-					"points": "a7794fe8fdc0079b77e5430a"
+					"points": "cb1f7d2b0184a668ad9e25a0"
 				},
 				{
-					"all_steps": 2295,
+					"all_steps": 2298,
 					"most_steps": 63,
 					"samples": 37,
 					"work_all": 22691218567,
 					"work_most": 723158498,
 					"x100": {
-						"all_steps": 542,
-						"most_steps": 34,
+						"all_steps": 494,
+						"most_steps": 33,
 						"samples": 37,
-						"work_all": 4198775213,
+						"work_all": 4144938941,
 						"work_most": 265152016
 					},
-					"points": "a7794fe8fdc0079b77e5430a"
+					"points": "cb1f7d2b0184a668ad9e25a0"
 				}
 			]
 		},
@@ -1627,17 +1622,17 @@
 			}
 		},
 		"sulfate": {
-			"all_steps": 7740,
+			"all_steps": 7729,
 			"most_steps": 186,
 			"samples": 82,
-			"worst": 68.4,
+			"worst": 60.9,
 			"work_all": 67243386201,
 			"work_most": 1312808910,
 			"x100": {
-				"all_steps": 5404,
+				"all_steps": 5387,
 				"most_steps": 186,
 				"samples": 82,
-				"worst": 74.2,
+				"worst": 63.2,
 				"work_all": 36525902491,
 				"work_most": 1151677473
 			}
