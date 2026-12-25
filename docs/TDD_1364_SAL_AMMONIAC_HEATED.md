@@ -117,3 +117,11 @@ Every experiment of the catalogue against its record, on GitHub's runners, befor
 | `lechatelier` | the warmed tube, step 8 | 55.29 °C | 55.10 | 1.9 | 1.9 mg of hydrogen chloride leaves its strong acid, and takes its heat |
 
 The causes of the first two are read from the readings beside them, not traced step by step. The acid of `lechatelier` is where the law gives too much gas (§20, `strong_acid_vapour_high`).
+
+## 9. Two more ceilings, at 100x (2026-12-25)
+
+The gate held two that question 1427 did not name; the Inbox accepted both (question 1444, A), beside their old ceilings:
+
+- `sulfate`, step 22, the same crucible out to cool: 1.15 G, now 1.59 on the runner (1.51 on this Mac). The joint solve is 27 % of it, so Stage 1393 may win back only part.
+- `qualitative`: a sample of 14 steps where 12 were recorded, 92 for 84 in all, its slowest speed 468x for 475x. What holds the steps is the dissolved carbon dioxide of the open acid bottle; that its acid's gas is the reason is a
+  reading of that, not traced. Owed by Chem, to be traced in the stage that pays.
