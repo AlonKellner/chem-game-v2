@@ -28,6 +28,8 @@ for it, and 1452's play run (51858997190) was refused on the runner as unbalance
 | On the runner: each TC, LTC and LSF name by doctest's own `--count`, the rest of the filter beside it | `filter_parts_unmatched`, `runner_shard` |
 | The summary fails on any part that matched nothing, though others ran: "parts of the filter matched nothing: ..." | `summary_of` |
 | `make remote-check` passes RE, TC, LTC and LSF by their raw values, single-quoted (`text`, Stage 1383): `^a$\|^b$` arrives as written | `Makefile` |
+| The same for every target that takes a person's words: `impact-map` IMPACT_RE, `land-out` WHY, `gpu-study` RUN (SUMMARY, LOOK, QUESTION, EVIDENCE, TOPIC already went by `text`) | `Makefile` |
+| ctest `make_passes_words` (`tools/check_make_words.py`): each of those targets printed by `make -n` with words holding `$\|`, `$)`, `$5`, an apostrophe and quotes, each argument as written; main's Makefile fails it on six words | the test, through make itself |
 | A gate never asked, a check refused here, TC with LTC or LSF: exit 4 (`NOT_ASKED`), the last line beginning `NOT ASKED:`; a failed gate stays 1 | `not_asked`, `branch_gate`, `gate_away`, `main` |
 
 No caller reads exit 2 as such (approvals.py, gate_cache.py, records_fan.py and the Makefile pass the code on). Gate's

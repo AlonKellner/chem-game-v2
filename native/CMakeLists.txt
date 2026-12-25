@@ -1469,6 +1469,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
     # (Stage 724) a whole SM1 walk goes through tools/smooth_record.py's guard, over data/experiments.json's experiments
     set_property(TEST remote_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py" "reads:data/experiments.json")
+    # (Stage 1481) a person's words given to make (RE=, WHY=, RUN=, SUMMARY= ...) reach the tool as written, read from
+    # `make -n` itself: make took `$|` and `$5` for its own variables
+    add_test(NAME make_passes_words COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_make_words.py)
+    set_property(TEST make_passes_words APPEND PROPERTY LABELS "reads:Makefile" "reads:tools/check_make_words.py")
     # (Stage 726) tools/branch_cleanup.py: a merged branch deleted, an unmerged one kept, one in use kept, a landed one's
     add_test(NAME branch_cleanup_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/branch_cleanup.py --self-test)
     # (Stage 678) tools/reads_audit.py: which files a cached entry opened that its key does not name (run by hand, on Linux)

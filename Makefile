@@ -422,7 +422,7 @@ cov-build:
 # on GitHub's runners (impact.yml) and fetched (tools/impact.py fetch, make quick): here only when asked
 impact-map: cov-build
 	$(SLOT) --slots $(CTEST_JOBS) --kind test --name impact-map --hint "gh workflow run impact.yml, then tools/impact.py fetch --force" -- \
-		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
+		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex $(call text,IMPACT_RE),) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
 
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
@@ -469,7 +469,7 @@ news:
 # (Stage 641: GPU_MINUTES=m its expected length; past it, each of those runs gives the GPU first to whoever waits)
 gpu-study:
 	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [GPU_MINUTES=m] [MOST=s] [QUIET=s]"; exit 2)
-	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c $(call text,RUN)
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend
@@ -493,7 +493,7 @@ land-priority:
 # the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
-	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" $(call text,WHY)
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
