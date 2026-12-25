@@ -1,7 +1,7 @@
 // The compendium's list (Stage 1277, GAME_SPEC §13.27): lab/compendium.hpp. The labels' rules are data/labels.json's,
-// each worked out here from the species table's facts: the Gold Book's Brønsted acid and base [@iupac2025goldbook], by
-// their conjugate pairs in the table's bases; the Red Book's salts, hydroxides, oxides, hydrates and collective names of
-// the elements [@connelly2005red].
+// each worked out here from the species table's facts: the Gold Book's Brønsted acid and base, by their conjugate pairs
+// in the table's bases; the Red Book's salts, hydroxides, oxides, hydrates and collective names of the elements (their
+// works by id in each rule's `refs`, Stage 1510: read with the rule, and by the credits).
 #include "lab/compendium.hpp"
 
 #include "lab/a11y.hpp"
@@ -33,7 +33,7 @@ const Rules &rules() {
 		Rules out;
 		const nlohmann::json file = nlohmann::json::parse(labels_data::LABELS_JSON);
 		for (const nlohmann::json &l : file.at("labels")) {
-			out.labels.push_back(LabelRule{ l.at("id").get<std::string>(), l.at("rule").get<std::string>() });
+			out.labels.push_back(LabelRule{ l.at("id").get<std::string>(), l.at("rule").get<std::string>(), l.value("refs", std::vector<std::string>{}) });
 		}
 		for (const auto &[name, symbols] : file.at("groups").items()) {
 			out.groups[name] = symbols.get<std::vector<std::string>>();

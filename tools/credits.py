@@ -29,7 +29,7 @@ def references_section(registry, refs):
 	"""(Stage 1040) The works the entries cite by id (data/references.json), sorted by id: one line each."""
 	sys.path.insert(0, str(ROOT / "tools"))
 	import references
-	cited = references.cited_refs(registry, refs)
+	cited = references.cited_refs(registry, refs, references.data_cites()[0])  # (Stage 1510) and the labels' refs
 	if not cited:
 		return []
 	return ["## References", "", "(Written from `references.json`: each work a data/sources.json entry cites by id.)", ""] + \

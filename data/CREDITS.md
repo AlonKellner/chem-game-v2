@@ -730,6 +730,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [clever1987mercury] Clever (1987). Mercury in liquids, compressed gases, molten salts and other elements. 29. Pergamon Press.
 - [cod2026crystallography] Crystallography Open Database (2026). Crystallography Open Database (entries 1530320, Lumbreras et al., and 1509389). (accessed 2026-12-22)
 - [cohenadad1991caesium] Cohen-Adad (1991). IUPAC Solubility Data Series, volume 47. 47. Pergamon Press.
+- [connelly2005red] RSC Publishing (2005). Nomenclature of Inorganic Chemistry: IUPAC Recommendations 2005 (the Red Book). https://iupac.org/what-we-do/books/redbook/
 - [coolprop2026thermophysical] CoolProp (2026). CoolProp. (version 8.1.0).
 - [coorstek2008ceramic] CoorsTek (2008). Ceramic material properties.
 - [coorstek2026crucible] CoorsTek (2026). [CoorsTek porcelain crucible 66136, 30 mL wide form, listing].
@@ -821,6 +822,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [itu2021bt2446] International Telecommunication Union (2021). Report ITU-R BT.2446-1: Methods for conversion of high dynamic range content to standard dynamic range content and vice-versa (BT.2446-1). https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2446-1-2021-PDF-E.pdf
 - [itu2026bt2408] International Telecommunication Union (2026). Report ITU-R BT.2408-9: Guidance for operational practices in HDR television production (BT.2408-9). https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf
 - [iupac2022periodic] International Union of Pure and Applied Chemistry (2022). IUPAC Periodic Table of the Elements (dated 4 May 2022). https://iupac.org/what-we-do/periodic-table-of-elements/ (accessed 2026-12-24)
+- [iupac2025goldbook] International Union of Pure and Applied Chemistry (2025). Compendium of Chemical Terminology (the Gold Book), 5th ed., online version 5.0.0. https://doi.org/10.1351/goldbook
 - [iwai1961bezold] Iwai, E.; Oikawa, K.; Motokawa, K. (1961). Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the "zeta-method". The Tohoku Journal of Experimental Medicine 74(1), 76-87. https://doi.org/10.1620/tjem.74.76
 - [janssen2006transport] Janssen; Warmoeskerken (2006). Transport phenomena data companion.
 - [jasper1972tension] Jasper (1972). The Surface Tension of Pure Liquid Compounds. Journal of Physical and Chemical Reference Data 1, 841-1010. https://doi.org/10.1063/1.3253106

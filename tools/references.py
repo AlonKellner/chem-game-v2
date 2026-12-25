@@ -87,6 +87,25 @@ def cited_in_text(roots=CITED_IN, root=ROOT):
     return got
 
 
+LABELS = os.path.join(ROOT, "data", "labels.json")
+
+
+def data_cites(labels_path=LABELS):
+    """(Stage 1510) {id: [where]} for the works the data itself cites outside sources.json: each of data/labels.json's
+    rules by its `refs` (the compendium's labels: their rule and its works side by side), and the rules that cite none."""
+    got, bare = {}, []
+    try:
+        labels = json.load(open(labels_path, encoding="utf-8")).get("labels", [])
+    except (OSError, ValueError):
+        return got, bare
+    for rule in labels:
+        if not rule.get("refs"):
+            bare.append(f"labels.json {rule.get('id')}: a rule with no refs (the works it is from, by id)")
+        for r in rule.get("refs", []):
+            got.setdefault(r, []).append(f"labels.json {rule.get('id')}")
+    return got, bare
+
+
 def findable(item):
     """(Stage 1046) Where a reader finds the work: a DOI or URL; a journal's name with its volume or pages; for any other
     printed work, a publisher, authority or number; or, held second-hand, the work it was read through (its access
@@ -313,6 +332,12 @@ def self_test():
     refs = {"references": [item]}
     todo = {"entries": ["b.json/z"]}
     assert problems(refs, sources, todo, {}) == [], problems(refs, sources, todo, {})
+    import tempfile  # (Stage 1510) the labels' refs: each cites its works; a rule with none is said
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump({"labels": [{"id": "acid", "rule": "r", "refs": ["wagman1982nbs"]}, {"id": "salt", "rule": "r"}]}, f)
+    got, bare = data_cites(f.name)
+    os.unlink(f.name)
+    assert got == {"wagman1982nbs": ["labels.json acid"]} and bare == ["labels.json salt: a rule with no refs (the works it is from, by id)"], (got, bare)
     assert problems(refs, sources, todo, {}, main_todo=["b.json/z", "c"]) == [], "shrunk: fine"
 
     def fires(what, r=refs, s=sources, t=todo, c=None, m=None):
@@ -392,7 +417,11 @@ def main(argv):
         print(len(todo.get("entries", [])))
         return 0
     warned = []
-    said = problems(refs, sources, todo, cited_in_text(), main_todo(), warned, grace=in_grace(), main_cited=main_cited())
+    cites, bare = cited_in_text(), []
+    data, bare = data_cites()  # (Stage 1510) and the labels' refs
+    for r, where in data.items():
+        cites.setdefault(r, []).extend(where)
+    said = bare + problems(refs, sources, todo, cites, main_todo(), warned, grace=in_grace(), main_cited=main_cited())
     for w in warned:
         print(f"WARNING references: {w}")
     warned = [w for w in warned if not w.startswith("todo:")]

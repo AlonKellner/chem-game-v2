@@ -22,6 +22,7 @@ namespace lab::compendium {
 struct LabelRule {
 	std::string id; // its words too: "acid", "alkaline earth metal"
 	std::string rule; // the rule in words, as the file states it
+	std::vector<std::string> refs; // (Stage 1510) the works it is from, by id (data/references.json; the credits read them)
 };
 const std::vector<LabelRule> &label_rules(); // in the file's order
 // the labels SPECIES has by the rules, in their order ("" none); a species the table has not: none
