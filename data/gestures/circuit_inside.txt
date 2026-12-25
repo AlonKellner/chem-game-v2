@@ -1,0 +1,13 @@
+given {"do": "part", "kind": "monitor", "at": [12, 24]}
+given {"do": "part", "kind": "alarm", "at": [15, 24]}
+given {"do": "circuit", "parts": ["monitor1", "alarm1"]}
+move <item:circuit1>
+click right
+move <part:open>
+click
+move <item:monitor1>
+press
+move <inner:5,3>
+release
+move <circuit:close>
+click

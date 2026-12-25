@@ -2708,6 +2708,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
 	}
+	if (what == "spoilt:card") { // (Stage 1438)
+		return m.spoil_shown() != nullptr && centre(Impl::spoil_card());
+	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
 	}

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <regex>
 #include <set>
 #include <string>
 #include <vector>
@@ -49,6 +50,26 @@ TEST_CASE("gestures: every row has its script, and every script its row (Stage 1
 	}
 	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/gestures")) {
 		CHECK_MESSAGE(ids.count(f.path().stem().string()) == 1, f.path().filename().string() << " is no row's");
+	}
+}
+
+TEST_CASE("gestures: every family of names the screen can give a control is listed, on a screen some script reaches or not (Stage 1438)") {
+	// (the names' two sources; `unlisted` in the shares holds only what the scripts' screens show)
+	std::set<std::string> families;
+	const std::regex name("\"([a-z][a-z_-]*):[^\" ]*\"");
+	for (const char *file : { "native/game/src/ui_names.cpp", "native/game/src/ui_a11y.cpp" }) {
+		const std::string text = pupil::read(file);
+		for (std::sregex_iterator m(text.begin(), text.end(), name), end; m != end; ++m) {
+			families.insert((*m)[1].str());
+		}
+	}
+	CHECK(families.count("valve") == 1);
+	CHECK(families.count("replay") == 1);
+	for (const char *part : { "add", "calc", "pick", "plan", "unmet", "write" }) {
+		CHECK_MESSAGE(families.erase(part) == 1, part); // (a longer name's part: "notebook:" + "plan:add")
+	}
+	for (const std::string &line : gestures::unlisted(listed(), lab::command_names(), families)) {
+		CHECK_MESSAGE(false, line);
 	}
 }
 

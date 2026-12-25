@@ -12,7 +12,8 @@ between them which grows as features are added." The form was agreed with Screen
 - **What says that a gesture is missing.** Tags written into the screen's code were the first design; they are as easily
   forgotten as rows. In their place, what the hand does is seen: `HandPlayer::marks` has each press by its way and by the
   family of what it was on, each key, and each command the lab took (`Ui::take_commands`). The commands are a closed list
-  (`command_names`), the families those of every screen the scripts go through; each is in a row or excused with a reason.
+  (`command_names`), the families those of every screen the scripts go through, and those in the source of the names (`ui_names.cpp`, `ui_a11y.cpp`), so a
+  screen no script opens is held too; each is in a row or excused with a reason.
 - **A script** (`data/gestures/<id>.txt`) is lines of the player by hand. A place is written as what stands there and found as
   the line is played: the hand still goes there, presses and lets go, and a layout moved breaks no script.
 - **A script shows that it worked**: a command of the lab's among its marks, or words told after it (`says`). A press alone
@@ -30,8 +31,9 @@ control is of a new family. The stage's review and its sign-off ask for the row 
 |---|---|
 | The thermal camera's palette buttons carried each other's names, since Stage 48 | Stage 1454, Screen |
 | By hand, a label, a puzzle's hint and its walk-through were told as the bench's bare square behind them | mended here |
+| A spoilt puzzle's card, which takes every press, was told neither by the keyboard's order nor by the players' (since Stage 1209): one who does not see the screen was stopped with no word why | mended here |
 | `click shift` let go without the shift key, so the thing was picked up | mended here |
-| What a rectangle or a click with shift has chosen is told nowhere | for Screen |
+| Of several things chosen (a rectangle, a click with shift) one alone is told as chosen, by its readings | for Screen |
 | The notebook's logging buttons, and its submit and merge, have no name | for Screen |
 
 ## Tests
@@ -39,6 +41,7 @@ control is of a new family. The stage's review and its sign-off ask for the row 
 - `test_gestures.cpp`: every row has its script and every script its row; what is unlisted is told, and an excuse no longer
   true; a script that does nothing, another thing, or shows nothing does not pass.
 - `test_gestures_1.cpp` to `_4.cpp`: each script played, a share each; what is on their screens is listed.
+- `test_puzzles_1209.cpp`: a spoilt bench's card is told, its words and its two buttons, and nothing under it.
 - `test_hand_player.cpp`: a label pointed at is told, and pressed it opens.
 - `gestures_self_test`, `gestures_list` (ctest): what is owed and since when; the file as the tool writes it.
 - `errors_self_test`: `gesture_owed` fires past three days, with the reason where one is given, and not without.

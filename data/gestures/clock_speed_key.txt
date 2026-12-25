@@ -1,2 +1,6 @@
 type ]
 says 10x
+type [
+says 1x
+type ]
+says 10x

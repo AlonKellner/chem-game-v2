@@ -31,7 +31,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never" || name == "spoilt:again" || name == "spoilt:on") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never" || name == "spoilt:card" || name == "spoilt:again" || name == "spoilt:on") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -60,7 +60,7 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Label; // (Stage 1245)
 	}
-	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
+	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card" || name == "spoilt:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
@@ -139,7 +139,7 @@ bool control_of(std::string_view name, std::string_view id) {
 } // namespace
 
 auto Ui::Impl::a11y_layer() const -> int {
-	if (!keep_question.empty() || mini_asking) {
+	if (!keep_question.empty() || mini_asking || spoil_shown() != nullptr) { // (Stage 1438: the spoilt bench's card too)
 		return QuestionLayer;
 	}
 	if (side_by) {
@@ -159,6 +159,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("menu:puzzles"); // (Stage 1180)
 	}
 	if (spoil_shown() != nullptr) {
+		add("spoilt:card"); // (Stage 1438) its words
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
 	}
@@ -655,6 +656,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + says;
 				}
 			}
+		}
+		if (const Goal *g = name == "spoilt:card" ? spoil_shown() : nullptr; g != nullptr) { // (Stage 1438) as painted (paint_spoilt)
+			e.label = "The bench is spoilt";
+			e.value = g->name + ". Hint: " + g->hint;
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);

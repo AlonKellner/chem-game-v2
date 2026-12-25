@@ -1,0 +1,10 @@
+given {"do": "part", "kind": "timer", "at": [12, 24]}
+move <item:timer1>
+click right
+move <part:edit>
+click
+move <edit:nudge:2>
+click
+says 00:05:10
+move <edit:set>
+click

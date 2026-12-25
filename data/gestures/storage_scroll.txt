@@ -1,0 +1,4 @@
+move <booknote:storage>
+move <slot:2>
+wheel down 2
+says +

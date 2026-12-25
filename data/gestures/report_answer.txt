@@ -1,0 +1,11 @@
+wait 8
+move <item:water>
+click
+move <square:27,24>
+click
+wait 40
+move <booknote:details>
+move <report:0>
+click
+type 14.5
+says 14.5

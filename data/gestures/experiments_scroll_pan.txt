@@ -1,0 +1,5 @@
+move <menu:experiments>
+click
+move <experiment:fizz>
+pan 0,-300
+says +

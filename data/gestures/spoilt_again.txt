@@ -1,0 +1,7 @@
+given {"do": "pour", "from": "cup_c", "to": "cup_a", "all": true}
+wait 2
+screen
+says Hint: Water and acid never part
+move <spoilt:again>
+click
+says -

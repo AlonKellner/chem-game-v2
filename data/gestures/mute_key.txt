@@ -1,0 +1,6 @@
+type m
+move <menu:experiments>
+click
+move <menu:settings>
+click
+says muted (M)

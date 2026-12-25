@@ -8809,7 +8809,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
   one is met the bench is spoilt for good (pouring back does not mend it), said once as a warning ("the bench is
   spoilt: ..."), and saved (history, not digested). The screen shows a card over the bench: "The bench is spoilt",
   the mistake, "Hint: ..." and two choices, never forced: **start again** (the bench as it was opened, as the clock's
-  reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). Puzzle 2
+  reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). (Stage 1438) The
+  element tree tells the card, its words and its two buttons, and nothing under it. Puzzle 2
   declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
   bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
   met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
@@ -10486,7 +10487,8 @@ player's words, the stage that made or last changed it, the experiment it is tri
 - **Nothing is left out**: every command of the lab's and every family of the screen's named things is in a row's marks,
   or is excused by name with a reason (`no_gesture`: no hand does it; `not_played`: the player by hand cannot yet).
 - **Every row has a script**, `data/gestures/<id>.txt`: lines of the player by hand, a place written as what stands there,
-  so that a layout moved breaks none. A gate plays each and holds it to its row's marks.
+  so that a layout moved breaks none. A gate plays each and holds it to its row's marks; one that gives the lab no command
+  also says what is told once it has worked (`says`).
 - **A beginner plays every row**: given the aim and never the gesture, on a build of main. A row is owed from the day it
   reaches main until it is played as of its stage; owed fails no gate, and past three days is an error of the ledger.
 

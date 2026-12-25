@@ -1,0 +1,9 @@
+move <menu:experiments>
+click
+move <menu:author:new>
+click
+move <author:record>
+click
+says recording
+move <recorder:discard>
+click

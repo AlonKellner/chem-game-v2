@@ -1,0 +1,15 @@
+move <booknote:details>
+move <name:malachite>
+click
+move <notebook>
+click
+move <notebook:tab:reference>
+click
+move <notebook:ref:compendium>
+click
+move <compendium:open:malachite>
+click
+says malachite
+move <page:back>
+click
+says search
