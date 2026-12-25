@@ -67,3 +67,14 @@ A look only, after the model was fixed and approved: never fitted (benches as th
 28 fills; 24 fills stirred (its text, to Puzzle); 25's riddle holds still but a stirred unseeded cup crashes from
 the shared row's first specks (S about 2.3 at 0 °C): put to Chem (whether physical: saltpetre's own first crystals
 are still the stand-in's) and Puzzle (the riddle told still). The row was not touched.
+
+Chem's judgement (2026-12-25, unsourced, from memory): the stirred unseeded crash is physical. S about 2.3 at 0 °C is
+a brine saturated near 20 °C standing some 20 K past saturation, and stirred KNO₃ usually crystallises within several
+kelvin, up to about ten. What is a stand-in is the time of the **first speck**: the shared row's 0.3269 and 3.109 are
+not KNO₃'s; what follows it (Miller and Rawlings' breeding and growth) is sourced. So that a stirred, unseeded cup fills
+is expected; that it does so between 150 and 300 s is not a measured claim. **Open (Chem's)**: a measured metastable
+width or induction time for KNO₃, held as its own gate. The riddle is Puzzle's: 25 holds for a cup left still, or with
+a weaker brine if it is to survive stirring (to be tried on the bench).
+
+The grain test's limit (15 %) was set after its first run read 11 % and 6 % (it first held 50 %): a reading, not a
+limit set beforehand.
