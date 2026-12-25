@@ -61,6 +61,12 @@
 			"title": "pH and the dye",
 			"summary": "A dye shows the pH by its colour; each dye answers one question, where it changes.",
 			"explain": ""
+		},
+		{
+			"id": "strong_weak",
+			"title": "Strong acids and weak ones",
+			"summary": "A strong acid shows all it has at once and bites hard; a weak one holds most back, and lets it out as it is used.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -335,6 +341,28 @@
 			"kind": "R",
 			"section": "dye",
 			"bench": "puzzles/two_dyes.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "rust_clean",
+			"title": "Rust, whole and clean",
+			"summary": "The rust, with no chalk in it.",
+			"kind": "T",
+			"section": "strong_weak",
+			"bench": "puzzles/rust_clean.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "sharp_or_deep",
+			"title": "Sharp, or deep?",
+			"summary": "Dissolve all of the chalk in one of the two cups, and hand that cup in.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/sharp_or_deep.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
