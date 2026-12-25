@@ -176,3 +176,52 @@ cost and not a debt, and its reason is written beside each ceiling in `work_why`
 experiment that puts anything into the room, so digests are expected to move; the readings beyond their resolution go
 to `make approvals`, and the pace figures Watch measured — `carbonate` 1.29 and `hydrate` 1.31 of their recorded work
 against a limit of 1.25 — go to the inbox with their reason once they are measured again here.)
+
+## ammine's room warning, gone (the inbox, for the user's approval)
+
+Stage 1220 gave `ammine` a warning at 2704 s: the room's bar fell past half of itself and said so. Under this stage
+the warning is not there -- `bench/verify/ammine.readings.jsonl` carries a `warning 1 s` reading on main and carries
+none here -- and that is the vent working, not a notice lost.
+
+The arithmetic, from measured numbers only. The bar warns at `warn_share` 0.5 (`data/breath.json`), and the room's
+share is the sum of each gas's `ppm / rel_ppm`, so for ammonia alone the warning stands at **12.5 ppm** (half of
+NIOSH's REL of 25). Main's own record therefore measures the source: a sealed room reached 12.5 ppm in 2704 s, a mean
+of **4.62e-3 ppm/s**. The vent takes air out at 6 air changes an hour, `k = 6/3600 =` **1.667e-3 /s**, and a room fed
+at a steady rate against a first-order loss settles at `source / k`:
+
+| | the room's ammonia | of the REL (25 ppm) | of the STEL (35 ppm) | the bar |
+| --- | --- | --- | --- | --- |
+| sealed, at 2704 s (main) | 12.5 ppm | 0.50 | 0.36 | 0.50, warns |
+| vented, settled (this stage) | **2.8 ppm** | 0.11 | 0.08 | 0.89, quiet |
+
+So the room settles near a ninth of its bar instead of climbing past half of it, and no warning is due.
+
+**Measured, not only reckoned.** A probe opened `data/benches/ammine.json` with nothing done to it -- the bottle of
+solution standing open, no gestures -- and read the room's ammonia each minute for twenty:
+
+    1 min 1.221 ppm    5 min 1.534    9 min 1.744   13 min 1.886   17 min 1.981
+    2 min 1.311        6 min 1.595   10 min 1.785   14 min 1.913   18 min 2.000
+    3 min 1.393        7 min 1.650   11 min 1.822   15 min 1.938   19 min 2.017
+    4 min 1.467        8 min 1.699   12 min 1.855   16 min 1.961   20 min 2.032
+
+It **settles**, which is the whole claim: each minute adds about 0.91 of what the minute before added, so the rise is
+the saturating exponential a steady source against a first-order loss gives, and it is heading to about 2.2 ppm rather
+than climbing without limit. The bench standing open is a smaller source than the experiment played out (nothing is
+poured or warmed here), so 2.2 ppm measured and the 2.8 ppm reckoned above for the experiment's own source sit either
+side of each other as they should. Both are a fifth of the warning's 12.5 ppm.
+
+**How much would it take to warn through the vent?** The warning needs 12.5 ppm, which against this `k` needs a source
+of 2.08e-2 ppm/s -- **4.5 times** ammine's measured mean. That is the margin, and it is worth saying plainly because
+it is not large: an experiment that gives off ammonia five times as fast as this one still warns, and should. The vent
+has not switched the warnings off; it has moved where they begin.
+
+**Against q1149 and q1171.** Both hold. No experiment is made impossible (q1171's first condition): ammine runs to its
+end, its readings move within their resolutions, and the stage's own records show nothing of ammine beyond its
+resolution. Exposure is survivable by the physics rather than by a rule (q1149): nothing here caps, clamps or hides a
+reading -- the room's ammonia is lower because 6 air changes an hour of clean air carry it out of the building to the
+`outdoors` cell, and the same conservation that holds for everything else holds for it. The gas is not deleted; it is
+somewhere else, and C1 proves it.
+
+What this does **not** say: that a person at this bench is safe in the lungs. The lungs' bar is a dose over time, and
+2.8 ppm breathed all day is not nothing. It is under the long-term limit, which is what the REL is for, and that is
+the claim being made here -- no more.
