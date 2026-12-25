@@ -109,6 +109,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1379.1 (2026-12-25, Stage 1357; a boiling two-layer beaker's front widens, its bubbles drawn to its surface)
+
+- A boil's bubbles blend a layered beaker's layers but no longer make its front a sharp step again each step: the front
+  between the two layers widens as it boils (0.07 mm to 0.56 mm in the user's play) until the two are one. Bubbles
+  that reach the surface are drawn to the surface the boil swells the liquid to, where the sound hears them burst (they
+  stopped a centimetre short). GAME_SPEC 0.1360.6. `docs/TDD_1357_BOILING_FRONT_WIDENS.md`.
+
 ## 0.1379.0 (2026-12-25, Stage 1379; branch gates and remote runs give way before a train's shards are made)
 
 - `docs/TDD_1379_BEFORE_THE_SHARDS.md`. Tooling only. A session's gate and a held remote run also wait, on the Mac and 10 min at most,

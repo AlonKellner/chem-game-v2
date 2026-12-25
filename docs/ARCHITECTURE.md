@@ -253,6 +253,8 @@ header. The clauses stage by stage follow, a section a layer.
   under its boiling point (`SUBCOOLED_SHARE`, `move`'s `kept`); its bubbles' work (`rose`, `bubbled`) a stirrer's power in
   the blend; `sim.hpp`'s `penetrative_power` (Deardorff, Willis and Stockton's entrainment, `PENETRATIVE_ENTRAINMENT`) past
   Rayleigh's onset (`RAYLEIGH_ONSET`), the floor's layer alone; both unweighed.
+  Stage 1357 (`docs/TDD_1357_BOILING_FRONT_WIDENS.md`): `src/strata.cpp`'s `stirred_up` is a stirrer's, a shake's or a
+  stream's alone: a boil's bubbles blend and leave each front ageing.
 
 - (Stage 478, tables loaded in play, `docs/TDD_478_TABLES_IN_PLAY.md`) `species.hpp`: a table's `media()` and `electrodes()` (each attached once, shared by its copies; none: no medium, no material), its names owned (`names_`); `ReactionTexts` and `Reaction::texts()` (a reaction's note and written terms, kept by one made again of it); `HalfReaction` without its table (`on_metal` by its own `solid_`); `CouplePath`, `CoupleKinetics`, `ElectrodeMaterial`, `ConvectionLaw` (from `circuit.hpp`) and `Electrodes` (half-reactions, materials, convection: one object, never copied).
   `optics.hpp`: `MediaDef` (per species: kind, spectrum, lines, fine rule, index, density, extinction, refraction, long-wave rows; the named lists) and `Media` (`src/media.cpp`); `builtin_media()`; the per-species free functions answer by the build's table's.
@@ -516,6 +518,8 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 1192 (`docs/TDD_1192_TWO_LAYERS_BOIL_AND_MIX.md`): `bubbles::Floor::layers`' third value (a layer's water
   activity) and `water_kg`; `boil()` reads each layer's own boiling point (`saturation_at`) and draws no departing bubbles
   from a film shallower than one.
+  Stage 1357 (`docs/TDD_1357_BOILING_FRONT_WIDENS.md`): `ItemView::bubbles_end_cm` (`lab_views.cpp`), where a boil's
+  bubbles reach the surface, is its swollen surface (`depth_cm`), which the picture and the sound both read.
   Stage 670 (outside dew dries, `docs/TDD_670_OUTSIDE_DEW_DRIES.md`): `Simulation::deposit_on_walls` (`sim.cpp`): a face read at its knots gives back by what lies at them, not by its ring's wet face.
   Stage 680 (the walls' pace, `docs/TDD_680_WALL_PROFILE_PACE.md`): `wall_profile.cpp`'s `Profile::each_part` (the parts every sum over a wall is read by) and each solved piece's waves kept in it; `glassware.cpp`'s `radius_kept` (a kept vessel's radii, a slot a height on each thread).
   Stage 692 (a wall's vapour in the heat step, `docs/TDD_692_WALL_VAPOUR_HEAT.md`): `Simulation::plan_wall_heat` (`sim.cpp`) makes each face's vapour exchange links of `conduct_heat_once`'s network (`list_faces`, `weigh_vapour` shared with `deposit_on_walls`), solved again about each cell's mean; `StepTrace::vapour_heat` and `dew` (`world.hpp`) for T1 (`invariants.cpp`).
