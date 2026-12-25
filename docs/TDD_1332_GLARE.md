@@ -93,11 +93,34 @@ Three causes could soften the edge. Each is measured here at the bench's view (2
 - **(a) The flame's own light profile.**
   - In the game, a salt flame's light falls 1.45 decades a mm at its side: 90 % to 10 % in 1.7 mm, about 5 px. The
     plain flame and potassium fall 0.38 decades a mm.
-  - In the photographs (Skyr's Na, Li and Sr, CC BY 4.0, 1/50 s, f/3.2, ISO 200), sodium's edge goes from 10 % to
-    90 % over 25 to 35 % of the flame's width. That is about 3 mm, or roughly 0.3 decades a mm (the photo's scale is
-    uncertain by about a factor of 1.5).
-  - So a real salt flame's edge is about five times softer than the game's. This is the largest part of the
-    difference.
+  - Photographs: Skyr's Na and Li (CC BY 4.0). Their EXIF: Canon EOS 6D, 50 mm, f/3.2, 1/50 s, ISO 200; 6.58 µm
+    pixels; each file a 1097 x 1755 crop.
+    - Measured on linear luminance (sRGB decoded, background taken off), as the log10's slope where the light
+      stands between 3 % and 60 % of the row's peak. Any pixel with a channel at 250 or more is left out.
+    - Sodium, beside the rod (rows 650-900): 0.087 decades a px (0.080 to 0.107 with the low end at 3, 10 or 20 %).
+      Its upper half: 0.067. Lithium's red: 0.058 to 0.085.
+    - Scale: the burner's mesh head is 263 px and the rod about 18 px. A head of 22 to 44 mm and a rod of 1.5 to
+      3 mm give 6 to 12 px a mm. The EXIF has no distance, so this is the main uncertainty.
+    - So the flame's own fall is **0.5 to 1.3 decades a mm, about 0.8 at 9 px a mm**.
+  - What the camera could add, with numbers:
+    - **Focus and depth of field.** The rod in the flame's plane shows the camera's own spread: its edge rises
+      1.9 decades in about 5 px, at least 0.4 decades a px, which is five times the flame's. Taken off in
+      quadrature, it changes the flame's 0.087 by 2 %. An exponential fall keeps its rate under any blur; only
+      its shoulder rounds.
+    - **A flame 1 to 2 cm thick.** A side edge is seen where the line of sight is tangent to the flame, at the
+      axis's own depth, which is in focus. Light from ±10 mm off that plane blurs by A·Δ/u: 15.6 mm × 10 mm over
+      0.8 to 1.3 m is 0.12 to 0.2 mm, 1 to 2 px. This is part of the rod's spread above.
+    - **Exposure against flicker.** 20 ms is a quarter of a 12 Hz period. Beside the rod the fall is 0.087; in the
+      upper half it is 0.067. If the lower part is still, flicker spreads the upper edge by about 1 mm (in
+      quadrature), as estimated in (b).
+    - **Saturation and bloom.** Clipped pixels are left out of the fit. The 6D's CMOS has anti-blooming, and no
+      column streaks show. Lens veiling glare from the clipped core would flatten the lowest points; the fit from
+      10 % rather than 3 % is steeper by a fifth (0.107), so veiling glare could account for at most that much.
+    - **The tone curve.** Canon's picture style is not exactly sRGB's curve. That puts about ±20 % on the slope.
+  - So the camera accounts for at most about a quarter of what is measured. The flame's own fall is about
+    0.8 decades a mm (0.5 to 1.3). That is 1.1 to 3 times softer than the game's 1.45, not 5 times.
+  - My first figure, 0.3, came from 10-90 % widths on gamma-encoded, clipped profiles. Those widths are not a
+    fall rate, and the figure was wrong.
 - **(b) Flicker averaged over the eye's time.**
   - A laminar burner flame flickers at 10 to 15 Hz: f ≈ 1.5/√D (Cetegen & Ahmed 1993); 11.7 Hz measured (Shepherd,
     Cheng & Day, LBNL-59249); about 10 Hz (Durox et al. 1995).
@@ -112,6 +135,21 @@ Three causes could soften the edge. Each is measured here at the bench's view (2
   - Lit, the halo at 0.3 degrees is only 0.1 white.
   - This matches the user's view: the glare adds a halo, not a soft edge.
 
-The softness that is missing is the flame's own (a). A next stage would set the salt light's side profile (1293's
-finding: the light is held to the cone's sheet) against measured flame-emission profiles. (b) would only add about
-1 to 2 mm at the tip.
+The flame's own profile (a) is the larger part. 1293 declared a fall of about 1 decade a mm for want of a measured
+profile, and that declaration sits inside the measured 0.5 to 1.3. Reviving 1293's law with the measured 0.8 decades a
+mm (with its range as the limit) would soften the salt flames' sides by about 1.8 times: at the bench's 2.87 px a mm,
+a decade would take 3.6 px instead of 2. That is a real but modest change. The halo the user sees in a dim room is
+this stage's glare (c). (b) would only add 1 to 2 mm at the tip.
+
+## 6. The glare's cost: a setting for the user
+
+With a light past the white the glare costs about 2 ms a frame (§4): a quarter of a 120 Hz frame. With nothing past
+white it costs about 0.2 ms. Two choices for the user:
+
+- **On by default**, with a setting to turn it off. Every room shows the halo: lit, a sodium flame's is 0.1 white at
+  0.3 degrees, faint but visible against the bench (`gpu-edges.png`, the 2nd band).
+- **Only in a dim room** (the lights at 10 % or less, say). This saves the 2 ms where the glare shows least. A lit
+  flame would have no halo.
+
+The 2 ms comes from the finest level's blur and the composite. Halving the finest level would cut most of it, but
+that is not tried here.
