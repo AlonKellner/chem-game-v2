@@ -80,6 +80,9 @@ inline constexpr double GUIDE_TRACE = 0.01;
 // as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
 // carbon dioxide (four hundred) and what a reaction makes keep their own
 inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
+// (Stage 1205) the same for a solid with a surface law while it shrinks where there is a liquid to dissolve in: the last of
+// a crystal, which no balance reads. Growing, or with no liquid (a metal burning away), it keeps its own share
+inline constexpr double GUIDE_SOLID_TRACE = 1.0e-4;
 // (Stage 620) the part of what its cell held of a rate's own species (its driver's) as a step began that the step's extent
 // took for the rate to have spent it, 1 - e^-2 (two of its e-folds): its driver as the step ends is then what was brought
 // in the step, and the guide reads it no more (Simulation::guide_after). A spirit lamp's vapour, burnt as its wick boils

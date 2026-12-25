@@ -2608,14 +2608,35 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// (Stage 650) a lift rises by the clock since it was last followed, no more of it between two pictures of the lab than
 	// its share (Item::Lift); risen, its floor's strata as they lay let go. Back on its floor a moment
 	// (its liquid at the depth that bears it) it goes on by the clock, and rises on from there if it comes off again
+	// (Stage 693) a picture's share of a lift: its `share`, and no more than moves the heap it leaves or the heap it comes
+	// to by SM1's reach at the bench's fit (contents::heap_passes): its solids' bulk as they lay, at the slope of the
+	// deposit that held the most of them
+	const auto allow_of = [&](const Item::Lift &lift) {
+		double m3 = 0.0, most = 0.0, slope = 0.0;
+		for (const Item::Stratum &d : lift.strata) {
+			double in = 0.0;
+			for (const Item::Stratum::Solid &s : d.solids) {
+				in += s.m3;
+			}
+			m3 += in;
+			if (in > most) {
+				most = in;
+				slope = d.rain ? 0.0 : d.slope;
+			}
+		}
+		const double bulk = std::min(floored.off_m3 > 0.0 ? floored.off_m3 : m3, m3) * 1e6 / contents::PACKING;
+		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
+		return std::min(lift.share, contents::heap_passes(bulk, slope, lift.rose(), cm));
+	};
 	const auto rises = [&] {
 		const int64_t now = world().ticks();
 		if (x.lift.stamp != stamp) {
 			x.lift.stamp = stamp;
 			x.lift.shown_s = 0.0;
+			x.lift.allow = allow_of(x.lift);
 		}
 		const double since = static_cast<double>(std::max<int64_t>(now - x.lift.at, 0)) / chem::TICKS_PER_SECOND;
-		const double by = std::clamp(since, 0.0, std::max(x.lift.share * x.lift.rise_s - x.lift.shown_s, 0.0));
+		const double by = std::clamp(since, 0.0, std::max(x.lift.allow * x.lift.rise_s - x.lift.shown_s, 0.0));
 		x.lift.elapsed_s += by;
 		x.lift.shown_s += by;
 		x.lift.at = now;
@@ -2640,6 +2661,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 			double depth = 0.0;
 			const double rise = rise_seconds(x, &depth), px = depth * 100.0 * glass::fit_px_per_cm(cols, rows);
 			x.lift = Item::Lift{ rise, 0.0, px > SmoothMeasure{}.reach_px ? SmoothMeasure{}.reach_px / px : 1.0, world().ticks(), x.strata, stamp, 0.0 };
+			x.lift.allow = allow_of(x.lift);
 		}
 		const std::vector<Item::Stratum> &lay = x.lift.rise_s > 0.0 ? x.lift.strata : x.strata;
 		// (Stage 645) it comes off its floor: the deposit that held the most of what floats now, as it lay
@@ -3366,9 +3388,13 @@ auto Lab::Impl::air_lands() -> void {
 		// floor under it, in the puddle there: Stage 265)
 		int under = x.lands_into;
 		if (x.lands.index >= 0 && !world().edges()[static_cast<size_t>(x.lands.index)].open) {
-			x.lands = EdgeId{};
 			const double at_cm = x.col >= 0 ? item_x_cm(x) : 0.5 * static_cast<double>(cols) * glass::square_cm();
-			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, puddle_at(at_cm), &x.lands) != Refusal::None) {
+			const CellId onto = x.aloft.empty() ? CellId{} : puddle_at(at_cm);
+			if (!x.aloft.empty() && onto.index < 0) {
+				continue; // (Stage 1319) its puddle is made at the next step's boundary: aloft till then
+			}
+			x.lands = EdgeId{};
+			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, onto, &x.lands) != Refusal::None) {
 				x.lands = EdgeId{};
 			}
 			under = -1;
