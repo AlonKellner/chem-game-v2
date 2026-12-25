@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1406; the tap's trickle case back)
+
+- The tap's fill to a volume is held at 5 mL a second as well as 10 (`docs/TDD_1406_TAP_TRICKLE.md`): the case Stage 1378
+  held for Chem's Stage 1384, which mended the second-law check for a tap barely open. No behaviour changes; no record
+  moves.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
