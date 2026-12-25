@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1434.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1459.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1477,7 +1477,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   with its profile (§6 What is dissolved in a field). A link ages where the same two layers stay
   neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
   nought. (Stage 1357, `docs/TDD_1357_BOILING_FRONT_WIDENS.md`) A boil's bubbles blend the layers they rise through
-  (Stage 1192) and set no front to nought: it ages on, wider as it boils, until the blend makes the two one. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
+  (Stage 1192) and set no front to nought: it ages on, wider as it boils, until the blend makes the two one. (Stage 1380, `docs/TDD_1380_BUBBLES_WIDEN_THE_FRONT.md`) Where its gas crosses the front, the front widens at an eddy diffusivity too, as one width: its age grows by dt (D̄ + K) / D̄, D̄ the dissolved matter's mean D, K a bubble column's axial dispersion at the gas's superficial velocity across it, u_G D_T / K = 13 Fr / (1 + 6.5 Fr^0.8), Fr = u_G / √(g D_T) (Kato and Nishiwaki 1971, `FlowLaw::dispersion`), no more than the bubbles' work in the two layers pays for, MIXING_EFFICIENCY u_G Σρh / Δρ (an erf front's potential energy over a step's, g Δρ σ² / 2 a square metre); none where no gas crosses it (§20 `front_widened_by_bubbles_alone`). A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
   its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
   `SETTLED`. **FP1** (§18).
 - **Its field** (Stage 420; T-SEP-1, `docs/roadmap/SEPARATION.md`; `docs/TDD_420_FIELD.md`). A column feels its
@@ -5497,7 +5497,9 @@ of every ray through its area, and its colour is their average (a box filter).
       the liquid stands level to a lip a stream runs over (over a dry lip that holds, its edge
       comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
-      the stream ends on the surface it lands on.
+      the stream ends on the surface it lands on. A stream is always on its own vessel's layer, by
+      the one rule its glass is on (Stage 1354: a pipette's stream was the bench's while its glass was
+      the hand's, behind its own glass).
     An upside-down vessel's stream is a column, as before. (Stage 475; the user, 2026-12-14: "the pouring animation
     should look similar for now") A powder's leaves the lip as a liquid's does, one body along the same path from its
     lip's head and turn, as wide as it runs as it stands (its grains' own volume over their packing), its grains a
@@ -6856,6 +6858,13 @@ cabinet, unlimited). Items:
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
   air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
   shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
+  (Stage 1386, the user's: "the tap drawn facing the player, spout from the back toward the viewer"; the inbox's q1399)
+  **Seen from the front**: its footprint is what hangs over its sink, 4 squares along the bench by 2, its nozzle at its
+  middle, the sink centred under it; vessels stand under it as a flask under a burette. Its pillar stands at the sink's
+  back down to the bench, behind what stands in the sink: a press there takes the vessel in front, the tap where nothing
+  is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
+  its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
+  it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
@@ -8806,7 +8815,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   spoilt: ..."), and saved (history, not digested). The screen shows a card over the bench: "The bench is spoilt",
   the mistake, "Hint: ..." and two choices, never forced: **start again** (the bench as it was opened, as the clock's
   reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). Puzzle 2
-  declares its walkthrough's mistake, the acid onto the water.
+  declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
+  bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
+  met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9615,6 +9626,21 @@ be edited): a level edited is another challenge (T-COM-1).
   41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
   with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
   meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
+  (Stage 1402, Playtest's finding: 1362 left puzzle 18 unsolvable, its weights hidden with what the lumps are) What a
+  secret bench keeps is its own data's: `"secret"` is `true`, or a rule `{"items": [...], "hides": [...]}`, or a list of
+  rules. A rule covers the vessels it names (none: all) and keeps any of `contents` (what it holds, its spectrum, where
+  its numbers come from), `mass` (its contents' weight, told as "N g in it" where kept back from nothing else), `volume`
+  (the room its solids and liquids take), `ph` (unmeasured), `pressure`, `conductivity`; none named: contents, mass, ph,
+  pressure and conductivity, as `true`. A vessel keeps what any rule covering it keeps; the rest is told. Puzzle 18 tells
+  its lumps' weights and keeps their room, and its glass tells its level. Every secret puzzle is played by what the
+  screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
+  (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
+  "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
+  (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
+  volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
+  room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
+  numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -9637,6 +9663,9 @@ be edited): a level edited is another challenge (T-COM-1).
   `docs/TDD_1292_LABEL_FOLLOW_UP.md`; saved, not digested), whatever it holds by then. A given label and a marker have
   none. A mystery label on a bench that is not secret is never checked: the bench opens, with a warning naming the
   vessel.
+  (Stage 1416, q1464) A secret puzzle's vessels whose answer is the puzzle each wear a mystery label, the same guess on
+  each so that none gives itself away; solving the bench turns them over. First puzzle 27, Hold the salt: six cups, each
+  "salt water", right on the three that hold salt.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
@@ -10838,7 +10867,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
 
 Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
 calculator, which given two molecules tells me their reaction"; the inbox's q1384, as recommended, with its conditions).
-This section is the prediction, the lab's side; the screen that draws it comes after.
+The prediction is the lab's side (Stage 1391); its screen, on a substance's page, is Stage 1404's (below).
 
 - **It asks the engine, not a table of rules** (`lab::predict::predict`, `lab/predict.hpp`): a hidden test tube is a
   fresh `Lab`, opened from a bench as any bench is, on the tables the bench runs on. The first substance (and an acid or
@@ -10888,6 +10917,40 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   as the tube splits it, the second poured into the first (a solid tipped), run to the same time. With the same glassware
   it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
   solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
+- **Its screen: on a substance's page** (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, `ui_predict.cpp`; the inbox's
+  q1384, Screen's review of its mock-up). Beside §13.28's three calculators, a box "what it does with another substance":
+  "with …" (`page:predict:with`) opens a search over the substances met, as the compendium's (`page:predict:search`,
+  each choice `page:predict:pick:<species>`; an ion, a gas, water and the page's own are not offered), faded in and out as a
+  card; the conditions, Stage 1391's defaults shown (`page:calc:celsius` 25, `page:calc:minutes` 10, `page:calc:water` 1
+  kg, `page:calc:mol_a` and `page:calc:mol_b` 0.1, the added `page:predict:add:none|acid|base` with `page:calc:add_mol`
+  0.1); how each goes in, said plainly as the tube sets it out ("silver nitrate in 0.9 kg of water; table salt poured in,
+  dissolved in 0.1 kg of water"; a solid "tipped in, as a solid"). A chosen toggle is drawn in the accent's outline, the
+  filled green kept for the action, "work it out" (`page:predict:run`). A page whose own substance may not be asked (an
+  ion, a gas, water) says why in the box. No notebook tab: with Stage 1368's short tabs the row ends 4 px before the
+  close ×, so the calculator tab carries one line instead, "what one substance does with another: on its page (the
+  compendium)", its last word a link to the compendium (`notebook:calc:compendium`).
+- **Run off the frame**: "work it out" starts a `Job` with the player's memory and the sources. Past 0.3 s of the screen's
+  clock with no answer, "working it out" fades in (`page:predict:working`, a turning quarter); the answer fades in where it
+  was (0.3 s) and the parts under the box move as its height eases, at most 420 px a second (7 px a frame), never at once
+  (SM1). Asked again or the page left before it is done, a job is let finish beside the frame and dropped, never waited
+  for: the bench never stalls on it.
+- **The answer** (`page:predict:result`, a region of the tree holding all of it in words): "They react", then each net
+  process that joins the two and was seen: its equation with "->" (no drawn arrow is on this base), each term a name of
+  §13.26 (a met substance, its card on a rest) or, not yet met, a plain grey name (`page:predict:unmet:<species>`, 5.5 to 1
+  against its box, its formula in the same grey); its ionic form; how far it went, its heat (gives out, takes in, or not
+  known), what falls out or leaves, and the liquid's colour by daylight before and after. Or why not, in words: (a)
+  "Nothing the lab knows joins them" ("the reach of this lab's engine, not a claim about nature"), (b) "It would go, but
+  slowly" (its equation; how far in an hour at 25 °C and at 80 °C), (c) "It would go back" (its equation; K at the asked
+  temperature against Q in the tube). Every number carries §13.28's source marker (`page:source:predict:<share|heat>:<n>`,
+  `predict:reach`, `predict:cold`, `predict:hot`, `predict:k`, `predict:q`; `lab::predict::facts_of`): how it was worked
+  out and its works from the registry; a value it stands on with no entry is named, and the number still shown (it is the
+  engine's own). "write it in the notebook" (`page:predict:note`) writes its line (`predict::note_of`: the two formulas, how
+  far it went, or for (b) the hour at 80 °C, for (c) log10 K), told once to the tree.
+- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its card,
+  pinned, which meets it (§13.27: a card opened is read), and from the next frame it is a name of §13.26 where it stood, its
+  card following that word. The tree's value of a grey name: "not yet met: press to open its card".
+- **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
+  ["calculator"]`); the free lab and the tutorials always.
 
 ## 14. C API and hosts
 
@@ -11599,3 +11662,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
 | (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
+| (Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width | A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it |
