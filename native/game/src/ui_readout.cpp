@@ -548,6 +548,13 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 			}
 			told(says, INK, 16);
 		}
+		if (secret && !keeps("mass")) { // (Stage 1402) what it holds kept, its weight told (Stage 1424: by instrument too, R-LESSON-2)
+			double g = 0.0;
+			for (const SubstanceView &sv : v.contents) {
+				g += sv.wall || sv.phase == 'g' ? 0.0 : sv.g;
+			}
+			told(text_of("%.2f g in it", g), INK, 16);
+		}
 		if (measured) {
 			// what its marks read of its liquid; what it holds is for the student to find out
 			if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
@@ -570,13 +577,6 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		if (!keeps("volume")) { // (Stage 1402: a bench may keep how much room a vessel's contents take)
 			told(v.kind == "vessel" ? text_of("%.1f mL gas, %.2f mL solids and liquids", v.gas_ml, v.condensed_ml)
 								   : text_of("%.1f mL of %.0f mL", v.gas_ml + v.condensed_ml, v.capacity_ml));
-		}
-		if (secret && !keeps("mass")) { // (Stage 1402) what it holds kept, its weight told
-			double g = 0.0;
-			for (const SubstanceView &sv : v.contents) {
-				g += sv.wall || sv.phase == 'g' ? 0.0 : sv.g;
-			}
-			told(text_of("%.2f g in it", g), INK, 16);
 		}
 		for (const std::string &line : secret ? std::vector<std::string>() : held_lines(v.contents)) { // (Stage 1170: not told)
 			told(line, DIM, 15);

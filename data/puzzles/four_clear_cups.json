@@ -9,7 +9,8 @@
 		"celsius": 20
 	},
 	"limits": {
-		"secret": true
+		"secret": true,
+		"readings": "instruments"
 	},
 	"items": [
 		{

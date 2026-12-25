@@ -55,8 +55,8 @@ double blue_share(const lab::Lab &l, const std::string &id) {
 	const double blue = grams_in(l, id, "bromothymol_blue_dianion"), yellow = grams_in(l, id, "bromothymol_blue_ion");
 	return blue / std::max(blue + yellow, 1e-30);
 }
-double red_share(const lab::Lab &l, const std::string &id) {
-	const double red = grams_in(l, id, "methyl_red_aq"), yellow = grams_in(l, id, "methyl_red_ion");
+double red_share(const lab::Lab &l, const std::string &id) { // (Stage 1431: methyl orange's)
+	const double red = grams_in(l, id, "methyl_orange_aq"), yellow = grams_in(l, id, "methyl_orange_ion");
 	return red / std::max(red + yellow, 1e-30);
 }
 double ph(const lab::Lab &l, const std::string &id) {
@@ -94,7 +94,7 @@ TEST_CASE("puzzles: 43, blue, yellow, blue: the caustic soda turns the cup blue,
 	CHECK(all_met(*l));
 }
 
-TEST_CASE("puzzles: 44, two dyes, six cups: the first dye finds the bases and leaves four alike; the second dye goes red in the acids (Stage 1305)") {
+TEST_CASE("puzzles: 44, two dyes, six cups: the first dye finds the bases and leaves four alike; the second dye goes red in the acids (Stage 1305; Stage 1431: methyl orange)") {
 	const std::string cups[] = { "c1", "c2", "c3", "c4", "c5", "c6" };
 	const char *kind[] = { "water", "base", "acid", "water", "acid", "base" };
 	const auto jug = [](const std::string &k) { return "jug_" + k; };

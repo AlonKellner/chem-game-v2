@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -245,6 +246,32 @@ TEST_CASE("camera: every control in its readout does what it says (Stage 48)") {
 	h.pause(0.2);
 	h.click("readout:camera:home");
 	CHECK(!h.item("camera").thermal.frame_room);
+}
+
+// (Stage 1454, Playtest: "arctic" set white_hot, "iron" arctic, "white" black_hot, "black" ironbow) each palette's button
+// says its own palette's short name, as a person reads it and the press then sets that palette
+TEST_CASE("camera: at a person's pace, each palette button is labelled by the palette it sets (Stage 1454)") {
+	Hand h;
+	set_up(h);
+	h.click("item:camera");
+	const std::map<std::string, std::string> words = { { "arctic", "arctic" }, { "black_hot", "black" }, { "ironbow", "iron" }, { "rainbow", "rainbow" }, { "white_hot", "white" } };
+	for (const std::string &p : lab::thermal_palette_names()) {
+		CAPTURE(p);
+		REQUIRE(words.count(p) == 1);
+		float bx = 0, by = 0;
+		h.point("readout:camera:palette:" + p, bx, by);
+		const lab::DrawList &d = h.ui->draw();
+		std::string said;
+		for (const lab::DrawCommand &c : d.commands) { // the words drawn on the button: a text starting inside its box
+			if (c.type == lab::DrawCommand::Text && std::abs(c.x - bx) < 43.0f && std::abs(c.y - by) < 14.0f) {
+				said = d.text.c_str() + c.first;
+			}
+		}
+		CHECK(said == words.at(p));
+		h.click("readout:camera:palette:" + p);
+		h.pause(0.5);
+		CHECK(h.item("camera").thermal.palette == p);
+	}
 }
 
 TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every item is in a box of one size (Stage 48)") {

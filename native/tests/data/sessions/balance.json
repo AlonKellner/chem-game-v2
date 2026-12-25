@@ -1,0 +1,8 @@
+{
+	"format": "chem-session/1",
+	"note": "(Stage 1446) a bench that holds a balance, run to its closing report: chem_tool run printed its results by each item's \"submitted\", which a kind reported by its components (a balance) has not, and aborted",
+	"bench": "../../../../data/benches/antacid.json",
+	"script": [
+		{"do": "wait", "seconds": 2}
+	]
+}

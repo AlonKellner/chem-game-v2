@@ -147,7 +147,7 @@ TEST_CASE("brim: V2 holds an open cell to its volume and its brim; V1 to no gas 
 	CHECK(!check_V1(x->sim.world().species(), t).empty());
 }
 
-TEST_CASE("brim: a column's top holds its column's volume and its brim; L1 holds it there (Stage 264)") {
+TEST_CASE("brim: a column's top holds its column's volume and its brim; CL1 holds it there (Stage 264)") {
 	// a 250 mL beaker of three layers, 245 mL of water in it, 20 mL more poured in; its brim 10 mL, its coat its spill
 	World::Builder b(builtin_species());
 	const CellId air = b.add_cell("air");
@@ -192,9 +192,9 @@ TEST_CASE("brim: a column's top holds its column's volume and its brim; L1 holds
 	MESSAGE("245 + 20 mL into a 250 mL column with a 10 mL brim: the column " << held << " mL, its coat " << water_ml(w, coat));
 	CHECK(held == doctest::Approx(260.0).epsilon(1e-6));
 	CHECK(water_ml(w, coat) == doctest::Approx(5.0).epsilon(1e-5));
-	// L1's self-test: its brim less than what stands over the column's volume
+	// CL1's self-test: its brim less than what stands over the column's volume
 	last.meta[static_cast<size_t>(top.index)].brim = 5e-6;
-	CHECK(!check_L1(w.species(), last).empty());
+	CHECK(!check_CL1(w.species(), last).empty());
 }
 
 TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spills to its volume, read again at the temperature the spill leaves: V2 held (Stage 411)") {

@@ -2319,6 +2319,25 @@ auto Lab::Impl::lets_go(Item &x, double came, double solids) const -> void {
 	}
 }
 
+// (Stage 1413, GAME_SPEC §6 A settling suspension, §18 SM1) What came out of its liquid in the step was born through
+// it, not in its cloud: a cloud let go is that much younger, its top that share of the way to its level, as Stage 513's
+// clock is made younger for a cloud of several sizes. The user's nickel salt boiled down: its crystals, born through the
+// liquid, were packed into the last sliver of the cloud before them, which lay down with them at once, and the bottle's
+// haze went for a frame
+auto Lab::Impl::born_through(Item &x, double came) const -> void {
+	if (!(came > 0.0) || !(x.cloud_m3 > 0.0) || x.lying_m3 < 0.0 || x.falling.began_m3 > 0.0) {
+		return; // (no cloud: what is born is one through the whole liquid, zones_of; of several sizes: their clock)
+	}
+	const Whole all = whole_of(x);
+	const Zones z = zones_of(set_of(x, false), all);
+	const double every = solid_m3(all.state);
+	if (!(z.held > 0.0) || !(every > 0.0) || !(z.top < z.bulk)) {
+		return;
+	}
+	const double born = std::min(came * z.solids / every, z.held), old = (z.held - born) / z.held;
+	x.cloud_m3 = old * z.top + (1.0 - old) * z.bulk;
+}
+
 auto Lab::Impl::follow_grown() -> void {
 	const double packing = flocs::constants().packing;
 	for (Item &x : items) {
@@ -2344,6 +2363,7 @@ auto Lab::Impl::follow_grown() -> void {
 			continue;
 		}
 		lets_go(x, came, solids);
+		born_through(x, came);
 		// what was there before: as it lay, and what has arrived since a heap
 		const double grew = std::clamp(came, 0.0, solids), was = solids - grew;
 		const double bulk = x.grown > 0.0 ? std::min(was, x.grown_m3) / x.grown + std::max(was - x.grown_m3, 0.0) / packing : was / packing;

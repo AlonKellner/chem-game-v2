@@ -54,6 +54,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -73,7 +74,15 @@ def cache_dir():
     return d
 
 
+MARKS = ("CHEM_GOLDEN_MARK", "CHEM_BUDGET_MARK", "CHEM_RECORDS_MARK")
+
+
 def git(*args, cwd=ROOT, check=True, env=None):
+    if env is None and "merge-tree" in args:
+        # (Stage 1479) a merge tried and never made leaves no mark in the git directory, whoever asks: the drivers' marks
+        # go to a file thrown away (the train's merges_nothing had left the main checkout 270 lines to "make again")
+        with tempfile.TemporaryDirectory() as d:
+            return git(*args, cwd=cwd, check=check, env=dict(os.environ, **{m: os.path.join(d, m) for m in MARKS}))
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=env)
     if check and r.returncode != 0:
         raise SystemExit(f"land: git {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
@@ -315,6 +324,82 @@ def conflicts_said(b, with_main, found):
                      f"leave {b} out once {other} lands. Wait for it to land, merge main, then make land again "
                      "(the sign-off stands)")
     return lines
+
+
+def tip_of(b):
+    """A branch's (or commit's) tip: this machine's branch, else origin's; None where there is none."""
+    for ref in (f"refs/heads/{b}", f"refs/remotes/origin/{b}", b):
+        r = git("rev-parse", "--verify", "-q", ref + "^{commit}", check=False)
+        if r.returncode == 0:
+            return r.stdout.strip()
+    return None
+
+
+def merges_said(b, tip, main_tip, others, cwd=ROOT):
+    """(Stage 1479) What a merge of B at TIP would leave in conflict: (whether any, the lines to print)."""
+    with_main, found = queue_conflicts(tip, main_tip, others, cwd)
+    lines = [f"conflicts: {b} ({tip[:9]}) with main ({main_tip[:9]}): " + (", ".join(with_main) or "none")]
+    clashes = dict(found)
+    for o in others:
+        _, own = merged_probe(main_tip, o["tip"], cwd)
+        lines.append(f"  and with {o['branch']} ({o['tip'][:9]}), merged into main before it: "
+                     + (f"not tried, it conflicts with main itself in {', '.join(own)}" if own
+                        else ", ".join(clashes.get(o["branch"], [])) or "none more"))
+    return bool(with_main or found or any("not tried" in l for l in lines)), lines
+
+
+def conflicts(b, onto=""):
+    """(Stage 1479) `make conflicts B=stage-N [ONTO='stage-M ...']`: a merge tried, in no worktree, with no mark left."""
+    tips = {x: tip_of(x) for x in [b, *onto.split()]}
+    if not b or None in tips.values():
+        print("conflicts: no branch " + ", ".join(x for x, t in tips.items() if not t) if b
+              else "conflicts: B=stage-N [ONTO='stage-M ...']")
+        return 2
+    others = [{"branch": x, "tip": t} for x, t in tips.items() if x != b]
+    clash, lines = merges_said(b, tips[b], tip_of(MAIN), others)
+    print("\n".join(lines))
+    return 1 if clash else 0
+
+
+def self_test_1479():
+    """A trial merge names the files in conflict and leaves no mark, though the driver marks: in a scratch repository."""
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        def g(*a, env=env):
+            return subprocess.run(["git", *a], cwd=d, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        def branch_(name, **files):
+            g("checkout", "-q", "-b", name, "main")
+            for f, text in files.items():
+                with open(os.path.join(d, f), "w") as o:
+                    o.write(text)
+            g("add", "."), g("commit", "-qm", name)
+            tip = g("rev-parse", "HEAD")
+            g("checkout", "-q", "main")
+            return {"branch": name, "tip": tip}
+        g("init", "-q", "-b", "main")
+        mark = os.path.join(d, ".git", "records_remake")
+        g("config", "merge.marks.driver", f"echo x >> \"${{CHEM_RECORDS_MARK:-{mark}}}\"; true")
+        for f, text in {"a": "1\n", "r": "1\n", ".gitattributes": "r merge=marks\n"}.items():
+            with open(os.path.join(d, f), "w") as o:
+                o.write(text)
+        g("add", "."), g("commit", "-qm", "base")
+        one, two = branch_("one", a="2\n", r="2\n"), branch_("two", a="3\n", r="3\n")
+        three = branch_("three", c="c\n")
+        main_tip = g("rev-parse", "main")
+        saved = {k: os.environ.get(k) for k in env if k.startswith("GIT_")}
+        os.environ.update({k: env[k] for k in saved})
+        try:
+            clash, lines = merges_said("two", two["tip"], main_tip, [one, three], cwd=d)
+            assert clash and lines[0].endswith(": none") and lines[1].endswith(": a") and lines[2].endswith("none more"), lines
+            assert not merges_said("two", two["tip"], main_tip, [three], cwd=d)[0]
+            git("merge-tree", "--write-tree", one["tip"], two["tip"], cwd=d, check=False)
+            assert not os.path.exists(mark), "a trial merge left a mark"
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        subprocess.run(["git", "merge-tree", "--write-tree", one["tip"], two["tip"]], cwd=d, capture_output=True,
+                       env={k: v for k, v in env.items() if k not in MARKS})
+        assert os.path.exists(mark), "the test's driver marks when asked outside land.git, or it proves nothing"
 
 
 def moved_on(b):
@@ -2982,6 +3067,7 @@ def self_test(args):
     self_test_1023()
     self_test_1059()
     self_test_1447()
+    self_test_1479()
     self_test_1082()
     self_test_1203()
     self_test_1214()
@@ -3336,6 +3422,8 @@ def status(args):
 def main(argv):
     if argv[:1] == ["queue-signed"] and len(argv) == 4:  # (Stage 1018) BRANCH TIP REQUEST: by the inbox's sign-off
         return queue_signed(*argv[1:])
+    if argv[:1] == ["conflicts"]:  # (Stage 1479) BRANCH ['OTHER ...']
+        return conflicts(*argv[1:3])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "remake", "self-test"])
     p.add_argument("--no-push", action="store_true")

@@ -214,8 +214,7 @@ TEST_CASE("saltpetre's growth on a grain of 0.2 mm at 1 % and 30 C: its surface 
 				<< series << " (" << series / steps.surface << " of Miller's), the exact join " << exact << " (" << exact / steps.surface << "): the series "
 				<< series / exact << " of it");
 		CHECK(series <= steps.surface);
-		// the approximation's size, reported with no limit (it read 11 % at rest, 6 % stirred: a limit chosen after them is
-		// the user's word, the inbox on q1428; a later stage sets it)
-		CHECK(std::isfinite(series / exact));
+		// (Stage 1418) the approximation's size within the user's 15 % (q1428, 2026-12-25; it read 11 % at rest, 6 % stirred)
+		CHECK(std::fabs(series / exact - 1.0) <= 0.15);
 	}
 }

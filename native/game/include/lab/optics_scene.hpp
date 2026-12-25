@@ -1413,6 +1413,48 @@ OpticsParity optics_compare(const OpticsScene &scene, const uint8_t *rgba, int w
 double optics_exposure_target(double level);
 double optics_exposure_step(double exposure, double target, double dt);
 double optics_meter(const std::vector<double> &linear_rgb, int w, int h);
+// (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") After the spectrum and its colorimetry, what the
+// display does with a light as the eye takes it (linear sRGB at its exposure, the room's white 1), the per-pixel
+// source's own: Bezold-Bruecke (a light seen of a hue nearer yellow or blue by Purdy's shifts across 100 to 1000
+// trolands, between its own retinal illuminance, `cd_m2` the cd/m2 of its 1 through a pupil open to `adapting_cd_m2`,
+// and the display's of it; its OKLab lightness and chroma kept; optics_pupil_mm2 Watson and Yellott's pupil), then the
+// shoulder (past a knee, its brightest channel rolled off toward the display's white, BT.2446-1 Method C's form; hue
+// and chroma kept), both before the gamut (gamut_map); between them optics_whiten (BT.2446-1 6.1.8, request 1267's C:
+// past the room's white, CIELAB chroma lowered toward a grey at the shoulder's peak, L* and hue kept);
+// optics_display_light the three in turn at the room's lights' level and the display's exposure.
+double optics_pupil_mm2(double adapting_cd_m2);
+void optics_bezold_bruecke(double rgb[3], double cd_m2, double adapting_cd_m2);
+void optics_shoulder(double rgb[3]);
+void optics_whiten(double rgb[3]);
+void optics_display_light(double rgb[3], double level, double exposure);
+// (Stage 1275, GAME_SPEC §12.5 "A light past the display's white") The eye's glare: the veil each pixel of a picture
+// takes from the light past the display's white about it (`rgb`, linear, as the eye takes it: in the display's whites,
+// w x h, row by row), CIE 135/1999's total glare equation as a sum of Gaussians blurred on a pyramid; and the angle a
+// pixel subtends at the eye, `px_per_cm` pixels a centimetre of the bench (a person at the bench, half a metre from what
+// is shown at its own scale; Ui::eye_deg_per_px the view's).
+std::vector<double> optics_glare_veil(const std::vector<double> &rgb, int w, int h, double deg_per_px);
+double optics_eye_deg_per_px(double px_per_cm);
+// (Stage 1332, GAME_SPEC §12.5 "A light past the display's white") The eye's glare drawn, as the GPU's pass draws it
+// (the per-pixel source's glare, compiled as C++): the light past the display's white on a pyramid of `levels` (each a
+// half of the one under it, its pixels' means), each blurred by a Gaussian of GLARE_SIGMA of its pixels (the finest by
+// GLARE_FINE too) and taken up again, weighted (optics_glare_fit: least squares to optics_glare_veil's sum of Gaussians,
+// the reference's, at `deg_per_px` over a w x h picture). optics_glare_drawn: the veil of a picture (as optics_glare_veil
+// reads it); optics_glare_shown: a pixel as shown (sRGB, `rgba`) with its veil, its own light `rgb` (linear, as the eye
+// takes it), at the room's lights' `level` and the display's `exposure`: where the veil is none, as it was.
+struct OpticsGlare {
+	static constexpr int MOST = 12; // levels, at most
+	static constexpr int REACH = 4, FINE_REACH = 2; // the Gaussians' taps, each side
+	static constexpr double SIGMA = 1.2, FINE = 0.5; // their widths, in their level's pixels
+	static constexpr int HEAD = MOST + 4 + REACH + FINE_REACH + 2; // (the per-pixel source's GLARE_HEAD)
+	int levels = 0; // none: no glare
+	double deg_per_px = 0.0;
+	float weight[MOST + 1] = {}; // each level's; the last, the finest level's narrower Gaussian
+};
+OpticsGlare optics_glare_fit(double deg_per_px, int w, int h);
+// the pass's head (the per-pixel source's glare_head): the weights, the levels, w and h, the Gaussians' taps
+void optics_glare_head(const OpticsGlare &glare, int w, int h, float head[OpticsGlare::HEAD]);
+std::vector<double> optics_glare_drawn(const std::vector<double> &rgb, int w, int h, const OpticsGlare &glare);
+void optics_glare_shown(uint8_t rgba[4], const double rgb[3], const double veil[3], double level, double exposure);
 
 // ---- invariants (GAME_SPEC §18): "" or the failure, starting with its id
 

@@ -4,9 +4,11 @@ beyond its instrument's resolution is recorded, not waited for, and listed here 
 stage lands first and its moved readings are approved after. A reading the user does not take becomes a fix-forward
 stage, as main's other failures do.
 
-    approvals.py list [--full]        # what waits for the user, a list a record made again (make approvals; FULL=1)
+    approvals.py list [--full] [--all]  # what waits for the user, one a move on main (make approvals; FULL=1; ALL=1:
+                                      # those of stages not landed named too)
     approvals.py bisect N[,M] | all   # (Stage 631) who moved a train's lists, on GitHub's runners (make approvals BISECT=)
     approvals.py done N[,M] | all     # those the user has looked at and taken (make approvals DONE=)
+    approvals.py drop stage-N WHY     # (Stage 1474) a stage given up: its lists put in withdrawn/ (make approvals DROP=N)
     approvals.py banner               # at every make: how many lists wait
     approvals.py add WHAT [WHO]       # a list from stdin (the Makefile's sessions)
     approvals.py --self-test
@@ -258,6 +260,31 @@ def ranked(old, new, measured=lambda name: False):
             "beyond_only": [g for g in order if 1.0 < g["x"] <= BIG and not measured(g["name"])][:SHOWN]}
 
 
+def landed_by(r, path):
+    """Commit R of main's line, which moved the record PATH, attributed: its merge's stage, or (a train's records commit)
+    the merges since the record last changed."""
+    moved, changed = movers(path), set((_git("log", "--first-parent", "--diff-merges=first-parent", "--format=%H", r, "--", path) or "").split())
+    line = []  # (main's first-parent line back from the records' commit to the one before that changed them)
+    for c, _, subj in (l.partition(" ") for l in (_git("log", "--first-parent", "--format=%H %s", "-n",
+                                                        str(LOOK_BACK), r) or "").splitlines()):
+        if c != r and c in changed:
+            break
+        line.append((c, subj))
+    merges = [(c, MERGE.match(subj).group(1)) for c, subj in reversed(line) if MERGE.match(subj)]
+    subject = (_git("log", "-1", "--format=%s", r) or "").strip()
+    own = MERGE.match(subject)
+    stages = [(r, own.group(1))] if own else merges
+    if len(stages) == 1:
+        mover = f"Stage {stages[0][1]} (its land on main changed the record: {r[:9]})"
+    elif stages:
+        mover = (f"one of Stages {', '.join(s for _, s in stages)} (a train's records, {r[:9]}): "
+                 "make approvals BISECT=n finds which")
+    else:
+        mover = f"its records commit {r[:9]} on main, after no stage's merge"
+    return {"state": "landed", "mover": mover, "stages": stages, "old": moved.get(r) or f"{r}^1", "new": r, "records": r,
+            "path": path}
+
+
 def attributed(entry):
     """Who moved list ENTRY's record, from git: {"state": landed | branch | unknown, "mover": a sentence, "stages":
     the candidates [(sha, stage)] oldest first (one: it), "old"/"new": the revisions its record is read at, "records": the
@@ -269,27 +296,9 @@ def attributed(entry):
     main = "origin/main" if _git("rev-parse", "-q", "--verify", "origin/main") else "main"
     if eid and full and _git("merge-base", "--is-ancestor", full, main) is not None:
         after = (_git("rev-list", "--first-parent", "--reverse", f"^{full}", main) or "").split()
-        r = next((c for c in after if _changes(c, path)), None)
+        r = next((c for c in after if c in movers(path)), None)
         if r:
-            line = []  # (main's first-parent line back from the records' commit to the one before that changed them)
-            for c, _, subj in (l.partition(" ") for l in (_git("log", "--first-parent", "--format=%H %s", "-n",
-                                                                str(LOOK_BACK), r) or "").splitlines()):
-                if c != r and _changes(c, path):
-                    break
-                line.append((c, subj))
-            merges = [(c, MERGE.match(subj).group(1)) for c, subj in reversed(line) if MERGE.match(subj)]
-            subject = (_git("log", "-1", "--format=%s", r) or "").strip()
-            own = MERGE.match(subject)
-            stages = [(r, own.group(1))] if own else merges
-            if len(stages) == 1:
-                mover = f"Stage {stages[0][1]} (its land on main changed the record: {r[:9]})"
-            elif stages:
-                mover = (f"one of Stages {', '.join(s for _, s in stages)} (a train's records, {r[:9]}): "
-                         "make approvals BISECT=n finds which")
-            else:
-                mover = f"its records commit {r[:9]} on main, after no stage's merge"
-            return {"state": "landed", "mover": mover, "stages": stages, "old": f"{r}^1", "new": r, "records": r,
-                    "path": path}
+            return landed_by(r, path)
     branch = entry.get("branch") or ""
     tip = (_git("rev-parse", "-q", "--verify", f"refs/heads/{branch}") or "").strip() if branch else ""
     if eid and full and tip and _git("merge-base", "--is-ancestor", full, tip) is not None:
@@ -309,12 +318,6 @@ def attributed(entry):
 LOOK_BACK = 400  # first-parent commits looked back for the one before that changed a record
 
 
-def _changes(commit, path):
-    """Whether COMMIT changed PATH from its first parent (a merge's own change: main's line)."""
-    return subprocess.run(["git", "-C", repo(), "diff", "--quiet", f"{commit}^1", commit, "--", path],
-                          capture_output=True).returncode == 1
-
-
 def judged(path, entry, full=False):
     """ENTRY (its file PATH) attributed and ranked: its attribution kept in the file once landed (a bisect's too), its
     ranking kept beside the two records' blobs it was made from."""
@@ -326,7 +329,7 @@ def judged(path, entry, full=False):
                                           if entry.get("attributed", {}).get("bisected") else {})}
             _keep(path, entry)
             a = entry["attributed"]
-    if a.get("state") == "unknown":
+    if a.get("state") == "unknown" or not a.get("path"):
         return a, None
     texts = [_text(at, a["path"]) for at in (a["old"], a["new"])]
     blobs = [hashlib.sha1(t.encode()).hexdigest() if t is not None else "" for t in texts]
@@ -405,6 +408,300 @@ def summary(r, full=False):
     return lines
 
 
+# ---------------------------------------------------------------- (Stage 1474) what of them is the user's to see
+
+# A list is written each time a record is made again, by the branch (or the train) that made it: 461 waited on
+# 2026-12-25, 367 of them of branches not landed (one branch's alone 110), the rest several times the same move. The user
+# sees one entry for each experiment and landing: what main's record moved by, under the stage whose land moved it.
+# Nothing is deleted: superseded/ and withdrawn/ hold what is put aside, each with its `why`.
+
+STAGE = re.compile(r"\bstage-(\d+)\b")
+_LINE, _HEADS, _MOVES = {}, {}, {}
+
+
+def head_at(head):
+    """The first commit of main's line that holds commit HEAD, HEAD itself where it is on the line; None where main does
+    not hold it. Each head asked once: a branch's hundred lists are of a few heads."""
+    line = main_line()
+    key = (repo(), line[-1][0] if line else "", head)
+    if key not in _HEADS:
+        got = None
+        full = (_git("rev-parse", "-q", "--verify", f"{head}^{{commit}}") or "").strip() if head else ""
+        if full and _git("merge-base", "--is-ancestor", full, main_ref()) is not None:
+            # (every descendant, then the earliest on the line: with --first-parent git finds a merge's own tip alone)
+            holds = set((_git("rev-list", "--ancestry-path", f"{full}..{main_ref()}") or "").split())
+            got = full if any(sha == full for sha, _, _ in line) else next((sha for sha, _, _ in line if sha in holds), None)
+        _HEADS[key] = (full, got)
+    return _HEADS[key]
+
+
+BACK = 8  # records of main looked back at, for one brought back
+
+
+def movers(path):
+    """{commit: the one its record is compared with} of main's line whose record PATH was new to main: beyond a reading's
+    resolution of each of the BACK records main had before. A merge may bring an older record back and a later train make
+    the newer again (648 and 3c5ccdede did, 2026-12-23): neither is a move, and the next is compared with the last that
+    was new, not with what stood there by mistake (Critic's triage, 2026-12-25). Asked once a path."""
+    line = main_line()
+    key = (repo(), line[-1][0] if line else "", path)
+    if key not in _MOVES:
+        had, before, got, stood = [], None, {}, None  # (STOOD: main's record before the last mover)
+        records = {sha for sha, _, stage in line if stage is None}  # (a train's records commits)
+        said = _git("log", "--first-parent", "--diff-merges=first-parent", "--reverse", "--raw", "--no-abbrev", "--format=%H",
+                    f"--since={SINCE}", main_ref(), "--", path) or ""
+        sha = None
+        for l in said.splitlines():
+            if not l.startswith(":"):
+                sha = l.strip() or sha
+                continue
+            was, blob = l.split()[2:4]
+            if not had and was.strip("0"):  # (what stood before the first looked at)
+                had.append((was, _git("cat-file", "blob", was)))
+            if any(blob == b for b, _ in had) or not blob.strip("0"):
+                continue
+            text = _git("cat-file", "blob", blob)
+            if not any(same_within(t, text) for _, t in had[-BACK:]):
+                got[sha], before, stood = before, sha, had[-1][1] if had else None
+            elif sha in records and before in got and stood is not None and same_within(stood, text):
+                before = got.pop(before)  # (a merge's record its own train made good at once: it never stood on main)
+            had.append((blob, text))
+        _MOVES[key] = got
+    return _MOVES[key]
+
+
+SINCE = "2026-12-19"  # (Stage 597's day: before it, a move waited for the user before its land)
+
+
+def same_within(old, new):
+    """Whether two records' texts hold the same readings, each within its resolution."""
+    mv = moves(old, new)
+    return mv is not None and not any(m[5] > 1.0 for m in mv)
+
+
+_REF = {}
+
+
+def main_ref():
+    if repo() not in _REF:
+        _REF[repo()] = "origin/main" if _git("rev-parse", "-q", "--verify", "origin/main") else "main"
+    return _REF[repo()]
+
+
+def main_line():
+    """Main's first-parent line, oldest first: [(sha, commit time, the stage its merge landed or None)]."""
+    if repo() not in _LINE:  # (once a run: main moving meanwhile is the next run's)
+        tip = (_git("rev-parse", main_ref()) or "").strip()
+        got = []
+        for l in reversed((_git("log", "--first-parent", "--format=%H %ct %s", tip) or "").splitlines()):
+            sha, at, subject = (l.split(" ", 2) + [""])[:3]
+            m = MERGE.match(subject)
+            got.append((sha, int(at), m.group(1) if m else None))
+        _LINE[repo()] = got
+    return _LINE[repo()]
+
+
+def stages_of(entry):
+    """The stages a list is of: its branch's, else those its WHO names (a train's); [] where none is named."""
+    m = STAGE.fullmatch(entry.get("branch") or "")
+    return [m.group(1)] if m else STAGE.findall(entry.get("who") or "")
+
+
+def landings(entry):
+    """Where on main's line (indices) the stages of ENTRY landed after it was listed, and the stages not landed."""
+    line, at = main_line(), entry.get("at", 0)
+    where_ = {sha: k for k, (sha, _, _) in enumerate(line)}
+    full, first = head_at(entry.get("head") or "")
+    stages = stages_of(entry)
+    got, waits = [], []
+    for s in stages:
+        k = next((k for k, (_, t, n) in enumerate(line) if n == s and t >= at - 1), None)
+        if k is None:
+            k = held_whole(s, at)
+        if k is None:
+            waits.append(s)
+        else:
+            got.append(k)
+    if first and first != full:  # (its own commit is on main, by its stage's merge or by another's that held it whole)
+        return sorted(set(got) | {where_[first]}), []
+    return sorted(set(got)), waits
+
+
+def held_whole(stage, at):
+    """Where on main's line another stage's land brought STAGE's branch whole (721 and 753 inside 1179, 2026-12-25: no merge
+    of their own names), after AT; None where main does not hold its tip."""
+    for ref in (f"refs/heads/stage-{stage}", f"refs/remotes/origin/stage-{stage}"):
+        full, first = head_at(ref)
+        if first and first != full:
+            k = next(k for k, (sha, _, _) in enumerate(main_line()) if sha == first)
+            if main_line()[k][1] >= at - 1:
+                return k
+    return None
+
+
+def moved_at(k, path):
+    """The commit by which the landing at K of main's line moved PATH: its merge, or the records its train made after its
+    last merge; None where main's record did not move with it."""
+    line = main_line()
+    if line[k][0] in movers(path):
+        return line[k][0]
+    made = False
+    for sha, _, stage in line[k + 1:]:
+        if stage is not None:
+            if made:
+                return None  # (the next train's)
+            continue
+        made = True
+        if sha in movers(path):
+            return sha
+    return None
+
+
+def there(stage):
+    """Whether stage STAGE's branch is still there, here or on GitHub."""
+    refs = (_git("for-each-ref", "--format=%(refname)", f"refs/heads/stage-{stage}", f"refs/remotes/origin/stage-{stage}") or "").split()
+    return bool(refs)
+
+
+def placed(entry):
+    """(state, key, why): "shown" (on main: KEY one move of one record; or not known whose it is: never hidden), "waits"
+    (WHY its stages, not landed), "superseded" (landed, and main's record did not move with it), "withdrawn" (its branches gone)."""
+    stages, eid = stages_of(entry), id_of(entry)
+    if not main_line():
+        return "shown", None, "main cannot be read"
+    got, waits = landings(entry)
+    if not got:
+        if not stages:
+            branch, (full, first) = entry.get("branch") or "", head_at(entry.get("head") or "")
+            if branch in ("", "main", "(detached)") or first:
+                return "shown", None, "whose it is, is not known"
+            if _git("for-each-ref", "--format=%(refname)", f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"):
+                return "waits", None, branch  # (a trial's: try-693-1135's build never landed)
+            return "withdrawn", None, f"no branch {branch} is left, and its build never landed"
+        if not any(there(s) for s in waits):
+            return "withdrawn", None, f"no branch of Stage {', '.join(waits)} is left, and none landed"
+        return "waits", None, ", ".join(waits)
+    if not eid or not (entry.get("what") or "").startswith("golden"):
+        return "shown", (entry.get("what"), main_line()[got[0]][0]), ""
+    for k in got:
+        c = moved_at(k, f"bench/verify/{eid}.readings.jsonl")
+        if c:
+            return "shown", (eid, c), ""
+    if waits:
+        return "waits", None, ", ".join(waits)
+    names = ", ".join(sorted({main_line()[k][2] or main_line()[k][0][:9] for k in got}))
+    return "superseded", None, f"main's record of {eid} did not move with Stage {names}"
+
+
+def aside(path, entry, folder, why):
+    """The list at PATH put in FOLDER with WHY: never deleted (one there already by its name is the same list)."""
+    d = os.path.join(root(), folder)
+    os.makedirs(d, exist_ok=True)
+    if os.path.exists(path):  # (another session's look may have put it aside this second)
+        _keep(path, {**entry, "aside": why})
+        os.replace(path, os.path.join(d, os.path.basename(path)))
+
+
+KEYED_SINCE = 1797984000  # 2026-12-23
+
+
+def taken_moves():
+    """The moves (placed()'s keys) the user has taken, as done() kept them: another list of one is not asked again. One
+    taken before Stage 1474, or put in done/ by hand, is given its key here, once (KEYED_SINCE: older ones' branches wait
+    no more)."""
+    d, got = os.path.join(root(), "done"), set()
+    for name in os.listdir(d) if os.path.isdir(d) else []:
+        path = os.path.join(d, name)
+        try:
+            with open(path) as f:
+                e = json.load(f)
+            key = e.get("key")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if key is None and e.get("at", 0) >= KEYED_SINCE and main_line():
+            state, key, _ = placed(e)
+            if state == "shown":  # (its stage on main: else its move is not known yet, and looked for again)
+                key = list(key or [])
+                _keep(path, {**e, "key": key})
+        if key:
+            got.add(tuple(key))
+    return got
+
+
+def sorted_out():
+    """(shown, waiting, put aside): the lists as the user sees them, changing nothing. SHOWN [(path, entry, key)], one a
+    move, oldest first, its KEY placed()'s and the stages that listed it themselves; WAITING [(path, entry, stages)], a branch's latest of each experiment; ASIDE [(path, entry, folder, why)]."""
+    shown, waiting, aside_, by, last, taken = [], [], [], {}, {}, taken_moves()
+    for _, path, e in reversed(pending()):  # (the latest first)
+        state, key, why = placed(e)
+        if state in ("superseded", "withdrawn"):
+            aside_.append((path, e, state, why))
+        elif state == "waits":
+            mine = (e.get("who"), id_of(e) or e.get("what"))
+            if mine in last:
+                aside_.append((path, e, "superseded", f"{e.get('who')} made it again: {os.path.basename(last[mine])}"))
+            else:
+                last[mine] = path
+                waiting.append((path, e, why))
+        elif key is None:
+            shown.append((path, e, key))
+        elif key in taken:
+            aside_.append((path, e, "superseded", f"the same move on main ({key[1][:9]}), taken already"))
+        else:
+            by.setdefault(key, []).append((path, e))
+    for key, those in by.items():
+        stage = next((n for sha, _, n in main_line() if sha == key[1]), None)
+        those.sort(key=lambda pe: (stages_of(pe[1]) == [stage], pe[1].get("at", 0)), reverse=True)
+        shown.append((*those[0], (*key, *sorted({n for _, e in those for n in stages_of(e) if len(stages_of(e)) == 1}))))
+        aside_ += [(p, e, "superseded", f"the same move on main ({key[1][:9]}): {os.path.basename(those[0][0])}") for p, e in those[1:]]
+    return sorted(shown, key=lambda s: s[1].get("at", 0)), waiting, aside_
+
+
+def moved_by(key, eid):
+    """The attribution of a move on main: KEY (what, commit, the stages that listed it themselves). Of a train's several
+    stages, the one that listed this very move is its mover."""
+    what, commit, *listers = key
+    if what != eid:  # (sessions: no readings record of their own)
+        stage = next((n for sha, _, n in main_line() if sha == commit), None)
+        return {"state": "landed", "mover": f"Stage {stage} (landed {commit[:9]})" if stage else f"{commit[:9]} on main",
+                "stages": [[commit, stage]] if stage else [], "old": f"{commit}^1", "new": commit, "records": commit, "path": ""}
+    a = landed_by(commit, f"bench/verify/{eid}.readings.jsonl")
+    own = [s for s in a["stages"] if s[1] in listers]
+    if len(a["stages"]) > 1 and len(own) == 1:
+        a = {**a, "stages": own, "mover": f"Stage {own[0][1]} (it listed this move, made in its train's records: {commit[:9]})"}
+    return {**a, "stages": [list(s) for s in a["stages"]]}
+
+
+def view(tidy=True):
+    """The lists the user sees, numbered from 1: [(n, path, entry)], and those that wait for their land. TIDY: what is
+    superseded or withdrawn is put aside."""
+    shown, waiting, aside_ = sorted_out()
+    for path, e, folder, why in aside_ if tidy else ():
+        aside(path, e, folder, why)
+    out = []
+    for n, (path, e, key) in enumerate(shown):
+        if key and not (e.get("attributed") or {}).get("bisected"):
+            a = moved_by(key, id_of(e))
+            if e.get("attributed") != a:
+                e["attributed"] = a
+                if tidy:
+                    _keep(path, e)
+        out.append((n + 1, path, e))
+    return out, waiting
+
+
+def drop(stage, why):
+    """A stage given up: its lists put in withdrawn/, by name, with WHY."""
+    stage = stage.replace("stage-", "")
+    n = 0
+    for _, path, e in pending():
+        if stages_of(e) == [stage] and placed(e)[0] == "waits":
+            aside(path, e, "withdrawn", why or f"Stage {stage} was given up")
+            n += 1
+    print(f"approvals: {n} lists of Stage {stage} put in withdrawn/")
+    return 0
+
+
 # ---------------------------------------------------------------- (Stage 631) a train's lists bisected on the runners
 
 # each item (an experiment) verified against the record before, on the runners' build of one merge (no record written)
@@ -464,7 +761,7 @@ def bisect(which, run=on_runners, out=sys.stdout):
     several merges: the merge that moved each found by a binary search over those merges, each step one run on the
     runners (RUN(commit, ids, old) -> {id: verdict}; the lists sharing a step's commit in one run). The last merge is
     known to move it (the records commit's code is its), the one before the first known to hold (main's record held)."""
-    lists = pending()
+    lists = view()[0]
     want = {n for n, _, _ in lists} if which.strip() == "all" else {int(x) for x in re.findall(r"\d+", which)}
     searches = []
     for n, path, e in lists:
@@ -520,9 +817,19 @@ def brief(path, entry):
     return [f"moved by {a.get('mover')}"] + ([l.strip() for l in summary(r)] if r else entry.get("lines", [])[:20])
 
 
-def show(out=sys.stdout, full=False):
-    """(Stage 631) the lists, the one whose answer moved first, each attributed and its moves ranked."""
-    lists = pending()
+def show(out=sys.stdout, full=False, every=False):
+    """(Stage 631) the lists, the one whose answer moved first, each attributed and its moves ranked. (Stage 1474) Those
+    on main, one a move; EVERY: those of branches not landed too, unnumbered (nobody is asked about them yet)."""
+    lists, waiting = view()
+    if waiting:
+        by = {}
+        for _, e, stages in waiting:
+            by.setdefault(f"Stage {stages}" if stages[:1].isdigit() else stages, []).append(id_of(e) or e.get("what"))
+        print(f"approvals: {len(waiting)} more wait for their stage to land, not asked yet (ALL=1: which): "
+              + "; ".join(f"{k} {len(v)}" for k, v in sorted(by.items(), key=lambda kv: -len(kv[1]))[:8])
+              + (f"; {len(by) - 8} more" if len(by) > 8 else ""), file=out)
+        for k, v in sorted(by.items()) if every else ():
+            print(f"    {k}: {', '.join(sorted(v))}", file=out)
     if not lists:
         print("approvals: nothing waits for the user", file=out)
         return 0
@@ -551,21 +858,53 @@ def show(out=sys.stdout, full=False):
 
 
 def done(which):
-    """The lists WHICH ("all", or numbers as list shows them) moved to done/: taken by the user."""
-    lists = pending()
+    """The lists WHICH ("all", or numbers as list shows them) moved to done/: taken by the user. (Stage 1474) Never one
+    of a stage not landed: nobody was shown it."""
+    lists = view()[0]
     want = {n for n, _, _ in lists} if which.strip() == "all" else {int(x) for x in re.findall(r"\d+", which)}
     os.makedirs(os.path.join(root(), "done"), exist_ok=True)
     moved = 0
-    for n, path, _ in lists:
+    for n, path, e in lists:
         if n in want:
+            key = placed(e)[1]
+            if key:
+                _keep(path, {**e, "key": list(key)})
             os.replace(path, os.path.join(root(), "done", os.path.basename(path)))
             moved += 1
     print(f"approvals: {moved} taken, {len(lists) - moved} wait")
     return 0
 
 
-def banner():
-    n = len(pending())
+def view_key():
+    d = os.path.join(root(), "pending")
+    names = sorted(n for n in os.listdir(d) if n.endswith(".json")) if os.path.isdir(d) else []
+    return hashlib.sha1("\n".join([(_git("rev-parse", main_ref()) or "").strip(), *names]).encode()).hexdigest() if names else ""
+
+
+def count():
+    """How many entries the user would see, worked out and kept for the banner."""
+    key = view_key()
+    n = len(sorted_out()[0]) if key else 0
+    os.makedirs(root(), exist_ok=True)
+    _keep(os.path.join(root(), "view.json"), {"key": key, "shown": n})
+    return n
+
+
+def banner(start=subprocess.Popen):
+    """At every make, so it works nothing out itself: the number last kept, and where main or the lists have changed since,
+    another process counts for the next make."""
+    try:
+        with open(os.path.join(root(), "view.json")) as f:
+            was = json.load(f)
+    except (OSError, ValueError):
+        was = {}
+    key, n = view_key(), was.get("shown", 0)
+    if not key:
+        return 0
+    if key not in (was.get("key"), was.get("counting")):
+        _keep(os.path.join(root(), "view.json"), {**was, "counting": key})  # (once for each change, not at each make)
+        start([sys.executable, "-I", os.path.abspath(__file__), "count"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL, start_new_session=True)
     if n:
         print(f"!! approvals: {n} list{'s' if n > 1 else ''} of readings recorded beyond their resolution wait for "
               "the user (make approvals)", file=sys.stderr)
@@ -710,17 +1049,199 @@ def self_test_631():
     print("approvals: self-test 631 ok")
 
 
+def self_test_1474():
+    """(Stage 1474) what the user sees: one entry a move of main's record, under the stage whose land moved it; a branch's
+    lists wait for its land; an older record a merge brought back is no move; nothing is deleted."""
+    import contextlib
+    import io
+
+    def rec(*values):
+        return "".join(json.dumps({"do": f"s{k}", "i": k, "readings": {"water celsius": [v, 0.1]}}) + "\n" for k, v in enumerate(values))
+    a, b, c = rec(20.0, 30.0), rec(20.0, 35.0), rec(20.0, 41.0)
+    with tempfile.TemporaryDirectory() as d:
+        repo_, lists = os.path.join(d, "repo"), os.path.join(d, "lists")
+        os.environ["CHEM_APPROVALS"], os.environ["CHEM_APPROVALS_REPO"] = lists, repo_
+        clock = [int(time.time()) - 5000]
+
+        def g(*args):
+            clock[0] += 10
+            at = {"GIT_AUTHOR_DATE": f"{clock[0]} +0000", "GIT_COMMITTER_DATE": f"{clock[0]} +0000"}
+            return subprocess.run(["git", "-C", repo_, *args], check=True, capture_output=True, text=True,
+                                  env={**os.environ, **at}).stdout.strip()
+
+        def put(msg, **records):
+            os.makedirs(os.path.join(repo_, "bench", "verify"), exist_ok=True)
+            for name, text in records.items():
+                with open(os.path.join(repo_, "bench", "verify", f"{name}.readings.jsonl"), "w") as f:
+                    f.write(text)
+            g("add", "-A")
+            g("commit", "-q", "--allow-empty", "-m", msg)
+
+        def list_(who, eid, note):
+            clock[0] += 10
+            with contextlib.redirect_stderr(io.StringIO()):
+                path = listed(f"golden records ({eid}) made again", [f"MOVED      {eid}: {note}"], who=who, cwd=repo_)
+            with open(path) as f:
+                e = json.load(f)
+            e["at"] = clock[0]
+            _keep(path, e)
+            return os.path.basename(path)
+
+        def fresh():
+            for kept in (_LINE, _HEADS, _MOVES, _REF):
+                kept.clear()
+
+        def seen():
+            fresh()
+            out = io.StringIO()
+            show(out, every=True)
+            shown, waiting = view()
+            return out.getvalue(), [os.path.basename(p) for _, p, _ in shown], [os.path.basename(p) for p, _, _ in waiting]
+
+        def held(folder):
+            at = os.path.join(lists, folder)
+            return set(os.listdir(at)) if os.path.isdir(at) else set()
+        os.makedirs(repo_)
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "t@t")
+        g("config", "user.name", "t")
+        put("the records", x=a, y=a, z=a)
+        # stage 1 makes x again twice, stage 2 records the same move, stage 7 is given up
+        g("checkout", "-q", "-b", "stage-1")
+        put("stage 1: its code")
+        early = list_("stage-1", "x", "44.6 -> 54.9, a build that never landed")
+        late = list_("stage-1", "x", "30 -> 35")
+        still = list_("stage-1", "z", "30 -> 30.4, which its last build took back")
+        put("stage 1: x", x=b)
+        g("checkout", "-q", "-b", "stage-2", "main")
+        put("stage 2: its code")
+        twin = list_("stage-2", "x", "30 -> 35, main's own")
+        g("checkout", "-q", "-b", "stage-7", "main")
+        put("stage 7: its code")
+        gone = list_("stage-7", "y", "30 -> 99")
+        g("checkout", "-q", "main")
+        text, shown, waiting = seen()
+        assert shown == [] and set(waiting) == {late, still, twin, gone} and held("superseded") == {early}, (text, shown, waiting)
+        assert "nothing waits for the user" in text and "4 more wait for their stage" in text and "Stage 1: x, z" in text, text
+        with contextlib.redirect_stdout(io.StringIO()):
+            done("all")
+        assert held("done") == set() and len(pending()) == 4  # (nobody was shown them: not taken)
+        # both land; then a merge brings the old x back, and its train makes the newer again: no move
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 1: x", "stage-1")
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 2: its own", "stage-2")
+        g("checkout", "-q", "-b", "stage-3", "main~2")
+        put("stage 3: its code")
+        old = list_("stage-3", "x", "35 -> 30")
+        g("checkout", "-q", "main")
+        g("merge", "-q", "--no-ff", "--no-commit", "stage-3")
+        put("Merge Stage 3: an older x with it", x=rec(20.0, 30.01))
+        put("The train: x's records", x=rec(20.01, 35.0))
+        text, shown, waiting = seen()
+        assert shown == [late] and waiting == [gone], (text, shown, waiting)
+        assert "moved by Stage 1 (its land" in text and "30 -> 35" in " ".join(text.split()), text
+        assert held("superseded") == {early, still, twin, old}, held("superseded")
+        with open(os.path.join(lists, "superseded", still)) as f:
+            assert "main's record of z did not move with Stage 1" in json.load(f)["aside"]
+        # taken once: another list of the same move is not asked again; the next move is
+        with contextlib.redirect_stdout(io.StringIO()):
+            done("1")
+        again = list_("stage-2, on the train", "x", "30 -> 35, once more")
+        with open(os.path.join(lists, "pending", again)) as f:
+            e = json.load(f)
+        _keep(os.path.join(lists, "pending", again), {**e, "head": g("rev-parse", "stage-2"), "branch": "(detached)"})
+        g("checkout", "-q", "-b", "stage-4", "main")
+        put("stage 4: its code")
+        fourth = list_("stage-4", "x", "35 -> 41")
+        put("stage 4: x", x=c)
+        g("checkout", "-q", "main")
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 4: x", "stage-4")
+        text, shown, _ = seen()
+        assert shown == [fourth] and again in held("superseded") and "35 -> 41" in " ".join(text.split()), (text, shown)
+        # a stage given up by name; a branch gone; one whose stage nobody can name is shown
+        five = [list_("stage-5", "y", "1"), list_("stage-6", "y", "2")]
+        for n in (5, 6):
+            g("branch", f"stage-{n}")
+        for name, n in zip(five, (5, 6)):
+            p = os.path.join(lists, "pending", name)
+            with open(p) as f:
+                e = json.load(f)
+            _keep(p, {**e, "branch": f"stage-{n}"})
+        fresh()
+        with contextlib.redirect_stdout(io.StringIO()):
+            drop("stage-5", "given up")
+        g("branch", "-D", "stage-6")
+        nobody = list_("a trial", "y", "3")
+        text, shown, waiting = seen()
+        assert held("withdrawn") == set(five) and set(shown) == {fourth, nobody} and waiting == [gone], (text, shown, waiting)
+        everything = held("pending") | held("superseded") | held("withdrawn") | held("done")
+        assert everything >= {early, late, still, twin, old, again, fourth, gone, nobody, *five}  # (nothing deleted)
+        # a stage another's land brought whole: its list is the user's, not left waiting; one put in done/ by hand is taken
+        g("checkout", "-q", "-b", "stage-8", "main")
+        put("stage 8: its code", w=a)
+        g("checkout", "-q", "main")
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 11: w", "stage-8")
+        g("checkout", "-q", "stage-8")
+        put("stage 8: w", w=b)
+        g("checkout", "-q", "-b", "stage-9")
+        put("stage 9: on stage 8")
+        g("checkout", "-q", "stage-8")
+        inside = list_("stage-8", "w", "30 -> 35")
+        with open(os.path.join(lists, "pending", inside)) as f:
+            e = json.load(f)
+        _keep(os.path.join(lists, "pending", inside), {**e, "head": "0" * 9})  # (its branch made again since)
+        g("checkout", "-q", "main")
+        assert inside in seen()[2]
+        g("merge", "-q", "--no-ff", "-m", "Merge Stage 9: with stage 8", "stage-9")
+        text, shown, waiting = seen()
+        assert inside in shown and "moved by Stage 9 (its land" in text, (text, shown, waiting)
+        os.replace(os.path.join(lists, "pending", inside), os.path.join(lists, "done", inside))
+        nine = list_("stage-9, on the train", "w", "30 -> 35, its train's")
+        with open(os.path.join(lists, "pending", nine)) as f:
+            e = json.load(f)
+        _keep(os.path.join(lists, "pending", nine), {**e, "head": g("rev-parse", "stage-9"), "branch": "(detached)"})
+        assert nine not in seen()[1] and nine in held("superseded")
+        # a trial's branch, never landed: not the user's; withdrawn once it is gone
+        g("checkout", "-q", "-b", "try-1-2")
+        put("a trial: its code")
+        trial = list_("try-1-2", "y", "4")
+        g("checkout", "-q", "main")
+        text, shown, waiting = seen()
+        assert trial in waiting and trial not in shown and "    try-1-2: y" in text, (text, shown, waiting)
+        g("branch", "-D", "try-1-2")
+        assert trial not in seen()[1] and trial in held("withdrawn")
+        # the banner works nothing out: the last number, and one count started for each change
+        started = []
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            banner(start=lambda *a, **k: started.append(a[0][-1]))
+            banner(start=lambda *a, **k: started.append(a[0][-1]))
+        assert started == ["count"] and said.getvalue() == "", (started, said.getvalue())
+        assert count() == 2
+        with contextlib.redirect_stderr(said):
+            banner(start=lambda *a, **k: started.append(a[0][-1]))
+        assert started == ["count"] and "2 lists" in said.getvalue(), (started, said.getvalue())
+        del os.environ["CHEM_APPROVALS"], os.environ["CHEM_APPROVALS_REPO"]
+        fresh()
+    print("approvals: self-test 1474 ok")
+
+
 def main(argv):
     if argv[:1] == ["--self-test"]:
         self_test()
         self_test_631()
+        self_test_1474()
         return 0
     if argv[:1] == ["list"] or not argv:
-        return show(full="--full" in argv)
+        return show(full="--full" in argv, every="--all" in argv)
+    if argv[:1] == ["drop"] and len(argv) > 1:
+        return drop(argv[1], " ".join(argv[2:]))
     if argv[:1] == ["bisect"] and len(argv) > 1:
         return bisect(",".join(argv[1:]))
     if argv[:1] == ["done"] and len(argv) > 1:
         return done(",".join(argv[1:]))
+    if argv[:1] == ["count"]:
+        print(f"approvals: {count()} for the user")
+        return 0
     if argv[:1] == ["banner"]:
         try:
             return banner()
