@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1434.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1459.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -496,7 +496,7 @@ applied at once, through the primitives. Each application:
 
 The price is a dependence on the order of application, of first order in the step: at the game's
 step it amounts to a time shift of about one step (measured: 0.2% of the amount at the steepest
-moment of the malachite decomposition, `kinetics: halving the step halves the error`). The orders
+moment of the malachite decomposition, `kinetics: halving the step at least halves the error…`). The orders
 are fixed, so the result is deterministic.
 
 An earlier draft evaluated every rate from one frozen start-of-step state and scaled competing
@@ -1477,7 +1477,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   with its profile (§6 What is dissolved in a field). A link ages where the same two layers stay
   neighbours, its age carried with them; a layer made, an overturn, stirring or a stream's entrainment sets it to
   nought. (Stage 1357, `docs/TDD_1357_BOILING_FRONT_WIDENS.md`) A boil's bubbles blend the layers they rise through
-  (Stage 1192) and set no front to nought: it ages on, wider as it boils, until the blend makes the two one. A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
+  (Stage 1192) and set no front to nought: it ages on, wider as it boils, until the blend makes the two one. (Stage 1380, `docs/TDD_1380_BUBBLES_WIDEN_THE_FRONT.md`) Where its gas crosses the front, the front widens at an eddy diffusivity too, as one width: its age grows by dt (D̄ + K) / D̄, D̄ the dissolved matter's mean D, K a bubble column's axial dispersion at the gas's superficial velocity across it, u_G D_T / K = 13 Fr / (1 + 6.5 Fr^0.8), Fr = u_G / √(g D_T) (Kato and Nishiwaki 1971, `FlowLaw::dispersion`), no more than the bubbles' work in the two layers pays for, MIXING_EFFICIENCY u_G Σρh / Δρ (an erf front's potential energy over a step's, g Δρ σ² / 2 a square metre); none where no gas crosses it (§20 `front_widened_by_bubbles_alone`). A parcel landing between two front-joined layers (Stage 704) mixes into the nearer and thickens the front:
   its age grows by what a front of the parcel's thickness takes. A save from before the stage loads its column links
   `SETTLED`. **FP1** (§18).
 - **Its field** (Stage 420; T-SEP-1, `docs/roadmap/SEPARATION.md`; `docs/TDD_420_FIELD.md`). A column feels its
@@ -5494,7 +5494,9 @@ of every ray through its area, and its colour is their average (a box filter).
       the liquid stands level to a lip a stream runs over (over a dry lip that holds, its edge
       comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
-      the stream ends on the surface it lands on.
+      the stream ends on the surface it lands on. A stream is always on its own vessel's layer, by
+      the one rule its glass is on (Stage 1354: a pipette's stream was the bench's while its glass was
+      the hand's, behind its own glass).
     An upside-down vessel's stream is a column, as before. (Stage 475; the user, 2026-12-14: "the pouring animation
     should look similar for now") A powder's leaves the lip as a liquid's does, one body along the same path from its
     lip's head and turn, as wide as it runs as it stands (its grains' own volume over their packing), its grains a
@@ -6223,6 +6225,28 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   viewer read it as they read any glow. The scene's key changes with the load, quantised to 5 % steps of
   each element's amount, so a fading flame is traced again only as it changes by a step.
 
+**A light past the display's white** (Stage 1275; `docs/TDD_1275_FLAME_EDGES.md`; `docs/DATA_SOURCES.md`,
+"Bezold-Bruecke (Stage 1275)"; `data/display.json`). After the spectrum and its colorimetry, and before the gamut, the
+display shows a light as the eye takes it (linear sRGB at its exposure, the room's white 1) through three rules, the
+per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`; `lab::optics_display_light`):
+- **Bezold-Bruecke**: a light is seen of a hue nearer yellow or blue as its retinal illuminance rises. Its OKLab hue is
+  a spectral light's, moved by Purdy's measured shift of the matching wavelength across 100 to 1000 trolands, as far
+  as the light's retinal illuminance (its luminance, the room's white 100 cd/m² at the lights' level, through a pupil
+  open to the room's white: Watson and Yellott's unified formula) passes the display's of it (a 100 cd/m² display, a
+  pupil open to it); under 100 trolands none, past 1000 held; its lightness and chroma kept. The purples move as the
+  spectrum's ends do. What is lit never moves: the display shows it at its luminance or brighter.
+- **The whitening** (BT.2446-1 §6.1.8; the user's choice C, request 1267, over Stage 82's chroma kept): past the
+  room's white (CIELAB L* 100) a light's CIELAB chroma is lowered by (L* − 100) / (L* at the shoulder's peak − 100),
+  its L* and hue kept, so the brightest light the display shows is a grey, as a very bright light looks. At or under
+  the room's white nothing changes. One rule for every light.
+- **The shoulder**: BT.2446-1 Method C's form (linear to a knee, then logarithmic, continuous in slope) on the pixel's
+  brightest channel, after the whitening, its hue and chroma kept (Stage 82's rule): the room's white at 95 % of the display's signal
+  (BT.2408-9), 1000 room whites at the display's white, brighter flat. Below the knee (0.86) a light is as it was.
+  The wall is shown through it too.
+- **Not drawn: the eye's glare** (CIE 135/1999's veil of the light past the display's white). A reference of it, CIE's
+  total glare equation as Gaussians on a pyramid (`lab::optics_glare_veil`), is held to the equation; drawing it is a
+  stage of its own, built only if the reference meets its limit (`data/simplifications.json` `display_glare`).
+
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
 - **The solver** (run at build time by `chem_flamegen`, as `chem_glassgen` makes the glassware): an axisymmetric
@@ -6853,6 +6877,13 @@ cabinet, unlimited). Items:
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
   air between counted; shut within 0.05 mL, and said ("... filled to N mL from tap"). The vessel taken from under it:
   shut, and said. Its handle turned by hand lets the fill go. A save holds a fill under way.
+  (Stage 1386, the user's: "the tap drawn facing the player, spout from the back toward the viewer"; the inbox's q1399)
+  **Seen from the front**: its footprint is what hangs over its sink, 4 squares along the bench by 2, its nozzle at its
+  middle, the sink centred under it; vessels stand under it as a flask under a burette. Its pillar stands at the sink's
+  back down to the bench, behind what stands in the sink: a press there takes the vessel in front, the tap where nothing
+  is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
+  its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
+  it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
 - **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
   (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
   to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
@@ -8803,7 +8834,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   spoilt: ..."), and saved (history, not digested). The screen shows a card over the bench: "The bench is spoilt",
   the mistake, "Hint: ..." and two choices, never forced: **start again** (the bench as it was opened, as the clock's
   reset gives it, the hand emptied, its spoils untold) and **go on** (the card away, the bench as it is). Puzzle 2
-  declares its walkthrough's mistake, the acid onto the water.
+  declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
+  bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
+  met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -9612,6 +9645,21 @@ be edited): a level edited is another challenge (T-COM-1).
   41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
   with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
   meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
+  (Stage 1402, Playtest's finding: 1362 left puzzle 18 unsolvable, its weights hidden with what the lumps are) What a
+  secret bench keeps is its own data's: `"secret"` is `true`, or a rule `{"items": [...], "hides": [...]}`, or a list of
+  rules. A rule covers the vessels it names (none: all) and keeps any of `contents` (what it holds, its spectrum, where
+  its numbers come from), `mass` (its contents' weight, told as "N g in it" where kept back from nothing else), `volume`
+  (the room its solids and liquids take), `ph` (unmeasured), `pressure`, `conductivity`; none named: contents, mass, ph,
+  pressure and conductivity, as `true`. A vessel keeps what any rule covering it keeps; the rest is told. Puzzle 18 tells
+  its lumps' weights and keeps their room, and its glass tells its level. Every secret puzzle is played by what the
+  screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
+  (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
+  "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
+  (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
+  volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
+  room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
+  numbers. No secret puzzle's vessel tells both (18's glass keeps its weight, its lumps their room).
 - **The player's own label** (Stage 1170). Any vessel, on any bench, takes a second label of the player's, at most 24
   characters (the command `relabel`, `{"item", "text"}`; empty clears it), shown under its first and spoken by the
   element tree; saved with the item, not digested. A goal may read it (Flow's `labelled` term, a later stage).
@@ -9634,6 +9682,9 @@ be edited): a level edited is another challenge (T-COM-1).
   `docs/TDD_1292_LABEL_FOLLOW_UP.md`; saved, not digested), whatever it holds by then. A given label and a marker have
   none. A mystery label on a bench that is not secret is never checked: the bench opens, with a warning naming the
   vessel.
+  (Stage 1416, q1464) A secret puzzle's vessels whose answer is the puzzle each wear a mystery label, the same guess on
+  each so that none gives itself away; solving the bench turns them over. First puzzle 27, Hold the salt: six cups, each
+  "salt water", right on the three that hold salt.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are
@@ -10835,7 +10886,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
 
 Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
 calculator, which given two molecules tells me their reaction"; the inbox's q1384, as recommended, with its conditions).
-This section is the prediction, the lab's side; the screen that draws it comes after.
+The prediction is the lab's side (Stage 1391); its screen, on a substance's page, is Stage 1404's (below).
 
 - **It asks the engine, not a table of rules** (`lab::predict::predict`, `lab/predict.hpp`): a hidden test tube is a
   fresh `Lab`, opened from a bench as any bench is, on the tables the bench runs on. The first substance (and an acid or
@@ -10885,6 +10936,40 @@ This section is the prediction, the lab's side; the screen that draws it comes a
   as the tube splits it, the second poured into the first (a solid tipped), run to the same time. With the same glassware
   it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
   solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
+- **Its screen: on a substance's page** (Stage 1404, `docs/TDD_1404_CALCULATOR_SCREEN.md`, `ui_predict.cpp`; the inbox's
+  q1384, Screen's review of its mock-up). Beside §13.28's three calculators, a box "what it does with another substance":
+  "with …" (`page:predict:with`) opens a search over the substances met, as the compendium's (`page:predict:search`,
+  each choice `page:predict:pick:<species>`; an ion, a gas, water and the page's own are not offered), faded in and out as a
+  card; the conditions, Stage 1391's defaults shown (`page:calc:celsius` 25, `page:calc:minutes` 10, `page:calc:water` 1
+  kg, `page:calc:mol_a` and `page:calc:mol_b` 0.1, the added `page:predict:add:none|acid|base` with `page:calc:add_mol`
+  0.1); how each goes in, said plainly as the tube sets it out ("silver nitrate in 0.9 kg of water; table salt poured in,
+  dissolved in 0.1 kg of water"; a solid "tipped in, as a solid"). A chosen toggle is drawn in the accent's outline, the
+  filled green kept for the action, "work it out" (`page:predict:run`). A page whose own substance may not be asked (an
+  ion, a gas, water) says why in the box. No notebook tab: with Stage 1368's short tabs the row ends 4 px before the
+  close ×, so the calculator tab carries one line instead, "what one substance does with another: on its page (the
+  compendium)", its last word a link to the compendium (`notebook:calc:compendium`).
+- **Run off the frame**: "work it out" starts a `Job` with the player's memory and the sources. Past 0.3 s of the screen's
+  clock with no answer, "working it out" fades in (`page:predict:working`, a turning quarter); the answer fades in where it
+  was (0.3 s) and the parts under the box move as its height eases, at most 420 px a second (7 px a frame), never at once
+  (SM1). Asked again or the page left before it is done, a job is let finish beside the frame and dropped, never waited
+  for: the bench never stalls on it.
+- **The answer** (`page:predict:result`, a region of the tree holding all of it in words): "They react", then each net
+  process that joins the two and was seen: its equation with "->" (no drawn arrow is on this base), each term a name of
+  §13.26 (a met substance, its card on a rest) or, not yet met, a plain grey name (`page:predict:unmet:<species>`, 5.5 to 1
+  against its box, its formula in the same grey); its ionic form; how far it went, its heat (gives out, takes in, or not
+  known), what falls out or leaves, and the liquid's colour by daylight before and after. Or why not, in words: (a)
+  "Nothing the lab knows joins them" ("the reach of this lab's engine, not a claim about nature"), (b) "It would go, but
+  slowly" (its equation; how far in an hour at 25 °C and at 80 °C), (c) "It would go back" (its equation; K at the asked
+  temperature against Q in the tube). Every number carries §13.28's source marker (`page:source:predict:<share|heat>:<n>`,
+  `predict:reach`, `predict:cold`, `predict:hot`, `predict:k`, `predict:q`; `lab::predict::facts_of`): how it was worked
+  out and its works from the registry; a value it stands on with no entry is named, and the number still shown (it is the
+  engine's own). "write it in the notebook" (`page:predict:note`) writes its line (`predict::note_of`: the two formulas, how
+  far it went, or for (b) the hour at 80 °C, for (c) log10 K), told once to the tree.
+- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its card,
+  pinned, which meets it (§13.27: a card opened is read), and from the next frame it is a name of §13.26 where it stood, its
+  card following that word. The tree's value of a grey name: "not yet met: press to open its card".
+- **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
+  ["calculator"]`); the free lab and the tutorials always.
 
 ## 14. C API and hosts
 
@@ -11012,8 +11097,8 @@ beyond what the oxide needs stays in the liquor, and is the reason to pour it of
 **Done when** the outbox holds a sealed balloon containing CO₂, a beaker of pure water, and a
 flask whose only solids and liquids are CuSO₄·5H₂O, with its measured mass, crystal count and
 size reported, and the world's totals of every element and of energy are the same integers as at
-the start. `lab: the demo session reproduces its golden record, and its results are what was
-measured` asserts each of these.
+the start. `demo: the session reproduces its golden record, its results are what was
+measured…` asserts each of these.
 
 **Status:** Stage 7: done headlessly, through the C API. Stage 9: playable in the Godot host,
 in flat colours; `ui: the three stages of the demo, played with the pointer alone` plays it
@@ -11500,7 +11585,10 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's; (Stage 721) poured from a tipped vessel, falling from its lip; landed on the bench, spreading over it as Britter's gravity current | Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; (Stage 721) its layer over the bench a disc about the vessel's axis, uniform but for its eased top and edge, no raised head, its mixing by the room's draughts a design rate (their speed over its radius), and none spread under a vessel off the bench or poured over the bare bench (it falls to its reach); a tipped vessel's gas leaves from one box at its lip (a heavy one's) or its rim's highest point (a light one's), as wide as half its outflow's depth; poured into a vessel it is drawn to that vessel's mouth, not filling it (the lab gives it to the room's air); the room's draughts a design number, not measured; one index for every wavelength (589.3 nm) |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g; (Stage 1195) each line taken back by its own atoms by its curve of growth (Stage 1222: a Voigt line's, its depth a photometer's feed through the bench burner's bore); a molecule's bands its measured peaks read as a spectrum, straight between them; (Stage 1296) only a metal's free, neutral atoms (its measured share in an air-acetylene flame) give and take back its lines, its bands keeping their share | The drop is not taken from the vessel (Stage 1222: a loop's 0.01 mL, under the hand's resolution); every metal's free atoms its measured share in an air-acetylene flame (Stage 1296, flame_free_atoms: their depth that share of the feed's), at the burner's temperature through its bore's width whatever the flame; each element's lines one damping (its resonance line's, van Trigt's at 1 atm, as T to the -1.2), calcium's, strontium's, barium's and copper's sodium's (none measured), and the measured ones perhaps half the truth: Hofmann and Kohn's (air-acetylene, 2500 K) and Behmenburg's Lorentz cross sections, quoted only in van Trigt's Table 3, are about twice van Trigt's, which they could not explain; at twice a' a loop's sodium is 1.41 times as bright (its deep D lines go as the root of a', the same colour) and its potassium 1.27 times, its x 0.01 the redder, a line drawn at its centre whatever its depth (a strong sodium flame's lines do not reverse on the screen); the chlorides' bands beside the hydroxides' at copper's measured share for every metal; a molecule's spectrum between its measured peaks is a straight line (calcium hydroxide's colour so 0.023 off its measured one in u'v'); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
-| (Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone | The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is scaled pixel by pixel to the display's brightest, and its core drawn flat (281 of a sodium flame's 2632 pixels within the display; at least half was the limit), until the display's highlight roll-off |
+| (Stage 1222) A salt flame's light is Planck's law at the flame's temperature times each line's equivalent width (a Doppler line's curve of growth) where the flame's mantle is thickest, and each pixel's a share of it as its mantle's column is of the most; a molecule's bands a share of sodium's light (calibrated); the eye adapts to the room's light alone | The salt's atoms lie as the mantle's light does (no field of their own: in a real flame they fill the burnt gas up its plume as well); a pixel's light goes as its column, not by the curve of growth along its own path (a thin edge's lines the more taken back); the depth is a photometer's feed (Jenway's uptake, Harvey's 5 %) through the bench burner's bore, (Stage 1296) its free atoms' share of it, whatever burner shows it; the plain flame's own brightness is calibrated (no absolute luminance of a Bunsen flame read); a flame large in the view does not close the eye at all, nor dazzle; known wrong: where it is brighter than the display's white (a sodium flame's middle, 1.5 room whites, its red some 3; barium's and strontium's bands more) it is shown on the display's shoulder (Stage 1275), its core shaded by about 1 L* across its decades and nearly flat (none of a sodium flame's 2632 pixels within the display's white in its truth; at least half was the limit) |
+| (Stage 1275) A light is shown of the hue it is seen as (Bezold-Bruecke): Purdy's measured shift of a spectral light's matching wavelength across 100 to 1000 trolands (its luminance through a pupil open to the room's white, Watson and Yellott's), as far as its retinal illuminance passes the display's of it (a 100 cd/m2 display, a pupil open to it), on its OKLab hue, its lightness and chroma kept, after the spectrum and its colorimetry | Purdy measured one decade, 100 to 1000 trolands: past 1000 the shift is held at his decade's, not carried further (no measurement read beyond it; carried over the decades past the room's white it turned a green flame lime); a light the display shows brighter than it is (the eye's adaptation) is not shifted back; the pupil is Watson and Yellott's for both eyes, a field 60 degrees across and an eye of 25, read through a library's code, not the paper; trolands without the Stiles-Crawford effect; a colour is moved as the spectral light of its OKLab hue would be (a pale colour as a pure one); the purples, unmeasured, move as the spectrum's ends do by their place between them |
+| (Stage 1275) Light past the display's white is rolled off on a shoulder (BT.2446-1 Method C's form: linear to a knee, then logarithmic, continuous in slope) on its brightest channel, its hue and chroma kept: the room's white at 95 % of the display's signal (BT.2408-9), 1000 room whites the display's white; before it, past the room's white, its CIELAB chroma is lowered toward a grey at 1000 room whites (BT.2446-1 6.1.8's whitening, the user's choice), its lightness and hue kept | Light past 1000 room whites is shown flat; everything brighter than the knee (0.86 of the display's white, a lit white paper or a glint) is shown up to 5 % of the signal dimmer than before; a sodium flame's core shades by about 1 L* across its decades, so a salt flame's edge stays as sharp as its light (its glare, the eye's veil past it, is not drawn: display_glare) |
+| (Stage 1275) The eye's glare of the light past the display's white is not drawn; a reference of it (CIE 135/1999's total glare equation as Gaussians on a pyramid; age 25, pigmentation 0.5, the person half a metre from the bench) is held to the equation, for a stage that would draw it | A bright flame shows no veil of scattered light round it on the screen, which an eye looking at it sees (CIE 135: the veil at 0.1 degrees of a light is some 400 times its illuminance a steradian); the age, the pigmentation and the eye's distance are the game's |
 | (Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found | A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen |
 | (Stage 1296) A metal's free-atom fraction in the bench's methane flame at 2200 K is its measured one in an air-acetylene flame (some 2500 K); calcium's, measured only in a helium-oxygen-acetylene flame, scaled to air-acetylene by barium's two; strontium's taken as calcium's (none read: an alkaline earth whose monohydroxide binds it alike, Saturday and Hieftje's two within a tenth in the hotter flame by its report's abstract as a search quotes it) | A cooler flame frees fewer of the alkaline earths' atoms (Verma 2006, Table 6: calcium's beta in a methane-oxygen flame falls ten times from 2400 to 2000 K by CEA), so their lines may be some times too bright here; calcium's two figures differ by half with the flame's mixture; the alkalis' near 1 (potassium's 0.85 holds its ionisation); one fraction for all of a metal's atoms, not by where in the flame |
 | A discharge lamp's lines are their sources' relative intensities, not a radiometric calibration: mercury's from an arc, hydrogen's calculated (Stage 520); a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
@@ -11596,3 +11684,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
 | (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |
+| (Stage 1380) The front between two layers is widened by an eddy diffusivity only where gas crosses it: a bubble column's axial dispersion at the gas's superficial velocity across it (Kato and Nishiwaki 1971), no more than the bubbles' work in the two layers pays for (MIXING_EFFICIENCY of it, as the blend's). A lower layer heated from below and entraining the one over it (Stage 1192: Deardorff, Willis and Stockton) leaves the front at its molecular width | A front eroded by penetrative convection has some thickness of its own (entrainment's interfaces are found sharp, but not a molecule's width); none is cited, so while a boiling beaker's lower layer heats, its bubbles collapsing below the front, the front stays some half a millimetre wide, widening only in the last seconds, when the bubbles cross it |

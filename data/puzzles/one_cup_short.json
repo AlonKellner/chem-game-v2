@@ -203,16 +203,16 @@
 						"what": "water",
 						"measure": "g"
 					},
-					"compare": "at_least",
-					"value": 50
+					"compare": "above",
+					"value": 40
 				},
 				{
 					"quantity": {
 						"what": "chloride_ion",
 						"measure": "mol"
 					},
-					"compare": "at_least",
-					"value": 0.002
+					"compare": "above",
+					"value": 0.001
 				}
 			]
 		},
@@ -227,16 +227,16 @@
 						"what": "water",
 						"measure": "g"
 					},
-					"compare": "at_least",
-					"value": 50
+					"compare": "above",
+					"value": 40
 				},
 				{
 					"quantity": {
 						"what": "chloride_ion",
 						"measure": "mol"
 					},
-					"compare": "at_least",
-					"value": 0.002
+					"compare": "above",
+					"value": 0.001
 				}
 			]
 		},
@@ -251,16 +251,16 @@
 						"what": "water",
 						"measure": "g"
 					},
-					"compare": "at_least",
-					"value": 50
+					"compare": "above",
+					"value": 40
 				},
 				{
 					"quantity": {
 						"what": "chloride_ion",
 						"measure": "mol"
 					},
-					"compare": "at_least",
-					"value": 0.002
+					"compare": "above",
+					"value": 0.001
 				}
 			]
 		}
