@@ -869,6 +869,17 @@
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
+		},
+		{
+			"id": "copper_round",
+			"title": "Copper all the way round",
+			"summary": "Take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper.",
+			"kind": "S",
+			"section": "gases",
+			"bench": "puzzles/copper_round.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
 		}
 	]
 }
