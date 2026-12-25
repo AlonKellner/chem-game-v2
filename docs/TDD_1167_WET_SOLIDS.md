@@ -77,6 +77,8 @@ of water and its copper sulfate and acid. Its commands are left as they are: tha
   holds 35x there where it held 119x, short of the 100x it met. The powder keeps 0.15 mL, and the last 0.08 mg of crystals dissolves in it over 89 short steps, 2 % of itself each. **A debt, not accepted**: its
   ceiling stays, the cost beside it, and Stage 1205 owes the mend (a crystal too small to read is measured by its cell).
   (**demo**'s steps go with its work: 6014 to 6436 in all, 2966 to 3264 at the 100x step, in 76 samples where there were 72.)
+  **As it stands (2026-12-25)**: 6433 in all, within the margin over main's 6011, and 3261 at the 100x step, 2 over the margin on 2963; the same count on this Mac and on GitHub's x86 runner.
+  The ceiling stays at 2963 and 3261 is owed beside it, with no margin (Stage 1344's form; the inbox, q1389), to Speed's steps work.
   Its steps are the same debt: 878 in all and 145 at the most (787 and 88), 548 and 141 at the 100x step (451 and 72). A step's record has no `owed` beside it, so these were raised, with `steps_why`; 1205 puts them back.
   **Paid (2026-12-25)**: with Stage 1205 in, separate reads 3.90 G where the record is 4.23, and 1.90 G at the 100x step where it is 2.09; its steps are 751 in all and 88 at the
   most, 377 and 67 at the 100x step. Its `owed` is out and its step ceilings are main's again (787, 88, 451 and 72). Nothing of separate is owed.

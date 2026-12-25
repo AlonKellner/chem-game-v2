@@ -2,6 +2,7 @@
 #include "lab/lab.hpp"
 #include "lab/glassware.hpp"
 #include "lab/sha256.hpp"
+#include "lab/tables.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
 
@@ -596,14 +597,17 @@ TEST_CASE("lab: a save that is not one is refused (Stage 8)") {
 	auto lab = small_bench();
 	json saved = json::parse(lab->save());
 	{
-		// (Stage 177: a save names its species by id) made with other data: a species the tables have not, held
+		// (Stage 177: a save names its species by id) made with other data: a species the tables have not, held.
+		// (Stage 1225, MODELS.md §6: warned, never refused) left out, named, and the lab opened
 		json other = saved;
 		other["species"].push_back("unobtainium");
 		other["cells"][0]["amount"].push_back(5);
 		other["cells"][0]["particles"].push_back(0);
-		CHECK(lab::Lab::load(other.dump(), why) == nullptr);
-		CHECK(why.find("other data") != std::string::npos);
-		CHECK(why.find("unobtainium") != std::string::npos);
+		std::string told;
+		const std::unique_ptr<lab::Lab> opened = lab::Lab::load(other.dump(), why, lab::builtin_tables(), &told);
+		REQUIRE_MESSAGE(opened != nullptr, why);
+		CHECK_MESSAGE(told.find("unobtainium, which this model has not: left out") != std::string::npos, told);
+		CHECK(opened->digest() == lab->digest()); // (what is left is the lab as saved)
 		other = saved; // fewer, but its cells hold more than three
 		other["species"] = json::array({ saved["species"][0], saved["species"][1], saved["species"][2] });
 		CHECK(lab::Lab::load(other.dump(), why) == nullptr);

@@ -453,7 +453,13 @@
 			"work_most": 1052976803,
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
 			"all_steps": 6011,
-			"most_steps": 374
+			"most_steps": 374,
+			"owed": {
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work",
+				"x100": {
+					"all_steps": 3261
+				}
+			}
 		},
 		"density_column": {
 			"all_steps": 704,
@@ -1270,14 +1276,14 @@
 			"most_steps": 63,
 			"samples": 43,
 			"worst": 345.2,
-			"work_all": 8489526581,
-			"work_most": 227740493,
+			"work_all": 7865257891,
+			"work_most": 209203536,
 			"x100": {
 				"all_steps": 278,
 				"most_steps": 12,
 				"samples": 43,
 				"worst": 1577.8,
-				"work_all": 1123880824,
+				"work_all": 942991331,
 				"work_most": 30688852
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
@@ -1336,14 +1342,14 @@
 			"samples": 10,
 			"worst": 143.2,
 			"work_all": 5092089309,
-			"work_most": 700888699,
+			"work_most": 617254198,
 			"x100": {
 				"all_steps": 249,
 				"most_steps": 38,
 				"samples": 10,
 				"worst": 244.4,
 				"work_all": 1735460747,
-				"work_most": 366019983
+				"work_most": 300934636
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
@@ -1539,14 +1545,14 @@
 			"samples": 28,
 			"worst": 171.6,
 			"work_all": 9427740464,
-			"work_most": 514485870,
+			"work_most": 411547504,
 			"x100": {
 				"all_steps": 328,
 				"most_steps": 13,
 				"samples": 28,
 				"worst": 839.1,
-				"work_all": 1963726099,
-				"work_most": 91050407
+				"work_all": 1725495576,
+				"work_most": 75322527
 			},
 			"work_why": "Stage 1041: the spun tube one cell with its profile, its modes stepped while the rotor changes speed (the inbox provisionally on the users behalf, 2026-12-24, request 1227)"
 		},
