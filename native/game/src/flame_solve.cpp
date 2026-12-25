@@ -158,6 +158,16 @@ double read_grid(const std::array<float, GRID> &grid, int c, double across, doub
 
 namespace {
 
+// (Stage 1293, GAME_SPEC §12.5 "A flame's fields") what glows by heat, one law: an emitter's density times the
+// Boltzmann factor of its light (Wien's ratio for its line's or band's upper level, exp(-hc / (lambda k T))) at the gas's
+// temperature, over its value at 2000 K; the soot's at 0.6 um (Stage 313), the burner's stream's (a salt carried in it)
+// at sodium's 589 nm, each metal's own lines weighed by its own levels where the lab draws it (lab/flame.hpp). Its box
+// reaches where its column passes GLOW_BOX of its most (data/simplifications.json "flame_salt_edge")
+constexpr double SOOT_UM = 0.6, GLOW_UM = 0.589, GLOW_BOX = 1e-5;
+double thermal(double density, double um, double kelvin) {
+	return density * pm::exp(14387.77 / um / 2000.0 - 14387.77 / um / kelvin);
+}
+
 // ---- the solver: an axisymmetric buoyant jet at low Mach number (GAME_SPEC §12.5)
 // u the radial speed at the radial faces, w the axial at the axial faces, the mixture fraction Z, the soot Y and the
 // pressure at the centres; r across from the axis, z up from the burner. Each step: Z and Y carried by MacCormack's
@@ -810,9 +820,11 @@ public:
 		return m;
 	}
 
-	// what each channel emits at a cell, a volume's worth: the mantle by its sheet and its scalar dissipation, the
-	// soot by its density, its share and Planck's ratio, the hot gas by how much lighter it is than the air
-	void emits(std::vector<double> &mantle, std::vector<double> &soot, std::vector<double> &hot) const {
+	// what each channel emits at a cell, a volume's worth: the mantle by its sheet and its scalar dissipation (its light
+	// the chemiluminescence of what burns there), the hot gas by how much lighter it is than the air, and what glows by
+	// heat by one law (Stage 1293, thermal): the soot by its density and its share, the burner's stream (a salt in it) by
+	// its density and its share of the gas (its mixture fraction)
+	void emits(std::vector<double> &mantle, std::vector<double> &soot, std::vector<double> &hot, std::vector<double> &glow) const {
 		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const size_t k = static_cast<size_t>(i * Nz + j);
@@ -822,8 +834,9 @@ public:
 				const double lives = floored ? quench_share(d, (Nz - (j + 0.5)) * h) : narrow ? body_lives(i, j) : 1.0;
 				mantle[k] = lives * pm::exp(-ln * ln) * dissipation(Z, i, j);
 				const double t = soot_kelvin(z, i, j);
-				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
+				soot[k] = thermal(lives * rho[k] * Y[k], SOOT_UM, t);
 				hot[k] = 1.0 - rho[k];
+				glow[k] = thermal(lives * rho[k] * z, GLOW_UM, t);
 			}
 		});
 	}
@@ -974,16 +987,16 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 	Solver sv(d, s, body, threads);
 	Rung out;
 	out.param = param;
-	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_y = mantle, sum_rho = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
+	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, glow = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_g = mantle, sum_y = mantle, sum_rho = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
 	std::vector<double> times, signal;
 	// (Stage 314) its frames: each channel's field averaged over each FRAME_S of the time it is averaged over
 	constexpr double FRAME_S = 0.002;
 	struct Frame {
 		double t = 0.0; // its middle
-		std::vector<float> m, s, h;
+		std::vector<float> m, s, h, g;
 	};
 	std::vector<Frame> frames;
-	std::vector<double> bin_m(sv.Z.size(), 0.0), bin_s = bin_m, bin_h = bin_m;
+	std::vector<double> bin_m(sv.Z.size(), 0.0), bin_s = bin_m, bin_h = bin_m, bin_g = bin_m;
 	double bin_from = d.settle, bin_time = 0.0;
 	double t = 0.0;
 	int means = 0, steps = 0;
@@ -998,17 +1011,19 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 		if (t < d.settle) {
 			continue;
 		}
-		sv.emits(mantle, soot, hot);
+		sv.emits(mantle, soot, hot, glow);
 		double light = 0.0;
 		for (size_t k = 0; k < mantle.size(); ++k) {
 			sum_m[k] += mantle[k];
 			sum_s[k] += soot[k];
 			sum_h[k] += hot[k];
+			sum_g[k] += glow[k];
 			sum_y[k] += sv.rho[k] * sv.Y[k];
 			sum_rho[k] += sv.rho[k];
 			bin_m[k] += mantle[k] * dt;
 			bin_s[k] += soot[k] * dt;
 			bin_h[k] += hot[k] * dt;
+			bin_g[k] += glow[k] * dt;
 			light += (mantle[k] + soot[k]) * sv.rc[k / static_cast<size_t>(sv.Nz)];
 		}
 		bin_time += dt;
@@ -1018,15 +1033,18 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 			f.m.resize(bin_m.size());
 			f.s.resize(bin_m.size());
 			f.h.resize(bin_m.size());
+			f.g.resize(bin_m.size());
 			for (size_t k = 0; k < bin_m.size(); ++k) {
 				f.m[k] = static_cast<float>(bin_m[k] / bin_time);
 				f.s[k] = static_cast<float>(bin_s[k] / bin_time);
 				f.h[k] = static_cast<float>(bin_h[k] / bin_time);
+				f.g[k] = static_cast<float>(bin_g[k] / bin_time);
 			}
 			frames.push_back(std::move(f));
 			std::fill(bin_m.begin(), bin_m.end(), 0.0);
 			std::fill(bin_s.begin(), bin_s.end(), 0.0);
 			std::fill(bin_h.begin(), bin_h.end(), 0.0);
+			std::fill(bin_g.begin(), bin_g.end(), 0.0);
 			bin_from = t;
 			bin_time = 0.0;
 		}
@@ -1042,6 +1060,7 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 		sum_m[k] /= means;
 		sum_s[k] /= means;
 		sum_h[k] /= means;
+		sum_g[k] /= means;
 	}
 	// (Stage 535) its soot as it is measured: its volume fraction in parts a million, the most anywhere and the most of any
 	// height's, summed over its area (ppm cm^2), and the height it has a tenth of that by
@@ -1128,7 +1147,7 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 	// and sine, by each frame's share of its cycle, over the cycles; each corrected for the frame's own averaging
 	// (sinc(pi n FRAME_S / its cycle))
 	constexpr int MOST = 8; // (the study's: what the first n of these hold)
-	std::vector<std::vector<double>> wave_m(2 * MOST), wave_s(2 * MOST), wave_h(2 * MOST);
+	std::vector<std::vector<double>> wave_m(2 * MOST), wave_s(2 * MOST), wave_h(2 * MOST), wave_g(2 * MOST);
 	std::vector<double> frame_phase(frames.size(), -1.0), frame_weight(frames.size(), 0.0);
 	if (out.flicker_hz > 0.0) {
 		for (size_t f = 0; f < frames.size(); ++f) {
@@ -1144,10 +1163,12 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 		const double cycles = static_cast<double>(cycle_ups.size() - 1);
 		for (int n = 0; n < MOST; ++n) {
 			for (int part = 0; part < 2; ++part) {
-				std::vector<double> &wm = wave_m[static_cast<size_t>(2 * n + part)], &ws = wave_s[static_cast<size_t>(2 * n + part)], &wh = wave_h[static_cast<size_t>(2 * n + part)];
+				std::vector<double> &wm = wave_m[static_cast<size_t>(2 * n + part)], &ws = wave_s[static_cast<size_t>(2 * n + part)], &wh = wave_h[static_cast<size_t>(2 * n + part)],
+									&wg = wave_g[static_cast<size_t>(2 * n + part)];
 				wm.assign(sum_m.size(), 0.0);
 				ws.assign(sum_m.size(), 0.0);
 				wh.assign(sum_m.size(), 0.0);
+				wg.assign(sum_m.size(), 0.0);
 				for (size_t f = 0; f < frames.size(); ++f) {
 					if (frame_phase[f] < 0.0) {
 						continue;
@@ -1158,6 +1179,7 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 						wm[k] += w * frames[f].m[k];
 						ws[k] += w * frames[f].s[k];
 						wh[k] += w * frames[f].h[k];
+						wg[k] += w * frames[f].g[k];
 					}
 				}
 			}
@@ -1198,10 +1220,11 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 			out.stoichiometric_m = (j + 1) * sv.h;
 		}
 	}
-	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h, true);
-	std::vector<std::array<std::vector<double>, 3>> pw(static_cast<size_t>(WAVES)); // (Stage 314) each harmonic's columns
+	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h, true), pg = projected(sv, sum_g);
+	std::vector<std::array<std::vector<double>, 4>> pw(static_cast<size_t>(WAVES)); // (Stage 314) each harmonic's columns
 	for (int w = 0; w < WAVES && cycle; ++w) {
-		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)], true) };
+		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)], true),
+			projected(sv, wave_g[static_cast<size_t>(w)]) };
 	}
 	// the inner cone: where Poiseuille's profile's speed normal to the front is the flame's speed, from the rim in
 	const int cone_n = 400;
@@ -1227,12 +1250,15 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 		const double lives = floor_m > 0.0 && (!sv.narrow || r < sv.half) ? quench_share(d, floor_m - z) : 1.0;
 		return r > R0 ? 0.0 : lives * pm::exp(-dn * dn);
 	};
-	// its box: where any channel's column passes 1 % of its most, a tenth more
-	double most_m = 0.0, most_s = 0.0, most_h = 0.0;
+	// its box: where any channel's column passes 1 % of its most, a tenth more; (Stage 1293) its burner stream's glow
+	// where it passes GLOW_BOX of its most (a salt's light can be a thousand times the display's white: cut at 1 %, its
+	// edge would be a step of ten whites)
+	double most_m = 0.0, most_s = 0.0, most_h = 0.0, most_g = 0.0;
 	for (size_t k = 0; k < pm_.size(); ++k) {
 		most_m = std::max(most_m, pm_[k]);
 		most_s = std::max(most_s, ps[k]);
 		most_h = std::max(most_h, ph[k]);
+		most_g = std::max(most_g, pg[k]);
 	}
 	// (Stage 648) its cone under a body no higher than the body's bottom, where its light ends: a slow flame's front would
 	// stand far over it, its box empty but for its foot and its light drawn in a few of its rows
@@ -1243,7 +1269,7 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 	for (int i = 0; i < sv.Nr; ++i) {
 		for (int j = 0; j < sv.Nz; ++j) {
 			const size_t k = static_cast<size_t>(i * sv.Nz + j);
-			if (pm_[k] > 0.01 * most_m || ps[k] > 0.01 * most_s) {
+			if (pm_[k] > 0.01 * most_m || ps[k] > 0.01 * most_s || pg[k] > GLOW_BOX * most_g) {
 				wide = std::max(wide, (i + 1) * sv.h);
 				high = std::max(high, (j + 1) * sv.h);
 			}
@@ -1266,13 +1292,14 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 	const double cone_brightness = cone ? s.cone_light * s.flame_speed_m_s / 0.36 : 0.0;
 	for (int gz = 0; gz < GRID_Z; ++gz) {
 		for (int gx = 0; gx < GRID_X; ++gx) {
-			double acc[CHANNELS] = { 0.0, 0.0, 0.0, 0.0 };
+			double acc[CHANNELS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
 			for (int a = 0; a < 4; ++a) {
 				for (int b = 0; b < 4; ++b) {
 					const double x = (gx + (a + 0.5) / 4.0) / GRID_X * out.half_width_m, z = (gz + (b + 0.5) / 4.0) / GRID_Z * out.height_m;
 					acc[MANTLE] += sample(pm_, x, z);
 					acc[SOOT] += sample(ps, x, z);
 					acc[HOT] += sample(ph, x, z);
+					acc[GLOW] += sample(pg, x, z);
 					if (cone && x < R0 + thick) {
 						double col = 0.0;
 						const double dy = thick / 4.0;
@@ -1290,11 +1317,11 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 			}
 			for (int w = 0; w < WAVES && cycle; ++w) {
 				// (Stage 314) its harmonics on the same grid (the inner cone stands still: none)
-				double wacc[3] = { 0.0, 0.0, 0.0 };
+				double wacc[4] = { 0.0, 0.0, 0.0, 0.0 };
 				for (int a = 0; a < 4; ++a) {
 					for (int b = 0; b < 4; ++b) {
 						const double x = (gx + (a + 0.5) / 4.0) / GRID_X * out.half_width_m, z = (gz + (b + 0.5) / 4.0) / GRID_Z * out.height_m;
-						for (int c = 0; c < 3; ++c) {
+						for (int c = 0; c < 4; ++c) {
 							wacc[c] += sample(pw[static_cast<size_t>(w)][static_cast<size_t>(c)], x, z);
 						}
 					}
@@ -1303,6 +1330,7 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + MANTLE)] = static_cast<float>(wacc[0] / 16.0);
 				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + SOOT)] = static_cast<float>(wacc[1] / 16.0);
 				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + HOT)] = static_cast<float>(wacc[2] / 16.0);
+				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + GLOW)] = static_cast<float>(wacc[3] / 16.0);
 			}
 		}
 	}
