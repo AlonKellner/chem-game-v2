@@ -190,3 +190,18 @@ kernel, from the same cells). Every record made again on the runners. Against ma
 | freezing_point 6, alum 2, syringes 2, ksp 2 | 12 | 2.6 | ice and water in a bath, pH |
 
 `separate`, `heating_curve` and `gravimetric` had moved far from this branch's older records; against main they pass no resolution: that was Stage 1167's wet solids.
+
+### A drying film whose acid can leave (2026-12-25; question 1500)
+
+With 1364 in it, `rusting: a film drying at the edge ...` fails: 167 nmol of rust, its limit 1. Run apart, from the same film: with no reaction of hydrogen chloride's gas, no rust, as before; with it 2.9 umol of the gas leaves in 300 s, the
+film grows less acid, and rust comes from about 150 s on. It is not the old fault (a film taken to its balance at once). The iron oxidised, beside the rate law summed over the same film a second at a time:
+
+| 300 s | oxidised, nmol | the law, nmol |
+|---|---|---|
+| no hydrogen chloride gas | 305.3 | 304.7 |
+| with it | 345.9 | 683.2 |
+| with it, Fe2+'s route alone | 293.6 | 293.1 |
+| with it, FeOH+'s route alone | 1.3 | 398.1 |
+
+So one route stops as the film reaches an ionic strength of 20, at any step from 0.05 to 4 s. Read from the code, not traced: no reaction may strengthen a solution past the activity model's range (Stages 85, 130); FeOH+'s takes water and
+leaves as many charges as it found, so it strengthens the film; Fe2+'s lowers its charges. A known limit: at the range's edge iron rusts too slowly, never faster than its law.
