@@ -260,7 +260,8 @@ def out_alarms(states, queued, now, claims, landed=None):
 	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)].
 	(Stage 1261) Not one whose stage has LANDED ({n: when}, `landed_stages`) since it was left out, on whatever branch: 914 landed
 	as stage-914-alone at 2026-12-24 00:00, and stage-914, stopped seven hours before, was told of 27 h out. One left out after
-	its stage's land (more work on it) is told as before."""
+	its stage's land (more work on it) is told as before. (Stage 1264) Nor one taken out as "renamed stage-N" while stage-N
+	is queued, or has landed since: stage-recfix, queued as stage-1191, was told of 3.1 h out on 2026-12-24."""
 	out = []
 	for b, s in sorted(states.items()):
 		what, at = s.get("train"), s.get("train_at", 0)
@@ -268,6 +269,9 @@ def out_alarms(states, queued, now, claims, landed=None):
 			continue
 		m = re.search(r"(\d+)", b)
 		if m and (landed or {}).get(int(m.group(1)), 0) > at:
+			continue
+		new = re.search(r"\brenamed (stage-(\d+)\S*?)(?=[;,.)\s]|$)", s.get("train_hint") or "")
+		if new and (new.group(1) in queued or (landed or {}).get(int(new.group(2)), 0) > at):
 			continue
 		owner = owner_said(int(m.group(1)), claims) if m else b
 		out.append((f"out:{b}:{int(at)}", [b], f"ALARM: {b} out of the queue for {(now - at) / 3600:.1f} h ({what}: "
@@ -350,12 +354,17 @@ def held_alarms(states, queued, now, claims):
 
 def smooth_alarms(state, claims):
 	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
-	[(key, owner branches, summary, question)]."""
+	[(key, owner branches, summary, question)]. (Stage 1268) Only the newest walk's own: an attribution of an older walk
+	says what main was. On 2026-12-24 the rows of 12-22 were told, as every attribution since had been cancelled at its limit
+	(which tools/errors.py now tells: main_unverified). Nor a row "standing" (Stage 1269's word: in the walk before too, told then);
+	the new rows no search placed are told with why (too many to search)."""
 	blame, walk = (state or {}).get("blame"), (state or {}).get("walk")
-	if not blame or not walk or walk[1] != "failure":
+	if not blame or not walk or walk[1] != "failure" or str(blame.get("run")) != str(walk[0]):
 		return []
 	groups = {}
 	for r in blame.get("rows", []):
+		if r.get("standing"):
+			continue
 		if r.get("stage"):
 			who = f"stage-{r['stage']}"
 		elif r.get("first"):
@@ -374,7 +383,7 @@ def smooth_alarms(state, claims):
 			where = f"first at {first['first'][:9]} ({first.get('subject', '')[:80]})"
 		else:
 			owner, owners = "Dev (no land placed: older than the walks read, or its bisect skipped)", []
-			where = "not placed"
+			where = f"not placed ({first['why']})" if first.get("why") else "not placed"
 		rows_said = "; ".join(f"{r['id']} {r['kind']} {r['said']}" for r in rows[:4]) + (
 			f"; and {len(rows) - 4} more" if len(rows) > 4 else "")
 		out.append((f"smooth:{str(blame.get('bad', ''))[:12]}:{who}", owners,
@@ -693,6 +702,11 @@ def self_test():
 	# (Stage 1261) its stage landed since, on another branch: not told; landed before it was left out, or another stage: told
 	assert out_alarms(states, {"stage-610"}, t0, claims, {605: t0 - 3600}) == []
 	assert [out_alarms(states, {"stage-610"}, t0, claims, l) for l in ({605: t0 - 5 * 3600}, {606: t0 - 3600}, {})] == [out] * 3
+	# (Stage 1264) a branch renamed: silent while the new one is queued or has landed since, told where it is neither
+	ren = {"stage-recfix": {"train": "stopped", "train_at": t0 - 4 * 3600,
+	                        "train_hint": "taken out of the queue by Screen: renamed stage-1191; queued again by its land"}}
+	assert out_alarms(ren, {"stage-1191"}, t0, claims) == out_alarms(ren, set(), t0, claims, {1191: t0 - 3600}) == []
+	assert [len(out_alarms(ren, q, t0, claims, l)) for q, l in ((set(), {}), ({"stage-119"}, {}), (set(), {1191: t0 - 5 * 3600}))] == [1] * 3
 	# (Stage 1003) held behind a base not queued, past ALARM_HELD_H: told, the base's owner first; waiting for one
 	# queued, or held under the hour, or not queued itself: not
 	held = {"stage-701": {"train": "queued", "train_held": "made on Stage 616, 692, Stage 616 not queued: make land on it",
@@ -791,6 +805,11 @@ def self_test():
 	assert "a train's own commit" in got[0][2] and "not placed" in got[2][2], got
 	assert smooth_alarms({"blame": blame, "walk": [8, "success"]}, claims) == []  # (main's newest walk passed)
 	assert smooth_alarms({"walk": [7, "failure"]}, claims) == []
+	stood = [dict(r, standing=True) for r in blame["rows"][:3]] + [dict(blame["rows"][3], standing=False, why="too many to search")]
+	left = smooth_alarms({"blame": dict(blame, rows=stood), "walk": [7, "failure"]}, claims)  # (Stage 1268: the new row alone)
+	assert len(left) == 1 and "1 rows" in left[0][2] and "not placed (too many to search)" in left[0][2], left
+	assert smooth_alarms({"blame": blame, "walk": [8, "failure"]}, claims) == []  # (Stage 1268: an older walk's rows)
+	assert smooth_alarms({"blame": dict(blame, run="7"), "walk": [7, "failure"]}, claims) == got  # (blame.json has it as text)
 	with tempfile.TemporaryDirectory() as d:
 		land_dir = lambda: d
 		try:
