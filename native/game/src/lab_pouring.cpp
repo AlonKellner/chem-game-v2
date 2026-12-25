@@ -1934,6 +1934,12 @@ auto Lab::Impl::set_stirring() -> void {
 			x.rise = Item::Rise{}; // (Stage 485: nothing rises in it)
 		}
 		follow_strata(x, solid, liquid && !set_out, held_m3);
+		// (Stage 830, D2) turning no more and holding nothing up, what its swirl was last worked out for is forgotten: a save
+		// tells of neither (state_tables.cpp), and a lab loaded from it is to go on as this one
+		if (!(x.swirl > 0.0) && !(x.suspended > 0.0)) {
+			x.swirl_for = std::numeric_limits<double>::quiet_NaN();
+			x.swirl_most = x.swirl_lifts = x.settles = 0.0;
+		}
 	}
 }
 
