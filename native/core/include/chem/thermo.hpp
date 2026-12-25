@@ -583,6 +583,11 @@ LayerNow layer_now(const SpeciesTable &table, const CellState &cell, const CellM
 // sum of n_i (S0_i + Cp_i ln(T / T0) - R ln a_i), a_i the activity above (the
 // mixing terms of its gas and of its solution).
 double entropy(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta = nullptr);
+// (Stage 1384) What a cell's energy holds over its enthalpy at `temperature`, J, summed in two doubles: the heat its
+// temperature's own rounding left out. thermal_state takes its temperature from the energy less its formation enthalpy;
+// of 5000 mol of water that is 1.43e9 J, a rounding unit of it 2.4e-7 J, which the checks of entropy would read as 8e-10
+// J/K made or lost. 0 for a cell whose pressure its energy holds too (sealed, a layer) and for one without thermodynamic data
+double heat_unread(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta = nullptr);
 
 // The affinity of a change in the cell at temperature T, in J per mole of
 // extent: A = -sum of nu_i mu_i, with mu_i = h_i(T) - T s_i(T, a_i). Positive

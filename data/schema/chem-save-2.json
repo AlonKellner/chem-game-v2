@@ -300,6 +300,17 @@
         },
         "grades": {
           "type": "array"
+        },
+        "gas_layer_at": {
+          "type": "array"
+        },
+        "gas_layer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -393,6 +404,12 @@
           "type": "string"
         },
         "convection": {
+          "type": "string"
+        },
+        "buoyant": {
+          "type": "array"
+        },
+        "damped_share": {
           "type": "string"
         },
         "deposit": {
@@ -1327,6 +1344,18 @@
           "$ref": "#/$defs/item_s_run"
         },
         "windage": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "sink": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "drain": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "sink_vapour": {
           "type": "integer",
           "minimum": -1.0
         },
