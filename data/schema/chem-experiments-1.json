@@ -348,6 +348,13 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "labels": {
+              "description": "(Stage 1245) a vessel's typed labels, in order, each shown in the HUD",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vessel_s_label"
+              }
+            },
             "clamped": {
               "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
               "type": "boolean"
@@ -485,6 +492,13 @@
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
             },
+            "labels": {
+              "description": "(Stage 1245) a vessel's typed labels, in order, each shown in the HUD",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vessel_s_label"
+              }
+            },
             "clamped": {
               "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
               "type": "boolean"
@@ -588,6 +602,13 @@
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
+            },
+            "labels": {
+              "description": "(Stage 1245) a vessel's typed labels, in order, each shown in the HUD",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vessel_s_label"
+              }
             },
             "clamped": {
               "description": "(Stage 1199) clamped to the bench: never lifted or moved; poured from, poured into, heated and stirred where it stands",
@@ -1667,6 +1688,34 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "vessel_s_label": {
+      "type": "object",
+      "description": "a vessel's label",
+      "properties": {
+        "type": {
+          "description": "its type",
+          "type": "string",
+          "enum": [
+            "given",
+            "mystery",
+            "marker"
+          ]
+        },
+        "text": {
+          "description": "its text, 1 to 40 characters",
+          "type": "string"
+        },
+        "right": {
+          "description": "a mystery's: whether its guess is right",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
     },
     "contents": {
       "type": "object",

@@ -302,7 +302,26 @@ def merge(base, ours, theirs, otext, ttext, btext=""):
             pos += 1
         result.insert(pos, [otext[at:child.end], ("ours", j), child.value])
         anchor = ("ours", j)
-    return join(base, theirs, ours, btext, ttext, otext, [e[0] for e in result])
+    texts = [e[0] for e in result]
+    if theirs.kind == "array":
+        texts = once(texts, [[json.dumps(c.value, sort_keys=True) for _, c, _ in side.members] for side in (ours, theirs)])
+    return join(base, theirs, ours, btext, ttext, otext, texts)
+
+
+def once(texts, sides):
+    """(Stage 1315; Playtest and the Inbox, 2026-12-25) An array's merged elements TEXTS, an object no side (SIDES: each
+    one's values) has twice there once, the first kept. An entry without a name is paired by its place, so one main moved
+    while the branch still had it was taken for main's new one and for the branch's: 1230's merge of main at 78cf5df70
+    held data/sources.json's tutorials/pour_apart.json entry twice, and its train failed data_sources."""
+    seen, out = set(), []
+    for text in texts:
+        value = json.loads(text)
+        key = json.dumps(value, sort_keys=True)
+        if isinstance(value, dict) and key in seen and all(side.count(key) < 2 for side in sides):
+            continue
+        seen.add(key)
+        out.append(text)
+    return out
 
 
 def join(base, theirs, ours, btext, ttext, otext, texts):
