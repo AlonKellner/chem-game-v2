@@ -1920,6 +1920,10 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Watched> parts_watched;
 	static std::vector<std::pair<std::string, std::string>> value_parts(const std::string &value);
+	// (Stage 1274) the foot of the lowest control or drawing painted since the details' lines began: the next line stands
+	// ROW_GAP under it, whatever its kind left for it
+	float details_foot = 0.0f;
+	static constexpr float ROW_GAP = 6.0f;
 	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	// (Stage 679, GAME_SPEC §13.1) what may be told of a vessel, the one door (ui_readout.cpp): a line of the readout, or
 	// its spectrum's place
@@ -2340,6 +2344,17 @@ struct Ui::Impl {
 	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
+	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
+	// follows it in its logarithm over some 0.25 s (SM1); a click steps it as Stage 90's did, a drag along the button moves
+	// it a decade a button's width (right brighter), from where it was set at the press
+	double room_set = 1.0;
+	bool lights_drag = false, lights_moved = false;
+	float lights_from_x = 0.0f;
+	double lights_from = 1.0;
+	static constexpr double LIGHTS_LEAST = 0.01, LIGHTS_EASE_S = 0.08, LIGHTS_PX_PER_DECADE = 110.0;
+	void lights_slide(float x);
+	void lights_let_go();
+	void lights_ease(double seconds);
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
 	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
 	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };
@@ -2523,6 +2538,11 @@ struct Ui::Impl {
 	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
+	// (Stage 1170, R-LESSON-2) the player's own label on the chosen vessel: its button by the readout's title, or while
+	// it is typed its field over that row; the vessel typed for ("": none) and what is typed
+	std::string relabel_of, relabel_text;
+	bool relabel_rect(int index, Rect &r) const;
+	bool type_relabel(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
 	// the square of an item's footprint its body's centre is on, as it would stand on the bench
 	void body_square(int index, int &c, int &r) const;
@@ -3117,6 +3137,9 @@ struct Ui::Impl {
 	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
 	// reads of the item
 	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		if (lab_view.secret && kind == QuantityKind::Material) {
+			return {}; // (Stage 1170) a secret vessel's substances are not offered
+		}
 		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
 		if (!lab_view.limits.sensing) {
 			return all;
@@ -3304,6 +3327,7 @@ struct Ui::Impl {
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
 		rect_fill(r, on ? BUTTON_ON : BUTTON);
 		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
+		details_foot = std::max(details_foot, r.y + r.h);
 	}
 
 	// a signal part (§13.3): its name, its state, a lamp lit while it signals, its port

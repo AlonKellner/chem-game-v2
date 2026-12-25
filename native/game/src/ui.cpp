@@ -148,7 +148,7 @@ bool Ui::Impl::batch_done() {
 }
 
 bool Ui::Impl::at_rest() const {
-	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving());
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() || room_level != room_set); // (Stage 1222: the lights following the dimmer)
 }
 
 void Ui::Impl::collect() {
@@ -789,6 +789,8 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.slide(x);
 			} else if (m.speed_drag) {
 				m.set_speed(x);
+			} else if (m.lights_drag) {
+				m.lights_slide(x); // (Stage 1222)
 			} else if (m.valve_drag >= 0) {
 				m.turn(x);
 			} else if (m.plunging >= 0) {
@@ -911,6 +913,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.valve_drag = -1;
 			m.slider_drag = false;
 			m.speed_drag = false;
+			m.lights_let_go(); // (Stage 1222: let go where it was pressed, a click)
 		}
 		if (!down) {
 			const int at = m.item_at(x, y);
@@ -1115,6 +1118,7 @@ void Ui::frame(double seconds) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
 	++m.frames_made; // (Stage 244)
+	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
 		return;
@@ -2210,7 +2214,7 @@ bool Ui::infrared() const {
 
 double Ui::room_level() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	return impl_->room_level;
+	return impl_->room_set; // (Stage 1222: where the dimmer is set; the room drawn follows it, optics().lights_level)
 }
 
 void Ui::set_budget(double ms) {
@@ -2752,7 +2756,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return centre(Impl::notices_button());
 	}
 	if (what == "debug") {
-		return m.lab_view.limits.debug && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
+		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
 	}
 	if (what == "lights") { // (Stage 90)
 		return centre(Impl::lights_button());
@@ -3001,6 +3005,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.wipe_rect(i, r) && centre(r);
+	}
+	if (after("relabel:", rest)) { // (Stage 1170) the chosen vessel's "label" button, its field while typed
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.relabel_rect(i, r) && centre(r);
 	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);
