@@ -370,7 +370,7 @@
 		},
 		{
 			"id": "filter_hot",
-			"title": "Filter it hot",
+			"title": "While it is warm",
 			"number": 23,
 			"summary": "The sand, clean, with no saltpetre on it.",
 			"kind": "R",
@@ -688,9 +688,9 @@
 			"hints": [
 				"Put a little of each cup in its own tube and try the first dye. Which cups can it not tell apart?",
 				"The first dye only says base or not base. The second changes somewhere else: you know which cups are base, so see what they do with it.",
-				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn full red are acid, the other two water."
+				"Use the first dye to find the two caustic sodas. Try the second dye on the other four: the two that turn red are acid, the other two water."
 			],
-			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn full red, the acids. Water turns only orange-yellow. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
+			"explain": "First: the first dye in a little of each. Two turn blue, the bases; four turn yellow, all alike. Then: that dye changes at one point, and acid and water lie on the same side of it. Solved: try the second dye in fresh tubes of those four. Two turn red, the acids. Water stays yellow, the same yellow as the caustic soda in it. Pour each cup into its jug. A dye answers one question; two dyes with different questions box the answer in."
 		},
 		{
 			"id": "one_dye_a_little_base",
@@ -838,7 +838,7 @@
 		},
 		{
 			"id": "without_a_bubble",
-			"title": "Without a bubble",
+			"title": "Which into which",
 			"number": 60,
 			"summary": "Beaker A must hold the acid and the soda water mixed, with nothing lost.",
 			"kind": "R",
@@ -854,7 +854,7 @@
 		},
 		{
 			"id": "blue_no_base",
-			"title": "Blue, with no base",
+			"title": "The stronger half",
 			"number": 61,
 			"summary": "Make this yellow cup blue.",
 			"kind": "R",
@@ -1014,7 +1014,7 @@
 		},
 		{
 			"id": "blue_no_acid",
-			"title": "Blue water with no acid in it",
+			"title": "More than it can eat",
 			"number": 73,
 			"summary": "Blue water, as deep as this acid can make it, with no acid left.",
 			"kind": "R",
