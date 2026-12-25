@@ -178,7 +178,7 @@
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 325.2,
+			"screen_s": 304.0,
 			"reading_s": 660.0,
 			"minutes": 16
 		},
@@ -493,7 +493,7 @@
 			"minutes": 2
 		},
 		"triiodide": {
-			"screen_s": 801.5,
+			"screen_s": 800.3,
 			"reading_s": 600.5,
 			"minutes": 23
 		},

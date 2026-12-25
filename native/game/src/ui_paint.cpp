@@ -263,13 +263,21 @@ auto Ui::Impl::paint_slots() -> void {
 				text(r.x + 6, y, line, WALL_INK, 10);
 				y += 12;
 			}
-			std::string says = std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
+			// (Stage 1223) a colour by name, in plain words: "is blue", "is not blue"
+			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
 			text(r.x + 6, y, says, WALL_INK, 10);
 			y += 12;
 			if (!held.empty() && view.limits.card_values) { // (Stage 214: none where the open file keeps card values)
 				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 				const bool ok = now && meets(t.comparison, *now, std::nullopt);
-				text(r.x + 6, y, "now " + (now ? shown(t.quantity, *now) : std::string("-")), ok ? GOOD : WARN, 10);
+				const auto it = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &v) { return v.id == held; });
+				const bool words = t.quantity.what == "colour" || t.quantity.what == "labelled"; // (Stage 1223: the colour it is; 1249: its label)
+				const ItemView *in = words && it != view.items.end() ? &*it : nullptr;
+				const std::string is = in == nullptr || !now ? (now ? shown(t.quantity, *now) : std::string("-"))
+								   : t.quantity.what == "colour"	? colour_named(*in)
+								   : in->second_label.empty()	   ? std::string("unlabelled")
+																   : "\"" + in->second_label + "\"";
+				text(r.x + 6, y, "now " + is, ok ? GOOD : WARN, 10);
 				y += 12;
 			}
 		}
@@ -787,6 +795,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (draft.edit != Draft::None) {
 		paint_editor();
 	}
+	paint_help(); // (Stage 1171) a puzzle's help, a section's summary
 	paint_menu();
 	if (tutorial && !menu) {
 		paint_guide();
@@ -1114,7 +1123,9 @@ auto Ui::Impl::paint_tutorial() -> void {
 	rect_fill(TUTOR, PANEL_FILL);
 	outline(TUTOR, GRID, 1);
 	const float x = TUTOR.x + 18, right = TUTOR.x + TUTOR.w - 18;
-	button(strict_rect(), strict ? "strict: on" : "strict: off (free)", strict, 15);
+	if (!puzzle_shown()) { // (Stage 1171: a puzzle's steps are free, with no switch)
+		button(strict_rect(), strict ? "strict: on" : "strict: off (free)", strict, 15);
+	}
 	float y = TUTOR.y + 56;
 	const auto lines = [&](const std::string &s, size_t width, uint32_t color, float size, float gap) {
 		for (const std::string &l : wrapped(s, width)) {
@@ -1125,7 +1136,7 @@ auto Ui::Impl::paint_tutorial() -> void {
 	text(x, y, t.part, DIM, 15);
 	const int shown_step = t.step < t.steps ? t.step + 1 : t.steps;
 	text(right - 110, y, text_of("step %.0f of %.0f", shown_step, t.steps), DIM, 15);
-	text(x, TUTOR.y + 30, strict ? "Only what the step asks is taken" : "Free: anything is taken; the outline points", DIM, 13);
+	text(x, TUTOR.y + 30, strictly() ? "Only what the step asks is taken" : "Free: anything is taken; the outline points", DIM, 13);
 	y += 12;
 	const float bar = right - x;
 	rect_fill(Rect{ x, y, bar, 6 }, BUTTON);

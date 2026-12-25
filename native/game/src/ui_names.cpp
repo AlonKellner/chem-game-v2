@@ -224,7 +224,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		const std::string &id = it.id;
 		add("item:" + id);
 		for (const char *f : { "stir:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "button:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
-				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:" }) {
+				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:", "relabel:" }) {
 			add(f + id);
 		}
 		if (ScanControls scan; scan_rects(i, scan)) { // (Stage 546) an analytical ultracentrifuge's plot: its cursor
