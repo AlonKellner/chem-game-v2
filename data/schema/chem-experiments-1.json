@@ -279,6 +279,10 @@
               "calculator"
             ]
           }
+        },
+        "products_hidden": {
+          "description": "(Stage 1367, §13.24) true: its reaction signs' panels name what each consumes, and \"?\" for what forms",
+          "type": "boolean"
         }
       },
       "required": [

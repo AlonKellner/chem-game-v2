@@ -16,6 +16,69 @@
     calculators (`data/calculators.json`), equal to them over many values; `chem_tool calc`.
   - **Nothing on the screen yet** (stages C and D); no record moves: nothing a bench or a play runs reads it.
 
+## Unreleased (2026-12-25, Stage 1367; the reaction signs on the screen, their panels, and a bench that hides what forms)
+
+- `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24, §18 RS2 (puzzle system 11, inbox questions 1085 and 1115;
+  Screen's review of the mock-up). Each running net process of a vessel on the bench is a badge beside the vessel's
+  top-right corner. Its ring is coloured by its heat, with a mark in it (a flame, a tick down, "?"), in a row of three
+  and a "+n". It fades over 2 s as the process starts and stops, and over a quarter second as its vessel is carried.
+  A rest opens its panel, a press pins it, and leaving unpins it. The panel gives the equation in runs, what it takes
+  and makes as names whose cards open, and the heat, never over its vessel. A press on the badge is the sign's, and a
+  pixel off it the vessel's. In the tree it is `sign:<vessel>:<n>`, a button after its vessel's controls. A bench's
+  `"products_hidden": true` shows "?" for what forms and never names it. On a secret bench not yet solved (Stage
+  1170), a sign names no substance at all: its badge and heat show, and its panel and the tree say "a process runs
+  here: to find out". No record moves.
+
+## Unreleased (2026-12-25, Stage 1368; the notebook's acid chart)
+
+- `docs/TDD_1368_ACID_CHART.md`, GAME_SPEC §13.30, §18 AB1. The user's item 53 (the inbox's answer to question 1384): a
+  chart of how an acid or a base answers its surroundings. The notebook's seventh tab, "pH" (the tree's "acids"), after the metal chart's: a row
+  for each acid or base met (Stage 1277's compendium memory: one of its forms met, or a formula unit holding one), the
+  share of each of its forms stacked against pH from 0 to 14, each pKa a tick with its number, and, once an indicator
+  is met, its colour change (its step's pKa plus or minus one) marked under every row with its name. The rows are the
+  engine's own: each equilibrium that moves one hydrogen ion between two dissolved species is a step, the steps joined
+  by their forms a row (17, methyl orange Stage 1307's: phosphoric acid's four forms, carbonic acid's three from dissolved CO2, ammonium and ammonia,
+  EDTA's five, the indicators...); a metal's hydroxo ions stay the metal chart's. Each pKa is the tables' free energy at
+  25 C, made at build by `chem_tool acid-chart` (`data/acid_chart.json`, embedded), held to a fresh making by AB1 (ctest
+  `acid_chart_drift`). A measured pKa beside it where `data/acid_constants.json` (new, every number cited) holds one;
+  never fitted. The shares are the ideal dilute solution's, held to the lab's live vessels within what the activities
+  move them. Each row is an element of the tree, its pKa in words. The tabs' row is full, so the three new tabs (the log's,
+  the metal chart's and this one) are short words at 16 px, "log", "metal" and "pH", the tree saying them whole; the
+  close stays at the row's top right. No record moves.
+
+## Unreleased (2026-12-25, Stage 1173; the notebook's reaction log and metal chart)
+
+- `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`, GAME_SPEC §13.29, §18 MC1 (0.1343.7). The notebook's two new tabs.
+  "reactions": each net process the player has seen running (a reaction sign of Stage 1165, running and whole, for a
+  vessel on the bench), once, by its equation: its heat, the vessel and the lab's clock where first seen; kept with
+  progress (`chem-progress/1`'s "reactions", written only where it holds a row: an old file is written back as it was);
+  rows of text runs, newest on top, the arrow a drawn mark (`typeset::Mark::Arrow`, 1.25 em, in the measured width:
+  TX1), scrolled by the wheel and eased (no frame's jump). "metals": a row for each metal met (a vessel holding it
+  handled: a species of it met in Stage 1277's compendium memory, progress's "met"), its solid's pH range on a 0 to 14 bar with the edges' numbers,
+  amphoteric aluminium and zinc dissolving again in strong base, copper's "dissolves in much ammonia" once ammonia was
+  met. The rows are the engine's own speciation at 0.01 mol/kg and 25 C, made at build by `chem_tool metal-chart`
+  (`data/metal_chart.json`, embedded), held to a fresh making by MC1 (ctest `metal_chart_drift`) and to the lab's live
+  vessels. `data/` holds no measured precipitation pH, so none is shown. The notebook's first four tabs stand where they
+  were; "close" is a 40 by 30 "×" at the panel's edge, named "close" for the accessibility tree. No record moves.
+
+## Unreleased (2026-12-25, Stage 1411; the periodic table, the compendium's row d2)
+
+- **The compendium has a periodic table** (GAME_SPEC §13.33; `docs/roadmap/COMPENDIUM.md` row d2, the user's six answers
+  of q1211; Screen's review of its mock-up): a switch, "substances · periodic table", turns the notebook's compendium
+  from its list to the table and back, the one fading into the other.
+  - **118 slots**, the standard eighteen columns with the lanthanides and actinides in two rows below (group 3's place in
+    periods 6 and 7 a dim "57–71" and "89–103"). A hidden slot is "?" and its outline, nothing of its element (PT1, a new
+    invariant).
+  - **A slot opens on a look**: a card of a substance whose formula has the element, the element's own card or its page
+    (Stage 1277's memory, kept with progress as it was: old files load, every slot hidden). It shows the element's
+    number, symbol and name, only where its number has its source (Stage 1295's rule); it fades open, with a "new" dot
+    until the pointer or the keys' focus rests on it.
+  - **A rest** on an open slot opens its element's card; **a press or Enter** its page, and back comes to the table. In
+    the element tree each slot is `ptable:<z>`, one stop of Tab, the arrows slot to slot; a hidden one is told as "hidden
+    element".
+  - The reference's "elements" page no longer clears the elements' "new" (1277's stand-in for this table).
+  - **No record moves**: nothing on a bench changes, and no walk opens the table.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
