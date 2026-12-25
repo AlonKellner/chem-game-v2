@@ -1749,6 +1749,8 @@ std::vector<PuzzleView> Ui::puzzle_list() const {
 	std::vector<PuzzleView> out;
 	for (const Impl::Experiment &x : impl_->puzzles) {
 		out.push_back(PuzzleView{ x.id, x.title, x.summary, x.kind, x.section, x.hints, x.explain, impl_->done.count(x.id) > 0 });
+		const auto k = std::find_if(impl_->catalogue.begin(), impl_->catalogue.end(), [&](const Impl::Experiment &c) { return c.puzzle && c.id == x.id; });
+		out.back().open = k == impl_->catalogue.end() || impl_->puzzle_lock(static_cast<int>(k - impl_->catalogue.begin())).empty(); // (Stage 1435)
 	}
 	return out;
 }
@@ -2009,6 +2011,12 @@ std::string Ui::progress() const {
 		done.push_back(id);
 	}
 	nlohmann::json out{ { "format", "chem-progress/1" }, { "done", done } };
+	if (impl_->in_order) {
+		out["in_order"] = true; // (Stage 1435) the puzzles in sequence, and where the player was let in
+	}
+	if (!impl_->reached.empty()) {
+		out["reached"] = impl_->reached;
+	}
 	// (Stage 1277, §13.27) the compendium's memory, each field only once it holds one: a file of an older game, or of one
 	// that met nothing, is as it was
 	const compendium::Memory &mem = impl_->memory;
@@ -2065,6 +2073,13 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 			}
 		}
 	}
+	// (Stage 1435) the puzzles in sequence, and a puzzle the player was let in up to (an id the catalogue has not: none)
+	if ((j.contains("in_order") && !j.at("in_order").is_boolean()) || (j.contains("reached") && !j.at("reached").is_string())) {
+		why = "progress's \"in_order\" is true or false, its \"reached\" a puzzle's id";
+		return false;
+	}
+	impl_->in_order = j.value("in_order", false);
+	impl_->reached = j.value("reached", std::string());
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
@@ -2652,7 +2667,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
-	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:") {
+	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:") { // (Stage 1435: next, previous)
 		Rect r; // (Stage 1171) the puzzles' help
 		return m.help_rect(what, r) && centre(r);
 	}
@@ -2718,6 +2733,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "menu:models" || what.rfind("models:", 0) == 0) { // (Stage 1207, §13.7 "A model") the list's models panel
 		Rect r;
 		return m.models_rect(what, r) && centre(r);
+	}
+	if (what == "menu:puzzles:order") { // (Stage 1435) the puzzles in sequence, or all open
+		return m.menu && m.menu_puzzles && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::order_button());
 	}
 	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
 		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::puzzles_button());

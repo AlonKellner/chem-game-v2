@@ -2,6 +2,7 @@
 // "in order", where a puzzle opens once the one before it is solved; "next" on the puzzle's card opens only once this one is
 // solved, "previous" goes back, and the list names each puzzle solved, open or locked. Kept in chem-progress/1.
 #include "lab/lab.hpp"
+#include "lab/text_player.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -191,4 +192,23 @@ TEST_CASE("puzzle sequence: progress keeps the order and where the player was le
 	CHECK(has(said(*later, "experiment:no_room"), "locked"));
 	CHECK(later->puzzle_list()[2].open);
 	CHECK_FALSE(later->puzzle_list()[3].open);
+}
+
+TEST_CASE("puzzle sequence by text: next and previous by name, their state in words, the solve and the new puzzle said as news (Stage 1435)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	std::string why;
+	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": [], "in_order": true})", why));
+	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
+	lab::TextPlayer player(std::move(ui), {}, "test");
+	const std::string seen = player.look();
+	CHECK(has(seen, "puzzle:next"));
+	CHECK(has(seen, "locked: solve this one first"));
+	CHECK(has(player.act("click puzzle:next"), "solve this one first"));
+	CHECK(player.ui().experiment() == "pour_apart");
+	solve_pour_apart(player.ui());
+	const std::string second = title_of(player.ui(), "one_cup_short");
+	CHECK(has(player.act("wait 1"), "Solved. Next is open: " + second));
+	const std::string opened = player.act("click puzzle:next");
+	CHECK(player.ui().experiment() == "one_cup_short");
+	CHECK(has(opened, second));
 }
