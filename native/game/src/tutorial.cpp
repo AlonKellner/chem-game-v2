@@ -161,6 +161,7 @@ void name_buttons(std::string_view text, std::vector<TutorialGesture> &gestures,
 struct Check {
 	std::string text;
 	bool wait = false;
+	bool kept = false; // (Stage 1339, GAME_SPEC §13.2) it must hold to the end: lost once passed, its step is gone back to
 	Cond when;
 };
 
@@ -533,15 +534,19 @@ struct Reader : CondReader {
 			return fail("a check is not {\"text\", \"when\"}");
 		}
 		for (const auto &[key, value] : j.items()) {
-			if (key != "text" && key != "when" && key != "wait") {
+			if (key != "text" && key != "when" && key != "wait" && key != "kept") {
 				return fail("a check has no key \"" + key + "\"");
 			}
 		}
 		if (j.contains("wait") && !j["wait"].is_boolean()) {
 			return fail("\"wait\" is not true or false");
 		}
+		if (j.contains("kept") && !j["kept"].is_boolean()) {
+			return fail("\"kept\" is not true or false");
+		}
 		out.text = j["text"].get<std::string>();
 		out.wait = j.value("wait", false);
+		out.kept = j.value("kept", false);
 		return cond(j["when"], out.when);
 	}
 
@@ -592,6 +597,7 @@ struct Tutorial::Impl {
 	TutorialView view;
 	std::vector<TutorialGesture> no_gestures;
 	std::shared_ptr<int64_t> began = std::make_shared<int64_t>(-1); // (Stage 151) when the step being followed began
+	std::string lost; // (Stage 1339) a kept check of a passed step that no longer holds: its step is followed again
 
 	void show_checks(const std::vector<Check> &list, const CondContext &x) {
 		view.checks.clear();
@@ -691,7 +697,7 @@ struct Tutorial::Impl {
 			const Step &s = steps[static_cast<size_t>(view.step)];
 			view.part = s.part;
 			view.title = s.title;
-			view.text = s.text;
+			view.text = lost.empty() ? s.text : "No longer so: " + lost + ". " + s.text; // (Stage 1339)
 			view.why = s.why;
 			view.text_marked = s.text_marked;
 			view.why_marked = s.why_marked;
@@ -973,6 +979,17 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 		}
 	}
 	const int count = static_cast<int>(m.steps.size());
+	// (Stage 1339, GAME_SPEC §13.2) a passed step's kept check that no longer holds: that step again, and it says so
+	for (int s = 0; s < std::min(m.view.step, count); ++s) {
+		const auto lost = std::find_if(m.steps[static_cast<size_t>(s)].checks.begin(), m.steps[static_cast<size_t>(s)].checks.end(),
+				[&](const Check &c) { return c.kept && !holds(c.when, x); });
+		if (lost != m.steps[static_cast<size_t>(s)].checks.end()) {
+			m.view.step = s;
+			m.lost = lost->text;
+			*m.began = lv.ticks;
+			break;
+		}
+	}
 	while (m.view.step < count) {
 		bool all = true;
 		for (const Check &c : m.steps[static_cast<size_t>(m.view.step)].checks) {
@@ -983,6 +1000,7 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 		}
 		++m.view.step;
 		*m.began = lv.ticks;
+		m.lost.clear();
 	}
 	m.fill(x);
 	if (m.view.step == count) {
@@ -1007,6 +1025,7 @@ void Tutorial::restart() {
 	impl_->view.state = TutorialView::Running;
 	impl_->view.step = 0;
 	*impl_->began = -1;
+	impl_->lost.clear();
 	impl_->view.failure.clear();
 	impl_->view.results.clear();
 }
