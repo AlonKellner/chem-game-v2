@@ -35,6 +35,10 @@ struct SourceEntry {
 	std::string licence, kept; // one of the file's licences ("" for a design: the game's own); why a restricted one is kept
 	std::vector<std::string> doc, tests;
 	std::string pack; // who supplies it
+	// (Stage 1295) the works it cites, by their ids in data/references.json; `cites` whether it says ("refs": [] names
+	// none; an entry not yet migrated, on data/references_todo.json, has no "refs" and cites false)
+	std::vector<std::string> refs;
+	bool cites = false;
 	// each pattern's segments, a '{a,b}' spread into its names
 	std::vector<std::vector<std::vector<std::string>>> patterns;
 };

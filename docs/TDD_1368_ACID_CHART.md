@@ -83,7 +83,7 @@ it is one the player sees.
 ## What was met
 
 The compendium's memory (Stage 1277, `lab::compendium::Memory::met`): a row is shown once one of its forms is met, or a
-retired formula unit whose masters hold one (a card's "sodium bicarbonate": its carbonate; KHP: its phthalate). The chart
+retired formula unit whose ions hold one (a card's "sodium bicarbonate": its hydrogen carbonate; KHP: its hydrogen phthalate). The chart
 keeps no memory of its own. An older progress file (no "met") shows none.
 
 ## On the screen
@@ -92,7 +92,7 @@ keeps no memory of its own. An older progress file (no "met") shows none.
 stand where the records' hands find them (the hand's way is Fitts's, its time by its distance: moving them would move
 the verify records), and 1173's close, at least 40 by 30 (Screen's conditions), took the rest. So the close, unchanged
 in size, look ("×") and name, moves to the panel's bottom right corner (`notebook_rect("close")`, 46 px in from its right
-edge, 38 up from its bottom); the lists' area ends 30 px higher to leave it clear. The person-paced test holds, on each of
+edge, 36 up from its bottom, just under Stage 1295's page view and the compendium's list); the lists' area ends 30 px higher to leave it clear. The person-paced test holds, on each of
 the seven tabs, that no other element of the notebook is under it. No tutorial, play or record presses the close.
 
 **A row** (`paint_acid_row`): its name bold in the accent and its forms' formulas in runs (§13.25); a plot 0 to 14, 60 px

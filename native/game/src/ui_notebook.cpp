@@ -299,8 +299,8 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 84, NOTEBOOK.y + 12, 80, 30 }; // (Stage 60: four)
 		}
 	}
-	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, never smaller; Stage 1368: the tabs' row full, its corner below)
-		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + NOTEBOOK.h - 38, 40, 30 };
+	if (what == "close") { // (Stage 1173: "×" in 40 by 30 at the panel's edge, never smaller; Stage 1368: the tabs' row full, its corner below, under the page view of Stage 1295)
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 46, NOTEBOOK.y + NOTEBOOK.h - 36, 40, 30 };
 	}
 	if (what == "erase") {
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + 52, 80, 30 };
@@ -608,12 +608,18 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_tab == 2) {
 		for (int k = 0; k < 4; ++k) {
 			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
+				if (k == 1 && reference_page == 1 && !page_open.empty()) { // (Stage 1295) the compendium again: its list
+					page_trail.clear();
+					page_back_to();
+				}
 				reference_page = k;
 				comp_focus = false;
 				return true;
 			}
 		}
-		if (compendium_shown()) {
+		if (page_shown()) {
+			page_press(x, y); // (Stage 1295, §13.28) a page's parts
+		} else if (compendium_shown()) {
 			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
 		}
 		return NOTEBOOK.has(x, y);
