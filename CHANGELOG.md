@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-25, Stage 1431; puzzle 44's methyl orange)
-
-- Puzzle 44's second dye is methyl orange (Stage 1307), as its sodium salt: water and caustic soda take one yellow in it and
-  the acids red, held in a test by the eye metric (`docs/TDD_1431_TWO_DYES_ORANGE.md`). No record moves.
-
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
@@ -169,6 +164,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1457.10 (2026-12-25, Stage 1431; puzzle 44's methyl orange)
+
+- Puzzle 44's second dye is methyl orange (Stage 1307), as its sodium salt: water and caustic soda take one yellow in it and
+  the acids red, held in a test by the eye metric (`docs/TDD_1431_TWO_DYES_ORANGE.md`). No record moves.
 
 ## 0.1457.9 (2026-12-25, Stage 1416; the secret puzzles' mystery labels, first puzzle 27)
 
