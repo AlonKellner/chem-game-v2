@@ -1033,6 +1033,10 @@ bool parse_pictures(std::string_view text, std::vector<Picture> &out, std::strin
 	return true;
 }
 
+float bond_px(const Picture &, float, float) {
+	return 0.0f; // (stub: Stage 1423's screen to come)
+}
+
 const std::vector<Picture> &builtin_pictures() {
 	static const std::vector<Picture> pictures = [] {
 		std::vector<Picture> out;

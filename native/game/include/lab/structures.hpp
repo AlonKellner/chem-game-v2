@@ -47,6 +47,14 @@ struct Count {
 	double x = 0.0, y = 0.0;
 };
 
+// (Screen's review, 2026-12-25) a counted polyatomic ion in brackets, as textbooks write it ("3 [SO4]2-"): its atoms
+// first..last (their own charges not drawn), the brackets' box, its charge written outside the closing one
+struct Bracket {
+	int first = 0, last = 0;
+	double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+	int charge = 0;
+};
+
 struct Picture {
 	std::vector<std::string> species; // every species it draws (a substance in each phase)
 	std::string smiles;
@@ -55,7 +63,14 @@ struct Picture {
 	std::vector<Atom> atoms;
 	std::vector<Bond> bonds;
 	std::vector<Count> counts;
+	std::vector<Bracket> brackets;
 };
+
+// (Screen's review, 2026-12-25) the box a card draws a picture in, its bonds at most MAX_BOND_PX; one whose bonds would be
+// under MIN_CARD_BOND_PX there is left to its page (a big dye's card shows its formula alone)
+inline constexpr float CARD_BOX_W = 272.0f, CARD_BOX_H = 120.0f, MAX_BOND_PX = 28.0f, MIN_CARD_BOND_PX = 16.0f, BOX_MARGIN_PX = 4.0f;
+// a bond's length in pixels where the picture is drawn in a box w x h: as large as fits inside its margin, at most MAX_BOND_PX
+float bond_px(const Picture &picture, float w, float h);
 
 // one SMILES laid out (its species and source left empty); false, with why, where it does not parse
 bool layout(std::string_view smiles, Picture &out, std::string &why);
