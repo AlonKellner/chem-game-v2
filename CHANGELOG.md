@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1339; a guide that holds to its puzzle's goals)
+
+- A tutorial check may be `kept`: lost after its step passed, the guide goes back to that step and says "No longer so: ..." (GAME_SPEC
+  §13.2). Puzzle 1's guide keeps its goals, so it never ends on an unsolved puzzle; its steps say to click, carry, then press and hold
+  (Playtest's faults 2 and 3). `docs/TDD_1339_KEPT_CHECKS.md`.
+
 ## Unreleased (2026-12-24, Stage 1233; a corner waiting for a slight move is not kept by its rows)
 
 - `docs/TDD_1233_CORNER_WAITS.md`. kept.1's shared corners (ledger): while a tile waits for a liquid's slight move
