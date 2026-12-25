@@ -98,6 +98,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1347.6 (2026-12-25, Stage 1341; the hand player is told what a panel hides)
+
+- `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`. `screen`, for a player by hand, lists a thing behind an open side panel as
+  "under the open supplies panel": it was told at its place as if a press there would reach it. The pointer over the open
+  notebook is told so, not "over the bench's square". The text player alone: no behaviour of the lab and no record moves.
+
 ## 0.1347.5 (2026-12-25, Stage 1337; puzzle 77, copper all the way round)
 
 - Puzzle 77, copper all the way round: black, blue, blue flakes, blue again, red. `docs/TDD_1337_COPPER_ALL_THE_WAY_ROUND.md`.
