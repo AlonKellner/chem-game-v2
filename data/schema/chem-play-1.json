@@ -113,7 +113,9 @@
             "space",
             "menu",
             "escape",
-            "backspace"
+            "backspace",
+            "undo",
+            "redo"
           ]
         },
         "until": {
