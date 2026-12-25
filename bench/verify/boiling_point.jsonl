@@ -1,10 +1,10 @@
-{"digest":"6371d5df5e509db2ab7c1ed54ac5dbdc8d489c26111e5347f6e05f9e709f7a5a","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"1eb62c746b9f7f3ab21b5822f08c6d27f1a857689546ebd7b0563f55514a7b6a","do":"step 2: A burner under the water","i":1,"step":0}
-{"digest":"20d706cfbbe30d7b4c1ce27692d55e7069558ad7869be1a0b3088fa075874333","do":"step 3: A burner under the solution","i":2,"step":0}
-{"digest":"88d8999db1052cc3b694fc24071349dd6f514efcbd490f1bd6bbf63b1e4b22b6","do":"step 4: Two low flames","i":3,"step":0}
-{"digest":"88d8999db1052cc3b694fc24071349dd6f514efcbd490f1bd6bbf63b1e4b22b6","do":"step 5: Log the water's temperature","i":4,"step":0}
-{"digest":"88d8999db1052cc3b694fc24071349dd6f514efcbd490f1bd6bbf63b1e4b22b6","do":"step 6: Log the solution's temperature","i":5,"step":0}
-{"digest":"88d8999db1052cc3b694fc24071349dd6f514efcbd490f1bd6bbf63b1e4b22b6","do":"step 7: Faster","i":6,"step":0}
-{"digest":"78617b3200ad58b6d1719372b639d730b4d5f26c33df63e1aee051b0de5c211c","do":"step 8: The water boils","i":7,"step":288}
-{"digest":"b8d2dae442458adc1f9bcc5cf15f4bf8d285bfec1562e6b293306a943d6dfd56","do":"step 10: And climbs","i":8,"step":432}
-{"digest":"b8d2dae442458adc1f9bcc5cf15f4bf8d285bfec1562e6b293306a943d6dfd56","do":"the report","i":9,"step":432}
+{"digest":"01d78bf0c387f75108046de33efcaca3ff7de3300e7dedbc3a6ed21ba19fbfba","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"3fc9f64fe157886c64fbb8a4edf20ecd828d394801b5d8ae3cba601f87423537","do":"step 2: A burner under the water","i":1,"step":0}
+{"digest":"4dd1d2fd5a8bf7a828b9a163b2a435988c3bf22b1544ee3d475df8d75bf810e0","do":"step 3: A burner under the solution","i":2,"step":0}
+{"digest":"bb9dd6089e9316c98c6b7fbea1b1f9186a965a071d40f39d9a7f3d12938277fd","do":"step 4: Two low flames","i":3,"step":0}
+{"digest":"bb9dd6089e9316c98c6b7fbea1b1f9186a965a071d40f39d9a7f3d12938277fd","do":"step 5: Log the water's temperature","i":4,"step":0}
+{"digest":"bb9dd6089e9316c98c6b7fbea1b1f9186a965a071d40f39d9a7f3d12938277fd","do":"step 6: Log the solution's temperature","i":5,"step":0}
+{"digest":"bb9dd6089e9316c98c6b7fbea1b1f9186a965a071d40f39d9a7f3d12938277fd","do":"step 7: Faster","i":6,"step":0}
+{"digest":"be93d1dfc281cee952ed34ac4402a99bb614fcd7e28a303f5e92fd5c27ad70d2","do":"step 8: The water boils","i":7,"step":288}
+{"digest":"de1a2a05ed6f9e0bac246cb201cbebc8829cb37ec5f7d657f708f578e6b03ca5","do":"step 10: And climbs","i":8,"step":431}
+{"digest":"de1a2a05ed6f9e0bac246cb201cbebc8829cb37ec5f7d657f708f578e6b03ca5","do":"the report","i":9,"step":431}
