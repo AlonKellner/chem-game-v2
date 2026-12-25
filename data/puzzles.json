@@ -43,6 +43,18 @@
 			"title": "Cold from salt",
 			"summary": "Salt water freezes colder than water, and salt melts ice, taking heat from everything round it. Some solids take heat from the water as they dissolve.",
 			"explain": ""
+		},
+		{
+			"id": "base",
+			"title": "A base undoes acid",
+			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
+			"explain": ""
+		},
+		{
+			"id": "a_little",
+			"title": "A little of a cup tells about all of it",
+			"summary": "Test a little of a cup, and keep the rest as it was.",
+			"explain": ""
 		}
 	],
 	"experiments": [
@@ -292,6 +304,39 @@
 			"kind": "R",
 			"section": "cold",
 			"bench": "puzzles/cold_without_ice.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "chalk_with_acid",
+			"title": "The chalk out of the salt, with only acid",
+			"summary": "All of the chalk, with no salt left in it.",
+			"kind": "I",
+			"section": "base",
+			"bench": "puzzles/chalk_with_acid.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "acid_or_water",
+			"title": "Acid or water?",
+			"summary": "The acid into the jug marked acid, the water into the jug marked water.",
+			"kind": "I",
+			"section": "a_little",
+			"bench": "puzzles/acid_or_water.json",
+			"tutorial": null,
+			"hints": [],
+			"explain": ""
+		},
+		{
+			"id": "acid_water_base",
+			"title": "Acid, water or base",
+			"summary": "Each pair of cups into its own jug: acid, water, caustic soda.",
+			"kind": "R",
+			"section": "a_little",
+			"bench": "puzzles/acid_water_base.json",
 			"tutorial": null,
 			"hints": [],
 			"explain": ""
