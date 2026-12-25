@@ -14,6 +14,7 @@ up to 90 minutes. The log said of 1298 "its own gate runs on 670ab10b6"; there w
 | a branch held for the cap: "its own gate runs" | "its own gate on ... not asked yet, 6 run already: held till one ends" (`CAPPED_NOW`) |
 
 The cap itself is as it was. A gate that counts no more is not cancelled: it runs to its end beside, so for that time more than six may run.
-A branch queued at a newer tip has its gate asked there, and GitHub's own rule for the branch (`stage.yml`, `concurrency`) then ends the older run.
+A branch queued at a newer tip has its gate asked there; GitHub runs one gate a branch at a time (`stage.yml`, `concurrency`, nothing cancelled), so
+that one starts when the older has ended.
 
 Self-test: `self_test_807` (`tools/train.py --self-test`), its new lines fail with the queue's tips not asked.
