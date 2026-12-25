@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1297.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1297.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9733,6 +9733,8 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 **Its second part** (Stage 273, `docs/TDD_273_ACCESSIBILITY_COLOUR.md`; D29): colour is never the only sign, every
 slider answers the arrows, and a reading is said once it settles.
 
+- **Nothing over a line** (Stage 1274, `docs/TDD_1274_NOTHING_OVER_A_LINE.md`): in the details no line of text is drawn over
+  a control, a caption or another line, whatever is chosen: a line stands 6 px under the lowest thing drawn over it.
 - **A substance named** (Stage 1163, `docs/TDD_1163_SUBSTANCE_NAMES.md`): each substance has a scientific name, and an
   everyday one where one is in use (`data/names.json`, `lab/names.hpp`; a frozen or melted form has its substance's). A
   content's row says its names before its formula ("table salt (sodium chloride), NaCl(s)  3.0000 g"), a long one on two
