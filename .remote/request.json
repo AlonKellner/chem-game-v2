@@ -1,0 +1,13 @@
+{
+ "asan": true,
+ "branch": "HEAD",
+ "kind": "check",
+ "made": 1798194781,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(chem_tool_skips|lab_tests\\.(compare\\.[234]|experiments\\.52|model_knobs\\.3|report_goals\\.[35]|rest\\.[28]|screen_replay\\.13|screen_truth\\.5|side_by_side\\.[1235]|text_panels\\.[34]|puzzles\\.11))$",
+ "version": 1,
+ "what": "check asan=True regex=^(chem_tool_skips|lab_tests\\.(compare\\.[234]|experiments\\.52|model_knobs\\.3|report_goals\\.[35]|rest\\.[28]|screen_replay\\.13|screen_truth\\.5|side_by_side\\.[1235]|text_panels\\.[34]|puzzles\\.11))$",
+ "worktree": "watch2"
+}
