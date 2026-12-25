@@ -1,0 +1,165 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 56 (Stage 1309; PUZZLE_WALKTHROUGHS.md, iteration 3): pure water. 50 mL of 0.1 M sulfuric acid, twice; 50 mL of 0.2 M caustic soda; 50 mL of 0.1 M baryta water; a funnel with paper over a flask: caustic soda leaves sodium sulfate dissolved; baryta leaves barium sulfate, which does not dissolve, and the paper keeps it.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "acid_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "thin sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.005
+				}
+			}
+		},
+		{
+			"id": "acid_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				9,
+				22
+			],
+			"label": "thin sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.005
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.01
+				}
+			}
+		},
+		{
+			"id": "baryta",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				19,
+				22
+			],
+			"label": "baryta water",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"barium_hydroxide_aq": {
+					"mol": 0.005
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "water",
+			"name": "50 mL of pure water",
+			"slot": 1,
+			"item": "flask",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 50
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-05
+				},
+				{
+					"quantity": {
+						"what": "sulfate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-05
+				},
+				{
+					"quantity": {
+						"what": "barium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-05
+				}
+			]
+		}
+	]
+}
