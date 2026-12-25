@@ -993,6 +993,7 @@ struct Ui::Impl {
 	void booknotes_hover(float x, float y); // with every point the pointer is at, on the screen
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
+	static bool on_booknote(float x, float y); // (Stage 1326) within a booknote's own rect: a panel sliding over it does not take it
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
 	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
