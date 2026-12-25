@@ -34,6 +34,43 @@ magnesium, nitrate and chloride, four salts crystallizing from it, at the activi
 3. **A speck of liquid, fewer quanta than GUIDE_QUANTA, is left to the step's own settling** (a reaction at a time, to its
    quanta), as Stage 560 leaves a speck of mixed liquid: no solution the activity model can say.
 
+## Why GUIDE_QUANTA is below every reading (rule 3; the inbox's q1392)
+
+A speck is a liquid of fewer than 1000 quanta: 1e-9 mol, of water 18 ng and 1.8e-8 mL. What its solve could move is
+bounded by the speck itself: its liquid, and what the liquid can hold dissolved at the activity model's edge (20 mol/kg:
+at most 3.6e-10 mol of a salt in 1.8e-11 kg of water, of the heaviest formula the lessons crystallize, alum's 474
+g/mol, 1.7e-7 g). Whatever the skipped solve would have done is so bounded, and each reading's resolution is taken
+from `data/instruments.json` and `data/glassware.json`.
+
+| Reading | Resolution | What a speck's settle can move it by | Margin |
+|---|---|---|---|
+| Mass, analytical balance (`balances.analytical.readability_g`) | 1e-4 g | the speck's whole matter, 1.9e-7 g (18 ng of water, 1.7e-7 g of salt) | 500x |
+| Mass, top-loading balance | 0.01 g | the same | 5e4x |
+| Volume, the finest graduation (`graduation_ml`) | 0.1 mL | 1.9e-7 g at the least density of the table's liquids (0.5 g/mL), 4e-7 mL | 2.5e5x |
+| Level a vessel shows | the screen's drawing of it | 4e-7 mL in the narrowest vessel, a 15 mm tube: 2 nm of level | under any pixel |
+| Temperature, thermometer (`thermometer.resolution_c`) | 0.1 K | its heat: the speck's water evaporated (1e-9 mol x 44 kJ/mol, 4.4e-5 J) and its salt crystallized (3.6e-10 mol x under 100 kJ/mol, 3.6e-5 J), 8e-5 J, into 1 g of glass (0.8 J/K, lighter than any vessel): 1e-4 K. At 1000 kJ/mol for all of it, 1.3e-3 K | 1000x (75x at 1000 kJ/mol) |
+| Pressure, the gauge (`gauge.resolution_kpa`) | 0.1 kPa | none: a sealed cell is never solved (rule 3 is in the open cell's solve). Were it, 1e-9 mol of vapour in 1 mL at 300 K, 2.5 Pa | 40x |
+| pH (`ph_meter.least_ml`), conductivity (`conductivity_meter.least_ml`) | read a liquid of 0.05 mL or more | the speck is 1.8e-8 mL: the meters read nothing (Stage 256: "a film reads nothing") | not defined |
+| Absorbance, spectrophotometer | a cuvette's solution, its 15 mm beam through it | a dried dish is no cuvette | not defined |
+| Refractive index, refractometer; density, density meter | two or three drops of 0.05 mL; 2 mL drawn by its pump | | not defined |
+
+The test (`native/tests/test_film_settle.cpp`, "film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
+reads as the full solve of it to every reading's resolution ... (Stage 1345)") makes four specks in a rigid dish open to
+the room, as the corpus makes a cell again: separate's dried dish at "Out, to cool" (copper oxide, its sulfate's three
+hydrates, 12 quanta of water, ions a quantum each), a speck of saturated brine on salt, a speck of water on salt in dry
+air, and a speck of copper sulfate's solution on its crystals. Each is settled by the simulation, solving on, and held:
+
+- to no solve taken (`Simulation::solved` and `unsolved` nought), and a solve taken with 2000 quanta more water;
+- to the full solve of the same state (`settle_open` with the simulation's equilibria, as `test_equilibrium.cpp` takes
+  it): the solids', the liquid's and the gas's mass to the analytical balance, the liquid's volume to a graduation, the
+  temperature to the thermometer, each under a hundredth of its resolution; the energy to the quantum.
+
+The three specks with a solve's answer settle to it to the quantum (0 quanta apart; both moved the same two species).
+For separate's dish the full solve gives no answer ("no activity for hydrogen_ion": the activity model has none for a
+dozen quanta of water and its single ions), so its step's own settling took it before this stage too. The second case
+is the comparison's self-test: the copper sulfate speck's settled state with a tenth of a milligram of salt more is told
+apart by the solids' mass, and with its energy 0.2 K's worth more, by the temperature.
+
 ## Figures
 
 `chem_tool pace ID` at the 10x cap, in instructions (G); main's record is `data/pace.json` on main. The truly slower
