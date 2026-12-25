@@ -1349,7 +1349,7 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 					buttons.push_back(notebook_rect(n + std::to_string(k)));
 				}
 			}
-			for (const char *n : { "calc:prev", "calc:next", "calc:note" }) {
+			for (const char *n : { "calc:prev", "calc:next", "calc:note", "calc:compendium" }) {
 				buttons.push_back(notebook_rect(n));
 			}
 			for (int k = 0; k < 8; ++k) {

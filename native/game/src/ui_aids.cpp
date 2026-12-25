@@ -296,6 +296,12 @@ auto Ui::Impl::paint_calculator() -> void {
 		}
 	}
 	button(notebook_rect("calc:note"), r.ok ? "write " + r.label + " in the notebook" : std::string("nothing to write yet"), false, 13);
+	// (Stage 1404, §13.32; Screen: no eighth tab, so it is found) what two substances do: on a substance's page
+	const Rect link = notebook_rect("calc:compendium");
+	text_in(NOTEBOOK.x + 20, link.y + 17.0f, CALC_TO_PAGE, DIM, 13.0f, typeset::Face::Regular);
+	text_in(link.x, link.y + 17.0f, "compendium", cards::ACCENT, 13.0f, typeset::Face::Bold);
+	line(link.x, link.y + 20.0f, link.x + link.w - 4.0f, link.y + 20.0f, cards::ACCENT, 1);
+	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
 
 auto Ui::Impl::paint_reference() -> void {
@@ -639,8 +645,10 @@ auto Ui::Impl::paint_notebook() -> void {
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}
-	// the table: the newest at the foot, as written
-	float y = NOTEBOOK.y + 80;
+	// the table: the newest at the foot, as written; (Stage 1403, Playtest: its first row's value was drawn over "export", told
+	// "export 0.05 (written)") under the erase and export buttons (their foot at NOTEBOOK.y + 82), its ten rows over the plot's
+	// axes (NOTEBOOK.y + 316)
+	float y = NOTEBOOK.y + 100;
 	const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
 	for (size_t i = first; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];
