@@ -125,8 +125,9 @@ std::vector<double> blur(const std::vector<double> &in, int w, int h, double sig
 
 // (Stage 1332) the pass's pyramid in one dimension (its steps are each a row's and a column's, so a light's veil about
 // it is the product of two of these): what a level alone, weighted 1, gives at d pixels from a light of 1 at the finest,
-// the mean over where the light lies in its level's pixel (each level a half of the one under it, its pixels' means;
-// blurred by the Gaussian's taps; taken up again bilinearly, none outside)
+// the mean over where the light lies in its level's pixel (each level a half of the one under it, taken by 1, 3, 3 and 1
+// eighths of the four under a pixel, the bilinear taking up's reverse; blurred by the Gaussian's taps; taken up again
+// bilinearly, none outside)
 constexpr int LINE = 8192;
 constexpr double FIELD_DEG = 30.0; // (Stage 1332) how far from a light its veil is drawn
 
@@ -154,8 +155,9 @@ std::vector<double> level_line(int level, bool fine) {
 		for (int l = 1; l <= level; ++l) {
 			const std::vector<double> &under = d.back();
 			std::vector<double> next((under.size() + 1) / 2, 0.0);
-			for (size_t i = 0; i < next.size(); ++i) {
-				next[i] = 0.5 * (under[2 * i] + (2 * i + 1 < under.size() ? under[2 * i + 1] : 0.0));
+			const auto at_under = [&](int i) { return i >= 0 && i < static_cast<int>(under.size()) ? under[static_cast<size_t>(i)] : 0.0; };
+			for (int i = 0; i < static_cast<int>(next.size()); ++i) {
+				next[static_cast<size_t>(i)] = (at_under(2 * i - 1) + 3.0 * at_under(2 * i) + 3.0 * at_under(2 * i + 1) + at_under(2 * i + 2)) / 8.0;
 			}
 			d.push_back(next);
 		}

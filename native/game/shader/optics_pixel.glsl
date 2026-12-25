@@ -11464,7 +11464,9 @@ vec3 display_light(vec3 c) {
 // the light past the display's white, on a pyramid. Its store, the includer's (glare_get, glare_set: a colour at an
 // index; glare_head: its head's numbers, GLARE_HEAD of them: each level's weight, the finest's narrower Gaussian's, how
 // many levels, the picture's width and height, the two Gaussians' taps):
-//   D  each level's light past the white, its pixels the means of the four under them (level 0 the picture's own);
+//   D  each level's light past the white (level 0 the picture's own), its pixels taken from the four by four under them
+//      by 1, 3, 3 and 1 eighths each way: the bilinear taking up's own reverse, which keeps where in a pixel a light
+//      lies (a mean of the two by two under it moved a light by up to half a coarse pixel: half its veil at 2 degrees);
 //   T  a level's light blurred across, by a Gaussian of 1.2 of its pixels (the finest's by one of 0.5 in F too);
 //   U  each level's veil (from level 1): its light blurred down too, weighted, and the coarser level's taken up again
 //      (bilinear between its pixels' middles; none outside the picture), the last level's alone.
@@ -11514,22 +11516,24 @@ vec3 glare_excess(vec3 c) {
 	}
 	return c * (1.0 - 1.0 / b);
 }
-// level l's pixel (x, y) of D: the mean of the four under it (none outside the picture)
+// level l's pixel (x, y) of D: the four by four under it, 1, 3, 3 and 1 eighths each way (none outside the picture)
 void glare_down(int l, int x, int y) {
 	int w = glare_w(l - 1);
 	int h = glare_h(l - 1);
 	int at = glare_at(l - 1);
 	vec3 sum = vec3(0.0);
-	for (int j = 0; j < 2; j++) {
-		for (int i = 0; i < 2; i++) {
-			int u = 2 * x + i;
-			int v = 2 * y + j;
-			if (u < w && v < h) {
-				sum = sum + glare_get(at + v * w + u);
+	for (int j = 0; j < 4; j++) {
+		for (int i = 0; i < 4; i++) {
+			int u = 2 * x - 1 + i;
+			int v = 2 * y - 1 + j;
+			if (u >= 0 && u < w && v >= 0 && v < h) {
+				float a = i == 0 || i == 3 ? 1.0 : 3.0;
+				float b = j == 0 || j == 3 ? 1.0 : 3.0;
+				sum = sum + glare_get(at + v * w + u) * (a * b);
 			}
 		}
 	}
-	glare_set(glare_at(l) + y * glare_w(l) + x, sum * 0.25);
+	glare_set(glare_at(l) + y * glare_w(l) + x, sum * (1.0 / 64.0));
 }
 // a Gaussian's tap at d: the head's (of 1.2 pixels to GLARE_REACH, or the fine one's of 0.5 to GLARE_FINE_REACH; each
 // over its taps' sum)
