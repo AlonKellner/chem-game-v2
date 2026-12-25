@@ -138,7 +138,8 @@ struct Rest {
 	std::vector<double> ln_p;
 	double at(double down) const;
 };
-Rest equilibrium(double h, const Sigma &sigma);
+// (Stage 1287: `depth_alone`, a sigma that reads no p, read once at each depth: the same numbers, no exp of p made)
+Rest equilibrium(double h, const Sigma &sigma, bool depth_alone = false);
 
 // A bead's band (Meselson, Stahl and Vinograd): where its density is the liquid's, `rho(z)` (kg/m^3, z up), its width
 // sqrt(kT / (V |d rho/dz| a)) for a particle of V m^3 in a field a; on the floor or at the surface where it is never met

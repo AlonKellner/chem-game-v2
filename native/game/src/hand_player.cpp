@@ -156,6 +156,10 @@ std::string HandPlayer::here() {
 	const std::vector<a11y::Element> tree = ui_->elements();
 	std::string square;
 	const a11y::Element *e = under(tree, x_, y_, square);
+	// (Stage 1341) a square behind an open panel (the notebook, the notices): a press there is the panel's
+	if (const std::string over = square.empty() ? std::string() : ui_->covered("square:" + square); !over.empty()) {
+		return text("The pointer is at %.0f,%.0f, ", x_, y_) + (down_ ? "its button down, " : "") + "over the open " + over + ".\n";
+	}
 	return text("The pointer is at %.0f,%.0f, ", x_, y_) + (down_ ? "its button down, " : "") + (e != nullptr ? "over " + told(*e) : !square.empty() ? "over the bench's square " + square : "over nothing it can tell") + ".\n";
 }
 
@@ -170,7 +174,9 @@ std::string HandPlayer::screen(float x, float y, float w, float h) {
 			group = e.group;
 			out += "[" + group + "]\n";
 		}
-		out += told(e) + "\n";
+		// (Stage 1341) what a press at its place would meet instead of it
+		const std::string over = (e.state & a11y::Held) != 0 ? std::string() : ui_->covered(e.name);
+		out += told(e) + (over.empty() ? "" : ", under the open " + over) + "\n";
 	}
 	return (out.empty() ? "Nothing it can tell is there.\n" : out) + here();
 }
