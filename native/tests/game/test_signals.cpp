@@ -405,7 +405,7 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	CHECK(l->view().rigs.empty());
 	must(*l, R"({"do": "stow", "item": "alarm1"})"); // a part stowed goes back to the drawer
 	must(*l, R"({"do": "scrap", "part": "egg"})");
-	CHECK(l->view().items.size() == 9);
+	CHECK(l->view().items.size() == 10); // (Stage 1042: and the boiling chips)
 	CHECK(l->digest() == none); // no parts: the digest is the world's alone
 	must(*l, R"({"do": "part", "kind": "monitor", "at": [0, 0]})");
 	CHECK(item(l->view(), "monitor2").kind == "monitor"); // names are not used again

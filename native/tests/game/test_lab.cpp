@@ -778,6 +778,8 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 	// GAME_SPEC §12.3: the flask a conical flask (ISO 1773), the beakers and the jar low-form beakers (ISO 3819),
 	// the acid's a screw-neck bottle (ISO 4796-1); the condenser is made to no standard yet
 	const std::map<std::string, std::string> made_as = { { "flask", "conical_flask" }, { "beaker", "beaker" }, { "waste", "beaker" }, { "jar", "beaker" }, { "acid", "bottle" },
+		{ "chips", "beaker" }, // (Stage 1042) the boiling chips
+
 		// (Stage 64) the free lab's reagents
 		{ "hydrochloric", "bottle" }, { "hydroxide", "bottle" }, { "vinegar", "bottle" }, { "ammonia", "bottle" }, { "phenolphthalein", "beaker" },
 		{ "bromothymol", "beaker" }, { "methyl_red", "beaker" }, { "khp", "beaker" }, { "soda", "beaker" }, { "bicarbonate", "beaker" },
