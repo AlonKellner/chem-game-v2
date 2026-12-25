@@ -111,10 +111,12 @@ Every experiment of the catalogue against its record, on GitHub's runners, befor
 
 | Experiment | Reading | Was | Now | Resolutions | Why |
 |---|---|---|---|---|---|
-| `copper_cycle` | the funnel's water, step 14 | 0.003 g | 0.035 | 3.2 | its hydrochloric acid gives off a trace of its gas; the emptied vessels' last films, and with them the air's exchange at their mouths, end at other moments (the beaker 42.18 °C, now 41.96) |
+| `copper_cycle` | the funnel, step 14, drained | 60.28 °C | 60.99 | 7.1 | its hydrochloric acid gives off a trace of its gas; the emptied vessels' last films, and with them the air's exchange at their mouths, end at other moments. 31 readings of this kind, of steps 8 to 16: the funnel's water 0.004 g, now 0.036; the beaker, dish and flask by 0.1 to 0.5 °C; the flask's water by 0.04 g |
 | `sulfate` | the crucible, step 21, drying | 88.78 °C | 88.42 | 3.6 | the same, in the crucible it dries in |
 | `antacid` | the flask at its end point | pH 9.073 | 9.104 | 3.1 | the end point: some 5e-8 mol of acid gone moves it; the conductivity moves by 0.005 % |
 | `lechatelier` | the warmed tube, step 8 | 55.29 °C | 55.10 | 1.9 | 1.9 mg of hydrogen chloride leaves its strong acid, and takes its heat |
+
+The table is against main at 61cd18ad0 (2026-12-25, 22:32), where `copper_cycle`'s beaker already keeps 0.054 g after its pour of all: that is main's (the pour's last step, Stage 1468's), not this stage's.
 
 The causes of the first two are read from the readings beside them, not traced step by step. The acid of `lechatelier` is where the law gives too much gas (§20, `strong_acid_vapour_high`).
 
@@ -122,7 +124,7 @@ The causes of the first two are read from the readings beside them, not traced s
 
 The gate held two that question 1427 did not name; the Inbox accepted both (question 1444, A), beside their old ceilings:
 
-- `sulfate`, step 22, the same crucible out to cool: 1.15 G, now 1.59 on the runner (1.51 on this Mac). The joint solve is 27 % of it, so Stage 1393 may win back only part.
+- `sulfate`, step 22, the same crucible out to cool: 1.15 G, then 1.59 on the runner (1.51 on this Mac). Paid by the larger memory below: 1.22 G on this Mac, inside its limit of 1.44, so its owed figure at 100x is taken out. Its sample at 10x stays owed (3.04 G).
 - `qualitative`: a sample of 14 steps where 12 were recorded, 92 for 84 in all, its slowest speed 468x for 475x. What holds the steps is the dissolved carbon dioxide of the open acid bottle; that its acid's gas is the reason is a
   reading of that, not traced. Owed by Chem, to be traced in the stage that pays.
 
