@@ -1,19 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-24, Stage 1190; a drop as one body, a stirred surface met)
-
-- `docs/TDD_1190_DROP_ONE_BODY.md`. The screen alone: no record moves.
-- A drop falling from a tip or a lip is the body that hung, drawn by the optical pass at its own liquid's colour through
-  its own thickness, its own size, drawn long by what it fell in the frame: no flat mask at 3 times its absorbance, no
-  clear drop's dark outline (`fall_absorbance_times` removed). Its plume is drawn whole from its landing, the drop just
-  under the surface its first frame, no longer coming in from nothing over 0.3 s.
-- Over a stirred liquid the drop meets the stir's cone where it falls, and its plume begins there, not at the level,
-  as the run solved for the depth under the cone (at the drop's own size), and fades by the stir's blend time.
-- A falling drop is a layer nearer the eye than its vessel, so it is seen down to the surface, and drawn from rest
-  where it hung (its age caught up by its landing), not a lab step on.
-- One drop with its tap shut behind it lands as a drop and draws its plume: a landing is a drop's by how it left, not
-  by whether the tap still drips (`Air::landed_drops_m3`, derived: no digest moves).
-
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
@@ -122,6 +108,20 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1360.5 (2026-12-24, Stage 1190; a drop as one body, a stirred surface met)
+
+- `docs/TDD_1190_DROP_ONE_BODY.md`. The screen alone: no record moves.
+- A drop falling from a tip or a lip is the body that hung, drawn by the optical pass at its own liquid's colour through
+  its own thickness, its own size, drawn long by what it fell in the frame: no flat mask at 3 times its absorbance, no
+  clear drop's dark outline (`fall_absorbance_times` removed). Its plume is drawn whole from its landing, the drop just
+  under the surface its first frame, no longer coming in from nothing over 0.3 s.
+- Over a stirred liquid the drop meets the stir's cone where it falls, and its plume begins there, not at the level,
+  as the run solved for the depth under the cone (at the drop's own size), and fades by the stir's blend time.
+- A falling drop is a layer nearer the eye than its vessel, so it is seen down to the surface, and drawn from rest
+  where it hung (its age caught up by its landing), not a lab step on.
+- One drop with its tap shut behind it lands as a drop and draws its plume: a landing is a drop's by how it left, not
+  by whether the tap still drips (`Air::landed_drops_m3`, derived: no digest moves).
 
 ## 0.1360.4 (2026-12-25, Stage 1352; hints and walk-throughs for fourteen more puzzles)
 
