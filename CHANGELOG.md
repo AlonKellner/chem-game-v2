@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1461; a conduction network of any size conducts)
+
+- **Heat conducts through more than 64 joined cells** (the red team's finding C-12). A network over 64 cells was skipped
+  by the heat's solve and conducted nothing at all: a 2 L beaker of water at 80 °C warmed fifteen test tubes standing
+  in it to 71 °C in five minutes, and left sixteen at 20.0 °C, its own glass no longer conducting either.
+  - **The mend**: the same direct solve at any size (each row's bits in as many words of 64 as its network needs). A
+    network of 64 cells or fewer is solved in the same order, to the bit.
+  - **What moves**: benches whose joined cells pass 64, which stood still before; listed in
+    `docs/TDD_1461_LARGE_NETWORKS.md`.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and

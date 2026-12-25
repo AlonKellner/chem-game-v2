@@ -751,10 +751,12 @@ reactions to the step, gas activities, affinity and the affinity factor.
   joined by conducting edges is solved at once over the step**, `C dT/dt = −K T + r`, its capacities and
   conductances as the step begins and a reservoir's temperature fixed (Stage 2's edge-by-edge relaxation let the last
   edge win over a long step: a flask between a flame and the room came out 250 K colder at steps of 10 s). A network
-  of one or two cells in closed form, exactly; of up to 64 by backward Euler over the step and over its two halves,
+  of one or two cells in closed form, exactly; of more, whatever its size (Stage 1461: one of more than 64 cells was
+  skipped, and conducted nothing: sixteen test tubes in a water bath stayed cold), by backward Euler over the step and
+  over its two halves,
   extrapolated (Richardson's: second order), each solve direct by an elimination kept in the network's own terms
-  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); a larger network,
-  or one whose solution would take a cell past the network's extremes as the step began or make less entropy than
+  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); one whose solution
+  would take a cell past the network's extremes as the step began or make less entropy than
   nothing, edge by edge by exact two-body relaxation in turn, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
