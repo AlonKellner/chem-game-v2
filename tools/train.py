@@ -281,6 +281,17 @@ KINDS = ("game", "tools")
 LAND_LANES = max(1, int(os.environ.get("LAND_LANES") or 2))
 SECOND_BATCH = os.environ.get("LAND_SECOND_BATCH", "1")  # (Stage 848) 0: the second lane's oldest alone, as 743
 LANES = KINDS + tuple(f"{k}-{n}" for n in range(2, LAND_LANES + 1) for k in KINDS)
+# (Stage 1392, docs/TDD_1392_ONE_GAME_LANE.md; the inbox's yes, 2026-12-25 13:45) one game lane: no second game train is made on
+# main beside the first. Two made so void each other: of the 39 under way when the other lane's landed first, from 12-24
+# 00:00 to 12-25 13:35, none landed (149 stage rides, 1384 minutes; failures cost 129). The first lane stacks its next train
+# on its own (Stage 309), which lands over it. Each carries TRAIN_MOST at most. The tooling lanes stay two, their verdicts
+# holding over each other's lands (Stage 656). LAND_GAME_LANES=2: as before
+GAME_LANES = max(1, int(os.environ.get("LAND_GAME_LANES") or 1))
+
+
+def lane_off(which):
+    """(Stage 1392) Whether lane WHICH takes no train: a game lane past GAME_LANES."""
+    return kind_of(which) == "game" and "-" in which and int(which.split("-")[1]) > GAME_LANES
 
 
 def kind_of(which):
@@ -5438,6 +5449,105 @@ HANDED = threading.Event()
 SECOND_STACKS = os.environ.get("LAND_SECOND_STACKS", "1")
 
 
+@beside
+def self_test_1392():
+    """(Stage 1392) One game lane, by the conductor itself: branches queued while a game train gates ride one stacked on it, never
+    one of a second lane, and land after it. The first train failed: the stacked one, gated with the culprit's change, never
+    lands, its branches still queued, and the next train carries them with the first's others, the culprit left out alone. No
+    train over TRAIN_MOST. Two lanes where LAND_GAME_LANES says so; a tooling lane never off."""
+    import contextlib
+    import io
+    import tempfile
+    names = ("prepare", "gates", "settle", "cancel_run", "cancel_early", "outcome", "newer_entries", "scratch_dir", "STACK_POLL_S", "LAND_STACK",
+             "STACK_KEEP", "boarded", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "main_now", "apart_from", "DIRECT", "GAME_LANES", "HANDED",
+             "LET_GO", "running_noted", "already_on_main", "behind_looked_at", "BATCH")
+    saved, saved_out, was = {k: globals()[k] for k in names}, L.out, os.environ.get("LAND_STATE_DIR")
+    here = L.out("rev-parse", "HEAD", cwd=ROOT)  # (a tip that is a commit: the round looks)
+    entry = lambda n: {"branch": f"stage-{n}", "tip": here, "at": n, "stage": n}
+    assert [w for w in ("game", "tools", "game-2", "tools-2", "game-3") if lane_off(w)] == [
+        w for w in ("game-2", "game-3") if int(w[-1]) > GAME_LANES]
+
+    def run(culprit=None, later=(503, 504), lanes=1):
+        trains, said, landed, first, rounds = [], [], [], threading.Event(), []
+
+        def looked(es, main):  # (once a round of the conductor)
+            rounds.append(1)
+            return es
+
+        def fake_prepare(entries, base, scratch, on=None, ref=None, rebase=False, **_):
+            tip = f"{len(trains):040d}"
+            trains.append(([e["stage"] for e in entries], ref, on))
+            if len(trains) == 1:
+                with Queue() as q:
+                    q.items += [entry(n) for n in later]
+            if len(trains) == 2:
+                first.set()
+            return tip, [(e, "c") for e in entries]
+
+        def fake_gates(scratch, tip, entries, ref=None, halt=None):
+            if int(tip) == 0:
+                first.wait(10)
+                n, until = len(rounds), time.time() + 20  # (whole rounds beside this gate, not seconds: a second lane had its turn)
+                while len(rounds) < n + 4 and time.time() < until:
+                    time.sleep(0.005)
+                assert len(rounds) >= n + 4, "the conductor's rounds stopped while the first train gated"
+            elif halt is not None and culprit and int(tip) == 1:
+                halt.wait(5)
+                return "ok", "stopped", "https://x/actions/runs/88"
+            return "ok", "failed" if culprit in [e["stage"] for e in entries] else "ok", "u"
+
+        def fake_settle(tip, main_tip, carried, names, local, state, url, ref, **_):
+            out = set(names) if state == "ok" else {f"stage-{culprit}"}
+            with Queue() as q:
+                q.items = dequeued(q.items, out)
+            landed.extend(sorted(out) if state == "ok" else [])
+            return names if state == "ok" else []
+
+        def newer(aboard, which="game", lane_of=None):
+            with Queue() as q:
+                return lane([e for e in q.items if e["branch"] not in aboard and e["branch"] not in claimed_elsewhere(which)])
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            os.environ["LAND_STATE_DIR"] = d
+            with Queue() as q:
+                q.items = [entry(501), entry(502)]
+            globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, newer_entries=newer, cancel_run=lambda u: None,
+                             cancel_early=lambda *a, **k: None, outcome=lambda b, train, **more: said.append((b, train)),
+                             scratch_dir=lambda n=0, which="game": f"s{n}{which}", STACK_POLL_S=0.01, LAND_STACK="1", STACK_KEEP="1",
+                             boarded=lambda es, aboard=(), **_: es, tools_print=lambda root=None: {}, STOP_RETRY_S=0, LAND_OWN_GATE="0",
+                             main_now=lambda: "M", apart_from=lambda entries, theirs, main: entries, DIRECT="0", GAME_LANES=lanes,
+                             HANDED=threading.Event(), LET_GO=[], running_noted=lambda *a, **k: None,
+                             already_on_main=lambda es, main: [], behind_looked_at=looked, BATCH="1")
+            L.out = lambda *a, **k: "m" * 40
+            try:
+                assert conduct(poll_s=0.01, lane_of=lambda e: "game") == 0
+                for t in LET_GO:
+                    t.join(10)
+            finally:
+                L.out = saved_out
+        return trains, said, landed
+    self_test_506(game_lanes=1)  # (the handover: a game train an older conductor still runs is left its lane)
+    try:
+        trains, said, landed = run()
+        assert trains == [([501, 502], train_ref(0), None), ([503, 504], train_ref(1), "0" * 40)], trains
+        assert landed == [f"stage-{n}" for n in (501, 502, 503, 504)] and not said, (landed, said)
+        trains, said, landed = run(culprit=501)
+        assert trains[:2] == [([501, 502], train_ref(0), None), ([503, 504], train_ref(1), "0" * 40)], trains
+        assert trains[2] == ([502, 503, 504], train_ref(0), None) and len(trains) == 3, trains
+        assert landed == ["stage-502", "stage-503", "stage-504"] and {t for _, t in said} == {"queued"}, (landed, said)
+        trains, said, landed = run(later=range(503, 503 + 2 * TRAIN_MOST))
+        assert max(len(t[0]) for t in trains) == TRAIN_MOST and len(landed) == 2 + 2 * TRAIN_MOST, trains
+        assert not any(t[1] in (train_ref(0, "game-2"), train_ref(1, "game-2")) for t in trains), trains
+        assert any(t[1] == train_ref(0, "game-2") for t in run(lanes=2, later=range(503, 503 + 2 * TRAIN_MOST))[0]), "two lanes, as before"
+    finally:
+        globals().update(saved)
+        L.out = saved_out
+        if was is None:
+            os.environ.pop("LAND_STATE_DIR", None)
+        else:
+            os.environ["LAND_STATE_DIR"] = was
+        unclaim("game"), unclaim("game-2")
+
+
 def second_stacks(which, newer, names, path=None, busy=None, boards=None):
     """(Stage 1347) Of NEWER, the queued entries second lane WHICH stacks on its train of NAMES: where that train is WHICH's
     remade set and the first lane of its kind has no train, those the first lane is refused for a remade set (Stage 1122)
@@ -6960,6 +7070,8 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             if which in alive or which in elsewhere:
                 ask_waiting(entries)  # (Stage 489) their gates beside the train under way
                 continue
+            if lane_off(which):  # (Stage 1392; one an older conductor still runs is ELSEWHERE, its branches left to it)
+                continue
             # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
             if "-" in which and kind_of(which) not in alive and kind_of(which) not in elsewhere:
                 continue  # (Stage 743) a second lane only beside its first's train: a free first lane takes them all
@@ -8149,14 +8261,14 @@ def self_test_375():
                 os.environ["LAND_STATE_DIR"] = saved_dir
 
 
-def self_test_506():
+def self_test_506(game_lanes=2):
     """(Stage 506) Main's tools changed while the game lane's train runs: a new conductor takes the tooling lane at
     once, leaves the game's to the one before, and takes it once that ends; one push of main at a time over both."""
     import contextlib
     import io
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "DIRECT")}
+        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "DIRECT", "GAME_LANES")}
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
         try:
@@ -8202,7 +8314,7 @@ def self_test_506():
                     tooling_landed.set()
                 return names
             globals().update(conduct_once=once, tools_print=lambda root=None: dict(tools), STOP_RETRY_S=0, LAND_OWN_GATE="0",
-                             DIRECT="0")  # (its thread may still be alive at the hand over: not this test's)
+                             GAME_LANES=game_lanes, DIRECT="0")  # (its thread may still be alive at the hand over: not this test's)
 
             def hand():
                 t = threading.Thread(target=lambda: rcs.append(conduct(poll_s=0.01, lane_of=lambda e: lanes[e["branch"]],
@@ -8216,7 +8328,9 @@ def self_test_506():
                     t.join(10)
             assert not over and len(seconds) == 1 and rcs == [0, 0], (over, rcs, said.getvalue())
             # (Stage 743) the game lane's held by the conductor before: stage-403 rides the second game lane beside it
-            assert order[0] == ("game", ["stage-401"]) and sorted(order[1:]) == [("game-2", ["stage-403"]), ("tools", ["stage-402"])], order
+            # (Stage 1392: with one game lane, the game lane's own once the conductor before ends)
+            third = ("game-2" if game_lanes > 1 else "game", ["stage-403"])
+            assert order[0] == ("game", ["stage-401"]) and sorted(order[1:]) == sorted([third, ("tools", ["stage-402"])]), order
             assert "this one ends with the game lane's train" in said.getvalue(), said.getvalue()
             assert all(lane_elsewhere(w) is None for w in LANES) and not CLAIMED
         finally:
@@ -9857,13 +9971,13 @@ def self_test_743():
     assert not CLAIMED
     with tempfile.TemporaryDirectory() as d:
         saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE", "main_now",
-                                           "apart_from", "DIRECT")}
+                                           "apart_from", "DIRECT", "GAME_LANES")}
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
         try:
             # (Stage 862) main and what is apart given: a runner's shallow checkout has no main (main_now ""), and the
             # second lane then takes its oldest alone; 848's check passed on the Mac and failed on every runner
-            globals().update(main_now=lambda: "M", apart_from=lambda entries, theirs, main: entries, DIRECT="0")
+            globals().update(main_now=lambda: "M", apart_from=lambda entries, theirs, main: entries, DIRECT="0", GAME_LANES=2)
             with Queue() as q:
                 q.items = [{"branch": f"stage-{n}", "tip": "x", "at": n, "stage": n} for n in (501, 502, 503)]
             order, running, second = [], [], threading.Event()

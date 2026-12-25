@@ -177,6 +177,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1392.0 (2026-12-25, Stage 1392; one game lane)
+
+- **One game lane** (tooling; `docs/TDD_1392_ONE_GAME_LANE.md`): the conductor makes no second game train on main beside the
+  first; the next is stacked on it. Two made on main voided each other: of the 39 under way when the other lane's landed
+  first, none landed. `LAND_GAME_LANES=2`: as before.
+
 ## 0.1388.1 (2026-12-24, Stage 1179; Stage 783 on main without 693)
 
 - No behaviour of its own: Stage 783 (a burner stood in a vessel) and its stack carried to a branch without Stage 693's merge (`docs/TDD_1179_783_ON_MAIN_WITHOUT_693.md`).
