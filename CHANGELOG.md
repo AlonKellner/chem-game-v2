@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1436; undo and redo)
+
+- **Ctrl+Z undoes the last action, Ctrl+Shift+Z does it again** (R-UI-5's first half; the user, 2026-12-25: "no
+  frustrating restart after every single mistake"). An action is a gesture that commanded the lab, a reset or a clock
+  setting; the lab before each is kept (64), from when a bench opens. A new action drops what could be redone.
+  - **The lab's clock goes back with it**; chem-progress stays (a solve is kept); a secret bench's limits are its own.
+  - **The journal replays it**: `{"r":"open","why":"undo"|"redo"}` with the placed lab's save; the C API's
+    `CG_KEY_REDO` (13); the Godot host's Cmd/Ctrl+Shift+Z and Ctrl+Y; the key names `undo` and `redo` in plays.
+  - **Stage 34's trash undo is one such action**: its test's last check undoes on back to the bench as it opened.
+  - **Invariant U1** (§18): an undo and its redo give the lab as it stood.
+  - **No record moves**: no bench's play presses Ctrl+Z.
+
 ## Unreleased (2026-12-22, Stage 783; a burner stood in a vessel, put out by carbon dioxide poured over it)
 
 - **A spirit burner stands in a vessel** as a vessel stands in another (plumes, the candle; the inbox's split of 770 and
