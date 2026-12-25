@@ -301,6 +301,7 @@ void add_salts(const Files &files, TableSet &set) {
 			}
 			hf += t.nu * part.hf;
 			s0 += t.nu * part.s0;
+			row.hf_estimated = row.hf_estimated || part.hf_estimated; // (Stage 1165)
 		}
 		const double gibbs = -chem::GAS_CONSTANT * T25 * LN10 * row.dissolves.log_k;
 		if (row.dissolves.heat) { // (its heat measured: its entropy is what gives the constant)
@@ -312,6 +313,7 @@ void add_salts(const Files &files, TableSet &set) {
 			row.hf = hf - (gibbs + T25 * (s0 - row.s0));
 			if (row.dissolves.molality.size() < 2) { // (its curve's slope says it otherwise: saturate_salts)
 				row.estimated.emplace_back("s0", "volume_entropy");
+				row.hf_estimated = true; // (Stage 1165: its enthalpy is what that entropy gives the constant)
 			}
 		}
 		if (!(row.s0 > 0.0) && row.dissolves.molality.empty()) {

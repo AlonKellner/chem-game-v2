@@ -47,6 +47,9 @@
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
+        "profiles": {
+          "type": "array"
+        },
         "fronts": {
           "type": "array"
         },
@@ -564,6 +567,9 @@
         },
         "sensing": {
           "type": "string"
+        },
+        "solved": {
+          "type": "boolean"
         },
         "notebook": {
           "$ref": "#/$defs/bench_s_notebook"
@@ -1296,6 +1302,9 @@
           "minimum": -1.0
         },
         "label": {
+          "type": "string"
+        },
+        "second_label": {
           "type": "string"
         },
         "stopcock": {

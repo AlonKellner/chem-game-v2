@@ -1,0 +1,18 @@
+# (Stage 1218) puzzle 1, "Three liquids, three cups", solved by text; then the list, which says so
+click view:whole
+click item:acid
+right item:cup_a
+click panel:pour
+wait 20
+click square:7,14
+click item:layers
+right item:cup_c
+type 28
+click panel:pour
+wait 20
+click item:layers
+right item:cup_b
+click panel:pour
+wait 20
+click menu:experiments
+read
