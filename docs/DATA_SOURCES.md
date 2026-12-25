@@ -6124,3 +6124,33 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
 - **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
+
+## Bezold-Bruecke (Stage 1275)
+
+GAME_SPEC §12.5 "A light past the display's white". Read 2026-12-24 (`docs/TDD_1275_FLAME_EDGES.md`). `data/display.json`;
+the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`).
+
+- **Bezold-Bruecke** (measured, `bezold_bruecke`): Purdy, "Spectral hue as a function of intensity", Am. J. Psychol. 43
+  (1931) 541–559 [@purdy1931bezold], not read: his shifts for a tenfold rise, 100 to 1000 trolands, as Iwai, Oikawa and
+  Motokawa replot them, "Hue shift with intensity (Bezold-Bruecke phenomenon) as studied by the 'zeta-method'", Tohoku
+  J. Exp. Med. 74 (1961) 76–87 [@iwai1961bezold], **read** (J-STAGE's scan): Fig. 6, p. 85, read by eye to about 1 nm
+  (590 nm −6.5; 550 nm and 630 to 650 nm scattered); invariant 474, 506 and 571 nm (p. 86). Applied across Purdy's
+  own range only, 100 to 1000 trolands (held past it), between the light's retinal illuminance and the display's of it.
+  Gate: `display: Bezold-Bruecke: a spectral light is moved by Purdy's shifts across 100 to 1000 trolands, ...`.
+  Boynton and Gordon 1965 (JOSA 55, 78) only by its abstract.
+- **The pupil**: Watson and Yellott, "A unified formula for light-adapted pupil size", J. Vis. 12(10):12 (2012)
+  [@watson2012pupil], not read itself (its page refused): its formula as the CVD package for R implements it (Stanley
+  and Davies' 7.75 − 5.75 (F/846)^0.41 / ((F/846)^0.41 + 2) at F = L a, both eyes; the age term (y − 28.58)(0.02132 −
+  0.009562 D)). A field of 3600 deg², an eye of 25 (`data/simplifications.json` `display_bezold_bruecke`). Gate:
+  `display: the pupil is Watson and Yellott's unified formula's, open to the room's white (Stage 1275)`.
+- **The shoulder** (design): the form of Report ITU-R BT.2446-1 (2021) Method C [@itu2021bt2446], **read** (§6.1, eqs
+  5–8): linear to a knee, then k2 ln(Y/Y_ip − k3) + k4, continuous in slope; on a pixel's brightest channel (not its
+  luminance, as Method C's: so its hue and chroma are kept, Stage 82's way). The room's white at 95 % of the signal, where
+  Report ITU-R BT.2408-9 (2026) §7.7 [@itu2026bt2408] (**read**) says down-mappers increasingly put reference white; 1000
+  room whites at the display's white (`peak`). Gate: `display: the shoulder: below its knee a light as it is, ...`.
+- **The eye's glare** (the reference, not drawn): CIE 135/1999's total glare equation [@cie1999glare] (eq. 8), not read
+  itself: quoted in full in van den Berg, Franssen, Kruijt and Coppens, "History of ocular straylight measurement: A
+  review", Z. Med. Phys. 23 (2013) 6–20 [@vandenberg2013straylight], **read** (its appendix). Age 25, pigmentation 0.5,
+  the person half a metre from the bench (`data/simplifications.json` `display_glare`). Gate: `glare: the eye's veil of a
+  small light past the display's white is CIE 135's total glare equation at 0.1 to 2 degrees, within a tenth (Stage
+  1275)`.

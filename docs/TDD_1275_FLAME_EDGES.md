@@ -128,3 +128,43 @@ In order:
 Fix 1 alone softens the radiance's edge, our estimate by about three times in its log slope. At 1 % the shown edge
 stays a pixel or two until (2) is built, because any profile 170 times past the display's white still crosses it on a
 steep tail.
+
+## 2. The build: the display stage
+
+The inbox's answer to question 1259 was "A, the main cause first": the display's handling of light past its white.
+Built together so the pictures move once: the soft shoulder (request 1193's C), Bezold-Brücke (the user's (b) for
+sodium, one rule for every light) and the eye's glare, the last as a reference only (§2.3). Every limit below was
+written before the numbers it holds were read. Flames are named by position (1st to 8th).
+
+### 2.1 Design
+
+- **Where**: after the spectrum and its colorimetry, before the gamut, in the per-pixel source (`bezold_bruecke`,
+  `shoulder`, `display_light`; `shown_bare`, `seen_plain` and the wall's two) and so in the CPU reference
+  (`optics_pixel`'s `displayed`; `lab::optics_display_light`). The spectrum, the truth and every colour reading
+  (`shown`, `scan`, colour names) are untouched: only the display path changes.
+- **The shoulder**: BT.2446-1 Method C's form, linear to a knee and then `a ln(x/knee − c) + b`, continuous in slope,
+  on the pixel's brightest channel (Stage 82's way: hue and chroma kept, the user's own rule). Method C maps luminance;
+  on luminance a saturated light's channel still passes 1 and Stage 82's division flattens it again, so the brightest
+  channel is taken. The room's white is shown at 95 % of the signal (BT.2408-9 §7.7, where down-mappers put reference
+  white), 1000 room whites at the display's white (a sodium flame at 1 % is 573). Solved: knee 0.8586, c 0.98541.
+  Below the knee (signal 238/255) nothing changes: the bench's wall (0.73) is as it was.
+- **Bezold-Brücke**: Purdy's measured shift of a spectral light's matching wavelength from 100 to 1000 trolands
+  (read off Iwai, Oikawa and Motokawa 1961's replot, Fig. 6), the model's own variable and range (the inbox, on
+  Torch's word: count trolands, hold past 1000):
+  - the light's retinal illuminance: its luminance (the room's white 100 cd/m² at the lights' level) times a pupil
+    open to the room's white, Watson and Yellott 2012's unified formula (both eyes, a 3600 deg² field, age 25:
+    20.5 mm² at 1 cd/m², 6.35 mm² at 100);
+  - the display adds only what it cannot give: the decades of Purdy's range by which the light's retinal illuminance
+    passes the pixel's as shown (a 100 cd/m² display, a pupil open to it), never negative (the exposure's brightening
+    is the eye's adaptation, Stage 1222, not taken back). What is lit never moves at any level of the lights;
+  - the shift compounded in quarters of a decade on the 5 nm tables (the spectrum's OKLab hue from the CIE 1931
+    observer, Purdy's shifts between his points), the colour's OKLab lightness and chroma kept; the purples move as the
+    spectrum's ends do.
+  - A first version compounded the shift over the decades past the adapted white (up to 2.8 for a flame at 1 %): the
+    7th and 8th turned lime, the 3rd and 6th pure red. Torch asked for Purdy's own variable and range instead.
+- **Glare**: CIE 135/1999's total glare equation (eq. 8, as van den Berg et al. 2013 quote it; age 25, pigmentation
+  0.5), as a sum of Gaussians a √2 apart, fitted by least squares in its own share at each radius, each blurred on a
+  power-of-two pyramid (a GPU's form), the light past the display's white its source (`lab::optics_glare_veil`,
+  `src/glare.cpp`); a pixel's angle a person at the bench half a metre from the bench at its own scale
+  (`Ui::eye_deg_per_px`). Not drawn: its passes are a stage of their own, built only if this reference meets the
+  user's condition (its veil at 1 % held to CIE's figure).
