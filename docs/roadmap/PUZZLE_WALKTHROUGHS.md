@@ -622,27 +622,33 @@ Where it lies still: base. Each cup into its jug.
 **Run:** both, a tube of each (`a22`: in the base tube the crumb stays at pH 9.7; in the water tube it is eaten).
 
 ### 39. Hot without a fire (R)
-**Asked:** dissolve all of the saltpetre. *Bench: 25 mL of strong hydrochloric acid, 18 g of saltpetre, 25 mL of water, 25 mL of strong
-caustic soda. No burner.*
-**First:** saltpetre into the acid: 12 g will not go. Water, because it makes room (11). It does, but 6.5 g still lie there.
+**Asked:** dissolve all of the saltpetre. *Bench: 20 g of water with 0.25 mol of hydrochloric acid in it, 28 g of saltpetre, water,
+23 g of water with 0.25 mol of caustic soda in it. No burner.*
+**First:** saltpetre into the acid: 21.0 g will not go. Water, because it makes room (11). It does, but the cup falls to 10 °C and 13.3 g
+still lie there.
 **Then:** besides water, heat makes room (21), and there is no fire. But in 32 the cup glowed warm when the base met the acid.
-**Solved:** pour in the caustic soda. The cup turns hot, 70 °C, and the last grain goes.
+**Solved:** pour in the caustic soda. The cup turns hot, 48 °C, and the last grain goes.
 *When acid and base undo each other, the heat they give is a tool.*
 
-**Run:** both.
+Not the soda's water: the same 23 g of water with no soda in it leaves 11.1 g lying, so it is the heat that does it. With 18 g of
+saltpetre all the bench's water would take it even cold, and the heat would teach nothing; hence 28 g (Flow's Stage 1301).
+
+**Run:** both (Flow's Stage 1301, 2026-12-25).
 
 ### 40. Salt from two that bite (R)
-**Asked:** dry table salt. There is none on the bench. *Bench: 40 mL of hydrochloric acid, 40 mL of caustic soda of the same strength, a
-burner, chalk.*
-**First:** getting a salt back means boiling (26). Boil the acid down: a biting syrup, never dry. Boil the base down: a syrup of 3 mL that
-never dries.
+**Asked:** dry table salt in the dish. There is none on the bench. *Bench: 40 mL of hydrochloric acid, 40 mL of caustic soda of the same
+strength, a burner, chalk, an empty dish.*
+**First:** getting a salt back means boiling (26). Boil the acid down: a biting syrup, never dry. Boil the base down: about 2 g of syrup
+that never dries.
 **Then:** neither has salt in it. But when acid and base undo each other, they do not vanish. What did they *become*?
-**Solved:** pour one into the other, all of both. pH 7, and a crumb of chalk lies in it unharmed. Boil it dry: 2.3 g of white salt.
+**Solved:** pour both into the dish, all of both (or one into the other, then into the dish). pH 7, and a crumb of chalk lies in it
+unharmed. Boil it dry: 2.32 g of white salt.
 *Acid and base together make a salt and water: HCl + NaOH → NaCl + H₂O.*
 
 The reaction sign shows its coloured atoms here for the first time: the Na comes from the base and the Cl from the acid. That prepares 58.
+The goal sits on the dish, so either order of pouring meets it (Flow's Stage 1301).
 
-**Run:** both.
+**Run:** both (Flow's Stage 1301, 2026-12-25: each boiled alone stays about 2 g of syrup).
 
 ### 41. Four clear cups (T)
 **Asked:** acid, caustic soda, salt water and water, all clear and at different heights. Write each one's name on its second label. *Bench: the

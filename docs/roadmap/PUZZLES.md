@@ -561,8 +561,8 @@ benches have one, 349 of them with something in them, and tell all. Whether labe
 | 36 | hydrochloric acid · chalk · blank |
 | 37 | cup 1 to cup 6 · chalk; the jugs: "acid", "water" |
 | 38 | cup 1 to cup 6 · chalk · hydrochloric acid; the jugs: "acid", "water", "base" |
-| 39 | strong hydrochloric acid · saltpetre · water · strong caustic soda |
-| 40 | hydrochloric acid · caustic soda · chalk |
+| 39 | hydrochloric acid (0.25 mol in 20 g) · 28 g saltpetre · water · caustic soda (0.25 mol in 23 g) |
+| 40 | hydrochloric acid · caustic soda · chalk · an empty dish |
 | 41 | cup 1 to cup 4 · chalk |
 | 42 | sand, acid spilled on it · chalk |
 | 43 | water with the first dye (its colours by pH) · hydrochloric acid · caustic soda |
