@@ -17,7 +17,7 @@ namespace {
 // a bench of one beaker of strong ammonia solution, standing where the caller puts it
 std::string bench_with(int col, const std::string &hood = "") {
 	return R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000})" + hood +
-		R"(, "items": [{"id": "beaker", "kind": "vessel", "volume_ml": 400, "wall": "glass", "glassware": "beaker",
+		R"(, "items": [{"id": "beaker", "kind": "vessel", "volume_ml": 400, "wall": "glass", "glassware": "beaker", "wall_g": 120,
 		 "at": [)" + std::to_string(col) + R"(, 10], "contents": {"water": {"g": 200}, "ammonia_aq": {"mol": 2.0}}}]})";
 }
 
