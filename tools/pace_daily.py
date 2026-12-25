@@ -254,6 +254,15 @@ def self_test():
     assert judged(1, bad, {**b, "blamed": ["x"]}, "c", 6)["blamed"] == ["x"] and "blamed" not in judged(1, bad, s, "b", 5)
     many = alarm(c, said, list(range(601, 609)))[0]  # (Stage 908) the six newest named are not all: said
     assert "Stage 606, or 2 more landed since it held" in many[2] and "607" not in many[2] and len(many[1]) == 8 and "more landed" not in got[0][2], many
+    # (Stage 1501, failing until built: TDD 1501) a row the last passing hold had at the edge names the stage that last owed it
+    edge_out = ok + '\ncheck_pace: edge {"ksp": {"at": "x100 work_most", "of_limit": 0.983, "owed_by": 591}}'
+    e = judged(0, edge_out, s, "b", 5)
+    assert e["edge"] == {"ksp": {"at": "x100 work_most", "of_limit": 0.983, "owed_by": 591}}, e
+    f = judged(1, bad, e, "c", 6)
+    assert f["edge"] == e["edge"], "the last passing hold's edge kept"
+    tipped = alarm(f, said, [1307])[0]
+    assert "stage-591" in tipped[1] and "stage-1307" in tipped[1] and "ksp stood at 0.983 of its limit since Stage 591" in tipped[2], tipped
+    assert "since Stage" not in alarm(c, said, [1307])[0][2], "not at the edge: as before"
     print("pace_daily: self-test ok")
     return 0
 

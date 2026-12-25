@@ -1168,7 +1168,35 @@ def self_test_1323():
 		assert near_ceiling(at(k, x), rec, rules) is want, (k, x, want)
 
 
+def self_test_1501():
+	"""(Stage 1501) The edge of a row's limit, and the stage that last owed it: failing until built (TDD 1501)."""
+	rules = {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}
+	assert last_owner({'owed': {'why': 'since Stage 591; Wall owes the fix'}}) == 591
+	assert last_owner({'paid': {'why': 'Stage 591: a pour of all'}}) == 591
+	assert last_owner({}) is None and last_owner({'paid': {'why': 'the user\'s'}}) is None
+	rec = {'all_steps': 100, 'most_steps': 10, 'samples': 9, 'worst': 30.0, 'work_all': 100, 'work_most': 10,
+		'x100': {'all_steps': 50, 'most_steps': 10, 'samples': 9, 'worst': 40.0, 'work_all': 50, 'work_most': 10}}
+	run = lambda most100: {'ended': 'complete', 'all_steps': 100, 'most_steps': 10, 'samples': 9, 'worst': 30.0, 'work_all': 100,
+		'work_most': 10, 'x100': {'all_steps': 50, 'most_steps': 10, 'samples': 9, 'worst': 40.0, 'work_all': 50, 'work_most': most100}}
+	got = edge(run(12.25), rec, rules)  # (0.98 of 12.5)
+	assert got is not None and abs(got[0] - 0.98) < 1e-9 and got[1] == 'x100 work_most', got
+	assert edge(run(12.0), rec, rules) is None, '0.96 of its limit: not at the edge'
+	assert edge(run(12.7), rec, rules) is None, 'over its limit: a miss, not an edge'
+	owed = {**rec, 'owed': {'why': 'Stage 591', 'x100': {'work_all': 50, 'work_most': 20}}}
+	got = edge(run(20.6), owed, rules)  # (0.981 of 21, the owed ceiling)
+	assert got is not None and abs(got[0] - 20.6 / 21.0) < 1e-9, got
+	new, old = dict(run(10)), {**rec, 'owed': {'why': 'since Stage 591; Wall owes the fix', 'x100': {'work_all': 50, 'work_most': 14}}}
+	new['x100'] = dict(new['x100'])
+	lowered_row(new, old, rules)
+	assert 'owed' not in new and new.get('paid') == {'why': 'since Stage 591; Wall owes the fix'}, new
+	still = {**dict(run(14)), 'x100': dict(run(14)['x100'])}
+	lowered_row(still, old, rules)
+	assert 'owed' in still and 'paid' not in still, still
+	assert 'last owed by Stage 591' in missed('rates', 'at 100x: work_most 1.27', {'paid': {'why': 'Stage 591'}})
+
+
 def self_test():
+	self_test_1501()
 	self_test_1323()
 	self_test_1159()
 	self_test_1176()
