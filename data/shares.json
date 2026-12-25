@@ -4591,23 +4591,62 @@
    "items": [
     {
      "error": true,
-     "ideal": 3.296716736012062e-05,
+     "ideal": 0.00013707017800512755,
      "label": "the copper oxide in the mixture",
-     "real": 0.00013298164455011197,
+     "real": 3.2985064985058266e-05,
      "relative": true,
      "shares": [
-      0.00010001447718999135
+      -2.067519243492503e-05,
+      -1.6722110857418182e-05,
+      -1.6681943283926767e-05,
+      -1.666852271669702e-05,
+      -1.6676336687167683e-05,
+      -1.6661007039934596e-05
      ],
-     "tolerance": 0.009514670183554499,
-     "truth": 0.9514670183554499,
+     "tolerance": 0.00951467014935015,
+     "truth": 0.951467014935015,
      "unit": "g"
     }
    ],
    "players": [
     {
-     "id": "exchange.diffusion",
+     "id": "kinetics.transport",
      "knobs": [
-      "exchange.diffusion"
+      "kinetics.transport"
+     ]
+    },
+    {
+     "id": "wall.capacity",
+     "knobs": [
+      "wall.capacity"
+     ]
+    },
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
+    {
+     "id": "stir.heat",
+     "knobs": [
+      "stir.heat"
+     ]
+    },
+    {
+     "id": "loss.room",
+     "knobs": [
+      "loss.room"
+     ]
+    },
+    {
+     "id": "the rest",
+     "knobs": [
+      "exchange.buoyancy",
+      "volume.expansion",
+      "surface.capillarity",
+      "volume.compressibility",
+      "volume.mixing"
      ]
     }
    ],
@@ -4648,31 +4687,26 @@
     "kinetics.sizes",
     "burner.gas",
     "mixing.parting",
-    "mixing.soap"
+    "mixing.soap",
+    "mixing.blend"
    ],
-   "runs": 40,
+   "runs": 99,
    "subjects": [
     "activity.electrolyte"
    ],
    "untouched": [
-    "loss.room",
-    "stir.heat",
-    "exchange.buoyancy",
-    "kinetics.transport",
+    "exchange.diffusion",
     "kinetics.nucleation",
     "kinetics.secondary",
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
-    "wall.capacity",
     "boil.floor",
     "probe.capacity",
     "burner.losses",
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "volume.expansion",
-    "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
@@ -4681,15 +4715,13 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand",
-    "volume.compressibility",
-    "volume.mixing",
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
     "mixing.parting",
-    "mixing.soap"
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "sides": {

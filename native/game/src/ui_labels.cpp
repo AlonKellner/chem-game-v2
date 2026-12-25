@@ -133,8 +133,8 @@ auto Ui::Impl::follow_labels() -> void {
 						h.right = l.right;
 						h.w += TICK;
 						if (!l.right) {
-							h.held = held_words(v, true);
-							const std::string under = "it held " + held_words(v, false);
+							h.held = held_words(v.started, true); // (Stage 1292: as the bench was opened)
+							const std::string under = "it held " + held_words(v.started, false);
 							h.w = std::max(h.w, SIGN + CHAR * static_cast<float>(characters(label_text(t, under))) + PAD);
 							h.h += SECOND;
 						}
@@ -445,7 +445,7 @@ auto Ui::Impl::paint_labels() -> void {
 		}
 		text(tx, cy + 6, words, ink, TEXT);
 		if (!l.held.empty()) { // (Stage 1246) under a wrong guess, what was held
-			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))], false);
+			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))].started, false);
 			text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], under), faded(t.ink, l.alpha * l.tick), TEXT);
 		}
 		if (l.answered) {

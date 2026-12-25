@@ -3099,6 +3099,11 @@ void Simulation::stratify(const Column &col) {
 	// is, its power a stirrer's (below: MIXING_EFFICIENCY of it, as fast as Grenville's blend time lets it, the gas a stirrer
 	// as wide as the column); the layers' fronts made again (Stage 909)
 	double bubbled = 0.0;
+	struct Eddy { // (Stage 1380) the gas's dispersion across the interface under a layer, m^2/s, and the two it was between
+		Who over, under;
+		double k = 0.0;
+	};
+	std::vector<Eddy> eddy(n);
 	if (!world_.ideal(Ideal::Bubbling, col.top) && std::any_of(rose.begin(), rose.end(), [](double m) { return m > 0.0; })) { // (Stage 270: M off, none)
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		const auto work = [&](size_t k, double mol) {
@@ -3114,6 +3119,26 @@ void Simulation::stratify(const Column &col) {
 			bubbled += work(k, rose[k]);
 		}
 		bubbled += work(0, rose[1]);
+		// (Stage 1380, GAME_SPEC §6 A front between two layers) the gas crossing an interface disperses the liquid about it:
+		// a bubble column's axial dispersion at its superficial velocity there (Kato and Nishiwaki's), no more than its work
+		// in the two layers pays for in the front's widening (an erf front's potential energy over a sharp step's, g drho
+		// s^2 / 2 a square metre, s^2 its variance: d s^2 / dt = 2 K, so K = MIXING_EFFICIENCY u_G sum(rho h) / drho)
+		for (size_t p = 0; p + 1 < n; ++p) {
+			const Thermal &gas_t = thermal(col.cells[p + 1]);
+			const double gas_pa = gas_t.defined && gas_t.pressure > 0.0 ? gas_t.pressure : world_.meta(col.top).room;
+			double rho_over = 0.0, rho_under = 0.0;
+			if (!(rose[p + 1] > 0.0) || !gas_t.defined || !(gas_pa > 0.0) || !liquid(p) || !liquid(p + 1) || !liquid_density(table, state(p), kelvin(p), rho_over) ||
+					!liquid_density(table, state(p + 1), kelvin(p + 1), rho_under)) {
+				continue;
+			}
+			const double across_m2 = column_area(world_.meta(col.top), at.top[p + 1]) * col.share;
+			if (!(across_m2 > 0.0)) {
+				continue;
+			}
+			const double u_gas = rose[p + 1] * GAS_CONSTANT * gas_t.temperature / gas_pa / (across_m2 * step_seconds_);
+			const double paid = rho_under > rho_over ? MIXING_EFFICIENCY * u_gas * (rho_over * at.thick(p) + rho_under * at.thick(p + 1)) / (rho_under - rho_over) : std::numeric_limits<double>::infinity();
+			eddy[p] = Eddy{ who[p], who[p + 1], std::min(axial_dispersion(u_gas, 2.0 * std::sqrt(across_m2 / 3.14159265358979323846)), paid) };
+		}
 	}
 	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
 	// one that is dry, too, solids alone, and a dry one into the liquid over it: films that froze are no layers of their
@@ -4555,6 +4580,28 @@ void Simulation::stratify(const Column &col) {
 					now = gap_age[q] + dt;
 					break;
 				}
+			}
+		}
+		// (Stage 1380) where the gas crossed between these two this step, the front widens at its dispersion too: its age
+		// grows by what a front at the dissolved matter's mean D takes to widen by 2 K dt (as a landing's, Stage 704)
+		for (const Eddy &gap_eddy : eddy) {
+			if (gap_eddy.k > 0.0 && now > 0.0 && now < SETTLED && gap_eddy.over == who[p] && gap_eddy.under == who[p + 1] && liquid(p) && liquid(p + 1)) {
+				const double mean_k = 0.5 * (kelvin(p) + kelvin(p + 1));
+				double d_sum = 0.0, d_count = 0.0;
+				for (const size_t layer : { p, p + 1 }) {
+					const CellState &layer_state = state(layer);
+					for (size_t sp = layer_state.amount.first(); sp < layer_state.amount.size(); sp = layer_state.amount.after(sp)) {
+						if (layer_state.amount[sp] > 0 && table.species(SpeciesId{ static_cast<int32_t>(sp) }).phase == Phase::Aqueous) {
+							d_sum += diffusion(table, SpeciesId{ static_cast<int32_t>(sp) }, mean_k) * static_cast<double>(layer_state.amount[sp]);
+							d_count += static_cast<double>(layer_state.amount[sp]);
+						}
+					}
+				}
+				if (d_sum > 0.0 && d_count > 0.0) {
+					now = std::min(now + dt * gap_eddy.k / (d_sum / d_count), SETTLED);
+					thickened_.push_back(Thickened{ col.up[p], now - dt }); // (FP1: grown by its step from this)
+				}
+				break;
 			}
 		}
 		const Edge &e = world_.edges()[static_cast<size_t>(col.up[p].index)];
@@ -6168,6 +6215,15 @@ double blend_share(double seconds, double theta) {
 	}
 	// 1 - (1 - h)^(t / theta), as -expm1(t / theta ln(1 - h)): exact for a short step
 	return -expm1(seconds / theta * log(1.0 - builtin_flow().blend_homogeneity));
+}
+
+double axial_dispersion(double gas_m_s, double column_m) {
+	if (!(gas_m_s > 0.0) || !(column_m > 0.0)) {
+		return 0.0;
+	}
+	const std::array<double, 3> &k = builtin_flow().dispersion;
+	const double fr = gas_m_s / std::sqrt(STANDARD_GRAVITY * column_m);
+	return gas_m_s * column_m * (1.0 + k[1] * chem::pow(fr, k[2])) / (k[0] * fr);
 }
 
 std::vector<Simulation::Wet> Simulation::wet_spans(const Column &col) {
