@@ -697,7 +697,7 @@
 		{
 			"id": "four_salts",
 			"title": "Four salts, four bottles",
-			"summary": "Fill each cup with its salt in water, with no acid or base left in any.",
+			"summary": "Fill each cup with its salt in water, the acid and the base spent on each other.",
 			"kind": "R",
 			"section": "halves",
 			"bench": "puzzles/four_salts.json",

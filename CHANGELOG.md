@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-25, Stage 1369; puzzle 58 at the pour bar)
+
+- Puzzle 58's pH band is 2 to 12 (was 4 to 10), what a hand at the pour bar reaches in any order: a bottle's rest,
+  poured all, leaves its film (about 0.07 mL), so a cup of one bottle's first half and another's rest ends at pH 3.0 or
+  11.0 (`docs/TDD_1369_FOUR_SALTS_BY_HAND.md`). Its words: "the acid and the base spent on each other". No record moves.
+
 ## Unreleased (2026-12-24, Stage 1207; the dev model, switched to on the screen with no rebuild)
 
 - `docs/TDD_1207_MODEL_SWITCH.md` (T-MODEL-1, `docs/roadmap/MODELS.md` §7-§9). On the official model no record moves:
