@@ -75,6 +75,12 @@ NBS's free energies alone: no measured pKa of theirs is read (the literature's 7
 other not, or each by a spectrum of its own; `data/optics/media.json`). So: phenolphthalein's second step (its two first
 forms colourless), bromothymol blue's, methyl red's, Eriochrome Black T's two (red, blue, orange) and hydrogen chromate's
 (orange to chromate's yellow): a rule, no list. Its range is its pKa ± 1, within 0 and 14 (the parent's design).
+**Methyl orange** (Stage 1307, signed and queued, not on main when this stage was made): its species and its equilibrium
+`methyl_orange_change` make a seventeenth row by the same rule, its pKa 3.43 from 1307's free energies and its change
+from pH 2.4 to 4.4, from 1307's colours (`data/optics/media.json`); none is added here. When both are on main,
+`data/acid_chart.json` is made again (`chem_tool acid-chart --write`) and `methyl_orange_aq` joined to the chart's entry
+in `data/sources.json` (its rows are named there, a new one entered by name). The tests list no closed set of indicators:
+they hold the six coloured and the colourless acids uncoloured, so a new indicator passes by the rule.
 **Marked** only once the player has met the indicator: a form of its row met. Then every row met shows it under its plot
 (a green bar over the range on the same axis, the indicator's name and the range), and says it in its words
 ("...; changes colour: phenolphthalein from pH 8.5 to 10.5"). A chromate met marks chromate's change as an indicator's:

@@ -196,7 +196,15 @@ TEST_CASE("the acid chart: its rows are the tables' proton transfers, each pKa t
 			}
 		}
 	}
-	CHECK(coloured == std::set<std::string>{ "phenolphthalein_ion", "bromothymol_blue_ion", "methyl_red_aq", "ebt_h2", "ebt_h1", "hydrogen_chromate_ion" });
+	// (by the rule, not a list: an indicator the tables gain later is coloured by it too)
+	for (const char *id : { "phenolphthalein_ion", "bromothymol_blue_ion", "methyl_red_aq", "ebt_h2", "ebt_h1", "hydrogen_chromate_ion" }) {
+		INFO(id);
+		CHECK(coloured.count(id) == 1);
+	}
+	for (const char *id : { "phenolphthalein_aq", "acetic_acid_aq", "phosphoric_acid_aq", "dihydrogen_phosphate_ion", "carbon_dioxide_aq", "bicarbonate_ion", "ammonium_ion", "hydrogen_sulfate_ion", "edta_h4" }) {
+		INFO(id);
+		CHECK(coloured.count(id) == 0);
+	}
 	// the shares: whole at every pH, and two neighbours equal at their step's pKa
 	for (const lab::AcidRow &r : file.rows) {
 		for (double ph = 0.0; ph <= 14.0; ph += 0.5) {
