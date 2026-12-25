@@ -165,6 +165,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1392.7 (2026-12-25, Stage 1362; the which-is-which puzzles keep their answers)
+
+- `docs/TDD_1362_PUZZLE_MYSTERIES.md`. Puzzles 18, 27, 37, 38, 41, 44, 45 and 52 are secret (Stage 1170's limit), and
+  a secret vessel no longer tells its pH unmeasured (a meter's reading stays): a mystery cup or lump, chosen, names
+  nothing it holds in Details, the element tree or its actions.
+
 ## 0.1392.6 (2026-12-25, Stage 1365; each puzzle shows its walk-through number)
 
 - `docs/TDD_1365_PUZZLE_NUMBERS.md`. A puzzle's `"number"` (chem-experiments/1) is shown before its title in the list

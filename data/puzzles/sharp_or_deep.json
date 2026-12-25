@@ -8,6 +8,9 @@
 	"room": {
 		"celsius": 20
 	},
+	"limits": {
+		"secret": true
+	},
 	"items": [
 		{
 			"id": "chalk",

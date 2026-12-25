@@ -363,7 +363,7 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
 	} else if (v.kind == "vessel") {
 		whats.emplace_back("celsius");
-		if (v.ph) {
+		if (v.ph && !lab_view.secret) { // (Stage 1362: nor its pH as told, unmeasured)
 			whats.emplace_back("ph");
 		}
 		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
