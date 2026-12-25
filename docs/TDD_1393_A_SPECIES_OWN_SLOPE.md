@@ -49,3 +49,11 @@ coefficient's own slope on the diagonal, the rest as before.
 - The branch's gate compares every golden on main.
 - The sessions' records made again (`make sessions`): pressure (133 readings moved, the most by 0.125 of its
   resolution) and demo, each within resolution.
+- `test_residue_dries.cpp`'s second case (Stage 944's diagnosis, Pack's) turns, as its own comment foresaw ("a fix
+  turns this round"). Alum's residue at 447 C kept 0.163 g of liquid water with the potassium and the acid. That was
+  T-CORE-PSC's fault: the solve swung at the range's edge and gave up. Now it holds 6.8e-9 g after 300 s. Pack agreed
+  (2026-12-25) that this is the fault fixed, not water lost; KHSO4 at 447 C keeps no liquid water. The check's sense
+  changes: under 1e-3 g. Pack's condition, that it dried and was not lost: every hydrogen atom is still the cell's, to
+  the quantum, and the air's steam grew 0 to 0.0122 mol from 0.0090 mol of liquid water (the dehydrations' water
+  beside it). The case is retitled. The first case (dilute acid at 450 C, no way for the acid to leave) is still a
+  diagnosis.
