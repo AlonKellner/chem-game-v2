@@ -261,3 +261,11 @@ the mouth, and Stage 1245's label stack begins above it. The box the smell card 
 is labels plus row: top at mouth.y − 14 − 24 − (labels' height), width max(row, labels), bottom at mouth.y − 14. Sizes
 are screen pixels at every zoom, and the row follows a carried vessel; under the top bar it moves below the vessel
 (1427 §2), and the box moves with it. SC1's self-test includes a vessel near the top bar.
+
+### Stage 1427's icon block, as the user picked it (variant C; Screen, 2026-12-26) — replaces the row above
+
+A two-by-two block, about 204 px wide with Stage 1367's heat badge and 48 px high, centred over the vessel's mouth, its
+foot 14 px above the mouth, with the labels one tier above the block. Where two vessels' blocks would meet: A's tiles
+(24 px high, four in 108 px). A carried vessel keeps C. The box the smell card keeps 12 px clear of is labels plus
+block: bottom at mouth.y − 14, top at mouth.y − 14 − 48 − (labels' height) (or − 24 with A's tiles), width
+max(block, labels). SC1's self-test covers C, the A fallback where two blocks meet, and a carried vessel.
