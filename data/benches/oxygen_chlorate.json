@@ -1,0 +1,18 @@
+{
+	"format": "chem-bench/2",
+	"note": "The percent oxygen in potassium chlorate (GAME_SPEC §13.7, Stage 1091; docs/CURRICULUM.md, the first year): a porcelain crucible and its lid weighed, 0.5 g of manganese dioxide as the catalyst and about 1.5 g of potassium chlorate weighed in, heated over a burner gently then strongly, weighed cold, heated again and weighed again: the mass lost is the oxygen, 2 KClO3 -> 2 KCl + 3 O2.",
+	"readings": "instruments",
+	"seed": 17,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "crucible", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [26, 22], "label": "a porcelain crucible"},
+		{"id": "lid", "kind": "stopper", "lid_mm": 52, "bore_mm": 10, "bore_length_mm": 3, "wall": "porcelain", "wall_g": 8, "hold_n": 0.08, "at": [30, 28], "label": "its lid"},
+		{"id": "dioxide", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [33, 22], "label": "manganese dioxide, black powder",
+			"contents": {"manganese_dioxide": {"g": 5, "particles": 2000000}}},
+		{"id": "chlorate", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [38, 22], "label": "potassium chlorate, white crystals",
+			"contents": {"potassium_chlorate": {"g": 10, "particles": 2000000}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25},
+		{"id": "scale", "kind": "balance", "model": "analytical", "at": [14, 28]}
+	]
+}

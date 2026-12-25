@@ -465,6 +465,13 @@
 			"tutorial": "tutorials/galvanic_cell.json"
 		},
 		{
+			"id": "effusion",
+			"title": "Graham's law",
+			"summary": "Air, carbon dioxide, hydrogen, helium and an unknown gas, each pushed out of a syringe through a pinhole by the same weight. Time each, hold the ratios against the square roots of the molar masses, and name the unknown. A guess first.",
+			"bench": "benches/effusion.json",
+			"tutorial": "tutorials/effusion.json"
+		},
+		{
 			"id": "glassware",
 			"title": "How accurate is glassware?",
 			"summary": "The same 10 mL of water measured by a beaker's graduation, a measuring cylinder, a burette and a volumetric pipette, each weighed on the analytical balance: a volume is a mass over water's density at the room's temperature, and each glass's error against its class. Then an unknown liquid's density by the pipette, and on the density meter.",
@@ -631,6 +638,13 @@
 			"tutorial": null
 		},
 		{
+			"id": "drop_plumes",
+			"title": "Drop plumes, to try",
+			"summary": "A free bench for the plumes: burettes of coloured solutions already over water, still, stirred and deep, and a base over phenolphthalein. Open a tap a little and watch each drop sink.",
+			"bench": "benches/drop_plumes.json",
+			"tutorial": null
+		},
+		{
 			"id": "hydrogen_volume",
 			"title": "Hydrogen's molar volume and R",
 			"summary": "A magnesium ribbon in hydrochloric acid gives hydrogen, collected in a gas syringe on the flask's mouth: its volume over its moles, about 24 litres a mole, and R = PV / nT. A guess first.",
@@ -657,6 +671,13 @@
 			"summary": "Magnesium ribbon burned in a porcelain crucible, its lid lifted now and then, weighed before and after: the moles of magnesium and of oxygen, one to one. Where the crucible's oxygen runs out, a little nitride; the air and a few drops of water see to it.",
 			"bench": "benches/magnesium_oxide.json",
 			"tutorial": "tutorials/magnesium_oxide.json"
+		},
+		{
+			"id": "oxygen_chlorate",
+			"title": "The oxygen in potassium chlorate",
+			"summary": "Potassium chlorate heated in a crucible with a little manganese dioxide until its mass no longer falls, weighed before and after: the mass lost is its oxygen, 39 % of it. The dioxide is all still there.",
+			"bench": "benches/oxygen_chlorate.json",
+			"tutorial": "tutorials/oxygen_chlorate.json"
 		},
 		{
 			"id": "alum",

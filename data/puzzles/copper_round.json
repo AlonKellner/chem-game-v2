@@ -1,0 +1,251 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 77 (Stage 1337; PUZZLE_WALKTHROUGHS.md, iteration 3): copper all the way round. 1 g of copper dust (fine) in a dish; 60 g of water with 20 mmol of sulfuric acid; 40 g with 45 mmol of caustic soda; 1.2 g of iron dust; two cups of hydrochloric acid (40 mmol in 40 g, and 40 mmol in 30 g); a burner; two funnels over two flasks, a third flask: burnt black, into acid (blue), caustic soda (blue flakes), the flakes into acid (blue again), iron (red copper), acid for the spare iron.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "copper dust",
+			"contents": {
+				"copper": {
+					"g": 1.0,
+					"particles": 10000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				7,
+				22
+			],
+			"label": "sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				12,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.045
+				}
+			}
+		},
+		{
+			"id": "iron",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "iron dust",
+			"contents": {
+				"iron": {
+					"g": 1.2,
+					"particles": 10000000
+				}
+			}
+		},
+		{
+			"id": "acid_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "acid_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"label": "hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.04
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask_2",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				34,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "flask_3",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				40,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				48,
+				22
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "red",
+			"name": "at least 0.9 g of red copper",
+			"slot": 1,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.9
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				},
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				},
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.005
+				}
+			]
+		}
+	]
+}

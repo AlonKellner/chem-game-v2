@@ -1,0 +1,643 @@
+// Stage 1254: names and their cards (GAME_SPEC §13.26; docs/roadmap/COMPENDIUM.md row b; docs/TDD_1254_NAME_CARDS.md).
+// A tutorial card's names in the accent with their formulas after them; the pointer's rest on one opens its card beside
+// it, faded in; held while the pointer travels to it, pinned by a press, gone with a fade once the pointer has left both;
+// an element named in it opens its own card over it. Played at a person's pace: the pointer goes where a hand goes, a
+// frame at a time, and finds a name only where the screen shows it.
+#include "chem/species.hpp"
+#include "lab/a11y.hpp"
+#include "lab/name_cards.hpp"
+#include "lab/names.hpp"
+#include "lab/play.hpp"
+#include "lab/tables.hpp"
+#include "lab/text_spans.hpp"
+#include "lab/times.hpp"
+#include "lab/tutorial.hpp"
+#include "lab/ui.hpp"
+#include <doctest/doctest.h>
+#include "pupil.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Hand {
+	std::unique_ptr<lab::Ui> ui;
+	float x = 960.0f, y = 140.0f;
+	bool held = false;
+	// the game's first bench, the experiment chosen from the menu as a person opens it, its tutorial running, strict
+	explicit Hand(const std::string &experiment) {
+		std::string why;
+		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		play(R"({"to": "menu:experiments", "button": "click"}, {"to": "experiment:)" + experiment + R"(", "button": "click"}, {"to": [960, 140], "frames": 120})");
+	}
+	void play(const std::string &steps) {
+		lab::Play p;
+		std::string why;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [)" + steps + "]}", p, why), why);
+		while (p.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+			REQUIRE_MESSAGE(p.missed().empty(), p.missed());
+		}
+	}
+	// a frame: the pointer where the hand is, the screen's frame and its picture; the card's share, if it is there
+	std::vector<lab::Ui::NameCardView> cards;
+	void frame() {
+		ui->pointer(x, y, held);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		cards = ui->name_cards();
+	}
+	// to (tx, ty) in `seconds`, eased as a reach is (minimum jerk)
+	void glide(float tx, float ty, double seconds) {
+		const float ax = x, ay = y;
+		const int n = std::max(1, static_cast<int>(std::lround(seconds * 60.0)));
+		for (int k = 1; k <= n; ++k) {
+			const double t = static_cast<double>(k) / n;
+			const float s = static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
+			x = ax + (tx - ax) * s;
+			y = ay + (ty - ay) * s;
+			frame();
+		}
+	}
+	void pause(double seconds) {
+		for (int k = 0; k < static_cast<int>(std::lround(seconds * 60.0)); ++k) {
+			frame();
+		}
+	}
+	void click() {
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(x, y, false);
+		frame();
+	}
+	bool seen(const std::string &what, float &px, float &py) const {
+		return ui->locate(what, px, py) && px >= 0.0f && px < 1920.0f && py >= 0.0f && py < 1080.0f;
+	}
+	const lab::Ui::NameCardView *card(const std::string &name) const {
+		for (const lab::Ui::NameCardView &c : cards) {
+			if (c.name == name) {
+				return &c;
+			}
+		}
+		return nullptr;
+	}
+	float share(const std::string &name) const {
+		const lab::Ui::NameCardView *c = card(name);
+		return c == nullptr ? 0.0f : c->share;
+	}
+	// the details panel opened as a hand opens it: over its booknote, then into the panel beside it
+	void open_details() {
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(seen("booknote:details", bx, by));
+		glide(bx, by, 0.6);
+		pause(0.2);
+		glide(bx - 140.0f, by, 0.3);
+	}
+	const lab::a11y::Element *element(const std::vector<lab::a11y::Element> &tree, const std::string &name) const {
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name == name) {
+				return &e;
+			}
+		}
+		return nullptr;
+	}
+};
+
+bool overlaps(float ax, float ay, float aw, float ah, float bx, float by, float bw, float bh) {
+	return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+}
+
+} // namespace
+
+TEST_CASE("sources: atomic numbers are IUPAC's periodic table's (Stage 1254)") {
+	// IUPAC's Periodic Table of the Elements (4 May 2022), each element of data/elements.json: its number and its name
+	const std::map<std::string, std::pair<int, std::string>> iupac{ { "H", { 1, "hydrogen" } }, { "He", { 2, "helium" } }, { "Li", { 3, "lithium" } }, { "C", { 6, "carbon" } },
+		{ "N", { 7, "nitrogen" } }, { "O", { 8, "oxygen" } }, { "Na", { 11, "sodium" } }, { "Mg", { 12, "magnesium" } }, { "Al", { 13, "aluminium" } }, { "Si", { 14, "silicon" } },
+		{ "P", { 15, "phosphorus" } }, { "S", { 16, "sulfur" } }, { "Cl", { 17, "chlorine" } }, { "K", { 19, "potassium" } }, { "Ca", { 20, "calcium" } }, { "Cr", { 24, "chromium" } },
+		{ "Mn", { 25, "manganese" } }, { "Fe", { 26, "iron" } }, { "Co", { 27, "cobalt" } }, { "Ni", { 28, "nickel" } }, { "Cu", { 29, "copper" } }, { "Zn", { 30, "zinc" } },
+		{ "Br", { 35, "bromine" } }, { "Sr", { 38, "strontium" } }, { "Ag", { 47, "silver" } }, { "I", { 53, "iodine" } }, { "Cs", { 55, "caesium" } }, { "Ba", { 56, "barium" } },
+		{ "Hg", { 80, "mercury" } }, { "Pb", { 82, "lead" } } };
+	REQUIRE(lab::element_facts().size() == iupac.size());
+	for (const lab::ElementFacts &e : lab::element_facts()) {
+		const auto it = iupac.find(e.symbol);
+		REQUIRE_MESSAGE(it != iupac.end(), e.symbol);
+		CHECK_MESSAGE(e.z == it->second.first, e.symbol);
+		CHECK_MESSAGE(e.name == it->second.second, e.symbol);
+	}
+	const nlohmann::json file = nlohmann::json::parse(pupil::read("data/elements.json")); // (the file the game embeds, as it stands)
+	CHECK(file.at("elements").size() == iupac.size());
+}
+
+TEST_CASE("name cards: a substance's card says its names, its formula and its elements by name, each an element's name; an element's card its number and weight; no table of properties (Stage 1254)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	CHECK(lab::elements_in("Cu2CO3(OH)2") == std::vector<std::string>{ "Cu", "C", "O", "H" });
+	CHECK(lab::elements_in("SO4-2") == std::vector<std::string>{ "S", "O" });
+	CHECK(lab::elements_in("CuSO4.5H2O") == std::vector<std::string>{ "Cu", "S", "O", "H" });
+	lab::cards::Content c;
+	REQUIRE(lab::cards::content_of("name:sodium_chloride", table, c));
+	CHECK(c.label == "table salt");
+	CHECK(c.said == "table salt; sodium chloride; NaCl; made of sodium and chlorine");
+	REQUIRE(c.under.size() == 1);
+	std::vector<std::string> hovers;
+	for (const lab::typeset::Run &r : c.under.front().runs) {
+		if (!r.hover.empty()) {
+			hovers.push_back(r.hover);
+		}
+	}
+	CHECK(hovers == std::vector<std::string>{ "element:Na", "element:Cl" });
+	CHECK_FALSE(c.formula.empty());
+	REQUIRE(lab::cards::content_of("name:malachite", table, c));
+	CHECK(c.said == "malachite; copper(II) carbonate hydroxide; Cu2CO3(OH)2; made of copper, carbon, oxygen and hydrogen");
+	REQUIRE(lab::cards::content_of("element:Cu", table, c));
+	CHECK(c.said == "copper; symbol Cu; atomic number 29; standard atomic weight 63.546");
+	REQUIRE(c.element != nullptr);
+	CHECK(c.element->z == 29);
+	CHECK_FALSE(lab::cards::content_of("element:Xx", table, c));
+	CHECK_FALSE(lab::cards::content_of("name:unobtainium", table, c));
+	CHECK_FALSE(lab::cards::content_of("item:flask", table, c));
+	// a charge's minus is U+2212, which the face draws (not the superscript minus it lacks)
+	const std::vector<lab::typeset::Run> sulfate = lab::typeset::formula_runs("SO4-2", 0xffffffffu, 0);
+	REQUIRE_FALSE(sulfate.empty());
+	CHECK(sulfate.back().text == "2\u2212");
+	CHECK(lab::typeset::holds(U'\u2212', lab::typeset::Face::Regular));
+	CHECK(lab::typeset::holds(U'\u2212', lab::typeset::Face::Bold));
+}
+
+TEST_CASE("name cards: NC1 holds a fade and fires on a card come at once, gone at once and a share past 1 (Stage 1254)") {
+	const double frame = 1.0 / 60.0;
+	std::vector<float> fade;
+	for (int k = 0; k <= 12; ++k) {
+		fade.push_back(lab::cards::share(0.0f, true, 0.0, k * frame));
+	}
+	for (int k = 1; k <= 12; ++k) {
+		fade.push_back(lab::cards::share(1.0f, false, 0.0, k * frame));
+	}
+	CHECK(lab::cards::check_NC1(fade, frame).empty());
+	CHECK(fade[9] == doctest::Approx(1.0f)); // (in over FADE_S: nine frames)
+	// turned halfway back: from where it is, never a jump
+	std::vector<float> turned{ 0.0f, lab::cards::share(0.0f, true, 0.0, frame), lab::cards::share(0.0f, true, 0.0, 2 * frame) };
+	turned.push_back(lab::cards::share(turned.back(), false, 2 * frame, 3 * frame));
+	CHECK(lab::cards::check_NC1(turned, frame).empty());
+	const std::vector<float> at_once{ 0.0f, 1.0f, 1.0f };
+	CHECK(lab::cards::check_NC1(at_once, frame).rfind("NC1", 0) == 0);
+	const std::vector<float> gone{ 0.6f, 0.7f, 0.0f };
+	CHECK(lab::cards::check_NC1(gone, frame).rfind("NC1", 0) == 0);
+	const std::vector<float> past{ 0.1f, 1.05f };
+	CHECK(lab::cards::check_NC1(past, frame).rfind("NC1", 0) == 0);
+}
+
+TEST_CASE("names: a {name:...|words} is written as its words, word for word, and kept marked for the card's runs; an {element:...} is its name (Stage 1254)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	std::set<const lab::SubstanceName *> told;
+	std::string why, marked, text = "Tip the {name:sodium_chloride|salt} in, then {name:sodium_chloride} and {name:sodium_chloride_aq}.";
+	REQUIRE_MESSAGE(lab::names_written(text, table, told, why, &marked), why);
+	CHECK(text == "Tip the salt in, then table salt (sodium chloride, NaCl) and table salt.");
+	CHECK(marked == "Tip the {name:sodium_chloride|salt} in, then {name:sodium_chloride|table salt (sodium chloride)} and {name:sodium_chloride_aq|table salt}.");
+	// the runs' words are the text's, but for the formulas they set after the names
+	std::string runs;
+	for (const lab::typeset::Run &r : lab::typeset::markup(marked, table)) {
+		runs += r.level == 0 ? r.text : "";
+	}
+	CHECK(runs == "Tip the salt in, then table salt (sodium chloride) and table salt.");
+	// an element by its symbol: its name, or the words shown; a name of its own, with no formula
+	std::string metal = "A {element:Cu} wire in {element:Ag|silver's} salt.", metal_marked;
+	REQUIRE_MESSAGE(lab::names_written(metal, table, told, why, &metal_marked), why);
+	CHECK(metal == "A copper wire in silver's salt.");
+	CHECK(metal_marked == "A {element:Cu|copper} wire in {element:Ag|silver's} salt.");
+	std::vector<std::string> hovers;
+	std::string drawn;
+	for (const lab::typeset::Run &r : lab::typeset::markup(metal_marked, table)) {
+		drawn += r.text;
+		if (!r.hover.empty()) {
+			hovers.push_back(r.hover);
+		}
+	}
+	CHECK(drawn == metal);
+	CHECK(hovers == std::vector<std::string>{ "element:Cu", "element:Ag" });
+	std::string unknown = "{element:Xx}";
+	CHECK_FALSE(lab::names_written(unknown, table, told, why));
+	CHECK(why == "no element \"Xx\"");
+}
+
+TEST_CASE("name cards: fizz's cards, their names marked, read word for word as before, and their reading time is the same (Stage 1254)") {
+	const std::string json_text = pupil::read("data/tutorials/fizz.json");
+	CHECK(json_text.find("{name:") != std::string::npos); // (its names marked)
+	std::string why;
+	const auto bench = pupil::read("data/benches/fizz.json");
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->tutor(json_text, why), why);
+	const std::vector<std::string> before{ "Pick up the jar, then right-click the flask. In the menu that opens, click \"tip in the malachite\".",
+		"The flask holds 50 mL of 1 M sulfuric acid. The jar holds 2 g of malachite, a green mineral of copper carbonate and hydroxide, Cu2CO3(OH)2, as a powder." };
+	const lab::TutorialView &v = ui->tutorial()->view();
+	CHECK(v.text == before[0]);
+	CHECK(v.why == before[1]);
+	CHECK_FALSE(v.why_marked.empty());
+	// every lesson of it, written, is its words before the marks (a mark's words are as they stood)
+	const nlohmann::json doc = nlohmann::json::parse(json_text);
+	std::set<const lab::SubstanceName *> told;
+	size_t unmarked_words = 0, written_words = 0;
+	const auto words = [](const std::string &s) {
+		size_t n = 0;
+		bool in = false;
+		for (const char c : s) {
+			n += c != ' ' && !in ? 1 : 0;
+			in = c != ' ';
+		}
+		return n;
+	};
+	for (const nlohmann::json &s : doc.at("steps")) {
+		for (const char *key : { "text", "why" }) {
+			std::string text = s.value(key, std::string()), plain = text;
+			for (size_t open = plain.find("{name:"); open != std::string::npos; open = plain.find("{name:")) { // (the marks taken off by hand)
+				const size_t bar = plain.find('|', open), close = plain.find('}', open);
+				REQUIRE(bar < close);
+				plain = plain.substr(0, open) + plain.substr(bar + 1, close - bar - 1) + plain.substr(close + 1);
+			}
+			REQUIRE_MESSAGE(lab::names_written(text, lab::builtin_table(), told, why), why);
+			CHECK(text == plain);
+			unmarked_words += words(plain);
+			written_words += words(text);
+		}
+	}
+	CHECK(unmarked_words == written_words);
+	nlohmann::json bare = doc;
+	for (nlohmann::json &s : bare.at("steps")) {
+		for (const char *key : { "text", "why" }) {
+			std::string t = s.value(key, std::string());
+			std::set<const lab::SubstanceName *> none;
+			REQUIRE(lab::names_written(t, lab::builtin_table(), none, why));
+			s[key] = t;
+		}
+	}
+	CHECK(lab::reading_seconds(json_text) == doctest::Approx(lab::reading_seconds(bare.dump())));
+}
+
+TEST_CASE("name cards: at a person's pace, resting on a name opens its card after 0.3 s and not before, fading in with no frame's jump; beside the tutorial's card, over none of it (Stage 1254)") {
+	Hand hand("fizz");
+	REQUIRE(hand.ui->tutorial() != nullptr);
+	hand.open_details();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("name:malachite", nx, ny), "malachite named on the tutorial's card, in sight");
+	hand.glide(nx, ny + 40.0f, 0.5); // (beside it, then onto it: the rest counts from the frame it is on the word)
+	CHECK(hand.card("name:malachite") == nullptr);
+	// onto it over a fifth of a second, eased: the frames from the first the pointer is on the word
+	int frames_on = -1;
+	std::vector<float> shares{ 0.0f };
+	const float from_y = hand.y;
+	for (int k = 1; k <= 60 && hand.card("name:malachite") == nullptr; ++k) {
+		const double t = std::min(1.0, k / 12.0);
+		hand.y = from_y + (ny - from_y) * static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
+		hand.frame();
+		if (frames_on < 0 && hand.ui->name_at(hand.x, hand.y) == "name:malachite") {
+			frames_on = 0;
+		} else if (frames_on >= 0) {
+			++frames_on;
+		}
+		shares.push_back(hand.share("name:malachite"));
+	}
+	REQUIRE(hand.ui->name_at(nx, ny) == "name:malachite");
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	// (0.3 s of rest is 18 frames: not one before)
+	CHECK(frames_on >= 17);
+	CHECK(frames_on <= 19);
+	for (int k = 0; k < 15; ++k) {
+		hand.frame();
+		shares.push_back(hand.share("name:malachite"));
+	}
+	CHECK(shares.back() == doctest::Approx(1.0f));
+	const std::string nc1 = lab::cards::check_NC1(shares, 1.0 / 60.0);
+	CHECK_MESSAGE(nc1.empty(), nc1);
+	int fading = 0;
+	for (const float s : shares) {
+		fading += s > 0.0f && s < 1.0f ? 1 : 0;
+	}
+	CHECK(fading >= 7); // (over FOCUS_FADE_S: some nine frames between none and all)
+	// beside its word, on the side away from the panel it is read in: never over the tutorial's card, its header or its buttons
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+	const lab::a11y::Element *card = hand.element(tree, "tutorial:card");
+	REQUIRE(card != nullptr);
+	CHECK_FALSE(overlaps(c->x, c->y, c->w, c->h, card->x, card->y, card->w, card->h));
+	CHECK(c->x + c->w <= card->x);
+	CHECK(c->x >= 0.0f);
+	CHECK(c->y >= 64.0f);
+	CHECK(c->y + c->h <= 1080.0f);
+	for (const char *button : { "tutorial:strict", "booknote:details" }) {
+		if (const lab::a11y::Element *b = hand.element(tree, button)) {
+			CHECK_FALSE_MESSAGE(overlaps(c->x, c->y, c->w, c->h, b->x, b->y, b->w, b->h), button);
+		}
+	}
+	// the name in the tree, told with its card's facts
+	const lab::a11y::Element *name = hand.element(tree, "name:malachite");
+	REQUIRE(name != nullptr);
+	CHECK(name->value == "malachite; copper(II) carbonate hydroxide; Cu2CO3(OH)2; made of copper, carbon, oxygen and hydrogen");
+	CHECK(name->group == "names");
+	// and a name glided across, never rested on, opens nothing
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(hand.seen("name:sulfuric_acid_aq", sx, sy));
+	hand.glide(sx, sy, 0.12);
+	hand.glide(sx, sy + 60.0f, 0.12);
+	CHECK(hand.card("name:sulfuric_acid_aq") == nullptr);
+}
+
+TEST_CASE("name cards: at a person's pace, the card is held while the pointer travels to it, pinned by a press, and once let go and left fades out with no frame's jump (Stage 1254)") {
+	Hand hand("fizz");
+	hand.open_details();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	const float cx = c->x + c->w / 2.0f, cy = c->y + c->h / 2.0f; // (its picture: no name there)
+	// to the card, at a person's pace: open all the way, and its word with it (the panel held open)
+	std::vector<float> shares;
+	const float ax = hand.x, ay = hand.y;
+	for (int k = 1; k <= 24; ++k) {
+		const double t = k / 24.0;
+		const float s = static_cast<float>(t * t * t * (10.0 - 15.0 * t + 6.0 * t * t));
+		hand.x = ax + (cx - ax) * s;
+		hand.y = ay + (cy - ay) * s;
+		hand.frame();
+		REQUIRE_MESSAGE(hand.card("name:malachite") != nullptr, "frame " << k);
+		CHECK_MESSAGE(hand.card("name:malachite")->open, "frame " << k);
+		shares.push_back(hand.share("name:malachite"));
+	}
+	CHECK(*std::min_element(shares.begin(), shares.end()) == doctest::Approx(1.0f));
+	float wx = 0.0f, wy = 0.0f;
+	CHECK_MESSAGE(hand.seen("name:malachite", wx, wy), "its word still on the screen");
+	CHECK(hand.ui->name_at(cx, cy).rfind("card:name:malachite", 0) == 0);
+	// pinned by a press on it; then the pointer away to the bench, and it stays
+	hand.click();
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("name:malachite")->pinned);
+	hand.glide(700.0f, 300.0f, 0.6);
+	hand.pause(0.5);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("name:malachite")->open);
+	CHECK(hand.card("name:malachite")->share == doctest::Approx(1.0f));
+	// a press elsewhere lets it go: the pointer is on neither, so it fades out, a little a frame
+	hand.click();
+	std::vector<float> out{ hand.share("name:malachite") };
+	CHECK(out.front() > 0.7f); // (the click's two frames into the fade)
+	for (int k = 0; k < 20; ++k) {
+		hand.frame();
+		out.push_back(hand.share("name:malachite"));
+	}
+	CHECK(out.back() == 0.0f);
+	CHECK(hand.card("name:malachite") == nullptr);
+	int between = 0;
+	for (const float s : out) {
+		between += s > 0.0f && s < 1.0f ? 1 : 0;
+	}
+	CHECK(between >= 7);
+	for (size_t k = 1; k < out.size(); ++k) {
+		CHECK(std::fabs(out[k] - out[k - 1]) <= 1.0f / 9.0f + 0.01f);
+	}
+	// left without a press: the pointer back on the word, its card open, then away: it goes
+	hand.open_details();
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	hand.glide(nx, ny + 200.0f, 0.4);
+	hand.pause(0.4);
+	CHECK(hand.card("name:malachite") == nullptr);
+	// and Esc lets a pinned one go
+	hand.glide(nx, ny, 0.5);
+	hand.click();
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("name:malachite")->pinned);
+	hand.ui->key(lab::Ui::KeyEscape);
+	hand.frame();
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK_FALSE(hand.card("name:malachite")->pinned);
+}
+
+TEST_CASE("name cards: at a person's pace, an element named in a substance's card opens its own card over it, with its atomic number, and the substance's stays (Stage 1254)") {
+	Hand hand("fizz");
+	hand.open_details();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	float ex = 0.0f, ey = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("element:Cu", ex, ey), "copper named in malachite's card");
+	REQUIRE(hand.ui->name_at(ex, ey) == "element:Cu");
+	hand.glide(ex, ey, 0.5);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("element:Cu") == nullptr);
+	std::vector<float> shares{ 0.0f };
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		shares.push_back(hand.share("element:Cu"));
+		REQUIRE_MESSAGE(hand.card("name:malachite") != nullptr, "the substance's card stays, frame " << k);
+		CHECK(hand.card("name:malachite")->open);
+	}
+	const lab::Ui::NameCardView *cu = hand.card("element:Cu");
+	REQUIRE(cu != nullptr);
+	CHECK(cu->level == 1);
+	CHECK(cu->share == doctest::Approx(1.0f));
+	const std::string nc1 = lab::cards::check_NC1(shares, 1.0 / 60.0);
+	CHECK_MESSAGE(nc1.empty(), nc1);
+	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+	const lab::a11y::Element *e = hand.element(tree, "element:Cu");
+	REQUIRE(e != nullptr);
+	CHECK(e->value.find("atomic number 29") != std::string::npos);
+	// into the element's card: both stay
+	const float kx = cu->x + cu->w / 2.0f, ky = cu->y + cu->h / 2.0f;
+	hand.glide(kx, ky, 0.5);
+	hand.pause(0.3);
+	REQUIRE(hand.card("element:Cu") != nullptr);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("element:Cu")->open);
+	CHECK(hand.card("name:malachite")->open);
+	// off both, onto the bench: both go
+	hand.glide(500.0f, 900.0f, 0.6);
+	hand.pause(0.5);
+	CHECK(hand.card("element:Cu") == nullptr);
+	CHECK(hand.card("name:malachite") == nullptr);
+}
+
+TEST_CASE("name cards: at a person's pace, Tab reaches a name and Enter pins its card (Stage 1254)") {
+	Hand hand("fizz");
+	hand.open_details();
+	std::string reached;
+	for (int k = 0; k < 400 && reached.rfind("name:", 0) != 0; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.ui->frame(1.0 / 60.0);
+		hand.ui->draw();
+		reached = hand.ui->focused();
+	}
+	REQUIRE_MESSAGE(reached.rfind("name:", 0) == 0, "Tab never came to a name: " << reached);
+	for (int k = 0; k < 6; ++k) { // (a person's moment on it)
+		hand.ui->frame(1.0 / 60.0);
+		hand.ui->draw();
+	}
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 20; ++k) {
+		hand.ui->frame(1.0 / 60.0);
+		hand.ui->draw();
+	}
+	const std::vector<lab::Ui::NameCardView> cards = hand.ui->name_cards();
+	const auto it = std::find_if(cards.begin(), cards.end(), [&](const lab::Ui::NameCardView &c) { return c.name == reached; });
+	REQUIRE_MESSAGE(it != cards.end(), "no card for " << reached);
+	CHECK(it->pinned);
+	CHECK(it->open);
+	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+	const lab::a11y::Element *e = hand.element(tree, reached);
+	REQUIRE(e != nullptr);
+	CHECK((e->state & lab::a11y::On) != 0);
+}
+
+namespace {
+
+// a line of text in runs, malachite named first, shown where (x, y) puts it (Ui::show_text, as a panel's text would be)
+std::vector<lab::typeset::Run> malachite_line() {
+	return lab::typeset::markup("{name:malachite|malachite} is green.", chem::builtin_species());
+}
+
+// the box of the line's name, laid at (x, y)
+lab::typeset::Box malachite_box(float x, float y) {
+	const std::vector<lab::typeset::Run> runs = malachite_line();
+	for (const lab::typeset::Laid &l : lab::typeset::lay_block(runs, x, y, 20.0f, 600.0f)) {
+		if (l.run.hover == "name:malachite") {
+			return lab::typeset::box_of(l.run, l.at);
+		}
+	}
+	FAIL("no malachite in the line");
+	return {};
+}
+
+} // namespace
+
+TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and one fading out covers nothing: a press there goes through (Stage 1254)") {
+	Hand hand("fizz");
+	hand.ui->show_text(malachite_line(), 300.0f, 400.0f, 20.0f, 600.0f);
+	hand.frame();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	REQUIRE(hand.ui->name_at(nx, ny) == "name:malachite");
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	CHECK(c->x >= nx); // (beside its word, on the side away from the screen's middle)
+	const float cx = c->x + c->w / 2.0f, cy = c->y + c->h / 2.0f;
+	hand.glide(cx, cy, 0.4);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	REQUIRE(hand.card("name:malachite")->open);
+	CHECK(hand.ui->name_at(cx, cy) == "card:name:malachite");
+	// its word a pixel over (within FOLLOW_PX): the card stays, held
+	hand.ui->show_text(malachite_line(), 301.0f, 401.0f, 20.0f, 600.0f);
+	hand.pause(0.3);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK(hand.card("name:malachite")->open);
+	CHECK(hand.card("name:malachite")->share == doctest::Approx(1.0f));
+	// its word slid 30 px (a panel scrolled under it): the card shuts though the pointer is in it, a little a frame
+	hand.ui->show_text(malachite_line(), 301.0f, 431.0f, 20.0f, 600.0f);
+	std::vector<float> out{ 1.0f };
+	hand.frame();
+	out.push_back(hand.share("name:malachite"));
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	CHECK_FALSE(hand.card("name:malachite")->open);
+	CHECK(out.back() == doctest::Approx(1.0f)); // (turned this frame: its fade from here, a little a frame after)
+	// fading out, it covers nothing: what the screen names at the pointer is not the card, and a press there is not the card's
+	const std::string under = hand.ui->name_at(hand.x, hand.y);
+	CHECK_MESSAGE(under.rfind("card:", 0) != 0, under);
+	hand.click();
+	out.push_back(hand.share("name:malachite"));
+	CHECK((hand.card("name:malachite") == nullptr || (!hand.card("name:malachite")->open && !hand.card("name:malachite")->pinned)));
+	for (int k = 0; k < 15; ++k) {
+		hand.frame();
+		out.push_back(hand.share("name:malachite"));
+		const std::string at = hand.ui->name_at(hand.x, hand.y);
+		CHECK_MESSAGE(at.rfind("card:", 0) != 0, at);
+	}
+	CHECK(hand.card("name:malachite") == nullptr);
+	int between = 0; // (NC1's steps: a frame's ninth at most, the click's two frames two)
+	for (size_t k = 1; k < out.size(); ++k) {
+		CHECK(std::fabs(out[k] - out[k - 1]) <= (k == 2 ? 2.0f : 1.0f) / 9.0f + 0.01f);
+		between += out[k] > 0.0f && out[k] < 1.0f ? 1 : 0;
+	}
+	CHECK(between >= 6);
+	CHECK(lab::cards::follows(10.0f, 10.0f, 12.0f, 8.0f));
+	CHECK_FALSE(lab::cards::follows(10.0f, 10.0f, 12.5f, 10.0f));
+	CHECK_FALSE(lab::cards::follows(10.0f, 10.0f, 10.0f, 7.0f));
+}
+
+TEST_CASE("name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254)") {
+	Hand hand("fizz");
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE(hand.ui->locate("item:jar", jx, jy));
+	REQUIRE(hand.ui->name_at(jx, jy) == "item:jar");
+	// the bench's squares on the screen, before any card
+	std::map<std::string, std::pair<float, float>> squares;
+	for (int i = 0; i < 56; ++i) {
+		for (int j = 0; j < 30; ++j) {
+			const std::string s = "square:" + std::to_string(i) + "," + std::to_string(j);
+			float sx = 0.0f, sy = 0.0f;
+			if (hand.ui->locate(s, sx, sy)) {
+				squares[s] = { sx, sy };
+			}
+		}
+	}
+	// a name whose card, beside it, opens over the jar's middle and not its left
+	const lab::typeset::Box at0 = malachite_box(0.0f, 0.0f);
+	const float x0 = jx - 20.0f - 12.0f - at0.w, y0 = jy - 30.0f;
+	hand.ui->show_text(malachite_line(), x0, y0, 20.0f, 600.0f);
+	hand.frame();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	REQUIRE(c->open);
+	const auto in_card = [&](float x, float y) { return x >= c->x && x < c->x + c->w && y >= c->y && y < c->y + c->h; };
+	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the jar's middle");
+	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
+	// the jar where the card leaves it seen: a press there is the jar's
+	float lx = 0.0f, ly = 0.0f;
+	REQUIRE_MESSAGE(hand.ui->locate("item:jar", lx, ly), "the jar's left, beside the card");
+	CHECK_FALSE(in_card(lx, ly));
+	CHECK(hand.ui->name_at(lx, ly) == "item:jar");
+	CHECK(lx < jx);
+	// a square wholly under the card: not on the screen
+	std::string hidden;
+	float best = 1e9f;
+	for (const auto &[s, p] : squares) {
+		const float inset = 60.0f;
+		if (p.first < c->x + inset || p.first > c->x + c->w - inset || p.second < c->y + inset || p.second > c->y + c->h - inset) {
+			continue;
+		}
+		const float d = std::fabs(p.first - (c->x + c->w / 2.0f)) + std::fabs(p.second - (c->y + c->h / 2.0f));
+		if (d < best) {
+			best = d;
+			hidden = s;
+		}
+	}
+	REQUIRE_MESSAGE(!hidden.empty(), "a square well inside the card");
+	float hx = 0.0f, hy = 0.0f;
+	CHECK_FALSE_MESSAGE(hand.ui->locate(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
+	// to the jar's seen part at a person's pace and pressed: the card is not pinned by it
+	hand.glide(lx, ly, 0.5);
+	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:jar");
+	hand.click();
+	CHECK((hand.card("name:malachite") == nullptr || !hand.card("name:malachite")->pinned));
+}

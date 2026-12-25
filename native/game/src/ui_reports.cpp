@@ -256,6 +256,39 @@ auto Ui::Impl::type_report(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
+auto Ui::Impl::report_says(size_t k) const -> std::string {
+	const std::vector<TutorialReport> &items = tutorial->report();
+	if (k >= items.size() || k >= report_checks.size() || !report_checks[k].done) {
+		return {};
+	}
+	const ReportCheck &c = report_checks[k];
+	if (!items[k].choices.empty()) {
+		std::string says = c.why;
+		if (says.empty()) {
+			std::string right;
+			for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
+				right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
+			}
+			says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
+			if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
+				says = c.within ? "yours is right" : "not quite";
+			}
+		}
+		return says;
+	}
+	std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
+	if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
+		says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
+	}
+	if (items[k].ideal && lab_view.limits.report_truth) {
+		says += text_of("; the textbook's %.4g", *items[k].ideal);
+	}
+	if (k < predictions.size() && predictions[k]) {
+		says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
+	}
+	return says;
+}
+
 auto Ui::Impl::paint_report() -> void {
 	const std::vector<TutorialReport> &items = tutorial->report();
 	float y = report_top() - 24;
@@ -270,7 +303,9 @@ auto Ui::Impl::paint_report() -> void {
 			for (size_t i = 0; i < items[k].choices.size(); ++i) {
 				const Rect r = report_chip(static_cast<int>(k), static_cast<int>(i));
 				const bool on = picked(k, i);
-				rect_fill(r, on ? rgba(70, 90, 120) : rgba(24, 24, 24));
+				// (Stage 1028, Playtest: a chosen answer looked, and read, the same as one not chosen: "Nothing on the screen
+				// changed", clicked again and undone) chosen, it is painted as every toggle on is, so it reads [on] too
+				rect_fill(r, on ? BUTTON_ON : rgba(24, 24, 24));
 				// (Stage 214) what holds outlined only where the open file shows the truth
 				const bool holds = checked && lab_view.limits.report_truth && i < report_checks[k].held.size() && report_checks[k].held[i];
 				outline(r, holds ? GOOD : on ? GUIDE : GRID, holds ? 2.0f : 1.0f);
@@ -278,19 +313,7 @@ auto Ui::Impl::paint_report() -> void {
 				bottom = std::max(bottom, r.y + r.h);
 			}
 			if (checked) {
-				const ReportCheck &c = report_checks[k];
-				std::string says = c.why;
-				if (says.empty()) {
-					std::string right;
-					for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
-						right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
-					}
-					says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
-					if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
-						says = c.within ? "yours is right" : "not quite";
-					}
-				}
-				text(READOUT.x + 16, bottom + 18, says, c.within ? GOOD : WARN, 14);
+				text(READOUT.x + 16, bottom + 18, report_says(k), report_checks[k].within ? GOOD : WARN, 14);
 			}
 			continue;
 		}
@@ -302,17 +325,7 @@ auto Ui::Impl::paint_report() -> void {
 		text(f.x + f.w + 10, f.y + 21, items[k].unit, DIM, 15);
 		if (k < report_checks.size() && report_checks[k].done) {
 			const ReportCheck &c = report_checks[k];
-			std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
-			if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
-				says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
-			}
-			if (items[k].ideal && lab_view.limits.report_truth) {
-				says += text_of("; the textbook's %.4g", *items[k].ideal);
-			}
-			if (k < predictions.size() && predictions[k]) {
-				says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
-			}
-			text(READOUT.x + 16, f.y + 50, says, c.within ? GOOD : WARN, 14);
+			text(READOUT.x + 16, f.y + 50, report_says(k), c.within ? GOOD : WARN, 14);
 			if (!items[k].why.empty()) {
 				const std::vector<std::string> w = wrapped(items[k].why, 64);
 				text(READOUT.x + 16, f.y + 70, w.empty() ? std::string() : w.front() + (w.size() > 1 ? " .." : ""), DIM, 13);
@@ -334,7 +347,10 @@ auto Ui::Impl::paint_report() -> void {
 
 auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None || report_active() || (carrying && drag >= 0)) {
+		// (Stage 1047, Playtest: none under a report, which is drawn in the readout's place; Stage 1120, Playtest g6: none
+		// while a hand carries a thing, whose press there puts it down: a button drawn and told then was a press that did
+		// not do what it said)
 		return out;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
@@ -348,7 +364,7 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		if (v.ph) {
 			whats.emplace_back("ph");
 		}
-		if (v.us_cm) {
+		if (v.us_cm && !lab_view.secret) { // (Stage 1170: not of a secret vessel)
 			whats.emplace_back("us_cm"); // (Stage 65)
 		}
 		if (v.thermometer) {
@@ -365,7 +381,9 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		// for one of them)
 		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
 		const bool boundary = v.boundary_ml >= 0.0 && (!view.instruments || v.read_boundary_ml); // (Stage 560)
-		whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
+		if (cloud || boundary || !lab_view.secret) { // (Stage 1170: no pressure of a secret vessel)
+			whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
+		}
 	}
 	whats.resize(std::min<size_t>(whats.size(), 5)); // (Stage 546: as many as the panel holds)
 	for (size_t k = 0; k < whats.size(); ++k) {
@@ -374,16 +392,57 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 	return out;
 }
 
+void Ui::Impl::lights_slide(float x) {
+	// (Stage 1222) a decade a button's width, from where it was set at the press, to a whole per cent; a hand's tremor
+	// (4 pixels) none
+	if (!lights_moved && std::fabs(x - lights_from_x) <= 4.0f) {
+		return;
+	}
+	lights_moved = true;
+	const double wanted = lights_from * chem::portable::pow(10.0, static_cast<double>(x - lights_from_x) / LIGHTS_PX_PER_DECADE);
+	room_set = std::clamp(std::round(wanted * 100.0) / 100.0, LIGHTS_LEAST, 1.0);
+}
+
+void Ui::Impl::lights_let_go() {
+	if (!lights_drag) {
+		return;
+	}
+	lights_drag = false;
+	if (lights_moved) {
+		return;
+	}
+	// a click: Stage 90's steps, the next under where it is set (from the least, back to full)
+	double next = LIGHT_LEVELS[0];
+	for (const double level : LIGHT_LEVELS) {
+		if (level < room_set - 1e-9) {
+			next = level;
+			break;
+		}
+	}
+	room_set = next;
+}
+
+void Ui::Impl::lights_ease(double seconds) {
+	// (Stage 1222, SM1) the room drawn at its lights as they follow where they are set, in their logarithm: most of the
+	// way in 0.25 s (three of its 0.08 s), the last thousandth of its logarithm at once
+	if (room_level == room_set) {
+		return;
+	}
+	const double was_log = chem::portable::log(room_level), set_log = chem::portable::log(room_set);
+	const double now_log = set_log + (was_log - set_log) * chem::portable::exp(-std::max(seconds, 0.0) / LIGHTS_EASE_S);
+	room_level = std::fabs(now_log - set_log) < 1e-3 ? room_set : chem::portable::exp(now_log);
+}
+
 auto Ui::Impl::debug_press(float x, float y) -> bool {
 	if (lights_button().has(x, y)) {
-		size_t k = 0;
-		while (k < std::size(LIGHT_LEVELS) && LIGHT_LEVELS[k] != room_level) {
-			++k;
-		}
-		room_level = LIGHT_LEVELS[(k + 1) % std::size(LIGHT_LEVELS)];
+		// (Stage 1222) a dimmer: held, a drag sets it; let go where it was pressed, a click steps it (lights_let_go)
+		lights_drag = true;
+		lights_moved = false;
+		lights_from_x = x;
+		lights_from = room_set;
 		return true;
 	}
-	if (lab_view.limits.debug && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
+	if (lab_view.debug_allowed() && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
 		debug_open = !debug_open;
 		notices_open = notices_open && !debug_open;
 		debug_from = 0;
@@ -507,10 +566,10 @@ auto Ui::Impl::debug_shown() const -> bool {
 }
 
 auto Ui::Impl::paint_debug() -> void {
-	if (lab_view.limits.debug) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
+	if (lab_view.debug_allowed()) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
 		button(debug_button(), "debug", debug_open, 15);
 	}
-	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)
+	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_set), room_set < 1.0, 15); // (Stage 90; Stage 1222: where it is set)
 	if (!debug_shown()) {
 		return;
 	}
@@ -535,7 +594,7 @@ auto Ui::Impl::screen_now() const -> TutorialScreen {
 	screen.paused = paused;
 	screen.selected = selected >= 0 ? id(selected) : std::string();
 	screen.predicted = predictions_made(); // (Stage 55)
-	screen.lights = room_level; // (Stage 90)
+	screen.lights = room_set; // (Stage 90; Stage 1222: where it is set)
 	if (notebook_open && notebook_tab == 1 && calc_result().ok) {
 		screen.calculated = KINDS[calc_kind]; // (Stage 58)
 	}
@@ -562,15 +621,28 @@ auto Ui::Impl::follow() -> void {
 			left_state = static_cast<int>(tutorial->view().state);
 			left_screen = screen_work().dump();
 		}
-		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0) {
+		// (Stage 1171: a puzzle's solving is its goals', below, not its steps')
+		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0 && !puzzle_shown()) {
 			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
+		}
+	}
+	// (Stage 1180, GAME_SPEC §13.7 Puzzles) a puzzle solved: every one of its bench's goals met at once; kept as progress
+	if (shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].puzzle) {
+		const std::vector<Goal> &goals = view.goals;
+		const bool any = std::any_of(goals.begin(), goals.end(), [](const Goal &g) { return g.game; });
+		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
+			const Experiment &e = catalogue[static_cast<size_t>(shown_k)];
+			if (done.insert(e.id).second && section_solved(e.section)) {
+				summary_of = e.section; // (Stage 1171) its section finished: its summary's card
+				summary_more = false;
+			}
 		}
 	}
 }
 
 auto Ui::Impl::next_lesson() const -> int {
 	for (size_t k = 0; k < catalogue.size(); ++k) {
-		if (!catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) {
+		if (!catalogue[k].puzzle && !catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) { // (Stage 1171: the puzzles apart)
 			return static_cast<int>(k);
 		}
 	}
@@ -593,6 +665,9 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
+	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
+	flowing.clear();
+	other_face.flowing.clear();
 	refresh();
 	show_as_made(); // (Stage 302)
 	choose_only(-1);
@@ -603,6 +678,7 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	// (Stage 290, the user's word) an experiment begins with what is placed in view: fitted, or the bench's middle at
 	// 2x (a resume point's own view, where it has one, set after)
 	set_view(default_view());
+	sound_opening = vw.scale; // (Stage 978) the ears at ears_m here
 }
 
 } // namespace lab

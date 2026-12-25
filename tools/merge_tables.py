@@ -22,6 +22,7 @@ the branch added put after what precedes it in the branch (past main's own addit
 nothing else in the file moves.
 """
 import difflib
+import os
 import json
 import re
 import subprocess
@@ -301,7 +302,26 @@ def merge(base, ours, theirs, otext, ttext, btext=""):
             pos += 1
         result.insert(pos, [otext[at:child.end], ("ours", j), child.value])
         anchor = ("ours", j)
-    return join(base, theirs, ours, btext, ttext, otext, [e[0] for e in result])
+    texts = [e[0] for e in result]
+    if theirs.kind == "array":
+        texts = once(texts, [[json.dumps(c.value, sort_keys=True) for _, c, _ in side.members] for side in (ours, theirs)])
+    return join(base, theirs, ours, btext, ttext, otext, texts)
+
+
+def once(texts, sides):
+    """(Stage 1315; Playtest and the Inbox, 2026-12-25) An array's merged elements TEXTS, an object no side (SIDES: each
+    one's values) has twice there once, the first kept. An entry without a name is paired by its place, so one main moved
+    while the branch still had it was taken for main's new one and for the branch's: 1230's merge of main at 78cf5df70
+    held data/sources.json's tutorials/pour_apart.json entry twice, and its train failed data_sources."""
+    seen, out = set(), []
+    for text in texts:
+        value = json.loads(text)
+        key = json.dumps(value, sort_keys=True)
+        if isinstance(value, dict) and key in seen and all(side.count(key) < 2 for side in sides):
+            continue
+        seen.add(key)
+        out.append(text)
+    return out
 
 
 def join(base, theirs, ours, btext, ttext, otext, texts):
@@ -368,7 +388,29 @@ def main(argv):
         return 1 if rc != 0 else 0
     with open(ours, "w", encoding="utf-8") as f:
         f.write(text)
+    mark_written(path, read(base), read(theirs), text)
     return 0
+
+
+# (Stage 1111; Flow: 944 and 827 each added a simplification, and GAME_SPEC §20 and the data took them in different
+# orders) the documents written from a data file: where a merge took that file's changes from both sides, the document
+# is named in the budget mark (tools/merge_budget.sh's), to be written again on the merged data (the train, make budgets)
+WRITTEN_FROM = {"data/simplifications.json": "GAME_SPEC.md"}
+
+
+def mark_written(path, base, theirs, merged, mark=None):
+    """PATH merged from both sides (the merged text neither base nor theirs): its document marked; the mark's path."""
+    doc = WRITTEN_FROM.get(path)
+    if doc is None or merged in (base, theirs):
+        return None
+    mark = mark or os.environ.get("CHEM_BUDGET_MARK") or os.path.join(
+        subprocess.run(["git", "rev-parse", "--git-dir"], capture_output=True, text=True).stdout.strip(), "budget_rewrite")
+    have = open(mark).read().split() if os.path.exists(mark) else []
+    if doc not in have:
+        with open(mark, "a") as f:
+            f.write(doc + "\n")
+    print(f"merge_tables: {path} merged from both sides: {doc} to be written again on the merged data ({mark})", file=sys.stderr)
+    return mark
 
 
 if __name__ == "__main__":

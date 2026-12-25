@@ -33,6 +33,7 @@ auto Ui::Impl::swap_face() -> void {
 	swap(scene, f.scene);
 	swap(phase_was, f.phase_was);
 	swap(composed_at, f.composed_at);
+	swap(falls, f.falls);
 	swap(flat_composed, f.flat_composed);
 	swap(flat_bodies, f.flat_bodies);
 	swap(viewers, f.viewers);
@@ -313,7 +314,7 @@ auto Ui::Impl::readings_apart() -> const std::vector<Apart> & {
 	for (const std::string &k : names) {
 		const ReadingWords w = reading_words(k);
 		const bool mass = w.what == "mass_g";
-		if (limits.withholds(w.what) || (mass && limits.instruments)) {
+		if (limits.withholds(w.what) || (mass && (limits.instruments || real.secret))) { // (Stage 1170)
 			continue; // (what the level keeps from view; a vessel's contents where readings are by instruments alone)
 		}
 		const auto ra = a.find(k), rb = b.find(k);

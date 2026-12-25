@@ -1,5 +1,6 @@
 // chem_tool play (Stage 686, GAME_SPEC §13.21; docs/TDD_686_PLAYED_BY_TEXT.md): the game played by text, a line in for
 // what a hand does, text out for what the screen then shows, by a person, a script or a session at a terminal.
+#include "lab/hand_player.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/text_player.hpp"
 #include "lab/tutorial.hpp"
@@ -54,6 +55,11 @@ std::string report_of(lab::TextPlayer &player, const std::string &id, const std:
 			j["failure"] = v.failure;
 		}
 	}
+	for (const lab::PuzzleView &p : player.ui().puzzle_list()) {
+		if (p.id == id) {
+			j["solved"] = p.solved; // (Stage 1218) a puzzle: whether the game has it solved
+		}
+	}
 	j["actions"] = player.actions();
 	j["frames"] = player.frames();
 	j["journal"] = journal;
@@ -72,6 +78,7 @@ int play(int argc, char **argv) {
 	std::string id, catalogue_file = std::string(CHEM_REPO_ROOT) + "/data/experiments.json", script, journal_out, report_out;
 	lab::TextLimits limits;
 	bool framed = false; // (each answer ended by a NUL, for a program that reads it)
+	bool by_hand = false; // (Stage 1039) gestures at places, in place of names
 	bool good = argc >= 1;
 	for (int i = 0; i < argc && good; ++i) {
 		const auto value = [&](std::string &into) {
@@ -95,6 +102,8 @@ int play(int argc, char **argv) {
 			good = good && limits.actions > 0;
 		} else if (std::strcmp(argv[i], "--framed") == 0) {
 			framed = true;
+		} else if (std::strcmp(argv[i], "--hand") == 0) {
+			by_hand = true;
 		} else if (argv[i][0] != '-' && id.empty()) {
 			id = argv[i];
 		} else {
@@ -102,7 +111,7 @@ int play(int argc, char **argv) {
 		}
 	}
 	if (!good || id.empty()) {
-		std::fprintf(stderr, "usage: chem_tool play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--framed]\n%s", lab::TextPlayer::help().c_str());
+		std::fprintf(stderr, "usage: chem_tool play EXPERIMENT [--catalogue FILE] [--actions N] [--script FILE] [--journal OUT] [--report OUT] [--hand] [--framed]\n%s", lab::TextPlayer::help().c_str());
 		return 2;
 	}
 	const std::filesystem::path dir = std::filesystem::path(catalogue_file).parent_path();
@@ -112,11 +121,15 @@ int play(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool play: %s cannot be read\n", catalogue_file.c_str());
 		return 2;
 	}
-	const nlohmann::json list = nlohmann::json::parse(*catalogue, nullptr, false);
-	for (const auto &e : list.value("experiments", nlohmann::json::array())) {
-		if (e.value("id", std::string()) == id && e.contains("bench") && e["bench"].is_string()) {
-			bench_file = e["bench"].get<std::string>();
-			title = e.value("title", id);
+	// (Stage 1218) the puzzles' catalogue beside the experiments', as the Godot host reads it: their list, their solved mark
+	const std::optional<std::string> puzzles = read(dir / "puzzles.json");
+	for (const std::optional<std::string> &text : { puzzles, catalogue }) {
+		const nlohmann::json list = text ? nlohmann::json::parse(*text, nullptr, false) : nlohmann::json();
+		for (const auto &e : list.is_object() ? list.value("experiments", nlohmann::json::array()) : nlohmann::json::array()) {
+			if (e.value("id", std::string()) == id && e.contains("bench") && e["bench"].is_string()) {
+				bench_file = e["bench"].get<std::string>();
+				title = e.value("title", id);
+			}
 		}
 	}
 	if (bench_file.empty()) {
@@ -124,8 +137,8 @@ int play(int argc, char **argv) {
 		return 2;
 	}
 	const auto prepare = [&](lab::Ui &ui) {
-		std::string refused;
-		return ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); });
+		const auto beside = [&](const std::string &path) { return read(dir / path); };
+		return ui.experiments(*catalogue, why, beside) && (!puzzles || ui.puzzles(*puzzles, why, beside));
 	};
 	const std::optional<std::string> bench = read(dir / bench_file);
 	std::unique_ptr<lab::Ui> ui = bench ? lab::Ui::open(*bench, why) : nullptr;
@@ -133,7 +146,9 @@ int play(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool play: %s does not open: %s\n", id.c_str(), why.c_str());
 		return 2;
 	}
-	lab::TextPlayer player(std::move(ui), limits, "chem_tool play");
+	// (Stage 1039) --hand: gestures at places of the screen, in place of names
+	const std::unique_ptr<lab::TextPlayer> made = by_hand ? std::make_unique<lab::HandPlayer>(std::move(ui), limits, "chem_tool play --hand") : std::make_unique<lab::TextPlayer>(std::move(ui), limits, "chem_tool play");
+	lab::TextPlayer &player = *made;
 	std::ifstream file;
 	if (!script.empty()) {
 		file.open(script);
@@ -152,7 +167,7 @@ int play(int argc, char **argv) {
 		}
 		std::fflush(stdout);
 	};
-	say(title + "\n\n" + player.look() + "\n" + lab::TextPlayer::help());
+	say(title + "\n\n" + player.look() + "\n" + (by_hand ? lab::HandPlayer::help() : lab::TextPlayer::help()));
 	std::string line;
 	while (!player.over() && std::getline(in, line)) {
 		if (!script.empty()) {

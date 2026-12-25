@@ -23,14 +23,17 @@ namespace lab::flame {
 inline constexpr int NM = 401; // 380 to 780 nm at 1 nm
 
 // what an element's light is made of at a temperature: each line's (or band's) centre (nm), its width (nm: 0 a line,
-// as narrow as the flame makes it), and its share of the element's light (all of them summing to 1)
+// as narrow as the flame makes it), and its share of the element's light (all of them summing to 1); (Stage 1195) a
+// band's hat: its spectrum straight from its peak to nought `left` below it and `right` above (its width their mean)
 struct Part {
-	double nm = 0.0, fwhm = 0.0, share = 0.0;
+	double nm = 0.0, fwhm = 0.0, share = 0.0, left = 0.0, right = 0.0;
 };
-std::vector<Part> parts(const std::string &element, double kelvin, double chloride_mol = 0.0); // (Stage 498) beside so much chloride in the flame
-// how bright an element's atoms are at a temperature against sodium's at 1927 C (Boltzmann's sum over its lines over
-// its ground level's g), times what its bands add
-double brightness(const std::string &element, double kelvin, double chloride_mol = 0.0);
+// (Stage 498) beside so much chloride in the flame; (Stage 1195) `mol` of the element in the flame, whose atoms take back
+// their own lines' light (negative: a loop's drop of 0.1 M)
+std::vector<Part> parts(const std::string &element, double kelvin, double chloride_mol = 0.0, double mol = -1.0);
+// how bright an element's atoms are at a temperature against sodium's at 1927 C, a loop's drop of each (Boltzmann's sum
+// over its lines, each as much as leaves the flame, over its ground level's g), plus what its bands add
+double brightness(const std::string &element, double kelvin, double chloride_mol = 0.0, double mol = -1.0);
 // the elements a flame shows
 bool shows(const std::string &element);
 // (Stage 498) what shows no light of its own but in a metal's molecule (chlorine), and the metals it shows in (copper, its
@@ -45,18 +48,30 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 // bins and the slopes the pass reads between them), those that overlap merged, at most `most`, the brightest; the
 // pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed. (Stage 498)
 // While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
-// is straight between them, and a band's middle is its mean.
-std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
-// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL)
+// is straight between them, and a band's middle is its mean. (Stage 1222) Twelve by default: their 24 cuts the pass's
+// most (potassium's four runs, split, at the feed's depth).
+std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 12);
+// how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL: Stage 1222, a
+// 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
+// (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
+// flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
+// (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its
+// Lorentz half width over its Doppler 1/e width (data/flame.json's "damping")
+double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
+double damping_of(const std::string &element, double nm, double kelvin);
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
 // "spirit")
 struct Spirit {
 	double b_number = 0.0; // Spalding's mass transfer number of its fuel (ethanol's)
 	double film_k_over_cp = 0.0; // its flame's film, kg/m s: what the burning rate goes with
-	double wick_radius = 0.0, gap = 0.0, flame_diameter = 0.0; // m
+	double wick_radius = 0.0; // m
+	// (Stage 1096) its burnt gas's: the bench's gap from its wick to the bottom of what stands over it, m (its flame's
+	// field's "bench_gap_mm", the one drawn); its adiabatic flame's temperature, K, and the air a mol of its fuel burns in,
+	// mol (its fuel's in "field" "fuels")
+	double gap = 0.0, adiabatic_k = 0.0, air_per_mol = 0.0;
 	// its cells' volumes, m^3: the zone its flame burns in, its wick's top, its bottle; the zone's air by diffusion (area
 	// over length, m); the wick's top's conductance from the zone, W/K; the air its plume entrains, mol/s; its glass, g
 	double zone_volume = 0.0, wick_volume = 0.0, bottle_volume = 0.0, air_exchange = 0.0, wick_w_k = 0.0, plume_mol_s = 0.0, glass_g = 0.0;
@@ -78,11 +93,6 @@ const Spirit *spirit_of(const std::string &fuel);
 double wick_share(const Spirit &s, double mm);
 // its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
 double wick_kg_s(const Spirit &s);
-// the conductance from its zone at `flame_k` to the floor of what stands over it at `floor_k`, W/K: Sibulkin's
-// stagnation-point law over a disc of the flame's diameter's radius, the buoyant speed over the gap, air's properties
-// at the film's temperature
-double to_floor_w_k(const Spirit &s, double flame_k, double floor_k);
-
 // (Stage 514, GAME_SPEC §7, A gas burner's flame; §13, The Bunsen burner; data/flame.json's "bunsen") A gas burner's
 // flame, its gas burned as it comes
 struct Bunsen {
@@ -169,6 +179,9 @@ struct Flame {
 Flame burnt(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m);
 Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m); // (Stage 565) a make's, its bore
 Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m, double bore_m);
+// (Stage 1096) a spirit burner's: its fuel's vapour from its wick, `mol_s` of it, no air drawn in before it leaves, its
+// bore its wick; what it heats over it is heated as by a gas burner's flame
+Flame burnt(const Spirit &s, double mol_s, double j_mol, double radiant, double air_k);
 // the stagnation-point coefficient of such a flame at a wall, W/m^2 K: Sibulkin's, times `over_laminar`
 double stagnation_w_m2_k(const Flame &f, double wall_k);
 // the area that coefficient acts over, m^2: the wall's outside from where the flame meets it, each ring of it by

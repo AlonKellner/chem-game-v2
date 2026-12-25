@@ -1,0 +1,139 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 48 (Stage 1335; PUZZLE_WALKTHROUGHS.md, iteration 3): green. 50 g of 0.0001 M hydrochloric acid (pH 4, 5 umol) with the first dye in it (1 umol of bromothymol blue: green from pH 6.0 to 7.6); a bottle of 1 M caustic soda; a jug of water; a measuring glass; two cups: the smallest pour of the soda (0.05 mL, 50 umol) is ten times the acid; thinned a hundred times, 0.68 to 0.95 mL of it puts the cup at pH 6.8 to 7.4, the label's green middle (Stage 1336, at Puzzle's word).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "thin acid with the dye: yellow below pH 6, green between, blue above 7.6",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 5e-06
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-06
+				}
+			}
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "strong caustic soda",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "jug",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"wall_g": 230,
+			"at": [
+				14,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 600
+				}
+			}
+		},
+		{
+			"id": "glass",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				24,
+				22
+			],
+			"label": "measuring glass"
+		},
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "cup"
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				33,
+				22
+			],
+			"label": "cup"
+		}
+	],
+	"goals": [
+		{
+			"id": "green",
+			"name": "the cup green: pH 6.8 to 7.4",
+			"slot": 1,
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 6.8
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 7.4
+				}
+			]
+		}
+	]
+}

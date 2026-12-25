@@ -169,6 +169,10 @@
           "description": "(Stage 85) a viewer's probe rests on this",
           "type": "string"
         },
+        "probe_in_flame": {
+          "description": "(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth",
+          "type": "string"
+        },
         "on": {
           "description": "it sits on this",
           "type": "string"
@@ -179,6 +183,10 @@
         },
         "drains_to": {
           "description": "it drains to this",
+          "type": "string"
+        },
+        "held_by": {
+          "description": "(Stage 1026) it stands in a place of this holder: a rack, a black card, a centrifuge",
           "type": "string"
         },
         "logging": {
@@ -196,6 +204,10 @@
         "recorded_count": {
           "description": "at least this many records",
           "type": "integer"
+        },
+        "recorded_of": {
+          "description": "(Stage 1027) only the records read of this item's sample: on the pan, in the well, or drawn from it",
+          "type": "string"
         },
         "noted_count": {
           "description": "(Stage 56) at least this many numbers noted",
@@ -740,7 +752,7 @@
     },
     "result": {
       "type": "object",
-      "description": "a quantity's (quantity) or a species' (item, species) line",
+      "description": "a quantity's (quantity), a species' (item, species) or a report row's (report) line",
       "properties": {
         "label": {
           "description": "its label",
@@ -768,12 +780,17 @@
               "least",
               "most",
               "now",
+              "recorded",
               "g",
               "purity",
               "gas_share",
               "crystals"
             ]
           }
+        },
+        "report": {
+          "description": "(Stage 1032) a report row's label: its truth shown",
+          "type": "string"
         }
       },
       "required": [
@@ -856,6 +873,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "secret": {
+          "description": "(Stage 1170) true: a vessel tells its label and what an eye sees, not what it holds, until the goals are met; no debug panel meanwhile",
+          "type": "boolean"
         }
       },
       "additionalProperties": false

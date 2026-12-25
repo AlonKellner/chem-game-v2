@@ -139,6 +139,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			} else {
 				act({ { "do", "load" }, { holder->name, t.id }, { "item", v.id } });
 			}
+		} else if (t.kind == "burner" && v.kind == "vessel") {
+			message = "\"" + t.id + "\" takes nothing put onto it. " + HEAT_HOW; // (Stage 1028, Playtest)
 		} else if (t.kind != "vessel") {
 			message = "\"" + t.id + "\" takes nothing";
 		} else if (v.kind == "balloon" || v.kind == "stopper" || v.condenser) {
@@ -188,7 +190,23 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	if (details_by_right) {
+		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
+		// what lies under them, shuts them and goes on to what is there
+		details_by_right = false;
+		const std::string on = name_at(screen_px, screen_py, {});
+		if (!panel_open(Drawer::Details).has(screen_px, screen_py) || on.empty() || room_name(on)) {
+			right_notes.hover = right_notes.hover == Drawer::Details ? Drawer::None : right_notes.hover;
+		}
+	}
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
+	if (!relabel_of.empty()) {
+		// (Stage 1170) a press in the label's field leaves it; any other leaves the label as it was
+		if (Rect r; relabel_rect(selected, r) && r.has(x, y)) {
+			return;
+		}
+		relabel_of.clear();
+	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
 	}
@@ -228,6 +246,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (recorder_press(x, y)) {
 		return; // (Stage 234) the recorder's bar, and its step's checks
+	}
+	if (help_press(screen_px, screen_py)) {
+		return; // (Stage 1171) a puzzle's help, a section's summary: the player's, like the list
 	}
 	if (menu_press(x, y)) {
 		return; // the experiments are the player's, like the clock (Stage 41)
@@ -329,7 +350,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
 				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
-				if (species != "solid" || !view.instruments) {
+				if (species != "solid" || !(view.instruments || lab_view.secret)) { // (Stage 1170)
 					command["species"] = species;
 				}
 				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {
@@ -631,6 +652,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
+	if (Rect r; !carrying && relabel_rect(selected, r) && r.has(x, y)) { // (Stage 1170) its own label, to type
+		if (allowed_click("relabel:" + id(selected))) {
+			relabel_of = id(selected);
+			relabel_text = view.items[static_cast<size_t>(selected)].second_label;
+		}
+		return;
+	}
 	for (const auto &[what, r] : record_buttons()) {
 		if (r.has(x, y) && !carrying) {
 			if (allowed_click("record:" + id(selected) + ":" + what)) {
@@ -691,6 +719,15 @@ auto Ui::Impl::press(float x, float y) -> void {
 			choose_only(chose); // as a click chose it before: it changes nothing in the lab, under a tutorial too
 			if (chose >= supply_base) {
 				about_of = "item:" + id(chose); // (Stage 246) a supply: what it is, under what it holds
+			} else {
+				// (Stage 1028, Playtest: "Right-click the spectrophotometer and drag its wavelength", three of three players
+				// stopped there) its controls are in the details, shut since Stage 679 with nothing pointing at them: the
+				// right button opens them, as a hand on their booknote does, and holds them open until the pointer has been
+				// in them, or a press falls anywhere but on them (a menu's way: the bench under them not covered for long)
+				right_notes.hover = Drawer::Details;
+				details_by_right = true;
+				right_x = screen_px; // (Stage 1191)
+				right_y = screen_py;
 			}
 		}
 		return;

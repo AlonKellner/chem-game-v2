@@ -59,21 +59,21 @@ jobs:
           name: chem-tool
           path: native/build-core/chem_tool
           retention-days: 1
-      # (Stage 1013) the trains' waiting jobs first: this job's one runner waits, not eight walks before them
+      # (Stage 1013) the trains' waiting jobs first: this job's one runner waits, not nine walks before them
       - name: the trains first
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/ci.py trains-first 8 || true
+        run: python3 -I tools/ci.py trains-first 9 || true
 
   walk:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: ${{ matrix.shard == 'long' && 190 || 150 }}
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(vars.CI_RUNNERS || '20') >= 40 && 8 || 4 }}  # (Stage 722/729: every shard at once on 40 runners, 4 on twenty: vars.CI_RUNNERS)
+      max-parallel: 4  # (Stage 1310) not all nine: the long one takes 160 min alone, and the other eight end beside it, three at a time
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [long, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1136) long: the walks 75 minutes cut short (smooth_record.py LONG_WALKS)
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux
@@ -88,8 +88,8 @@ jobs:
           mkdir -p out
           # (Stage 973) four walks at once, a thread each: 29 % less than two with two threads each, the findings the same
           # (1: it found something, as most do; the record judges. Anything else, and a walk cut short, leaves no whole file)
-          python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8 | tr ' ' '\n' | grep . | LAB_THREADS=1 xargs -P 4 -I ID \
-            sh -c 'timeout 4500 native/build-core/chem_tool smooth "ID" --json > "out/ID.json" || echo "ID: exit $?"'
+          python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8 | tr ' ' '\n' | grep . | LAB_THREADS=${{ matrix.shard == 'long' && '2' || '1' }} xargs -P 4 -I ID \
+            sh -c 'timeout $(python3 -I tools/smooth_record.py limit ID) native/build-core/chem_tool smooth "ID" --json > "out/ID.json" || echo "ID: exit $?"'
       - name: held to the record
         run: |
           python3 -I tools/smooth_record.py not-walked  # (Stage 695: no gap read as a pass)

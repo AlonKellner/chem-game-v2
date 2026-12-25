@@ -553,6 +553,15 @@ bool build_sampler(Lab::Impl &m, const json &, Item &x, KindBuild &k, std::strin
 	return true;
 }
 
+// (Stage 1027) whose sample: what stands on the pan or in the well, or the vessel a sample was last drawn from
+std::string sample_standing(const Lab::Impl &m, const Item &x) {
+	return x.under >= 0 ? m.items[static_cast<size_t>(x.under)].id : std::string();
+}
+
+std::string sample_drawn(const Lab::Impl &, const Item &x) {
+	return x.sampled_from;
+}
+
 void view_refractometer(const Lab::Impl &m, const Item &x, ItemView &v) {
 	// (its sample's index at its line, at its prisms' temperature, against the room's air; nothing under its least drops)
 	const instruments::Refractometer r = instruments::refractometer();
@@ -628,6 +637,47 @@ std::optional<Stated> stated_sampler(const ItemView &v, std::string_view what, d
 }
 
 // the kinds written as their components, in the enum's order
+// ------------------------------------------------------------- a water tap (Stage 1164)
+
+// (GAME_SPEC §13 water tap) its cell is its main's: 90 L of water at the room's temperature, its
+// own like any other cell's; what its handle lets out leaves through the air as an outlet's does (`aired`), into what
+// stands under its spout or onto the floor there
+bool build_tap(Lab::Impl &, const json &, Item &x, KindBuild &k, std::string &) {
+	x.cell = k.b.add_cell(x.id);
+	bool fits = true;
+	k.b.set_amount(x.cell, k.table.find("water"), amount_from_mol(instruments::water_tap().main_mol, fits));
+	k.b.set_temperature(x.cell, k.room_kelvin);
+	return fits;
+}
+
+void step_tap(Lab::Impl &m, Item &x) {
+	if (!(x.cap > 0.0) || x.place != Place::Bench || x.col < 0) {
+		return; // (what is in the air still lands: air_lands)
+	}
+	const instruments::WaterTap t = instruments::water_tap();
+	Lab::Impl::Outflow out;
+	out.law = std::min(x.cap * t.full_ml_s * 1e-6, m.liquid_m3(x.cell) / m.sim->step_seconds());
+	out.bore_cm = 0.1 * t.bore_mm;
+	out.rim_cm = 0.1 * t.rim_mm;
+	const int under = m.under_tap(x);
+	m.aired(x, x.id, x.cell, out, x.cell, under >= 0 ? m.items[static_cast<size_t>(under)].cell : m.puddle_at(m.spout_x_cm(x)), under, -1.0);
+}
+
+void view_tap(const Lab::Impl &m, const Item &x, ItemView &v) {
+	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
+	v.runs_into = under >= 0 ? m.items[static_cast<size_t>(under)].id : std::string();
+}
+
+void report_tap(const Lab::Impl &m, const Item &x, json &j) {
+	j["open"] = x.cap;
+	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
+	j["under"] = under >= 0 ? json(m.items[static_cast<size_t>(under)].id) : json(nullptr);
+}
+
+std::optional<double> measure_tap(const ItemView &v, std::string_view what) {
+	return what == "tap" ? std::optional<double>(100.0 * v.cap) : std::nullopt; // how far open, %, as a burette's (Stage 52)
+}
+
 const KindDef KINDS[] = {
 	// (Stage 184) the spectral viewer: its screen, and its probe's holder beside it
 	{ .kind = Kind::Viewer, .name = "viewer", .w = 7, .h = 4, .cell = false, .build = build_nothing, .report = report_viewer, .matter = false, .a = "a spectral viewer",
@@ -638,11 +688,11 @@ const KindDef KINDS[] = {
 	// (Stage 184) a balance: its pan and its display
 	{ .kind = Kind::Balance, .name = "balance", .w = 4, .h = 2, .cell = false, .reads = { "reads_g" }, .build = build_balance, .view = view_balance, .report = report_balance,
 		.stated = stated_balance, .under = true, .lift_cm = tubing::ON_BALANCE_CM, .matter = false, .a = "a balance", .commands = { "weigh", "unweigh", "tare" },
-		.measure = measure_balance, .theme = "instruments" },
+		.measure = measure_balance, .theme = "instruments", .sample_of = sample_standing },
 	// (Stage 184) a spectrophotometer: its well and its displays
 	{ .kind = Kind::Spectro, .name = "spectrophotometer", .w = 5, .h = 3, .cell = false, .reads = { "absorbance", "nm", "holder" }, .build = build_spectro, .view = view_spectro,
 		.report = report_spectro, .under = true, .lift_cm = tubing::IN_SPECTRO_CM, .matter = false, .a = "a spectrophotometer",
-		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .longest = longest_spectro, .theme = "instruments" },
+		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .longest = longest_spectro, .theme = "instruments", .sample_of = sample_standing },
 	{ .kind = Kind::Electrode, .name = "electrode", .w = 1, .h = 4, .cell = true, .rod = true, .build = build_electrode, .view = view_electrode, .report = report_electrode,
 		.theme = "instruments" },
 	{ .kind = Kind::Meter, .name = "multimeter", .w = 3, .h = 4, .cell = false, .ports = { "com", "v", "a" }, .reads = { "volts", "amps" }, .build = build_nothing,
@@ -666,11 +716,13 @@ const KindDef KINDS[] = {
 	// (Stage 474) an Abbe refractometer (an ATAGO NAR-1T), its prisms' sample a cell of its own
 	{ .kind = Kind::Refractometer, .name = "refractometer", .w = 4, .h = 8, .cell = true, .reads = { "nd" }, .build = build_sampler, .view = view_refractometer,
 		.report = report_sampler, .stated = stated_sampler, .a = "a refractometer", .commands = { "sample", "empty" },
-		.words = { "refractometer", "abbe", "index", "refraction", "concentration", "brix" }, .measure = measure_sampler, .theme = "instruments" },
+		.words = { "refractometer", "abbe", "index", "refraction", "concentration", "brix" }, .measure = measure_sampler, .theme = "instruments",
+		.sample_of = sample_drawn },
 	// (Stage 474) a portable density meter (an Anton Paar DMA 35), its U-tube's sample a cell of its own
 	{ .kind = Kind::DensityMeter, .name = "density_meter", .w = 2, .h = 5, .cell = true, .reads = { "g_cm3", "meter_c" }, .build = build_sampler,
 		.view = view_density_meter, .report = report_sampler, .stated = stated_sampler, .a = "a density meter", .commands = { "sample", "empty" },
-		.words = { "density", "meter", "hydrometer", "u-tube", "specific gravity" }, .measure = measure_sampler, .theme = "instruments" },
+		.words = { "density", "meter", "hydrometer", "u-tube", "specific gravity" }, .measure = measure_sampler, .theme = "instruments",
+		.sample_of = sample_drawn },
 	// (Stage 508) a benchtop ultracentrifuge (an Optima MAX-XP, its rotor MLS-50): four buckets, its chamber's vacuum at its
 	// set temperature, a cell of its own (a reservoir)
 	{ .kind = Kind::Ultracentrifuge, .name = "ultracentrifuge", .w = 22, .h = 11, .cell = true, .reads = { "rpm", "rcf" }, .build = build_ultracentrifuge, .view = view_ultracentrifuge,
@@ -683,6 +735,9 @@ const KindDef KINDS[] = {
 		.stated = stated_analytical, .matter = false, .a = "an analytical ultracentrifuge", .commands = { "load", "unload", "lid", "spin", "stop", "scan" },
 		.words = { "ultracentrifuge", "analytical", "centrifuge", "spin", "rotor", "sedimentation", "svedberg", "protein", "scan" }, .measure = measure_analytical,
 		.theme = "instruments", .places = 4 },
+	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
+	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 3, .h = 12, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
+		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
 };
 
 } // namespace
@@ -750,5 +805,26 @@ bool kind_size(std::string_view kind, int &w, int &h) {
 }
 
 } // namespace lab_impl
+
+// how far down from its top its spout's mouth is, squares: what stands under it is no taller
+constexpr int TAP_CLEARS_SQUARES = 2;
+
+// (Stage 1164, GAME_SPEC §13 water tap) where its spout's mouth is along the bench, cm
+double Lab::Impl::spout_x_cm(const Item &tap) const {
+	return (static_cast<double>(tap.col + tap.w) + instruments::water_tap().reach_squares) * glass::square_cm();
+}
+
+int Lab::Impl::under_tap(const Item &tap) const {
+	const double at = spout_x_cm(tap) / glass::square_cm();
+	int best = -1;
+	for (size_t i = 0; i < items.size(); ++i) {
+		const Item &v = items[i];
+		if (v.kind != Kind::Vessel || v.place != Place::Bench || v.holds >= 0 || v.screwed || v.burst || v.mouth.index < 0 || v.row < tap.row + TAP_CLEARS_SQUARES || !(at > v.col && at < v.col + v.w)) {
+			continue; // (shut, or not under it: its water runs down outside, onto the floor)
+		}
+		best = best < 0 || v.row < items[static_cast<size_t>(best)].row ? static_cast<int>(i) : best;
+	}
+	return best;
+}
 
 } // namespace lab

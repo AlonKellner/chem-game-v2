@@ -60,6 +60,17 @@ lab::sound::Source source_of(const json &j) {
 			s.at[i] = j.at("at")[i].get<double>();
 		}
 	}
+	s.grains_per_s = j.value("grains_per_s", 0.0); // (Stage 956)
+	s.grain_pa_s = j.value("grain_pa_s", 0.0);
+	s.grain_tick_pa_s = j.value("grain_tick_pa_s", 0.0); // (Stage 965)
+	if (j.contains("grain_weight")) {
+		for (size_t i = 0; i < s.grain_weight.size() && i < j.at("grain_weight").size(); ++i) {
+			s.grain_weight[i] = j.at("grain_weight")[i].get<double>();
+		}
+	}
+	s.grains_ml_s = j.value("grains_ml_s", 0.0);
+	s.grains_m_s = j.value("grains_m_s", 0.0);
+	s.grains_kg_m3 = j.value("grains_kg_m3", 0.0);
 	s.flame_w = j.value("flame_w", 0.0); // (Stage 769)
 	s.flame_air = j.value("flame_air", 0.0);
 	s.roar_hz = j.value("roar_hz", 0.0);
@@ -100,6 +111,8 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 	for (size_t i = 0; i < 3; ++i) {
 		s.at[i] = mix(a.at[i], b.at[i]);
 	}
+	s.grains_per_s = mix(a.grains_per_s, b.grains_per_s); // (Stage 956)
+	s.grains_ml_s = mix(a.grains_ml_s, b.grains_ml_s);
 	s.flame_w = mix(a.flame_w, b.flame_w);
 	s.flame_air = mix(a.flame_air, b.flame_air);
 	s.roar_hz = mix(a.roar_hz, b.roar_hz);
@@ -175,6 +188,8 @@ int sound(int argc, char **argv) {
 				s.id = k.value("id", "vessel");
 				s.pa_s = k.value("pa_s", 0.0);
 				s.contact_s = k.value("contact_s", 5e-4);
+				s.knock_pa = k.value("knock_pa", 0.0); // (Stage 980)
+				s.knock_s = k.value("knock_s", 0.0);
 				for (size_t i = 0; i < s.weight.size() && i < k.value("weight", json::array()).size(); ++i) {
 					s.weight[i] = k.at("weight")[i].get<double>();
 				}
@@ -186,6 +201,13 @@ int sound(int argc, char **argv) {
 			const double at = k.value("t", 0.0);
 			if (at >= t && at < t + 1.0 / 60.0) {
 				scene.pops.push_back(lab::sound::Pop{ k.value("id", "burner"), k.value("pa", 0.0), k.value("noise_s", 0.0) });
+			}
+		}
+		// (Stage 959) a vessel's gas let out in this frame: {"t", "id", "pa", "seconds"}
+		for (const json &k : scenes.value("releases", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				scene.releases.push_back(lab::sound::Release{ k.value("id", "vessel"), k.value("pa", 0.0), k.value("seconds", 0.0) });
 			}
 		}
 		mixer.set_scene(scene);
