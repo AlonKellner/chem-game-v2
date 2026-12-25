@@ -45,3 +45,18 @@ No number is chosen yet: no primary paper could be opened from here, and nothing
   description it meets terms 1 to 4; its file is not opened yet (the site asks for a person). By rule 6 it is taken if the two papers above cannot be read.
 - **Inagawa 2020 is open** after all (Europe PMC; CC BY): spectra at several pH in acetate, 1.0e-5 mol/L, 1 cm.
 - **What is needed:** that one file, downloaded by a person. Until then puzzle 44 keeps methyl red.
+
+## 3. How the dataset is read (2026-12-25, written before anything is computed from it)
+
+The file came by the user's hand; its licence is CC BY 4.0 by the DOI's record (DataCite). The two papers named above could not be opened, so by rule 6
+the dataset is taken, for the constant and for the colours. What had been seen when this was written: the sheets' names, the pH of each column (in
+water: 2, 2.2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7) and the rows from 250 to 257 nm.
+
+1. The sheet "in H2O" alone; "in EtOH" is not used (rule 2).
+2. One constant and two spectra: at each wavelength A = (A_red h + A_yellow K') / (h + K'), h = 10^-pH, by least squares over every column and every
+   nanometre from 350 to 650 nm together, each weighed alike. K' is the only number shared.
+3. What is left unexplained is reported, with the constant from each half of the range (350 to 500, 500 to 650 nm) and with each column left out in
+   turn. The spread of those is its uncertainty.
+4. K' is a mixed constant at 0.10 mol/L. The game's own activities take it to zero ionic strength, as for the dyes it has.
+5. The constant is not exchanged for another, whatever it turns out to be. The gate holds the game to K' at the dataset's own conditions.
+6. The dye's strength is not in the file: if no source gives it, the shape of each spectrum is this file's and the scale another's, named.
