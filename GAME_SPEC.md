@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1407.12 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1422.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2159,7 +2159,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     order (`"driver_order"`, 1 unless the data says otherwise: ½ for copper oxide in sulfuric
     acid, and for magnesium oxide in hydrochloric acid (Stage 786, `docs/TDD_786_MGO_IN_ACID.md`: Segall, Smart and
     Turner's 1.2e-4 mol/m²/s at pH 1 and 30 °C, 57 kJ/mol; in water, its hydrogen ions a ten-millionth, it barely
-    goes));
+    goes)); (Stage 1294, `docs/TDD_1294_SALTPETRE_GROWS.md`) a crystal growing by a measured law of its own order,
+    `G = k σ^g`, takes `f(A)^g` (`"growth_order"`, 1 unless the data says otherwise: saltpetre's 1.32, Miller and
+    Rawlings 1994); its dissolving stays first order. In series with transport (`s t / (s + t)`) the join is then
+    approximate: for a 0.2 mm saltpetre grain at 1 % over saturation, 11 % over the exact join at rest, 6 % stirred;
   - **by transport** through the liquid, to the surface or away from it,
     `t = (Sh · D / d) · |C − C_eq| / ν`: `D` the carried species' diffusion coefficient, `d` the
     particles' diameter, `C` its concentration (mol per m³ of the solvent), `ν` its coefficient
@@ -3912,7 +3915,9 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
   begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
   alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
-  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  coming, made liquid in it by its change run back. Going takes a solution no further than the activity model's range
+  (Stage 1381, X3, as the kernel's rated changes go): at its edge the step's settling dries it with its salt, and
+  what that frees goes on the next step. The puddle pays the heat of the change of phase, up to a fifth of
   what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
   in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
   puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
@@ -4626,6 +4631,12 @@ For each light:
    frames fill the band evenly). At its point the band reads every layer between the light and
    the eye: absorbers (continuum and lines), reflectances, inks, a gas's own reabsorption, the
    refractive index.
+   (Stage 1346, `docs/TDD_1346_PASS_GRAIN.md`) A part of a band within one whole nanometre (to a cut's own precision, a
+   sixteenth of one) is read at its middle by every point, the moving ones as the fixed estimate: every row is straight
+   between whole nanometres, so its middle is its mean, and a point anywhere else in it adds only scatter, the pixel's
+   own. A flame's lines are cut at each of their whole nanometres (Stage 498): read at one offset, a line's two slopes
+   cancelled but for the light's fall across them, and a flat flame's pixels stood apart by 1.6 (potassium) and 4.5
+   (sodium) on the eye metric; read at their middles, 0.27 and 0.08.
 3. **The frame.** The pixel's colour this frame is the sum, over the lights and their bands, of
    each band's exact colour times what gets through at its point. The light's energy is exact in
    every band of every frame; only how its layers treat the inside of a band is estimated, and the
@@ -8362,6 +8373,16 @@ gestures, and a run with a tutorial is the same lab as one without.
   other stop the player that tests the tutorial, as they stop a person. (Stage 1342) Where several alike vessels stand,
   a card names the one it means by its given label as the screen shows it (`the cuvette labelled "for x = 0.5"`), never
   by a state that changes ("the empty cuvette"); a record button it names by the button's own text ("+ A", "+ mass").
+- **What is left of a step** (Stage 1363, Playtest: "Not now" said the whole step with its crucible already on the
+  balance, and a player weighed it again until they gave up). A step's text is in parts, its sentences and the clauses a
+  ";" ends; each check is asked for by the parts that share the most of its words (each of them where two share as many,
+  none where none shares any). A part is done where it asks for a check and every check it asks for holds. What the
+  screen says when it refuses a gesture ("Not now", "Not that", a thing in the way cleared, a square taken) and when the
+  clock waits for the player names what is left: the text without its parts done ("Still to do: ..."), the whole text
+  while none is done. The card itself keeps the whole step, its checks ticked.
+- **A valve's gesture is named** (Stage 1363, Playtest: three players could not find the valve the demo's step 30 asked
+  them to open). A step whose play opens an item's valve says the gesture that shows the valve, today "right-click" the
+  item (its details hold the valve's slider), in its text; a check over every tutorial holds it.
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -10810,6 +10831,61 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:reactions`. In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
+### 13.32 The calculator: what two substances do
+
+Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
+calculator, which given two molecules tells me their reaction"; the inbox's q1384, as recommended, with its conditions).
+This section is the prediction, the lab's side; the screen that draws it comes after.
+
+- **It asks the engine, not a table of rules** (`lab::predict::predict`, `lab/predict.hpp`): a hidden test tube is a
+  fresh `Lab`, opened from a bench as any bench is, on the tables the bench runs on. The first substance (and an acid or
+  a base added, where asked: hydrochloric acid, sodium hydroxide) in the water of a beaker, in a room at the asked
+  temperature and 1 atm; the second beside it, dissolved in a tenth of the water or, a solid or a liquid, as it is; poured
+  or tipped in at once, as a hand adds a reagent, and the lab run to the asked time. A bench's contents are set out at
+  their fast equilibria (§4, Stage 64), so two given in one vessel would meet in no step: they meet in the steps, which
+  are the bench's own. As given: 25 °C, 0.1 mol of each in 1 kg of water (0.1 mol/kg), 10 lab minutes; the caller may
+  change the temperature (the water liquid), the amounts, the water and the time.
+- **What it tells is what the reaction signs show** (§13.24), over the whole run: the lab keeps every step's extents
+  from the tube's opening (`Lab::keep_totals`, `Lab::kept`; not state: no save or digest holds them, and the steps are
+  the same kept or not), and they are joined into net processes as a sign's are. Each: its equation in whole numbers
+  (in formula units where it can be, and in ions), how far it went (of its scarcer reactant, a term of its equation:
+  what it took over that and what is left of it), its heat per mole of its equation (or not known, as the signs'), and
+  what it forms: a solid falls out, a gas leaves; the tube's liquid's colour by daylight before the second goes in and at
+  the end, named as the readout names it (§13.5; the view's own spectrum, no optical pass). A process **joins** the two
+  where it takes of what each is or makes in water and the other does not (each one's family: itself, a retired unit's
+  ions, and what any reaction one side of which it holds alone, water and its ions free, makes, again and again); seen
+  where it took at least 1 % of its scarcer reactant and a micromole. A joining process seen: they react.
+- **Why not, in three kinds**, each with its numbers and where they come from (`data/sources.json`'s path of each value
+  stood on, with its entry's class and words where the sources are given):
+  - **(a) the lab knows no process that joins them**: none of its reactions (`data/reactions.json`, each salt's
+    dissolving in `data/species.json`) has a side that takes of both families. Said as the engine's reach, never as a
+    claim about nature.
+  - **(b) it would go, but slowly**: a reaction with a rate law joins them and goes forward (K at least 1, or not
+    known): the tube run an hour at 25 °C and at 80 °C, how far it goes in each. Run, not worked out from the rate law
+    alone: the hour does what the law's terms do over it (a surface shrinking, its driver used or held by a buffer, the
+    heat), as the bench would, at a few milliseconds a quiet tube-hour.
+  - **(c) it goes back**: none goes forward; of those that would join them, the one nearest to going, its K at the asked
+    temperature from its own standard Gibbs energy (Σ ν (hf − T s0), as the compendium's solubility product), against Q
+    in the tube at the end (molalities for what is dissolved). Nothing a player would see.
+- **What may be asked** (the inbox's condition d): two substances the tables have; no ion alone, no gas (asked
+  dissolved), not water (the tube's own), not one twice. Given the player's memory (§13.27's `Memory`), one not met is
+  refused, named; a product not met is returned flagged, so the screen draws its name without its card until opened.
+- **Off the frame** (condition a): `lab::predict::Job` runs one on a worker thread of its own (an 8 MB stack, as the
+  stepper's; on Apple, of the utility class): started, polled (`done`), its result read once done. The bench is not
+  touched: its steps and its digest are the same with a prediction running beside it. A prediction costs about 0.1 s of
+  one core on average over the data's 219 pairs, 3 s the most (a solid dissolving into a base), as measured (the TDD).
+- **Where it is offered** (condition e): a bench's (and so a puzzle's) `"tools": ["calculator"]` turns it on; with none
+  said, it is on in the free lab and the tutorials and off in a puzzle (`lab::predict::calculator_allowed`).
+- **The C API and the headless tool**: `cg_predict_start`, `cg_predict_done`, `cg_predict_result` (JSON),
+  `cg_predict_ms`, `cg_predict_free`; `chem_tool predict A B [--T C] [--mol-a] [--mol-b] [--water] [--seconds] [--add
+  acid|base] [--add-mol] [--data DIR]`.
+- **CP1** (§18): the calculator's prediction is the bench's own, held over every pair a tutorial or a puzzle mixes in one
+  vessel, gathered from the data (a vessel's own contents given together; and, walking a tutorial's play, each drag of
+  one vessel onto another: what each holds then meets the other's): on a bench of a player's beakers, the water split
+  as the tube splits it, the second poured into the first (a solid tipped), run to the same time. With the same glassware
+  it is the tube's run, step for step; a larger second beaker (1000 mL) moved the shares of processes at a surface (a
+  solid dissolving or plated) past the tolerance in a few pairs: how a reagent goes in is part of what it does.
+
 ### 13.29 The reaction log and the metal chart
 Two tabs of the notebook for planning before trying (puzzle system 12; the user's answers, inbox question 1089,
 2026-12-24; Stage 1173, `docs/TDD_1173_REACTION_LOG_AND_METAL_CHART.md`): "reactions", every process the player has seen,
@@ -11238,6 +11314,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. **Self-test:** fires on a label no rule gives and on a rule's label missing (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |
+| CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
@@ -11585,3 +11662,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 813) A mouth's gas at a point is the mean plume's or the room's dispersal's share, whichever is larger, in the bench's front plane: no puffs, no depth across the bench, a tipped vessel's and a tube's gas not placed (counted only in the room's mean), and a draught that carries it nowhere in particular | A reading near a mouth is steadier than a nose finds it (a plume's puffs come and go); gas poured from a tipped vessel smells only once it is in the room's air |
 | (Stage 813) A mixture smells by one rule (mixture.py's: intensity from each odour activity value, the strongest overshadowing the character, a p-norm of intensities), an assumption no public model of unequal mixtures supports or refutes; irritation only as a row's flag, with no irritation thresholds | Mixtures whose parts mask or enhance each other are not; an irritant is shown at any strength it is smelled at |
 | (Stage 783) A spirit burner stands in a vessel as a cylinder 34 mm across and 29 mm tall, its size as the screen draws it, though its bottle holds 60 mL (a real lamp's is some 50 to 60 mm across); its plume leaves by the vessel's mouth at once, none of its heat into the vessel's gas but what its zone's own gas carries back | It fits in a 50 mL beaker a real lamp would not; the gas of a narrow vessel it burns in is cooler than it would be, its carbon dioxide stirred less by the flame's heat |
+| (Stage 1294) Saltpetre's crystals breed in proportion to the stirring's power per kg, the game's form for every bred crystal (Stage 66). Miller and Rawlings' measured law, B = exp(17.142) S^1.78 mu3, has no stirring term: theirs is one vessel's, its stirring taken as 0.3 W/kg | Stirred harder or gentler than 0.3 W/kg, the crystals bred go up or down in proportion; a real crystalliser's breeding grows more slowly with the stirrer's speed than its power does, and depends on the impeller |

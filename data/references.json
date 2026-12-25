@@ -3217,6 +3217,35 @@
 			"DOI": "10.5802/crgeos.315"
 		},
 		{
+			"id": "helt1977effects",
+			"type": "article-journal",
+			"title": "Effects of temperature on the crystallization of potassium nitrate by direct measurement of supersaturation",
+			"author": [
+				{
+					"family": "Helt"
+				},
+				{
+					"family": "Larson"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "23",
+			"page": "822-830",
+			"DOI": "10.1002/aic.690230608",
+			"custom": {
+				"access": "second-hand: via Linnikov et al. 2013 and Taboada, Graber and Bastias 1999 (the original paywalled, not read)",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "heyrovska2016mercury",
 			"type": "article-journal",
 			"title": "Communication—A Linear Equation Relating Interfacial Tension and Isotension Potentials to Describe Asymmetry in Electrocapillary Curves",
@@ -5164,6 +5193,35 @@
 			}
 		},
 		{
+			"id": "miller1994model",
+			"type": "article-journal",
+			"title": "Model identification and control strategies for batch cooling crystallizers",
+			"author": [
+				{
+					"family": "Miller"
+				},
+				{
+					"family": "Rawlings"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "40",
+			"page": "1312-1327",
+			"DOI": "10.1002/aic.690400805",
+			"custom": {
+				"access": "open copy (a course's posted scan of the full text), read for numbers: Table 4, Table 5, the runs' conditions",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "millero2007activity",
 			"type": "article-journal",
 			"title": "The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions",
@@ -5445,6 +5503,36 @@
 				"access": "second-hand: through NSRDS-NBS 36",
 				"licence": "us_gov"
 			}
+		},
+		{
+			"id": "nagy2003robust",
+			"type": "article-journal",
+			"title": "Robust nonlinear model predictive control of batch processes",
+			"author": [
+				{
+					"family": "Nagy"
+				},
+				{
+					"family": "Braatz"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"container-title": "AIChE Journal",
+			"volume": "49",
+			"page": "1776-1786",
+			"DOI": "10.1002/aic.690490715",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"URL": "https://web.mit.edu/braatzgroup/58_Robust_nonlinear_model_predictive_control_of_batch_processes.pdf"
 		},
 		{
 			"id": "nicol2018cupric",
@@ -6613,6 +6701,38 @@
 			"custom": {
 				"access": "second-hand: via Seidell 1919",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "rolfs1997crystallization",
+			"type": "article-journal",
+			"title": "Crystallization of potassium nitrate (KNO3) in aqueous solution I. Growth kinetics of the pure system",
+			"author": [
+				{
+					"family": "Rolfs"
+				},
+				{
+					"family": "Lacmann"
+				},
+				{
+					"family": "Kipp"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1997
+					]
+				]
+			},
+			"container-title": "Journal of Crystal Growth",
+			"volume": "171",
+			"page": "174-182",
+			"DOI": "10.1016/s0022-0248(96)00430-7",
+			"custom": {
+				"access": "second-hand: via Centurier-Harris 2000, UCT MSc thesis, Table 5",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{

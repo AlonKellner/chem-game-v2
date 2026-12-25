@@ -2062,6 +2062,10 @@ def start_follow(tip, pending=None, running=None, start=None):
 # (`versioned`, from the train's tip so far), so the train's is kept. 2026-12-14: Stage 491 left out twice so, its
 # merge with main holding 0.489.0 against the train's 0.482.0.
 VERSION_LINE = re.compile(r"^Version \d+\.\d+\.\d+\b")
+# (Stage 1415, docs/TDD_1415_NO_REMEMBERED_ANSWERS.md) without git's rerere, on wherever .git/rr-cache is: the same Version
+# lines met a second time were filled in from the first settling and left unmerged, no hunk to settle: seven stages left out
+# of a train in two days
+MERGE = ("-c", "rerere.enabled=false", "merge")
 
 
 def version_hunks_settled(text):
@@ -2305,7 +2309,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                                                             f"{L.out('merge-base', 'HEAD', tip, cwd=scratch)}..{tip}", cwd=scratch))
             msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
             # (Stage 359) by the train's attributes, the branch's own aside: the newest rules, the drivers registered
-            r = sh(*L.attrs(scratch, tip), "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            r = sh(*L.attrs(scratch, tip), *MERGE, "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
             if r.returncode != 0 and versions_settled(scratch):
                 log(f"{b}: its merge met the train's Version line alone (GAME_SPEC.md): the train's kept")
                 r = sh("commit", "-q", "--no-edit", cwd=scratch)
@@ -4186,6 +4190,9 @@ def proven_taken(lane_name, entries, path=None):
 # (on disk, across a handover); valid while every branch of it is queued, PROTECT_MOST_S at most.
 PROTECT = os.environ.get("LAND_PROTECT", "1")
 PROTECT_MOST_S = float(os.environ.get("LAND_PROTECT_MOST_S") or 90 * 60)
+# (Stage 1414, docs/TDD_1414_PROTECTED_WHILE_IT_GATES.md) past PROTECT_MOST_S a set is protected on while its lane's train carries it,
+# to this age: 1389's set waited an hour for the train before it, its 90 minutes ended in its gate and 1397 landed over it
+PROTECT_RUN_MOST_S = float(os.environ.get("LAND_PROTECT_RUN_MOST_S") or 180 * 60)  # (90 * 60: as before)
 # (the Inbox, 04:06: "hold every direct land, tooling and docs too ... queue them behind it") every other lane's land
 # held, its files apart or not; LAND_PROTECT_ALL=0: those over the remade train's files alone (Watch's rule)
 PROTECT_ALL = os.environ.get("LAND_PROTECT_ALL", "0")  # (Stage 905; the inbox, q550: files only after 683)
@@ -4338,13 +4345,22 @@ def self_test_1148():
 OLDER_FIRST = os.environ.get("LAND_OLDER_FIRST", "1")
 
 
+def set_live(lane_name, p, now, runs=None):
+    """(Stage 1414) Whether LANE_NAME's remade set (its record P) is of an age to be protected: PROTECT_MOST_S, or up to
+    PROTECT_RUN_MOST_S while the train that lane runs now (RUNS(lane): its branches) carries all of it."""
+    age = now - p.get("at", 0)
+    if age <= PROTECT_MOST_S:
+        return True
+    return age <= PROTECT_RUN_MOST_S and bool(p.get("names")) and set(p["names"]) <= set((runs or lane_elsewhere)(lane_name) or ())
+
+
 def older_than(got, lane_name, names, queued, now):
     """(Stage 1226) Whether NAMES (a train's branches, or one branch) have a live record in GOT older than LANE_NAME's: that one
     does not hold them. The lanes' names part two made in the same moment."""
     if OLDER_FIRST == "0":
         return False
     live = [(p.get("at", 0), k) for k, p in got.items() if k != lane_name and isinstance(p, dict) and set(p.get("names") or ()) & set(names)
-            and all(n in queued for n in p["names"]) and now - p.get("at", 0) <= PROTECT_MOST_S]
+            and all(n in queued for n in p["names"]) and set_live(k, p, now)]
     return bool(live) and min(live) < (got[lane_name].get("at", 0), lane_name)
 
 
@@ -4387,7 +4403,7 @@ def protected_against(which, own, queued, path=None, now=None, changed_of=None, 
     now, changed_of = now or time.time(), changed_of or changed
     got = proven_read(path)
     for lane_name, p in got.items():
-        if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
+        if lane_name == which or not isinstance(p, dict) or not set_live(lane_name, p, now):
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
             continue
@@ -4440,7 +4456,7 @@ def remade_apart(which, entries, queued, path=None, now=None, changed_of=None, a
     sets = []
     got = proven_read(path)
     for lane_name, p in got.items():
-        if lane_name == which or not isinstance(p, dict) or now - p.get("at", 0) > PROTECT_MOST_S:
+        if lane_name == which or not isinstance(p, dict) or not set_live(lane_name, p, now):
             continue
         if not p.get("names") or not all(n in queued for n in p["names"]):
             continue
@@ -4616,6 +4632,67 @@ def protected_wait(which, tip, main_tip, sleep=None, queued_of=None, changed_of=
 
 
 @beside
+def self_test_1414():
+    """(Stage 1414) A remade set is protected past PROTECT_MOST_S while its lane's train carries all of it (the lane's real lock),
+    from a land and from a boarding; not once that train is over, nor where it carries a part, nor past PROTECT_RUN_MOST_S."""
+    import contextlib
+    import io
+    import tempfile
+    was = os.environ.get("LAND_STATE_DIR")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            path = os.path.join(d, "set.json")
+            with open(path, "w") as f:
+                json.dump({"game": {"names": ["stage-1", "stage-2"], "tip": "T", "main": "M", "at": 1000.0}}, f)
+            files, q, e = lambda *a, **k: ["tools/ci.py"], {"stage-1", "stage-2", "stage-3"}, {"branch": "stage-3", "tip": "t3"}
+
+            def held(age):
+                against = protected_against("tools", {"tools/ci.py"}, q, path, 1000.0 + age, files) is not None
+                with contextlib.redirect_stdout(io.StringIO()):
+                    boards = remade_apart("tools", [e], q, path, 1000.0 + age, files, lambda a, b: False, "M")
+                assert against == (not boards), (age, against, boards)
+                return against
+            late = PROTECT_MOST_S + 1
+            assert held(late - 2) and not held(late), "no train of its lane: its 90 minutes"
+            for names, want in ((["stage-1", "stage-2", "stage-9"], True), (["stage-1"], False)):
+                lock = lane_taken("game", names)
+                assert held(late) == want, names
+                assert not held(PROTECT_RUN_MOST_S + 1), "bounded"
+                lock.close()
+            assert not held(late), "its train over"
+        finally:
+            if was is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = was
+
+
+@beside
+def self_test_1422():
+    """(Stage 1422) A queue with work and no conductor: a make starts one, once in START_AGAIN_S; none for an empty queue,
+    a young one, or one a conductor runs; and one that could not be started is not said to be."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path, starts, now = os.path.join(d, "again"), [], 1e9
+        start = lambda: starts.append(1) or True
+        again = lambda at=now: started_again(at, start, path)
+        old = [{"branch": "stage-1", "at": now - STALL_GRACE_S - 1}]
+        with contextlib.redirect_stderr(io.StringIO()):
+            assert stalled_banner(now, [], False, ["x"], again) == "" and not starts, "an empty queue: started"
+            assert stalled_banner(now, [{"branch": "stage-1", "at": now}], False, ["x"], again) == "" and not starts, "young: started"
+            assert stalled_banner(now, old, True, ["x"], again) == "" and not starts, "one runs: another started"
+            assert "started now" in stalled_banner(now, old, False, ["x"], again) and len(starts) == 1, "not started"
+            assert "started now" not in stalled_banner(now + 60, old, False, ["x"], lambda: again(now + 60)) and len(starts) == 1, \
+                "started again a minute after"
+            assert again(now + START_AGAIN_S) and len(starts) == 2, "not started again after the while"
+            assert not started_again(now + 9 * START_AGAIN_S, lambda: False, path), "said to be started where it was not"
+            assert again(now + 9 * START_AGAIN_S) and len(starts) == 3, "a start that failed counted"
+            assert "started now" not in stalled_banner(now, old, False, ["x"]), "a test's queue started a conductor"
+
+
 def self_test_1407():
     """(Stage 1407) A train is held while the set's lane runs, however long; let go at the third look in a row that finds it run by
     nobody; a lane idle for a look or two between its trains holds it on. The lane's real lock tells: held here, or free."""
@@ -7437,10 +7514,34 @@ TOOLS_GRACE_S = 3600  # (a change on main an hour old: a session merging main of
 STALL_GRACE_S = 120  # (Stage 318) a queue just joined: its conductor is starting
 
 
-def stalled_banner(now=None, items=None, conducting=None, lines=None):
+# (Stage 1422, docs/TDD_1422_STARTED_AGAIN.md) once a while: a conductor that keeps ending is not started at every make
+START_AGAIN_S = 600
+
+
+def started_again(now=None, start=None, path=None):
+    """(Stage 1422) A conductor started for a queue nobody works, once in START_AGAIN_S on this machine: whether it was."""
+    now = time.time() if now is None else now
+    path = path or os.path.join(L.cache_dir(), "conductor_started_again")
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if 0 <= now - float(open(path).read()) < START_AGAIN_S:
+                return False
+        except (OSError, ValueError):
+            pass
+        if not (start or start_conductor)():
+            return False
+        with open(path, "w") as f:
+            f.write(f"{now}\n")
+    return True
+
+
+def stalled_banner(now=None, items=None, conducting=None, lines=None, again=None):
     """(Stage 318) At every make, in every worktree: a queue whose oldest entry is over STALL_GRACE_S old with no
     conductor running, said with the conductor's last line (2026-12-08: it ended on one branch's CHANGELOG, said in its
-    log alone, and three stages waited 40 minutes). Returns the line said, or ""."""
+    log alone, and three stages waited 40 minutes). Returns the line said, or "". (Stage 1422) And one is started
+    (AGAIN): on 2026-12-25 this Mac's restart ended it, and 24 branches waited until a person saw it."""
+    again = again or (started_again if items is None and not os.environ.get("GITHUB_ACTIONS") else lambda: False)
     if items is None:
         with Queue() as q:
             items = list(q.items)
@@ -7451,7 +7552,8 @@ def stalled_banner(now=None, items=None, conducting=None, lines=None):
         return ""
     last = (last_lines(1) if lines is None else lines) or [""]
     line = (f"!! the land train is stopped: {len(items)} queued ({', '.join(it['branch'] for it in items)[:120]}), no "
-            f"conductor running; its log's last line: {last[-1][:200]} -- make land (any queued branch's) starts one")
+            f"conductor running; its log's last line: {last[-1][:200]} -- "
+            + ("one is started now (Stage 1422)" if again() else "make land (any queued branch's) starts one"))
     print(line, file=sys.stderr)
     return line
 
@@ -7894,6 +7996,7 @@ def self_tests():
     self_test_416()
     self_test_447()
     self_test_492()
+    self_test_1422()
     self_test_493()
     self_test_499()
     self_test_618()
@@ -10495,17 +10598,21 @@ def self_test_492():
         g("checkout", "-q", "main"); g("checkout", "-qb", "branch")
         put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, edited\n")
         g("commit", "-qam", "branch")
-        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
-        assert versions_settled(d), "a Version line alone: not settled"
-        assert g("commit", "-q", "--no-edit").returncode == 0
-        got = open(os.path.join(d, "GAME_SPEC.md")).read()
-        assert "Version 0.3.0" in got and "end, edited" in got and "<<<" not in got, got
+        # (Stage 1415) where git keeps the answers to conflicts (rerere), and the train is made again: each time the same
+        os.makedirs(os.path.join(d, ".git", "rr-cache"))
+        for again in range(3):
+            g("checkout", "-q", "--detach", "branch")
+            assert g(*MERGE, "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+            assert versions_settled(d), f"a Version line alone: not settled, time {again + 1}"
+            assert g("commit", "-q", "--no-edit").returncode == 0
+            got = open(os.path.join(d, "GAME_SPEC.md")).read()
+            assert "Version 0.3.0" in got and "end, edited" in got and "<<<" not in got, got
         g("checkout", "-q", "main"); g("checkout", "-qb", "both")
         put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, mine\n")
         g("commit", "-qam", "both")
         g("checkout", "-q", "train"); put("# s\n\nVersion 0.3.0 (h).\n\n" + "x\n" * 20 + "end, theirs\n")
         g("commit", "-qam", "train 2"); g("checkout", "-q", "both")
-        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+        assert g(*MERGE, "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
         assert not versions_settled(d), "another conflict beside the Version line: settled"
         g("merge", "--abort")
     finally:

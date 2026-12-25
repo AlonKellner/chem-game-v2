@@ -35,6 +35,7 @@ int metal_chart(int argc, char **argv); // metal_chart.cpp (Stage 1173)
 int acid_chart(int argc, char **argv); // acid_chart.cpp (Stage 1368)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
+int predict(int argc, char **argv); // predict.cpp (Stage 1391)
 
 namespace {
 
@@ -99,6 +100,8 @@ int usage() {
 						 "  smooth ID... [--frames N] [--shots DIR] [--json]  an experiment played as a person plays it (one with no tutorial watched, left to itself: Stage 695) and walked for what changes at once (SM1; Stage 526, GAME_SPEC 12.8)\n"
 						 "  shares [ID...] [--data DIR] [--record|--check|--drift FILE] [--golden DIR] [--jobs N] [--budget S]  each reason's share of each experiment's report items (Stage 332, D34)\n"
 						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n"
+						 "  predict A B [--T C] [--mol-a MOL] [--mol-b MOL] [--water G] [--seconds S] [--add acid|base] [--add-mol MOL] [--data DIR]\n"
+						 "             what the bench does with two substances, in the calculator's hidden test tube (Stage 1391)\n"
 						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
 	return 2;
 }
@@ -193,6 +196,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "smell") == 0) {
 		return smell(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "predict") == 0) {
+		return predict(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "estimate") == 0) {
 		return estimate(argc - 2, argv + 2);
