@@ -68,13 +68,16 @@ A look only, after the model was fixed and approved: never fitted (benches as th
 the shared row's first specks (S about 2.3 at 0 °C): put to Chem (whether physical: saltpetre's own first crystals
 are still the stand-in's) and Puzzle (the riddle told still). The row was not touched.
 
-Chem's judgement (2026-12-25, unsourced, from memory): the stirred unseeded crash is physical. S about 2.3 at 0 °C is
-a brine saturated near 20 °C standing some 20 K past saturation, and stirred KNO₃ usually crystallises within several
-kelvin, up to about ten. What is a stand-in is the time of the **first speck**: the shared row's 0.3269 and 3.109 are
-not KNO₃'s; what follows it (Miller and Rawlings' breeding and growth) is sourced. So that a stirred, unseeded cup fills
-is expected; that it does so between 150 and 300 s is not a measured claim. **Open (Chem's)**: a measured metastable
-width or induction time for KNO₃, held as its own gate. The riddle is Puzzle's: 25 holds for a cup left still, or with
-a weaker brine if it is to survive stirring (to be tried on the bench).
+That the stirred unseeded cup fills is expected, now with a source in place of Chem's first, unsourced judgement: the
+laser-induced shockwave paper (ACS Omega 2022, PMC9631718, open, facts only) took KNO₃ at S = 1.32 ± 0.05 as "the
+threshold for spontaneous crystallization at room temperature" and saw crystals of 40 to 1600 µm within 12 min,
+unseeded (stirring not stated). Puzzle 25's full cup, S about 2.3 at 0 °C, lies far past it. A threshold at room
+temperature, not a rate at 0 °C: it does not test the 150 to 300 s. What is a stand-in is the time of the **first
+speck**: the shared row's 0.3269 and 3.109 are not KNO₃'s; what follows it (Miller and Rawlings' breeding and growth) is
+sourced. **Open (Chem's)**: KNO₃'s own first crystals (a measured metastable width or induction time), held as its own
+gate. By the same source, a cup left **still** at S 2.3, or at the 8 g fill's S about 1.5, should not stay clear for an
+hour either: the still-cup and 8 g riddles are the game's behaviour with the stand-in's first speck, and may change when
+KNO₃ has its own nucleation (Puzzle told).
 
 The grain test's limit (15 %) was set after its first run read 11 % and 6 % (it first held 50 %): a reading, not a
 limit set beforehand.
