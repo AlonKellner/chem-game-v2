@@ -102,3 +102,16 @@ QUESTION: Moving a mark from the light's truth to the displayed picture changes 
 (2) flame_brightness:175 'a thermal line no brighter than a black body over its own width's few Doppler widths' (glow < 10 room whites): reads the light itself, no picture; the roll-off cannot touch it, as q1250 assumed. Proposal: known wrong, until none (q1250: real 0.1 M sodium is that bright).
 (3) flame_brightness:242 'most of a sodium flame within the display' (your q1193 limit, half its pixels; 'drawn as one flat orange'): counts the truth's pixels under 1, which no display rule moves. Proposal: count the displayed picture (1275's rules, gamut, 8 bits), within = under 255; half kept. You named the roll-off its fix in q1193; only the display has a white to be within.
 (4) Potassium: in q1217 you chose 'K visible lilac', 'K shows' passing; 1222 showed it lavender at 1 % (0.016 off the plain flame, its 0.005 floor) and you signed (q1250). The test still says Stage 1195's 'too faint beside the burner's blue', not showing below 0.02: the test is out of step, not the game. Choose (a) hold 'K shows' at the test's 0.005 floor, or (b) at 0.02, known wrong. Recommendation (a). K's name 'purplish red' (its light alone) stays known wrong per q1250.
+
+## The user's answer (q1552, 2026-12-25 ~23:30 UTC: "Recommendations approved")
+
+Every limit unchanged.
+1. exposure:123 — known wrong for good, the highlight shoulder (q1193 C) its reason.
+2. flame_brightness:175 — known wrong, kept (q1250: a real 0.1 M sodium flame is that bright).
+3. flame_brightness:242 — counts the displayed picture (Stage 1275's rules, the gamut, 8 bits; within = under 255),
+   half kept.
+4. (a) "K shows" held at the test's 0.005 floor: potassium_lilac_faint becomes a check; K's name "purplish red"
+   stays known wrong (potassium_flame_feed_depth).
+exposure:122 and flame:228 become checks, as found. The known-wrongs registry (Stage 1475) takes the rows: each row
+whose WARN this stage turns into a check is dropped in the same commit, its KNOWN WRONG comment with it
+(`make known-wrongs CHECK=1`).
