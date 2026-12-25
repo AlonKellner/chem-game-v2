@@ -118,7 +118,7 @@ TEST_CASE("oxygen_chlorate: the crucible put on the balance, Not now says only w
 	lab::TutorialGesture other; // the manganese dioxide set on a free square: the drop is refused
 	other.drag = true;
 	other.what = "item:dioxide";
-	other.to = "square:46,28";
+	other.to = "square:30,28"; // (where the lid stood: free, and in sight)
 	p.person(other);
 	const std::string said = p.ui->message();
 	CHECK_MESSAGE(said.starts_with("Not now"), said);

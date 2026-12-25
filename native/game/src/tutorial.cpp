@@ -246,7 +246,8 @@ void parts_asked(Step &s) {
 }
 
 // The step's text without its parts done: a part is done where it asks for a check and every check it asks for holds.
-// Its first letter a sentence's, its last clause ended by a stop; the whole text where none is done, or all are.
+// Each part a sentence's that follows a stop or begins it, its last clause ended by a stop; the whole text where none is
+// done, or all are.
 std::string left_of(const Step &s, const std::vector<TutorialCheck> &checks) {
 	std::vector<const std::string *> kept;
 	for (size_t k = 0; k < s.parts.size(); ++k) {
@@ -261,13 +262,14 @@ std::string left_of(const Step &s, const std::vector<TutorialCheck> &checks) {
 	}
 	std::string out;
 	for (const std::string *p : kept) {
+		const bool begins = out.empty() || out.back() == '.' || out.back() == '?' || out.back() == '!';
 		out += (out.empty() ? "" : " ") + *p;
+		if (char &first = out[out.size() - p->size()]; begins && first >= 'a' && first <= 'z') {
+			first = static_cast<char>(first - 'a' + 'A');
+		}
 	}
 	if (out.back() == ';') {
 		out.back() = '.';
-	}
-	if (out[0] >= 'a' && out[0] <= 'z') {
-		out[0] = static_cast<char>(out[0] - 'a' + 'A');
 	}
 	return out;
 }
