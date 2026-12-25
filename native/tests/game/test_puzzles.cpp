@@ -1,7 +1,10 @@
 // The puzzles (GAME_SPEC §13.7 Puzzles; puzzle system 1, Stage 1174): their own catalogue, in sections, each puzzle's
 // kind, hints and walk-through; each puzzle solved on its bench by the walkthrough's steps, its goals on bench vessels.
 #include "lab/lab.hpp"
+#include "lab/a11y.hpp"
 #include "lab/conditions.hpp"
+#include "lab/hand.hpp"
+#include "lab/text_player.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 #include "pupil.hpp"
@@ -248,6 +251,52 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:puzzles"); // "experiments": back to theirs
 	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
 	CHECK(p.drawn("with steps done"));
+}
+
+// (Stage 1228, Playtest A: "dragging a beaker onto a cup does nothing and says nothing ... two believed it had poured")
+TEST_CASE("puzzles: a beaker pressed, carried at a person's pace onto a cup and let go there is never silent: what it did, or a word on how to pour, is said (Stage 1228)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(lab::hand::FRAME_S);
+		}
+	};
+	frames(10);
+	lab::hand::Point at{ 960.0f, 1000.0f };
+	uint32_t nth = 0;
+	const auto go = [&](float x, float y, bool down) {
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui->pointer(p.x, p.y, down);
+			frames(1);
+			at = p;
+		}
+	};
+	float ax = 0.0f, ay = 0.0f, cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui->locate("item:acid", ax, ay));
+	REQUIRE(ui->locate("item:cup_a", cx, cy));
+	const auto ml = [&](const char *id) {
+		const lab::ItemView *v = lab::item_of(ui->lab().view(), id);
+		REQUIRE(v != nullptr);
+		return v->liquid_ml;
+	};
+	const double acid_ml = ml("acid"), cup_ml = ml("cup_a");
+	go(ax, ay, false);
+	frames(8);
+	ui->pointer(at.x, at.y, true); // pressed on the beaker
+	frames(6);
+	go(cx, cy, true); // carried onto the cup, held down
+	frames(8);
+	ui->pointer(at.x, at.y, false); // let go there
+	frames(30);
+	const bool poured = acid_ml - ml("acid") > 1.0 && ml("cup_a") - cup_ml > 1.0; // (a pour, not a liquid's evaporation)
+	const std::string said = ui->message();
+	INFO("poured: " << poured << "; said: \"" << said << "\"");
+	CHECK((poured || !said.empty()));
+	if (!poured) {
+		CHECK_MESSAGE(said.find("pour") != std::string::npos, said); // (how to pour, in a word)
+	}
 }
 
 // (Stage 1242) puzzle 22, one burner and a little water: the walkthrough's two ways, as R11 ran them (q1.py d). Its cups

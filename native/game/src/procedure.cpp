@@ -283,6 +283,9 @@ doc::Runs worded(const json &c) {
 	if (verb == "untube") {
 		return { text("took the tube "), n("tubing"), text(" off "), n("item") };
 	}
+	if (verb == "relabel") { // (Stage 1170)
+		return str(c, "text").empty() ? doc::Runs{ text("cleared the label on "), n("item") } : doc::Runs{ text("labelled "), n("item"), text(" "), emph(str(c, "text")) };
+	}
 	if (verb == "note") {
 		doc::Runs r{ text("noted "), emph(str(c, "label")) };
 		if (num(c, "value")) {
