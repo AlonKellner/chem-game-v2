@@ -399,6 +399,18 @@ public:
 	// shown again with none; a run's hover name is a name Ui::locate and Ui::name_at find its box by. No screen shows any
 	// yet: the compendium's names and cards will (docs/roadmap/COMPENDIUM.md, stage b)
 	void show_text(std::vector<typeset::Run> runs, float x, float y, float size, float width);
+	// (Stage 1254, GAME_SPEC §13.26 Names and their cards) the names' cards now, open or fading out: its name
+	// ("name:<species>", "element:<symbol>"), where it is on the screen, the share of it shown (0 to 1, as it fades), whether
+	// a press pinned it, and its level (0 a word's, 1 nested over one, a name's in it). A tutorial card's names are runs
+	// (its step's {name:...}); a name's card opens after a rest of lab::cards::REST_S on it (lab/name_cards.hpp)
+	struct NameCardView {
+		std::string name;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f;
+		bool pinned = false, open = false;
+		int level = 0;
+	};
+	std::vector<NameCardView> name_cards() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
@@ -421,8 +433,17 @@ public:
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
+	// (Stage 1277, GAME_SPEC §13.27) it keeps, too, the substances met ("met": species ids) and the elements looked at
+	// ("looked": symbols; "looked_new": those not yet seen in the elements' table), each written only once it has one, so
+	// a file without them (an older one) reads as nothing met yet.
 	std::string progress() const;
 	bool set_progress(std::string_view progress_json, std::string &why);
+	// (Stage 1277, GAME_SPEC §13.27) the compendium: the species met (a vessel the player handled held it on the bench, or a
+	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
+	// as its search and chips have them now, in its order
+	std::vector<std::string> met_substances() const;
+	std::vector<std::pair<std::string, bool>> looked_elements() const;
+	std::vector<std::string> compendium_rows() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
