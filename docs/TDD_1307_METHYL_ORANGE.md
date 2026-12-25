@@ -72,3 +72,16 @@ residual 0.026, seven times methyl orange's: two forms do not explain it as well
 spread. No change is made to it.
 
 The dataset does not give the dye's concentration: the scale is open.
+
+## 5. The scale of the colours (written 2026-12-25, before the second paper's spectra are opened)
+
+Inagawa, Saito, Sasaki and Uehara 2020 (Data in Brief 31, 105998; CC BY 4.0) state the dye's concentration, 1.0e-5 mol/L, in a 1 cm cell, for a set of standard
+solutions at several pH; their spectra are in the supplement (PMC's open bucket, PMC7363659.1/mmc2.zip, the file "2. Spectrophotometric spectra of standard
+solutions"). Only that file's name and size have been seen.
+
+1. The shapes are the dataset's: its red and yellow forms (section 3), each an absorbance at the dataset's unknown concentration c.
+2. Each of Inagawa's standards is fitted, from 400 to 600 nm, as red's shape by one number and yellow's by another, by least squares. The two add up to
+   1.0e-5 / c. The share of red is left free, since the buffer's strength is not stated.
+3. c is from the median of the standards' sums; their spread is its uncertainty. A standard is left out only if it is not one of the two forms' mixtures by its
+   residual, over 5 % of its peak, and is named here.
+4. What each form absorbs is its shape over c. If the spread is over 10 %, the scale is called an estimate.
