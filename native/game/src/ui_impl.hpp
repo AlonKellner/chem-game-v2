@@ -422,7 +422,7 @@ struct Ui::Impl {
 					of->journal->screen(of->left_screen, std::string_view());
 				}
 				held->set_journal(of->journal.get());
-				of->journal->opened(*held, why);
+				of->journal->opened(*held, why, of->bench_puzzle); // (Stage 1482: the puzzle it is the bench of)
 				if (another) {
 					of->left_screen.clear();
 					of->screen_due = true; // (the next frame: the level placed, once the screen has it)
@@ -608,6 +608,27 @@ struct Ui::Impl {
 	bool spoil_press(float x, float y, bool pressed);
 	void paint_spoilt();
 	void reset_bench(); // (the clock's reset, Stage 148; Stage 1209: a spoilt bench's fresh start)
+	// (Stage 1482, GAME_SPEC §13.7 "A puzzle's report"; ui_puzzle_report.cpp) the puzzle whose bench the lab is ("": none;
+	// set as a puzzle is opened, before its lab is placed, so the journal's `open` names it); the visit shown: whether it
+	// was reported, the lab's clock last seen; each puzzle's clocks this session (the lab's seconds, the screen's); the
+	// reports closed; whether the last one's card stands, and the press it took
+	std::string bench_puzzle;
+	bool pz_reported = true;
+	int64_t pz_seen_ticks = -1;
+	std::map<std::string, std::pair<double, double>> pz_clocks;
+	std::vector<PuzzleReport> pz_reports;
+	bool pz_card = false, pz_release = false;
+	static Rect report_card() { return Rect{ 136, 76, 548, 340 }; } // on the wall, left of the puzzle's card (ui_help.cpp)
+	static Rect report_close() { return Rect{ report_card().x + report_card().w - 150, report_card().y + report_card().h - 48, 130, 36 }; }
+	// (not under a panel of the left side, which opens over the same wall)
+	bool report_shown() const { return pz_card && !pz_reports.empty() && !menu && !shown_scene && !drawer_shown(Drawer::Supplies) && !drawer_shown(Drawer::Storage); }
+	void puzzle_ticks(); // the lab's clock run since last seen, added to the visit's puzzle
+	void puzzle_frame(double seconds);
+	void puzzle_visit(); // a puzzle's lab placed by its choice: its visit begins
+	void close_puzzle(const char *how); // "solved" or "left": the report made, shown and said
+	PuzzleReport puzzle_report_now(const char *how) const;
+	bool pz_card_press(float x, float y, bool pressed);
+	void paint_pz_card();
 	// (Stage 1240, §13.25) the text in runs Ui::show_text shows, as laid out; painted over everything but the focus
 	struct ShownText {
 		std::vector<typeset::Run> runs;

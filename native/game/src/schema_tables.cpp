@@ -1588,6 +1588,7 @@ const Object &journal_record() {
 			K("ticks", UNSIGNED).req().d("its clock"),
 			K("save", STRING).req().d("its save (chem-save/2), as text"),
 			K("digest", STRING).req().d("its digest"),
+			K("puzzle", STRING).d("(Stage 1482) the puzzle it is the bench of: every record after it, to the next lab placed, is that puzzle's (none: no puzzle)"),
 		} };
 	static const Object cmd{ .name = "cmd",
 		.keys = {
@@ -1751,6 +1752,7 @@ const Object &screen_work() {
 			K("ok", BOOL).req().d("whether it ran"),
 			K("reason", STRING).d("why it was refused, in English"),
 			K("held", ARRAY).el(OBJECT).of_(held).d("the vessels it named where matter moves, before and after"),
+			K("puzzle", STRING).d("(Stage 1482) the puzzle whose bench it was done on (none: no puzzle)"),
 		} };
 	static const Object level{ .name = "the level shown",
 		.keys = {

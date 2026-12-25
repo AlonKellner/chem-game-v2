@@ -162,6 +162,9 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 			return false;
 		}
 	}
+	pz_card = false; // (Stage 1482) another bench: the last report's card let go, but for the puzzle left now
+	close_puzzle("left"); // (Stage 1482) the puzzle shown, left for another lab while not solved in this visit
+	bench_puzzle = e.puzzle ? e.id : std::string(); // (before its lab is placed: the journal's `open` names it)
 	bench = e.bench;
 	begin(std::move(again), "choose");
 	panel = false;
@@ -177,6 +180,7 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 	clear_report(); // (Stage 54: a new tutorial's report)
 	tutorial_json = e.tutorial;
 	shown_k = k;
+	puzzle_visit(); // (Stage 1482) its visit begins: reported at its solve or as it is left
 	summary_of.clear(); // (Stage 1171) another bench: the card let go, a question not answered forgotten
 	for (auto &[puzzle, walk] : walk_seen) {
 		walk = walk == Walk::Asked ? Walk::Shut : walk;

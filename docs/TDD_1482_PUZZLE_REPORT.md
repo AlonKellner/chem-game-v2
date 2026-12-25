@@ -32,9 +32,12 @@ in the next. A person finishing a puzzle is told only "Solved".
 - **Where it shows**:
   - The screen: a card over the bench, `puzzle-report`. Its value is the report in words (`puzzle_report_text`):
     "Solved: 1. Three liquids, three cups. Goals: acid in cup A met (now 20 mL); ... On the bench 2:05 of the lab's time (0:41
-    yours); 5 steps, none refused, no undo." There is a button `puzzle-report:close`. The card takes every press while it
-    stands, as the spoilt card does (QuestionLayer), and records none. A `left` report shows over the bench just opened, so it
-    is read before the new puzzle's goals.
+    yours); 5 steps, none refused, no undo." There is a button `puzzle-report:close`. The card stands on the wall at the
+    left, beside the puzzle's card (Stage 1171) and clear of it, and is hidden under a left-side panel and under the list. It
+    takes only the presses on it, and those are recorded, so a screen replay closes it too. It is not modal: a modal card
+    would swallow the presses that walks and Stage 1171's summary card make after a solve. A `left` report shows over the
+    bench just opened, so it is read before the new puzzle's goals. Opening another bench lets go of the last card, unless
+    that opening is what left a puzzle.
   - Said aloud once (`take_spoken`, "Report: ..."). So the text player, which tells what was said as news, gives it on the
     line that closed the puzzle. `read` reads the card while it stands.
   - `Ui::puzzle_reports()`: each one closed since the screen opened, oldest first.
@@ -97,10 +100,14 @@ whichever lands second.
   bench before the ask. When this design was written, no file in `bench/` held a journal's `open` record.
 - **The undo's verb list** must follow Stage 1436 (Ctrl+Z any action) when it lands: one constant beside the procedure's
   wording, not a second count.
-- **A modal card per solve** could slow a person who solves on purpose many times (a puzzle solved again). The card closes
-  with one press or Escape, and a solved-again puzzle's card is the same size. If the user asks, a setting can make it a
-  notice instead.
+- **The card's place**: x 136 to 684, y 76 to 416, on the wall. A walk that presses something drawn there while a card
+  stands (a tall stand at 2x) would press the card. Walks after a solve should close it first; the hand player's walks
+  are run on main after the land.
 - **SM1**: the card appears at once (as the spoilt card does). It is a card, not the bench, so the smoothness invariant's
   bench rows are untouched.
+- **A resumed puzzle**: a resume (or a model chosen) places its lab without `open_experiment`, so the journal's first
+  `open` lacks the puzzle until the next reset or choice, and no visit begins. Fixed in the build if a test shows it.
+- **Text players and scripts**: a solve now says the report as news. A script that reads its next line's output for an
+  exact string may need its expected text widened.
 
 **Records**: none moves.

@@ -638,6 +638,9 @@ auto Ui::Impl::follow() -> void {
 				summary_of = e.section; // (Stage 1171) its section finished: its summary's card
 				summary_more = false;
 			}
+			if (e.id == bench_puzzle) {
+				close_puzzle("solved"); // (Stage 1482) once a visit: its report, shown and said
+			}
 		}
 	}
 }
@@ -663,6 +666,9 @@ auto Ui::Impl::play() -> void {
 auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	if (std::string_view(why) != "author") {
 		author = Author{}; // (Stage 220) another lab opened: authoring ends (what was not kept, let go)
+	} else {
+		close_puzzle("left"); // (Stage 1482) the puzzle shown, left for the author's bench
+		bench_puzzle.clear();
 	}
 	// (Stage 1338, Playtest: reset with a beaker in hand, the next click poured from it) another lab: the hand empty, what
 	// was in it the last lab's

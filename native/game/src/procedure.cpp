@@ -442,6 +442,9 @@ std::string procedure_json(const std::vector<ProcedureEntry> &procedure) {
 			}
 			o["held"] = held;
 		}
+		if (!e.puzzle.empty()) {
+			o["puzzle"] = e.puzzle; // (Stage 1482)
+		}
 		out.push_back(o);
 	}
 	return out.dump();
@@ -463,6 +466,7 @@ bool procedure_from_json(std::string_view json_text, std::vector<ProcedureEntry>
 			e.command = o.at("command").dump();
 			e.ok = o.at("ok").get<bool>();
 			e.reason = o.value("reason", std::string());
+			e.puzzle = o.value("puzzle", std::string()); // (Stage 1482)
 			for (const json &h : o.value("held", json::array())) {
 				e.held.push_back({ h.at("item").get<std::string>(), h.at("before_g").get<double>(), h.at("after_g").get<double>(), h.at("before_ml").get<double>(), h.at("after_ml").get<double>(),
 						h.value("what", std::string()) });

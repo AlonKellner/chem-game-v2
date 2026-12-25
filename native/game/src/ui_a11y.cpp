@@ -60,8 +60,8 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Label; // (Stage 1245)
 	}
-	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card") {
-		return Role::Region; // (Stage 1171) words to read
+	if (name == "hint:shown" || name == "walkthrough:text" || name == "summary:card" || name == "puzzle-report") {
+		return Role::Region; // (Stage 1171) words to read; (Stage 1482) a puzzle's report
 	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
@@ -157,6 +157,10 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+	}
+	if (report_shown()) {
+		add("puzzle-report"); // (Stage 1482) a puzzle's report, in words, and its close
+		add("puzzle-report:close");
 	}
 	if (spoil_shown() != nullptr) {
 		add("spoilt:again"); // (Stage 1209)
@@ -765,6 +769,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		e.actions = { "press" };
 		if (starts(name, "label:") && name.ends_with(":answer")) {
 			e.actions.clear(); // (Stage 1246: shown, not pressed)
+		}
+		if (name == "puzzle-report" && !pz_reports.empty()) {
+			e.value = puzzle_report_text(pz_reports.back()); // (Stage 1482) the report, in words
+			e.actions.clear();
 		}
 		if (of == ListLayer && starts(name, "summary:")) {
 			if (const SectionView *s = section_of(name.substr(8))) {

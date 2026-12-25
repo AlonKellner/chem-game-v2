@@ -37,6 +37,10 @@
             "digest": {
               "description": "its digest",
               "type": "string"
+            },
+            "puzzle": {
+              "description": "(Stage 1482) the puzzle it is the bench of: every record after it, to the next lab placed, is that puzzle's (none: no puzzle)",
+              "type": "string"
             }
           },
           "required": [
@@ -893,6 +897,10 @@
           "items": {
             "$ref": "#/$defs/vessel_a_command_named"
           }
+        },
+        "puzzle": {
+          "description": "(Stage 1482) the puzzle whose bench it was done on (none: no puzzle)",
+          "type": "string"
         }
       },
       "required": [

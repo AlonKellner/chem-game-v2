@@ -693,6 +693,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		m.recorded("p", { rec_x, rec_y, down ? 1.0 : 0.0, static_cast<double>(rec_mods) }); // (Stage 200)
+		if (m.pz_card_press(x, y, down)) {
+			return; // (Stage 1482) a puzzle's report's card: the presses on it are its own (recorded: a replay closes it too)
+		}
 		// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 		// press, and its bar held follows the pointer until it is let go
 		if (m.menu_scrolling) {
@@ -1110,7 +1113,7 @@ void Ui::record(std::string_view host) {
 	m.collect();
 	m.journal = std::make_unique<Journal>(host, *m.lab.held, m.player); // (Stage 238: the player's name)
 	m.journal->set_digest_every(Impl::DIGEST_EVERY_TICKS);
-	m.journal->opened(*m.lab.held, "open");
+	m.journal->opened(*m.lab.held, "open", m.bench_puzzle); // (Stage 1482: the puzzle it is the bench of)
 	m.journal->screen(m.screen_work().dump(), m.frame_debt().dump()); // (Stage 200: where a screen replay begins)
 	m.lab.held->set_journal(m.journal.get());
 	m.checkpointed = m.clock;
@@ -1169,6 +1172,7 @@ void Ui::frame(double seconds) {
 	m.pred_follow(); // (Stage 1404) the calculator's answer taken as it comes, its height eased
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
+	m.puzzle_frame(seconds); // (Stage 1482) the puzzle shown: its clocks
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -1398,6 +1402,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_flat(true);
 	}
 	m.paint_spoilt(); // (Stage 1209)
+	m.paint_pz_card(); // (Stage 1482)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
 	m.paint_minimised(); // (Stage 1124)
@@ -2711,6 +2716,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "puzzle-report" || what == "puzzle-report:close") { // (Stage 1482) a puzzle's report's card
+		return m.report_shown() && centre(what == "puzzle-report" ? Impl::report_card() : Impl::report_close());
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));

@@ -476,6 +476,10 @@
           "items": {
             "$ref": "#/$defs/vessel_a_command_named"
           }
+        },
+        "puzzle": {
+          "description": "(Stage 1482) the puzzle whose bench it was done on (none: no puzzle)",
+          "type": "string"
         }
       },
       "required": [

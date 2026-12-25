@@ -10,6 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <utility>
 
 namespace lab {
@@ -147,14 +148,43 @@ void Journal::clear_procedure() {
 }
 
 std::vector<ProcedureEntry> Journal::procedure_of(std::string_view puzzle) const {
-	(void)puzzle; // (Stage 1482: failing first)
-	return {};
+	const std::lock_guard<std::mutex> hold(mutex_);
+	const auto it = puzzles_.find(puzzle);
+	return it == puzzles_.end() ? std::vector<ProcedureEntry>{} : it->second;
 }
 
+// (Stage 1482) the header, then each run of records a lab placed as the puzzle's bench begins (an `open` naming it), to
+// the next lab placed that is not
 std::string journal_of(std::string_view journal, std::string_view puzzle) {
-	(void)journal; // (Stage 1482: failing first)
-	(void)puzzle;
-	return {};
+	std::string out;
+	bool header = true, in = false, any = false;
+	size_t at = 0;
+	while (at < journal.size()) {
+		const size_t end = std::min(journal.find('\n', at), journal.size());
+		const std::string_view line = journal.substr(at, end - at);
+		at = end + 1;
+		if (line.empty()) {
+			continue;
+		}
+		if (header) {
+			header = false;
+			out.append(line);
+			out += '\n';
+			continue;
+		}
+		if (line.find("\"r\":\"open\"") != std::string_view::npos) { // (a save inside is a string: its quotes escaped)
+			const json r = json::parse(line, nullptr, false);
+			if (r.is_object() && r.value("r", "") == "open") {
+				in = r.value("puzzle", "") == puzzle;
+				any = any || in;
+			}
+		}
+		if (in) {
+			out.append(line);
+			out += '\n';
+		}
+	}
+	return any && !puzzle.empty() ? out : std::string();
 }
 
 std::vector<ProcedureEntry> Journal::procedure() const {
@@ -185,6 +215,10 @@ void Journal::command(std::string_view text, bool ok, const Lab &lab) {
 	}
 	commanding_held_.clear();
 	commanding_ticks_ = -1;
+	entry.puzzle = puzzle_; // (Stage 1482) the puzzle whose bench it was done on, and its own entries, all its visits
+	if (!puzzle_.empty()) {
+		procedure_add(puzzles_[puzzle_], entry);
+	}
 	procedure_add(procedure_, std::move(entry));
 	const int64_t now = lab.ticks();
 	const bool digested = !ok || digest_every_ <= 0 || digested_at_ < 0 || now - digested_at_ >= digest_every_ || now < digested_at_;
@@ -270,9 +304,12 @@ void Journal::failed(std::string_view why) {
 }
 
 void Journal::opened(const Lab &lab, std::string_view why, std::string_view puzzle) {
-	(void)puzzle; // (Stage 1482: failing first)
 	json r{ { "r", "open" }, { "why", std::string(why) }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
+	if (!puzzle.empty()) {
+		r["puzzle"] = std::string(puzzle); // (Stage 1482) the puzzle it is the bench of: what follows is that puzzle's
+	}
 	const std::lock_guard<std::mutex> hold(mutex_);
+	puzzle_ = std::string(puzzle);
 	digested_at_ = lab.ticks();
 	if (why == "open" || why == "choose" || why == "reset") {
 		procedure_.clear(); // (Stage 205: another lab's procedure begins)

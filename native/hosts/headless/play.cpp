@@ -60,6 +60,10 @@ std::string report_of(lab::TextPlayer &player, const std::string &id, const std:
 			j["solved"] = p.solved; // (Stage 1218) a puzzle: whether the game has it solved
 		}
 	}
+	// (Stage 1482, GAME_SPEC §13.7 "A puzzle's report") each puzzle closed in the play, solved or left, a report apiece
+	for (const lab::PuzzleReport &r : player.ui().puzzle_reports()) {
+		j["puzzles"].push_back(nlohmann::ordered_json::parse(lab::puzzle_report_json(r)));
+	}
 	j["actions"] = player.actions();
 	j["frames"] = player.frames();
 	j["journal"] = journal;
