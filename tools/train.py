@@ -10828,7 +10828,7 @@ def self_test_499():
             globals().update(own_gate=lambda tip: verdicts[tip], outcome=lambda b, train, **more: outs.append((b, train)),
                              newer_entries=lambda names, which="game": [] if stacks else list(items),
                              prepare=fake_prepare, gates=fake_gates, scratch_dir=lambda n=0, which="game": f"s{n}",
-                             settle=lambda tip, m, carried, names, *a: names, STACK_POLL_S=0.01, LAND_STACK="1")
+                             settle=lambda tip, m, carried, names, *a, **_: names, STACK_POLL_S=0.01, LAND_STACK="1")
             got = conduct_once([{"branch": "stage-1", "tip": "t1"}])
             assert stacks == [["stage-3", "stage-6"]] and got == ["stage-1", "stage-3", "stage-6"], (stacks, got)
             assert outs == [("stage-4", "failed")] and any(t.startswith("stage-5: its own gate runs") for t in said), (outs, said)
